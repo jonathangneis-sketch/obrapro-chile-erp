@@ -30,9 +30,9 @@ export default function TopografiaPanel() {
     >
       {/* HEADER */}
       <div className="bg-[var(--bg-elevated)] p-6 border-b border-[var(--border-subtle)] relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[color-mix(in_srgb,var(--status-info)_5%,transparent)] to-transparent pointer-events-none" />
         <div className="flex items-center gap-4 relative z-10">
-          <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center border border-blue-500/20 shadow-inner">
+          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] shadow-inner">
             <Compass size={24} strokeWidth={2} />
           </div>
           <div>
@@ -54,7 +54,7 @@ export default function TopografiaPanel() {
           <div className="space-y-4">
              <div>
                <label className="flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)] mb-1">
-                 <Mountain size={14} className="text-rose-500" />
+                 <Mountain size={14} className="text-[var(--status-error)]" />
                  Volumen de Corte (Desmonte)
                </label>
                <div className="relative">
@@ -62,7 +62,7 @@ export default function TopografiaPanel() {
                    type="number" 
                    value={corte} 
                    onChange={e => setCorte(Number(e.target.value))} 
-                   className="w-full bg-[var(--bg-elevated)] border border-rose-500/20 rounded-lg pl-3 pr-10 py-2.5 text-[14px] font-bold text-[var(--text-primary)] focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500/50 focus:outline-none transition-all shadow-inner" 
+                   className="w-full bg-[var(--bg-elevated)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] rounded-lg pl-3 pr-10 py-2.5 text-[14px] font-bold text-[var(--text-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] focus:outline-none transition-all shadow-inner" 
                  />
                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[var(--text-muted)]">m³</span>
                </div>
@@ -70,7 +70,7 @@ export default function TopografiaPanel() {
              
              <div>
                <label className="flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)] mb-1">
-                 <TrendingDown size={14} className="text-emerald-500" />
+                 <TrendingDown size={14} className="text-[var(--status-success)]" />
                  Volumen de Terraplén (Relleno)
                </label>
                <div className="relative">
@@ -78,7 +78,7 @@ export default function TopografiaPanel() {
                    type="number" 
                    value={terraplen} 
                    onChange={e => setTerraplen(Number(e.target.value))} 
-                   className="w-full bg-[var(--bg-elevated)] border border-emerald-500/20 rounded-lg pl-3 pr-10 py-2.5 text-[14px] font-bold text-[var(--text-primary)] focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500/50 focus:outline-none transition-all shadow-inner" 
+                   className="w-full bg-[var(--bg-elevated)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-lg pl-3 pr-10 py-2.5 text-[14px] font-bold text-[var(--text-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-success)_30%,transparent)] focus:border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] focus:outline-none transition-all shadow-inner" 
                  />
                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[var(--text-muted)]">m³</span>
                </div>
@@ -96,11 +96,11 @@ export default function TopografiaPanel() {
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-center bg-[var(--bg-base)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-medium text-[var(--text-secondary)]">Inyección a Excavación:</span>
-                <span className="text-[13px] font-black text-rose-500">{corte.toLocaleString()} m³</span>
+                <span className="text-[13px] font-black text-[var(--status-error)]">{corte.toLocaleString()} m³</span>
               </div>
               <div className="flex justify-between items-center bg-[var(--bg-base)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-medium text-[var(--text-secondary)]">Relleno Compactado:</span>
-                <span className="text-[13px] font-black text-emerald-500">{terraplen.toLocaleString()} m³</span>
+                <span className="text-[13px] font-black text-[var(--status-success)]">{terraplen.toLocaleString()} m³</span>
               </div>
               <div
                 className="flex justify-between items-center px-3 py-2 rounded-lg border"
@@ -133,7 +133,7 @@ export default function TopografiaPanel() {
         <span className="text-[11px] font-mono text-[var(--text-muted)]">Movimiento de tierras · Corte / Terraplén</span>
         <button
           onClick={handleCopiar}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg"
+          className="bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg"
         >
           Copiar balance
           <ArrowRight size={14} strokeWidth={3} />

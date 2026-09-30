@@ -25,14 +25,14 @@ export default function ElectricoPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* TABS MENU & LICENSE SELECTOR */}
-      <div className="flex flex-col lg:flex-row border-b-2 border-gray-900 bg-white lg:items-end">
+      <div className="flex flex-col lg:flex-row border-b-2 border-[var(--text-primary)] bg-[var(--bg-surface)] lg:items-end">
         <div className="flex flex-wrap lg:flex-nowrap w-full lg:w-auto">
           <button
             onClick={() => setActiveTab("cargas")}
             className={`flex-1 lg:flex-none px-4 py-3 font-mono text-[11px] lg:text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors ${
               activeTab === "cargas"
-                ? "bg-[#F97316] text-white border-t-2 border-l-2 border-r-2 border-b-0 border-gray-900 lg:translate-y-[2px]"
-                : "bg-gray-100 text-gray-500 hover:bg-gray-200 border-t-2 border-transparent border-b-2 border-gray-900 lg:border-b-0"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-t-2 border-l-2 border-r-2 border-b-0 border-[var(--text-primary)] lg:translate-y-[2px]"
+                : "bg-[var(--bg-base)] text-[var(--text-muted)] hover:bg-[var(--border-subtle)] border-t-2 border-transparent border-b-2 border-[var(--text-primary)] lg:border-b-0"
             }`}
           >
             RIC N°04 - Cargas
@@ -41,8 +41,8 @@ export default function ElectricoPage() {
             onClick={() => setActiveTab("alimentador")}
             className={`flex-1 lg:flex-none px-4 py-3 font-mono text-[11px] lg:text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors ${
               activeTab === "alimentador"
-                ? "bg-blue-600 text-white border-t-2 border-l-2 border-r-2 border-b-0 border-gray-900 lg:translate-y-[2px]"
-                : "bg-gray-100 text-gray-500 hover:bg-gray-200 border-t-2 border-transparent border-b-2 border-gray-900 lg:border-b-0"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-t-2 border-l-2 border-r-2 border-b-0 border-[var(--text-primary)] lg:translate-y-[2px]"
+                : "bg-[var(--bg-base)] text-[var(--text-muted)] hover:bg-[var(--border-subtle)] border-t-2 border-transparent border-b-2 border-[var(--text-primary)] lg:border-b-0"
             }`}
           >
             RIC N°03 - Alimentadores
@@ -51,8 +51,8 @@ export default function ElectricoPage() {
             onClick={() => setActiveTab("tierra")}
             className={`flex-1 lg:flex-none px-4 py-3 font-mono text-[11px] lg:text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors ${
               activeTab === "tierra"
-                ? "bg-[#F97316] text-white border-t-2 border-l-2 border-r-2 border-b-0 border-gray-900 lg:translate-y-[2px]"
-                : "bg-gray-100 text-gray-500 hover:bg-gray-200 border-t-2 border-transparent border-b-2 border-gray-900 lg:border-b-0"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-t-2 border-l-2 border-r-2 border-b-0 border-[var(--text-primary)] lg:translate-y-[2px]"
+                : "bg-[var(--bg-base)] text-[var(--text-muted)] hover:bg-[var(--border-subtle)] border-t-2 border-transparent border-b-2 border-[var(--text-primary)] lg:border-b-0"
             }`}
           >
             RIC N°06 - Tierra
@@ -61,22 +61,22 @@ export default function ElectricoPage() {
           {licencia !== "D" && (
             <button
               disabled
-              className="hidden lg:block px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors bg-gray-50 text-gray-300 cursor-not-allowed relative group border-t-2 border-transparent"
+              className="hidden lg:block px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed relative group border-t-2 border-transparent"
             >
               RIC N°13 - S/E
-              <span className="absolute top-1 right-1 text-[8px] text-gray-400">PRÓX.</span>
+              <span className="absolute top-1 right-1 text-[8px] text-[var(--text-muted)]">PRÓX.</span>
             </button>
           )}
         </div>
 
         {/* License Selector pulled to the right side of the tabs row */}
-        <div className="flex-1 flex justify-start lg:justify-end items-center px-4 py-3 bg-gray-100 border-t-2 border-gray-900 lg:border-t-transparent sm:h-[42px]">
+        <div className="flex-1 flex justify-start lg:justify-end items-center px-4 py-3 bg-[var(--bg-base)] border-t-2 border-[var(--text-primary)] lg:border-t-transparent sm:h-[42px]">
           <div className="flex items-center gap-2 font-mono text-[10px] uppercase w-full lg:w-auto">
-            <span className="font-bold text-gray-500">Licencia:</span>
+            <span className="font-bold text-[var(--text-muted)]">Licencia:</span>
             <select 
               value={licencia} 
               onChange={(e) => setLicencia(e.target.value as any)}
-              className="bg-transparent text-gray-900 font-bold outline-none cursor-pointer border-b border-dashed border-gray-400 hover:border-gray-900 flex-1 lg:flex-none"
+              className="bg-transparent text-[var(--text-primary)] font-bold outline-none cursor-pointer border-b border-dashed border-[var(--border-strong)] hover:border-[var(--text-primary)] flex-1 lg:flex-none"
             >
               <option value="D">Clase D (≤ 10 kW)</option>
               <option value="C">Clase C (≤ 100 kW)</option>

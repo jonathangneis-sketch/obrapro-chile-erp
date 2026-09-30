@@ -118,7 +118,7 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
               PERSONAL
             </span>
           ) : (
-            <span className="bg-purple-500/20 text-purple-400 px-1.5 py-[1px] rounded-none text-[9px] font-bold">
+            <span className="bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)] px-1.5 py-[1px] rounded-none text-[9px] font-bold">
               EMPRESA
             </span>
           )}
@@ -195,8 +195,8 @@ export default function WorkspaceSwitcher() {
           onClick={() => setAbierto((p) => !p)}
           className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer text-left transition-all duration-200 border ${
             abierto
-              ? "bg-[var(--bg-surface)]/10 border-white/10"
-              : "bg-transparent border-transparent hover:bg-[var(--bg-surface)]/5"
+              ? "bg-[var(--bg-surface)]/10 border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)]"
+              : "bg-transparent border-transparent hover:brightness-110/5"
           }`}
         >
           {/* Avatar del workspace activo */}
@@ -236,14 +236,14 @@ export default function WorkspaceSwitcher() {
         {abierto && (
           <div
             id="workspace-dropdown"
-            className="absolute left-0 right-0 z-[100] bg-black/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+            className="absolute left-0 right-0 z-[100] bg-[color-mix(in_srgb,var(--ink)_80%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-2xl shadow-2xl overflow-hidden"
             style={{
               bottom: "calc(100% + 8px)",
               animation: "slideUpDropdown 0.15s cubic-bezier(0.34,1.2,0.64,1)",
             }}
           >
             {/* Cabecera */}
-            <div className="px-3 py-2.5 border-b border-white/5">
+            <div className="px-3 py-2.5 border-b border-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)]">
               <div className="text-[9px] font-extrabold text-[var(--text-secondary)] uppercase tracking-[0.12em]">
                 Mis espacios de trabajo
               </div>
@@ -267,7 +267,7 @@ export default function WorkspaceSwitcher() {
             </div>
 
             {/* Acciones */}
-            <div className="p-1.5 border-t border-white/5">
+            <div className="p-1.5 border-t border-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)]">
               {/* Crear empresa */}
               <button
                 id="btn-crear-empresa"
@@ -275,7 +275,7 @@ export default function WorkspaceSwitcher() {
                   setAbierto(false);
                   setModalEmpresa(true);
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-none border border-dashed border-white/20 bg-transparent text-[var(--text-muted)] text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-none border border-dashed border-[color-mix(in_srgb,var(--bg-surface)_20%,transparent)] bg-transparent text-[var(--text-muted)] text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
               >
                 <Plus size={14} />
                 <span>Crear workspace de empresa</span>

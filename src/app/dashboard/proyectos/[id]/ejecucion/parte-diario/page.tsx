@@ -235,7 +235,7 @@ export default function ParteDiarioPage() {
               
               {/* Badges de validación/estado */}
               {t.id === "clima" && climaSeleccionado && (
-                <CheckCircle2 size={12} className="text-emerald-500 ml-1" />
+                <CheckCircle2 size={12} className="text-[var(--status-success)] ml-1" />
               )}
               {t.id === "avance" && partidas.some(p => p.cantidadHoy > 0) && (
                 <div className="ml-1 w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />

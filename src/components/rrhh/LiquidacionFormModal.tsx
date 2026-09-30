@@ -132,7 +132,7 @@ function FilaItem({ item, onChange, onRemove, colorAcento }: {
         value={item.concepto}
         onChange={(e) => onChange({ ...item, concepto: e.target.value })}
         placeholder="Concepto (ej: Bono término de obra)"
-        className="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-blue-500"
+        className="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
       />
       <input
         type="number"
@@ -142,7 +142,7 @@ function FilaItem({ item, onChange, onRemove, colorAcento }: {
         className="w-36 bg-[var(--bg-base)] border rounded-lg px-3 py-2 text-sm font-bold outline-none text-right"
         style={{ borderColor: colorAcento }}
       />
-      <button type="button" onClick={onRemove} className="p-2 text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all shrink-0" title="Quitar ítem">
+      <button type="button" onClick={onRemove} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all shrink-0" title="Quitar ítem">
         <Trash2 size={14} />
       </button>
     </div>
@@ -374,7 +374,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 lg:p-8">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md" />
 
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
             className="relative w-full max-w-5xl h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
@@ -390,7 +390,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Topes Imponibles 2026: AFP 90 UF / Seguro Cesantía 135.2 UF</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all">
+              <button type="button" onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
                 <X size={20} />
               </button>
             </div>
@@ -405,14 +405,14 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 {/* 1. TRABAJADOR Y PERIODO */}
                 <section className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <User size={16} className="text-blue-600" />
+                    <User size={16} className="text-[var(--status-info)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">1. Trabajador y Periodo</h3>
                   </div>
                   <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-5">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Seleccionar Trabajador</label>
-                        <select name="trabajadorId" value={form.trabajadorId} onChange={handleTrabajadorSelect} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium focus:border-blue-500 outline-none">
+                        <select name="trabajadorId" value={form.trabajadorId} onChange={handleTrabajadorSelect} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium focus:border-[var(--status-info)] outline-none">
                           <option value="">— Buscar Trabajador —</option>
                           {trabajadores.map((t) => <option key={t.id} value={t.id}>{t.nombre} ({t.rut})</option>)}
                         </select>
@@ -420,11 +420,11 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Mes / Año</label>
-                          <input type="month" name="periodo" value={form.periodo} onChange={handleChange} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                          <input type="month" name="periodo" value={form.periodo} onChange={handleChange} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                         </div>
                         <div className="space-y-2">
                           <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Estado</label>
-                          <select name="estado" value={form.estado} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-blue-500">
+                          <select name="estado" value={form.estado} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
                             <option value="borrador">Borrador</option>
                             <option value="emitida">Emitida</option>
                             <option value="pagada">Pagada</option>
@@ -434,26 +434,26 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     </div>
 
                     {form.trabajadorId && (
-                      <div className="bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 animate-in fade-in">
-                        <div><label className="text-[10px] uppercase font-bold text-blue-600/70 dark:text-blue-400">Contrato</label><div className="text-sm font-bold">{form.tipoContrato.replace("_", " ")}</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-blue-600/70 dark:text-blue-400">AFP</label><div className="text-sm font-bold">{form.afp || "No def"}</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-blue-600/70 dark:text-blue-400">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-blue-600/70 dark:text-blue-400">Cesantía (Trabajador)</label><div className="text-sm font-bold">{(tasaCesantiaTrabajador * 100).toFixed(1)}%</div></div>
+                      <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 animate-in fade-in">
+                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Contrato</label><div className="text-sm font-bold">{form.tipoContrato.replace("_", " ")}</div></div>
+                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">AFP</label><div className="text-sm font-bold">{form.afp || "No def"}</div></div>
+                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}</div></div>
+                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Cesantía (Trabajador)</label><div className="text-sm font-bold">{(tasaCesantiaTrabajador * 100).toFixed(1)}%</div></div>
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 pt-2 border-t border-[var(--border-subtle)]">
                       <div className="space-y-2">
                         <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5"><CalendarDays size={14}/> Días Trabajados</label>
-                        <input type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-blue-500" />
+                        <input type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]" />
                       </div>
                       <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase text-rose-500">Días sin cotizar</label>
-                        <input type="number" name="diasSinCotizar" min={0} max={30} value={form.diasSinCotizar} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-rose-500 text-rose-600" />
+                        <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase text-[var(--status-error)]">Días sin cotizar</label>
+                        <input type="number" name="diasSinCotizar" min={0} max={30} value={form.diasSinCotizar} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-error)] text-[var(--status-error)]" />
                       </div>
                       <div className="space-y-2">
                         <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5">
-                          {loadingVacaciones ? <Loader2 size={13} className="animate-spin text-teal-500" /> : <Umbrella size={13} className="text-teal-500" />}
+                          {loadingVacaciones ? <Loader2 size={13} className="animate-spin text-[var(--status-success)]" /> : <Umbrella size={13} className="text-[var(--status-success)]" />}
                           Días Vacaciones <span className="text-[10px] normal-case font-normal text-[var(--text-muted)]">(Art. 71 CT)</span>
                         </label>
                         <input
@@ -464,21 +464,21 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           value={form.diasVacacionesPeriodo}
                           onChange={handleChange}
                           title="Días de feriado legal aprobados en este período. Se carga automáticamente desde las vacaciones aprobadas. Art. 71 CT: goce de remuneración íntegra."
-                          className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-teal-500 text-teal-700 dark:text-teal-400"
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] text-[var(--status-success)]"
                         />
                         {form.diasVacacionesPeriodo > 0 && (
-                          <p className="text-[10px] text-teal-600 font-semibold">{fmt(Math.round(form.sueldoBase / 30 * form.diasVacacionesPeriodo))} como haber no imponible</p>
+                          <p className="text-[10px] text-[var(--status-success)] font-semibold">{fmt(Math.round(form.sueldoBase / 30 * form.diasVacacionesPeriodo))} como haber no imponible</p>
                         )}
                       </div>
                       <div className="flex items-center">
                         <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text-primary)] mt-6">
-                          <input type="checkbox" name="montoRebajado" checked={form.montoRebajado} onChange={handleChange} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                          <input type="checkbox" name="montoRebajado" checked={form.montoRebajado} onChange={handleChange} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
                           Montos brutos ya rebajados
                         </label>
                       </div>
                     </div>
                     {form.diasSinCotizar > 0 && (
-                      <div className="text-[11px] font-bold text-rose-500 bg-rose-500/10 border border-rose-500/25 rounded-md p-2">
+                      <div className="text-[11px] font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-md p-2">
                         ⚠️ Alerta Legal: Los {form.diasSinCotizar} días sin cotizar obligan al ajuste de los topes imponibles.
                       </div>
                     )}
@@ -504,12 +504,12 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         </div>
 
                         {asistenciaPeriodo.error && (
-                          <p className="text-[11px] font-semibold text-rose-500">{asistenciaPeriodo.error}</p>
+                          <p className="text-[11px] font-semibold text-[var(--status-error)]">{asistenciaPeriodo.error}</p>
                         )}
 
                         {asistenciaPeriodo.resultado && (
                           asistenciaPeriodo.resultado.diasConMarcaje === 0 ? (
-                            <div className="flex items-start gap-2 text-[11px] font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/25 rounded-md p-2.5">
+                            <div className="flex items-start gap-2 text-[11px] font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-md p-2.5">
                               <ShieldAlert size={14} className="shrink-0 mt-0.5" />
                               <span>
                                 Sin marcajes registrados para {form.trabajadorNombre || "este trabajador"} en {form.periodo}.
@@ -533,13 +533,13 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                                 </div>
                                 <div>
                                   <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días con anomalías</span>
-                                  <span className={`font-mono font-bold ${asistenciaPeriodo.resultado.diasConAnomalias > 0 ? "text-rose-500" : ""}`}>
+                                  <span className={`font-mono font-bold ${asistenciaPeriodo.resultado.diasConAnomalias > 0 ? "text-[var(--status-error)]" : ""}`}>
                                     {asistenciaPeriodo.resultado.diasConAnomalias}
                                   </span>
                                 </div>
                               </div>
                               {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.length > 0 && (
-                                <p className="text-[10.5px] font-bold text-rose-500 flex items-start gap-1.5">
+                                <p className="text-[10.5px] font-bold text-[var(--status-error)] flex items-start gap-1.5">
                                   <ShieldAlert size={12} className="shrink-0 mt-0.5" />
                                   Marcajes fuera de geocerca en: {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.join(", ")} — revisa antes de aplicar.
                                 </p>
@@ -547,7 +547,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                               <button
                                 type="button"
                                 onClick={aplicarAsistenciaReal}
-                                className="text-[11px] font-bold text-emerald-600 hover:underline"
+                                className="text-[11px] font-bold text-[var(--status-success)] hover:underline"
                               >
                                 Usar estos valores en el formulario ({asistenciaPeriodo.resultado.diasTrabajadosSugeridos} días · {asistenciaPeriodo.resultado.horasExtrasTotales}h extra)
                               </button>
@@ -562,7 +562,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 {/* 2. HABERES */}
                 <section className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <DollarSign size={16} className="text-emerald-600" />
+                    <DollarSign size={16} className="text-[var(--status-success)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">2. Haberes y Asignaciones</h3>
                   </div>
 
@@ -572,14 +572,14 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="space-y-1">
                           <label className="text-[11px] font-bold text-[var(--text-muted)]">Sueldo Base Mensual</label>
-                          <input type="number" name="sueldoBase" value={form.sueldoBase} onChange={handleChange} min={0} required className="w-full bg-[var(--bg-base)] border border-emerald-500/30 rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-emerald-500" />
-                          {calc.proporcion < 1 && <span className="text-[10px] text-emerald-600 font-bold block mt-1">Se pagará: {fmt(calc.sueldoBaseEfectivo)}</span>}
+                          <input type="number" name="sueldoBase" value={form.sueldoBase} onChange={handleChange} min={0} required className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-[var(--status-success)]" />
+                          {calc.proporcion < 1 && <span className="text-[10px] text-[var(--status-success)] font-bold block mt-1">Se pagará: {fmt(calc.sueldoBaseEfectivo)}</span>}
                         </div>
                         <div className="space-y-1">
                           <label className="text-[11px] font-bold text-[var(--text-muted)]">Horas Extras Trabajadas</label>
-                          <input type="number" name="horasExtra" value={form.horasExtra} onChange={handleChange} min={0} step={0.5} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-blue-500" />
+                          <input type="number" name="horasExtra" value={form.horasExtra} onChange={handleChange} min={0} step={0.5} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]" />
                           {calc.horasExtra.horasExtras > 0 && (
-                            <span className={`text-[10px] font-bold block mt-1 ${calc.horasExtra.excedeTopeLegal ? "text-rose-500" : "text-[var(--text-secondary)]"}`}>
+                            <span className={`text-[10px] font-bold block mt-1 ${calc.horasExtra.excedeTopeLegal ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
                               {fmt(calc.horasExtra.valorHoraExtra)}/hr → {fmt(calc.horasExtra.monto)}
                               {calc.horasExtra.excedeTopeLegal && ` · excede tope legal (${calc.horasExtra.topeHorasPeriodo}h, Art. 31 CT)`}
                             </span>
@@ -624,7 +624,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 {/* 3. DESCUENTOS Y TOPES */}
                 <section className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <TrendingDown size={16} className="text-rose-500" />
+                    <TrendingDown size={16} className="text-[var(--status-error)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">3. Descuentos</h3>
                   </div>
                   <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
@@ -634,7 +634,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           <div className="text-sm font-bold text-[var(--text-primary)]">AFP {tasaAFPInfo ? `${tasaAFPInfo.nombre} ${(tasaAFPInfo.tasaTotal * 100).toFixed(2)}%` : '(No definida)'}</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope 90 UF)</div>
                         </div>
-                        <div className="text-base font-mono font-bold text-rose-500">-{fmt(calc.descuentoAFP.monto)}</div>
+                        <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoAFP.monto)}</div>
                       </div>
 
                       <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
@@ -642,7 +642,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           <div className="text-sm font-bold text-[var(--text-primary)]">Salud {(TASA_SALUD_LEGAL * 100).toFixed(0)}%</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope 90 UF)</div>
                         </div>
-                        <div className="text-base font-mono font-bold text-rose-500">-{fmt(calc.descuentoSalud.monto)}</div>
+                        <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSalud.monto)}</div>
                       </div>
 
                       <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
@@ -650,15 +650,15 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           <div className="text-sm font-bold text-[var(--text-primary)]">Seg. Cesantía AFC Trabajador {(tasaCesantiaTrabajador * 100).toFixed(1)}%</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFC)} (Tope 135.2 UF)</div>
                         </div>
-                        <div className="text-base font-mono font-bold text-rose-500">-{fmt(calc.descuentoSeguroCesantia)}</div>
+                        <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSeguroCesantia)}</div>
                       </div>
 
-                      <div className="flex items-center justify-between p-3 rounded-lg border border-rose-500/20 bg-rose-500/5">
+                      <div className="flex items-center justify-between p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
                         <div>
-                          <div className="text-sm font-bold text-rose-600 dark:text-rose-400">Impuesto Único (2da Cat.)</div>
+                          <div className="text-sm font-bold text-[var(--status-error)]">Impuesto Único (2da Cat.)</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base Trib: {fmt(calc.baseTributable)} (Tabla SII Agosto 2026)</div>
                         </div>
-                        <div className="text-base font-mono font-black text-rose-600">-{fmt(calc.impuestoUnico)}</div>
+                        <div className="text-base font-mono font-black text-[var(--status-error)]">-{fmt(calc.impuestoUnico)}</div>
                       </div>
                     </div>
 
@@ -672,7 +672,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         colorAcento="#e11d48"
                         etiquetaBoton="Agregar descuento"
                       />
-                      <button type="button" onClick={registrarAnticipo} className="mt-2 flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:underline">
+                      <button type="button" onClick={registrarAnticipo} className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--status-warning)] hover:underline">
                         <Plus size={14} /> Registrar anticipo de hoy
                       </button>
                     </div>
@@ -682,7 +682,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 {/* 4. COSTO EMPLEADOR */}
                 <section className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <Building2 size={16} className="text-slate-500" />
+                    <Building2 size={16} className="text-[var(--text-muted)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">4. Costo Empleador (no afecta el líquido del trabajador)</h3>
                   </div>
                   <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
@@ -693,7 +693,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           type="number" name="tasaMutualAdicional" min={0} max={3.4} step={0.01}
                           value={Number((form.tasaMutualAdicional * 100).toFixed(2))}
                           onChange={(e) => setForm((p) => ({ ...p, tasaMutualAdicional: Number(e.target.value) / 100 }))}
-                          className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-blue-500"
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
                         />
                         <span className="text-[10px] text-[var(--text-muted)] block">
                           Referencial construcción: {(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — reemplázala por la tasa real que informe tu mutualidad.
@@ -701,7 +701,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       </div>
                       <div className="space-y-2">
                         <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text-primary)]">
-                          <input type="checkbox" name="afiliadaCCAF" checked={form.afiliadaCCAF} onChange={handleChange} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                          <input type="checkbox" name="afiliadaCCAF" checked={form.afiliadaCCAF} onChange={handleChange} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
                           Empresa afiliada a Caja de Compensación
                         </label>
                         {form.afiliadaCCAF && (
@@ -710,7 +710,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                             value={Number((form.tasaCCAF * 100).toFixed(2))}
                             onChange={(e) => setForm((p) => ({ ...p, tasaCCAF: Number(e.target.value) / 100 }))}
                             placeholder={`Tasa CCAF % (ref. ${(TASA_CCAF_ADMINISTRACION_REFERENCIAL * 100).toFixed(1)}%)`}
-                            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-blue-500"
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
                           />
                         )}
                       </div>
@@ -736,10 +736,10 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     <div className="flex justify-between items-center text-sm border-b border-[var(--primary)]/10 pb-2"><span className="text-[var(--text-secondary)]">Total Haberes N.I</span><span className="font-mono">{fmt(calc.totalNoImponible)}</span></div>
                     <div className="flex justify-between items-center text-sm font-bold pt-1"><span className="text-[var(--text-primary)]">TOTAL HABERES</span><span className="font-mono">{fmt(calc.totalHaberes)}</span></div>
 
-                    <div className="flex justify-between items-center text-sm mt-4 text-rose-600/80 dark:text-rose-400/80"><span className="">AFP, Salud y AFC</span><span className="font-mono">-{fmt(calc.descuentoAFP.monto + calc.descuentoSalud.monto + calc.descuentoSeguroCesantia)}</span></div>
-                    <div className="flex justify-between items-center text-sm text-rose-600/80 dark:text-rose-400/80"><span className="">Impuesto Único</span><span className="font-mono">-{fmt(calc.impuestoUnico)}</span></div>
-                    {calc.totalDescuentosAdicionales > 0 && <div className="flex justify-between items-center text-sm text-rose-600/80 dark:text-rose-400/80"><span className="">Descuentos Adicionales</span><span className="font-mono">-{fmt(calc.totalDescuentosAdicionales)}</span></div>}
-                    <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-[var(--primary)]/10 text-rose-500"><span className="">TOTAL DESCUENTOS</span><span className="font-mono">-{fmt(calc.totalDescuentos)}</span></div>
+                    <div className="flex justify-between items-center text-sm mt-4 text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">AFP, Salud y AFC</span><span className="font-mono">-{fmt(calc.descuentoAFP.monto + calc.descuentoSalud.monto + calc.descuentoSeguroCesantia)}</span></div>
+                    <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Impuesto Único</span><span className="font-mono">-{fmt(calc.impuestoUnico)}</span></div>
+                    {calc.totalDescuentosAdicionales > 0 && <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Descuentos Adicionales</span><span className="font-mono">-{fmt(calc.totalDescuentosAdicionales)}</span></div>}
+                    <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-[var(--primary)]/10 text-[var(--status-error)]"><span className="">TOTAL DESCUENTOS</span><span className="font-mono">-{fmt(calc.totalDescuentos)}</span></div>
                   </div>
 
                   <div className="mt-8 pt-6 border-t-2 border-[var(--primary)]/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -747,7 +747,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <span className="text-xl md:text-2xl font-black tracking-tight text-[var(--text-primary)]">LÍQUIDO A PAGAR</span>
                       {valorUFEfectivo > 0 && <p className="text-[11px] font-bold text-[var(--text-muted)] mt-1">UF del período {form.periodo || "actual"}: {fmt(valorUFEfectivo)}</p>}
                     </div>
-                    <span className="text-4xl font-black font-sora text-emerald-500 tracking-tight">{fmt(calc.alcanceLiquido)}</span>
+                    <span className="text-4xl font-black font-sora text-[var(--status-success)] tracking-tight">{fmt(calc.alcanceLiquido)}</span>
                   </div>
                 </section>
 
@@ -766,7 +766,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
               
               <div className="flex items-center gap-3">
                 {!valorUFEfectivo && (
-                  <span className="text-xs font-semibold text-rose-500 mr-2 flex items-center gap-1">
+                  <span className="text-xs font-semibold text-[var(--status-error)] mr-2 flex items-center gap-1">
                     <ShieldAlert size={14} /> UF no disponible — recarga la página
                   </span>
                 )}
@@ -774,7 +774,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                   type="button"
                   onClick={handleSubmit}
                   disabled={saving || !valorUFEfectivo || !form.trabajadorId || !tasaAFPInfo}
-                  className="px-8 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all flex items-center gap-2"
+                  className="px-8 py-2.5 bg-[var(--primary)] hover:brightness-110 disabled:opacity-50 text-[var(--bg-surface)] text-sm font-bold rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all flex items-center gap-2"
                 >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {saving ? "Emitiendo..." : "Emitir Liquidación"}

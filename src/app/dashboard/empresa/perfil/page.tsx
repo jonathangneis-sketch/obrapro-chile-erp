@@ -124,10 +124,10 @@ export default function EmpresaPerfilPage() {
         {/* Identificación Corporativa */}
         <div className="p-8 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3 mb-8">
-            <div className="p-2.5 bg-blue-500/10 rounded-xl text-blue-600">
+            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] rounded-xl text-[var(--status-info)]">
               <Building2 size={22} strokeWidth={2.5} />
             </div>
-            <h2 className="text-lg font-black tracking-tight text-[#0F2A4A]">
+            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
               Identificación Corporativa
             </h2>
           </div>
@@ -182,10 +182,10 @@ export default function EmpresaPerfilPage() {
         {/* Localización y Contacto */}
         <div className="p-8 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3 mb-8">
-            <div className="p-2.5 bg-emerald-500/10 rounded-xl text-emerald-600">
+            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl text-[var(--status-success)]">
               <MapPin size={22} strokeWidth={2.5} />
             </div>
-            <h2 className="text-lg font-black tracking-tight text-[#0F2A4A]">
+            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
               Localización y Contacto
             </h2>
           </div>
@@ -274,10 +274,10 @@ export default function EmpresaPerfilPage() {
         {/* Representante Legal */}
         <div className="p-8">
           <div className="flex items-center gap-3 mb-8">
-            <div className="p-2.5 bg-amber-500/10 rounded-xl text-amber-600">
+            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] rounded-xl text-[var(--status-warning)]">
               <User size={22} strokeWidth={2.5} />
             </div>
-            <h2 className="text-lg font-black tracking-tight text-[#0F2A4A]">
+            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
               Representante Legal
             </h2>
           </div>
@@ -309,7 +309,7 @@ export default function EmpresaPerfilPage() {
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 bg-[#0F2A4A] hover:bg-[#1e4a7a] text-white px-7 py-3 rounded-xl text-[14px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
+            className="flex items-center gap-2 bg-[var(--text-primary)] hover:bg-[var(--text-secondary)] text-[var(--bg-surface)] px-7 py-3 rounded-xl text-[14px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
           >
             {saving ? (
               <Loader2 size={18} className="animate-spin" />

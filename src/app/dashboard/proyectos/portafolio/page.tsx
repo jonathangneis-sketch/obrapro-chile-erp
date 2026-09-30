@@ -137,8 +137,8 @@ export default function MisProyectosPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex justify-center items-center">
-        <div className="w-5 h-5 border-2 border-gray-200 border-t-[#050505] rounded-none animate-spin" />
+      <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center">
+        <div className="w-5 h-5 border-2 border-[var(--border-subtle)] border-t-[#050505] rounded-none animate-spin" />
       </div>
     );
   }
@@ -147,19 +147,19 @@ export default function MisProyectosPage() {
     const baseClasses = "px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-widest border";
     switch (estado) {
       case "licitacion":
-        return <span className={cn(baseClasses, "bg-gray-50 text-[#050505] border-[#050505]")}>ESTUDIO</span>;
+        return <span className={cn(baseClasses, "bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-primary)]")}>ESTUDIO</span>;
       case "ejecucion":
       case "activo":
-        return <span className={cn(baseClasses, "bg-[#050505] text-white border-[#050505]")}>EJECUCIÓN</span>;
+        return <span className={cn(baseClasses, "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]")}>EJECUCIÓN</span>;
       case "pausado":
-        return <span className={cn(baseClasses, "bg-gray-100 text-gray-500 border-gray-300")}>DETENIDO</span>;
+        return <span className={cn(baseClasses, "bg-[var(--bg-base)] text-[var(--text-muted)] border-[var(--border-default)]")}>DETENIDO</span>;
       default:
-        return <span className={cn(baseClasses, "bg-white text-gray-500 border-[#050505]")}>{estado || "BORRADOR"}</span>;
+        return <span className={cn(baseClasses, "bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--text-primary)]")}>{estado || "BORRADOR"}</span>;
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 text-[#050505] pb-32">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-32">
       <div className="max-w-7xl mx-auto pt-10 px-6 space-y-8">
         
         {/* HEADER */}
@@ -173,32 +173,32 @@ export default function MisProyectosPage() {
         </B2BHeader>
 
         {/* KPIs SUPERIORES */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border-t border-l border-[#050505] bg-white">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border-t border-l border-[var(--text-primary)] bg-[var(--bg-surface)]">
           {/* KPI 1 */}
-          <div className="border-r border-b border-[#050505] p-6">
+          <div className="border-r border-b border-[var(--text-primary)] p-6">
             <div className="flex items-center gap-2 mb-2">
-              <Building size={14} className="text-[#050505]" />
-              <p className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest">OBRAS ACTIVAS</p>
+              <Building size={14} className="text-[var(--text-primary)]" />
+              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">OBRAS ACTIVAS</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[#050505] tracking-tight">{totalActivos}</p>
+            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{totalActivos}</p>
           </div>
 
           {/* KPI 2 */}
-          <div className="border-r border-b border-[#050505] p-6">
+          <div className="border-r border-b border-[var(--text-primary)] p-6">
             <div className="flex items-center gap-2 mb-2">
-              <BarChart size={14} className="text-[#050505]" />
-              <p className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest">BACKLOG FINANCIERO</p>
+              <BarChart size={14} className="text-[var(--text-primary)]" />
+              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">BACKLOG FINANCIERO</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[#050505] tracking-tight">{formatCLP(presupuestoTotal)}</p>
+            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{formatCLP(presupuestoTotal)}</p>
           </div>
 
           {/* KPI 3 */}
-          <div className="border-r border-b border-[#050505] p-6">
+          <div className="border-r border-b border-[var(--text-primary)] p-6">
             <div className="flex items-center gap-2 mb-2">
-              <Activity size={14} className="text-[#050505]" />
-              <p className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest">AVANCE PROMEDIO</p>
+              <Activity size={14} className="text-[var(--text-primary)]" />
+              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">AVANCE PROMEDIO</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[#050505] tracking-tight">{avancePromedio.toFixed(1)}%</p>
+            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{avancePromedio.toFixed(1)}%</p>
           </div>
         </div>
 
@@ -228,12 +228,12 @@ export default function MisProyectosPage() {
 
         {/* LISTADO DE PROYECTOS */}
         {filteredItems.length === 0 ? (
-          <div className="bg-white border border-[#050505] p-12 flex flex-col items-center justify-center text-center">
-            <div className="w-12 h-12 border border-[#050505] bg-gray-50 flex items-center justify-center mb-4">
-              <FolderOpen size={20} className="text-[#050505]" />
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-12 flex flex-col items-center justify-center text-center">
+            <div className="w-12 h-12 border border-[var(--text-primary)] bg-[var(--bg-elevated)] flex items-center justify-center mb-4">
+              <FolderOpen size={20} className="text-[var(--text-primary)]" />
             </div>
-            <h3 className="text-[11px] font-mono font-bold text-[#050505] uppercase tracking-widest mb-1">NO SE ENCONTRARON PROYECTOS</h3>
-            <p className="text-[11px] font-mono text-gray-500 max-w-sm mb-6 uppercase">
+            <h3 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest mb-1">NO SE ENCONTRARON PROYECTOS</h3>
+            <p className="text-[11px] font-mono text-[var(--text-muted)] max-w-sm mb-6 uppercase">
               {items.length === 0
                 ? "AÚN NO TIENES PROYECTOS REGISTRADOS EN EL PORTAFOLIO. COMIENZA CREANDO TU PRIMERA OBRA."
                 : "NO HAY RESULTADOS PARA TU BÚSQUEDA ACTUAL."}
@@ -263,28 +263,28 @@ export default function MisProyectosPage() {
                 >
                   <B2BTableRow className="grid-cols-12">
                     <div className="col-span-12 lg:col-span-4">
-                      <p className="text-[13px] font-mono font-bold text-[#050505] group-hover:underline uppercase tracking-wide truncate">
+                      <p className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover:underline uppercase tracking-wide truncate">
                         {item.nombre || "PROYECTO SIN NOMBRE"}
                       </p>
-                      <p className="text-[10px] font-mono text-gray-500 mt-1 truncate flex items-center gap-1.5 uppercase">
-                        <MapPin size={12} className="text-[#050505]" /> {[item.comuna, item.region].filter(Boolean).join(", ") || "UBICACIÓN NO DEFINIDA"}
+                      <p className="text-[10px] font-mono text-[var(--text-muted)] mt-1 truncate flex items-center gap-1.5 uppercase">
+                        <MapPin size={12} className="text-[var(--text-primary)]" /> {[item.comuna, item.region].filter(Boolean).join(", ") || "UBICACIÓN NO DEFINIDA"}
                       </p>
                     </div>
                     
-                    <div className="hidden lg:flex lg:col-span-3 items-center gap-2 text-[11px] font-mono text-[#050505] uppercase">
-                      <Briefcase size={14} className="text-gray-400" />
+                    <div className="hidden lg:flex lg:col-span-3 items-center gap-2 text-[11px] font-mono text-[var(--text-primary)] uppercase">
+                      <Briefcase size={14} className="text-[var(--text-muted)]" />
                       <span className="truncate">{item.cliente || "NO ESPECIFICADO"}</span>
                     </div>
                     
-                    <div className="hidden lg:flex lg:col-span-2 items-center text-[11px] font-mono font-bold text-[#050505]">
+                    <div className="hidden lg:flex lg:col-span-2 items-center text-[11px] font-mono font-bold text-[var(--text-primary)]">
                       {formatCLP(item.presupuestoTotal)}
                     </div>
 
                     <div className="col-span-12 lg:col-span-2 flex items-center gap-3">
-                      <span className="text-[11px] font-mono font-bold text-[#050505] w-8">{item.avance || 0}%</span>
-                      <div className="h-1.5 w-full max-w-[80px] bg-gray-200 overflow-hidden">
+                      <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] w-8">{item.avance || 0}%</span>
+                      <div className="h-1.5 w-full max-w-[80px] bg-[var(--border-subtle)] overflow-hidden">
                         <div 
-                          className="h-full bg-[#050505]"
+                          className="h-full bg-[var(--text-primary)]"
                           style={{ width: `${item.avance || 0}%` }}
                         />
                       </div>

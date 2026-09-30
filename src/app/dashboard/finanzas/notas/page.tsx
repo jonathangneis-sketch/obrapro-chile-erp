@@ -198,7 +198,7 @@ function NotasModule() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-white text-[12px] font-mono font-black uppercase tracking-wider"
+          className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
         >
           {showForm ? <X size={14} /> : <Plus size={14} />} {showForm ? "Cerrar" : "Nueva nota"}
         </button>
@@ -274,7 +274,7 @@ function NotasModule() {
               <button
                 type="submit"
                 disabled={saving || !facturaId}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] text-white text-[12px] font-mono font-black uppercase tracking-wider disabled:opacity-50"
+                className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider disabled:opacity-50"
               >
                 {saving && <Loader2 size={14} className="animate-spin" />} Registrar nota
               </button>

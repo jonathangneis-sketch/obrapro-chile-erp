@@ -48,7 +48,7 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
   const filtrados = proyectos.filter((p: ProjectRecord) => p.nombre.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm">
       <div 
         className="w-full max-w-2xl bg-[var(--bg-base)] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[var(--border-subtle)]"
         style={{ maxHeight: "80vh" }}
@@ -61,7 +61,7 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
           </h2>
           <button 
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

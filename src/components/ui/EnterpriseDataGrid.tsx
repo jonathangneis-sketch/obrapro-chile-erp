@@ -123,10 +123,10 @@ export default function EnterpriseDataGrid({
     const tdClass = cn(
       "px-1.5 py-0.5 text-[10px] md:text-xs relative transition-all overflow-hidden",
       col.readOnly
-        ? "text-[var(--text-muted)] dark:text-[var(--text-secondary)] cursor-default bg-[var(--bg-base)]/80 dark:bg-black/20"
+        ? "text-[var(--text-muted)] dark:text-[var(--text-secondary)] cursor-default bg-[var(--bg-base)]/80"
         : "cursor-pointer text-[var(--text-primary)] hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5",
       isEditing &&
-        "ring-2 ring-inset ring-blue-400 dark:ring-blue-500 bg-[var(--bg-surface)] z-20",
+        "ring-2 ring-inset ring-[color-mix(in_srgb,var(--status-info)_50%,transparent)] bg-[var(--bg-surface)] z-20",
       col.cellClassName ? col.cellClassName(row[col.key], row) : "",
     );
 
@@ -154,7 +154,7 @@ export default function EnterpriseDataGrid({
               onKeyDown={(e) => {
                 if (e.key === "Escape") cancelEdit();
               }}
-              className="absolute inset-0 w-full h-full border-0 outline-none bg-[var(--bg-surface)] dark:bg-slate-950 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)] px-1.5 z-30 cursor-pointer"
+              className="absolute inset-0 w-full h-full border-0 outline-none bg-[var(--bg-surface)] text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)] px-1.5 z-30 cursor-pointer"
             >
               {col.options.map((opt) => (
                 <option key={opt} value={opt}>
@@ -188,7 +188,7 @@ export default function EnterpriseDataGrid({
               }
               if (e.key === "Escape") cancelEdit();
             }}
-            className="absolute inset-0 w-full h-full bg-[var(--bg-surface)] dark:bg-slate-950 border-0 outline-none px-1.5 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)]"
+            className="absolute inset-0 w-full h-full bg-[var(--bg-surface)] border-0 outline-none px-1.5 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)]"
           />
         </td>
       );
@@ -259,7 +259,7 @@ export default function EnterpriseDataGrid({
               onDeleteRow(originalIndex);
             }}
             title="Eliminar fila"
-            className="p-1 text-[var(--text-secondary)] hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+            className="p-1 text-[var(--text-secondary)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-lg transition-all opacity-0 group-hover:opacity-100"
           >
             <Trash2 size={13} />
           </button>
@@ -307,7 +307,7 @@ export default function EnterpriseDataGrid({
           >
             {col.label}
             {col.readOnly && (
-              <span className="ml-1 text-[6px] font-black bg-blue-800/40 text-blue-400 px-1 py-0.5 rounded uppercase">
+              <span className="ml-1 text-[6px] font-black bg-[color-mix(in_srgb,var(--status-info)_40%,transparent)] text-[var(--status-info)] px-1 py-0.5 rounded uppercase">
                 auto
               </span>
             )}
@@ -344,7 +344,7 @@ export default function EnterpriseDataGrid({
                   <React.Fragment key={groupKey}>
                     <tr
                       onClick={() => toggleGroup(groupKey)}
-                      className="bg-[var(--bg-surface)]/60 dark:bg-black/40 cursor-pointer hover:bg-[var(--bg-surface)]/60 transition-colors"
+                      className="bg-[var(--bg-surface)]/60 cursor-pointer hover:brightness-110/60 transition-colors"
                     >
                       <td
                         colSpan={columns.length + (onDeleteRow ? 2 : 1)}

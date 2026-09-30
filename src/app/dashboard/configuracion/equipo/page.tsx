@@ -401,7 +401,7 @@ export default function EquipoPage() {
         {esAdmin && (
           <button
             onClick={openModal}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
           >
             <UserPlus size={16} /> Invitar Miembro
           </button>
@@ -441,7 +441,7 @@ export default function EquipoPage() {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-[var(--bg-surface)]"
                           style={{ background: color }}
                         >
                           {m.rol === "owner" || m.rol === "SUPER_ADMIN" ? (
@@ -483,8 +483,8 @@ export default function EquipoPage() {
                           }
                           className={`inline-flex items-center gap-1 text-xs font-semibold border px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 ${
                             confirmandoUid === m.uid
-                              ? "text-white bg-red-500 border-red-500 hover:bg-red-600"
-                              : "text-red-400 hover:text-red-300 border-red-400/30 hover:border-red-400/60"
+                              ? "text-[var(--bg-surface)] bg-[var(--status-error)] border-[var(--status-error)] hover:brightness-110"
+                              : "text-[var(--status-error)] hover:text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)]"
                           }`}
                         >
                           <X size={12} />
@@ -566,7 +566,7 @@ export default function EquipoPage() {
                           <button
                             onClick={() => void revocar(p.id)}
                             disabled={revocando === p.id}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-400/60 px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-error)] hover:text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)] px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
                           >
                             <X size={12} />
                             {revocando === p.id ? "Revocando…" : "Revocar"}
@@ -621,7 +621,7 @@ export default function EquipoPage() {
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className="w-9 h-9 rounded-lg flex items-center justify-center text-white"
+                      className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--bg-surface)]"
                       style={{ background: selectedRole.color }}
                     >
                       {selectedRole.icon}
@@ -663,7 +663,7 @@ export default function EquipoPage() {
                         }`}
                       >
                         <div
-                          className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center text-white"
+                          className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center text-[var(--bg-surface)]"
                           style={{ background: rol.color }}
                         >
                           {rol.icon}
@@ -726,7 +726,7 @@ export default function EquipoPage() {
                 <button
                   onClick={() => void handleGenerateInvite()}
                   disabled={generatingInvite}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-sm font-bold uppercase tracking-widest transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] rounded-xl text-sm font-bold uppercase tracking-widest transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <LinkIcon size={15} />
                   {generatingInvite
@@ -736,7 +736,7 @@ export default function EquipoPage() {
               ) : (
                 <div className="space-y-3">
                   {emailSentStatus ? (
-                    <div className="bg-green-500/10 border border-green-500/20 text-green-600 rounded-xl p-3 flex gap-3 items-start">
+                    <div className="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] rounded-xl p-3 flex gap-3 items-start">
                       <Mail size={16} className="mt-0.5 shrink-0" />
                       <div>
                         <p className="text-sm font-semibold">
@@ -766,7 +766,7 @@ export default function EquipoPage() {
                     />
                     <button
                       onClick={copyToClipboard}
-                      className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl text-xs font-semibold transition-all"
+                      className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] rounded-xl text-xs font-semibold transition-all"
                     >
                       {copied ? <Check size={14} /> : <Copy size={14} />}
                       {copied ? "¡Copiado!" : "Copiar"}

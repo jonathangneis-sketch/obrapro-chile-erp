@@ -260,17 +260,17 @@ export default function GanttView({ projectId }: { projectId: string }) {
       </div>
 
       {/* Workspace Gantt */}
-      <div className="flex-1 w-full bg-white relative">
+      <div className="flex-1 w-full bg-[var(--bg-surface)] relative">
         {loading ? (
-          <div className="flex items-center justify-center h-full text-gray-500 font-mono">Cargando Gantt...</div>
+          <div className="flex items-center justify-center h-full text-[var(--text-muted)] font-mono">Cargando Gantt...</div>
         ) : displayTareas.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-4">
-             <ListTodo size={48} className="text-gray-400" />
+             <ListTodo size={48} className="text-[var(--text-muted)]" />
              <p className="text-lg font-bold">Sin tareas programadas</p>
              <button
                onClick={handleImportarItemizado}
                disabled={importing}
-               className="flex items-center gap-2 px-6 py-3 rounded bg-black text-white font-bold"
+               className="flex items-center gap-2 px-6 py-3 rounded bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold"
              >
                <Download size={18} />
                {importing ? "Importando..." : "Importar Presupuesto Maestro"}

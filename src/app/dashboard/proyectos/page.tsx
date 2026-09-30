@@ -40,7 +40,7 @@ export default function ProyectosHubPage() {
         {/* ── ROW 1: Header ── */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[var(--text-primary)] mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
               <span className="w-2 h-2 bg-[var(--primary)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Hub de Operaciones
@@ -62,37 +62,37 @@ export default function ProyectosHubPage() {
           {/* Obras Activas */}
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--ink)] transition-colors duration-300">
             <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest flex items-center gap-2 group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
                 <HardHat size={14} /> Obras Activas
               </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-white">{activasCount}</div>
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">{activasCount}</div>
             </div>
             <div className="flex flex-col items-end gap-2 text-right">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
                 Estado
               </span>
-              <div className="inline-flex items-center gap-2 px-2 py-1 bg-gray-100 border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] group-hover:text-white transition-colors">
-                <span className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" /> En vivo
+              <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] group-hover:text-[var(--bg-surface)] transition-colors">
+                <span className="w-1.5 h-1.5 bg-[var(--status-success)] animate-pulse" /> En vivo
               </div>
             </div>
           </div>
 
           {/* Licitaciones en Estudio */}
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">En Estudio</span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-gray-100 border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">En Estudio</span>
+            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
               <Calculator size={14} /> {enEstudioCount} Licitaciones
             </div>
           </div>
           
           {/* Cierres */}
           <div className="bg-[var(--ink)] border border-[var(--text-primary)] p-6 flex items-center gap-6">
-            <div className="text-5xl font-mono font-black text-white">{recepcionCount}</div>
+            <div className="text-5xl font-mono font-black text-[var(--bg-surface)]">{recepcionCount}</div>
             <div className="flex flex-col">
-              <span className="text-[11px] font-mono font-bold text-gray-300 uppercase tracking-wider">
+              <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 En Recepción
               </span>
-              <span className="text-[11px] font-mono text-gray-500 uppercase tracking-wider">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Obras finalizando
               </span>
             </div>

@@ -35,49 +35,49 @@ const ETAPA_META: Record<
   lead: {
     label: "Lead Inicial",
     color: "#3B82F6",
-    bgClass: "bg-blue-500/5",
-    borderClass: "border-blue-500/20",
-    textClass: "text-blue-500",
+    bgClass: "bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)]",
+    borderClass: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
+    textClass: "text-[var(--status-info)]",
     badgeBg: "rgba(59,130,246,0.1)",
   },
   contacto: {
     label: "Contacto",
     color: "#FF6B2B",
-    bgClass: "bg-orange-500/5",
-    borderClass: "border-orange-500/20",
-    textClass: "text-orange-500",
+    bgClass: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]",
+    borderClass: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+    textClass: "text-[var(--status-warning)]",
     badgeBg: "rgba(255,107,43,0.1)",
   },
   presupuesto_enviado: {
     label: "Presupuesto Enviado",
     color: "#F59E0B",
-    bgClass: "bg-amber-500/5",
-    borderClass: "border-amber-500/20",
-    textClass: "text-amber-500",
+    bgClass: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]",
+    borderClass: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+    textClass: "text-[var(--status-warning)]",
     badgeBg: "rgba(245,158,11,0.1)",
   },
   negociacion: {
     label: "Negociación",
     color: "#8B5CF6",
-    bgClass: "bg-purple-500/5",
-    borderClass: "border-purple-500/20",
-    textClass: "text-purple-500",
+    bgClass: "bg-[color-mix(in_srgb,var(--primary)_5%,transparent)]",
+    borderClass: "border-[color-mix(in_srgb,var(--primary)_20%,transparent)]",
+    textClass: "text-[var(--primary)]",
     badgeBg: "rgba(139,92,246,0.1)",
   },
   contrato_firmado: {
     label: "Contrato Firmado",
     color: "#10B981",
-    bgClass: "bg-emerald-500/5",
-    borderClass: "border-emerald-500/20",
-    textClass: "text-emerald-500",
+    bgClass: "bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)]",
+    borderClass: "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
+    textClass: "text-[var(--status-success)]",
     badgeBg: "rgba(16,185,129,0.1)",
   },
   perdido: { 
     label: "Perdido", 
     color: "#EF4444", 
-    bgClass: "bg-red-500/5",
-    borderClass: "border-red-500/20",
-    textClass: "text-red-500",
+    bgClass: "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]",
+    borderClass: "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
+    textClass: "text-[var(--status-error)]",
     badgeBg: "rgba(239,68,68,0.1)" 
   },
 };
@@ -263,7 +263,7 @@ export default function CRMPipelinePage() {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
+          className="flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
         >
           <Plus size={16} />
           Nueva Oportunidad
@@ -277,7 +277,7 @@ export default function CRMPipelinePage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-8 shadow-2xl shadow-black/5 mb-10 relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mb-10 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
             
@@ -413,7 +413,7 @@ export default function CRMPipelinePage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className={`px-8 py-3 rounded-full font-bold text-[13px] text-white bg-[var(--primary)] shadow-lg shadow-[var(--primary)]/20 transition-all ${
+                  className={`px-8 py-3 rounded-full font-bold text-[13px] text-[var(--bg-surface)] bg-[var(--primary)] shadow-lg shadow-[var(--primary)]/20 transition-all ${
                     saving ? "opacity-70 cursor-not-allowed" : "hover:-translate-y-0.5"
                   }`}
                 >
@@ -505,8 +505,8 @@ export default function CRMPipelinePage() {
                           <span className="truncate">{item.clienteRazonSocial}</span>
                         </div>
                         <div className="flex items-center gap-2.5 text-[12px] text-[var(--text-secondary)] font-medium">
-                          <div className="w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                            <DollarSign size={12} className="text-emerald-500" />
+                          <div className="w-6 h-6 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] flex items-center justify-center">
+                            <DollarSign size={12} className="text-[var(--status-success)]" />
                           </div>
                           <strong className="text-[var(--text-primary)] font-mono tracking-tight">
                             {formatCLP(item.montoEstimadoNeto)}

@@ -62,7 +62,7 @@ export default function CumpleanosPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 text-[#050505] pb-24">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
       <div className="max-w-6xl mx-auto px-6 pt-10 space-y-8">
         <B2BHeader 
           title="CALENDARIO DE CUMPLEAÑOS" 
@@ -71,20 +71,20 @@ export default function CumpleanosPage() {
 
         {/* Este mes */}
         {cumpleanosEsteMes.length > 0 && (
-          <div className="bg-white border border-[#050505] p-6">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6">
             <div className="flex items-center gap-2 mb-4">
-              <Gift size={16} className="text-[#050505]" />
-              <span className="text-[12px] font-mono font-black text-[#050505] uppercase tracking-widest">CUMPLEAÑOS EN {MESES[mesActual]}</span>
+              <Gift size={16} className="text-[var(--text-primary)]" />
+              <span className="text-[12px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">CUMPLEAÑOS EN {MESES[mesActual]}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {cumpleanosEsteMes.map((t) => (
-                <div key={t.id} className="flex items-center gap-4 bg-gray-50 border border-[#050505] p-4">
-                  <div className="w-10 h-10 border border-[#050505] bg-white text-[#050505] flex items-center justify-center text-[13px] font-mono font-black shrink-0 uppercase">
+                <div key={t.id} className="flex items-center gap-4 bg-[var(--bg-elevated)] border border-[var(--text-primary)] p-4">
+                  <div className="w-10 h-10 border border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)] flex items-center justify-center text-[13px] font-mono font-black shrink-0 uppercase">
                     {inicial(t)}
                   </div>
                   <div>
-                    <p className="text-[11px] font-mono font-bold text-[#050505] uppercase tracking-widest">{nombreCompleto(t)}</p>
-                    <p className="text-[10px] font-mono text-gray-500 mt-1 flex items-center gap-1.5 uppercase">
+                    <p className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{nombreCompleto(t)}</p>
+                    <p className="text-[10px] font-mono text-[var(--text-muted)] mt-1 flex items-center gap-1.5 uppercase">
                       <CalendarDays size={12} /> {getDiaNacimiento(t)} DE {MESES[mesActual]}
                     </p>
                   </div>
@@ -109,11 +109,11 @@ export default function CumpleanosPage() {
 
         {loading ? (
           <div className="flex justify-center p-12">
-            <Loader2 size={24} className="animate-spin text-[#050505]" />
+            <Loader2 size={24} className="animate-spin text-[var(--text-primary)]" />
           </div>
         ) : (
           <div className="mb-6">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#050505] mb-4">PRÓXIMOS CUMPLEAÑOS</h2>
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">PRÓXIMOS CUMPLEAÑOS</h2>
             <B2BTable>
               <B2BTableHeader>
                 <div className="col-span-5">COLABORADOR</div>
@@ -121,7 +121,7 @@ export default function CumpleanosPage() {
                 <div className="col-span-3">FECHA DE NACIMIENTO</div>
               </B2BTableHeader>
               {filtered.length === 0 ? (
-                <div className="p-12 text-center text-[11px] font-mono text-gray-500 uppercase tracking-widest">
+                <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
                   SIN REGISTROS DE FECHAS DE NACIMIENTO.
                 </div>
               ) : (
@@ -133,19 +133,19 @@ export default function CumpleanosPage() {
                     return (
                       <B2BTableRow key={t.id} className="grid-cols-12 items-center">
                         <div className="col-span-12 lg:col-span-5 flex items-center gap-4">
-                          <div className={`w-8 h-8 flex items-center justify-center text-[11px] font-mono font-black shrink-0 border ${esEsteMes ? "border-[#050505] bg-[#050505] text-white" : "border-[#050505] bg-gray-50 text-[#050505]"}`}>
+                          <div className={`w-8 h-8 flex items-center justify-center text-[11px] font-mono font-black shrink-0 border ${esEsteMes ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]" : "border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"}`}>
                             {inicial(t)}
                           </div>
-                          <p className="text-[11px] font-mono font-bold text-[#050505] uppercase tracking-widest">{nombreCompleto(t)}</p>
+                          <p className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{nombreCompleto(t)}</p>
                         </div>
-                        <div className="col-span-12 lg:col-span-4 text-[10px] font-mono text-gray-500 uppercase mt-2 lg:mt-0">
+                        <div className="col-span-12 lg:col-span-4 text-[10px] font-mono text-[var(--text-muted)] uppercase mt-2 lg:mt-0">
                           {cargoLabel(t.cargoId)}
                         </div>
-                        <div className="col-span-12 lg:col-span-3 text-[10px] font-mono text-gray-500 uppercase mt-2 lg:mt-0 flex flex-wrap items-center gap-2">
+                        <div className="col-span-12 lg:col-span-3 text-[10px] font-mono text-[var(--text-muted)] uppercase mt-2 lg:mt-0 flex flex-wrap items-center gap-2">
                           {mes !== null && dia !== null
-                            ? <span className={`font-bold ${esEsteMes ? "text-[#050505]" : ""}`}>{dia} DE {MESES[mes]}</span>
+                            ? <span className={`font-bold ${esEsteMes ? "text-[var(--text-primary)]" : ""}`}>{dia} DE {MESES[mes]}</span>
                             : "—"}
-                          {esEsteMes && <span className="text-[9px] bg-[#050505] text-white px-2 py-0.5 border border-[#050505] font-bold">ESTE MES</span>}
+                          {esEsteMes && <span className="text-[9px] bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 border border-[var(--text-primary)] font-bold">ESTE MES</span>}
                         </div>
                       </B2BTableRow>
                     );

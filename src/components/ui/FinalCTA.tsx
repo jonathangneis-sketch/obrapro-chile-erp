@@ -87,7 +87,7 @@ export function FinalCTA() {
           {/* ⚠ CORREGIDO 18-sep-2026: "80% de los sobrecostos..." era una
               cifra sin fuente citable. Reemplazada por una afirmación que no
               necesita estadística externa para sostenerse. */}
-          <h2 className="text-4xl md:text-6xl font-black tracking-tight mb-7 leading-[1.04] text-[#F4F6F9]">
+          <h2 className="text-4xl md:text-6xl font-black tracking-tight mb-7 leading-[1.04] text-[var(--bg-base)]">
             Un error de cubicación
             <br className="hidden md:block" />
             no se paga en la planilla:
@@ -131,7 +131,7 @@ export function FinalCTA() {
 
             <a
               href="/login"
-              className="inline-flex items-center justify-center gap-2 text-[14px] font-semibold px-8 py-4 transition-all duration-300 hover:bg-[#F4F6F9]/10 rounded-2xl"
+              className="inline-flex items-center justify-center gap-2 text-[14px] font-semibold px-8 py-4 transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--bg-base)_10%,transparent)] rounded-2xl"
               style={{
                 background: "rgba(200,191,181,0.06)",
                 border: "1px solid rgba(200,191,181,0.15)",

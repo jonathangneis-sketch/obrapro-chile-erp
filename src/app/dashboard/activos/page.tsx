@@ -17,10 +17,10 @@ const ACCENT_CLASSES: Record<
   string,
   { halo: string; iconBg: string; iconText: string; iconBorder: string }
 > = {
-  amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
-  blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
-  rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
-  indigo: { halo: "bg-indigo-500/5", iconBg: "bg-indigo-500/10", iconText: "text-indigo-500", iconBorder: "border-indigo-500/20" },
+  amber: { halo: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]", iconText: "text-[var(--status-warning)]", iconBorder: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]" },
+  blue: { halo: "bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]", iconText: "text-[var(--status-info)]", iconBorder: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]" },
+  rose: { halo: "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]", iconText: "text-[var(--status-error)]", iconBorder: "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]" },
+  indigo: { halo: "bg-[color-mix(in_srgb,var(--primary)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]", iconText: "text-[var(--primary)]", iconBorder: "border-[color-mix(in_srgb,var(--primary)_20%,transparent)]" },
 };
 
 interface ModuleConfig {
@@ -114,7 +114,7 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
             {mod.normativa}
           </div>
           <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
+            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-[var(--bg-surface)] transition-colors" />
           </div>
         </div>
       </div>
@@ -129,9 +129,9 @@ export default function ActivosHubPage() {
     <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
       <div className="mb-16 md:mb-20">
         <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20">
-            <div className="absolute inset-0 bg-amber-500 rounded-xl blur-md opacity-20" />
-            <Tractor size={16} className="text-amber-500 relative z-10" />
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]">
+            <div className="absolute inset-0 bg-[var(--status-warning)] rounded-xl blur-md opacity-20" />
+            <Tractor size={16} className="text-[var(--status-warning)] relative z-10" />
           </div>
           <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
             Centro de Operaciones / Módulo Principal
@@ -142,9 +142,9 @@ export default function ActivosHubPage() {
           <div className="max-w-3xl">
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
               Activos y{" "}
-              <span className="italic font-serif font-normal text-amber-500 relative">
+              <span className="italic font-serif font-normal text-[var(--status-warning)] relative">
                 Maquinaria
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-transparent rounded-full" />
+                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-[var(--status-warning)] to-transparent rounded-full" />
               </span>
             </h1>
             <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
@@ -160,8 +160,8 @@ export default function ActivosHubPage() {
             <div className="w-px h-12 bg-[var(--border-subtle)]" />
             <div className="text-left">
               <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] px-3 py-1 rounded-lg">
+                <div className="w-2 h-2 bg-[var(--status-success)] rounded-full animate-pulse" />
                 Equipos Operativos
               </div>
             </div>
@@ -183,7 +183,7 @@ export default function ActivosHubPage() {
                 <div className="lg:w-1/4 shrink-0 relative z-10">
                   <div className="sticky top-24">
                     <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-amber-500">
+                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-[var(--status-warning)]">
                         {groupNumber}
                       </div>
                       <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />

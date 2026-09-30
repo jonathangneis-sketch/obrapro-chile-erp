@@ -550,11 +550,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       renderCell: (val) => (
         <div className="flex justify-center items-center w-full h-full">
           {val === "CUMPLE" ? (
-            <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-full bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <CheckCircle2 size={14} />
             </div>
           ) : (
-            <div className="w-6 h-6 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center animate-pulse">
+            <div className="w-6 h-6 rounded-full bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] flex items-center justify-center animate-pulse">
               <AlertTriangle size={14} />
             </div>
           )}
@@ -872,9 +872,9 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                   style={{ color: "#F97316" }}
                 />
               ) : syncStatus === "SUCCESS" ? (
-                <CheckCircle2 size={12} className="text-green-500" />
+                <CheckCircle2 size={12} className="text-[var(--status-success)]" />
               ) : syncStatus === "ERROR" ? (
-                <AlertTriangle size={12} className="text-red-500" />
+                <AlertTriangle size={12} className="text-[var(--status-error)]" />
               ) : (
                 <Database size={12} style={{ color: "#F97316" }} />
               )}
@@ -928,7 +928,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 if (confirm("¿Limpiar todos los tramos?"))
                   setEstado(construirEstadoInicial(), "Reset");
               }}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 text-xs font-bold transition-all"
+              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs font-bold transition-all"
             >
               <Trash2 size={12} />
             </button>
@@ -1021,8 +1021,8 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 className={cn(
                   "text-[8px] px-2 py-0.5 rounded-full font-black mt-3",
                   isCompliant
-                    ? "bg-green-100 text-green-700"
-                    : "bg-red-100 text-red-700 animate-pulse",
+                    ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]"
+                    : "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] animate-pulse",
                 )}
               >
                 {isCompliant ? "✓ CUMPLE DS N°66" : "✗ NO CUMPLE DS N°66"}
@@ -1033,11 +1033,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       </div>
 
       {/* ── Advertencia de Fase Beta ── */}
-      <div className="mx-4 md:mx-6 mb-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
-        <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={18} />
+      <div className="mx-4 md:mx-6 mb-4 p-4 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] flex items-start gap-3">
+        <AlertTriangle className="text-[var(--status-warning)] shrink-0 mt-0.5" size={18} />
         <div>
-          <h4 className="text-[13px] font-bold text-amber-600 dark:text-amber-500">Módulo en Fase Beta (Renouard BP)</h4>
-          <p className="text-[12px] text-amber-600/80 dark:text-amber-500/80 leading-relaxed mt-1">
+          <h4 className="text-[13px] font-bold text-[var(--status-warning)]">Módulo en Fase Beta (Renouard BP)</h4>
+          <p className="text-[12px] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)] leading-relaxed mt-1">
             Los cálculos de pérdida de carga basados en la fórmula de Renouard simplificada están en fase de calibración. Verifica los resultados manualmente antes de incluirlos en el anexo de cálculo SEC.
           </p>
         </div>
@@ -1097,7 +1097,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               onDeleteRow={deleteTramo}
               emptyMessage="Sin tramos. Agrega el primero con el botón de arriba."
               rowClassName={(row) =>
-                row.status === "FALLA" ? "bg-red-50" : ""
+                row.status === "FALLA" ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]" : ""
               }
             />
           </div>
@@ -1832,7 +1832,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
           {resultado && !resultado.isValid && resultado.warnings.length > 0 && (
             <div
-              className="mt-4 p-4 border border-red-200 rounded-xl"
+              className="mt-4 p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl"
               style={{ background: "#FEF2F2" }}
             >
               <h4

@@ -126,7 +126,7 @@ export default function ExpedienteDOMPage({
           </p>
           <button
             onClick={inicializar}
-            className="bg-blue-600 text-[var(--text-primary)] px-6 py-2.5 text-sm font-semibold rounded-md hover:bg-blue-500 transition-colors"
+            className="bg-[var(--status-info)] text-[var(--text-primary)] px-6 py-2.5 text-sm font-semibold rounded-md hover:brightness-110 transition-colors"
           >
             Inicializar Expediente (Permiso Edificación)
           </button>
@@ -176,13 +176,13 @@ export default function ExpedienteDOMPage({
             <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)]">
               Progreso
             </span>
-            <span className="font-mono tabular-nums font-semibold text-blue-400">
+            <span className="font-mono tabular-nums font-semibold text-[var(--status-info)]">
               {progreso}%
             </span>
           </div>
           <div className="w-full bg-[var(--bg-base)] dark:bg-[var(--bg-elevated)] rounded-full h-2 overflow-hidden">
             <div
-              className="bg-blue-600 h-2 rounded-full"
+              className="bg-[var(--status-info)] h-2 rounded-full"
               style={{ width: `${progreso}%` }}
             ></div>
           </div>
@@ -193,7 +193,7 @@ export default function ExpedienteDOMPage({
       </div>
 
       {error && (
-        <div className="bg-red-900/30 text-red-400 p-4 rounded-md border border-red-800 text-sm flex items-start gap-3">
+        <div className="bg-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] p-4 rounded-md border border-[var(--status-error)] text-sm flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 shrink-0" />
           <p>
             <strong>Error: </strong>
@@ -241,7 +241,7 @@ export default function ExpedienteDOMPage({
           </div>
           <button
             onClick={ingresar}
-            className="bg-blue-600 text-[var(--text-primary)] px-4 py-3 text-sm font-semibold rounded-md hover:bg-blue-500 transition-colors w-full"
+            className="bg-[var(--status-info)] text-[var(--text-primary)] px-4 py-3 text-sm font-semibold rounded-md hover:brightness-110 transition-colors w-full"
           >
             Registrar Ingreso y Calcular Plazo Ley 21.718
           </button>
@@ -268,14 +268,14 @@ export default function ExpedienteDOMPage({
                 {expediente.municipalidad}
               </span>
             </div>
-            <div className="space-y-2 bg-red-900/10 p-5 rounded-md border border-red-900/50 flex flex-col justify-center">
+            <div className="space-y-2 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] p-5 rounded-md border border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] flex flex-col justify-center">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-red-500" />
-                <span className="text-red-400 font-semibold uppercase tracking-wide text-xs">
+                <AlertTriangle className="w-4 h-4 text-[var(--status-error)]" />
+                <span className="text-[var(--status-error)] font-semibold uppercase tracking-wide text-xs">
                   Vencimiento Legal Pronunciamiento
                 </span>
               </div>
-              <span className="text-red-400 text-2xl font-mono tabular-nums font-bold">
+              <span className="text-[var(--status-error)] text-2xl font-mono tabular-nums font-bold">
                 {expediente.fechaVencimientoLegal
                   ? new Date(
                       expediente.fechaVencimientoLegal,

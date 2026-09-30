@@ -41,10 +41,10 @@ const CATEGORIA_LABEL: Record<ResourceCategory, string> = {
 
 /** Clases Tailwind literales completas — nunca interpolar (el JIT las elimina). */
 const CATEGORIA_ACCENT: Record<ResourceCategory, string> = {
-  MATERIAL: "text-amber-600",
-  MANO_OBRA: "text-emerald-600",
+  MATERIAL: "text-[var(--status-warning)]",
+  MANO_OBRA: "text-[var(--status-success)]",
   EQUIPO: "text-[var(--primary)]",
-  SUBCONTRATO: "text-violet-600",
+  SUBCONTRATO: "text-[var(--primary)]",
 };
 
 const STATUS_FILTROS: StatusFilter[] = ["active", "inactive"];
@@ -187,7 +187,7 @@ export default function CatalogoRecursosPage() {
             <button
               onClick={handleNew}
               disabled={esperandoSesion}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold text-white bg-[var(--primary)] hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Plus size={14} strokeWidth={2.5} />
               Nuevo Recurso
@@ -260,7 +260,7 @@ export default function CatalogoRecursosPage() {
                 onClick={() => setStatus(s)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
                   status === s
-                    ? "bg-[var(--primary)] text-white"
+                    ? "bg-[var(--primary)] text-[var(--bg-surface)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >

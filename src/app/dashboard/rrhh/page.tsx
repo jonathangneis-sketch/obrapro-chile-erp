@@ -96,7 +96,7 @@ export default function RrhhHubPage() {
         {/* ── ROW 1: Header ── */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[var(--text-primary)] mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
               <span className="w-2 h-2 bg-[var(--primary)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Centro de Operaciones
@@ -118,18 +118,18 @@ export default function RrhhHubPage() {
           {/* Dotación Activa */}
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--ink)] transition-colors duration-300">
             <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest flex items-center gap-2 group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
                 <Users size={14} /> Dotación Activa
               </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-white">
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
                 {valor(dotacion)}
               </div>
             </div>
             <div className="flex flex-col items-end gap-2 text-right">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
                 Subcontratos
               </span>
-              <div className="text-2xl font-mono font-bold text-[var(--text-primary)] group-hover:text-gray-300">
+              <div className="text-2xl font-mono font-bold text-[var(--text-primary)] group-hover:text-[var(--text-muted)]">
                 {valor(subcontratos)}
               </div>
             </div>
@@ -140,9 +140,9 @@ export default function RrhhHubPage() {
             href="/dashboard/rrhh/asistencia"
             className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300"
           >
-            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-gray-400">Asistencia Hoy</span>
-            <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-white">{asistenciaTexto}</div>
-            <span className="text-xs font-mono font-bold text-[var(--text-secondary)] group-hover:text-gray-300">{asistenciaDetalle}</span>
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">Asistencia Hoy</span>
+            <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">{asistenciaTexto}</div>
+            <span className="text-xs font-mono font-bold text-[var(--text-secondary)] group-hover:text-[var(--text-muted)]">{asistenciaDetalle}</span>
           </Link>
 
           {/* Cumplimiento legal */}
@@ -150,9 +150,9 @@ export default function RrhhHubPage() {
             href="/dashboard/rrhh/vencimientos"
             className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300"
           >
-            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-gray-400">Cumplimiento Legal</span>
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">Cumplimiento Legal</span>
             <div
-              className={`text-4xl font-mono font-black group-hover:text-white ${
+              className={`text-4xl font-mono font-black group-hover:text-[var(--bg-surface)] ${
                 !vencimientos.loading && !vencimientos.error && vencimientos.pendientes > 0
                   ? "text-[var(--status-error)]"
                   : "text-[var(--text-primary)]"
@@ -160,7 +160,7 @@ export default function RrhhHubPage() {
             >
               {cumplimientoTexto}
             </div>
-            <span className="text-xs font-mono font-bold text-[var(--text-secondary)] group-hover:text-gray-300">{cumplimientoDetalle}</span>
+            <span className="text-xs font-mono font-bold text-[var(--text-secondary)] group-hover:text-[var(--text-muted)]">{cumplimientoDetalle}</span>
           </Link>
         </div>
 

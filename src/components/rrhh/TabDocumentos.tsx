@@ -67,11 +67,11 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
 
   const getTypeStyle = (tipo: string) => {
     switch(tipo) {
-      case "contrato": return "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-500/20 dark:text-blue-400 dark:border-blue-500/30";
-      case "liquidacion": return "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30";
-      case "finiquito": return "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-500/20 dark:text-rose-400 dark:border-rose-500/30";
-      case "permiso": return "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30";
-      default: return "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-500/20 dark:text-zinc-400 dark:border-zinc-500/30";
+      case "contrato": return "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]";
+      case "liquidacion": return "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]";
+      case "finiquito": return "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]";
+      case "permiso": return "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]";
+      default: return "bg-[var(--bg-base)] text-[var(--text-secondary)] border-[var(--border-subtle)]";
     }
   };
 
@@ -92,7 +92,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
               placeholder="Buscar documento..."
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-blue-500 outline-none w-48 transition-all focus:w-64" 
+              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none w-48 transition-all focus:w-64" 
             />
           </div>
         </div>
@@ -121,7 +121,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
                   </td>
                   <td className="px-5 py-3 font-semibold text-[var(--text-primary)]">
                     <div className="flex items-center gap-2">
-                      <FileText size={16} className="text-zinc-400" />
+                      <FileText size={16} className="text-[var(--text-muted)]" />
                       {doc.titulo}
                     </div>
                   </td>
@@ -131,11 +131,11 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
                   </td>
                   <td className="px-5 py-3">
                     {doc.firmado ? (
-                      <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-500 font-medium text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--status-success)] font-medium text-xs">
                         <CheckCircle2 size={14} /> Firmado {doc.firmadaEn ? fechaCL(doc.firmadaEn) : ""}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-500 font-medium text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--status-warning)] font-medium text-xs">
                         <Clock size={14} /> Pendiente
                       </span>
                     )}
@@ -146,7 +146,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
                         href={doc.pdfUrl} 
                         target="_blank" 
                         rel="noopener noreferrer" 
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 text-blue-600 rounded border border-blue-200 dark:border-blue-500/20 transition-colors text-xs font-bold"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] transition-colors text-xs font-bold"
                       >
                         <Download size={14} /> Descargar
                       </a>
@@ -183,7 +183,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
               className="px-3 py-1.5 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50"
             >Anterior</button>
             
-            <button className="px-3 py-1.5 rounded border border-blue-500 bg-blue-600 text-white text-xs font-bold shadow-sm">
+            <button className="px-3 py-1.5 rounded border border-[var(--status-info)] bg-[var(--primary)] text-[var(--bg-surface)] text-xs font-bold shadow-sm">
               {currentPage}
             </button>
             

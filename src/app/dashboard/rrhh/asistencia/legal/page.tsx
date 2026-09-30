@@ -37,7 +37,7 @@ export default function AsistenciaLegalPage() {
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <BackLink href="/dashboard/rrhh/asistencia" label="Volver a Asistencia" />
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-blue-500/10 text-blue-600 border-blue-500/20">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
             <ShieldCheck size={14} />
             Res. Ex. N°38 — Dirección del Trabajo
           </div>

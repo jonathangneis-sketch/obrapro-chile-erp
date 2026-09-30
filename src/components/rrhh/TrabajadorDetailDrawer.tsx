@@ -15,11 +15,11 @@ const TIPO_LABEL: Record<Trabajador["tipoContrato"], string> = {
 };
 
 const ESTADO_LABEL: Record<Trabajador["estado"], { label: string; cls: string; bg: string }> = {
-  activo: { label: "Activo", cls: "text-emerald-500", bg: "bg-emerald-500/10 border-emerald-500/20" },
-  inactivo: { label: "Inactivo", cls: "text-zinc-500", bg: "bg-zinc-500/10 border-zinc-500/20" },
-  finiquitado: { label: "Finiquitado", cls: "text-rose-500", bg: "bg-rose-500/10 border-rose-500/20" },
-  licencia: { label: "Licencia", cls: "text-amber-500", bg: "bg-amber-500/10 border-amber-500/20" },
-  suspendido: { label: "Suspendido", cls: "text-amber-500", bg: "bg-amber-500/10 border-amber-500/20" },
+  activo: { label: "Activo", cls: "text-[var(--status-success)]", bg: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]" },
+  inactivo: { label: "Inactivo", cls: "text-[var(--text-muted)]", bg: "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]" },
+  finiquitado: { label: "Finiquitado", cls: "text-[var(--status-error)]", bg: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]" },
+  licencia: { label: "Licencia", cls: "text-[var(--status-warning)]", bg: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]" },
+  suspendido: { label: "Suspendido", cls: "text-[var(--status-warning)]", bg: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]" },
 };
 
 function formatFecha(ts?: Trabajador["fechaIngreso"]) {
@@ -49,7 +49,7 @@ export default function TrabajadorDetailDrawer({ trabajador, onClose }: Props) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+            className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md"
           />
 
           {/* MODAL CENTRAL */}
@@ -87,7 +87,7 @@ export default function TrabajadorDetailDrawer({ trabajador, onClose }: Props) {
               </div>
               <button
                 onClick={onClose}
-                className="w-10 h-10 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-rose-500 hover:border-rose-500 hover:bg-rose-50 transition-all shadow-sm absolute top-5 right-5 sm:relative sm:top-auto sm:right-auto shrink-0 z-50"
+                className="w-10 h-10 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] transition-all shadow-sm absolute top-5 right-5 sm:relative sm:top-auto sm:right-auto shrink-0 z-50"
               >
                 <X size={20} />
               </button>
@@ -124,7 +124,7 @@ export default function TrabajadorDetailDrawer({ trabajador, onClose }: Props) {
                   </div>
                   
                   <div className="bg-[var(--bg-base)] p-5 rounded-2xl border border-[var(--border-subtle)] flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
+                    <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] flex items-center justify-center text-[var(--status-warning)]">
                       <Wallet size={18} />
                     </div>
                     <div>

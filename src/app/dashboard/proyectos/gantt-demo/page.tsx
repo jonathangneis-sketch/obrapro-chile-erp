@@ -98,19 +98,19 @@ export default function GanttDemoPage() {
   };
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-zinc-50 dark:bg-zinc-950 overflow-hidden">
+    <div className="flex flex-col h-[100dvh] bg-[var(--bg-elevated)] overflow-hidden">
       
       {/* HEADER NAVBAR */}
-      <div className="flex-none bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-4 py-3 flex justify-between items-center z-10 shadow-sm">
+      <div className="flex-none bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-4 py-3 flex justify-between items-center z-10 shadow-sm">
         <div className="flex items-center gap-4">
-          <Link href="/dashboard" className="p-2 bg-zinc-100 dark:bg-zinc-800 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+          <Link href="/dashboard" className="p-2 bg-[var(--bg-base)] rounded-lg hover:bg-[var(--border-subtle)] transition-colors">
             <ChevronLeft size={20} />
           </Link>
           <div>
-            <h1 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-              <Clock size={16} className="text-blue-500"/> Laboratorio CPM (Gantt)
+            <h1 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Clock size={16} className="text-[var(--status-info)]"/> Laboratorio CPM (Gantt)
             </h1>
-            <p className="text-[10px] uppercase font-bold tracking-widest text-zinc-500">
+            <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-muted)]">
               Demo Ruta Crítica Interactiva
             </p>
           </div>
@@ -118,9 +118,9 @@ export default function GanttDemoPage() {
         
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Duración Total Obra</p>
-            <p className="text-xl font-black text-blue-600 dark:text-blue-400 font-mono">
-              {duracionTotalDias} <span className="text-sm font-bold text-zinc-400">días</span>
+            <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Duración Total Obra</p>
+            <p className="text-xl font-black text-[var(--status-info)] font-mono">
+              {duracionTotalDias} <span className="text-sm font-bold text-[var(--text-muted)]">días</span>
             </p>
           </div>
         </div>
@@ -130,42 +130,42 @@ export default function GanttDemoPage() {
       <div className="flex flex-1 overflow-hidden">
         
         {/* PANEL IZQUIERDO: DATAGRID (35%) */}
-        <div className="w-[35%] flex flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden">
-          <div className="p-4 bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-500">Editor de Partidas</h2>
+        <div className="w-[35%] flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+          <div className="p-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Editor de Partidas</h2>
             <div className="flex gap-2">
-              <span className="flex items-center gap-1 text-[10px] font-bold text-red-600 bg-red-50 px-2 py-1 rounded border border-red-200">
-                <div className="w-2 h-2 rounded-full bg-red-500" /> Crítica
+              <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-2 py-1 rounded border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
+                <div className="w-2 h-2 rounded-full bg-[var(--status-error)]" /> Crítica
               </span>
-              <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded border border-emerald-200">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Avance Real
+              <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] px-2 py-1 rounded border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
+                <div className="w-2 h-2 rounded-full bg-[var(--status-success)]" /> Avance Real
               </span>
             </div>
           </div>
           
           <div className="flex-1 overflow-y-auto">
             <table className="w-full text-sm text-left">
-              <thead className="sticky top-0 bg-zinc-50 dark:bg-zinc-900 shadow-sm z-10 text-[10px] uppercase font-bold text-zinc-500">
+              <thead className="sticky top-0 bg-[var(--bg-elevated)] shadow-sm z-10 text-[10px] uppercase font-bold text-[var(--text-muted)]">
                 <tr>
-                  <th className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800">Partida</th>
-                  <th className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 text-center">Pred.</th>
-                  <th className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 text-center">Duración (Días)</th>
+                  <th className="px-4 py-3 border-b border-[var(--border-subtle)]">Partida</th>
+                  <th className="px-4 py-3 border-b border-[var(--border-subtle)] text-center">Pred.</th>
+                  <th className="px-4 py-3 border-b border-[var(--border-subtle)] text-center">Duración (Días)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {tareasCalculadas.map((t) => (
-                  <tr key={t.id} className={`hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors ${t.esRutaCritica ? 'bg-red-50/30 dark:bg-red-950/10' : ''}`}>
+                  <tr key={t.id} className={`hover:bg-[var(--bg-elevated)] transition-colors ${t.esRutaCritica ? 'bg-[color-mix(in_srgb,var(--status-error)_30%,transparent)] ' : ''}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full ${t.esRutaCritica ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
+                        <span className={`text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full ${t.esRutaCritica ? 'bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)]' : 'bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)]'}`}>
                           {t.id}
                         </span>
-                        <p className={`font-bold text-xs ${t.esRutaCritica ? 'text-red-900 dark:text-red-400' : 'text-zinc-900 dark:text-zinc-300'}`}>
+                        <p className={`font-bold text-xs ${t.esRutaCritica ? 'text-[var(--status-error)] ' : 'text-[var(--text-primary)] '}`}>
                           {t.nombre}
                         </p>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-center text-xs font-mono text-zinc-500">
+                    <td className="px-4 py-3 text-center text-xs font-mono text-[var(--text-muted)]">
                       {t.dependencias.join(", ") || "-"}
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -177,8 +177,8 @@ export default function GanttDemoPage() {
                           onChange={(e) => actualizarTarea(t.id, "duracion", Number(e.target.value))}
                           className={`w-16 text-center font-mono text-xs px-2 py-1 rounded border outline-none transition-colors
                             ${t.esRutaCritica 
-                              ? 'bg-red-50 border-red-200 text-red-900 focus:border-red-500 dark:bg-red-950/30 dark:border-red-900 dark:text-red-300' 
-                              : 'bg-white border-zinc-200 text-zinc-900 focus:border-blue-500 dark:bg-zinc-900 dark:border-zinc-700 dark:text-white'
+                              ? 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] focus:border-[var(--status-error)] ' 
+                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] focus:border-[var(--status-info)] '
                             }`}
                         />
                       </div>
@@ -191,14 +191,14 @@ export default function GanttDemoPage() {
         </div>
 
         {/* PANEL DERECHO: TIMELINE GANTT (65%) */}
-        <div className="flex-1 bg-slate-50 dark:bg-[#0a0a0a] overflow-auto relative">
+        <div className="flex-1 bg-[var(--bg-elevated)] overflow-auto relative">
           
           {/* HEADER DEL TIMELINE (Días) */}
-          <div className="sticky top-0 z-20 flex bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 shadow-sm" style={{ width: Math.max(800, duracionTotalDias * DAY_WIDTH + 100) }}>
+          <div className="sticky top-0 z-20 flex bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] backdrop-blur-md border-b border-[var(--border-subtle)] shadow-sm" style={{ width: Math.max(800, duracionTotalDias * DAY_WIDTH + 100) }}>
             {Array.from({ length: Math.max(30, duracionTotalDias + 5) }).map((_, i) => (
               <div 
                 key={i} 
-                className="flex-none border-r border-zinc-200 dark:border-zinc-800 text-[10px] font-bold text-zinc-400 flex items-end justify-center pb-1"
+                className="flex-none border-r border-[var(--border-subtle)] text-[10px] font-bold text-[var(--text-muted)] flex items-end justify-center pb-1"
                 style={{ width: DAY_WIDTH, height: 40 }}
               >
                 D{i+1}
@@ -212,7 +212,7 @@ export default function GanttDemoPage() {
             {/* Líneas verticales de fondo */}
             <div className="absolute inset-0 flex pointer-events-none z-0">
                {Array.from({ length: Math.max(30, duracionTotalDias + 5) }).map((_, i) => (
-                <div key={i} className="flex-none border-r border-zinc-200/50 dark:border-zinc-800/50 h-full" style={{ width: DAY_WIDTH }} />
+                <div key={i} className="flex-none border-r border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)] h-full" style={{ width: DAY_WIDTH }} />
               ))}
             </div>
 
@@ -229,8 +229,8 @@ export default function GanttDemoPage() {
                     <div 
                       className={`absolute h-6 rounded-md shadow-sm flex items-center overflow-hidden transition-all duration-300 ease-out
                         ${t.esRutaCritica 
-                          ? 'bg-red-500 hover:bg-red-600 ring-2 ring-red-200 dark:ring-red-900' 
-                          : 'bg-blue-500 hover:bg-blue-600 ring-2 ring-blue-200 dark:ring-blue-900'}
+                          ? 'bg-[var(--status-error)] hover:brightness-110 ring-2 ring-[color-mix(in_srgb,var(--status-error)_30%,transparent)] ' 
+                          : 'bg-[var(--status-info)] hover:brightness-110 ring-2 ring-[color-mix(in_srgb,var(--status-info)_30%,transparent)] '}
                       `}
                       style={{ 
                         left: `${leftPos}px`, 
@@ -240,32 +240,32 @@ export default function GanttDemoPage() {
                       {/* BARRA DE PROGRESO (AVANCE DE TERRENO) */}
                       {t.avance > 0 && (
                         <div 
-                          className="absolute top-0 left-0 h-full bg-emerald-400 dark:bg-emerald-500 opacity-90 transition-all duration-500"
+                          className="absolute top-0 left-0 h-full bg-[color-mix(in_srgb,var(--status-success)_40%,transparent)] opacity-90 transition-all duration-500"
                           style={{ width: `${t.avance}%` }}
                         />
                       )}
                       
-                      <span className="text-[10px] font-bold text-white truncate drop-shadow-sm px-2 relative z-10">
+                      <span className="text-[10px] font-bold text-[var(--bg-surface)] truncate drop-shadow-sm px-2 relative z-10">
                         {t.id} {t.avance > 0 ? `(${t.avance}%)` : ''}
                       </span>
                     </div>
 
                     {/* Tooltip Hover (Opcional, flotante a la derecha) */}
                     <div 
-                      className="absolute opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-900 text-white text-[10px] p-2 rounded shadow-xl pointer-events-none z-20 whitespace-nowrap"
+                      className="absolute opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--text-primary)] text-[var(--bg-surface)] text-[10px] p-2 rounded shadow-xl pointer-events-none z-20 whitespace-nowrap"
                       style={{ left: `${leftPos + widthPx + 10}px` }}
                     >
                       <p className="font-bold">{t.nombre}</p>
-                      <p className="text-zinc-400">Duración: {t.duracion} días</p>
-                      <p className="text-zinc-400">Holgura: {t.holgura} días</p>
-                      <p className="text-emerald-400 mt-1 font-bold">Avance Real Terreno: {t.avance}%</p>
-                      {t.esRutaCritica && <p className="text-red-400 font-bold mt-1">¡Ruta Crítica!</p>}
+                      <p className="text-[var(--text-muted)]">Duración: {t.duracion} días</p>
+                      <p className="text-[var(--text-muted)]">Holgura: {t.holgura} días</p>
+                      <p className="text-[var(--status-success)] mt-1 font-bold">Avance Real Terreno: {t.avance}%</p>
+                      {t.esRutaCritica && <p className="text-[var(--status-error)] font-bold mt-1">¡Ruta Crítica!</p>}
                     </div>
 
                     {/* Línea fantasma de holgura (Si tiene holgura, mostramos hasta dónde podría llegar) */}
                     {!t.esRutaCritica && t.holgura > 0 && (
                       <div 
-                        className="absolute h-1 bg-blue-200 dark:bg-blue-900/50 rounded-full border border-dashed border-blue-400 dark:border-blue-700"
+                        className="absolute h-1 bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] rounded-full border border-dashed border-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
                         style={{ 
                           left: `${leftPos + widthPx}px`, 
                           width: `${t.holgura * DAY_WIDTH}px`,

@@ -94,20 +94,20 @@ export default function SimuladorPrecio({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="p-2 bg-violet-100 dark:bg-violet-900/30 rounded-xl border border-violet-200 dark:border-violet-800">
-          <Calculator size={20} className="text-violet-600 dark:text-violet-400" />
+        <div className="p-2 bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
+          <Calculator size={20} className="text-[var(--primary)]" />
         </div>
         <div>
-          <h3 className="font-black text-zinc-900 dark:text-white text-base">
+          <h3 className="font-black text-[var(--text-primary)] text-base">
             Simulador de Precio Óptimo
           </h3>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[var(--text-muted)]">
             Fórmula estándar ChileCompra — Ley 19.886
           </p>
         </div>
         <div className="ml-auto text-right">
-          <p className="text-[10px] text-zinc-400 uppercase font-bold">Ppto. Oficial</p>
-          <p className="font-black text-zinc-900 dark:text-white font-mono text-sm">
+          <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">Ppto. Oficial</p>
+          <p className="font-black text-[var(--text-primary)] font-mono text-sm">
             {fmtM(presupuestoOficial)}
           </p>
         </div>
@@ -115,16 +115,16 @@ export default function SimuladorPrecio({
 
       {/* Rango Histórico */}
       {rangoHistoricoMin && rangoHistoricoMax && (
-        <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 rounded-xl p-4 flex items-start gap-3">
-          <BarChart3 size={16} className="text-blue-500 shrink-0 mt-0.5" />
+        <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-4 flex items-start gap-3">
+          <BarChart3 size={16} className="text-[var(--status-info)] shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs font-bold text-blue-700 dark:text-blue-400">
+            <p className="text-xs font-bold text-[var(--status-info)]">
               Rango Ganador Histórico del Organismo
             </p>
-            <p className="text-sm font-black text-blue-900 dark:text-blue-200 mt-1">
+            <p className="text-sm font-black text-[var(--status-info)] mt-1">
               {fmtM(rangoHistoricoMin)} – {fmtM(rangoHistoricoMax)}
             </p>
-            <p className="text-[10px] text-blue-500 mt-1">
+            <p className="text-[10px] text-[var(--status-info)] mt-1">
               Basado en últimas adjudicaciones en este rubro
             </p>
           </div>
@@ -132,32 +132,32 @@ export default function SimuladorPrecio({
       )}
 
       {/* Variables de entrada */}
-      <div className="bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-5">
-        <h4 className="text-xs font-black text-zinc-500 uppercase tracking-widest">
+      <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 space-y-5">
+        <h4 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">
           Variables de Estudio
         </h4>
 
         {/* Costo Directo */}
         <div>
-          <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase mb-2 block">
+          <label className="text-xs font-bold text-[var(--text-secondary)] uppercase mb-2 block">
             Costo Directo (Cubicación)
           </label>
           <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 font-mono text-sm">$</span>
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-mono text-sm">$</span>
             <input
               type="number"
               value={costoDirecto}
               onChange={(e) => setCostoDirecto(Number(e.target.value))}
-              className="w-full pl-8 pr-4 py-3 bg-white dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm font-mono font-bold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+              className="w-full pl-8 pr-4 py-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-sm font-mono font-bold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
             />
           </div>
         </div>
 
         {/* Utilidad % */}
         <div>
-          <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase mb-2 flex justify-between">
+          <label className="text-xs font-bold text-[var(--text-secondary)] uppercase mb-2 flex justify-between">
             <span>Utilidad sobre Costos</span>
-            <span className="text-violet-600 dark:text-violet-400 font-black">
+            <span className="text-[var(--primary)] font-black">
               {utilidadPct}% → {fmtM(utilidadValor)}
             </span>
           </label>
@@ -168,9 +168,9 @@ export default function SimuladorPrecio({
             step={1}
             value={utilidadPct}
             onChange={(e) => setUtilidadPct(Number(e.target.value))}
-            className="w-full accent-violet-600 cursor-pointer"
+            className="w-full accent-[var(--primary)] cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-zinc-400 mt-1">
+          <div className="flex justify-between text-[10px] text-[var(--text-muted)] mt-1">
             <span>0% (Sin margen)</span>
             <span>15% (Estándar)</span>
             <span>30% (Máx.)</span>
@@ -178,62 +178,62 @@ export default function SimuladorPrecio({
         </div>
 
         {/* Puntajes técnicos */}
-        <div className="grid grid-cols-2 gap-4 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <div className="grid grid-cols-2 gap-4 pt-2 border-t border-[var(--border-subtle)]">
           <div>
-            <label className="text-xs font-bold text-zinc-500 uppercase mb-2 flex justify-between">
+            <label className="text-xs font-bold text-[var(--text-muted)] uppercase mb-2 flex justify-between">
               <span>Exp. Empresa</span>
-              <span className="text-emerald-600">{puntajeExperiencia} pts</span>
+              <span className="text-[var(--status-success)]">{puntajeExperiencia} pts</span>
             </label>
             <input
               type="range" min={0} max={100} step={5}
               value={puntajeExperiencia}
               onChange={(e) => setPuntajeExperiencia(Number(e.target.value))}
-              className="w-full accent-emerald-600 cursor-pointer"
+              className="w-full accent-[var(--status-success)] cursor-pointer"
             />
           </div>
           <div>
-            <label className="text-xs font-bold text-zinc-500 uppercase mb-2 flex justify-between">
+            <label className="text-xs font-bold text-[var(--text-muted)] uppercase mb-2 flex justify-between">
               <span>Plazo Ofertado</span>
-              <span className="text-blue-600">{puntajePlazo} pts</span>
+              <span className="text-[var(--status-info)]">{puntajePlazo} pts</span>
             </label>
             <input
               type="range" min={0} max={100} step={5}
               value={puntajePlazo}
               onChange={(e) => setPuntajePlazo(Number(e.target.value))}
-              className="w-full accent-blue-600 cursor-pointer"
+              className="w-full accent-[var(--status-info)] cursor-pointer"
             />
           </div>
         </div>
       </div>
 
       {/* Desglose económico */}
-      <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
-        <div className="p-4 bg-zinc-50 dark:bg-zinc-900/40 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center">
-          <span className="text-xs font-black text-zinc-500 uppercase tracking-widest">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden">
+        <div className="p-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex justify-between items-center">
+          <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">
             Estructura de Precio
           </span>
-          <span className="text-xs font-mono bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded text-zinc-600 dark:text-zinc-400">
+          <span className="text-xs font-mono bg-[var(--bg-base)] px-2 py-1 rounded text-[var(--text-secondary)]">
             Margen/Venta: {fmtPct(margenSobreVenta)}
           </span>
         </div>
         <div className="p-4 space-y-2.5 font-mono text-sm">
           {[
-            { label: "Costo Directo (CD)", value: costoDirecto, color: "text-zinc-700 dark:text-zinc-300" },
-            { label: "Gastos Generales (12% CD)", value: gg, color: "text-zinc-600 dark:text-zinc-400" },
-            { label: "Costo Financiero / Pólizas (4%)", value: fin, color: "text-zinc-600 dark:text-zinc-400" },
-            { label: "Imprevistos (3%)", value: imp, color: "text-zinc-600 dark:text-zinc-400" },
-            { label: "Utilidad Neta Esperada", value: utilidadValor, color: "text-violet-600 dark:text-violet-400 font-bold" },
+            { label: "Costo Directo (CD)", value: costoDirecto, color: "text-[var(--text-secondary)]" },
+            { label: "Gastos Generales (12% CD)", value: gg, color: "text-[var(--text-secondary)]" },
+            { label: "Costo Financiero / Pólizas (4%)", value: fin, color: "text-[var(--text-secondary)]" },
+            { label: "Imprevistos (3%)", value: imp, color: "text-[var(--text-secondary)]" },
+            { label: "Utilidad Neta Esperada", value: utilidadValor, color: "text-[var(--primary)] font-bold" },
           ].map((row) => (
             <div key={row.label} className="flex justify-between items-center">
-              <span className="text-zinc-500 text-xs">{row.label}</span>
+              <span className="text-[var(--text-muted)] text-xs">{row.label}</span>
               <span className={row.color}>{fmtM(row.value)}</span>
             </div>
           ))}
-          <div className="pt-3 mt-2 border-t border-zinc-200 dark:border-zinc-700 flex justify-between items-end">
-            <span className="text-xs font-black uppercase text-zinc-500 tracking-widest">
+          <div className="pt-3 mt-2 border-t border-[var(--border-subtle)] flex justify-between items-end">
+            <span className="text-xs font-black uppercase text-[var(--text-muted)] tracking-widest">
               Oferta Final c/IVA
             </span>
-            <span className="text-2xl font-black text-zinc-900 dark:text-white">
+            <span className="text-2xl font-black text-[var(--text-primary)]">
               {fmtM(ofertaBruta)}
             </span>
           </div>
@@ -241,13 +241,13 @@ export default function SimuladorPrecio({
       </div>
 
       {/* Simulación de puntaje */}
-      <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
-        <div className="p-4 bg-zinc-900 dark:bg-zinc-950 border-b border-zinc-800">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden">
+        <div className="p-4 bg-[var(--text-primary)] border-b border-[var(--border-strong)]">
           <div className="flex justify-between items-center">
-            <span className="text-xs font-black text-zinc-300 uppercase tracking-widest flex items-center gap-2">
-              <Target size={14} className="text-violet-400" /> Simulación de Puntaje
+            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
+              <Target size={14} className="text-[var(--primary)]" /> Simulación de Puntaje
             </span>
-            <span className="text-xs font-mono bg-violet-900/40 border border-violet-700/50 text-violet-300 px-2 py-1 rounded">
+            <span className="text-xs font-mono bg-[color-mix(in_srgb,var(--primary)_40%,transparent)] border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] text-[var(--primary)] px-2 py-1 rounded">
               Fórmula Estándar ChileCompra
             </span>
           </div>
@@ -256,44 +256,44 @@ export default function SimuladorPrecio({
         <div className="p-5 space-y-4">
           {/* Ponderaciones actuales */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-zinc-50 dark:bg-zinc-900/50 rounded-xl p-3 text-center">
-              <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Precio</p>
-              <p className="text-xl font-black text-zinc-900 dark:text-white">{pondPrecio}%</p>
-              <div className="mt-2 h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+            <div className="bg-[var(--bg-elevated)] rounded-xl p-3 text-center">
+              <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1">Precio</p>
+              <p className="text-xl font-black text-[var(--text-primary)]">{pondPrecio}%</p>
+              <div className="mt-2 h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-amber-500 rounded-full transition-all"
+                  className="h-full bg-[var(--status-warning)] rounded-full transition-all"
                   style={{ width: `${puntajeEcon}%` }}
                 />
               </div>
-              <p className="text-xs font-bold text-amber-600 dark:text-amber-400 mt-1">
+              <p className="text-xs font-bold text-[var(--status-warning)] mt-1">
                 {fmtPct(puntajeEcon)} pts econ.
               </p>
             </div>
-            <div className="bg-zinc-50 dark:bg-zinc-900/50 rounded-xl p-3 text-center">
-              <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Técnica</p>
-              <p className="text-xl font-black text-zinc-900 dark:text-white">{pondTecnica}%</p>
-              <div className="mt-2 h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+            <div className="bg-[var(--bg-elevated)] rounded-xl p-3 text-center">
+              <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1">Técnica</p>
+              <p className="text-xl font-black text-[var(--text-primary)]">{pondTecnica}%</p>
+              <div className="mt-2 h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-emerald-500 rounded-full transition-all"
+                  className="h-full bg-[var(--status-success)] rounded-full transition-all"
                   style={{ width: `${puntajeTec}%` }}
                 />
               </div>
-              <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+              <p className="text-xs font-bold text-[var(--status-success)] mt-1">
                 {fmtPct(puntajeTec)} pts tec.
               </p>
             </div>
           </div>
 
           {/* Puntaje total */}
-          <div className="bg-gradient-to-r from-violet-600 to-indigo-600 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-gradient-to-r from-[var(--primary)] to-[var(--primary)] rounded-xl p-4 flex items-center justify-between">
             <div>
-              <p className="text-violet-200 text-xs font-bold uppercase">Puntaje Total Estimado</p>
-              <p className="text-4xl font-black text-white mt-1">
+              <p className="text-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] text-xs font-bold uppercase">Puntaje Total Estimado</p>
+              <p className="text-4xl font-black text-[var(--bg-surface)] mt-1">
                 {fmtPct(puntajeTotal)}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-violet-200 text-xs font-bold uppercase mb-1">
+              <p className="text-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] text-xs font-bold uppercase mb-1">
                 Probabilidad de Ganar
               </p>
               <div className="relative w-16 h-16">
@@ -308,7 +308,7 @@ export default function SimuladorPrecio({
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="absolute inset-0 flex items-center justify-center text-white font-black text-sm">
+                <span className="absolute inset-0 flex items-center justify-center text-[var(--bg-surface)] font-black text-sm">
                   {scoreGanar}%
                 </span>
               </div>
@@ -316,17 +316,17 @@ export default function SimuladorPrecio({
           </div>
 
           {/* Precio óptimo sugerido */}
-          <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40 rounded-xl p-4">
+          <div className="bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl p-4">
             <div className="flex items-start gap-3">
-              <Zap size={16} className="text-emerald-500 shrink-0 mt-0.5" />
+              <Zap size={16} className="text-[var(--status-success)] shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase">
+                <p className="text-xs font-black text-[var(--status-success)] uppercase">
                   Precio Óptimo Sugerido
                 </p>
-                <p className="text-xl font-black text-emerald-900 dark:text-emerald-200 mt-1">
+                <p className="text-xl font-black text-[var(--status-success)] mt-1">
                   {fmtM(precioOptimo)}
                 </p>
-                <p className="text-[10px] text-emerald-600 dark:text-emerald-500 mt-1">
+                <p className="text-[10px] text-[var(--status-success)] mt-1">
                   Maximiza puntaje conservando margen mínimo del 8%
                 </p>
               </div>
@@ -335,22 +335,22 @@ export default function SimuladorPrecio({
 
           {/* Tabla de sensibilidad */}
           <div>
-            <p className="text-xs font-black text-zinc-500 uppercase mb-3">
+            <p className="text-xs font-black text-[var(--text-muted)] uppercase mb-3">
               Análisis de Sensibilidad
             </p>
             <div className="space-y-2">
               {sensibilidad.map((s) => (
                 <div
                   key={s.pct}
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-100 dark:border-zinc-800"
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
                 >
                   <div className="flex items-center gap-2">
                     {s.pct < 0 ? (
-                      <TrendingDown size={14} className="text-emerald-500" />
+                      <TrendingDown size={14} className="text-[var(--status-success)]" />
                     ) : (
-                      <TrendingUp size={14} className="text-rose-500" />
+                      <TrendingUp size={14} className="text-[var(--status-error)]" />
                     )}
-                    <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                    <span className="text-xs font-bold text-[var(--text-secondary)]">
                       {s.pct > 0 ? "+" : ""}
                       {s.pct}% → {fmtM(Math.round(s.precio))}
                     </span>
@@ -358,8 +358,8 @@ export default function SimuladorPrecio({
                   <span
                     className={`text-xs font-black ${
                       s.nota > puntajeTotal
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
+                        ? "text-[var(--status-success)] "
+                        : "text-[var(--status-error)] "
                     }`}
                   >
                     {fmtPct(s.nota)} pts
@@ -378,14 +378,14 @@ export default function SimuladorPrecio({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 rounded-xl p-4 flex items-start gap-3"
+            className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4 flex items-start gap-3"
           >
-            <AlertOctagon className="text-rose-500 shrink-0 mt-0.5" size={18} />
+            <AlertOctagon className="text-[var(--status-error)] shrink-0 mt-0.5" size={18} />
             <div>
-              <p className="text-sm font-black text-rose-700 dark:text-rose-400">
+              <p className="text-sm font-black text-[var(--status-error)]">
                 ⚠ Riesgo de Baja Temeraria
               </p>
-              <p className="text-xs text-rose-600 dark:text-rose-300/80 mt-1 leading-relaxed">
+              <p className="text-xs text-[var(--status-error)] mt-1 leading-relaxed">
                 Tu oferta de {fmtM(ofertaBruta)} representa un{" "}
                 {fmtPct(
                   ((presupuestoOficial - ofertaBruta) / presupuestoOficial) * 100
@@ -403,14 +403,14 @@ export default function SimuladorPrecio({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl p-4 flex items-start gap-3"
+            className="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-xl p-4 flex items-start gap-3"
           >
-            <Info className="text-amber-500 shrink-0 mt-0.5" size={18} />
+            <Info className="text-[var(--status-warning)] shrink-0 mt-0.5" size={18} />
             <div>
-              <p className="text-sm font-black text-amber-700 dark:text-amber-400">
+              <p className="text-sm font-black text-[var(--status-warning)]">
                 Precio por sobre el Presupuesto Oficial
               </p>
-              <p className="text-xs text-amber-600 mt-1">
+              <p className="text-xs text-[var(--status-warning)] mt-1">
                 Las bases pueden declarar inadmisible la oferta si supera el
                 presupuesto oficial en más de un 10%.
               </p>

@@ -200,7 +200,7 @@ function FiniquitosModule() {
           <button
             onClick={() => setShowForm(true)}
             disabled={!organizationId}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--status-info)] disabled:opacity-50 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--status-info)] disabled:opacity-50 text-[var(--bg-surface)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
           >
             <Plus size={16} strokeWidth={3} />
             Calcular Finiquito

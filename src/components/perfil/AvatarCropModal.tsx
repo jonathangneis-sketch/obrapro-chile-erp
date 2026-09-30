@@ -78,25 +78,25 @@ export function AvatarCropModal({ imageSrc, onClose, onCropComplete }: AvatarCro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[color-mix(in_srgb,var(--ink)_80%,transparent)] backdrop-blur-sm">
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl overflow-hidden border border-[var(--border-subtle)]"
+        className="relative w-full max-w-md bg-[var(--bg-surface)] rounded-3xl shadow-2xl overflow-hidden border border-[var(--border-subtle)]"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] z-10 relative bg-white dark:bg-zinc-900">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] z-10 relative bg-[var(--bg-surface)]">
           <h2 className="text-[14px] font-black uppercase tracking-widest text-[var(--text-primary)]">
             Ajustar Fotografía
           </h2>
           <button 
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[var(--text-secondary)] transition-colors"
+            className="p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-secondary)] transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="relative w-full h-[300px] bg-black">
+        <div className="relative w-full h-[300px] bg-[var(--text-primary)]">
           <Cropper
             image={imageSrc}
             crop={crop}
@@ -110,7 +110,7 @@ export function AvatarCropModal({ imageSrc, onClose, onCropComplete }: AvatarCro
           />
         </div>
 
-        <div className="p-6 bg-white dark:bg-zinc-900 relative z-10">
+        <div className="p-6 bg-[var(--bg-surface)] relative z-10">
           <div className="flex items-center gap-4 mb-6">
             <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Zoom</span>
             <input
@@ -121,20 +121,20 @@ export function AvatarCropModal({ imageSrc, onClose, onCropComplete }: AvatarCro
               step={0.1}
               aria-labelledby="Zoom"
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="w-full h-1 bg-zinc-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1 bg-[var(--border-subtle)] rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
             />
           </div>
 
           <div className="flex justify-end gap-3">
             <button 
               onClick={onClose}
-              className="px-6 py-3 rounded-xl font-bold text-[13px] text-[var(--text-secondary)] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="px-6 py-3 rounded-xl font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"
             >
               Cancelar
             </button>
             <button 
               onClick={handleSave}
-              className="px-6 py-3 rounded-xl font-bold text-[13px] text-white bg-indigo-500 hover:bg-indigo-600 shadow-[0_4px_14px_rgba(99,102,241,0.3)] transition-all flex items-center gap-2"
+              className="px-6 py-3 rounded-xl font-bold text-[13px] text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 shadow-[0_4px_14px_rgba(99,102,241,0.3)] transition-all flex items-center gap-2"
             >
               <Check size={16} /> Aplicar
             </button>

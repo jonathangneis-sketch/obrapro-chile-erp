@@ -32,7 +32,7 @@ export default function BudgetCard({
         </div>
         <div className={cn(
           'text-xs font-bold flex items-center px-2 py-1 rounded-full', 
-          positive ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'
+          positive ? 'bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]' : 'bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]'
         )}>
           {positive ? '▲' : '▼'} {Math.abs(trend * 100).toFixed(1)}%
         </div>

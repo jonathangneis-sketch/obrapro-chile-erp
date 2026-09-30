@@ -7,12 +7,12 @@ export function CostosTab() {
   return (
     <div className="flex flex-col gap-4">
       <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[#ff6b35] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
           Costos
         </div>
         
         <div className="p-4 pt-6">
-          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[#ff6b35]">
+          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
             <strong className="font-oswald uppercase text-[#2b2318]">Directo</strong> = partidas. <strong className="font-oswald uppercase text-[#2b2318]">Indirectos/GG</strong> = admin, seguros, oficina (no van dentro del APU). <strong className="font-oswald uppercase text-[#2b2318]">Utilidad</strong> = margen.
           </p>
 
@@ -20,7 +20,7 @@ export function CostosTab() {
             <Kpi label="Costo directo" value={store.cDirecto} />
             <Kpi label="GG / indirectos" value={store.cGg} />
             <Kpi label="Utilidad" value={store.cUtil} />
-            <div className="bg-[#ff6b35] p-3 text-[#1f1c18]">
+            <div className="bg-[var(--primary)] p-3 text-[#1f1c18]">
               <span className="block text-[10px] font-oswald uppercase tracking-wide font-bold">Subtotal neto</span>
               <b className="text-xl font-bold tracking-tight">${Math.round(store.cNeto).toLocaleString("es-CL")}</b>
             </div>
@@ -35,9 +35,9 @@ export function CostosTab() {
       </section>
 
       <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)]">
-        <div className="flex justify-between items-center px-4 py-3 border-b-2 border-[#2b2318] bg-white">
+        <div className="flex justify-between items-center px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)]">
           <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">Detalle GG / Indirectos</h2>
-          <button onClick={() => store.addGgItem()} className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-white">
+          <button onClick={() => store.addGgItem()} className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]">
             + Ítem
           </button>
         </div>
@@ -57,14 +57,14 @@ export function CostosTab() {
                   <tr key={it.id} className="border-b border-dashed border-[#cabb96]">
                     <td className="p-1"><input className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318]" value={it.d} onChange={(e) => store.updateGgItem(it.id, "d", e.target.value)} /></td>
                     <td className="p-1"><input type="number" className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318] text-right font-mono" value={it.m || ""} onChange={(e) => store.updateGgItem(it.id, "m", Number(e.target.value))} /></td>
-                    <td className="p-1 text-center"><button onClick={() => store.removeGgItem(it.id)} className="text-[#a53410] font-bold text-[10px] hover:bg-[#a53410] hover:text-white px-1">×</button></td>
+                    <td className="p-1 text-center"><button onClick={() => store.removeGgItem(it.id)} className="text-[#a53410] font-bold text-[10px] hover:bg-[#a53410] hover:text-[var(--bg-surface)] px-1">×</button></td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="bg-[#eee2c6] font-bold border-t-2 border-[#2b2318]">
                   <td className="p-2 uppercase font-oswald tracking-widest text-[#5c5138]">Suma Detalle</td>
-                  <td className="p-2 text-right text-[#e85d04]">${Math.round(store.ggItems.reduce((acc, it) => acc + it.m, 0)).toLocaleString("es-CL")}</td>
+                  <td className="p-2 text-right text-[var(--primary-hover)]">${Math.round(store.ggItems.reduce((acc, it) => acc + it.m, 0)).toLocaleString("es-CL")}</td>
                   <td></td>
                 </tr>
               </tfoot>
@@ -76,7 +76,7 @@ export function CostosTab() {
             <select 
               value={store.ggMode} 
               onChange={(e) => store.setField("ggMode", e.target.value)}
-              className="w-full border-2 border-[#2b2318] p-2 text-xs font-bold font-oswald uppercase outline-none bg-white focus:border-[#ff6b35] transition-colors"
+              className="w-full border-2 border-[#2b2318] p-2 text-xs font-bold font-oswald uppercase outline-none bg-[var(--bg-surface)] focus:border-[var(--primary)] transition-colors"
             >
               <option value="pct">Usar % sobre CD</option>
               <option value="det">Usar suma detalle si &gt; 0</option>
@@ -108,7 +108,7 @@ function Field({ label, value, onChange, type = "text", step }: any) {
         step={step}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[#ff6b35] focus:border-b-4 transition-all"
+        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[var(--primary)] focus:border-b-4 transition-all"
       />
     </div>
   );

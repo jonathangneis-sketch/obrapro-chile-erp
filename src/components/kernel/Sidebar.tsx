@@ -76,24 +76,24 @@ const SECTION_ACCENT: Record<
   { iconBg: string; iconText: string; iconBorder: string }
 > = {
   blue: {
-    iconBg: "bg-blue-500/10",
-    iconText: "text-blue-500",
-    iconBorder: "border-blue-500/20",
+    iconBg: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]",
+    iconText: "text-[var(--status-info)]",
+    iconBorder: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
   },
   emerald: {
-    iconBg: "bg-emerald-500/10",
-    iconText: "text-emerald-500",
-    iconBorder: "border-emerald-500/20",
+    iconBg: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]",
+    iconText: "text-[var(--status-success)]",
+    iconBorder: "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
   },
   purple: {
-    iconBg: "bg-purple-500/10",
-    iconText: "text-purple-500",
-    iconBorder: "border-purple-500/20",
+    iconBg: "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]",
+    iconText: "text-[var(--primary)]",
+    iconBorder: "border-[color-mix(in_srgb,var(--primary)_20%,transparent)]",
   },
   amber: {
-    iconBg: "bg-amber-500/10",
-    iconText: "text-amber-500",
-    iconBorder: "border-amber-500/20",
+    iconBg: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]",
+    iconText: "text-[var(--status-warning)]",
+    iconBorder: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
   },
 };
 
@@ -288,34 +288,34 @@ function Badge({
 }) {
   if (tipo === "core") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[#dcfce7] text-[#15803d] border border-[#bbf7d0]">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
         CORE
       </span>
     );
   }
   if (tipo === "pro") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[#dbeafe] text-[#1d4ed8] border border-[#bfdbfe]">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
         PRO
       </span>
     );
   }
   if (tipo === "beta") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-orange-100 text-orange-700 border border-orange-200">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
         BETA
       </span>
     );
   }
   if (tipo === "nuevo") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-purple-100 text-purple-700 border border-purple-200">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
         NUEVO
       </span>
     );
   }
   return (
-    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-gray-100 text-gray-500 border border-gray-200">
+    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
       {tipo === "pronto" ? "PRONTO" : tipo.toUpperCase()}
     </span>
   );
@@ -373,7 +373,7 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
         <div>
           <div className="text-[17px] font-extrabold tracking-tight leading-none flex items-baseline gap-[1px]">
             <span style={{ color: "var(--text-primary)" }}>OBRA</span>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[#FFA726]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--status-warning)]">
               PRO
             </span>
           </div>
@@ -576,7 +576,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
         <div className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)]">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-black tracking-widest text-[var(--text-primary)] uppercase">OBRA</span>
-            <span className="text-[13px] font-black tracking-widest text-[#F97316] uppercase">PRO</span>
+            <span className="text-[13px] font-black tracking-widest text-[var(--primary)] uppercase">PRO</span>
           </div>
           <button
             onClick={onClose}
@@ -630,20 +630,20 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                   className={cn(
                     "relative flex items-center gap-3.5 px-4 py-3 rounded-none transition-all duration-300 overflow-hidden",
                     active
-                      ? "text-[#F97316] font-mono font-bold bg-white border border-[#F97316]"
-                      : "text-[var(--text-secondary)] font-mono hover:text-[#050505] bg-transparent border border-transparent",
+                      ? "text-[var(--primary)] font-mono font-bold bg-[var(--bg-surface)] border border-[var(--primary)]"
+                      : "text-[var(--text-secondary)] font-mono hover:text-[var(--text-primary)] bg-transparent border border-transparent",
                   )}
                 >
                   {active && (
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#F97316] rounded-none" />
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--primary)] rounded-none" />
                   )}
                   <item.icon
                     size={18}
                     className={cn(
                       "flex-shrink-0 transition-all duration-300 relative z-10",
                       active
-                        ? "text-[#F97316]"
-                        : "text-[var(--text-muted)] group-hover:text-[#050505]",
+                        ? "text-[var(--primary)]"
+                        : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
                     )}
                     strokeWidth={active ? 2.5 : 2}
                   />
@@ -714,20 +714,20 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                           className={cn(
                             "relative flex items-center gap-3 px-3 py-2.5 rounded-none transition-all duration-300",
                             sa
-                              ? "text-[#F97316] font-mono font-bold bg-white border border-[#F97316]"
-                              : "text-[var(--text-secondary)] font-mono hover:text-[#050505] hover:bg-transparent border border-transparent hover:border-[#050505]/10",
+                              ? "text-[var(--primary)] font-mono font-bold bg-[var(--bg-surface)] border border-[var(--primary)]"
+                              : "text-[var(--text-secondary)] font-mono hover:text-[var(--text-primary)] hover:bg-transparent border border-transparent hover:border-[color-mix(in_srgb,var(--text-primary)_10%,transparent)]",
                           )}
                         >
                           {sa && (
-                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#F97316] rounded-none" />
+                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--primary)] rounded-none" />
                           )}
                           <sub.icon
                             size={15}
                             className={cn(
                               "flex-shrink-0 transition-all duration-300 relative z-10",
                               sa
-                                ? "text-[#F97316]"
-                                : "text-[var(--text-muted)] group-hover:text-[#050505]",
+                                ? "text-[var(--primary)]"
+                                : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
                             )}
                             strokeWidth={sa ? 2.5 : 2}
                           />
@@ -792,21 +792,21 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       >
         <WorkspaceSwitcher />
         <div className="flex items-center justify-between mt-4 px-1">
-          <div className="text-[9px] font-bold font-mono uppercase tracking-[0.15em] text-[#64748b]">
+          <div className="text-[9px] font-bold font-mono uppercase tracking-[0.15em] text-[var(--text-muted)]">
             ObraPro Chile v1.0 © 2026
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowTheme(true)}
               title="Cambiar tema"
-              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[#050505] text-[#64748b]"
+              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] text-[var(--text-muted)]"
             >
               <Palette size={15} />
             </button>
             <button
               onClick={() => signOut?.()}
               title="Cerrar sesión"
-              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[#050505] text-[#64748b]"
+              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] text-[var(--text-muted)]"
             >
               <LogOut size={15} />
             </button>
@@ -943,7 +943,7 @@ export default function Sidebar() {
 
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-[70] lg:hidden bg-black/20 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] lg:hidden bg-[color-mix(in_srgb,var(--ink)_20%,transparent)] backdrop-blur-sm"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -975,7 +975,7 @@ export default function Sidebar() {
             </div>
             <div>
               <span className="text-[13px] font-black tracking-widest text-[var(--text-primary)] uppercase">OBRA</span>
-              <span className="text-[13px] font-black tracking-widest text-[#F97316] uppercase">PRO</span>
+              <span className="text-[13px] font-black tracking-widest text-[var(--primary)] uppercase">PRO</span>
             </div>
           </div>
           <button

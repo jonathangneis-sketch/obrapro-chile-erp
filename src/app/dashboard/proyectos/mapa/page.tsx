@@ -12,7 +12,7 @@ import type { Proyecto } from "./MapComponent";
 const MapComponent = dynamic(() => import("./MapComponent"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center text-zinc-400">
+    <div className="flex h-full w-full items-center justify-center text-[var(--text-muted)]">
       Cargando motores de mapeo...
     </div>
   ),
@@ -50,10 +50,10 @@ export default function MapaProyectosPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[100dvh] w-full items-center justify-center bg-zinc-50 dark:bg-[#050505]">
+      <div className="flex min-h-[100dvh] w-full items-center justify-center bg-[var(--bg-elevated)]">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-500" />
-          <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[var(--status-info)]" />
+          <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Sincronizando satélites...
           </p>
         </div>
@@ -62,10 +62,10 @@ export default function MapaProyectosPage() {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-zinc-50 p-6 md:p-12 dark:bg-[#050505]">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-[var(--bg-elevated)] p-6 md:p-12">
       {/* Ethereal Background glow */}
       <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-full max-w-[1000px] -translate-x-1/2 opacity-20">
-        <div className="absolute inset-0 rounded-full bg-gradient-to-b from-blue-500/20 via-transparent to-transparent blur-3xl" />
+        <div className="absolute inset-0 rounded-full bg-gradient-to-b from-[color-mix(in_srgb,var(--status-info)_20%,transparent)] via-transparent to-transparent blur-3xl" />
       </div>
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1400px] flex-col gap-6 flex-grow">
@@ -77,25 +77,25 @@ export default function MapaProyectosPage() {
         {/* HEADER */}
         <div className="flex flex-col gap-6">
           <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-black/[0.05] bg-black/[0.03] px-3 py-1 dark:border-white/[0.05] dark:bg-white/[0.03]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ink)_5%,transparent)] bg-[color-mix(in_srgb,var(--ink)_3%,transparent)] px-3 py-1">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--status-info)]" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                 Hub de Operaciones
               </p>
             </div>
 
-            <h1 className="m-0 text-5xl font-black tracking-tighter text-zinc-900 md:text-6xl dark:text-white">
-              Mapa de <span className="font-serif font-normal italic text-blue-500">Obras</span>
+            <h1 className="m-0 text-5xl font-black tracking-tighter text-[var(--text-primary)] md:text-6xl">
+              Mapa de <span className="font-serif font-normal italic text-[var(--status-info)]">Obras</span>
             </h1>
-            <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[var(--text-muted)]">
               Ubicación satelital y distribución geográfica en tiempo real de todos los proyectos activos en el portafolio.
             </p>
           </div>
         </div>
 
         {/* MAP CONTAINER */}
-        <div className="mt-4 flex flex-grow flex-col rounded-none border border-black/[0.04] bg-black/[0.02] p-2 dark:border-white/[0.05] dark:bg-white/[0.02]">
-          <div className="relative h-full min-h-[600px] w-full overflow-hidden rounded-none border border-black/[0.03] bg-white shadow-sm dark:border-white/[0.02] dark:bg-zinc-900/50">
+        <div className="mt-4 flex flex-grow flex-col rounded-none border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] p-2">
+          <div className="relative h-full min-h-[600px] w-full overflow-hidden rounded-none border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] bg-[var(--bg-surface)] shadow-sm">
             <MapComponent proyectos={items} />
           </div>
         </div>

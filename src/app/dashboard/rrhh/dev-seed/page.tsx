@@ -36,24 +36,24 @@ export default function DevSeedPage() {
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <Database className="w-6 h-6 text-blue-600" />
+        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <Database className="w-6 h-6 text-[var(--status-info)]" />
           Herramientas de Desarrollo: Sembrado RRHH
         </h1>
-        <p className="mt-2 text-gray-600 dark:text-gray-400">
+        <p className="mt-2 text-[var(--text-secondary)]">
           Esta herramienta genera datos de prueba masivos para el módulo de Recursos Humanos,
           incluyendo trabajadores, asistencia diaria y vacaciones.
         </p>
       </div>
 
-      <div className="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-md">
+      <div className="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-l-4 border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] p-4 rounded-md">
         <div className="flex">
           <div className="flex-shrink-0">
-            <AlertTriangle className="h-5 w-5 text-amber-400" aria-hidden="true" />
+            <AlertTriangle className="h-5 w-5 text-[var(--status-warning)]" aria-hidden="true" />
           </div>
           <div className="ml-3">
-            <h3 className="text-sm font-medium text-amber-800">Advertencia</h3>
-            <div className="mt-2 text-sm text-amber-700">
+            <h3 className="text-sm font-medium text-[var(--status-warning)]">Advertencia</h3>
+            <div className="mt-2 text-sm text-[var(--status-warning)]">
               <p>
                 Esta acción inyectará documentos mock en tu base de datos actual. 
                 Si el RUT ya existe, se actualizará la información del trabajador. 
@@ -64,12 +64,12 @@ export default function DevSeedPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-        <h2 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+      <div className="bg-[var(--bg-surface)] shadow rounded-lg p-6">
+        <h2 className="text-lg font-medium text-[var(--text-primary)] mb-4">
           Generador de Datos Mock
         </h2>
         
-        <ul className="list-disc list-inside text-sm text-gray-600 dark:text-gray-400 mb-6 space-y-1">
+        <ul className="list-disc list-inside text-sm text-[var(--text-secondary)] mb-6 space-y-1">
           <li>Crea 10 trabajadores con RUTs válidos aleatorios.</li>
           <li>Asigna estados aleatorios (Activo, Licencia, Vacaciones).</li>
           <li>Genera marcajes de asistencia para el día de hoy.</li>
@@ -80,7 +80,7 @@ export default function DevSeedPage() {
         <button
           onClick={handleSeed}
           disabled={isLoading}
-          className="inline-flex items-center justify-center px-4 py-2 border border-transparent font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center justify-center px-4 py-2 border border-transparent font-medium rounded-md text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--status-info)] sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {isLoading ? (
             <>

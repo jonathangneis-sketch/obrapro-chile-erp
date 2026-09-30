@@ -41,34 +41,34 @@ const ETAPA_CONFIG: Record<
   { color: string; dot: string; bgDrop: string }
 > = {
   Prospectos: {
-    color: "text-zinc-600 dark:text-zinc-400",
-    dot: "bg-zinc-400",
-    bgDrop: "bg-zinc-50/50 dark:bg-zinc-900/20",
+    color: "text-[var(--text-secondary)]",
+    dot: "bg-[var(--border-strong)]",
+    bgDrop: "bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]",
   },
   "En Estudio Técnico": {
-    color: "text-blue-600 dark:text-blue-400",
-    dot: "bg-blue-500",
-    bgDrop: "bg-blue-50/30 dark:bg-blue-950/10",
+    color: "text-[var(--status-info)]",
+    dot: "bg-[var(--status-info)]",
+    bgDrop: "bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)]",
   },
   "Aprobadas / Costeadas": {
-    color: "text-violet-600 dark:text-violet-400",
-    dot: "bg-violet-500",
-    bgDrop: "bg-violet-50/30 dark:bg-violet-950/10",
+    color: "text-[var(--primary)]",
+    dot: "bg-[var(--primary)]",
+    bgDrop: "bg-[color-mix(in_srgb,var(--primary)_30%,transparent)]",
   },
   "Cargadas / Enviadas": {
-    color: "text-amber-600 dark:text-amber-400",
-    dot: "bg-amber-500",
-    bgDrop: "bg-amber-50/30 dark:bg-amber-950/10",
+    color: "text-[var(--status-warning)]",
+    dot: "bg-[var(--status-warning)]",
+    bgDrop: "bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
   },
   Adjudicadas: {
-    color: "text-emerald-600 dark:text-emerald-400",
-    dot: "bg-emerald-500",
-    bgDrop: "bg-emerald-50/30 dark:bg-emerald-950/10",
+    color: "text-[var(--status-success)]",
+    dot: "bg-[var(--status-success)]",
+    bgDrop: "bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)]",
   },
   Perdidas: {
-    color: "text-rose-600 dark:text-rose-400",
-    dot: "bg-rose-400",
-    bgDrop: "bg-rose-50/20 dark:bg-rose-950/10",
+    color: "text-[var(--status-error)]",
+    dot: "bg-[color-mix(in_srgb,var(--status-error)_40%,transparent)]",
+    bgDrop: "bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
   },
 };
 
@@ -116,7 +116,7 @@ function KpiCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex items-start gap-4 shadow-sm hover:shadow-xl transition-all group cursor-default"
+      className="relative overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 flex items-start gap-4 shadow-sm hover:shadow-xl transition-all group cursor-default"
     >
       {/* Glow background */}
       <div
@@ -130,14 +130,14 @@ function KpiCard({
         <Icon size={22} />
       </div>
       <div className="relative z-10 flex-1 min-w-0">
-        <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.15em] mb-1 truncate">
+        <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.15em] mb-1 truncate">
           {title}
         </p>
-        <div className="text-2xl font-black text-zinc-900 dark:text-white font-sora tracking-tight truncate">
+        <div className="text-2xl font-black text-[var(--text-primary)] font-sora tracking-tight truncate">
           {value}
         </div>
         {sub && (
-          <p className="text-[11px] font-medium text-zinc-400 mt-1 truncate">
+          <p className="text-[11px] font-medium text-[var(--text-muted)] mt-1 truncate">
             {sub}
           </p>
         )}
@@ -145,8 +145,8 @@ function KpiCard({
           <div
             className={`flex items-center gap-1 mt-1.5 text-[10px] font-bold ${
               trend.value >= 0
-                ? "text-emerald-500"
-                : "text-rose-500"
+                ? "text-[var(--status-success)]"
+                : "text-[var(--status-error)]"
             }`}
           >
             {trend.value >= 0 ? (
@@ -184,36 +184,36 @@ function KanbanCard({
   return (
     <div
       onClick={onClick}
-      className={`bg-white dark:bg-[#111] border rounded-2xl p-4 shadow-sm hover:shadow-xl transition-all cursor-pointer group relative overflow-hidden select-none ${
+      className={`bg-[var(--bg-surface)] border rounded-2xl p-4 shadow-sm hover:shadow-xl transition-all cursor-pointer group relative overflow-hidden select-none ${
         isDragging
-          ? "opacity-90 scale-[1.02] border-violet-500 shadow-2xl ring-4 ring-violet-500/20 z-50"
-          : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
+          ? "opacity-90 scale-[1.02] border-[var(--primary)] shadow-2xl ring-4 ring-[color-mix(in_srgb,var(--primary)_20%,transparent)] z-50"
+          : "border-[var(--border-subtle)] hover:border-[var(--border-default)] "
       }`}
     >
       {/* Score indicator strip */}
       {op.matchScore >= 90 && (
-        <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 rounded-l-2xl" />
+        <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-success)] rounded-l-2xl" />
       )}
       {hayPagoVencido && (
-        <div className="absolute top-0 right-0 w-1 h-full bg-rose-500 rounded-r-2xl" />
+        <div className="absolute top-0 right-0 w-1 h-full bg-[var(--status-error)] rounded-r-2xl" />
       )}
 
       {/* Header */}
       <div className="flex justify-between items-start mb-3 gap-2">
-        <span className="text-[10px] font-black px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0A] text-zinc-600 dark:text-zinc-400 font-mono truncate max-w-[120px]">
+        <span className="text-[10px] font-black px-2 py-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-mono truncate max-w-[120px]">
           {op.id}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Tipo */}
-          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-[var(--bg-base)] text-[var(--text-muted)]">
             {op.tipo}
           </span>
           {/* Score */}
           <span
             className={`text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 border ${
               op.matchScore >= 90
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-900/50"
-                : "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700"
+                ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] "
+                : "bg-[var(--bg-base)] text-[var(--text-secondary)] border-[var(--border-subtle)] "
             }`}
           >
             {op.matchScore >= 90 && <Zap size={10} />}
@@ -223,11 +223,11 @@ function KanbanCard({
       </div>
 
       {/* Título */}
-      <h4 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 leading-snug mb-1 line-clamp-2 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors">
+      <h4 className="font-bold text-sm text-[var(--text-primary)] leading-snug mb-1 line-clamp-2 group-hover:text-[var(--primary)] transition-colors">
         {op.objeto}
       </h4>
-      <p className="text-[11px] font-medium text-zinc-500 line-clamp-1 flex items-center gap-1 mb-3">
-        <Building2 size={10} className="text-zinc-400 shrink-0" />
+      <p className="text-[11px] font-medium text-[var(--text-muted)] line-clamp-1 flex items-center gap-1 mb-3">
+        <Building2 size={10} className="text-[var(--text-muted)] shrink-0" />
         {op.organismo}
       </p>
 
@@ -235,15 +235,15 @@ function KanbanCard({
       {totalTareas > 0 && (
         <div className="mb-3">
           <div className="flex justify-between items-center mb-1">
-            <span className="text-[9px] text-zinc-400 font-bold uppercase">
+            <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase">
               Tareas {tareasOk}/{totalTareas}
             </span>
-            <span className="text-[9px] font-black text-zinc-500">{progreso}%</span>
+            <span className="text-[9px] font-black text-[var(--text-muted)]">{progreso}%</span>
           </div>
-          <div className="h-1 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+          <div className="h-1 bg-[var(--bg-base)] rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                progreso >= 80 ? "bg-emerald-500" : progreso >= 40 ? "bg-blue-500" : "bg-amber-500"
+                progreso >= 80 ? "bg-[var(--status-success)]" : progreso >= 40 ? "bg-[var(--status-info)]" : "bg-[var(--status-warning)]"
               }`}
               style={{ width: `${progreso}%` }}
             />
@@ -252,25 +252,25 @@ function KanbanCard({
       )}
 
       {/* Footer */}
-      <div className="flex items-end justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800/80 gap-2">
+      <div className="flex items-end justify-between pt-3 border-t border-[var(--border-subtle)] gap-2">
         <div className="min-w-0">
-          <p className="text-[9px] text-zinc-400 uppercase font-bold tracking-[0.1em] mb-0.5">
+          <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold tracking-[0.1em] mb-0.5">
             Monto (CLP)
           </p>
-          <p className="text-sm font-black text-zinc-800 dark:text-white font-mono tracking-tight truncate">
+          <p className="text-sm font-black text-[var(--text-primary)] font-mono tracking-tight truncate">
             {fmtMillones(op.monto)}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {/* Indicadores extra */}
           {garantiasActivas > 0 && (
-            <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-md">
+            <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-1.5 py-0.5 rounded-md">
               <ShieldCheck size={10} />
               <span className="text-[9px] font-bold">{garantiasActivas}</span>
             </div>
           )}
           {hayPagoVencido && (
-            <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-rose-500 px-1.5 py-0.5 rounded-md">
+            <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] px-1.5 py-0.5 rounded-md">
               <AlertTriangle size={10} />
               <span className="text-[9px] font-bold">Cobro</span>
             </div>
@@ -288,55 +288,55 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
   return (
     <tr
       onClick={onClick}
-      className="hover:bg-violet-50/50 dark:hover:bg-violet-900/10 cursor-pointer transition-colors group"
+      className="hover:bg-[color-mix(in_srgb,var(--primary)_50%,transparent)] cursor-pointer transition-colors group"
     >
       <td className="px-5 py-3.5">
-        <span className="font-mono text-xs font-black text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 px-2 py-1 rounded border border-violet-100 dark:border-violet-900/50">
+        <span className="font-mono text-xs font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-2 py-1 rounded border border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
           {op.id}
         </span>
       </td>
       <td className="px-5 py-3.5">
-        <p className="font-bold text-sm text-zinc-900 dark:text-white truncate max-w-xs group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
+        <p className="font-bold text-sm text-[var(--text-primary)] truncate max-w-xs group-hover:text-[var(--primary)] transition-colors">
           {op.objeto}
         </p>
-        <p className="text-[11px] text-zinc-500 flex items-center gap-1 mt-0.5 truncate max-w-xs">
-          <Map size={10} className="text-zinc-400 shrink-0" />
+        <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1 mt-0.5 truncate max-w-xs">
+          <Map size={10} className="text-[var(--text-muted)] shrink-0" />
           {op.organismo}
         </p>
       </td>
       <td className="px-5 py-3.5">
-        <span className="text-[10px] font-black px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
+        <span className="text-[10px] font-black px-2 py-1 rounded-md bg-[var(--bg-base)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
           {op.tipo}
         </span>
       </td>
-      <td className="px-5 py-3.5 font-black font-mono text-zinc-800 dark:text-zinc-200 text-sm tracking-tight whitespace-nowrap">
+      <td className="px-5 py-3.5 font-black font-mono text-[var(--text-primary)] text-sm tracking-tight whitespace-nowrap">
         {fmtMillones(op.monto)}
       </td>
       <td className="px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <Clock size={12} className="text-zinc-400 shrink-0" />
+          <Clock size={12} className="text-[var(--text-muted)] shrink-0" />
           <span
             className={`font-mono text-xs font-bold ${
               dias <= 1
-                ? "text-rose-500"
+                ? "text-[var(--status-error)]"
                 : dias <= 3
-                ? "text-amber-500"
-                : "text-zinc-600 dark:text-zinc-400"
+                ? "text-[var(--status-warning)]"
+                : "text-[var(--text-secondary)] "
             }`}
           >
             {dias < 0 ? "Cerrada" : `${dias}d`}
           </span>
         </div>
-        <p className="text-[10px] text-zinc-400 mt-0.5 font-mono">
+        <p className="text-[10px] text-[var(--text-muted)] mt-0.5 font-mono">
           {new Date(op.fechaCierre).toLocaleDateString("es-CL")}
         </p>
       </td>
       <td className="px-5 py-3.5">
         <div className="w-20">
-          <div className="h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden mb-1">
+          <div className="h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden mb-1">
             <div
               className={`h-full rounded-full ${
-                op.matchScore >= 90 ? "bg-emerald-500" : "bg-violet-500"
+                op.matchScore >= 90 ? "bg-[var(--status-success)]" : "bg-[var(--primary)]"
               }`}
               style={{ width: `${op.matchScore}%` }}
             />
@@ -344,8 +344,8 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
           <span
             className={`text-[10px] font-black ${
               op.matchScore >= 90
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-zinc-500"
+                ? "text-[var(--status-success)] "
+                : "text-[var(--text-muted)]"
             }`}
           >
             {op.matchScore}% Match
@@ -353,7 +353,7 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
         </div>
       </td>
       <td className="px-5 py-3.5 text-right">
-        <span className="px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold text-[10px] uppercase tracking-wider border border-zinc-200 dark:border-zinc-700">
+        <span className="px-2.5 py-1 rounded-full bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold text-[10px] uppercase tracking-wider border border-[var(--border-subtle)]">
           {op.etapaLocal}
         </span>
       </td>
@@ -564,22 +564,22 @@ export default function LicitacionesEstudiosPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-6 md:p-8 min-h-screen bg-zinc-50 dark:bg-[#050505]">
+    <div className="flex flex-col gap-6 p-6 md:p-8 min-h-screen bg-[var(--bg-base)]">
       {/* ── HEADER ── */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-violet-600 mb-2">
+          <div className="flex items-center gap-2 text-[var(--primary)] mb-2">
             <Layers size={16} />
             <span className="text-[11px] font-black uppercase tracking-[0.2em]">
               Departamento de Estudios
             </span>
           </div>
-          <h1 className="text-3xl md:text-4xl font-black text-zinc-900 dark:text-white tracking-tight font-sora">
+          <h1 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] tracking-tight font-sora">
             Ingeniería &{" "}
-            <span className="text-zinc-400">Licitaciones</span>
+            <span className="text-[var(--text-muted)]">Licitaciones</span>
           </h1>
           {urgentes > 0 && (
-            <div className="flex items-center gap-2 mt-2 bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 px-3 py-1.5 rounded-full w-fit">
+            <div className="flex items-center gap-2 mt-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-full w-fit">
               <AlertOctagon size={13} className="animate-pulse" />
               <span className="text-xs font-black">
                 {urgentes} licitación{urgentes > 1 ? "es" : ""} cierra{urgentes > 1 ? "n" : ""} en ≤3 días
@@ -592,12 +592,12 @@ export default function LicitacionesEstudiosPage() {
           <button
             onClick={handleSyncAPI}
             disabled={isSyncing}
-            className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-violet-400 hover:text-violet-600 transition-all disabled:opacity-50"
+            className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] hover:text-[var(--primary)] transition-all disabled:opacity-50"
           >
             <RefreshCw size={15} className={isSyncing ? "animate-spin" : ""} />
             {isSyncing ? "Sincronizando..." : "Radar MercadoPúblico"}
           </button>
-          <button className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-all">
+          <button className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-all">
             <Plus size={15} /> Nueva Manual
           </button>
         </div>
@@ -610,35 +610,35 @@ export default function LicitacionesEstudiosPage() {
           value={enEstudio}
           sub="Requieren atención técnica"
           icon={Target}
-          colorClass="bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900/50"
+          colorClass="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]"
         />
         <KpiCard
           title="Monto Pipeline"
           value={fmtMillones(montoEnPipeline)}
           sub="Proyección bruta estimada"
           icon={TrendingUp}
-          colorClass="bg-violet-50 text-violet-600 border-violet-200 dark:bg-violet-900/20 dark:text-violet-400 dark:border-violet-900/50"
+          colorClass="bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
         />
         <KpiCard
           title="Garantías Activas"
           value={fmtMillones(garantiasComprometidas)}
           sub="Capital inmovilizado (Seriedad)"
           icon={ShieldCheck}
-          colorClass="bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900/50"
+          colorClass="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]"
         />
         <KpiCard
           title="Adjudicaciones"
           value={adjudicadas}
           sub="Transaccionados a ejecución"
           icon={Award}
-          colorClass="bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50"
+          colorClass="bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]"
         />
         <KpiCard
           title="Tasa de Éxito"
           value={`${tasaAdj}%`}
           sub={`${adjudicadas} ganadas / ${adjudicadas + enviadas} enviadas`}
           icon={BarChart2}
-          colorClass="bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-900/20 dark:text-indigo-400 dark:border-indigo-900/50"
+          colorClass="bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
         />
         <KpiCard
           title="En Cobranza"
@@ -651,14 +651,14 @@ export default function LicitacionesEstudiosPage() {
           icon={CreditCard}
           colorClass={
             pagosVencidos > 0
-              ? "bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-900/20 dark:text-rose-400 dark:border-rose-900/50"
-              : "bg-zinc-50 text-zinc-600 border-zinc-200 dark:bg-zinc-900/20 dark:text-zinc-400 dark:border-zinc-800"
+              ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]"
+              : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
           }
         />
       </div>
 
       {/* ── BARRA DE NAVEGACIÓN Y BÚSQUEDA ── */}
-      <div className="bg-white/80 dark:bg-[#0A0A0A]/80 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3 flex flex-col md:flex-row items-center justify-between gap-3 shadow-sm">
+      <div className="bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-md border border-[var(--border-subtle)] rounded-2xl p-3 flex flex-col md:flex-row items-center justify-between gap-3 shadow-sm">
         {/* View tabs */}
         <div className="flex gap-1 w-full md:w-auto overflow-x-auto custom-scrollbar">
           {viewTabs.map((tab) => (
@@ -667,8 +667,8 @@ export default function LicitacionesEstudiosPage() {
               onClick={() => setViewMode(tab.id)}
               className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shrink-0 relative ${
                 viewMode === tab.id
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-md"
-                  : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-md"
+                  : "text-[var(--text-muted)] hover:bg-[var(--bg-base)] "
               }`}
             >
               <tab.icon size={16} />
@@ -677,10 +677,10 @@ export default function LicitacionesEstudiosPage() {
                 <span
                   className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ml-0.5 ${
                     tab.badge === "Pro"
-                      ? "bg-violet-500 text-white"
+                      ? "bg-[var(--primary)] text-[var(--bg-surface)]"
                       : tab.badge === "!"
-                      ? "bg-rose-500 text-white animate-pulse"
-                      : "bg-rose-500 text-white"
+                      ? "bg-[var(--status-error)] text-[var(--bg-surface)] animate-pulse"
+                      : "bg-[var(--status-error)] text-[var(--bg-surface)]"
                   }`}
                 >
                   {tab.badge}
@@ -694,7 +694,7 @@ export default function LicitacionesEstudiosPage() {
         <div className="flex items-center gap-2 w-full md:w-auto">
           <div className="relative flex-1 md:w-72">
             <Search
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               size={16}
             />
             <input
@@ -702,15 +702,15 @@ export default function LicitacionesEstudiosPage() {
               placeholder="Buscar ID, organismo, objeto..."
               value={filtros.buscar}
               onChange={(e) => setFiltros({ buscar: e.target.value })}
-              className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 dark:bg-[#111] border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 font-medium transition-all"
+              className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)] font-medium transition-all"
             />
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm font-bold transition-all ${
               showFilters
-                ? "bg-violet-600 text-white border-violet-600"
-                : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-violet-400"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--primary)]"
+                : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
             }`}
           >
             <Filter size={15} />
@@ -728,15 +728,15 @@ export default function LicitacionesEstudiosPage() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 grid grid-cols-2 md:grid-cols-5 gap-3">
               <div>
-                <label className="text-[10px] font-black text-zinc-400 uppercase mb-1.5 block">
+                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Tipo
                 </label>
                 <select
                   value={filtros.tipo}
                   onChange={(e) => setFiltros({ tipo: e.target.value })}
-                  className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
                 >
                   <option value="todos">Todos</option>
                   <option value="L1">L1 (≤100 UTM)</option>
@@ -748,13 +748,13 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-black text-zinc-400 uppercase mb-1.5 block">
+                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Región
                 </label>
                 <select
                   value={filtros.region}
                   onChange={(e) => setFiltros({ region: e.target.value })}
-                  className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-bold focus:outline-none"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none"
                 >
                   <option value="todas">Todas</option>
                   <option value="Metropolitana">RM</option>
@@ -766,9 +766,9 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-black text-zinc-400 uppercase mb-1.5 flex justify-between">
+                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 flex justify-between">
                   <span>Score Mínimo</span>
-                  <span className="text-violet-600">{filtros.scoreMin}%</span>
+                  <span className="text-[var(--primary)]">{filtros.scoreMin}%</span>
                 </label>
                 <input
                   type="range"
@@ -779,7 +779,7 @@ export default function LicitacionesEstudiosPage() {
                   onChange={(e) =>
                     setFiltros({ scoreMin: Number(e.target.value) })
                   }
-                  className="w-full accent-violet-600 cursor-pointer mt-2"
+                  className="w-full accent-[var(--primary)] cursor-pointer mt-2"
                 />
               </div>
               <div className="flex items-end">
@@ -790,9 +790,9 @@ export default function LicitacionesEstudiosPage() {
                     onChange={(e) =>
                       setFiltros({ urgentesOnly: e.target.checked })
                     }
-                    className="w-4 h-4 rounded border-zinc-300 text-violet-600 focus:ring-violet-500"
+                    className="w-4 h-4 rounded border-[var(--border-default)] text-[var(--primary)] focus:ring-[var(--primary)]"
                   />
-                  <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300">
+                  <span className="text-sm font-bold text-[var(--text-secondary)]">
                     Solo urgentes (≤3d)
                   </span>
                 </label>
@@ -808,7 +808,7 @@ export default function LicitacionesEstudiosPage() {
                       urgentesOnly: false,
                     })
                   }
-                  className="w-full py-2 text-sm font-bold text-zinc-500 hover:text-zinc-700 border border-zinc-200 dark:border-zinc-800 rounded-xl transition-colors"
+                  className="w-full py-2 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text-secondary)] border border-[var(--border-subtle)] rounded-xl transition-colors"
                 >
                   Limpiar filtros
                 </button>
@@ -825,13 +825,13 @@ export default function LicitacionesEstudiosPage() {
         <div className="flex-1 flex flex-col gap-3">
 
           {/* Sub-toggle Layout */}
-          <div className="flex items-center gap-1 self-end bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-xl p-1 shadow-sm">
+          <div className="flex items-center gap-1 self-end bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-1 shadow-sm">
             <button
               onClick={() => setLayoutMode("lista")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 layoutMode === "lista"
-                  ? "bg-zinc-900 text-white dark:bg-white dark:text-black shadow"
-                  : "text-zinc-500 hover:text-zinc-700"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               <List size={13} /> Lista
@@ -840,8 +840,8 @@ export default function LicitacionesEstudiosPage() {
               onClick={() => setLayoutMode("kanban")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 layoutMode === "kanban"
-                  ? "bg-zinc-900 text-white dark:bg-white dark:text-black shadow"
-                  : "text-zinc-500 hover:text-zinc-700"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               <KanbanSquare size={13} /> Kanban
@@ -866,30 +866,30 @@ export default function LicitacionesEstudiosPage() {
                 return (
                   <div
                     key={etapa}
-                    className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm"
+                    className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm"
                   >
                     {/* Header grupo */}
                     <button
                       onClick={toggleColapso}
-                      className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors group"
+                      className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--bg-elevated)] transition-colors group"
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-2.5 h-2.5 rounded-full ${config.dot}`} />
                         <span className={`font-black text-[11px] uppercase tracking-[0.15em] ${config.color}`}>
                           {etapa}
                         </span>
-                        <span className="text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-black bg-[var(--bg-base)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
                           {ops.length}
                         </span>
                         {montoEtapa > 0 && (
-                          <span className="text-[10px] font-mono text-zinc-400 hidden md:block">
+                          <span className="text-[10px] font-mono text-[var(--text-muted)] hidden md:block">
                             {fmtMillones(montoEtapa)} en pipeline
                           </span>
                         )}
                       </div>
                       <ChevronRight
                         size={15}
-                        className={`text-zinc-400 transition-transform duration-200 ${
+                        className={`text-[var(--text-muted)] transition-transform duration-200 ${
                           colapsada ? "" : "rotate-90"
                         }`}
                       />
@@ -906,16 +906,16 @@ export default function LicitacionesEstudiosPage() {
                           className="overflow-hidden"
                         >
                           {ops.length === 0 ? (
-                            <div className="flex items-center gap-3 px-5 py-4 border-t border-zinc-100 dark:border-zinc-800/60">
-                              <div className="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shrink-0">
-                                <Target size={13} className="text-zinc-300 dark:text-zinc-700" />
+                            <div className="flex items-center gap-3 px-5 py-4 border-t border-[var(--border-subtle)]">
+                              <div className="w-7 h-7 rounded-lg bg-[var(--bg-base)] flex items-center justify-center shrink-0">
+                                <Target size={13} className="text-[var(--text-muted)]" />
                               </div>
-                              <p className="text-xs text-zinc-400 font-medium">
+                              <p className="text-xs text-[var(--text-muted)] font-medium">
                                 Sin oportunidades en esta etapa — arrastra desde otra columna o sincroniza el Radar
                               </p>
                             </div>
                           ) : (
-                            <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60 border-t border-zinc-100 dark:border-zinc-800/60">
+                            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
                               {ops.map((op) => {
                                 const dias = diasHasta(op.fechaCierre);
                                 const totalTareas = op.tareas?.length || 0;
@@ -929,7 +929,7 @@ export default function LicitacionesEstudiosPage() {
                                 return (
                                   <div
                                     key={op.id}
-                                    className="flex items-start gap-4 px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/30 transition-colors cursor-pointer group"
+                                    className="flex items-start gap-4 px-5 py-4 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer group"
                                     onClick={() => setSelectedOp(op)}
                                   >
                                     {/* Score pill */}
@@ -937,10 +937,10 @@ export default function LicitacionesEstudiosPage() {
                                       <div
                                         className={`w-10 h-10 rounded-xl flex items-center justify-center text-[11px] font-black border ${
                                           op.matchScore >= 90
-                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-900/40"
+                                            ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] "
                                             : op.matchScore >= 75
-                                            ? "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900/40"
-                                            : "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-800"
+                                            ? "bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] "
+                                            : "bg-[var(--bg-base)] text-[var(--text-secondary)] border-[var(--border-subtle)] "
                                         }`}
                                       >
                                         {op.matchScore}%
@@ -950,35 +950,35 @@ export default function LicitacionesEstudiosPage() {
                                     {/* Info principal */}
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-start gap-2 flex-wrap mb-1">
-                                        <span className="font-mono text-[10px] font-black text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 px-1.5 py-0.5 rounded border border-violet-100 dark:border-violet-900/40 shrink-0">
+                                        <span className="font-mono text-[10px] font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-1.5 py-0.5 rounded border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] shrink-0">
                                           {op.id}
                                         </span>
-                                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 shrink-0">
+                                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
                                           {op.tipo}
                                         </span>
                                         {hayPagoVencido && (
-                                          <span className="text-[9px] font-black bg-rose-500 text-white px-1.5 py-0.5 rounded-full shrink-0">
+                                          <span className="text-[9px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-1.5 py-0.5 rounded-full shrink-0">
                                             ⚠ Cobro
                                           </span>
                                         )}
                                         {op.redFlags && op.redFlags.length > 0 && (
-                                          <span className="text-[9px] font-black bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 px-1.5 py-0.5 rounded-full shrink-0">
+                                          <span className="text-[9px] font-black bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-1.5 py-0.5 rounded-full shrink-0">
                                             {op.redFlags.length} alerta{op.redFlags.length > 1 ? "s" : ""}
                                           </span>
                                         )}
                                       </div>
 
-                                      <h4 className="font-bold text-sm text-zinc-900 dark:text-white leading-snug mb-1 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
+                                      <h4 className="font-bold text-sm text-[var(--text-primary)] leading-snug mb-1 group-hover:text-[var(--primary)] transition-colors">
                                         {op.objeto}
                                       </h4>
 
-                                      <div className="flex items-center gap-1 text-[11px] text-zinc-500 mb-2">
-                                        <Building2 size={11} className="text-zinc-400 shrink-0" />
+                                      <div className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] mb-2">
+                                        <Building2 size={11} className="text-[var(--text-muted)] shrink-0" />
                                         <span className="truncate">{op.organismo}</span>
                                         {op.region && (
                                           <>
-                                            <span className="text-zinc-300 dark:text-zinc-700">·</span>
-                                            <Map size={10} className="text-zinc-400 shrink-0" />
+                                            <span className="text-[var(--text-muted)]">·</span>
+                                            <Map size={10} className="text-[var(--text-muted)] shrink-0" />
                                             <span>{op.region}</span>
                                           </>
                                         )}
@@ -987,15 +987,15 @@ export default function LicitacionesEstudiosPage() {
                                       {/* Barra de progreso tareas */}
                                       {progreso >= 0 && (
                                         <div className="flex items-center gap-2">
-                                          <div className="h-1 flex-1 max-w-[120px] bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+                                          <div className="h-1 flex-1 max-w-[120px] bg-[var(--border-subtle)] rounded-full overflow-hidden">
                                             <div
                                               className={`h-full rounded-full ${
-                                                progreso >= 80 ? "bg-emerald-500" : progreso >= 40 ? "bg-blue-500" : "bg-amber-500"
+                                                progreso >= 80 ? "bg-[var(--status-success)]" : progreso >= 40 ? "bg-[var(--status-info)]" : "bg-[var(--status-warning)]"
                                               }`}
                                               style={{ width: `${progreso}%` }}
                                             />
                                           </div>
-                                          <span className="text-[10px] text-zinc-400 font-mono">
+                                          <span className="text-[10px] text-[var(--text-muted)] font-mono">
                                             {tareasOk}/{totalTareas} tareas
                                           </span>
                                         </div>
@@ -1004,17 +1004,17 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Col: Monto */}
                                     <div className="shrink-0 text-right hidden sm:block">
-                                      <p className="text-[9px] text-zinc-400 uppercase font-bold mb-0.5">Presupuesto</p>
-                                      <p className="font-black font-mono text-sm text-zinc-900 dark:text-white">
+                                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Presupuesto</p>
+                                      <p className="font-black font-mono text-sm text-[var(--text-primary)]">
                                         {fmtMillones(op.monto)}
                                       </p>
                                     </div>
 
                                     {/* Col: Cierre */}
                                     <div className="shrink-0 text-right hidden md:block">
-                                      <p className="text-[9px] text-zinc-400 uppercase font-bold mb-0.5">Cierre</p>
+                                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Cierre</p>
                                       <CountdownBadge fechaCierre={new Date(op.fechaCierre)} />
-                                      <p className="text-[10px] text-zinc-400 font-mono mt-0.5">
+                                      <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
                                         {new Date(op.fechaCierre).toLocaleDateString("es-CL", { day: "2-digit", month: "short" })}
                                       </p>
                                     </div>
@@ -1022,7 +1022,7 @@ export default function LicitacionesEstudiosPage() {
                                     {/* Col: Garantías */}
                                     {garantiasActivas > 0 && (
                                       <div className="shrink-0 hidden lg:flex flex-col items-center gap-1">
-                                        <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-600 dark:text-amber-400 px-2 py-1 rounded-lg">
+                                        <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-2 py-1 rounded-lg">
                                           <ShieldCheck size={11} />
                                           <span className="text-[10px] font-bold">{garantiasActivas} gar.</span>
                                         </div>
@@ -1037,7 +1037,7 @@ export default function LicitacionesEstudiosPage() {
                                       <select
                                         value={op.etapaLocal}
                                         onChange={(e) => updateEtapa(op.id, e.target.value as EtapaLicitacion)}
-                                        className="text-[10px] font-bold bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-500/40 cursor-pointer hover:border-violet-400 transition-colors"
+                                        className="text-[10px] font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_40%,transparent)] cursor-pointer hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors"
                                       >
                                         {ETAPAS.map((e) => (
                                           <option key={e} value={e}>{e}</option>
@@ -1047,7 +1047,7 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Flecha abrir copiloto */}
                                     <div className="shrink-0 flex items-center">
-                                      <ArrowRight size={15} className="text-zinc-300 dark:text-zinc-700 group-hover:text-violet-500 transition-colors" />
+                                      <ArrowRight size={15} className="text-[var(--text-muted)] group-hover:text-[var(--primary)] transition-colors" />
                                     </div>
                                   </div>
                                 );
@@ -1086,10 +1086,10 @@ export default function LicitacionesEstudiosPage() {
                 return (
                   <div
                     key={etapa}
-                    className="w-[340px] shrink-0 bg-white/40 dark:bg-[#0A0A0A]/40 backdrop-blur-xl border border-zinc-200/80 dark:border-zinc-800/80 rounded-none flex flex-col max-h-[76vh] shadow-sm"
+                    className="w-[340px] shrink-0 bg-[color-mix(in_srgb,var(--bg-surface)_40%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--border-subtle)_80%,transparent)] rounded-none flex flex-col max-h-[76vh] shadow-sm"
                   >
                     {/* Header columna */}
-                    <div className="p-4 flex flex-col border-b border-zinc-100/50 dark:border-zinc-800/50">
+                    <div className="p-4 flex flex-col border-b border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)]">
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2">
                           <div className={`w-2 h-2 rounded-full ${config.dot}`} />
@@ -1099,12 +1099,12 @@ export default function LicitacionesEstudiosPage() {
                             {etapa}
                           </h3>
                         </div>
-                        <span className="text-[10px] font-black bg-zinc-900 dark:bg-zinc-100 text-white dark:text-black px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-black bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
                           {ops.length}
                         </span>
                       </div>
                       {montoEtapa > 0 && (
-                        <p className="text-[10px] text-zinc-400 font-mono mt-1 ml-4">
+                        <p className="text-[10px] text-[var(--text-muted)] font-mono mt-1 ml-4">
                           {fmtMillones(montoEtapa)} en esta etapa
                         </p>
                       )}
@@ -1117,19 +1117,19 @@ export default function LicitacionesEstudiosPage() {
                           {...provided.droppableProps}
                           className={`flex-1 p-3 overflow-y-auto space-y-3 custom-scrollbar transition-colors rounded-b-none ${
                             snap.isDraggingOver
-                              ? config.bgDrop + " ring-1 ring-inset ring-violet-300/30"
+                              ? config.bgDrop + " ring-1 ring-inset ring-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
                               : ""
                           }`}
                         >
                           {ops.length === 0 && !snap.isDraggingOver && (
                             <div className="flex flex-col items-center justify-center py-12 text-center">
-                              <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center mb-3">
-                                <Target size={18} className="text-zinc-300 dark:text-zinc-700" />
+                              <div className="w-10 h-10 rounded-xl bg-[var(--bg-base)] flex items-center justify-center mb-3">
+                                <Target size={18} className="text-[var(--text-muted)]" />
                               </div>
-                              <p className="text-xs font-bold text-zinc-400">
+                              <p className="text-xs font-bold text-[var(--text-muted)]">
                                 Sin oportunidades
                               </p>
-                              <p className="text-[10px] text-zinc-300 dark:text-zinc-700 mt-1">
+                              <p className="text-[10px] text-[var(--text-muted)] mt-1">
                                 Arrastra o sincroniza el radar
                               </p>
                             </div>
@@ -1179,35 +1179,35 @@ export default function LicitacionesEstudiosPage() {
           VISTA 2: RADAR IA (TABLA)
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "radar" && (
-        <div className="bg-white/80 dark:bg-[#0A0A0A]/80 backdrop-blur-xl border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+        <div className="bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-xl">
           {/* Toolbar radar */}
-          <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center gap-3 bg-zinc-50/50 dark:bg-zinc-900/30">
+          <div className="p-4 border-b border-[var(--border-subtle)] flex items-center gap-3 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
             <div className="flex gap-2 overflow-x-auto custom-scrollbar">
               {["MOP", "MINVU", "SERVIU", "Municipalidades", "> 100M", "> 500M"].map(
                 (tag) => (
                   <button
                     key={tag}
-                    className="px-3 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0 transition-colors"
+                    className="px-3 py-1.5 rounded-full border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-base)] shrink-0 transition-colors"
                   >
                     {tag}
                   </button>
                 )
               )}
             </div>
-            <div className="ml-auto text-xs text-zinc-400 font-mono shrink-0">
+            <div className="ml-auto text-xs text-[var(--text-muted)] font-mono shrink-0">
               {opsFiltradas.length} resultados
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 border-b border-zinc-200 dark:border-zinc-800">
+              <thead className="bg-[color-mix(in_srgb,var(--bg-elevated)_80%,transparent)] border-b border-[var(--border-subtle)]">
                 <tr>
                   {["ID Licitación", "Proyecto y Organismo", "Tipo", "Presupuesto", "Días / Cierre", "Match IA", "Status"].map(
                     (h) => (
                       <th
                         key={h}
-                        className="px-5 py-3.5 font-black text-[10px] uppercase tracking-[0.15em] text-zinc-500"
+                        className="px-5 py-3.5 font-black text-[10px] uppercase tracking-[0.15em] text-[var(--text-muted)]"
                       >
                         {h}
                       </th>
@@ -1215,10 +1215,10 @@ export default function LicitacionesEstudiosPage() {
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {opsFiltradas.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-16 text-center text-sm text-zinc-400">
+                    <td colSpan={7} className="px-5 py-16 text-center text-sm text-[var(--text-muted)]">
                       Sin resultados. Ajusta los filtros o sincroniza con Mercado Público.
                     </td>
                   </tr>
@@ -1241,30 +1241,30 @@ export default function LicitacionesEstudiosPage() {
           VISTA 3: CARPETA ADMINISTRATIVA
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "documentos" && (
-        <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 md:p-8 max-w-4xl">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 md:p-8 max-w-4xl">
           <div className="mb-8 flex justify-between items-end">
             <div>
-              <h2 className="text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 mb-1">
-                <FileSignature className="text-violet-500" size={20} />
+              <h2 className="text-xl font-black text-[var(--text-primary)] flex items-center gap-2 mb-1">
+                <FileSignature className="text-[var(--primary)]" size={20} />
                 Carpeta Administrativa Legal
               </h2>
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-[var(--text-muted)]">
                 Documentación de empresa obligatoria para no quedar fuera de bases.
               </p>
             </div>
-            <button className="bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-2 transition-colors">
+            <button className="bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-2 transition-colors">
               <Upload size={15} /> Subir Documento
             </button>
           </div>
 
           <div className="space-y-3">
             {documentosEmpresa.length === 0 ? (
-              <div className="p-8 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-2xl text-center">
-                <FileText size={32} className="text-zinc-300 dark:text-zinc-700 mx-auto mb-3" />
-                <p className="text-sm font-bold text-zinc-500">
+              <div className="p-8 border-2 border-dashed border-[var(--border-subtle)] rounded-2xl text-center">
+                <FileText size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
+                <p className="text-sm font-bold text-[var(--text-muted)]">
                   Sin documentos registrados
                 </p>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-xs text-[var(--text-muted)] mt-1">
                   Sube tus documentos legales para habilitar el módulo de admisibilidad
                 </p>
               </div>
@@ -1272,16 +1272,16 @@ export default function LicitacionesEstudiosPage() {
               documentosEmpresa.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:border-violet-300 transition-colors bg-zinc-50/50 dark:bg-zinc-900/20"
+                  className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]"
                 >
                   <div className="flex items-start gap-4">
                     <div
                       className={`p-2 rounded-lg ${
                         doc.estado === "verde"
-                          ? "bg-emerald-100 text-emerald-600"
+                          ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]"
                           : doc.estado === "amarillo"
-                          ? "bg-amber-100 text-amber-600"
-                          : "bg-rose-100 text-rose-600"
+                          ? "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)]"
+                          : "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)]"
                       }`}
                     >
                       {doc.estado === "verde" ? (
@@ -1293,19 +1293,19 @@ export default function LicitacionesEstudiosPage() {
                       )}
                     </div>
                     <div>
-                      <h4 className="font-bold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
+                      <h4 className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
                         {doc.nombre}
                         {doc.req && (
-                          <span className="text-[9px] bg-zinc-200 dark:bg-zinc-800 px-1.5 py-0.5 rounded uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                          <span className="text-[9px] bg-[var(--border-subtle)] px-1.5 py-0.5 rounded uppercase tracking-wider text-[var(--text-secondary)]">
                             Requisito Base
                           </span>
                         )}
                       </h4>
-                      <p className="text-xs text-zinc-500 mt-1 font-mono">
+                      <p className="text-xs text-[var(--text-muted)] mt-1 font-mono">
                         Vence: {doc.vigencia} •{" "}
                         <span
                           className={`font-bold ${
-                            doc.estado === "amarillo" ? "text-amber-600" : ""
+                            doc.estado === "amarillo" ? "text-[var(--status-warning)]" : ""
                           }`}
                         >
                           {doc.desc}
@@ -1314,11 +1314,11 @@ export default function LicitacionesEstudiosPage() {
                     </div>
                   </div>
                   <div className="mt-3 md:mt-0 flex gap-2">
-                    <button className="text-xs font-bold text-violet-600 bg-violet-50 hover:bg-violet-100 dark:bg-violet-900/20 dark:hover:bg-violet-900/40 px-3 py-1.5 rounded-lg border border-violet-200/50 transition-colors">
+                    <button className="text-xs font-bold text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] px-3 py-1.5 rounded-lg border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors">
                       Ver Archivo
                     </button>
                     {doc.estado !== "verde" && (
-                      <button className="text-xs font-bold text-white bg-rose-500 hover:bg-rose-600 px-3 py-1.5 rounded-lg shadow-sm transition-colors">
+                      <button className="text-xs font-bold text-[var(--bg-surface)] bg-[var(--status-error)] hover:brightness-110 px-3 py-1.5 rounded-lg shadow-sm transition-colors">
                         Renovar
                       </button>
                     )}
@@ -1335,13 +1335,13 @@ export default function LicitacionesEstudiosPage() {
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "cobranza" && (
         <div className="space-y-4 max-w-4xl">
-          <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 rounded-2xl p-5 flex items-start gap-4">
-            <CreditCard size={20} className="text-blue-500 shrink-0 mt-0.5" />
+          <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 flex items-start gap-4">
+            <CreditCard size={20} className="text-[var(--status-info)] shrink-0 mt-0.5" />
             <div>
-              <p className="font-black text-blue-700 dark:text-blue-400">
+              <p className="font-black text-[var(--status-info)]">
                 Ley 21.634 — Tracker de Pago a 30 Días Corridos
               </p>
-              <p className="text-sm text-blue-600 dark:text-blue-500 mt-1">
+              <p className="text-sm text-[var(--status-info)] mt-1">
                 El Estado debe pagar dentro de 30 días desde la recepción
                 conforme. El incumplimiento genera intereses (tasa CMF) + 1 UF
                 de comisión por factura vencida.
@@ -1368,34 +1368,34 @@ export default function LicitacionesEstudiosPage() {
                 <div
                   key={op.id}
                   onClick={() => setSelectedOp(op)}
-                  className={`bg-white dark:bg-[#0A0A0A] border rounded-2xl p-5 cursor-pointer hover:shadow-xl transition-all ${
+                  className={`bg-[var(--bg-surface)] border rounded-2xl p-5 cursor-pointer hover:shadow-xl transition-all ${
                     hayVencido
-                      ? "border-rose-200 dark:border-rose-900/40"
-                      : "border-zinc-200 dark:border-zinc-800"
+                      ? "border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "
+                      : "border-[var(--border-subtle)] "
                   }`}
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono text-xs font-black text-violet-600 dark:text-violet-400">
+                        <span className="font-mono text-xs font-black text-[var(--primary)]">
                           {op.id}
                         </span>
                         {hayVencido && (
-                          <span className="text-[10px] font-black bg-rose-500 text-white px-2 py-0.5 rounded-full animate-pulse">
+                          <span className="text-[10px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full animate-pulse">
                             ⚠ Pago Vencido
                           </span>
                         )}
                       </div>
-                      <p className="font-bold text-sm text-zinc-900 dark:text-white line-clamp-1">
+                      <p className="font-bold text-sm text-[var(--text-primary)] line-clamp-1">
                         {op.objeto}
                       </p>
-                      <p className="text-xs text-zinc-500 mt-0.5">{op.organismo}</p>
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5">{op.organismo}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] text-zinc-400 uppercase font-bold">
+                      <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">
                         Monto Contrato
                       </p>
-                      <p className="font-black font-mono text-zinc-900 dark:text-white">
+                      <p className="font-black font-mono text-[var(--text-primary)]">
                         {fmtMillones(op.monto)}
                       </p>
                     </div>
@@ -1408,10 +1408,10 @@ export default function LicitacionesEstudiosPage() {
                           key={i}
                           className={`text-[10px] font-bold px-2.5 py-1.5 rounded-lg border ${
                             p.estado === "pagada"
-                              ? "bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900/40"
+                              ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] "
                               : p.estado === "vencida"
-                              ? "bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/40"
-                              : "bg-zinc-50 text-zinc-600 border-zinc-200 dark:bg-zinc-900 dark:border-zinc-800"
+                              ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "
+                              : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)] "
                           }`}
                         >
                           Fact. {p.facturaNumero || `#${i + 1}`} —{" "}
@@ -1425,7 +1425,7 @@ export default function LicitacionesEstudiosPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-zinc-400 italic">
+                    <p className="text-xs text-[var(--text-muted)] italic">
                       Sin facturas registradas — Abre el Copiloto para registrar
                     </p>
                   )}
@@ -1435,15 +1435,15 @@ export default function LicitacionesEstudiosPage() {
 
           {oportunidades.filter((o) => o.etapaLocal === "Adjudicadas")
             .length === 0 && (
-            <div className="border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-2xl p-12 text-center">
+            <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-2xl p-12 text-center">
               <CreditCard
                 size={36}
-                className="text-zinc-300 dark:text-zinc-700 mx-auto mb-4"
+                className="text-[var(--text-muted)] mx-auto mb-4"
               />
-              <p className="font-bold text-zinc-500">
+              <p className="font-bold text-[var(--text-muted)]">
                 Sin contratos adjudicados aún
               </p>
-              <p className="text-sm text-zinc-400 mt-1">
+              <p className="text-sm text-[var(--text-muted)] mt-1">
                 Cuando adjudiques licitaciones, podrás hacer seguimiento del
                 pago aquí
               </p>

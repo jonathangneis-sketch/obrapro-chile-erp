@@ -42,8 +42,8 @@ export const CATEGORIAS_OBRA = [
     mutual:      3.40,
     improductividad: 9.0,
     viaticoColacion: 5.0,
-    color:       "border-red-500 text-red-600",
-    colorBadge:  "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400",
+    color:       "border-[var(--status-error)] text-[var(--status-error)]",
+    colorBadge:  "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)]",
     alerta:      "Alto riesgo de accidentabilidad. Mutual aplica tasa diferenciada máxima (D.S.67).",
   },
   {
@@ -54,8 +54,8 @@ export const CATEGORIAS_OBRA = [
     mutual:      3.40,
     improductividad: 10.0,
     viaticoColacion: 6.0,
-    color:       "border-orange-600 text-orange-700",
-    colorBadge:  "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400",
+    color:       "border-[var(--status-warning)] text-[var(--status-warning)]",
+    colorBadge:  "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)]",
     alerta:      "Alta exposición a intemperie. Considerar mayor improductividad por clima.",
   },
   {
@@ -66,8 +66,8 @@ export const CATEGORIAS_OBRA = [
     mutual:      2.5,
     improductividad: 7.0,
     viaticoColacion: 4.0,
-    color:       "border-amber-500 text-amber-700",
-    colorBadge:  "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400",
+    color:       "border-[var(--status-warning)] text-[var(--status-warning)]",
+    colorBadge:  "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)]",
     alerta:      null,
   },
   {
@@ -78,8 +78,8 @@ export const CATEGORIAS_OBRA = [
     mutual:      2.5,
     improductividad: 6.0,
     viaticoColacion: 3.0,
-    color:       "border-blue-500 text-blue-700",
-    colorBadge:  "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400",
+    color:       "border-[var(--status-info)] text-[var(--status-info)]",
+    colorBadge:  "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)]",
     alerta:      null,
   },
   {
@@ -90,8 +90,8 @@ export const CATEGORIAS_OBRA = [
     mutual:      1.5,
     improductividad: 4.0,
     viaticoColacion: 2.5,
-    color:       "border-emerald-500 text-emerald-700",
-    colorBadge:  "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400",
+    color:       "border-[var(--status-success)] text-[var(--status-success)]",
+    colorBadge:  "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]",
     alerta:      null,
   },
   {
@@ -102,8 +102,8 @@ export const CATEGORIAS_OBRA = [
     mutual:      2.0,
     improductividad: 4.0,
     viaticoColacion: 3.0,
-    color:       "border-purple-500 text-purple-700",
-    colorBadge:  "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-400",
+    color:       "border-[var(--primary)] text-[var(--primary)]",
+    colorBadge:  "bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]",
     alerta:      null,
   },
   {
@@ -114,8 +114,8 @@ export const CATEGORIAS_OBRA = [
     mutual:      2.0,
     improductividad: 5.0,
     viaticoColacion: 3.0,
-    color:       "border-gray-400 text-gray-600",
-    colorBadge:  "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-400",
+    color:       "border-[var(--border-strong)] text-[var(--text-secondary)]",
+    colorBadge:  "bg-[var(--bg-base)] text-[var(--text-secondary)]",
     alerta:      null,
   },
 ];
@@ -179,11 +179,11 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
   };
 
   const BANDAS = [
-    { min: 60, max: 62, color: "bg-emerald-400", titulo: "TERM." },
-    { min: 63, max: 66, color: "bg-blue-400",    titulo: "INST." },
-    { min: 67, max: 70, color: "bg-amber-400",   titulo: "ALBA." },
-    { min: 71, max: 74, color: "bg-orange-500",  titulo: "O.GRS" },
-    { min: 75, max: 90, color: "bg-red-500",     titulo: "CIVIL" },
+    { min: 60, max: 62, color: "bg-[color-mix(in_srgb,var(--status-success)_40%,transparent)]", titulo: "TERM." },
+    { min: 63, max: 66, color: "bg-[color-mix(in_srgb,var(--status-info)_40%,transparent)]",    titulo: "INST." },
+    { min: 67, max: 70, color: "bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)]",   titulo: "ALBA." },
+    { min: 71, max: 74, color: "bg-[var(--status-warning)]",  titulo: "O.GRS" },
+    { min: 75, max: 90, color: "bg-[var(--status-error)]",     titulo: "CIVIL" },
   ];
   const pctActual = Math.round(value * 100);
 
@@ -191,18 +191,18 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
     <div className="space-y-2">
       {/* Encabezado */}
       <div className="flex items-center justify-between">
-        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest font-mono flex items-center gap-1.5">
+        <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest font-mono flex items-center gap-1.5">
           Leyes Sociales (MO)
           <button
             type="button"
             onClick={() => setMostrarDesglose(!mostrarDesglose)}
-            className="text-[#F97316] hover:text-black dark:hover:text-white transition-colors"
+            className="text-[var(--primary)] hover:text-[var(--text-primary)] transition-colors"
             title="Ver desglose de componentes"
           >
             <Info size={11} />
           </button>
         </label>
-        <span className="font-mono font-black text-[13px] text-black dark:text-white">
+        <span className="font-mono font-black text-[13px] text-[var(--text-primary)]">
           {pctActual}%
         </span>
       </div>
@@ -212,7 +212,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className={`w-full flex items-center justify-between px-3 py-2.5 border-2 text-[10px] font-bold font-mono uppercase tracking-widest transition-colors bg-white dark:bg-transparent hover:border-black dark:hover:border-white ${categoriaActual.color}`}
+          className={`w-full flex items-center justify-between px-3 py-2.5 border-2 text-[10px] font-bold font-mono uppercase tracking-widest transition-colors bg-[var(--bg-surface)] dark:bg-transparent hover:border-[var(--text-primary)] ${categoriaActual.color}`}
         >
           <span className="truncate pr-2">{categoriaActual.label}</span>
           <ChevronDown
@@ -222,24 +222,24 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
         </button>
 
         {open && (
-          <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#050505] border-2 border-black dark:border-gray-800 shadow-2xl z-50 max-h-72 overflow-y-auto">
+          <div className="absolute top-full left-0 right-0 mt-1 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] shadow-2xl z-50 max-h-72 overflow-y-auto">
             {CATEGORIAS_OBRA.map(cat => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => handleSelectCategoria(cat)}
-                className="w-full text-left px-3 py-2.5 border-b border-gray-100 dark:border-gray-900 last:border-0 hover:bg-gray-50 dark:hover:bg-zinc-900 transition-colors flex items-start justify-between gap-2"
+                className="w-full text-left px-3 py-2.5 border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-elevated)] transition-colors flex items-start justify-between gap-2"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     {categoriaId === cat.id && (
-                      <Check size={10} className="text-[#F97316] shrink-0" />
+                      <Check size={10} className="text-[var(--primary)] shrink-0" />
                     )}
                     <p className={`text-[10px] font-black uppercase tracking-widest font-mono truncate ${cat.color}`}>
                       {cat.label}
                     </p>
                   </div>
-                  <p className="text-[9px] text-gray-500 font-mono mt-0.5 leading-tight line-clamp-1">
+                  <p className="text-[9px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight line-clamp-1">
                     {cat.descripcion}
                   </p>
                 </div>
@@ -262,17 +262,17 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
             step={0.5}
             value={valorPersonalizado}
             onChange={e => handlePersonalizado(e.target.value)}
-            className="flex-1 bg-transparent border-2 border-gray-300 dark:border-gray-700 focus:border-black dark:focus:border-white outline-none px-3 py-2 text-sm font-black font-mono text-center"
+            className="flex-1 bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-3 py-2 text-sm font-black font-mono text-center"
           />
-          <span className="text-[10px] font-bold font-mono text-gray-500 uppercase">%</span>
+          <span className="text-[10px] font-bold font-mono text-[var(--text-muted)] uppercase">%</span>
         </div>
       )}
 
       {/* Alerta de riesgo */}
       {categoriaActual.alerta && (
-        <div className="flex items-start gap-2 p-2 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900">
-          <AlertTriangle size={11} className="text-red-500 mt-0.5 shrink-0" />
-          <p className="text-[9px] font-bold font-mono uppercase tracking-wide text-red-600 dark:text-red-400 leading-tight">
+        <div className="flex items-start gap-2 p-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
+          <AlertTriangle size={11} className="text-[var(--status-error)] mt-0.5 shrink-0" />
+          <p className="text-[9px] font-bold font-mono uppercase tracking-wide text-[var(--status-error)] leading-tight">
             {categoriaActual.alerta}
           </p>
         </div>
@@ -280,12 +280,12 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
 
       {/* Desglose de componentes */}
       {mostrarDesglose && (
-        <div className="border-2 border-black dark:border-gray-800 bg-white dark:bg-[#050505] p-3">
-          <div className="flex justify-between items-center border-b-2 border-black dark:border-gray-800 pb-2 mb-2">
+        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-3">
+          <div className="flex justify-between items-center border-b-2 border-[var(--text-primary)] pb-2 mb-2">
             <p className="text-[10px] font-black uppercase tracking-widest font-mono">
               Desglose · {categoriaActual.label}
             </p>
-            <span className="font-mono font-black text-[#F97316] text-[11px]">
+            <span className="font-mono font-black text-[var(--primary)] text-[11px]">
               Σ {totalDesglose.toFixed(1)}%
             </span>
           </div>
@@ -294,28 +294,28 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
             {desglose.map(c => (
               <div key={c.id} className="flex justify-between items-start gap-2 text-[9px] font-mono">
                 <div className="flex-1">
-                  <p className="font-bold uppercase tracking-wider text-black dark:text-white leading-tight">
+                  <p className="font-bold uppercase tracking-wider text-[var(--text-primary)] leading-tight">
                     {c.nombre}
                   </p>
-                  <p className="text-gray-400 leading-tight mt-0.5">{c.fuente}</p>
+                  <p className="text-[var(--text-muted)] leading-tight mt-0.5">{c.fuente}</p>
                 </div>
-                <span className="font-black text-black dark:text-white shrink-0">
+                <span className="font-black text-[var(--text-primary)] shrink-0">
                   {c.pct === 0.0 ? "—" : `${c.pct.toFixed(1)}%`}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="border-t-2 border-black dark:border-gray-800 mt-2 pt-2 flex justify-between items-center">
-            <p className="text-[9px] font-bold uppercase tracking-widest font-mono text-gray-500">
+          <div className="border-t-2 border-[var(--text-primary)] mt-2 pt-2 flex justify-between items-center">
+            <p className="text-[9px] font-bold uppercase tracking-widest font-mono text-[var(--text-muted)]">
               Factor final aplicado
             </p>
-            <span className="font-black font-mono text-[13px] text-[#F97316]">
+            <span className="font-black font-mono text-[13px] text-[var(--primary)]">
               {pctActual}%
             </span>
           </div>
 
-          <p className="text-[8px] font-mono text-gray-400 leading-tight mt-2 pt-1.5 border-t border-gray-100 dark:border-gray-900">
+          <p className="text-[8px] font-mono text-[var(--text-muted)] leading-tight mt-2 pt-1.5 border-t border-[var(--border-subtle)]">
             Fuentes: CChC Manual Costos 2024 · ONDAC MO-2024 · Ley 16.744 D.S.67 · Ley 19.728 · CT Art.47/67
           </p>
         </div>
@@ -333,7 +333,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
           />
         ))}
       </div>
-      <div className="flex justify-between text-[7px] font-mono text-gray-400">
+      <div className="flex justify-between text-[7px] font-mono text-[var(--text-muted)]">
         {BANDAS.map(b => <span key={b.titulo}>{b.titulo}</span>)}
       </div>
     </div>

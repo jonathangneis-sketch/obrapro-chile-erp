@@ -7,7 +7,7 @@ export function ApuTab() {
   return (
     <div className="flex flex-col gap-4">
       <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[#ff6b35] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
           APU
         </div>
         
@@ -21,10 +21,10 @@ export function ApuTab() {
 
           <div className="flex flex-wrap gap-2 items-center my-4 p-3 bg-[#eee2c6] border-2 border-[#cabb96] border-dashed">
             <span className="text-xs font-bold font-oswald uppercase text-[#2b2318]">Acciones APU:</span>
-            <button onClick={() => store.loadDemoData()} className="bg-white border-2 border-[#2b2318] px-3 py-1 font-oswald text-[10px] uppercase font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318]">
+            <button onClick={() => store.loadDemoData()} className="bg-[var(--bg-surface)] border-2 border-[#2b2318] px-3 py-1 font-oswald text-[10px] uppercase font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318]">
               Cargar Proyecto Ejemplo (ULAGOS)
             </button>
-            <button onClick={() => store.applyApuToPpto()} className="bg-[#ff6b35] text-white border-2 border-[#2b2318] px-3 py-1 font-oswald text-[10px] uppercase font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318]">
+            <button onClick={() => store.applyApuToPpto()} className="bg-[var(--primary)] text-[var(--bg-surface)] border-2 border-[#2b2318] px-3 py-1 font-oswald text-[10px] uppercase font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318]">
               Aplicar PU → Presupuesto
             </button>
           </div>
@@ -84,7 +84,7 @@ export function ApuTab() {
         footerNode={
           <div className="mt-4 bg-[#1f1c18] text-[#f4ecda] p-3 flex justify-between items-center font-mono">
             <span className="text-xs uppercase font-oswald tracking-widest text-[#cabb96]">Costo Directo Unitario (APU Ajustado)</span>
-            <span className="text-xl font-bold text-[#ff6b35]">${Math.round(store.apuCD).toLocaleString("es-CL")}</span>
+            <span className="text-xl font-bold text-[var(--primary)]">${Math.round(store.apuCD).toLocaleString("es-CL")}</span>
           </div>
         }
       />
@@ -95,7 +95,7 @@ export function ApuTab() {
 function ResourceTable({ title, type, items, subtotal, store, isMo, leyes, leyesPct, footerNode }: any) {
   return (
     <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)]">
-      <div className="flex justify-between items-center px-3 py-2 border-b-2 border-[#2b2318] bg-white">
+      <div className="flex justify-between items-center px-3 py-2 border-b-2 border-[#2b2318] bg-[var(--bg-surface)]">
         <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">{title}</h2>
         <button 
           onClick={() => store.addApuResource(type)}
@@ -125,9 +125,9 @@ function ResourceTable({ title, type, items, subtotal, store, isMo, leyes, leyes
                   <td className="p-1"><input className="w-full bg-transparent border-b border-transparent focus:border-[#2b2318] outline-none text-center" value={it.u} onChange={(e) => store.updateApuResource(type, it.id, "u", e.target.value)} /></td>
                   <td className="p-1"><input type="number" className="w-full bg-transparent border-b border-transparent focus:border-[#2b2318] outline-none text-right font-mono" value={it.r || ""} onChange={(e) => store.updateApuResource(type, it.id, "r", Number(e.target.value))} /></td>
                   <td className="p-1"><input type="number" className="w-full bg-transparent border-b border-transparent focus:border-[#2b2318] outline-none text-right font-mono" value={it.p || ""} onChange={(e) => store.updateApuResource(type, it.id, "p", Number(e.target.value))} /></td>
-                  <td className="p-1 text-right font-bold text-[#e85d04]">${Math.round(rowTotal).toLocaleString("es-CL")}</td>
+                  <td className="p-1 text-right font-bold text-[var(--primary-hover)]">${Math.round(rowTotal).toLocaleString("es-CL")}</td>
                   <td className="p-1 text-center">
-                    <button onClick={() => store.removeApuResource(type, it.id)} className="text-[#a53410] font-bold text-[10px] hover:bg-[#a53410] hover:text-white px-1">×</button>
+                    <button onClick={() => store.removeApuResource(type, it.id)} className="text-[#a53410] font-bold text-[10px] hover:bg-[#a53410] hover:text-[var(--bg-surface)] px-1">×</button>
                   </td>
                 </tr>
               );
@@ -137,13 +137,13 @@ function ResourceTable({ title, type, items, subtotal, store, isMo, leyes, leyes
             {isMo && (
               <tr>
                 <td colSpan={4} className="p-1 text-left">Leyes sociales ({leyesPct}%)</td>
-                <td className="p-1 text-right font-bold text-[#e85d04]">${Math.round(leyes).toLocaleString("es-CL")}</td>
+                <td className="p-1 text-right font-bold text-[var(--primary-hover)]">${Math.round(leyes).toLocaleString("es-CL")}</td>
                 <td></td>
               </tr>
             )}
             <tr className="bg-[#eee2c6] font-bold">
               <td colSpan={4} className="p-2 border-t-2 border-[#2b2318]">Subtotal {title} + ajuste</td>
-              <td className="p-2 text-right border-t-2 border-[#2b2318] text-[#e85d04]">${Math.round(subtotal).toLocaleString("es-CL")}</td>
+              <td className="p-2 text-right border-t-2 border-[#2b2318] text-[var(--primary-hover)]">${Math.round(subtotal).toLocaleString("es-CL")}</td>
               <td className="border-t-2 border-[#2b2318]"></td>
             </tr>
           </tfoot>
@@ -166,7 +166,7 @@ function Field({ label, value, onChange, placeholder, type = "text", step }: any
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[#ff6b35] focus:border-b-4 transition-all"
+        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[var(--primary)] focus:border-b-4 transition-all"
       />
     </div>
   );

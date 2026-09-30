@@ -69,9 +69,9 @@ const fmtM = (n: number) => {
 };
 
 const ESTADO_PROYECTO: Record<string, { texto: string; color: string }> = {
-  ejecucion: { texto: "En ejecución", color: "bg-emerald-600" },
+  ejecucion: { texto: "En ejecución", color: "bg-[var(--status-success)]" },
   licitacion: { texto: "En licitación", color: "bg-[var(--primary)]" },
-  estudio: { texto: "En estudio", color: "bg-slate-400" },
+  estudio: { texto: "En estudio", color: "bg-[var(--border-strong)]" },
 };
 
 /* ══════════════════════ Piezas ══════════════════════ */
@@ -95,7 +95,7 @@ function KPI({
     <div
       className={cn(
         "flex flex-col justify-between gap-4 border bg-[var(--bg-surface)] p-5",
-        alerta ? "border-[#F97316]/50" : "border-[var(--border-default)]",
+        alerta ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)]" : "border-[var(--border-default)]",
       )}
     >
       <div className="flex items-center gap-3">
@@ -103,13 +103,13 @@ function KPI({
           className={cn(
             "flex h-7 w-7 items-center justify-center border",
             alerta
-              ? "border-[#F97316] text-[#F97316]"
-              : "border-[var(--border-default)] text-gray-400",
+              ? "border-[var(--primary)] text-[var(--primary)]"
+              : "border-[var(--border-default)] text-[var(--text-muted)]",
           )}
         >
           <Icono size={14} strokeWidth={1.5} />
         </div>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-gray-500">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
           {etiqueta}
         </span>
       </div>
@@ -118,13 +118,13 @@ function KPI({
           <span
             className={cn(
               "font-mono text-[28px] font-bold leading-none tracking-tighter",
-              alerta ? "text-[#F97316]" : "text-gray-800",
+              alerta ? "text-[var(--primary)]" : "text-[var(--text-primary)]",
             )}
           >
             {valor}
           </span>
           {unidad && (
-            <span className="font-mono text-[11px] uppercase tracking-widest text-gray-400">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
               {unidad}
             </span>
           )}
@@ -132,7 +132,7 @@ function KPI({
         <div
           className={cn(
             "mt-1.5 font-mono text-[11px]",
-            alerta ? "text-[#F97316]" : "text-gray-500",
+            alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
           )}
         >
           {nota}
@@ -158,15 +158,15 @@ function FilaAccion({
   return (
     <Link
       href={href}
-      className="group flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 transition-colors last:border-b-0 hover:bg-gray-50"
+      className="group flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--bg-elevated)]"
     >
       <span className="flex items-center gap-3">
         <Icono
           size={16}
           strokeWidth={1.5}
-          className={pendiente ? "text-[#F97316]" : "text-gray-400"}
+          className={pendiente ? "text-[var(--primary)]" : "text-[var(--text-muted)]"}
         />
-        <span className="text-[13px] text-gray-700 group-hover:underline">
+        <span className="text-[13px] text-[var(--text-secondary)] group-hover:underline">
           {etiqueta}
         </span>
       </span>
@@ -174,8 +174,8 @@ function FilaAccion({
         className={cn(
           "flex h-6 min-w-[28px] items-center justify-center border px-1.5 font-mono text-[11px] font-bold",
           pendiente
-            ? "border-[#F97316]/30 text-[#F97316]"
-            : "border-[var(--border-subtle)] text-gray-400",
+            ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]"
+            : "border-[var(--border-subtle)] text-[var(--text-muted)]",
         )}
       >
         {cantidad}
@@ -201,8 +201,8 @@ function AccesoRapido({
       className={cn(
         "flex flex-col items-center justify-center gap-3 border p-4 text-center transition-colors",
         destacado
-          ? "border-[#F97316]/50 bg-orange-50/50 text-[#F97316] hover:bg-orange-50"
-          : "border-[var(--border-default)] bg-[var(--bg-surface)] text-gray-500 hover:bg-gray-50 hover:text-[#F97316] hover:border-orange-200",
+          ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
+          : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
       )}
     >
       <Icono size={20} strokeWidth={1.5} />
@@ -258,7 +258,7 @@ export default function DashboardPage() {
     return (
       <div className="flex min-h-[70vh] items-center justify-center p-6">
         <div className="flex max-w-[420px] flex-col items-center border border-[var(--text-primary)] bg-[var(--bg-surface)] p-12 text-center">
-          <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--text-primary)] bg-gray-50">
+          <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <Building2 size={28} className="text-[var(--primary)]" />
           </div>
           <h1 className="mb-3 font-mono text-2xl font-black uppercase tracking-tight text-[var(--text-primary)]">
@@ -271,7 +271,7 @@ export default function DashboardPage() {
           </p>
           <Link
             href="/dashboard/proyectos/nuevo"
-            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-white"
+            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-[var(--bg-surface)]"
           >
             Crear primer proyecto <ArrowRight size={16} />
           </Link>
@@ -318,15 +318,15 @@ export default function DashboardPage() {
       >
         <div className="flex flex-1 flex-col justify-center p-6 lg:p-8">
           <div className="flex items-start gap-5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#F97316]/50 bg-orange-50/30">
-              <Box size={24} className="text-[#F97316]" strokeWidth={1.5} />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+              <Box size={24} className="text-[var(--primary)]" strokeWidth={1.5} />
             </div>
             <div className="flex flex-col">
-              <h1 className="mb-2 font-mono text-2xl font-bold uppercase tracking-tight text-gray-800 lg:text-3xl">
+              <h1 className="mb-2 font-mono text-2xl font-bold uppercase tracking-tight text-[var(--text-primary)] lg:text-3xl">
                 Centro de Operaciones
               </h1>
-              <p className="text-[13px] text-gray-500">
-                Buenos días, {nombreUsuario}. <span className="text-gray-700">{lineaOperativa}</span>
+              <p className="text-[13px] text-[var(--text-muted)]">
+                Buenos días, {nombreUsuario}. <span className="text-[var(--text-secondary)]">{lineaOperativa}</span>
               </p>
             </div>
           </div>
@@ -334,7 +334,7 @@ export default function DashboardPage() {
         <div className="flex flex-col justify-center border-t border-[var(--border-default)] p-6 lg:w-[320px] lg:border-l lg:border-t-0 lg:p-8">
           <Link
             href="/dashboard/proyectos/nuevo"
-            className="flex w-full items-center justify-center gap-2 border border-[#F97316] bg-[var(--bg-surface)] py-4 font-mono text-[13px] font-bold uppercase tracking-wider text-[#F97316] transition-colors hover:bg-orange-50"
+            className="flex w-full items-center justify-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] py-4 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
           >
             <Plus size={16} strokeWidth={2.5} /> Nuevo Proyecto
           </Link>
@@ -429,17 +429,17 @@ export default function DashboardPage() {
                       {
                         etiqueta: "Marcadas por QR en faena",
                         valor: asistencia.marcasPorQR,
-                        color: "bg-emerald-600",
+                        color: "bg-[var(--status-success)]",
                       },
                       {
                         etiqueta: "Registradas por capataz",
                         valor: asistencia.marcasPorCapataz,
-                        color: "bg-slate-400",
+                        color: "bg-[var(--border-strong)]",
                       },
                       {
                         etiqueta: "Corregidas por supervisor",
                         valor: asistencia.marcasPorSupervisor,
-                        color: "bg-slate-300",
+                        color: "bg-[var(--border-default)]",
                       },
                       {
                         etiqueta: "Sin marca",
@@ -517,12 +517,12 @@ export default function DashboardPage() {
                     const estado =
                       ESTADO_PROYECTO[p.fase] ?? {
                         texto: p.fase,
-                        color: "bg-slate-300",
+                        color: "bg-[var(--border-default)]",
                       };
                     return (
                       <tr
                         key={p.id}
-                        className="border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-gray-50"
+                        className="border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-[var(--bg-elevated)]"
                       >
                         <td className="px-5 py-3">
                           <Link
@@ -595,19 +595,19 @@ export default function DashboardPage() {
                 etiqueta: "Por cobrar",
                 valor: fmtM(pendienteCobro || 0),
                 nota: `${facturasPendientesCount} facturas emitidas`,
-                clase: "text-emerald-700",
+                clase: "text-[var(--status-success)]",
               },
               {
                 etiqueta: "Por pagar",
                 valor: fmtM(pendientePago || 0),
                 nota: `${facturasPorPagarCount} documentos de proveedor`,
-                clase: "text-rose-600",
+                clase: "text-[var(--status-error)]",
               },
               {
                 etiqueta: "Flujo del mes",
                 valor: `${flujoDelMes >= 0 ? "+" : "−"} ${fmtM(Math.abs(flujoDelMes))}`,
                 nota: "Ingresos menos gastos del mes",
-                clase: flujoDelMes >= 0 ? "text-[var(--text-primary)]" : "text-rose-600",
+                clase: flujoDelMes >= 0 ? "text-[var(--text-primary)]" : "text-[var(--status-error)]",
               },
             ].map((c) => (
               <div key={c.etiqueta} className="border border-[var(--border-subtle)] p-4">

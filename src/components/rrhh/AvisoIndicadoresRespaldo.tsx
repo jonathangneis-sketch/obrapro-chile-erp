@@ -27,13 +27,13 @@ export function AvisoIndicadoresRespaldo({
   return (
     <div
       role="alert"
-      className={`flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 ${className}`}
+      className={`flex items-start gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-4 ${className}`}
     >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)]">
         <AlertTriangle size={16} />
       </div>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-warning)]">
           Sin indicadores del período
         </p>
         <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">

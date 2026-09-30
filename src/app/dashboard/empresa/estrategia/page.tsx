@@ -21,7 +21,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+        <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
           <p className="text-sm">{this.state.error?.message}</p>
         </div>
@@ -152,7 +152,7 @@ function EstrategiaModule() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
               <Target size={24} />
             </div>
             <div>
@@ -163,7 +163,7 @@ function EstrategiaModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <CheckCircle2 size={24} />
             </div>
             <div>
@@ -172,14 +172,14 @@ function EstrategiaModule() {
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <TrendingUp size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Atrasados</p>
-              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.atrasados}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Atrasados</p>
+              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.atrasados}</p>
             </div>
           </div>
         </div>
@@ -198,7 +198,7 @@ function EstrategiaModule() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] flex-shrink-0"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
         >
           {showForm ? <X size={16} /> : <Plus size={16} />}
           {showForm ? "Cancelar" : "Nuevo Objetivo"}
@@ -269,7 +269,7 @@ function EstrategiaModule() {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Guardar Objetivo
@@ -301,10 +301,10 @@ function EstrategiaModule() {
                 </div>
                 <span className={`px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md border ${
                   o.estado === "Cumplido"
-                    ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                    ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                     : o.estado === "Atrasado"
-                    ? "bg-red-500/10 text-red-500 border-red-500/20"
-                    : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                    ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]"
+                    : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                 }`}>
                   {o.estado}
                 </span>

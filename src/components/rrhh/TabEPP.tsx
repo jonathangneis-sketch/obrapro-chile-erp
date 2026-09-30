@@ -69,7 +69,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
         <div className="px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl">
+            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded-xl">
               <HardHat size={20} />
             </div>
             <div>
@@ -78,7 +78,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
             </div>
           </div>
           {isDelivered && (
-            <div className="flex items-center gap-2 text-emerald-600 bg-emerald-50 dark:bg-emerald-900/10 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+            <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] px-3 py-1.5 rounded-lg border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
               <ShieldCheck size={16} />
               <span className="text-xs font-bold uppercase tracking-wide">Entregado</span>
             </div>
@@ -105,7 +105,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
             <button 
               onClick={save}
               disabled={isSaving}
-              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] text-sm font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
             >
               <Save size={16} />
               {isSaving ? "Guardando..." : "Guardar Registro"}
@@ -123,18 +123,18 @@ function ItemEPP({ active, onClick, label }: { active: boolean; onClick: () => v
       onClick={onClick}
       className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
         active 
-          ? "border-blue-600 bg-blue-50 dark:bg-blue-900/10" 
-          : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-blue-400/50"
+          ? "border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] " 
+          : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
       }`}
     >
       <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
         active 
-          ? "bg-blue-600 border-blue-600 text-white" 
+          ? "bg-[var(--primary)] border-[var(--status-info)] text-[var(--bg-surface)]" 
           : "bg-[var(--bg-surface)] border-[var(--border-default)] text-transparent"
       }`}>
         <Check size={14} strokeWidth={3} />
       </div>
-      <span className={`font-semibold text-sm ${active ? "text-blue-900 dark:text-blue-200" : "text-[var(--text-primary)]"}`}>
+      <span className={`font-semibold text-sm ${active ? "text-[var(--status-info)] " : "text-[var(--text-primary)]"}`}>
         {label}
       </span>
     </div>

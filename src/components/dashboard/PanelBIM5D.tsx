@@ -121,7 +121,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar elementos..."
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl pl-9 pr-4 py-2 text-xs outline-none focus:border-blue-500 transition-all text-[var(--text-primary)] dark:text-zinc-100"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl pl-9 pr-4 py-2 text-xs outline-none focus:border-[var(--status-info)] transition-all text-[var(--text-primary)]"
             />
           </div>
         </div>
@@ -136,16 +136,16 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                 className={cn(
                   "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-all",
                   isSelected
-                    ? "bg-blue-600/10 border-blue-500/20 text-blue-500 dark:text-blue-400 border"
-                    : "hover:bg-[var(--bg-elevated)] dark:hover:bg-zinc-800/50 text-[var(--text-secondary)] dark:text-[var(--text-muted)] border border-transparent",
+                    ? "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)] border"
+                    : "hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] dark:text-[var(--text-muted)] border border-transparent",
                 )}
               >
                 <div
                   className={cn(
                     "w-2 h-2 rounded-full",
                     node.status === "INSTALLED"
-                      ? "bg-emerald-500"
-                      : "bg-amber-500",
+                      ? "bg-[var(--status-success)]"
+                      : "bg-[var(--status-warning)]",
                   )}
                 />
                 <div className="flex-1 overflow-hidden">
@@ -155,7 +155,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                   </p>
                 </div>
                 {node.partidaId && (
-                  <LinkIcon size={12} className="text-blue-500" />
+                  <LinkIcon size={12} className="text-[var(--status-info)]" />
                 )}
               </button>
             );
@@ -168,15 +168,15 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
         {/* Top bar controls */}
         <div className="absolute top-4 left-4 right-4 flex justify-between z-20 pointer-events-none">
           <div className="flex gap-2 pointer-events-auto">
-            <button className="p-2.5 bg-[var(--bg-surface)]/80/80 backdrop-blur-md border border-[var(--border-default)] rounded-xl text-[var(--text-secondary)] dark:text-zinc-300 hover:bg-[var(--bg-elevated)] dark:hover:bg-zinc-800 shadow-sm transition-colors">
+            <button className="p-2.5 bg-[var(--bg-surface)]/80/80 backdrop-blur-md border border-[var(--border-default)] rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] shadow-sm transition-colors">
               <Eye size={16} />
             </button>
-            <button className="p-2.5 bg-[var(--bg-surface)]/80/80 backdrop-blur-md border border-[var(--border-default)] rounded-xl text-[var(--text-secondary)] dark:text-zinc-300 hover:bg-[var(--bg-elevated)] dark:hover:bg-zinc-800 shadow-sm transition-colors">
+            <button className="p-2.5 bg-[var(--bg-surface)]/80/80 backdrop-blur-md border border-[var(--border-default)] rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] shadow-sm transition-colors">
               <Filter size={16} />
             </button>
           </div>
           <div className="flex gap-2 pointer-events-auto">
-            <button className="p-2.5 bg-[var(--bg-surface)]/80/80 backdrop-blur-md border border-[var(--border-default)] rounded-xl text-[var(--text-secondary)] dark:text-zinc-300 hover:bg-[var(--bg-elevated)] dark:hover:bg-zinc-800 shadow-sm transition-colors">
+            <button className="p-2.5 bg-[var(--bg-surface)]/80/80 backdrop-blur-md border border-[var(--border-default)] rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] shadow-sm transition-colors">
               <Maximize size={16} />
             </button>
           </div>
@@ -186,21 +186,21 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           {/* Grids and ambient glow for that premium tech feel */}
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_20%,transparent_100%)]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-500/10 blur-[100px] rounded-full" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] blur-[100px] rounded-full" />
 
           <motion.div
             animate={{ rotateY: 360, rotateX: 20 }}
             transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
             className="relative w-64 h-64 perspective-1000 transform-style-3d opacity-80"
           >
-            <div className="absolute inset-0 border-2 border-blue-500/30 rounded-xl shadow-[0_0_30px_rgba(59,130,246,0.2)] flex items-center justify-center bg-blue-500/5 backdrop-blur-sm">
-              <Cuboid size={80} className="text-blue-500/50" strokeWidth={1} />
+            <div className="absolute inset-0 border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl shadow-[0_0_30px_rgba(59,130,246,0.2)] flex items-center justify-center bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] backdrop-blur-sm">
+              <Cuboid size={80} className="text-[color-mix(in_srgb,var(--status-info)_50%,transparent)]" strokeWidth={1} />
             </div>
             {selectedNode && (
               <motion.div
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="absolute -top-10 -right-10 px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold shadow-xl shadow-blue-900/50 border border-blue-400"
+                className="absolute -top-10 -right-10 px-4 py-2 bg-[var(--primary)] text-[var(--bg-surface)] rounded-lg text-xs font-bold shadow-xl shadow-[color:color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
               >
                 {selectedNode.name}
               </motion.div>
@@ -211,24 +211,24 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
         {/* Bottom Progress HUD */}
         <div className="absolute bottom-4 left-4 right-4 z-20">
           <div className="bg-[var(--bg-surface)]/90/90 backdrop-blur-xl border border-[var(--border-default)] rounded-2xl p-4 shadow-2xl flex items-center gap-6">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-              <Activity size={20} className="text-emerald-500" />
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] flex items-center justify-center shrink-0">
+              <Activity size={20} className="text-[var(--status-success)]" />
             </div>
             <div className="flex-1">
               <div className="flex justify-between items-end mb-2">
                 <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-secondary)]">
                   Avance Físico del Modelo
                 </span>
-                <span className="text-lg font-black text-emerald-500 font-mono">
+                <span className="text-lg font-black text-[var(--status-success)] font-mono">
                   {progress.toFixed(1)}%
                 </span>
               </div>
-              <div className="w-full h-2 rounded-full bg-[var(--bg-elevated)] dark:bg-zinc-800 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${progress}%` }}
                   transition={{ duration: 1, ease: "easeOut" }}
-                  className="h-full bg-emerald-500 rounded-full relative overflow-hidden"
+                  className="h-full bg-[var(--status-success)] rounded-full relative overflow-hidden"
                 >
                   <div
                     className="absolute inset-0 bg-[var(--bg-surface)]/20 w-full h-full"
@@ -245,7 +245,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
               <p className="text-[10px] font-bold text-[var(--text-secondary)] uppercase">
                 Volumen Instalado
               </p>
-              <p className="text-sm font-mono font-bold text-[var(--text-primary)] dark:text-zinc-100">
+              <p className="text-sm font-mono font-bold text-[var(--text-primary)]">
                 {installedVol.toFixed(1)}{" "}
                 <span className="text-[10px] text-[var(--text-secondary)]">m³</span>
               </p>
@@ -266,11 +266,11 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
           >
             <div className="p-5 border-b border-[var(--border-default)]">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center">
-                  <Database size={18} className="text-blue-500" />
+                <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] flex items-center justify-center">
+                  <Database size={18} className="text-[var(--status-info)]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[var(--text-primary)] dark:text-zinc-100 leading-tight">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] leading-tight">
                     Propiedades IFC
                   </h3>
                   <p className="text-[10px] font-mono text-[var(--text-secondary)] mt-0.5">
@@ -284,7 +284,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                   <p className="text-[9px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                     Nombre
                   </p>
-                  <p className="text-xs font-medium text-[var(--text-primary)] dark:text-zinc-100">
+                  <p className="text-xs font-medium text-[var(--text-primary)]">
                     {selectedNode.name}
                   </p>
                 </div>
@@ -293,7 +293,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                     <p className="text-[9px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                       Clase
                     </p>
-                    <p className="text-xs font-mono text-[var(--text-primary)] dark:text-zinc-100">
+                    <p className="text-xs font-mono text-[var(--text-primary)]">
                       {selectedNode.type}
                     </p>
                   </div>
@@ -301,7 +301,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                     <p className="text-[9px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                       Volumen
                     </p>
-                    <p className="text-xs font-mono font-bold text-blue-500">
+                    <p className="text-xs font-mono font-bold text-[var(--status-info)]">
                       {selectedNode.volume.toFixed(2)} m³
                     </p>
                   </div>
@@ -315,13 +315,13 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
               </h4>
 
               {selectedNode.partidaId ? (
-                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 relative overflow-hidden">
+                <div className="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-xl p-4 relative overflow-hidden">
                   <div className="absolute top-0 right-0 p-2 opacity-20">
-                    <Hexagon size={40} className="text-emerald-500" />
+                    <Hexagon size={40} className="text-[var(--status-success)]" />
                   </div>
                   <div className="flex items-center gap-2 mb-2 relative z-10">
-                    <CheckCircle2 size={16} className="text-emerald-500" />
-                    <span className="text-xs font-bold text-emerald-500 uppercase">
+                    <CheckCircle2 size={16} className="text-[var(--status-success)]" />
+                    <span className="text-xs font-bold text-[var(--status-success)] uppercase">
                       Vinculado a Partida
                     </span>
                   </div>
@@ -332,23 +332,23 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                     );
                     return linked ? (
                       <div className="mt-3 relative z-10">
-                        <p className="text-[10px] font-mono text-emerald-400/70">
+                        <p className="text-[10px] font-mono text-[color-mix(in_srgb,var(--status-success)_70%,transparent)]">
                           {linked.codigo}
                         </p>
-                        <p className="text-xs font-bold text-emerald-100 line-clamp-2 mt-0.5">
+                        <p className="text-xs font-bold text-[var(--status-success)] line-clamp-2 mt-0.5">
                           {linked.descripcion}
                         </p>
-                        <div className="mt-3 pt-3 border-t border-emerald-500/20 flex justify-between items-center">
-                          <span className="text-[10px] font-bold text-emerald-500/70 uppercase">
+                        <div className="mt-3 pt-3 border-t border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] flex justify-between items-center">
+                          <span className="text-[10px] font-bold text-[color-mix(in_srgb,var(--status-success)_70%,transparent)] uppercase">
                             Costo Incurrido
                           </span>
-                          <span className="text-xs font-mono font-bold text-emerald-400">
+                          <span className="text-xs font-mono font-bold text-[var(--status-success)]">
                             {formatCLP(linked.costoIncurridoTotal || 0)}
                           </span>
                         </div>
                       </div>
                     ) : (
-                      <p className="text-xs text-emerald-400/50">
+                      <p className="text-xs text-[color-mix(in_srgb,var(--status-success)_50%,transparent)]">
                         Partida no encontrada
                       </p>
                     );
@@ -356,15 +356,15 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
 
                   <button
                     onClick={() => handleLinkPartida("")}
-                    className="mt-4 w-full py-2 bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors border border-transparent hover:border-zinc-700"
+                    className="mt-4 w-full py-2 bg-[var(--bg-surface)]/50 hover:brightness-110 text-[var(--text-muted)] hover:text-[var(--bg-surface)] rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors border border-transparent hover:border-[var(--border-strong)]"
                   >
                     Desvincular
                   </button>
                 </div>
               ) : (
                 <div>
-                  <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 mb-4">
-                    <p className="text-[11px] font-bold text-amber-500 leading-relaxed">
+                  <div className="bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-xl p-4 mb-4">
+                    <p className="text-[11px] font-bold text-[var(--status-warning)] leading-relaxed">
                       Elemento no vinculado al Presupuesto Maestro. Seleccione
                       una partida para habilitar el control 5D.
                     </p>
@@ -373,7 +373,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                   {!isLinking ? (
                     <button
                       onClick={() => setIsLinking(true)}
-                      className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2"
+                      className="w-full py-3 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] transition-all flex items-center justify-center gap-2"
                     >
                       <LinkIcon size={14} /> Vincular Partida
                     </button>
@@ -391,16 +391,16 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                           <button
                             key={p.id}
                             onClick={() => handleLinkPartida(p.id)}
-                            className="w-full flex items-center gap-3 p-3 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl hover:border-blue-500 transition-colors text-left group"
+                            className="w-full flex items-center gap-3 p-3 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl hover:border-[var(--status-info)] transition-colors text-left group"
                           >
-                            <div className="w-6 h-6 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center shrink-0 group-hover:bg-blue-500/10 group-hover:text-blue-500">
+                            <div className="w-6 h-6 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center shrink-0 group-hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] group-hover:text-[var(--status-info)]">
                               <ChevronRight size={12} />
                             </div>
                             <div className="flex-1 overflow-hidden">
                               <p className="text-[9px] font-mono text-[var(--text-secondary)]">
                                 {p.codigo}
                               </p>
-                              <p className="text-[11px] font-bold text-[var(--text-primary)] dark:text-zinc-100 truncate">
+                              <p className="text-[11px] font-bold text-[var(--text-primary)] truncate">
                                 {p.descripcion}
                               </p>
                             </div>
@@ -409,7 +409,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                       )}
                       <button
                         onClick={() => setIsLinking(false)}
-                        className="w-full py-2 mt-2 text-[10px] font-bold text-[var(--text-secondary)] hover:text-zinc-300 uppercase tracking-widest"
+                        className="w-full py-2 mt-2 text-[10px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-muted)] uppercase tracking-widest"
                       >
                         Cancelar
                       </button>

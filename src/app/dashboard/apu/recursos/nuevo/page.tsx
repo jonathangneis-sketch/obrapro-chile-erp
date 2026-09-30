@@ -48,33 +48,33 @@ export default function NuevoRecursoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] p-6 md:p-12">
+    <div className="min-h-screen bg-[var(--bg-base)] p-6 md:p-12">
       <div className="max-w-[800px] mx-auto">
         
-        <Link href="/dashboard/apu" className="inline-flex items-center gap-2 text-xs font-bold text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors mb-8">
+        <Link href="/dashboard/apu" className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-8">
           <ChevronLeft size={16} /> VOLVER AL MAESTRO
         </Link>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 shadow-sm">
-          <div className="flex items-center gap-3 mb-8 pb-6 border-b border-zinc-100 dark:border-zinc-800">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-8 shadow-sm">
+          <div className="flex items-center gap-3 mb-8 pb-6 border-b border-[var(--border-subtle)]">
+            <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
               <Box size={20} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-zinc-900 dark:text-white">Nuevo Recurso Base</h1>
-              <p className="text-sm text-zinc-500">Añade un material, equipo o mano de obra a tu catálogo.</p>
+              <h1 className="text-xl font-bold text-[var(--text-primary)]">Nuevo Recurso Base</h1>
+              <p className="text-sm text-[var(--text-muted)]">Añade un material, equipo o mano de obra a tu catálogo.</p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Código Interno</label>
-                <input required type="text" value={formData.codigo} onChange={e => setFormData({...formData, codigo: e.target.value})} placeholder="Ej: MAT-001" className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-3 text-sm" />
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Código Interno</label>
+                <input required type="text" value={formData.codigo} onChange={e => setFormData({...formData, codigo: e.target.value})} placeholder="Ej: MAT-001" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Categoría</label>
-                <select value={formData.categoria} onChange={e => setFormData({...formData, categoria: e.target.value as ResourceCategory})} className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-3 text-sm">
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Categoría</label>
+                <select value={formData.categoria} onChange={e => setFormData({...formData, categoria: e.target.value as ResourceCategory})} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm">
                   <option value="MATERIAL">Material</option>
                   <option value="MANO_OBRA">Mano de Obra</option>
                   <option value="EQUIPO">Equipo o Maquinaria</option>
@@ -82,36 +82,36 @@ export default function NuevoRecursoPage() {
                 </select>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Descripción</label>
-                <input required type="text" value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})} placeholder="Ej: Cemento Melón Especial 25kg" className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-3 text-sm" />
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Descripción</label>
+                <input required type="text" value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})} placeholder="Ej: Cemento Melón Especial 25kg" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Unidad de Medida</label>
-                <input required type="text" value={formData.unidad} onChange={e => setFormData({...formData, unidad: e.target.value})} placeholder="Ej: un, m3, hh, gl" className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-3 text-sm" />
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Unidad de Medida</label>
+                <input required type="text" value={formData.unidad} onChange={e => setFormData({...formData, unidad: e.target.value})} placeholder="Ej: un, m3, hh, gl" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Precio Costo Directo Neto</label>
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Precio Costo Directo Neto</label>
                 <div className="flex gap-2">
-                  <select value={formData.moneda} onChange={e => setFormData({...formData, moneda: e.target.value as "CLP"|"UF"})} className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-3 text-sm w-24">
+                  <select value={formData.moneda} onChange={e => setFormData({...formData, moneda: e.target.value as "CLP"|"UF"})} className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-3 text-sm w-24">
                     <option value="CLP">$ CLP</option>
                     <option value="UF">UF</option>
                   </select>
-                  <input required type="number" min="0" step="any" value={formData.precioBase} onChange={e => setFormData({...formData, precioBase: e.target.value})} placeholder="Ej: 4500" className="flex-1 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-3 text-sm" />
+                  <input required type="number" min="0" step="any" value={formData.precioBase} onChange={e => setFormData({...formData, precioBase: e.target.value})} placeholder="Ej: 4500" className="flex-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
                 </div>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Proveedor Referencial (Opcional)</label>
-                <input type="text" value={formData.proveedor} onChange={e => setFormData({...formData, proveedor: e.target.value})} placeholder="Ej: Easy, Sodimac, Imperial" className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-3 text-sm" />
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Proveedor Referencial (Opcional)</label>
+                <input type="text" value={formData.proveedor} onChange={e => setFormData({...formData, proveedor: e.target.value})} placeholder="Ej: Easy, Sodimac, Imperial" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
             </div>
 
-            <div className="pt-6 border-t border-zinc-100 dark:border-zinc-800 flex justify-end">
+            <div className="pt-6 border-t border-[var(--border-subtle)] flex justify-end">
               <button 
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 bg-zinc-900 dark:bg-white hover:brightness-110 text-white dark:text-zinc-900 font-bold px-6 py-3 rounded-xl transition-all text-sm disabled:opacity-50"
+                className="flex items-center gap-2 bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-all text-sm disabled:opacity-50"
               >
-                {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save size={16} />}
+                {saving ? <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" /> : <Save size={16} />}
                 GUARDAR RECURSO
               </button>
             </div>

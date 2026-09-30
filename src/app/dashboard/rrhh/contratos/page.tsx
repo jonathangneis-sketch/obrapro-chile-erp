@@ -148,17 +148,17 @@ export default function ContratosPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8 min-h-screen bg-zinc-50 dark:bg-[#050505]">
+    <div className="flex flex-col gap-6 p-4 md:p-8 min-h-screen bg-[var(--bg-base)]">
       <div className="max-w-[1200px] mx-auto w-full flex flex-col gap-5">
         <BackLink href="/dashboard/rrhh" label="Centro de Operaciones RRHH" />
         
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-zinc-900 dark:text-white tracking-tight flex items-center gap-3">
-              <FileSignature className="text-blue-500" size={28} />
+            <h1 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3">
+              <FileSignature className="text-[var(--status-info)]" size={28} />
               Contratos y Anexos
             </h1>
-            <p className="text-zinc-500 dark:text-zinc-400 mt-1 text-sm max-w-2xl">
+            <p className="text-[var(--text-muted)] mt-1 text-sm max-w-2xl">
               Gestión documental, contratos laborales y anexos legales.
             </p>
           </div>
@@ -167,7 +167,7 @@ export default function ContratosPage() {
               setSelectedTrabajadorId(undefined);
               setModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
           >
             <FileSignature size={18} />
             Crear Contrato
@@ -175,39 +175,39 @@ export default function ContratosPage() {
         </div>
 
         {isLoading ? (
-          <div className="py-20 text-center text-zinc-500 font-medium">Cargando nómina de trabajadores...</div>
+          <div className="py-20 text-center text-[var(--text-muted)] font-medium">Cargando nómina de trabajadores...</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
             
             {/* PANEL 1: ONBOARDING Y FIRMAS PENDIENTES */}
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
-              <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50/50 dark:bg-zinc-900/30 shrink-0">
-                <h3 className="font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-                  <PenTool size={18} className="text-amber-500" /> Escrituración Pendiente
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+              <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
+                <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <PenTool size={18} className="text-[var(--status-warning)]" /> Escrituración Pendiente
                 </h3>
-                <span className="text-xs font-bold px-2 py-1 bg-amber-100 text-amber-700 rounded-lg">{onboardingPendientes.length} Alertas</span>
+                <span className="text-xs font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] rounded-lg">{onboardingPendientes.length} Alertas</span>
               </div>
               
               <div className="p-4 flex-1 overflow-y-auto space-y-3">
                 {onboardingPendientes.length === 0 && (
-                  <div className="text-center p-6 text-zinc-500">Todos los trabajadores tienen contrato digitalizado.</div>
+                  <div className="text-center p-6 text-[var(--text-muted)]">Todos los trabajadores tienen contrato digitalizado.</div>
                 )}
                 {onboardingPendientes.map((req) => (
-                  <div key={req.id} className={`p-3 border rounded-xl flex flex-col xl:flex-row xl:items-center justify-between gap-3 transition-colors ${req.diasRestantes < 0 ? 'bg-rose-50 border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/50' : 'bg-white border-zinc-200 dark:bg-zinc-900 dark:border-zinc-800 hover:border-amber-300'}`}>
+                  <div key={req.id} className={`p-3 border rounded-xl flex flex-col xl:flex-row xl:items-center justify-between gap-3 transition-colors ${req.diasRestantes < 0 ? 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] ' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]'}`}>
                     <div>
-                      <h4 className="font-bold text-zinc-900 dark:text-white">{req.name}</h4>
-                      <p className="text-xs text-zinc-500 mt-0.5">{req.rut} • {req.tipo}</p>
+                      <h4 className="font-bold text-[var(--text-primary)]">{req.name}</h4>
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5">{req.rut} • {req.tipo}</p>
                       <p className="text-xs font-mono mt-2 flex items-center gap-1 opacity-80">
                         <Clock size={12}/> Ingreso: {req.fechaIngreso} (Plazo legal: {req.diasLegales} días)
                       </p>
                     </div>
                     <div className="text-right">
                       {req.diasRestantes < 0 ? (
-                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-100 text-rose-700 font-bold text-xs rounded-lg animate-pulse">
+                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] font-bold text-xs rounded-lg animate-pulse">
                           <AlertCircle size={14} /> ¡Infracción DT! ({Math.abs(req.diasRestantes)} días tarde)
                         </div>
                       ) : (
-                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-100 text-amber-700 font-bold text-xs rounded-lg">
+                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] font-bold text-xs rounded-lg">
                           <Clock size={14} /> Quedan {req.diasRestantes} días
                         </div>
                       )}
@@ -216,7 +216,7 @@ export default function ContratosPage() {
                           setSelectedTrabajadorId(req.id);
                           setModalOpen(true);
                         }}
-                        className="block w-full mt-2 text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 px-3 py-1.5 rounded-lg hover:scale-105 transition-transform"
+                        className="block w-full mt-2 text-xs font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-1.5 rounded-lg hover:scale-105 transition-transform"
                       >
                         Firmar Documento
                       </button>
@@ -227,40 +227,40 @@ export default function ContratosPage() {
             </div>
 
             {/* PANEL 2: VENCIMIENTOS PLAZO FIJO */}
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
-              <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50/50 dark:bg-zinc-900/30 shrink-0">
-                <h3 className="font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-                  <FileWarning size={18} className="text-rose-500" /> Próximos Vencimientos
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+              <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
+                <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <FileWarning size={18} className="text-[var(--status-error)]" /> Próximos Vencimientos
                 </h3>
-                <span className="text-xs font-bold px-2 py-1 bg-rose-100 text-rose-700 rounded-lg">{contratosVencimiento.length} Críticos</span>
+                <span className="text-xs font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-lg">{contratosVencimiento.length} Críticos</span>
               </div>
               
               <div className="p-4 flex-1 overflow-y-auto space-y-3">
                 {contratosVencimiento.length === 0 && (
-                  <div className="text-center p-6 text-zinc-500">No hay contratos por vencer en los próximos 30 días.</div>
+                  <div className="text-center p-6 text-[var(--text-muted)]">No hay contratos por vencer en los próximos 30 días.</div>
                 )}
                 {contratosVencimiento.map((contrato) => (
-                  <div key={contrato.id} className="p-3 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:border-rose-300 transition-colors">
+                  <div key={contrato.id} className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] transition-colors">
                     <div className="flex justify-between items-start mb-3">
                       <div>
-                        <h4 className="font-bold text-zinc-900 dark:text-white">{contrato.name}</h4>
-                        <p className="text-xs text-zinc-500 mt-0.5">{contrato.cargo}</p>
+                        <h4 className="font-bold text-[var(--text-primary)]">{contrato.name}</h4>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5">{contrato.cargo}</p>
                       </div>
-                      <div className={`px-2.5 py-1 rounded-md text-xs font-bold border ${contrato.diasRestantes < 0 ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-900/30 dark:border-red-800 dark:text-red-400' : 'bg-rose-50 dark:bg-rose-900/20 text-rose-600 border-rose-200 dark:border-rose-800/50'}`}>
+                      <div className={`px-2.5 py-1 rounded-md text-xs font-bold border ${contrato.diasRestantes < 0 ? 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] ' : 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] '}`}>
                         {contrato.diasRestantes < 0 ? `Vencido hace ${Math.abs(contrato.diasRestantes)} días` : `Vence en ${contrato.diasRestantes} días`}
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2 bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-lg text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-4">
+                    <div className="flex items-center gap-2 bg-[var(--bg-elevated)] p-2 rounded-lg text-xs font-mono text-[var(--text-secondary)] mb-4">
                       <FileSignature size={14} className="opacity-50" />
                       <span>Requiere verificar cantidad de anexos previos.</span>
                     </div>
 
                     <div className="flex gap-2">
-                      <button onClick={() => handleRenovar(contrato)} className="flex-1 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white text-xs font-bold py-2 rounded-lg transition-colors">
+                      <button onClick={() => handleRenovar(contrato)} className="flex-1 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-bold py-2 rounded-lg transition-colors">
                         Renovar Contrato
                       </button>
-                      <button onClick={() => router.push("/dashboard/rrhh/finiquitos")} className="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/20 dark:hover:bg-rose-900/40 text-xs font-bold py-2 rounded-lg transition-colors border border-rose-200/50">
+                      <button onClick={() => router.push("/dashboard/rrhh/finiquitos")} className="flex-1 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] text-xs font-bold py-2 rounded-lg transition-colors border border-[color-mix(in_srgb,var(--status-error)_50%,transparent)]">
                         Liquidar / Finiquitar
                       </button>
                     </div>
@@ -270,21 +270,21 @@ export default function ContratosPage() {
             </div>
 
             {/* PANEL 3: ALERTA LEGAL — CONVERSIÓN A INDEFINIDO (Art. 159 N°4) */}
-            <div className="bg-white dark:bg-zinc-900 border border-amber-300 dark:border-amber-800/60 rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
-              <div className="p-4 border-b border-amber-200 dark:border-amber-800/50 flex justify-between items-center bg-amber-50 dark:bg-amber-900/10 shrink-0">
-                <h3 className="font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-                  <ShieldAlert size={18} className="text-amber-500" /> Riesgo Legal: Indefinido
+            <div className="bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+              <div className="p-4 border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] flex justify-between items-center bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] shrink-0">
+                <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <ShieldAlert size={18} className="text-[var(--status-warning)]" /> Riesgo Legal: Indefinido
                 </h3>
-                <span className="text-xs font-bold px-2 py-1 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-lg">{alertasConversionIndefinido.length} Alertas</span>
+                <span className="text-xs font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] rounded-lg">{alertasConversionIndefinido.length} Alertas</span>
               </div>
-              <div className="p-3 bg-amber-50/70 dark:bg-amber-900/5 border-b border-amber-100 dark:border-amber-800/30 shrink-0">
-                <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium leading-relaxed">
+              <div className="p-3 bg-[color-mix(in_srgb,var(--status-warning)_70%,transparent)] border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] shrink-0">
+                <p className="text-[11px] text-[var(--status-warning)] font-medium leading-relaxed">
                   Art. 159 N°4 CT: Un contrato plazo fijo que supera los 90 días continuos se convierte <strong>automáticamente en indefinido</strong> por ley. Alerta preventiva a los 75 días.
                 </p>
               </div>
               <div className="p-4 flex-1 overflow-y-auto space-y-3">
                 {alertasConversionIndefinido.length === 0 && (
-                  <div className="text-center p-6 text-zinc-500 text-sm">
+                  <div className="text-center p-6 text-[var(--text-muted)] text-sm">
                     No hay contratos plazo fijo próximos a convertirse en indefinidos.
                   </div>
                 )}
@@ -293,26 +293,26 @@ export default function ContratosPage() {
                     key={item.id}
                     className={`p-3 border rounded-xl flex flex-col gap-2 ${
                       item.yaConvertido
-                        ? 'bg-red-50 border-red-300 dark:bg-red-950/20 dark:border-red-800/50'
-                        : 'bg-amber-50 border-amber-200 dark:bg-amber-900/10 dark:border-amber-800/40'
+                        ? 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] '
+                        : 'bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] '
                     }`}
                   >
                     <div className="flex justify-between items-start">
                       <div>
-                        <h4 className="font-bold text-zinc-900 dark:text-white text-sm">{item.name}</h4>
-                        <p className="text-xs text-zinc-500">{item.rut} • {item.cargo}</p>
+                        <h4 className="font-bold text-[var(--text-primary)] text-sm">{item.name}</h4>
+                        <p className="text-xs text-[var(--text-muted)]">{item.rut} • {item.cargo}</p>
                       </div>
                       <div className={`px-2.5 py-1 rounded-md text-xs font-bold ${
                         item.yaConvertido
-                          ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                          : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+                          ? 'bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] '
+                          : 'bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] '
                       }`}>
                         {item.yaConvertido ? `⚠ ${item.diasTranscurridos} días — Ya es Indefinido` : `${item.diasTranscurridos}/90 días`}
                       </div>
                     </div>
                     <button
                       onClick={() => router.push(`/dashboard/rrhh/trabajadores/${item.id}`)}
-                      className="w-full flex items-center justify-center gap-1.5 text-xs font-bold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 py-1.5 rounded-lg hover:scale-[1.02] transition-transform"
+                      className="w-full flex items-center justify-center gap-1.5 text-xs font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] py-1.5 rounded-lg hover:scale-[1.02] transition-transform"
                     >
                       <RefreshCw size={12} />
                       {item.yaConvertido ? "Formalizar como Indefinido" : "Renovar antes del límite"}

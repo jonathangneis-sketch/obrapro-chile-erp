@@ -44,9 +44,9 @@ interface TareaGanttOpcion {
 }
 
 const inputClase =
-  "w-full text-sm px-3 py-2 bg-white border-2 border-[var(--text-primary)] text-[var(--text-primary)] font-mono outline-none focus:border-[#F97316]";
+  "w-full text-sm px-3 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] text-[var(--text-primary)] font-mono outline-none focus:border-[var(--primary)]";
 const labelClase =
-  "block text-[10px] font-mono font-black uppercase tracking-widest text-zinc-500 mb-1.5";
+  "block text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] mb-1.5";
 
 export default function PlanSemanalPage() {
   const params = useParams();
@@ -301,7 +301,7 @@ export default function PlanSemanalPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex justify-center items-center">
+      <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center">
         <div className="font-mono font-black uppercase text-2xl animate-pulse text-[var(--text-primary)]">
           CARGANDO PLAN SEMANAL...
         </div>
@@ -310,24 +310,24 @@ export default function PlanSemanalPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-50 pb-24 font-sans selection:bg-[#F97316] selection:text-white">
+    <div className="min-h-[100dvh] bg-[var(--bg-elevated)] pb-24 font-sans selection:bg-[var(--primary)] selection:text-[var(--bg-surface)]">
       <div className="max-w-[1600px] mx-auto w-full px-4 md:px-8 pt-8">
         
         {/* HEADER HERO (BRUTALIST) */}
         <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--text-primary)] text-white font-mono font-black text-xs uppercase tracking-widest mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase tracking-widest mb-4">
               <Hammer size={14} />
               <span>LAST PLANNER SYSTEM</span>
             </div>
             <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] uppercase tracking-tighter leading-none">
               PLAN SEMANAL
             </h1>
-            <p className="font-mono text-xs text-zinc-600 uppercase tracking-widest mt-4 max-w-xl border-l-2 border-[#F97316] pl-3">
+            <p className="font-mono text-xs text-[var(--text-secondary)] uppercase tracking-widest mt-4 max-w-xl border-l-2 border-[var(--primary)] pl-3">
               GESTIÓN VISUAL DE CUADRILLAS, RESTRICCIONES (CNC) Y LIBERACIÓN DE TERRENO.
             </p>
           </div>
-          <button onClick={abrirModalNueva} className="h-12 px-6 bg-[var(--text-primary)] text-white font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:bg-zinc-800 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+          <button onClick={abrirModalNueva} className="h-12 px-6 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:brightness-110 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
             <Plus size={16} /> NUEVA TAREA
           </button>
         </div>
@@ -336,11 +336,11 @@ export default function PlanSemanalPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           
           {/* PPC Card (Main KPI) */}
-          <div className="bg-white border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+          <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-[#F97316] animate-pulse" />
-                <span className="font-mono text-xs font-black uppercase tracking-widest text-zinc-500">PPC (PLAN COMPLETADO)</span>
+                <div className="w-3 h-3 bg-[var(--primary)] animate-pulse" />
+                <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">PPC (PLAN COMPLETADO)</span>
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-6xl font-black font-mono tracking-tighter text-[var(--text-primary)] leading-none">
@@ -349,36 +349,36 @@ export default function PlanSemanalPage() {
               </div>
             </div>
             <div className="mt-8 flex items-center gap-4">
-              <div className="flex-1 h-4 bg-zinc-200 border border-[var(--text-primary)] relative">
+              <div className="flex-1 h-4 bg-[var(--border-subtle)] border border-[var(--text-primary)] relative">
                 <div 
                   style={{ width: `${ppc}%` }}
-                  className={cn("absolute top-0 left-0 h-full border-r border-black", ppc >= 80 ? "bg-emerald-500" : ppc >= 50 ? "bg-amber-500" : "bg-red-500")}
+                  className={cn("absolute top-0 left-0 h-full border-r border-[var(--text-primary)]", ppc >= 80 ? "bg-[var(--status-success)]" : ppc >= 50 ? "bg-[var(--status-warning)]" : "bg-[var(--status-error)]")}
                 />
               </div>
-              <span className="font-mono text-xs font-black uppercase text-zinc-700">
+              <span className="font-mono text-xs font-black uppercase text-[var(--text-secondary)]">
                 {ppc >= 80 ? "ÓPTIMO" : ppc >= 50 ? "REGULAR" : "CRÍTICO"}
               </span>
             </div>
           </div>
 
           {/* Tareas en Terreno */}
-          <div className="bg-white border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+          <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
             <div>
-              <span className="font-mono text-xs font-black uppercase tracking-widest text-zinc-500 mb-4 block">TRABAJO EN TERRENO</span>
+              <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block">TRABAJO EN TERRENO</span>
               <span className="text-6xl font-black font-mono tracking-tighter text-[var(--text-primary)] leading-none">{enCurso}</span>
             </div>
-            <div className="mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2 border-amber-500 text-amber-700 bg-amber-50">
+            <div className="mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2 border-[var(--status-warning)] text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]">
               <Activity size={16} /> CUADRILLAS ACTIVAS
             </div>
           </div>
 
           {/* Restricciones */}
-          <div className="bg-white border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+          <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
             <div>
-              <span className="font-mono text-xs font-black uppercase tracking-widest text-zinc-500 mb-4 block">RESTRICCIONES (CNC)</span>
-              <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", bloqueadas > 0 ? "text-red-500" : "text-[var(--text-primary)]")}>{bloqueadas}</span>
+              <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block">RESTRICCIONES (CNC)</span>
+              <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", bloqueadas > 0 ? "text-[var(--status-error)]" : "text-[var(--text-primary)]")}>{bloqueadas}</span>
             </div>
-            <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", bloqueadas > 0 ? "border-red-500 text-red-700 bg-red-50" : "border-emerald-500 text-emerald-700 bg-emerald-50")}>
+            <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", bloqueadas > 0 ? "border-[var(--status-error)] text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]" : "border-[var(--status-success)] text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]")}>
               {bloqueadas > 0 ? <AlertOctagon size={16} /> : <CheckCircle2 size={16} />}
               {bloqueadas > 0 ? "ATENCIÓN REQUERIDA" : "FLUJO DESPEJADO"}
             </div>
@@ -387,33 +387,33 @@ export default function PlanSemanalPage() {
 
         {/* ── MOBILE CHECKLIST VIEW ── */}
         <div className="md:hidden space-y-6">
-          <div className="flex items-center gap-2 border-b-2 border-black pb-2 mb-4">
+          <div className="flex items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2 mb-4">
             <ListTodo size={20} />
             <h2 className="font-mono font-black text-xl uppercase">Checklist Terreno</h2>
           </div>
           
           {tarjetas.filter(t => t.estado !== "TERMINADA").map(tarea => (
-            <div key={tarea.id} className={cn("bg-white border-2 p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]", 
-              tarea.estado === "BLOQUEADA" ? "border-red-500" : "border-black"
+            <div key={tarea.id} className={cn("bg-[var(--bg-surface)] border-2 p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]", 
+              tarea.estado === "BLOQUEADA" ? "border-[var(--status-error)]" : "border-[var(--text-primary)]"
             )}>
               <div className="flex justify-between items-start mb-2">
                 <h4 className="font-mono text-sm font-black uppercase leading-tight max-w-[75%]">{tarea.nombreTarea}</h4>
-                <div className="bg-zinc-100 text-zinc-500 font-mono text-[10px] font-bold px-2 py-1 border border-zinc-300">
+                <div className="bg-[var(--bg-base)] text-[var(--text-muted)] font-mono text-[10px] font-bold px-2 py-1 border border-[var(--border-default)]">
                   {tarea.estado}
                 </div>
               </div>
-              <p className="text-xs font-medium text-zinc-600 mb-4">{tarea.descripcion}</p>
-              <div className="flex items-center justify-between border-t border-dashed border-zinc-300 pt-3">
-                <div className="flex flex-col gap-1 font-mono text-[10px] font-bold text-zinc-500 uppercase min-w-0">
+              <p className="text-xs font-medium text-[var(--text-secondary)] mb-4">{tarea.descripcion}</p>
+              <div className="flex items-center justify-between border-t border-dashed border-[var(--border-default)] pt-3">
+                <div className="flex flex-col gap-1 font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase min-w-0">
                   <span className="flex items-center gap-1"><User size={12}/> {tarea.cuadrilla}</span>
-                  <span className={cn("truncate", tarea.asignadoA ? "text-[var(--text-primary)]" : "text-zinc-400")}>
+                  <span className={cn("truncate", tarea.asignadoA ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]")}>
                     Resp.: {tarea.asignadoA?.nombre ?? "sin asignar"}
                   </span>
                 </div>
                 {tarea.estado !== "BLOQUEADA" && (
                   <button 
                     onClick={() => handleMobileMove(tarea.id, tarea.estado)}
-                    className="flex items-center gap-1 bg-black text-white px-3 py-1.5 font-mono text-[10px] font-bold uppercase"
+                    className="flex items-center gap-1 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase"
                   >
                     Mover <ArrowRight size={12} />
                   </button>
@@ -421,7 +421,7 @@ export default function PlanSemanalPage() {
                 {tarea.estado === "BLOQUEADA" && (
                   <button 
                     onClick={() => handleMobileMove(tarea.id, tarea.estado)}
-                    className="flex items-center gap-1 bg-white border border-black text-black px-3 py-1.5 font-mono text-[10px] font-bold uppercase"
+                    className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--text-primary)] text-[var(--text-primary)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase"
                   >
                     Desbloquear
                   </button>
@@ -439,15 +439,15 @@ export default function PlanSemanalPage() {
             return (
               <div
                 key={columna.id}
-                className="flex flex-col min-w-[320px] max-w-[320px] bg-zinc-100/50 border-2 border-[var(--text-primary)] p-4 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
+                className="flex flex-col min-w-[320px] max-w-[320px] bg-[color-mix(in_srgb,var(--bg-base)_50%,transparent)] border-2 border-[var(--text-primary)] p-4 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
               >
                 {/* Column Header */}
-                <div className="mb-6 border-b-2 border-black pb-3">
+                <div className="mb-6 border-b-2 border-[var(--text-primary)] pb-3">
                   <div className="flex items-center justify-between">
                     <h3 className="font-mono font-black text-lg uppercase tracking-tighter text-[var(--text-primary)]">
                       {columna.titulo}
                     </h3>
-                    <span className="bg-white border-2 border-[var(--text-primary)] w-8 h-8 flex items-center justify-center font-mono font-black text-sm">
+                    <span className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] w-8 h-8 flex items-center justify-center font-mono font-black text-sm">
                       {tareasColumna.length}
                     </span>
                   </div>
@@ -465,17 +465,17 @@ export default function PlanSemanalPage() {
                       draggable
                       onDragStart={(e) => handleDragStart(e, tarea.id)}
                       className={cn(
-                        "bg-white border-2 border-[var(--text-primary)] p-4 cursor-grab active:cursor-grabbing hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all",
+                        "bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-4 cursor-grab active:cursor-grabbing hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all",
                         tarea.estado === "BLOQUEADA" ? "border-l-8 border-l-red-500" : ""
                       )}
                     >
                       {/* Meta top */}
                       <div className="flex justify-between items-start mb-3">
-                        <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest">
+                        <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">
                           <ListTodo size={12} />
                           TAREA-{tarea.id.slice(0, 4)}
                         </div>
-                        <div className="text-[10px] font-mono font-black bg-zinc-100 px-2 border border-black">
+                        <div className="text-[10px] font-mono font-black bg-[var(--bg-base)] px-2 border border-[var(--text-primary)]">
                           {tarea.porcentajeAvance}%
                         </div>
                       </div>
@@ -484,16 +484,16 @@ export default function PlanSemanalPage() {
                       <h4 className="text-sm font-mono font-black uppercase text-[var(--text-primary)] mb-2 leading-tight">
                         {tarea.nombreTarea}
                       </h4>
-                      <p className="text-xs text-zinc-600 mb-4 leading-relaxed font-medium line-clamp-3">
+                      <p className="text-xs text-[var(--text-secondary)] mb-4 leading-relaxed font-medium line-clamp-3">
                         {tarea.descripcion}
                       </p>
 
                       {/* CNC */}
                       {tarea.estado === "BLOQUEADA" && tarea.restricciones && tarea.restricciones.length > 0 && (
                         <div className="mb-4">
-                          <span className="text-[10px] font-mono font-black uppercase bg-red-100 text-red-700 px-2 py-0.5 border border-red-500 mb-1 inline-block">CNC</span>
+                          <span className="text-[10px] font-mono font-black uppercase bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] px-2 py-0.5 border border-[var(--status-error)] mb-1 inline-block">CNC</span>
                           {tarea.restricciones.map((rest, idx) => (
-                            <div key={idx} className="flex items-start gap-1 text-red-600 text-[11px] font-bold">
+                            <div key={idx} className="flex items-start gap-1 text-[var(--status-error)] text-[11px] font-bold">
                               <AlertTriangle size={12} className="flex-shrink-0 mt-0.5" />
                               <span className="leading-tight">{rest}</span>
                             </div>
@@ -502,12 +502,12 @@ export default function PlanSemanalPage() {
                       )}
 
                       {/* Footer */}
-                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-dashed border-zinc-300">
-                        <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-zinc-600 uppercase bg-zinc-100 px-2 py-1 border border-zinc-300">
+                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-dashed border-[var(--border-default)]">
+                        <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-[var(--text-secondary)] uppercase bg-[var(--bg-base)] px-2 py-1 border border-[var(--border-default)]">
                           <User size={12} />
                           <span className="truncate max-w-[100px]">{tarea.cuadrilla}</span>
                         </div>
-                        <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-zinc-500 uppercase">
+                        <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase">
                           <Clock size={12} />
                           {tarea.fechaFinPropuesta}
                         </div>
@@ -518,7 +518,7 @@ export default function PlanSemanalPage() {
                         {asignandoId === tarea.id ? (
                           <select
                             autoFocus
-                            className="w-full text-[10px] font-mono font-bold uppercase border-2 border-[var(--text-primary)] bg-white px-2 py-1"
+                            className="w-full text-[10px] font-mono font-bold uppercase border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1"
                             value={tarea.asignadoA?.uid ?? ""}
                             onBlur={() => setAsignandoId(null)}
                             onChange={(e) => {
@@ -538,8 +538,8 @@ export default function PlanSemanalPage() {
                             className={cn(
                               "w-full text-left text-[10px] font-mono font-bold uppercase px-2 py-1 border truncate",
                               tarea.asignadoA
-                                ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-white"
-                                : "border-dashed border-zinc-400 text-zinc-400 hover:border-[#F97316] hover:text-[#F97316]",
+                                ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-[var(--bg-surface)]"
+                                : "border-dashed border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[var(--primary)] hover:text-[var(--primary)]",
                             )}
                           >
                             Resp.: {tarea.asignadoA?.nombre ?? "asignar responsable"}
@@ -550,7 +550,7 @@ export default function PlanSemanalPage() {
                   ))}
 
                   {tareasColumna.length === 0 && (
-                    <div className="h-28 border-2 border-dashed border-zinc-300 flex flex-col items-center justify-center text-zinc-400 gap-2">
+                    <div className="h-28 border-2 border-dashed border-[var(--border-default)] flex flex-col items-center justify-center text-[var(--text-muted)] gap-2">
                       <KanbanSquare size={24} />
                       <span className="text-xs font-mono font-bold uppercase">Vacío</span>
                     </div>
@@ -564,14 +564,14 @@ export default function PlanSemanalPage() {
       {/* ── MODAL NUEVA TAREA ── */}
       {mostrarModalNueva && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] p-0 sm:p-4"
           onClick={() => setMostrarModalNueva(false)}
         >
           <div
-            className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto bg-white border-2 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6"
+            className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b-2 border-black pb-3 mb-5">
+            <div className="flex items-center justify-between border-b-2 border-[var(--text-primary)] pb-3 mb-5">
               <h2 className="font-mono font-black text-lg uppercase tracking-tighter">Nueva Tarea</h2>
               <button onClick={() => setMostrarModalNueva(false)} aria-label="Cerrar">
                 <X size={18} />
@@ -655,7 +655,7 @@ export default function PlanSemanalPage() {
               <button
                 onClick={handleCrearTarjeta}
                 disabled={guardandoNueva}
-                className="h-11 px-5 bg-[var(--text-primary)] text-white font-mono font-black text-xs uppercase shadow-[4px_4px_0px_0px_#F97316] disabled:opacity-50"
+                className="h-11 px-5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase shadow-[4px_4px_0px_0px_#F97316] disabled:opacity-50"
               >
                 {guardandoNueva ? "Guardando..." : "Crear Tarea"}
               </button>

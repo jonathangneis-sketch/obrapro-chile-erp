@@ -31,7 +31,7 @@ export function QuickFiltersBar() {
             onClick={() => handleTabChange(tab.id)}
             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
               isActive
-                ? "bg-[var(--primary)] text-white"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)]"
                 : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
             }`}
           >

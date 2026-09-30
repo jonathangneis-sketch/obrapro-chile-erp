@@ -144,12 +144,12 @@ export default function BandejaAprobacionesPage({
             </div>
             <div className="text-xl font-bold">{ordenes.length}</div>
           </Card>
-          <Card className="px-4 py-2 border-red-500/20 bg-red-500/5">
-            <div className="text-xs text-red-500 uppercase font-semibold flex items-center gap-1">
+          <Card className="px-4 py-2 border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
+            <div className="text-xs text-[var(--status-error)] uppercase font-semibold flex items-center gap-1">
               <AlertTriangle className="w-3 h-3" />
               Monto en Alerta
             </div>
-            <div className="text-xl font-bold text-red-500">
+            <div className="text-xl font-bold text-[var(--status-error)]">
               ${montoEnAlerta.toLocaleString("es-CL")}
             </div>
           </Card>
@@ -159,7 +159,7 @@ export default function BandejaAprobacionesPage({
       {/* Listado de OCs */}
       {ordenes.length === 0 ? (
         <Card className="p-12 flex flex-col items-center justify-center text-center border-dashed border-[var(--border-subtle)]">
-          <CheckCircle className="w-12 h-12 text-green-500 mb-4 opacity-50" />
+          <CheckCircle className="w-12 h-12 text-[var(--status-success)] mb-4 opacity-50" />
           <h3 className="text-lg font-medium text-[var(--text-primary)]">
             Bandeja limpia
           </h3>
@@ -174,14 +174,14 @@ export default function BandejaAprobacionesPage({
               key={oc.id}
               className={`cursor-pointer transition-all hover:bg-[var(--bg-elevated)] ${
                 oc.tieneDesviacion
-                  ? "border-red-500/50 shadow-sm shadow-red-500/10"
+                  ? "border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] shadow-sm shadow-[color:color-mix(in_srgb,var(--status-error)_10%,transparent)]"
                   : "border-[var(--border-subtle)]"
               }`}
               onClick={() => handleVerDetalle(oc)}
             >
               <CardContent className="p-4 flex items-start gap-4">
                 <div
-                  className={`p-2 rounded-full ${oc.tieneDesviacion ? "bg-red-500/10 text-red-500" : "bg-amber-500/10 text-amber-500"}`}
+                  className={`p-2 rounded-full ${oc.tieneDesviacion ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]" : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]"}`}
                 >
                   {oc.tieneDesviacion ? (
                     <AlertTriangle className="w-5 h-5" />
@@ -198,8 +198,8 @@ export default function BandejaAprobacionesPage({
                       variant="outline"
                       className={
                         oc.tieneDesviacion
-                          ? "border-red-500 text-red-500"
-                          : "border-amber-500 text-amber-500"
+                          ? "border-[var(--status-error)] text-[var(--status-error)]"
+                          : "border-[var(--status-warning)] text-[var(--status-warning)]"
                       }
                     >
                       {oc.numero}
@@ -210,7 +210,7 @@ export default function BandejaAprobacionesPage({
                     {oc.total.toLocaleString("es-CL")}
                   </div>
                   {oc.tieneDesviacion && (
-                    <div className="text-xs text-red-400 font-medium truncate">
+                    <div className="text-xs text-[var(--status-error)] font-medium truncate">
                       Desviación financiera detectada
                     </div>
                   )}
@@ -237,7 +237,7 @@ export default function BandejaAprobacionesPage({
           {ocSeleccionada && (
             <div className="space-y-4 py-4">
               {ocSeleccionada.tieneDesviacion && (
-                <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">
+                <div className="p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg text-sm text-[var(--status-error)]">
                   <div className="font-bold flex items-center gap-2 mb-2">
                     <AlertTriangle className="w-4 h-4" />
                     Alerta de Escudo Financiero
@@ -311,7 +311,7 @@ export default function BandejaAprobacionesPage({
                 <Button
                   onClick={() => procesarAccion("APROBADA")}
                   disabled={mutando}
-                  className={`flex items-center gap-2 ${ocSeleccionada?.tieneDesviacion ? "bg-green-600 hover:bg-green-700 text-[var(--text-primary)]" : ""}`}
+                  className={`flex items-center gap-2 ${ocSeleccionada?.tieneDesviacion ? "bg-[var(--status-success)] hover:brightness-110 text-[var(--text-primary)]" : ""}`}
                 >
                   <CheckCircle className="w-4 h-4" />{" "}
                   {ocSeleccionada?.tieneDesviacion

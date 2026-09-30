@@ -227,7 +227,7 @@ export default function CostosPorObraPage() {
           </h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
             Desglose de aportes patronales y retenciones a trabajadores por centro de costo
-            <span className="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 text-xs font-semibold border border-blue-500/20">
+            <span className="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] text-xs font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
               UF del Día: {valorUF ? new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(valorUF) : "No disponible"}
             </span>
           </p>
@@ -268,9 +268,9 @@ export default function CostosPorObraPage() {
       </div>
 
       {/* INFO CARD */}
-      <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-900/30 rounded-2xl p-4 flex gap-4">
-        <Info className="text-blue-500 shrink-0" size={24} />
-        <div className="text-sm text-blue-800 dark:text-blue-300">
+      <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 flex gap-4">
+        <Info className="text-[var(--status-info)] shrink-0" size={24} />
+        <div className="text-sm text-[var(--status-info)]">
           <p className="font-bold mb-1">Sobre el cálculo de costos</p>
           <p>
             Este reporte consolida las liquidaciones emitidas o pagadas. Incluye los descuentos efectuados al trabajador (AFP, Salud, AFC) y 
@@ -321,7 +321,7 @@ export default function CostosPorObraPage() {
                     <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalSalud)}</td>
                     <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalCesantiaTrabajador + item.totalCesantiaEmpleador)}</td>
                     <td className="px-6 py-4 text-[13px] font-mono text-right text-[var(--text-secondary)]">{fmt(item.totalMutualSIS)}</td>
-                    <td className="px-6 py-4 text-[14px] font-bold font-mono text-right text-blue-600 bg-blue-50/30 dark:bg-blue-900/10">
+                    <td className="px-6 py-4 text-[14px] font-bold font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
                       {fmt(item.totalGeneral)}
                     </td>
                   </tr>
@@ -335,7 +335,7 @@ export default function CostosPorObraPage() {
                   <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalSalud, 0))}</td>
                   <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalCesantiaTrabajador + c.totalCesantiaEmpleador, 0))}</td>
                   <td className="px-6 py-4 text-[13px] font-mono text-right text-[var(--text-secondary)]">{fmt(filtered.reduce((s, c) => s + c.totalMutualSIS, 0))}</td>
-                  <td className="px-6 py-4 text-[15px] font-black font-mono text-right text-blue-600 bg-blue-100/50 dark:bg-blue-900/20">
+                  <td className="px-6 py-4 text-[15px] font-black font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)]">
                     {fmt(filtered.reduce((s, c) => s + c.totalGeneral, 0))}
                   </td>
                 </tr>

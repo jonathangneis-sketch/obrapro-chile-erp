@@ -88,26 +88,26 @@ export default function BodegaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] selection:bg-teal-500/30 font-inter relative overflow-hidden">
+    <div className="min-h-screen bg-[var(--bg-base)] selection:bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] font-inter relative overflow-hidden">
       
       {/* ── AMBIENT GLOW (Teal/Emerald for Inventory) ── */}
-      <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] rounded-full bg-teal-500/10 dark:bg-teal-500/5 blur-[120px] pointer-events-none" />
-      <div className="absolute top-[20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-emerald-500/10 dark:bg-emerald-500/5 blur-[100px] pointer-events-none" />
+      <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] rounded-full bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] blur-[120px] pointer-events-none" />
+      <div className="absolute top-[20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] blur-[100px] pointer-events-none" />
 
       {/* ── TOP NAV ── */}
-      <header className="sticky top-0 z-40 bg-zinc-50/80 dark:bg-[#050505]/80 backdrop-blur-xl border-b border-zinc-200 dark:border-zinc-800">
+      <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--bg-elevated)_80%,transparent)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link 
               href={`/dashboard/proyectos/${id}/resumen`}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors border border-transparent hover:border-zinc-300 dark:hover:border-zinc-700"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
             >
               <ChevronLeft size={18} strokeWidth={2.5} />
             </Link>
-            <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
+            <div className="h-4 w-px bg-[var(--border-subtle)]" />
             <div className="flex items-center gap-2">
-              <Warehouse size={16} className="text-teal-500" />
-              <h1 className="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-white">
+              <Warehouse size={16} className="text-[var(--status-success)]" />
+              <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)]">
                 Bodega y Pañol
               </h1>
             </div>
@@ -115,7 +115,7 @@ export default function BodegaPage() {
           
           <button
             onClick={() => setModalOpen(true)}
-            className="h-9 px-4 rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[12px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-[0_4px_14px_rgba(20,184,166,0.3)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] hover:scale-105 active:scale-95"
+            className="h-9 px-4 rounded-full bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[12px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-[0_4px_14px_rgba(20,184,166,0.3)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] hover:scale-105 active:scale-95"
           >
             <Plus size={14} strokeWidth={2.5} />
             Movimiento
@@ -131,19 +131,19 @@ export default function BodegaPage() {
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="md:col-span-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-8 relative overflow-hidden shadow-sm"
+            className="md:col-span-8 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-8 relative overflow-hidden shadow-sm"
           >
-            <div className="absolute top-0 right-0 w-64 h-64 bg-teal-500/5 rounded-full blur-[60px]" />
+            <div className="absolute top-0 right-0 w-64 h-64 bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)] rounded-full blur-[60px]" />
             <div className="relative z-10">
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 w-fit mb-6">
-                <Boxes size={12} className="text-teal-600 dark:text-teal-400" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-teal-600 dark:text-teal-400">Total SKUs</span>
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] w-fit mb-6">
+                <Boxes size={12} className="text-[var(--status-success)]" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-success)]">Total SKUs</span>
               </div>
               <div className="flex items-end gap-4">
-                <h2 className="text-6xl font-black tracking-tighter text-zinc-900 dark:text-white leading-none">
+                <h2 className="text-6xl font-black tracking-tighter text-[var(--text-primary)] leading-none">
                   {loading ? "…" : items.length}
                 </h2>
-                <span className="text-zinc-500 dark:text-zinc-400 font-medium mb-2">Materiales en catálogo</span>
+                <span className="text-[var(--text-muted)] font-medium mb-2">Materiales en catálogo</span>
               </div>
             </div>
           </motion.div>
@@ -152,19 +152,19 @@ export default function BodegaPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="md:col-span-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-8 relative overflow-hidden shadow-sm group hover:border-red-500/30 transition-colors"
+            className="md:col-span-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-8 relative overflow-hidden shadow-sm group hover:border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] transition-colors"
           >
-            <div className="absolute top-0 right-0 w-48 h-48 bg-red-500/5 rounded-full blur-[40px] group-hover:bg-red-500/10 transition-colors" />
+            <div className="absolute top-0 right-0 w-48 h-48 bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)] rounded-full blur-[40px] group-hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] transition-colors" />
             <div className="relative z-10">
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 w-fit mb-6">
-                <AlertTriangle size={12} className="text-red-500" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-red-500">Quiebres de Stock</span>
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] w-fit mb-6">
+                <AlertTriangle size={12} className="text-[var(--status-error)]" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-error)]">Quiebres de Stock</span>
               </div>
               <div className="flex items-end gap-4">
-                <h2 className="text-5xl font-black tracking-tighter text-red-500 leading-none">
+                <h2 className="text-5xl font-black tracking-tighter text-[var(--status-error)] leading-none">
                   {loading ? "…" : alertas.length}
                 </h2>
-                <span className="text-zinc-500 dark:text-zinc-400 font-medium mb-1">Ítems críticos</span>
+                <span className="text-[var(--text-muted)] font-medium mb-1">Ítems críticos</span>
               </div>
             </div>
           </motion.div>
@@ -176,23 +176,23 @@ export default function BodegaPage() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-sm overflow-hidden"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl shadow-sm overflow-hidden"
         >
           {/* Table Header/Toolbar */}
-          <div className="p-6 border-b border-zinc-200 dark:border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-              <Package size={18} className="text-teal-500" />
+          <div className="p-6 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <h3 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Package size={18} className="text-[var(--status-success)]" />
               Inventario de Materiales
             </h3>
             
             <div className="relative w-full md:w-80">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={16} />
               <input
                 type="text"
                 placeholder="Buscar material o código..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 h-10 bg-zinc-50 dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-xl text-[13px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all"
+                className="w-full pl-10 pr-4 h-10 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl text-[13px] font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-success)_20%,transparent)] focus:border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] transition-all"
               />
             </div>
           </div>
@@ -200,26 +200,26 @@ export default function BodegaPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-zinc-50 dark:bg-[#0A0A0A] border-b border-zinc-200 dark:border-zinc-800">
-                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest whitespace-nowrap">Código</th>
-                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Descripción</th>
-                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest text-center">Unidad</th>
-                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest text-right">Mínimo</th>
-                  <th className="py-4 px-6 text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest text-right border-l border-zinc-200 dark:border-zinc-800 bg-teal-50/50 dark:bg-teal-900/10">Stock Actual</th>
+                <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                  <th className="py-4 px-6 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest whitespace-nowrap">Código</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Descripción</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest text-center">Unidad</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest text-right">Mínimo</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-[var(--status-success)] uppercase tracking-widest text-right border-l border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--status-success)_50%,transparent)]">Stock Actual</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {(loading || filtered.length === 0) && (
                   <tr>
-                    <td colSpan={5} className="py-16 px-6 text-center text-zinc-500">
+                    <td colSpan={5} className="py-16 px-6 text-center text-[var(--text-muted)]">
                       {loading ? (
                         <div className="flex flex-col items-center gap-3">
-                          <div className="w-6 h-6 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
-                          <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Cargando inventario...</span>
+                          <div className="w-6 h-6 border-2 border-[var(--status-success)] border-t-transparent rounded-full animate-spin" />
+                          <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Cargando inventario...</span>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center gap-2">
-                          <Package size={24} className="text-zinc-300 dark:text-zinc-700" />
+                          <Package size={24} className="text-[var(--text-muted)]" />
                           <span className="text-sm font-medium">No se encontraron materiales</span>
                         </div>
                       )}
@@ -236,29 +236,29 @@ export default function BodegaPage() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="group hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+                        className="group hover:bg-[var(--bg-elevated)] transition-colors"
                       >
-                        <td className="py-4 px-6 text-[12px] font-mono font-medium text-zinc-500 whitespace-nowrap">{item.id}</td>
+                        <td className="py-4 px-6 text-[12px] font-mono font-medium text-[var(--text-muted)] whitespace-nowrap">{item.id}</td>
                         <td className="py-4 px-6">
-                          <div className="text-[13px] font-bold text-zinc-900 dark:text-white">{item.nombre}</div>
+                          <div className="text-[13px] font-bold text-[var(--text-primary)]">{item.nombre}</div>
                           {item.categoria && (
-                            <div className="text-[11px] text-zinc-500 mt-1">{item.categoria}</div>
+                            <div className="text-[11px] text-[var(--text-muted)] mt-1">{item.categoria}</div>
                           )}
                         </td>
-                        <td className="py-4 px-6 text-[12px] font-medium text-zinc-600 dark:text-zinc-400 text-center">
-                          <span className="px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">{item.unidad}</span>
+                        <td className="py-4 px-6 text-[12px] font-medium text-[var(--text-secondary)] text-center">
+                          <span className="px-2 py-1 rounded-md bg-[var(--bg-base)]">{item.unidad}</span>
                         </td>
-                        <td className="py-4 px-6 text-[13px] font-mono text-zinc-500 text-right">
+                        <td className="py-4 px-6 text-[13px] font-mono text-[var(--text-muted)] text-right">
                           {item.stockCritico}
                         </td>
                         <td className={cn(
-                          "py-4 px-6 text-[14px] font-mono font-bold text-right border-l border-zinc-200 dark:border-zinc-800 transition-colors",
+                          "py-4 px-6 text-[14px] font-mono font-bold text-right border-l border-[var(--border-subtle)] transition-colors",
                           critico 
-                            ? "bg-red-50/50 dark:bg-red-500/10 text-red-600 dark:text-red-400" 
-                            : "bg-teal-50/30 dark:bg-teal-900/5 text-zinc-900 dark:text-white"
+                            ? "bg-[color-mix(in_srgb,var(--status-error)_50%,transparent)] text-[var(--status-error)]" 
+                            : "bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] text-[var(--text-primary)]"
                         )}>
                           <div className="flex items-center justify-end gap-2">
-                            {critico && <AlertTriangle size={14} className="text-red-500 animate-pulse" />}
+                            {critico && <AlertTriangle size={14} className="text-[var(--status-error)] animate-pulse" />}
                             {item.stockActual.toFixed(2)}
                           </div>
                         </td>
@@ -274,10 +274,10 @@ export default function BodegaPage() {
 
       {/* ── GLASSMORPHISM MODAL ── */}
       <Dialog open={modalOpen} onOpenChange={(open) => { setModalOpen(open); if (!open) resetForm(); }}>
-        <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden bg-white/90 dark:bg-[#0A0A0A]/90 backdrop-blur-2xl border-zinc-200/50 dark:border-zinc-800/50 shadow-2xl">
-          <div className="p-6 border-b border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between bg-zinc-50/50 dark:bg-[#050505]/50">
-            <DialogTitle className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-              <Activity size={18} className="text-teal-500" />
+        <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] backdrop-blur-2xl border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)] shadow-2xl">
+          <div className="p-6 border-b border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)] flex items-center justify-between bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] ">
+            <DialogTitle className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Activity size={18} className="text-[var(--status-success)]" />
               Registrar Movimiento
             </DialogTitle>
           </div>
@@ -285,17 +285,17 @@ export default function BodegaPage() {
           <form onSubmit={handleSubmit} className="p-6 space-y-6">
             
             {/* Toggle Tipo */}
-            <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-xl p-1 relative">
+            <div className="flex bg-[var(--bg-base)] rounded-xl p-1 relative">
               <button
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, tipo: "ENTRADA" }))}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all relative z-10",
-                  form.tipo === "ENTRADA" ? "text-white" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  form.tipo === "ENTRADA" ? "text-[var(--bg-surface)]" : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 )}
               >
                 {form.tipo === "ENTRADA" && (
-                  <motion.div layoutId="tipoMovimiento" className="absolute inset-0 bg-teal-500 rounded-lg shadow-sm -z-10" transition={{ type: "spring", bounce: 0.2, duration: 0.6 }} />
+                  <motion.div layoutId="tipoMovimiento" className="absolute inset-0 bg-[var(--status-success)] rounded-lg shadow-sm -z-10" transition={{ type: "spring", bounce: 0.2, duration: 0.6 }} />
                 )}
                 <ArrowDownRight size={16} strokeWidth={2.5} /> Ingreso
               </button>
@@ -304,11 +304,11 @@ export default function BodegaPage() {
                 onClick={() => setForm((p) => ({ ...p, tipo: "SALIDA" }))}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all relative z-10",
-                  form.tipo === "SALIDA" ? "text-white" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  form.tipo === "SALIDA" ? "text-[var(--bg-surface)]" : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 )}
               >
                 {form.tipo === "SALIDA" && (
-                  <motion.div layoutId="tipoMovimiento" className="absolute inset-0 bg-red-500 rounded-lg shadow-sm -z-10" transition={{ type: "spring", bounce: 0.2, duration: 0.6 }} />
+                  <motion.div layoutId="tipoMovimiento" className="absolute inset-0 bg-[var(--status-error)] rounded-lg shadow-sm -z-10" transition={{ type: "spring", bounce: 0.2, duration: 0.6 }} />
                 )}
                 <ArrowUpRight size={16} strokeWidth={2.5} /> Salida
               </button>
@@ -316,12 +316,12 @@ export default function BodegaPage() {
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Material</label>
+                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest ml-1">Material</label>
                 <select
                   value={form.itemId}
                   onChange={(e) => setForm((p) => ({ ...p, itemId: e.target.value, partidaId: "" }))}
                   required
-                  className="w-full h-11 px-4 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-sm font-medium text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all appearance-none"
+                  className="w-full h-11 px-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-success)_20%,transparent)] focus:border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] transition-all appearance-none"
                 >
                   <option value="">Selecciona un material de la lista...</option>
                   {items.map((it) => (
@@ -334,13 +334,13 @@ export default function BodegaPage() {
 
               {form.tipo === "SALIDA" && (
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-2 overflow-hidden">
-                  <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Partida que consume</label>
+                  <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest ml-1">Partida que consume</label>
                   {itemSeleccionado && itemSeleccionado.partidasVinculadas.length > 0 ? (
                     <select
                       value={form.partidaId}
                       onChange={(e) => setForm((p) => ({ ...p, partidaId: e.target.value }))}
                       required
-                      className="w-full h-11 px-4 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-sm font-medium text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500/50 transition-all appearance-none"
+                      className="w-full h-11 px-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-error)_20%,transparent)] focus:border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] transition-all appearance-none"
                     >
                       <option value="">Selecciona la partida destino...</option>
                       {itemSeleccionado.partidasVinculadas.map((pid) => (
@@ -348,7 +348,7 @@ export default function BodegaPage() {
                       ))}
                     </select>
                   ) : (
-                    <div className="px-4 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[12px] font-medium text-amber-600 dark:text-amber-500">
+                    <div className="px-4 py-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-xl text-[12px] font-medium text-[var(--status-warning)]">
                       {itemSeleccionado
                         ? "Este material no tiene partidas vinculadas. No se puede registrar salida trazable."
                         : "Selecciona un material primero."}
@@ -358,7 +358,7 @@ export default function BodegaPage() {
               )}
 
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Cantidad</label>
+                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest ml-1">Cantidad</label>
                 <div className="relative">
                   <input
                     type="number"
@@ -368,10 +368,10 @@ export default function BodegaPage() {
                     onChange={(e) => setForm((p) => ({ ...p, cantidad: e.target.value }))}
                     required
                     placeholder="0.00"
-                    className="w-full h-11 pl-4 pr-12 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-sm font-mono font-bold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all"
+                    className="w-full h-11 pl-4 pr-12 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm font-mono font-bold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-success)_20%,transparent)] focus:border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] transition-all"
                   />
                   {itemSeleccionado && (
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-zinc-400">
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[var(--text-muted)]">
                       {itemSeleccionado.unidad}
                     </div>
                   )}
@@ -379,21 +379,21 @@ export default function BodegaPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Observaciones (Opcional)</label>
+                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest ml-1">Observaciones (Opcional)</label>
                 <textarea
                   value={form.observacion}
                   onChange={(e) => setForm((p) => ({ ...p, observacion: e.target.value }))}
                   placeholder="Nº Guía, vale de consumo, solicitante..."
-                  className="w-full p-4 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-[13px] font-medium text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all min-h-[80px] resize-none"
+                  className="w-full p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-success)_20%,transparent)] focus:border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] transition-all min-h-[80px] resize-none"
                 />
               </div>
             </div>
 
-            <div className="flex gap-3 pt-4 border-t border-zinc-200/50 dark:border-zinc-800/50">
+            <div className="flex gap-3 pt-4 border-t border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)]">
               <button
                 type="button"
                 onClick={() => { setModalOpen(false); resetForm(); }}
-                className="flex-1 h-11 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-[13px] font-bold transition-colors"
+                className="flex-1 h-11 rounded-xl bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] text-[13px] font-bold transition-colors"
               >
                 Cancelar
               </button>
@@ -401,15 +401,15 @@ export default function BodegaPage() {
                 type="submit"
                 disabled={saving || (form.tipo === "SALIDA" && !itemSeleccionado?.partidasVinculadas.length)}
                 className={cn(
-                  "flex-1 h-11 rounded-xl text-white text-[13px] font-bold transition-all shadow-md flex items-center justify-center gap-2",
+                  "flex-1 h-11 rounded-xl text-[var(--bg-surface)] text-[13px] font-bold transition-all shadow-md flex items-center justify-center gap-2",
                   form.tipo === "ENTRADA" 
-                    ? "bg-teal-500 hover:bg-teal-600 shadow-teal-500/20" 
-                    : "bg-red-500 hover:bg-red-600 shadow-red-500/20",
+                    ? "bg-[var(--status-success)] hover:brightness-110 shadow-[color:color-mix(in_srgb,var(--status-success)_20%,transparent)]" 
+                    : "bg-[var(--status-error)] hover:brightness-110 shadow-[color:color-mix(in_srgb,var(--status-error)_20%,transparent)]",
                   (saving || (form.tipo === "SALIDA" && !itemSeleccionado?.partidasVinculadas.length)) && "opacity-50 cursor-not-allowed hover:scale-100"
                 )}
               >
                 {saving ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" />
                 ) : (
                   form.tipo === "ENTRADA" ? "Confirmar Ingreso" : "Confirmar Salida"
                 )}

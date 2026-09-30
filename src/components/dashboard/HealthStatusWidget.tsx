@@ -33,12 +33,12 @@ export function HealthStatusWidget() {
       className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-5 flex flex-col justify-between h-full relative overflow-hidden group"
     >
       <div className="absolute top-0 right-0 p-4 opacity-[0.03] dark:opacity-10 group-hover:opacity-[0.06] dark:group-hover:opacity-20 transition-opacity">
-        <ServerCog size={80} className="text-emerald-500" />
+        <ServerCog size={80} className="text-[var(--status-success)]" />
       </div>
 
       <div>
         <div className="flex items-center gap-2 mb-4">
-          <Activity className="text-emerald-500" size={18} />
+          <Activity className="text-[var(--status-success)]" size={18} />
           <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-[0.14em]">
             System Health
           </h3>
@@ -48,7 +48,7 @@ export function HealthStatusWidget() {
           {loading ? (
             <div className="animate-pulse flex flex-col gap-3">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-10 bg-white/5 rounded-lg w-full"></div>
+                <div key={i} className="h-10 bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] rounded-lg w-full"></div>
               ))}
             </div>
           ) : (
@@ -61,13 +61,13 @@ export function HealthStatusWidget() {
                   <div className="relative flex h-3 w-3">
                     {service.estado === 'ok' ? (
                       <>
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[color-mix(in_srgb,var(--status-success)_40%,transparent)] opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-[var(--status-success)]"></span>
                       </>
                     ) : (
                       <>
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[color-mix(in_srgb,var(--status-error)_40%,transparent)] opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-[var(--status-error)]"></span>
                       </>
                     )}
                   </div>
@@ -78,9 +78,9 @@ export function HealthStatusWidget() {
                 </div>
                 <div>
                   {service.estado === 'ok' ? (
-                    <CheckCircle2 size={16} className="text-emerald-500" />
+                    <CheckCircle2 size={16} className="text-[var(--status-success)]" />
                   ) : (
-                    <ServerCrash size={16} className="text-rose-500" />
+                    <ServerCrash size={16} className="text-[var(--status-error)]" />
                   )}
                 </div>
               </div>

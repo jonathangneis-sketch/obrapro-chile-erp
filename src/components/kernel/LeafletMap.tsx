@@ -55,7 +55,7 @@ export default function LeafletMap({
       <Marker position={[lat, lng]}>
         <Popup>
           <div className="font-mono text-sm">
-            <strong className="text-blue-600 block mb-1">{title}</strong>
+            <strong className="text-[var(--status-info)] block mb-1">{title}</strong>
             Zona de Obra (100m)
           </div>
         </Popup>

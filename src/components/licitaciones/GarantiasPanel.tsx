@@ -26,11 +26,11 @@ const fmtM = (n: number) =>
   }).format(n);
 
 const ESTADOS_LABEL: Record<GarantiaLicitacion["estado"], { label: string; color: string }> = {
-  pendiente: { label: "Pendiente", color: "text-zinc-500 bg-zinc-100 dark:bg-zinc-800" },
-  emitida: { label: "Emitida", color: "text-amber-600 bg-amber-50 dark:bg-amber-950/30" },
-  presentada: { label: "Presentada", color: "text-blue-600 bg-blue-50 dark:bg-blue-950/30" },
-  liberada: { label: "Liberada", color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" },
-  ejecutada: { label: "Ejecutada", color: "text-rose-600 bg-rose-50 dark:bg-rose-950/30" },
+  pendiente: { label: "Pendiente", color: "text-[var(--text-muted)] bg-[var(--bg-base)]" },
+  emitida: { label: "Emitida", color: "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]" },
+  presentada: { label: "Presentada", color: "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)]" },
+  liberada: { label: "Liberada", color: "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]" },
+  ejecutada: { label: "Ejecutada", color: "text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]" },
 };
 
 function GarantiaCard({
@@ -48,20 +48,20 @@ function GarantiaCard({
   const est = ESTADOS_LABEL[garantia.estado];
 
   return (
-    <div className="bg-zinc-900 dark:bg-zinc-950 rounded-2xl p-5 space-y-4 relative overflow-hidden border border-zinc-800">
-      <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 rounded-full blur-3xl" />
+    <div className="bg-[var(--text-primary)] rounded-2xl p-5 space-y-4 relative overflow-hidden border border-[var(--border-strong)]">
+      <div className="absolute top-0 right-0 w-32 h-32 bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)] rounded-full blur-3xl" />
       
       <div className="flex items-start justify-between relative z-10">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Shield size={14} className="text-amber-400" />
-            <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest">
+            <Shield size={14} className="text-[var(--status-warning)]" />
+            <span className="text-[10px] font-black text-[var(--status-warning)] uppercase tracking-widest">
               {garantia.tipo === "participacion"
                 ? `Boleta de Seriedad (${garantia.porcentaje}%)`
                 : `Fiel Cumplimiento (${garantia.porcentaje}%)`}
             </span>
           </div>
-          <p className="text-2xl font-black text-white font-mono">
+          <p className="text-2xl font-black text-[var(--bg-surface)] font-mono">
             {fmtM(garantia.monto)}
           </p>
         </div>
@@ -71,22 +71,22 @@ function GarantiaCard({
       </div>
 
       {/* Glosa */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-3 relative group">
-        <p className="text-[10px] font-bold text-zinc-500 uppercase mb-1.5">
+      <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-3 relative group">
+        <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1.5">
           Glosa Exacta (Copiable)
         </p>
-        <p className="text-xs text-zinc-300 leading-relaxed pr-8">{garantia.glosa}</p>
+        <p className="text-xs text-[var(--text-muted)] leading-relaxed pr-8">{garantia.glosa}</p>
         <button
           onClick={onCopiar}
-          className="absolute right-3 top-3 p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
+          className="absolute right-3 top-3 p-1.5 bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--bg-surface)_20%,transparent)] rounded-lg transition-colors"
         >
           {copiado ? (
-            <CheckCircle size={14} className="text-emerald-400" />
+            <CheckCircle size={14} className="text-[var(--status-success)]" />
           ) : (
-            <Copy size={14} className="text-zinc-400" />
+            <Copy size={14} className="text-[var(--text-muted)]" />
           )}
         </button>
-        <p className="text-[10px] text-rose-400 mt-2 flex items-center gap-1">
+        <p className="text-[10px] text-[var(--status-error)] mt-2 flex items-center gap-1">
           <AlertTriangle size={10} />
           Cualquier error en la glosa descalifica la oferta (art. 22 DS 250)
         </p>
@@ -105,8 +105,8 @@ function GarantiaCard({
           },
         ].map((f) => (
           <div key={f.label}>
-            <p className="text-[9px] text-zinc-600 uppercase font-bold mb-0.5">{f.label}</p>
-            <p className="text-xs font-bold text-zinc-300">{f.value}</p>
+            <p className="text-[9px] text-[var(--text-secondary)] uppercase font-bold mb-0.5">{f.label}</p>
+            <p className="text-xs font-bold text-[var(--text-muted)]">{f.value}</p>
           </div>
         ))}
       </div>
@@ -119,7 +119,7 @@ function GarantiaCard({
             <button
               key={s}
               onClick={() => updateGarantia(opId, { ...garantia, estado: s })}
-              className="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white border border-white/10 transition-colors capitalize"
+              className="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] text-[var(--text-muted)] hover:text-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] transition-colors capitalize"
             >
               → {ESTADOS_LABEL[s].label}
             </button>
@@ -171,13 +171,13 @@ export default function GarantiasPanel({
     <div className="space-y-6">
       {/* Resumen de capital inmovilizado */}
       {totalInmovilizado > 0 && (
-        <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-4 flex items-center gap-4">
-          <Banknote size={20} className="text-amber-500 shrink-0" />
+        <div className="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-xl p-4 flex items-center gap-4">
+          <Banknote size={20} className="text-[var(--status-warning)] shrink-0" />
           <div>
-            <p className="text-xs font-black text-amber-700 dark:text-amber-400 uppercase">
+            <p className="text-xs font-black text-[var(--status-warning)] uppercase">
               Capital Inmovilizado Activo
             </p>
-            <p className="text-xl font-black text-amber-900 dark:text-amber-200 font-mono">
+            <p className="text-xl font-black text-[var(--status-warning)] font-mono">
               {fmtM(totalInmovilizado)}
             </p>
           </div>
@@ -185,50 +185,50 @@ export default function GarantiasPanel({
       )}
 
       {/* Calculadora */}
-      <div className="bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-4">
-        <h4 className="text-xs font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2">
-          <ShieldCheck size={14} className="text-amber-500" /> Calculadora de Garantías
+      <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 space-y-4">
+        <h4 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
+          <ShieldCheck size={14} className="text-[var(--status-warning)]" /> Calculadora de Garantías
         </h4>
 
         <div>
-          <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase mb-2 flex justify-between">
+          <label className="text-xs font-bold text-[var(--text-secondary)] uppercase mb-2 flex justify-between">
             <span>% Boleta de Seriedad</span>
-            <span className="text-amber-600 font-black">{pctParticipacion}%</span>
+            <span className="text-[var(--status-warning)] font-black">{pctParticipacion}%</span>
           </label>
           <input
             type="range" min={1} max={10} step={1}
             value={pctParticipacion}
             onChange={(e) => setPctParticipacion(Number(e.target.value))}
-            className="w-full accent-amber-500 cursor-pointer"
+            className="w-full accent-[var(--status-warning)] cursor-pointer"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
-            <p className="text-[10px] font-black text-zinc-400 uppercase mb-1">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+            <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
               Participación ({pctParticipacion}%)
             </p>
-            <p className="text-xl font-black text-zinc-900 dark:text-white font-mono">
+            <p className="text-xl font-black text-[var(--text-primary)] font-mono">
               {fmtM(montoParticipacion)}
             </p>
             <button
               onClick={() => crearGarantia("participacion")}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] font-bold bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg transition-colors"
+              className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] font-bold bg-[var(--status-warning)] hover:brightness-110 text-[var(--bg-surface)] px-3 py-2 rounded-lg transition-colors"
             >
               <Plus size={12} /> Crear Garantía
             </button>
           </div>
-          <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
-            <p className="text-[10px] font-black text-zinc-400 uppercase mb-1">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+            <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
               Fiel Cumplimiento (10%)
             </p>
-            <p className="text-xl font-black text-zinc-900 dark:text-white font-mono">
+            <p className="text-xl font-black text-[var(--text-primary)] font-mono">
               {fmtM(montoFiel)}
             </p>
             <button
               onClick={() => crearGarantia("fiel_cumplimiento")}
               disabled={!["Adjudicadas"].includes(etapa)}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] font-bold bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black px-3 py-2 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] font-bold bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] px-3 py-2 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={12} /> Crear (Post-Adj.)
             </button>
@@ -236,8 +236,8 @@ export default function GarantiasPanel({
         </div>
 
         {/* Nota normativa */}
-        <div className="flex items-start gap-2 text-[10px] text-zinc-400 bg-zinc-100 dark:bg-zinc-800/50 p-3 rounded-lg">
-          <FileText size={12} className="shrink-0 mt-0.5 text-zinc-500" />
+        <div className="flex items-start gap-2 text-[10px] text-[var(--text-muted)] bg-[var(--bg-base)] p-3 rounded-lg">
+          <FileText size={12} className="shrink-0 mt-0.5 text-[var(--text-muted)]" />
           <p>
             DS 250 art. 68: Garantía de participación hasta cierre + 60 días.
             Fiel cumplimiento: mínimo hasta recepción definitiva de la obra.
@@ -266,10 +266,10 @@ export default function GarantiasPanel({
       </AnimatePresence>
 
       {garantias.length === 0 && (
-        <div className="border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl p-8 text-center">
-          <Shield size={32} className="text-zinc-300 dark:text-zinc-700 mx-auto mb-3" />
-          <p className="text-sm font-bold text-zinc-500">Sin garantías registradas</p>
-          <p className="text-xs text-zinc-400 mt-1">
+        <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-xl p-8 text-center">
+          <Shield size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
+          <p className="text-sm font-bold text-[var(--text-muted)]">Sin garantías registradas</p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             Usa la calculadora para crear la boleta de seriedad
           </p>
         </div>

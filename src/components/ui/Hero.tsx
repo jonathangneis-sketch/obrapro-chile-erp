@@ -227,7 +227,7 @@ export function Hero() {
 
             <Link
               href="/login"
-              className="inline-flex items-center justify-center gap-3 text-[14px] font-semibold px-8 py-4 rounded-2xl transition-all duration-300 hover:bg-[#F4F6F9]/10"
+              className="inline-flex items-center justify-center gap-3 text-[14px] font-semibold px-8 py-4 rounded-2xl transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--bg-base)_10%,transparent)]"
               style={{
                 background: "rgba(200,191,181,0.06)",
                 border: "1px solid rgba(200,191,181,0.2)",

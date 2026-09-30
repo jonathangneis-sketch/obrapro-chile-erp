@@ -123,7 +123,7 @@ function TributarioModule() {
             <button
               type="submit"
               disabled={loading}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
             >
               {loading ? <Loader2 size={16} className="animate-spin" /> : <Calculator size={16} />}
               Calcular F29

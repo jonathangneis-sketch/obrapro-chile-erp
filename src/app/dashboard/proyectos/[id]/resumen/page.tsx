@@ -207,7 +207,7 @@ export default function ProyectoResumenPage() {
           </p>
           <Link
             href="/dashboard/proyectos"
-            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-white"
+            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-[var(--bg-surface)]"
           >
             Volver al Portafolio <ArrowRight size={16} />
           </Link>
@@ -235,10 +235,10 @@ export default function ProyectoResumenPage() {
       >
         <div className="flex flex-1 flex-col justify-center p-6 lg:p-8">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center border border-[var(--border-default)] bg-gray-50">
-              <Box size={15} className="text-gray-500" />
+            <div className="flex h-8 w-8 items-center justify-center border border-[var(--border-default)] bg-[var(--bg-elevated)]">
+              <Box size={15} className="text-[var(--text-muted)]" />
             </div>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-gray-500">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Centro de Mando
             </span>
             <div className="ml-1 sm:ml-4">
@@ -305,9 +305,9 @@ export default function ProyectoResumenPage() {
           </div>
           <div className="p-5">
             <div className="grid grid-cols-2 gap-4">
-              <div className={cn("border p-5", stats.rdiAbiertas > 0 ? "border-amber-500 bg-amber-50" : "border-[var(--text-primary)]")}>
+              <div className={cn("border p-5", stats.rdiAbiertas > 0 ? "border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]" : "border-[var(--text-primary)]")}>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2">RDI Abiertos</div>
-                <div className={cn("font-mono text-3xl font-black", stats.rdiAbiertas > 0 ? "text-amber-600" : "text-[var(--text-primary)]")}>
+                <div className={cn("font-mono text-3xl font-black", stats.rdiAbiertas > 0 ? "text-[var(--status-warning)]" : "text-[var(--text-primary)]")}>
                   {stats.rdiAbiertas}
                 </div>
               </div>
@@ -319,9 +319,9 @@ export default function ProyectoResumenPage() {
               </div>
             </div>
             {stats.rdiAbiertas === 0 && stats.ncrAbiertas === 0 && (
-              <div className="mt-4 flex items-center gap-2 border border-emerald-500 bg-emerald-50 p-3">
-                <CheckCircle size={16} className="text-emerald-600" />
-                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700">Operación fluida. Cero hallazgos críticos.</span>
+              <div className="mt-4 flex items-center gap-2 border border-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] p-3">
+                <CheckCircle size={16} className="text-[var(--status-success)]" />
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--status-success)]">Operación fluida. Cero hallazgos críticos.</span>
               </div>
             )}
           </div>
@@ -374,87 +374,87 @@ export default function ProyectoResumenPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-default)]">
           
           {/* Estudio y Propuesta */}
-          <div className="p-6 bg-white dark:bg-[#050505]">
+          <div className="p-6 bg-[var(--bg-surface)]">
             <div className="flex items-center gap-3 mb-5">
-              <Layers size={18} className="text-[#F97316]" strokeWidth={1.5} />
-              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-gray-800">Estudio y propuesta</h4>
+              <Layers size={18} className="text-[var(--primary)]" strokeWidth={1.5} />
+              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)]">Estudio y propuesta</h4>
             </div>
             <div className="flex flex-col gap-2">
-              <Link href={`/dashboard/proyectos/${id}/cubicacion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Ruler size={16} strokeWidth={1.5} /> Cubicación</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/cubicacion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Ruler size={16} strokeWidth={1.5} /> Cubicación</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/presupuesto`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Calculator size={16} strokeWidth={1.5} /> Presupuesto</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/presupuesto`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Calculator size={16} strokeWidth={1.5} /> Presupuesto</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/programacion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><CalendarDays size={16} strokeWidth={1.5} /> Programación</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/programacion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><CalendarDays size={16} strokeWidth={1.5} /> Programación</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Layers size={16} strokeWidth={1.5} /> Ingeniería</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Layers size={16} strokeWidth={1.5} /> Ingeniería</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
             </div>
           </div>
 
           {/* Obra */}
-          <div className="p-6 bg-white dark:bg-[#050505]">
+          <div className="p-6 bg-[var(--bg-surface)]">
             <div className="flex items-center gap-3 mb-5">
-              <HardHat size={18} className="text-[#F97316]" strokeWidth={1.5} />
-              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-gray-800">Obra</h4>
+              <HardHat size={18} className="text-[var(--primary)]" strokeWidth={1.5} />
+              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)]">Obra</h4>
             </div>
             <div className="flex flex-col gap-2">
-              <Link href={`/dashboard/proyectos/${id}/ejecucion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><HardHat size={16} strokeWidth={1.5} /> Ejecución</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/ejecucion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><HardHat size={16} strokeWidth={1.5} /> Ejecución</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/plan-semanal`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><CalendarRange size={16} strokeWidth={1.5} /> Plan semanal</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/plan-semanal`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><CalendarRange size={16} strokeWidth={1.5} /> Plan semanal</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/calidad`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><ShieldCheck size={16} strokeWidth={1.5} /> Calidad</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/calidad`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><ShieldCheck size={16} strokeWidth={1.5} /> Calidad</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/sso`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><ShieldAlert size={16} strokeWidth={1.5} /> Prevención SSO</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/sso`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><ShieldAlert size={16} strokeWidth={1.5} /> Prevención SSO</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/bodega`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Package size={16} strokeWidth={1.5} /> Bodega y pañol</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/bodega`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Package size={16} strokeWidth={1.5} /> Bodega y pañol</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
             </div>
           </div>
 
           {/* Administración */}
-          <div className="p-6 bg-white dark:bg-[#050505]">
+          <div className="p-6 bg-[var(--bg-surface)]">
             <div className="flex items-center gap-3 mb-5">
-              <Receipt size={18} className="text-[#F97316]" strokeWidth={1.5} />
-              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-gray-800">Administración</h4>
+              <Receipt size={18} className="text-[var(--primary)]" strokeWidth={1.5} />
+              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)]">Administración</h4>
             </div>
             <div className="flex flex-col gap-2">
-              <Link href={`/dashboard/proyectos/${id}/finanzas`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Receipt size={16} strokeWidth={1.5} /> Finanzas</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/finanzas`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Receipt size={16} strokeWidth={1.5} /> Finanzas</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/abastecimiento/aprobaciones`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><ShoppingCart size={16} strokeWidth={1.5} /> Aprobaciones OC</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/abastecimiento/aprobaciones`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><ShoppingCart size={16} strokeWidth={1.5} /> Aprobaciones OC</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/permisos`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Stamp size={16} strokeWidth={1.5} /> Permisos</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/permisos`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Stamp size={16} strokeWidth={1.5} /> Permisos</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/documentacion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><FolderOpen size={16} strokeWidth={1.5} /> Documentación</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/documentacion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><FolderOpen size={16} strokeWidth={1.5} /> Documentación</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
-              <Link href={`/dashboard/proyectos/${id}/ia`} className="group flex items-center justify-between border border-[#F97316] bg-orange-50/30 p-3 transition-colors hover:bg-orange-50">
-                <div className="flex items-center gap-2 text-[13px] font-bold text-[#F97316]"><Sparkles size={16} strokeWidth={2} /> Copiloto IA</div>
-                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Link href={`/dashboard/proyectos/${id}/ia`} className="group flex items-center justify-between border border-[var(--primary)] bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]">
+                <div className="flex items-center gap-2 text-[13px] font-bold text-[var(--primary)]"><Sparkles size={16} strokeWidth={2} /> Copiloto IA</div>
+                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
               </Link>
             </div>
           </div>

@@ -35,18 +35,18 @@ export default function ProjectsTable({ projects }: { projects: ProjectSummary[]
                 <td className="px-6 py-4 text-right font-mono text-[var(--text-secondary)]">
                   {formatCLP(p.budget)}
                 </td>
-                <td className="px-6 py-4 text-right font-mono text-emerald-500 font-bold">
+                <td className="px-6 py-4 text-right font-mono text-[var(--status-success)] font-bold">
                   {formatCLP(p.spent)}
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3 justify-center">
                     <div className="w-full max-w-[80px] h-2 bg-[var(--bg-base)] rounded-full overflow-hidden">
                       <div 
-                        className="h-full bg-blue-500 rounded-full" 
+                        className="h-full bg-[var(--status-info)] rounded-full" 
                         style={{ width: `${p.progress}%` }}
                       />
                     </div>
-                    <span className="text-[10px] font-bold text-blue-500 min-w-[2ch]">
+                    <span className="text-[10px] font-bold text-[var(--status-info)] min-w-[2ch]">
                       {p.progress}%
                     </span>
                   </div>

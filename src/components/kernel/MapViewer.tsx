@@ -9,7 +9,7 @@ const MapComponent = dynamic(() => import("./LeafletMap"), {
   ssr: false,
   loading: () => (
     <div className="w-full h-full min-h-[300px] flex flex-col items-center justify-center bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl text-[var(--text-secondary)]">
-      <Loader2 className="w-8 h-8 animate-spin mb-4 text-blue-500" />
+      <Loader2 className="w-8 h-8 animate-spin mb-4 text-[var(--status-info)]" />
       <span className="text-sm font-mono">Cargando motor cartográfico...</span>
     </div>
   ),

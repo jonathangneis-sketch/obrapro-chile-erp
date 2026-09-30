@@ -18,16 +18,16 @@ interface TareasPanelProps {
 }
 
 const AREAS_COLOR: Record<TareaLicitacion["area"], string> = {
-  tecnica: "text-blue-600 bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/40",
-  economica: "text-violet-600 bg-violet-50 dark:bg-violet-950/30 border-violet-200 dark:border-violet-900/40",
-  legal: "text-amber-600 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/40",
-  administrativa: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/40",
+  tecnica: "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]",
+  economica: "text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)]",
+  legal: "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
+  administrativa: "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]",
 };
 
 const PRIORIDAD_COLOR: Record<TareaLicitacion["prioridad"], string> = {
-  alta: "bg-rose-500",
-  media: "bg-amber-500",
-  baja: "bg-zinc-400",
+  alta: "bg-[var(--status-error)]",
+  media: "bg-[var(--status-warning)]",
+  baja: "bg-[var(--border-strong)]",
 };
 
 // Tareas automáticas al pasar a cada etapa
@@ -121,36 +121,36 @@ export default function TareasPanel({
   return (
     <div className="space-y-6">
       {/* Header con progreso */}
-      <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5">
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h3 className="font-black text-zinc-900 dark:text-white flex items-center gap-2">
-              <ClipboardList size={18} className="text-violet-500" />
+            <h3 className="font-black text-[var(--text-primary)] flex items-center gap-2">
+              <ClipboardList size={18} className="text-[var(--primary)]" />
               Gestión de Tareas
             </h3>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {completadas}/{totalTareas} completadas
               {tareasVencidas > 0 && (
-                <span className="ml-2 text-rose-500 font-bold">
+                <span className="ml-2 text-[var(--status-error)] font-bold">
                   • {tareasVencidas} vencida{tareasVencidas > 1 ? "s" : ""}
                 </span>
               )}
               {tareasUrgentes > 0 && (
-                <span className="ml-2 text-amber-500 font-bold">
+                <span className="ml-2 text-[var(--status-warning)] font-bold">
                   • {tareasUrgentes} urgente{tareasUrgentes > 1 ? "s" : ""}
                 </span>
               )}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs font-bold text-zinc-400 uppercase mb-1">Cierre en</p>
+            <p className="text-xs font-bold text-[var(--text-muted)] uppercase mb-1">Cierre en</p>
             <p
               className={`text-2xl font-black font-mono ${
                 diasAlCierre <= 1
-                  ? "text-rose-500"
+                  ? "text-[var(--status-error)]"
                   : diasAlCierre <= 3
-                  ? "text-amber-500"
-                  : "text-zinc-900 dark:text-white"
+                  ? "text-[var(--status-warning)]"
+                  : "text-[var(--text-primary)] "
               }`}
             >
               {diasAlCierre < 0 ? "Cerrada" : `${diasAlCierre}d`}
@@ -160,32 +160,32 @@ export default function TareasPanel({
 
         {/* Barra de progreso */}
         <div className="space-y-1.5">
-          <div className="h-2.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+          <div className="h-2.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
             <motion.div
               className={`h-full rounded-full transition-all ${
                 pct >= 100
-                  ? "bg-emerald-500"
+                  ? "bg-[var(--status-success)]"
                   : pct >= 60
-                  ? "bg-blue-500"
+                  ? "bg-[var(--status-info)]"
                   : pct >= 30
-                  ? "bg-amber-500"
-                  : "bg-rose-500"
+                  ? "bg-[var(--status-warning)]"
+                  : "bg-[var(--status-error)]"
               }`}
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ duration: 0.6, ease: "easeOut" }}
             />
           </div>
-          <p className="text-[10px] font-bold text-zinc-400">{pct}% completado</p>
+          <p className="text-[10px] font-bold text-[var(--text-muted)]">{pct}% completado</p>
         </div>
 
         {/* Alertas temporales */}
         {[72, 48, 24, 4].map((h) => {
           if (diasAlCierre * 24 <= h && diasAlCierre * 24 > h - 24) {
             return (
-              <div key={h} className="mt-4 flex items-center gap-2 bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-lg p-3">
-                <AlertTriangle size={14} className="text-rose-500 shrink-0" />
-                <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
+              <div key={h} className="mt-4 flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg p-3">
+                <AlertTriangle size={14} className="text-[var(--status-error)] shrink-0" />
+                <p className="text-xs font-bold text-[var(--status-error)]">
                   ⚠ Cierre en aprox. {h}h — Verifica que la oferta esté lista para cargar
                 </p>
               </div>
@@ -199,14 +199,14 @@ export default function TareasPanel({
       <div className="flex gap-3">
         <button
           onClick={handleAgregarAutomaticas}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm rounded-xl transition-colors shadow-sm"
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold text-sm rounded-xl transition-colors shadow-sm"
         >
           <Zap size={16} />
           Generar Tareas para &quot;{etapa}&quot;
         </button>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 py-2.5 px-4 bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 transition-colors"
+          className="flex items-center gap-2 py-2.5 px-4 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold text-sm rounded-xl border border-[var(--border-subtle)] transition-colors"
         >
           <Plus size={16} />
           Manual
@@ -220,14 +220,14 @@ export default function TareasPanel({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3"
+            className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-3"
           >
             <input
               type="text"
               placeholder="Título de la tarea..."
               value={nuevaTarea.titulo}
               onChange={(e) => setNuevaTarea({ ...nuevaTarea, titulo: e.target.value })}
-              className="w-full px-3 py-2.5 bg-white dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+              className="w-full px-3 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
             />
             <div className="grid grid-cols-3 gap-2">
               <select
@@ -238,7 +238,7 @@ export default function TareasPanel({
                     area: e.target.value as TareaLicitacion["area"],
                   })
                 }
-                className="px-3 py-2 bg-white dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-bold focus:outline-none"
+                className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
               >
                 <option value="tecnica">Técnica</option>
                 <option value="economica">Económica</option>
@@ -253,7 +253,7 @@ export default function TareasPanel({
                     prioridad: e.target.value as TareaLicitacion["prioridad"],
                   })
                 }
-                className="px-3 py-2 bg-white dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-bold focus:outline-none"
+                className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
               >
                 <option value="alta">🔴 Alta</option>
                 <option value="media">🟡 Media</option>
@@ -265,19 +265,19 @@ export default function TareasPanel({
                 onChange={(e) =>
                   setNuevaTarea({ ...nuevaTarea, vencimiento: e.target.value })
                 }
-                className="px-3 py-2 bg-white dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs focus:outline-none"
+                className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs focus:outline-none"
               />
             </div>
             <div className="flex gap-2">
               <button
                 onClick={handleAgregarTarea}
-                className="flex-1 py-2 bg-zinc-900 dark:bg-white text-white dark:text-black font-bold text-sm rounded-xl hover:bg-black dark:hover:bg-zinc-200 transition-colors"
+                className="flex-1 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-sm rounded-xl hover:brightness-110 transition-colors"
               >
                 Agregar Tarea
               </button>
               <button
                 onClick={() => setShowForm(false)}
-                className="py-2 px-4 text-zinc-500 hover:text-zinc-700 font-bold text-sm transition-colors"
+                className="py-2 px-4 text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-bold text-sm transition-colors"
               >
                 Cancelar
               </button>
@@ -288,10 +288,10 @@ export default function TareasPanel({
 
       {/* Lista por área */}
       {tareasPorArea.length === 0 ? (
-        <div className="border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl p-8 text-center">
-          <Target size={32} className="text-zinc-300 dark:text-zinc-700 mx-auto mb-3" />
-          <p className="text-sm font-bold text-zinc-500">Sin tareas registradas</p>
-          <p className="text-xs text-zinc-400 mt-1">
+        <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-xl p-8 text-center">
+          <Target size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
+          <p className="text-sm font-bold text-[var(--text-muted)]">Sin tareas registradas</p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             Genera las tareas automáticas para la etapa actual
           </p>
         </div>
@@ -307,7 +307,7 @@ export default function TareasPanel({
 
             return (
               <div key={area}>
-                <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 px-1">
+                <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2 px-1">
                   {areaLabel}
                 </h4>
                 <div className="space-y-2">
@@ -324,17 +324,17 @@ export default function TareasPanel({
                         layout
                         className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer group ${
                           tarea.completada
-                            ? "bg-zinc-50 dark:bg-zinc-900/20 border-zinc-100 dark:border-zinc-900 opacity-60"
+                            ? "bg-[var(--bg-elevated)] border-[var(--border-subtle)] opacity-60"
                             : isVencida
-                            ? "bg-rose-50 dark:bg-rose-950/10 border-rose-200 dark:border-rose-900/40"
+                            ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "
                             : isUrgente
-                            ? "bg-amber-50 dark:bg-amber-950/10 border-amber-200 dark:border-amber-900/40"
-                            : "bg-white dark:bg-[#0A0A0A] border-zinc-200 dark:border-zinc-800 hover:border-violet-300 dark:hover:border-violet-800"
+                            ? "bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] "
+                            : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] "
                         }`}
                         onClick={() => toggleTarea(oportunidadId, tarea.id)}
                       >
                         {/* Checkbox visual */}
-                        <div className={`shrink-0 mt-0.5 transition-colors ${tarea.completada ? "text-emerald-500" : "text-zinc-300 dark:text-zinc-600 group-hover:text-violet-500"}`}>
+                        <div className={`shrink-0 mt-0.5 transition-colors ${tarea.completada ? "text-[var(--status-success)]" : "text-[var(--text-muted)] group-hover:text-[var(--primary)]"}`}>
                           {tarea.completada ? (
                             <CheckSquare size={18} />
                           ) : (
@@ -343,7 +343,7 @@ export default function TareasPanel({
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-bold leading-snug ${tarea.completada ? "line-through text-zinc-400" : "text-zinc-900 dark:text-zinc-100"}`}>
+                          <p className={`text-sm font-bold leading-snug ${tarea.completada ? "line-through text-[var(--text-muted)]" : "text-[var(--text-primary)] "}`}>
                             {tarea.titulo}
                           </p>
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
@@ -351,7 +351,7 @@ export default function TareasPanel({
                               {tarea.area}
                             </span>
                             {tarea.vencimiento && (
-                              <span className={`text-[10px] font-bold flex items-center gap-1 ${isVencida ? "text-rose-500" : isUrgente ? "text-amber-500" : "text-zinc-400"}`}>
+                              <span className={`text-[10px] font-bold flex items-center gap-1 ${isVencida ? "text-[var(--status-error)]" : isUrgente ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"}`}>
                                 <Clock size={10} />
                                 {isVencida
                                   ? `Venció hace ${Math.abs(diasV!)}d`
@@ -361,7 +361,7 @@ export default function TareasPanel({
                               </span>
                             )}
                             {tarea.responsable && (
-                              <span className="text-[10px] text-zinc-400 flex items-center gap-1">
+                              <span className="text-[10px] text-[var(--text-muted)] flex items-center gap-1">
                                 <User size={10} /> {tarea.responsable}
                               </span>
                             )}

@@ -117,7 +117,7 @@ export function IsometricoGas({
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4 shadow-sm mt-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-[var(--status-warning)] animate-pulse" />
           Esquema Isométrico Autogenerado
         </h3>
         <button

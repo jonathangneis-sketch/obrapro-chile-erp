@@ -22,7 +22,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+        <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
           <p className="text-sm">{this.state.error?.message}</p>
         </div>
@@ -169,7 +169,7 @@ function TrasladosModule() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center">
               <MapPin size={24} />
             </div>
             <div>
@@ -180,7 +180,7 @@ function TrasladosModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <PackageCheck size={24} />
             </div>
             <div>
@@ -189,14 +189,14 @@ function TrasladosModule() {
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Truck size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">En Tránsito</p>
-              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.enTransito}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">En Tránsito</p>
+              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.enTransito}</p>
             </div>
           </div>
         </div>
@@ -215,7 +215,7 @@ function TrasladosModule() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] flex-shrink-0"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
         >
           {showForm ? <X size={16} /> : <Plus size={16} />}
           {showForm ? "Cancelar" : "Nuevo Traslado"}
@@ -288,7 +288,7 @@ function TrasladosModule() {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Guardar Traslado
@@ -336,10 +336,10 @@ function TrasladosModule() {
                       onChange={(e) => cambiarEstado(t, e.target.value as EstadoTraslado)}
                       className={`px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
                         t.estado === "En Faena"
-                          ? "text-emerald-600 border-emerald-500/20"
+                          ? "text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : t.estado === "Devuelto"
-                          ? "text-zinc-500 border-zinc-500/20"
-                          : "text-amber-600 border-amber-500/20"
+                          ? "text-[var(--text-muted)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]"
+                          : "text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                       }`}
                     >
                       <option value="En Tránsito">En Tránsito</option>

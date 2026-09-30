@@ -28,35 +28,35 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-8 border-b-2 border-gray-900 pb-8">
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-3 h-3 bg-blue-600" />
-            <span className="font-mono text-[10px] font-black uppercase tracking-widest text-gray-500">
+            <div className="w-3 h-3 bg-[var(--status-info)]" />
+            <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
               RIC N°03 / Eléctrica
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black tracking-tighter text-gray-900 uppercase mb-4 leading-none">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none">
             Diseño de Alimentadores
           </h1>
-          <p className="font-mono text-xs text-gray-600 leading-relaxed max-w-2xl font-bold">
+          <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
             VALIDACIÓN DE SECCIÓN, CORRIENTE DE DISEÑO Y CAÍDA DE TENSIÓN (REGLA DE ORO).
           </p>
         </div>
         
         {/* Status Box */}
-        <div className="border-2 border-gray-900 bg-white p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
-          <div className="flex items-center gap-4 md:border-r-2 md:border-gray-900 md:pr-6">
+        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
+          <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
             {result.cumpleVDrop && result.warnings.length === 0 ? (
-              <CheckCircle2 size={32} className="text-emerald-500 shrink-0" />
+              <CheckCircle2 size={32} className="text-[var(--status-success)] shrink-0" />
             ) : (
-              <ShieldAlert size={32} className="text-amber-500 shrink-0" />
+              <ShieldAlert size={32} className="text-[var(--status-warning)] shrink-0" />
             )}
             <div className="flex-1">
-              <div className="font-mono text-[10px] uppercase font-black tracking-wider text-gray-500">
+              <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
                 Alimentador Principal
               </div>
-              <div className={`font-mono text-sm font-black uppercase mt-1 ${result.cumpleVDrop && result.warnings.length === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+              <div className={`font-mono text-sm font-black uppercase mt-1 ${result.cumpleVDrop && result.warnings.length === 0 ? 'text-[var(--status-success)]' : 'text-[var(--status-warning)]'}`}>
                 {result.cumpleVDrop && result.warnings.length === 0 ? "CUMPLE NORMATIVA" : "OBSERVACIONES"}
               </div>
             </div>
@@ -65,12 +65,12 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
           <div className="flex flex-col gap-3 md:min-w-[200px] justify-center">
             <button
               onClick={handleExportPDF}
-              className="flex items-center justify-center gap-2 bg-blue-600 text-white px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-colors border-2 border-transparent"
+              className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors border-2 border-transparent"
             >
               Memoria PDF
             </button>
             {isOverLicense && (
-              <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-red-600 text-white w-full">
+              <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full">
                 ¡EXCEDE LICENCIA {licencia} ({limiteKw}kW)!
               </span>
             )}
@@ -80,21 +80,21 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Panel de Inputs */}
-        <div className="lg:col-span-4 bg-white border-2 border-gray-900 p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_#111827]">
-          <h3 className="text-sm font-black font-mono uppercase border-b-2 border-gray-900 pb-2 mb-2 flex items-center justify-between">
+        <div className="lg:col-span-4 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_#111827]">
+          <h3 className="text-sm font-black font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 mb-2 flex items-center justify-between">
             <span>Parámetros</span>
-            <span className="text-[10px] text-gray-400">INPUTS</span>
+            <span className="text-[10px] text-[var(--text-muted)]">INPUTS</span>
           </h3>
 
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-xs font-bold text-gray-700 font-mono mb-1">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                 Destino / Tipo Edificio
               </label>
               <select
                 value={input.tipoEdificio}
                 onChange={(e) => handleUpdate("tipoEdificio", e.target.value)}
-                className="w-full border-2 border-gray-900 p-2 font-mono text-sm focus:outline-none focus:border-blue-500 bg-white"
+                className="w-full border-2 border-[var(--text-primary)] p-2 font-mono text-sm focus:outline-none focus:border-[var(--status-info)] bg-[var(--bg-surface)]"
               >
                 <option value="VIVIENDA">Vivienda (Aplica Factor Demanda)</option>
                 <option value="COMERCIO">Comercio / Oficina</option>
@@ -104,39 +104,39 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 font-mono mb-1">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                 Potencia Total Instalada (W)
               </label>
               <input
                 type="number"
                 value={input.potenciaTotalW}
                 onChange={(e) => handleUpdate("potenciaTotalW", parseFloat(e.target.value) || 0)}
-                className="w-full border-2 border-gray-900 p-2 font-mono text-sm focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full border-2 border-[var(--text-primary)] p-2 font-mono text-sm focus:outline-none focus:border-[var(--status-info)] transition-colors"
                 placeholder="5000"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 font-mono mb-1">
+                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Longitud (m)
                 </label>
                 <input
                   type="number"
                   value={input.longitudM}
                   onChange={(e) => handleUpdate("longitudM", parseFloat(e.target.value) || 0)}
-                  className="w-full border-2 border-gray-900 p-2 font-mono text-sm focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full border-2 border-[var(--text-primary)] p-2 font-mono text-sm focus:outline-none focus:border-[var(--status-info)] transition-colors"
                   placeholder="20"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 font-mono mb-1">
+                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Fases
                 </label>
                 <select
                   value={input.fases}
                   onChange={(e) => handleUpdate("fases", parseInt(e.target.value))}
-                  className="w-full border-2 border-gray-900 p-2 font-mono text-sm focus:outline-none focus:border-blue-500 bg-white"
+                  className="w-full border-2 border-[var(--text-primary)] p-2 font-mono text-sm focus:outline-none focus:border-[var(--status-info)] bg-[var(--bg-surface)]"
                 >
                   <option value={1}>Monofásico (220V)</option>
                   <option value={3}>Trifásico (380V)</option>
@@ -146,25 +146,25 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 font-mono mb-1">
+                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Temp. Ambiente (°C)
                 </label>
                 <input
                   type="number"
                   value={input.temperaturaAmbC}
                   onChange={(e) => handleUpdate("temperaturaAmbC", parseFloat(e.target.value) || 0)}
-                  className="w-full border-2 border-gray-900 p-2 font-mono text-sm focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full border-2 border-[var(--text-primary)] p-2 font-mono text-sm focus:outline-none focus:border-[var(--status-info)] transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 font-mono mb-1">
+                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   N° Cond. Ducto
                 </label>
                 <input
                   type="number"
                   value={input.numCondDucto}
                   onChange={(e) => handleUpdate("numCondDucto", parseInt(e.target.value) || 0)}
-                  className="w-full border-2 border-gray-900 p-2 font-mono text-sm focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full border-2 border-[var(--text-primary)] p-2 font-mono text-sm focus:outline-none focus:border-[var(--status-info)] transition-colors"
                 />
               </div>
             </div>
@@ -172,77 +172,77 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
         </div>
 
         {/* Panel de Resultados */}
-        <div className="lg:col-span-8 bg-gray-50 border-2 border-gray-900 p-6 flex flex-col gap-6 relative shadow-[4px_4px_0_0_#111827]">
-          <h3 className="text-sm font-bold font-mono uppercase border-b-2 border-gray-900 pb-2 flex items-center justify-between">
+        <div className="lg:col-span-8 bg-[var(--bg-elevated)] border-2 border-[var(--text-primary)] p-6 flex flex-col gap-6 relative shadow-[4px_4px_0_0_#111827]">
+          <h3 className="text-sm font-bold font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 flex items-center justify-between">
             <span>Resultados Diseño (Regla de Oro)</span>
-            <span className="text-[10px] text-gray-400">OUTPUTS</span>
+            <span className="text-[10px] text-[var(--text-muted)]">OUTPUTS</span>
           </h3>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white border-2 border-gray-900 p-3">
-              <span className="text-[9px] text-gray-500 font-bold uppercase font-mono block">Potencia Demandada</span>
-              <div className="text-lg font-black text-gray-900 font-mono">
-                {formatNumber(result.potenciaDemandadaW)} <span className="text-xs text-gray-500 font-normal">W</span>
+            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Potencia Demandada</span>
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+                {formatNumber(result.potenciaDemandadaW)} <span className="text-xs text-[var(--text-muted)] font-normal">W</span>
               </div>
-              <span className="text-[9px] text-blue-600 block mt-1">F.D. = {formatNumber(result.factorDemanda)}</span>
+              <span className="text-[9px] text-[var(--status-info)] block mt-1">F.D. = {formatNumber(result.factorDemanda)}</span>
             </div>
-            <div className="bg-white border-2 border-gray-900 p-3">
-              <span className="text-[9px] text-gray-500 font-bold uppercase font-mono block">Corriente Diseño (Id)</span>
-              <div className="text-lg font-black text-gray-900 font-mono">
-                {formatNumber(result.corrienteA)} <span className="text-xs text-gray-500 font-normal">A</span>
-              </div>
-            </div>
-            <div className="bg-white border-2 border-gray-900 p-3">
-              <span className="text-[9px] text-gray-500 font-bold uppercase font-mono block">Disyuntor Gral. (In)</span>
-              <div className="text-lg font-black text-gray-900 font-mono">
-                {result.disyuntorAmp} <span className="text-xs text-gray-500 font-normal">A</span>
+            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Corriente Diseño (Id)</span>
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+                {formatNumber(result.corrienteA)} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>
             </div>
-            <div className="bg-white border-2 border-gray-900 p-3">
-              <span className="text-[9px] text-gray-500 font-bold uppercase font-mono block">Ampacidad Cond. (Iz)</span>
-              <div className="text-lg font-black text-gray-900 font-mono">
-                {formatNumber(result.izCorregidaA)} <span className="text-xs text-gray-500 font-normal">A</span>
+            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Disyuntor Gral. (In)</span>
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+                {result.disyuntorAmp} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
+              </div>
+            </div>
+            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Ampacidad Cond. (Iz)</span>
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+                {formatNumber(result.izCorregidaA)} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 border-2 border-gray-900 bg-white flex flex-col justify-center">
-              <span className="text-xs font-bold uppercase font-mono text-gray-600 mb-1">Sección Conductor Req.</span>
-              <div className="text-3xl font-black font-mono text-gray-900 flex items-baseline gap-2">
+            <div className="p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] flex flex-col justify-center">
+              <span className="text-xs font-bold uppercase font-mono text-[var(--text-secondary)] mb-1">Sección Conductor Req.</span>
+              <div className="text-3xl font-black font-mono text-[var(--text-primary)] flex items-baseline gap-2">
                 {result.seccionMm2}
-                <span className="text-lg text-gray-500">mm²</span>
+                <span className="text-lg text-[var(--text-muted)]">mm²</span>
               </div>
-              <span className="text-[10px] text-gray-500 font-mono uppercase mt-1">Tipo: {result.conductorTipo}</span>
+              <span className="text-[10px] text-[var(--text-muted)] font-mono uppercase mt-1">Tipo: {result.conductorTipo}</span>
             </div>
 
-            <div className={`p-4 border-2 border-gray-900 flex flex-col justify-center ${result.cumpleVDrop ? 'bg-[#f0fdf4]' : 'bg-[#fef2f2]'}`}>
-              <span className="text-xs font-bold uppercase font-mono text-gray-600 mb-1">Caída de Tensión (ΔV)</span>
-              <div className="text-3xl font-black font-mono tracking-tighter text-gray-900 flex items-baseline gap-2">
+            <div className={`p-4 border-2 border-[var(--text-primary)] flex flex-col justify-center ${result.cumpleVDrop ? 'bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]' : 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]'}`}>
+              <span className="text-xs font-bold uppercase font-mono text-[var(--text-secondary)] mb-1">Caída de Tensión (ΔV)</span>
+              <div className="text-3xl font-black font-mono tracking-tighter text-[var(--text-primary)] flex items-baseline gap-2">
                 {formatNumber(result.voltageDropPct)}
-                <span className="text-lg text-gray-500">%</span>
+                <span className="text-lg text-[var(--text-muted)]">%</span>
               </div>
               {result.cumpleVDrop ? (
-                <span className="text-[10px] text-green-700 font-mono uppercase font-bold mt-1">✓ CUMPLE (≤ 3.0%)</span>
+                <span className="text-[10px] text-[var(--status-success)] font-mono uppercase font-bold mt-1">✓ CUMPLE (≤ 3.0%)</span>
               ) : (
-                <span className="text-[10px] text-red-700 font-mono uppercase font-bold mt-1">✗ NO CUMPLE (&gt; 3.0%)</span>
+                <span className="text-[10px] text-[var(--status-error)] font-mono uppercase font-bold mt-1">✗ NO CUMPLE (&gt; 3.0%)</span>
               )}
             </div>
           </div>
 
           {/* Validaciones de Regla de Oro */}
           <div className="mt-2">
-            <h4 className="text-[10px] font-bold text-gray-500 font-mono uppercase mb-2">Validación Normativa:</h4>
+            <h4 className="text-[10px] font-bold text-[var(--text-muted)] font-mono uppercase mb-2">Validación Normativa:</h4>
             
             {result.warnings.length === 0 ? (
-              <div className="flex items-center gap-2 text-green-700 bg-green-100 px-4 py-2 border-2 border-green-700 font-mono text-xs uppercase font-bold">
+              <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-success)] font-mono text-xs uppercase font-bold">
                 <CheckCircle2 size={16} />
                 Regla de Oro y Caída de Tensión cumplen exitosamente.
               </div>
             ) : (
               <div className="flex flex-col gap-2">
                 {result.warnings.map((w, i) => (
-                  <div key={i} className="flex items-start gap-2 text-red-700 bg-red-100 px-4 py-2 border-2 border-red-700 font-mono text-xs uppercase font-bold">
+                  <div key={i} className="flex items-start gap-2 text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-error)] font-mono text-xs uppercase font-bold">
                     <ShieldAlert size={16} className="shrink-0 mt-0.5" />
                     <span>{w}</span>
                   </div>

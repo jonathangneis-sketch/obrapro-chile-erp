@@ -179,7 +179,7 @@ export function EnterpriseExportWidget() {
       className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-5 flex flex-col justify-between h-full relative group"
     >
       <div className="flex items-center gap-2 mb-4">
-        <DownloadCloud className="text-blue-500" size={18} />
+        <DownloadCloud className="text-[var(--status-info)]" size={18} />
         <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-[0.14em]">
           Exportaciones Rápidas
         </h3>
@@ -189,13 +189,13 @@ export function EnterpriseExportWidget() {
         <button
           onClick={handleExportLRE}
           disabled={loading !== null}
-          className="flex items-center justify-between p-3 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-xl transition-colors disabled:opacity-50"
+          className="flex items-center justify-between p-3 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)] rounded-xl transition-colors disabled:opacity-50"
         >
           <div className="flex items-center gap-3">
-            <DownloadCloud size={16} className="text-indigo-500" />
-            <span className="text-[13px] font-bold text-indigo-800 dark:text-indigo-100">Generar LRE Mensual</span>
+            <DownloadCloud size={16} className="text-[var(--primary)]" />
+            <span className="text-[13px] font-bold text-[var(--primary)]">Generar LRE Mensual</span>
           </div>
-          {loading === "lre" && <Loader2 size={14} className="animate-spin text-indigo-400" />}
+          {loading === "lre" && <Loader2 size={14} className="animate-spin text-[var(--primary)]" />}
         </button>
       </div>
     </motion.div>

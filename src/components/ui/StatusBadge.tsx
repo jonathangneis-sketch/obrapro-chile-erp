@@ -20,33 +20,33 @@ const statusConfig: Record<
 > = {
   pendiente: {
     badge:
-      "bg-[var(--bg-base)] dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
+      "bg-[var(--bg-base)] border-[var(--border-default)] text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
     text: "text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
     defaultLabel: "Pendiente",
   },
   revision: {
-    badge: "bg-blue-900/30 border-blue-800 text-blue-400",
-    text: "text-blue-400",
+    badge: "bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)] border-[var(--status-info)] text-[var(--status-info)]",
+    text: "text-[var(--status-info)]",
     defaultLabel: "En Revisión",
   },
   aprobado: {
-    badge: "bg-green-900/30 border-green-800 text-green-400",
-    text: "text-green-400",
+    badge: "bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] border-[var(--status-success)] text-[var(--status-success)]",
+    text: "text-[var(--status-success)]",
     defaultLabel: "Aprobado",
   },
   observado: {
-    badge: "bg-red-900/30 border-red-800 text-red-400",
-    text: "text-red-400",
+    badge: "bg-[color-mix(in_srgb,var(--status-error)_30%,transparent)] border-[var(--status-error)] text-[var(--status-error)]",
+    text: "text-[var(--status-error)]",
     defaultLabel: "Observado",
   },
   activo: {
-    badge: "bg-emerald-900/30 border-emerald-800 text-emerald-400",
-    text: "text-emerald-400",
+    badge: "bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] border-[var(--status-success)] text-[var(--status-success)]",
+    text: "text-[var(--status-success)]",
     defaultLabel: "Activo",
   },
   inactivo: {
     badge:
-      "bg-[var(--bg-base)] dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-[var(--text-secondary)]",
+      "bg-[var(--bg-base)] border-[var(--border-default)] text-[var(--text-secondary)]",
     text: "text-[var(--text-secondary)]",
     defaultLabel: "Inactivo",
   },

@@ -36,14 +36,14 @@ export function InvoiceStats({ invoices }: { invoices: any[] }) {
     {
       label: "Total IVA",
       value: totalIva,
-      icon: <TrendingUp className="h-4 w-4 text-blue-500" />,
-      color: "text-blue-500",
+      icon: <TrendingUp className="h-4 w-4 text-[var(--status-info)]" />,
+      color: "text-[var(--status-info)]",
     },
     {
       label: "Retenciones",
       value: totalRetencion,
-      icon: <PiggyBank className="h-4 w-4 text-amber-500" />,
-      color: "text-amber-500",
+      icon: <PiggyBank className="h-4 w-4 text-[var(--status-warning)]" />,
+      color: "text-[var(--status-warning)]",
     },
   ];
 

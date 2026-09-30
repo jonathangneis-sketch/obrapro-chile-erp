@@ -71,7 +71,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 bg-red-500/10 text-red-500 rounded-md border border-red-500/20">
+        <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
           <p className="text-sm">{this.state.error?.message}</p>
         </div>
@@ -387,7 +387,7 @@ function TratosModule() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Pickaxe size={24} />
             </div>
             <div>
@@ -398,7 +398,7 @@ function TratosModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <ShieldCheck size={24} />
             </div>
             <div>
@@ -409,7 +409,7 @@ function TratosModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
               <TrendingUp size={24} />
             </div>
             <div>
@@ -418,14 +418,14 @@ function TratosModule() {
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Clock size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Con F30-1 Pendiente</p>
-              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.sinF30}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Con F30-1 Pendiente</p>
+              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.sinF30}</p>
             </div>
           </div>
         </div>
@@ -456,7 +456,7 @@ function TratosModule() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 text-white rounded-xl font-bold text-[13px] flex-shrink-0"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--status-warning)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
         >
           {showForm ? <X size={16} /> : <Plus size={16} />}
           {showForm ? "Cancelar" : "Nuevo Trato"}
@@ -475,7 +475,7 @@ function TratosModule() {
             <select
               value={form.proyectoId}
               onChange={(e) => void seleccionarProyecto(e.target.value)}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             >
               <option value="">Selecciona un proyecto…</option>
@@ -493,7 +493,7 @@ function TratosModule() {
               value={form.partidaId}
               onChange={(e) => seleccionarPartida(e.target.value)}
               disabled={!form.proyectoId || cargandoPartidas || sinPartidas}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500 disabled:opacity-50"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)] disabled:opacity-50"
               required
             >
               <option value="">
@@ -510,7 +510,7 @@ function TratosModule() {
               ))}
             </select>
             {sinPartidas && (
-              <p className="mt-1.5 text-[11px] text-amber-500">
+              <p className="mt-1.5 text-[11px] text-[var(--status-warning)]">
                 Este proyecto no tiene partidas en el Presupuesto Maestro. Cárgalo primero
                 (Proyectos → Presupuesto) para poder pactar tratos contra él.
               </p>
@@ -529,7 +529,7 @@ function TratosModule() {
                   contratista: sub ? sub.razonSocial : f.contratista,
                 }));
               }}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             >
               <option value="">Sin vincular (contratista manual)</option>
               {subcontratos.map((s) => (
@@ -543,7 +543,7 @@ function TratosModule() {
               type="text"
               value={form.contratista}
               onChange={(e) => setForm((f) => ({ ...f, contratista: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             />
           </div>
@@ -554,7 +554,7 @@ function TratosModule() {
               placeholder="Ej. Obra Gruesa, Instalaciones Sanitarias…"
               value={form.especialidad}
               onChange={(e) => setForm((f) => ({ ...f, especialidad: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
 
@@ -568,7 +568,7 @@ function TratosModule() {
               step="any"
               value={form.cantidadPactada ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, cantidadPactada: Number(e.target.value) }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             />
           </div>
@@ -582,7 +582,7 @@ function TratosModule() {
               step="any"
               value={form.precioUnitarioPactado ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, precioUnitarioPactado: Number(e.target.value) }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             />
           </div>
@@ -601,7 +601,7 @@ function TratosModule() {
               type="date"
               value={form.fechaInicio}
               onChange={(e) => setForm((f) => ({ ...f, fechaInicio: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
           <div className="md:col-span-2">
@@ -610,14 +610,14 @@ function TratosModule() {
               value={form.observaciones}
               onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))}
               rows={2}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
           <div className="md:col-span-3">
             <button
               type="submit"
               disabled={saving || sinPartidas}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-bold text-[13px] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--status-warning)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Guardar Trato
@@ -677,7 +677,7 @@ function TratosModule() {
                         </>
                       ) : (
                         <span
-                          className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20"
+                          className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                           title="Trato registrado antes de la vinculación a partida (ago-2026): no tiene base de cálculo. Vuelve a registrarlo contra una partida para calcular el monto ganado."
                         >
                           Sin partida
@@ -707,7 +707,7 @@ function TratosModule() {
                               const val = Math.max(0, Number(e.target.value));
                               if (val !== (t.cantidadEjecutada ?? 0)) void registrarProduccion(t, val);
                             }}
-                            className="w-24 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-orange-500 disabled:opacity-50"
+                            className="w-24 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)] disabled:opacity-50"
                           />
                           <span className="text-[11px] text-[var(--text-muted)]">{t.unidad}</span>
                           {guardandoAvance === t.id && <Loader2 size={12} className="animate-spin text-[var(--text-muted)]" />}
@@ -716,7 +716,7 @@ function TratosModule() {
                         <span className="text-[12px] text-[var(--text-muted)]">—</span>
                       )}
                       {calculable && produccion.cantidadExcedente > 0 && (
-                        <p className="text-[10.5px] text-amber-500 mt-1 font-mono">
+                        <p className="text-[10.5px] text-[var(--status-warning)] mt-1 font-mono">
                           +{fmtCant(produccion.cantidadExcedente)} sobre lo pactado
                         </p>
                       )}
@@ -724,7 +724,7 @@ function TratosModule() {
                     <td className="px-5 py-4 whitespace-nowrap">
                       {calculable ? (
                         <>
-                          <p className="text-[13px] font-bold text-emerald-500 font-mono">{fmt(produccion.montoGanado)}</p>
+                          <p className="text-[13px] font-bold text-[var(--status-success)] font-mono">{fmt(produccion.montoGanado)}</p>
                           <p className="text-[10.5px] text-[var(--text-muted)] font-mono mt-0.5">
                             saldo {fmt(produccion.saldoPorGanar)}
                           </p>
@@ -742,7 +742,7 @@ function TratosModule() {
                       <div className="flex items-center gap-2 min-w-[120px]">
                         <div className="flex-1 h-2 bg-[var(--bg-elevated)] rounded-full overflow-hidden border border-[var(--border-subtle)] min-w-[70px]">
                           <div
-                            className={`h-full rounded-full transition-all duration-1000 ${t.avanceFisico >= 100 ? "bg-emerald-500" : "bg-orange-500"}`}
+                            className={`h-full rounded-full transition-all duration-1000 ${t.avanceFisico >= 100 ? "bg-[var(--status-success)]" : "bg-[var(--status-warning)]"}`}
                             style={{ width: `${Math.min(100, Math.max(0, t.avanceFisico ?? 0))}%` }}
                           />
                         </div>
@@ -754,10 +754,10 @@ function TratosModule() {
                     <td className="px-5 py-4">
                       <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md border ${
                         t.estado === "Finalizado"
-                          ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                          ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : t.estado === "Suspendido"
-                          ? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"
-                          : "bg-orange-500/10 text-orange-500 border-orange-500/20"
+                          ? "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] text-[var(--text-muted)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]"
+                          : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                       }`}>
                         {t.estado}
                       </span>

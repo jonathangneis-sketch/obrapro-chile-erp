@@ -321,7 +321,7 @@ export default function PreviredMutualPage() {
           <button
             onClick={handleDownloadTXT}
             disabled={detalles.length === 0}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 text-white rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download size={18} strokeWidth={2.5} />
             Descargar TXT (105)
@@ -366,7 +366,7 @@ export default function PreviredMutualPage() {
       ) : (
         <div className="flex flex-col gap-8">
           {summary && summary.trabajadoresAfpNoReconocida > 0 && (
-            <div className="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/25 rounded-2xl text-rose-500 text-[13px] font-bold shadow-sm">
+            <div className="flex items-center gap-3 p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-2xl text-[var(--status-error)] text-[13px] font-bold shadow-sm">
               <AlertCircle size={18} strokeWidth={2.5} />
               {summary.trabajadoresAfpNoReconocida} trabajador(es) con AFP no reconocida — su cotización AFP se calculó en $0 en este resumen. Corrige el nombre de la AFP en su ficha.
             </div>
@@ -380,7 +380,7 @@ export default function PreviredMutualPage() {
                   <h2 className="text-[16px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-3">
                     <TrendingUp size={20} strokeWidth={2.5} /> Resumen Periodo
                   </h2>
-                  <span className="px-3 py-1.5 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 rounded-xl text-[11px] font-extrabold uppercase tracking-[0.1em]">
+                  <span className="px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-xl text-[11px] font-extrabold uppercase tracking-[0.1em]">
                     Cálculo Exitoso
                   </span>
                 </div>
@@ -417,7 +417,7 @@ export default function PreviredMutualPage() {
                       <span className="text-[14px] font-bold font-mono text-[var(--text-primary)]">{formatCLP(item.value)}</span>
                     </div>
                   ))}
-                  <div className="p-5 bg-[var(--primary)] flex justify-between items-center text-white">
+                  <div className="p-5 bg-[var(--primary)] flex justify-between items-center text-[var(--bg-surface)]">
                     <span className="text-[13px] font-extrabold uppercase tracking-[0.1em]">Total a Pagar en Previred</span>
                     <span className="text-[22px] font-black font-sora tracking-tight">{formatCLP(summary.totalAPagar)}</span>
                   </div>
@@ -451,7 +451,7 @@ export default function PreviredMutualPage() {
                     Referencial construcción: {(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — NO es un valor legal fijo, es solo un supuesto de partida.
                   </span>
                 </div>
-                <div className="flex items-center gap-3 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20 text-amber-600 text-[12px] font-bold">
+                <div className="flex items-center gap-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)] text-[12px] font-bold">
                   <AlertCircle size={16} strokeWidth={2.5} />
                   <span>
                     Tasa actual: {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% + {(tasaMutualAdicional * 100).toFixed(2)}%
@@ -472,7 +472,7 @@ export default function PreviredMutualPage() {
                   </li>
                   <li>Sube el archivo en la opción “Software de Remuneraciones” (formato 105 columnas).</li>
                 </ol>
-                <div className="flex items-start gap-3 bg-red-500/10 p-3 rounded-xl border border-red-500/20 text-red-600 text-[11px] font-bold mt-4">
+                <div className="flex items-start gap-3 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] text-[11px] font-bold mt-4">
                   <AlertCircle size={16} strokeWidth={2.5} className="flex-shrink-0 mt-0.5" />
                   <span>
                     Trabajadores con previsión Isapre salen con la columna 75 (institución de salud) en blanco —
@@ -507,7 +507,7 @@ export default function PreviredMutualPage() {
           </div>
 
           {/* Tabla de Detalle de Trabajadores */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-2xl shadow-black/5 mt-8">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mt-8">
             <div className="px-8 py-6 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
               <h3 className="text-[15px] font-black tracking-tight text-[var(--text-primary)] font-sora">
                 Detalle por Trabajador
@@ -542,16 +542,16 @@ export default function PreviredMutualPage() {
                       <td className="px-8 py-5 text-[13px] font-mono text-[var(--text-secondary)]">
                         {formatCLP(t.rentaImponible)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
+                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
                         {formatCLP(t.afp)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
+                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
                         {formatCLP(t.salud)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
+                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
                         {formatCLP(t.cesantiaTrab + t.cesantiaEmp)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
+                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
                         {formatCLP(t.mutual)}
                       </td>
                       <td className="px-8 py-5 text-[14px] font-bold font-mono text-[var(--status-success)]">

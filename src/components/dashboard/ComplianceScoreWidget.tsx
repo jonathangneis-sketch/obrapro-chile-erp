@@ -27,21 +27,21 @@ export function ComplianceScoreWidget({
   if (registroContratistas.estado === 'danger') complianceScore -= 10;
 
   const getScoreColor = () => {
-    if (complianceScore >= 90) return "text-emerald-600 dark:text-emerald-400 stroke-emerald-500";
-    if (complianceScore >= 70) return "text-amber-600 dark:text-amber-400 stroke-amber-500";
-    return "text-rose-600 dark:text-rose-400 stroke-rose-500";
+    if (complianceScore >= 90) return "text-[var(--status-success)] stroke-[var(--status-success)]";
+    if (complianceScore >= 70) return "text-[var(--status-warning)] stroke-[var(--status-warning)]";
+    return "text-[var(--status-error)] stroke-[var(--status-error)]";
   };
 
   const getScoreBg = () => {
-    if (complianceScore >= 90) return "bg-emerald-500/10 border-emerald-500/20";
-    if (complianceScore >= 70) return "bg-amber-500/10 border-amber-500/20";
-    return "bg-rose-500/10 border-rose-500/20";
+    if (complianceScore >= 90) return "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]";
+    if (complianceScore >= 70) return "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]";
+    return "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]";
   };
 
   const getStatusIcon = (estado: string) => {
-    if (estado === 'ok') return <CheckCircle2 size={14} className="text-emerald-500" />;
-    if (estado === 'warning') return <AlertTriangle size={14} className="text-amber-500" />;
-    return <ShieldAlert size={14} className="text-rose-500" />;
+    if (estado === 'ok') return <CheckCircle2 size={14} className="text-[var(--status-success)]" />;
+    if (estado === 'warning') return <AlertTriangle size={14} className="text-[var(--status-warning)]" />;
+    return <ShieldAlert size={14} className="text-[var(--status-error)]" />;
   };
 
   const radius = 36;
@@ -67,7 +67,7 @@ export function ComplianceScoreWidget({
       <div className="flex items-center gap-4 py-2">
         <div className="relative">
           <svg className="w-20 h-20 transform -rotate-90">
-            <circle cx="40" cy="40" r={radius} stroke="currentColor" strokeWidth="6" fill="transparent" className="text-black/5 dark:text-white/10" />
+            <circle cx="40" cy="40" r={radius} stroke="currentColor" strokeWidth="6" fill="transparent" className="text-[color-mix(in_srgb,var(--ink)_5%,transparent)]" />
             <motion.circle
               initial={{ strokeDashoffset: circumference }}
               animate={{ strokeDashoffset }}

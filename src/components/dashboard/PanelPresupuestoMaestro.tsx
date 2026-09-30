@@ -61,10 +61,10 @@ import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 type ActiveTab = "partidas" | "resumen" | "pie";
 
 const ESTADO_COLORS: Record<EDP["estado"], string> = {
-  borrador: "bg-[var(--bg-base)] dark:bg-zinc-800 text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
-  enviado: "bg-amber-500/20 text-amber-400",
-  aprobado: "bg-blue-500/20 text-blue-400",
-  pagado: "bg-emerald-500/20 text-emerald-400",
+  borrador: "bg-[var(--bg-base)] text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
+  enviado: "bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)]",
+  aprobado: "bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)]",
+  pagado: "bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)]",
 };
 
 const ESTADO_LABELS: Record<EDP["estado"], string> = {
@@ -102,8 +102,8 @@ function TabButton({
       className={cn(
         "flex items-center gap-2.5 px-6 py-4 text-[11px] font-bold uppercase tracking-widest transition-colors font-mono border-b-4",
         active
-          ? "border-[#F97316] text-[#F97316] bg-orange-50 dark:bg-orange-950/10"
-          : "border-transparent text-gray-500 hover:text-black dark:hover:text-white hover:bg-gray-50 dark:hover:bg-zinc-900/50",
+          ? "border-[var(--primary)] text-[var(--primary)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
+          : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]",
       )}
     >
       <Icon size={16} />
@@ -307,7 +307,7 @@ function PartidasTab({
                   proyectoNombre || "Proyecto",
                 );
               }}
-              className="flex items-center gap-2 px-4 py-2 border-2 border-emerald-500 text-emerald-600 dark:text-emerald-500 text-[10px] font-bold uppercase tracking-widest hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors font-mono"
+              className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--status-success)] text-[var(--status-success)] text-[10px] font-bold uppercase tracking-widest hover:bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] transition-colors font-mono"
             >
               <FileText size={14} /> EXPORTAR PDF
             </button>
@@ -316,14 +316,14 @@ function PartidasTab({
             onClick={() => {
               window.location.href = `/dashboard/proyectos/${proyectoId}/presupuesto/importar`;
             }}
-            className="flex items-center gap-2 px-4 py-2 border-2 border-blue-500 text-blue-600 dark:text-blue-500 text-[10px] font-bold uppercase tracking-widest hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors font-mono"
+            className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--status-info)] text-[var(--status-info)] text-[10px] font-bold uppercase tracking-widest hover:bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] transition-colors font-mono"
           >
             <FileText size={14} /> IMPORTAR CSV
           </button>
           <button
             onClick={syncCubicaciones}
             disabled={isSyncingCubicaciones}
-            className="flex items-center gap-2 px-4 py-2 border-2 border-purple-500 text-purple-600 dark:text-purple-500 text-[10px] font-bold uppercase tracking-widest hover:bg-purple-50 dark:hover:bg-purple-950/20 transition-colors font-mono disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--primary)] text-[var(--primary)] text-[10px] font-bold uppercase tracking-widest hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] transition-colors font-mono disabled:opacity-50"
           >
             {isSyncingCubicaciones ? <span className="animate-spin">⌛</span> : <RefreshCw size={14} />}
             SYNC CUBICACIÓN
@@ -333,44 +333,44 @@ function PartidasTab({
               setShowImportApu(true);
               loadApus();
             }}
-            className="flex items-center gap-2 px-4 py-2 border-2 border-black dark:border-gray-600 text-black dark:text-gray-300 text-[10px] font-bold uppercase tracking-widest hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-mono"
+            className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--text-primary)] text-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--bg-base)] transition-colors font-mono"
           >
             <Download size={14} /> IMPORTAR APU
           </button>
           <button
             onClick={() => setShowNuevaPartidaApu(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-black dark:bg-white text-white dark:text-black border-2 border-black dark:border-white text-[10px] font-bold uppercase tracking-widest hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors font-mono"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] border-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest hover:brightness-110 transition-colors font-mono"
           >
             <Plus size={14} /> NUEVA PARTIDA
           </button>
         </div>
       </div>
 
-      <div className="border-2 border-black dark:border-gray-800 bg-white dark:bg-[#050505]">
+      <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
         {/* Header — AdO: Subtotal | Incurrido | Comprometido OC | Desviación */}
         <div className="overflow-x-auto">
-        <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 bg-gray-100 dark:bg-gray-900 border-b-2 border-black dark:border-gray-800 text-[10px] font-bold uppercase tracking-widest text-gray-500 items-center font-mono">
+        <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] items-center font-mono">
           <div className="col-span-1">CÓDIGO</div>
           <div className="col-span-2">DESCRIPCIÓN</div>
           <div className="col-span-1 text-center">UNID.</div>
           <div className="col-span-1 text-right">CANT.</div>
           <div className="col-span-1 text-right">P. UNIT.</div>
           <div className="col-span-1 text-right">SUBTOTAL</div>
-          <div className="col-span-1 text-right text-orange-500">INCURRIDO</div>
-          <div className="col-span-1 text-right text-blue-500">COMPROMETIDO</div>
+          <div className="col-span-1 text-right text-[var(--status-warning)]">INCURRIDO</div>
+          <div className="col-span-1 text-right text-[var(--status-info)]">COMPROMETIDO</div>
           <div className="col-span-1 text-right">SALDO</div>
           <div className="col-span-1" />
         </div>
 
         {partidas.length === 0 ? (
-          <div className="py-20 text-center bg-white dark:bg-[#050505]">
-            <DollarSign size={48} className="mx-auto text-gray-300 dark:text-gray-800 mb-4" />
-            <p className="text-sm font-bold text-gray-500 font-mono uppercase tracking-widest">
+          <div className="py-20 text-center bg-[var(--bg-surface)]">
+            <DollarSign size={48} className="mx-auto text-[var(--text-muted)] mb-4" />
+            <p className="text-sm font-bold text-[var(--text-muted)] font-mono uppercase tracking-widest">
               Sin partidas. Agrega la primera.
             </p>
           </div>
         ) : (
-          <div className="divide-y-2 divide-gray-200 dark:divide-gray-800">
+          <div className="divide-y-2 divide-[var(--border-subtle)]">
             {partidas.map((p) => {
               const subtotal = p.cantidad * p.precioUnitario;
               const incurrido = p.costoIncurridoTotal || 0;
@@ -380,23 +380,23 @@ function PartidasTab({
               return (
                 <div key={p.id}>
                   {editId === p.id ? (
-                    <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 items-center bg-[var(--bg-base)] dark:bg-zinc-800/40">
+                    <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 items-center bg-[var(--bg-base)]">
                       <input
-                        className="col-span-1 bg-zinc-700 border border-zinc-600 rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] dark:text-zinc-100 outline-none"
+                        className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] outline-none"
                         value={editData.codigo ?? ""}
                         onChange={(e) =>
                           setEditData((prev) => ({ ...prev, codigo: e.target.value }))
                         }
                       />
                       <input
-                        className="col-span-2 bg-zinc-700 border border-zinc-600 rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] dark:text-zinc-100 outline-none"
+                        className="col-span-2 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none"
                         value={editData.descripcion ?? ""}
                         onChange={(e) =>
                           setEditData((prev) => ({ ...prev, descripcion: e.target.value }))
                         }
                       />
                       <input
-                        className="col-span-1 bg-zinc-700 border border-zinc-600 rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] dark:text-zinc-100 outline-none text-center"
+                        className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-center"
                         value={editData.unidad ?? ""}
                         onChange={(e) =>
                           setEditData((prev) => ({ ...prev, unidad: e.target.value }))
@@ -404,7 +404,7 @@ function PartidasTab({
                       />
                       <input
                         type="number"
-                        className="col-span-1 bg-zinc-700 border border-zinc-600 rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] dark:text-zinc-100 outline-none text-right"
+                        className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-right"
                         value={editData.cantidad ?? 0}
                         onChange={(e) =>
                           setEditData((prev) => ({ ...prev, cantidad: Number(e.target.value) }))
@@ -412,88 +412,88 @@ function PartidasTab({
                       />
                       <input
                         type="number"
-                        className="col-span-1 bg-zinc-700 border border-zinc-600 rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] dark:text-zinc-100 outline-none text-right"
+                        className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-right"
                         value={editData.precioUnitario ?? 0}
                         onChange={(e) =>
                           setEditData((prev) => ({ ...prev, precioUnitario: Number(e.target.value) }))
                         }
                       />
-                      <div className="col-span-1 text-right text-xs font-mono text-blue-400">
+                      <div className="col-span-1 text-right text-xs font-mono text-[var(--status-info)]">
                         {formatCLP((editData.cantidad ?? 0) * (editData.precioUnitario ?? 0))}
                       </div>
-                      <div className="col-span-1 text-right text-xs font-mono text-orange-400">
+                      <div className="col-span-1 text-right text-xs font-mono text-[var(--status-warning)]">
                         {formatCLP(p.costoIncurridoTotal || 0)}
                       </div>
-                      <div className="col-span-1 text-right text-xs font-mono text-blue-400">
+                      <div className="col-span-1 text-right text-xs font-mono text-[var(--status-info)]">
                         {formatCLP(p.costoComprometido || 0)}
                       </div>
                       <div className="col-span-1" />
                       <div className="col-span-1 flex gap-1 justify-end">
                         <button
                           onClick={saveEdit}
-                          className="p-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 transition-colors"
+                          className="p-1.5 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] transition-colors"
                         >
                           <Check size={12} />
                         </button>
                         <button
                           onClick={() => setEditId(null)}
-                          className="p-1.5 rounded-lg bg-zinc-700 text-[var(--text-secondary)] dark:text-[var(--text-muted)] hover:bg-zinc-600 transition-colors"
+                          className="p-1.5 rounded-lg bg-[var(--text-secondary)] text-[var(--text-secondary)] dark:text-[var(--text-muted)] hover:brightness-110 transition-colors"
                         >
                           <X size={12} />
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 items-center hover:bg-orange-50 dark:hover:bg-orange-950/10 bg-white dark:bg-[#050505] transition-colors group">
-                      <div className="col-span-1 text-[10px] font-bold font-mono text-gray-500">
+                    <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 items-center hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] bg-[var(--bg-surface)] transition-colors group">
+                      <div className="col-span-1 text-[10px] font-bold font-mono text-[var(--text-muted)]">
                         {p.codigo}
                       </div>
                       <div className="col-span-2">
-                        <p className="text-[11px] font-bold text-black dark:text-white line-clamp-1 uppercase font-mono tracking-wide">
+                        <p className="text-[11px] font-bold text-[var(--text-primary)] line-clamp-1 uppercase font-mono tracking-wide">
                           {p.descripcion}
                         </p>
                         {/* Barra de consumo: incurrido + comprometido vs subtotal */}
                         <div className="flex items-center gap-1.5 mt-1">
-                          <div className="flex-1 h-1 bg-gray-200 dark:bg-zinc-800 overflow-hidden">
+                          <div className="flex-1 h-1 bg-[var(--border-subtle)] overflow-hidden">
                             <div
                               className={cn(
                                 "h-full transition-all",
-                                consumoPct > 100 ? "bg-red-500" : consumoPct > 80 ? "bg-amber-500" : "bg-emerald-500"
+                                consumoPct > 100 ? "bg-[var(--status-error)]" : consumoPct > 80 ? "bg-[var(--status-warning)]" : "bg-[var(--status-success)]"
                               )}
                               style={{ width: `${Math.min(consumoPct, 100)}%` }}
                             />
                           </div>
                           <span className={cn(
                             "text-[9px] font-black font-mono",
-                            consumoPct > 100 ? "text-red-500" : consumoPct > 80 ? "text-amber-500" : "text-gray-400"
+                            consumoPct > 100 ? "text-[var(--status-error)]" : consumoPct > 80 ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"
                           )}>
                             {consumoPct.toFixed(0)}%
                           </span>
                         </div>
                       </div>
-                      <div className="col-span-1 text-center text-[10px] font-bold text-gray-500 font-mono">
+                      <div className="col-span-1 text-center text-[10px] font-bold text-[var(--text-muted)] font-mono">
                         {p.unidad}
                       </div>
-                      <div className="col-span-1 text-right text-[11px] font-bold font-mono text-gray-500">
+                      <div className="col-span-1 text-right text-[11px] font-bold font-mono text-[var(--text-muted)]">
                         {p.cantidad.toLocaleString("es-CL")}
                       </div>
-                      <div className="col-span-1 text-right text-[11px] font-bold font-mono text-gray-500">
+                      <div className="col-span-1 text-right text-[11px] font-bold font-mono text-[var(--text-muted)]">
                         {formatCLP(p.precioUnitario)}
                       </div>
-                      <div className="col-span-1 text-right text-[11px] font-black font-mono text-black dark:text-white">
+                      <div className="col-span-1 text-right text-[11px] font-black font-mono text-[var(--text-primary)]">
                         {formatCLP(subtotal)}
                       </div>
                       {/* Incurrido: bodega + mano de obra + facturas imputadas */}
-                      <div className="col-span-1 text-right text-[11px] font-black font-mono text-[#F97316]">
-                        {incurrido > 0 ? formatCLP(incurrido) : <span className="text-gray-300 dark:text-gray-700 font-normal">—</span>}
+                      <div className="col-span-1 text-right text-[11px] font-black font-mono text-[var(--primary)]">
+                        {incurrido > 0 ? formatCLP(incurrido) : <span className="text-[var(--text-muted)] font-normal">—</span>}
                       </div>
                       {/* Comprometido: OC aprobada pendiente de recibir */}
-                      <div className="col-span-1 text-right text-[11px] font-bold font-mono text-blue-500">
-                        {comprometido > 0 ? formatCLP(comprometido) : <span className="text-gray-300 dark:text-gray-700 font-normal">—</span>}
+                      <div className="col-span-1 text-right text-[11px] font-bold font-mono text-[var(--status-info)]">
+                        {comprometido > 0 ? formatCLP(comprometido) : <span className="text-[var(--text-muted)] font-normal">—</span>}
                       </div>
                       {/* Saldo: presupuesto - incurrido - comprometido */}
                       <div className="col-span-1 text-right text-[10px] font-mono font-black">
-                        <span className={saldo < 0 ? "text-red-500" : "text-emerald-500"}>
+                        <span className={saldo < 0 ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}>
                           {saldo < 0 ? "−" : "+"}{formatCLP(Math.abs(saldo))}
                         </span>
                       </div>
@@ -507,7 +507,7 @@ function PartidasTab({
                               setEditData(p);
                             }
                           }}
-                          className="p-1.5 border-2 border-black dark:border-white text-black dark:text-white hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+                          className="p-1.5 border-2 border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors"
                           title={p.itemId ? "Editar APU Estructurado" : "Editar detalle (Sin APU)"}
                         >
                           <Edit3 size={12} />
@@ -522,7 +522,7 @@ function PartidasTab({
                               },
                             });
                           }}
-                          className="p-1.5 border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition-colors"
+                          className="p-1.5 border-2 border-[var(--status-error)] text-[var(--status-error)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] transition-colors"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -538,43 +538,43 @@ function PartidasTab({
         {/* Cierre financiero NCh 1156 completo + resumen de control de costos */}
         {partidas.length > 0 && (
           <>
-          <div className="border-t-2 border-black dark:border-gray-800 bg-gray-50 dark:bg-[#0a0a0a] px-5 py-4 space-y-1.5 font-mono">
-            <div className="flex justify-between text-[11px] font-bold text-gray-500 uppercase tracking-widest">
+          <div className="border-t-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] px-5 py-4 space-y-1.5 font-mono">
+            <div className="flex justify-between text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
               <span>COSTO DIRECTO</span>
-              <span className="text-black dark:text-white font-black">{formatCLP(cierre.costoDirecto)}</span>
+              <span className="text-[var(--text-primary)] font-black">{formatCLP(cierre.costoDirecto)}</span>
             </div>
-            <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+            <div className="flex justify-between text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
               <span>GASTOS GENERALES ({cierre.gastosGenerales.pct}%)</span>
               <span>{formatCLP(cierre.gastosGenerales.monto)}</span>
             </div>
-            <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+            <div className="flex justify-between text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
               <span>IMPREVISTOS ({cierre.imprevistos.pct}%)</span>
               <span>{formatCLP(cierre.imprevistos.monto)}</span>
             </div>
-            <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+            <div className="flex justify-between text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
               <span>UTILIDAD ({cierre.utilidad.pct}%)</span>
               <span>{formatCLP(cierre.utilidad.monto)}</span>
             </div>
-            <div className="flex justify-between text-[11px] font-bold text-gray-500 uppercase tracking-widest pt-2 mt-2 border-t-2 border-dashed border-gray-300 dark:border-gray-700">
+            <div className="flex justify-between text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest pt-2 mt-2 border-t-2 border-dashed border-[var(--border-default)]">
               <span>SUBTOTAL NETO</span>
-              <span className="text-black dark:text-white font-black">{formatCLP(cierre.subtotalNeto)}</span>
+              <span className="text-[var(--text-primary)] font-black">{formatCLP(cierre.subtotalNeto)}</span>
             </div>
-            <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+            <div className="flex justify-between text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
               <span>IVA ({cierre.ivaPct}%)</span>
               <span>{formatCLP(cierre.montoIva)}</span>
             </div>
-            <div className="flex justify-between text-[14px] font-black text-black dark:text-white pt-2 mt-2 border-t-2 border-black dark:border-gray-800">
+            <div className="flex justify-between text-[14px] font-black text-[var(--text-primary)] pt-2 mt-2 border-t-2 border-[var(--text-primary)]">
               <span className="uppercase tracking-widest">TOTAL PRESUPUESTO</span>
-              <span className="text-emerald-600 dark:text-emerald-500">
+              <span className="text-[var(--status-success)]">
                 {formatCLP(cierre.totalPresupuesto)}
               </span>
             </div>
           </div>
           {/* Leyenda columnas para el AdO */}
-          <div className="px-5 py-2 flex flex-wrap gap-5 border-t border-gray-100 dark:border-gray-900 bg-white dark:bg-[#050505] text-[9px] font-mono font-bold uppercase tracking-widest text-gray-400">
-            <span>■ <span className="text-[#F97316]">INCURRIDO</span> = Bodega + RRHH + Facturas imputadas</span>
-            <span>■ <span className="text-blue-500">COMPROMETIDO</span> = OC aprobada pendiente de recibir</span>
-            <span>■ <span className="text-emerald-500">SALDO</span> = Presupuesto − Incurrido − Comprometido</span>
+          <div className="px-5 py-2 flex flex-wrap gap-5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[9px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <span>■ <span className="text-[var(--primary)]">INCURRIDO</span> = Bodega + RRHH + Facturas imputadas</span>
+            <span>■ <span className="text-[var(--status-info)]">COMPROMETIDO</span> = OC aprobada pendiente de recibir</span>
+            <span>■ <span className="text-[var(--status-success)]">SALDO</span> = Presupuesto − Incurrido − Comprometido</span>
           </div>
           </>
         )}
@@ -584,7 +584,7 @@ function PartidasTab({
       {/* MODAL IMPORTAR APU */}
       <AnimatePresence>
         {showImportApu && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -592,12 +592,12 @@ function PartidasTab({
               className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[80vh]"
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-default)]">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
                   Catálogo de APUs
                 </h3>
                 <button
                   onClick={() => setShowImportApu(false)}
-                  className="p-2 text-[var(--text-muted)] hover:text-white bg-zinc-800 rounded-lg"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--bg-surface)] bg-[var(--text-primary)] rounded-lg"
                 >
                   <X size={16} />
                 </button>
@@ -631,7 +631,7 @@ function PartidasTab({
                             <span>Unidad: {apu.unidad}</span>
                             <span>
                               Costo Directo:{" "}
-                              <strong className="text-emerald-400">
+                              <strong className="text-[var(--status-success)]">
                                 {formatCLP(apu.costoDirecto)}
                               </strong>
                             </span>
@@ -639,7 +639,7 @@ function PartidasTab({
                         </div>
                         <button
                           onClick={() => importApu(apu)}
-                          className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-colors"
+                          className="px-4 py-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-lg text-xs font-bold transition-colors"
                         >
                           Importar
                         </button>
@@ -741,89 +741,89 @@ function ResumenCDTab({
       {/* KPIs de control de costos del proyecto */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: "Presupuestado CD", value: total, color: "text-black dark:text-white" },
-          { label: "Incurrido Real", value: totalIncurrido, color: "text-[#F97316]", sub: "Bodega + RRHH + Facturas" },
-          { label: "Comprometido OC", value: totalComprometido, color: "text-blue-500", sub: "Pendiente de recibir" },
-          { label: (saldo: number) => saldo < 0 ? "SOBREEJECUTADO" : "Saldo Disponible", value: totalSaldo, color: totalSaldo < 0 ? "text-red-500" : "text-emerald-500" },
+          { label: "Presupuestado CD", value: total, color: "text-[var(--text-primary)]" },
+          { label: "Incurrido Real", value: totalIncurrido, color: "text-[var(--primary)]", sub: "Bodega + RRHH + Facturas" },
+          { label: "Comprometido OC", value: totalComprometido, color: "text-[var(--status-info)]", sub: "Pendiente de recibir" },
+          { label: (saldo: number) => saldo < 0 ? "SOBREEJECUTADO" : "Saldo Disponible", value: totalSaldo, color: totalSaldo < 0 ? "text-[var(--status-error)]" : "text-[var(--status-success)]" },
         ].map((k, i) => (
           <div key={i} className={cn(
-            "p-4 bg-white dark:bg-[#050505] border-2 flex flex-col gap-1",
-            i === 3 && totalSaldo < 0 ? "border-red-500" : i === 3 ? "border-emerald-500" : "border-black dark:border-gray-800"
+            "p-4 bg-[var(--bg-surface)] border-2 flex flex-col gap-1",
+            i === 3 && totalSaldo < 0 ? "border-[var(--status-error)]" : i === 3 ? "border-[var(--status-success)]" : "border-[var(--text-primary)]"
           )}>
-            <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500 font-mono">
+            <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
               {typeof k.label === "function" ? k.label(totalSaldo) : k.label}
             </p>
             <p className={cn("text-lg font-black font-mono", k.color)}>{formatCLP(k.value)}</p>
-            {"sub" in k && k.sub && <p className="text-[9px] font-mono text-gray-400 uppercase">{k.sub}</p>}
+            {"sub" in k && k.sub && <p className="text-[9px] font-mono text-[var(--text-muted)] uppercase">{k.sub}</p>}
           </div>
         ))}
       </div>
 
       {/* Tabla por capítulo */}
-      <div className="border-2 border-black dark:border-gray-800 bg-white dark:bg-[#050505]">
-        <div className="px-5 py-3 border-b-2 border-black dark:border-gray-800 bg-gray-100 dark:bg-gray-900">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 font-mono">
+      <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
+        <div className="px-5 py-3 border-b-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
             CONTROL DE COSTOS POR CAPÍTULO — Vista Administrador de Obra
           </p>
         </div>
 
         {resumen.length === 0 ? (
           <div className="text-center py-10">
-            <p className="text-xs font-mono text-gray-500 uppercase">Sin partidas para analizar.</p>
+            <p className="text-xs font-mono text-[var(--text-muted)] uppercase">Sin partidas para analizar.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
           {/* Header tabla */}
-          <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-2 border-b border-gray-200 dark:border-gray-800 text-[9px] font-bold uppercase tracking-widest text-gray-400 font-mono">
+          <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-2 border-b border-[var(--border-subtle)] text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
             <div className="col-span-3">Capítulo</div>
             <div className="col-span-1 text-center">Partidas</div>
             <div className="col-span-1 text-right">%Ppto.</div>
             <div className="col-span-2 text-right">Presupuestado</div>
-            <div className="col-span-2 text-right text-orange-500">Incurrido</div>
-            <div className="col-span-2 text-right text-blue-500">Comprometido</div>
+            <div className="col-span-2 text-right text-[var(--status-warning)]">Incurrido</div>
+            <div className="col-span-2 text-right text-[var(--status-info)]">Comprometido</div>
             <div className="col-span-1 text-right">Saldo</div>
           </div>
-          <div className="min-w-[900px] divide-y divide-gray-100 dark:divide-gray-900">
+          <div className="min-w-[900px] divide-y divide-[var(--border-subtle)]">
             {resumen.map((r) => (
-              <div key={r.cap} className="grid grid-cols-12 gap-2 px-5 py-3 hover:bg-orange-50 dark:hover:bg-orange-950/10 transition-colors">
+              <div key={r.cap} className="grid grid-cols-12 gap-2 px-5 py-3 hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] transition-colors">
                 <div className="col-span-3">
-                  <p className="text-[10px] font-black font-mono text-black dark:text-white uppercase">{r.cap}</p>
-                  <p className="text-[9px] font-mono text-gray-500 truncate">{r.nombre}</p>
+                  <p className="text-[10px] font-black font-mono text-[var(--text-primary)] uppercase">{r.cap}</p>
+                  <p className="text-[9px] font-mono text-[var(--text-muted)] truncate">{r.nombre}</p>
                   {/* Barra de progreso de consumo */}
-                  <div className="mt-1.5 w-full h-1.5 bg-gray-100 dark:bg-zinc-900 overflow-hidden">
+                  <div className="mt-1.5 w-full h-1.5 bg-[var(--bg-base)] overflow-hidden">
                     <div
                       className={cn(
                         "h-full transition-all",
-                        r.consumoPct > 100 ? "bg-red-500" :
-                        r.consumoPct > 80 ? "bg-amber-500" : "bg-emerald-500"
+                        r.consumoPct > 100 ? "bg-[var(--status-error)]" :
+                        r.consumoPct > 80 ? "bg-[var(--status-warning)]" : "bg-[var(--status-success)]"
                       )}
                       style={{ width: `${Math.min(r.consumoPct, 100)}%` }}
                     />
                   </div>
                   <p className={cn("text-[9px] font-mono font-bold mt-0.5",
-                    r.consumoPct > 100 ? "text-red-500" :
-                    r.consumoPct > 80 ? "text-amber-500" : "text-gray-400"
+                    r.consumoPct > 100 ? "text-[var(--status-error)]" :
+                    r.consumoPct > 80 ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"
                   )}>
                     {r.consumoPct.toFixed(1)}% consumido
                   </p>
                 </div>
-                <div className="col-span-1 text-center text-[10px] font-mono text-gray-500">
+                <div className="col-span-1 text-center text-[10px] font-mono text-[var(--text-muted)]">
                   {r.count}
                 </div>
-                <div className="col-span-1 text-right text-[10px] font-mono text-orange-400">
+                <div className="col-span-1 text-right text-[10px] font-mono text-[var(--status-warning)]">
                   {r.pctPresupuesto.toFixed(1)}%
                 </div>
-                <div className="col-span-2 text-right text-[11px] font-black font-mono text-black dark:text-white">
+                <div className="col-span-2 text-right text-[11px] font-black font-mono text-[var(--text-primary)]">
                   {formatCLP(r.presupuestado)}
                 </div>
-                <div className="col-span-2 text-right text-[11px] font-bold font-mono text-[#F97316]">
-                  {r.incurrido > 0 ? formatCLP(r.incurrido) : <span className="text-gray-300 dark:text-gray-700">—</span>}
+                <div className="col-span-2 text-right text-[11px] font-bold font-mono text-[var(--primary)]">
+                  {r.incurrido > 0 ? formatCLP(r.incurrido) : <span className="text-[var(--text-muted)]">—</span>}
                 </div>
-                <div className="col-span-2 text-right text-[11px] font-bold font-mono text-blue-500">
-                  {r.comprometido > 0 ? formatCLP(r.comprometido) : <span className="text-gray-300 dark:text-gray-700">—</span>}
+                <div className="col-span-2 text-right text-[11px] font-bold font-mono text-[var(--status-info)]">
+                  {r.comprometido > 0 ? formatCLP(r.comprometido) : <span className="text-[var(--text-muted)]">—</span>}
                 </div>
                 <div className="col-span-1 text-right text-[10px] font-black font-mono">
-                  <span className={r.saldo < 0 ? "text-red-500" : "text-emerald-500"}>
+                  <span className={r.saldo < 0 ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}>
                     {r.saldo < 0 ? "−" : "+"}{formatCLP(Math.abs(r.saldo))}
                   </span>
                 </div>
@@ -831,15 +831,15 @@ function ResumenCDTab({
             ))}
           </div>
           {/* Totales tabla */}
-          <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 border-t-2 border-black dark:border-gray-800 bg-gray-100 dark:bg-gray-900 font-mono">
+          <div className="min-w-[900px] grid grid-cols-12 gap-2 px-5 py-3 border-t-2 border-[var(--text-primary)] bg-[var(--bg-base)] font-mono">
             <div className="col-span-3 text-[10px] font-black uppercase tracking-widest">TOTAL CD</div>
             <div className="col-span-1" />
-            <div className="col-span-1 text-right text-[10px] font-bold text-orange-500">100%</div>
+            <div className="col-span-1 text-right text-[10px] font-bold text-[var(--status-warning)]">100%</div>
             <div className="col-span-2 text-right text-[11px] font-black">{formatCLP(total)}</div>
-            <div className="col-span-2 text-right text-[11px] font-black text-[#F97316]">{formatCLP(totalIncurrido)}</div>
-            <div className="col-span-2 text-right text-[11px] font-black text-blue-500">{formatCLP(totalComprometido)}</div>
+            <div className="col-span-2 text-right text-[11px] font-black text-[var(--primary)]">{formatCLP(totalIncurrido)}</div>
+            <div className="col-span-2 text-right text-[11px] font-black text-[var(--status-info)]">{formatCLP(totalComprometido)}</div>
             <div className="col-span-1 text-right text-[11px] font-black">
-              <span className={totalSaldo < 0 ? "text-red-500" : "text-emerald-500"}>
+              <span className={totalSaldo < 0 ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}>
                 {totalSaldo < 0 ? "−" : "+"}{formatCLP(Math.abs(totalSaldo))}
               </span>
             </div>
@@ -848,7 +848,7 @@ function ResumenCDTab({
         )}
       </div>
 
-      <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border-2 border-orange-500 text-orange-900 dark:text-orange-400 font-mono text-[10px] uppercase tracking-widest flex items-start gap-3">
+      <div className="p-4 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-2 border-[var(--status-warning)] text-[var(--status-warning)] font-mono text-[10px] uppercase tracking-widest flex items-start gap-3">
         <Info size={16} className="shrink-0 mt-0.5" />
         <p>
           <strong>Vista AdO:</strong> El <strong>Incurrido Real</strong> proviene de retiros de Bodega, horas de RRHH y facturas imputadas al proyecto. El <strong>Comprometido</strong> proviene de Órdenes de Compra aprobadas aún no recibidas. El <strong>Saldo</strong> es lo que queda disponible de cada capítulo.
@@ -869,14 +869,14 @@ function PieInlineTab({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-5 bg-white dark:bg-[#050505] border-2 border-black dark:border-gray-800 flex flex-col">
+        <div className="p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col">
           <div className="flex items-center justify-between mb-6">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 font-mono">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
               CIERRE FINANCIERO (NCh 1156)
             </p>
             <a 
               href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-              className="p-1.5 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
+              className="p-1.5 hover:bg-[var(--bg-base)] transition-colors"
               title="Configurar Pie de Presupuesto"
             >
               <Settings2 size={16} />
@@ -888,66 +888,66 @@ function PieInlineTab({
               <span>Costo Directo (CD)</span>
               <span>{formatCLP(cierre.costoDirecto)}</span>
             </div>
-            <div className="flex justify-between text-xs font-bold text-gray-500 uppercase tracking-widest pl-4">
+            <div className="flex justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4">
               <span>+ Gastos Generales ({cierre.gastosGenerales.pct}%)</span>
               <span>{formatCLP(cierre.gastosGenerales.monto)}</span>
             </div>
-            <div className="flex justify-between text-xs font-bold text-gray-500 uppercase tracking-widest pl-4">
+            <div className="flex justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4">
               <span>+ Imprevistos ({cierre.imprevistos.pct}%)</span>
               <span>{formatCLP(cierre.imprevistos.monto)}</span>
             </div>
-            <div className="flex justify-between text-xs font-bold text-gray-500 uppercase tracking-widest pl-4">
+            <div className="flex justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4">
               <span>+ Utilidad ({cierre.utilidad.pct}%)</span>
               <span>{formatCLP(cierre.utilidad.monto)}</span>
             </div>
             
-            <div className="border-t-2 border-dashed border-gray-300 dark:border-gray-700 pt-3 mt-3 flex justify-between text-xs font-bold uppercase tracking-widest">
+            <div className="border-t-2 border-dashed border-[var(--border-default)] pt-3 mt-3 flex justify-between text-xs font-bold uppercase tracking-widest">
               <span>SUBTOTAL NETO</span>
               <span>{formatCLP(cierre.subtotalNeto)}</span>
             </div>
-            <div className="flex justify-between text-xs font-bold text-gray-500 uppercase tracking-widest pl-4 mt-2">
+            <div className="flex justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4 mt-2">
               <span>+ IVA ({cierre.ivaPct}%)</span>
               <span>{formatCLP(cierre.montoIva)}</span>
             </div>
             
-            <div className="border-t-2 border-black dark:border-gray-800 pt-3 mt-3 flex justify-between text-sm font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-500">
+            <div className="border-t-2 border-[var(--text-primary)] pt-3 mt-3 flex justify-between text-sm font-black uppercase tracking-widest text-[var(--status-success)]">
               <span>TOTAL PRESUPUESTO</span>
               <span>{formatCLP(cierre.totalPresupuesto)}</span>
             </div>
           </div>
         </div>
 
-        <div className="p-5 bg-white dark:bg-[#050505] border-2 border-black dark:border-gray-800 flex flex-col">
+        <div className="p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col">
           <div className="flex items-center justify-between mb-6">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 font-mono">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
               ANÁLISIS DE GASTOS GENERALES (GG)
             </p>
             <a 
               href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-              className="flex items-center gap-1 text-[10px] font-bold font-mono uppercase text-orange-500 hover:text-orange-600"
+              className="flex items-center gap-1 text-[10px] font-bold font-mono uppercase text-[var(--status-warning)] hover:text-[var(--status-warning)]"
             >
               Detallar <ExternalLink size={12} />
             </a>
           </div>
           
           <div className="space-y-4 font-mono">
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-[var(--text-muted)]">
               Los Gastos Generales soportan la estructura de la obra y no se asignan a una partida específica. Típicamente incluyen:
             </p>
             <ul className="text-[11px] space-y-2 uppercase tracking-wide font-bold">
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-orange-500">
+              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
                 Profesionales (Ad. Obra, Prevencionista, Topógrafo)
               </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-orange-500">
+              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
                 Seguros y Garantías (Fiel Cumplimiento)
               </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-orange-500">
+              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
                 Instalaciones de Faena (Oficinas, Bodegas, Baños)
               </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-orange-500">
+              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
                 Equipos Generales (Grúa Torre, Camionetas)
               </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-orange-500">
+              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
                 EPP, Útiles y Consumos (Agua, Luz, Laboratorio)
               </li>
             </ul>
@@ -955,7 +955,7 @@ function PieInlineTab({
             <div className="mt-auto pt-6">
               <a 
                 href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-                className="block w-full py-3 text-center bg-black dark:bg-white text-white dark:text-black font-bold text-[10px] uppercase tracking-widest hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors"
+                className="block w-full py-3 text-center bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[10px] uppercase tracking-widest hover:brightness-110 transition-colors"
               >
                 IR AL DESGLOSE DE GG Y CIERRE
               </a>
@@ -1100,11 +1100,11 @@ export function PanelPresupuestoMaestro({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <h2 className="text-2xl font-black uppercase tracking-tight text-black dark:text-white font-mono">
+            <h2 className="text-2xl font-black uppercase tracking-tight text-[var(--text-primary)] font-mono">
               PRESUPUESTO MAESTRO
             </h2>
           </div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 font-mono">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
             Partidas APU · Costos Directos · Gastos Generales y Cierre NCh 1156
           </p>
         </div>
@@ -1116,7 +1116,7 @@ export function PanelPresupuestoMaestro({
           {/* Botón Pie de Presupuesto */}
           <a
             href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-            className="flex items-center gap-2 px-4 py-2 text-[11px] font-black uppercase tracking-widest border-2 bg-white dark:bg-[#050505] border-black dark:border-gray-800 text-black dark:text-white hover:border-[#F97316] hover:text-[#F97316] transition-all font-mono"
+            className="flex items-center gap-2 px-4 py-2 text-[11px] font-black uppercase tracking-widest border-2 bg-[var(--bg-surface)] border-[var(--text-primary)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all font-mono"
           >
             <Settings2 size={14} />
             Configurar GG ⚙
@@ -1131,8 +1131,8 @@ export function PanelPresupuestoMaestro({
             className={cn(
               "flex items-center gap-2 px-4 py-2 text-[11px] font-black uppercase tracking-widest border-2 transition-all font-mono",
               exportingXlsx || partidas.length === 0
-                ? "opacity-50 cursor-not-allowed bg-gray-100 border-gray-200 text-gray-400 dark:bg-zinc-800 dark:border-zinc-700"
-                : "bg-white dark:bg-[#050505] border-black dark:border-gray-800 text-black dark:text-white hover:border-[#F97316] hover:text-[#F97316]",
+                ? "opacity-50 cursor-not-allowed bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)]"
+                : "bg-[var(--bg-surface)] border-[var(--text-primary)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)]",
             )}
           >
             {exportingXlsx ? (
@@ -1149,27 +1149,27 @@ export function PanelPresupuestoMaestro({
           </button>
 
           {/* Avance financiero global */}
-          <div className="flex items-center gap-6 px-6 py-3 bg-white dark:bg-[#050505] border-2 border-black dark:border-gray-800">
+          <div className="flex items-center gap-6 px-6 py-3 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)]">
             <div className="text-right">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500 font-mono mb-1">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono mb-1">
                 Avance Financiero
               </p>
-              <p className="text-2xl font-black text-[#F97316] font-mono leading-none">
+              <p className="text-2xl font-black text-[var(--primary)] font-mono leading-none">
                 {avanceFinanciero}%
               </p>
             </div>
-            <div className="w-24 h-1.5 bg-gray-200 dark:bg-gray-800 overflow-hidden">
+            <div className="w-24 h-1.5 bg-[var(--border-subtle)] overflow-hidden">
               <motion.div
-                className="h-full bg-[#F97316]"
+                className="h-full bg-[var(--primary)]"
                 animate={{ width: `${avanceFinanciero}%` }}
                 transition={{ duration: 0.7 }}
               />
             </div>
             <div className="text-right">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500 font-mono mb-1">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono mb-1">
                 Presupuesto Total
               </p>
-              <p className="text-xl font-black text-black dark:text-white font-mono leading-none">
+              <p className="text-xl font-black text-[var(--text-primary)] font-mono leading-none">
                 {formatCLP(presupuestoTotalReal)}
               </p>
             </div>
@@ -1179,46 +1179,46 @@ export function PanelPresupuestoMaestro({
 
       {/* Costo real ejecutado — Presupuestado vs. Incurrido (Bodega + RRHH + Facturas) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-5 bg-white dark:bg-[#050505] border-2 border-black dark:border-gray-800 flex flex-col transition-colors hover:border-[#F97316] dark:hover:border-[#F97316]">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 font-mono">
+        <div className="p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col transition-colors hover:border-[var(--primary)]">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
             Presupuestado
           </p>
-          <p className="text-2xl font-black text-black dark:text-white font-mono mt-auto">{formatCLP(total)}</p>
+          <p className="text-2xl font-black text-[var(--text-primary)] font-mono mt-auto">{formatCLP(total)}</p>
         </div>
         
-        <div className="p-5 bg-white dark:bg-[#050505] border-2 border-black dark:border-gray-800 flex flex-col transition-colors hover:border-[#F97316] dark:hover:border-[#F97316]">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 font-mono">
+        <div className="p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col transition-colors hover:border-[var(--primary)]">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
             Incurrido Real
           </p>
-          <p className="text-2xl font-black text-[#F97316] font-mono mt-auto">{formatCLP(incurridoTotal)}</p>
-          <p className="text-[9px] text-gray-400 mt-2 uppercase font-mono tracking-widest">Bodega + RRHH + Facturas</p>
+          <p className="text-2xl font-black text-[var(--primary)] font-mono mt-auto">{formatCLP(incurridoTotal)}</p>
+          <p className="text-[9px] text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">Bodega + RRHH + Facturas</p>
         </div>
 
-        <div className="p-5 bg-white dark:bg-[#050505] border-2 border-black dark:border-gray-800 flex flex-col transition-colors hover:border-[#F97316] dark:hover:border-[#F97316]">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 font-mono">
+        <div className="p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col transition-colors hover:border-[var(--primary)]">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
             Comprometido (OC)
           </p>
-          <p className="text-2xl font-black text-black dark:text-white font-mono mt-auto">{formatCLP(comprometidoOC)}</p>
-          <p className="text-[9px] text-gray-400 mt-2 uppercase font-mono tracking-widest">Excl. Incurrido</p>
+          <p className="text-2xl font-black text-[var(--text-primary)] font-mono mt-auto">{formatCLP(comprometidoOC)}</p>
+          <p className="text-[9px] text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">Excl. Incurrido</p>
         </div>
 
         <div className={cn(
           "p-5 flex flex-col border-2 transition-colors",
           desviacion < 0
-            ? "bg-white dark:bg-[#050505] border-red-500 hover:border-red-600"
-            : "bg-white dark:bg-[#050505] border-emerald-500 hover:border-emerald-600",
+            ? "bg-[var(--bg-surface)] border-[var(--status-error)] hover:border-[var(--status-error)]"
+            : "bg-[var(--bg-surface)] border-[var(--status-success)] hover:border-[var(--status-success)]",
         )}>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 font-mono">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
             Desviación
           </p>
-          <p className={cn("text-2xl font-black font-mono mt-auto", desviacion < 0 ? "text-red-500" : "text-emerald-500")}>
+          <p className={cn("text-2xl font-black font-mono mt-auto", desviacion < 0 ? "text-[var(--status-error)]" : "text-[var(--status-success)]")}>
             {desviacion < 0 ? "−" : "+"}{formatCLP(Math.abs(desviacion))}
           </p>
         </div>
       </div>
 
       {/* Tabs — NCh 1156: Partidas CD → Resumen Capítulos → Pie */}
-      <div className="flex border-b-2 border-black dark:border-gray-800">
+      <div className="flex border-b-2 border-[var(--text-primary)]">
         <TabButton
           id="partidas"
           label="Partidas y APU"

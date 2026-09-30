@@ -2,7 +2,7 @@ import React from "react";
 import type { NivelConfiabilidad } from "@/lib/domain/abastecimiento/scorecardProveedor";
 
 // Mismo patrón que `OCStatusBadge`: los colores son valores CSS reales
-// (hex / var(--*)), nunca clases Tailwind (`bg-green-100` no compila si el
+// (hex / var(--*)), nunca clases Tailwind (`bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)]` no compila si el
 // string completo no está literal en el código — ver comentario en
 // `OCStatusBadge.tsx`). Se aplican como estilo inline.
 const COLOR: Record<NivelConfiabilidad, string> = {

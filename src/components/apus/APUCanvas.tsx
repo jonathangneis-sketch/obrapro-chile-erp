@@ -415,7 +415,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             <button
               onClick={() => setIsProjectPickerOpen(true)}
               disabled={isSendingToBudget}
-              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-orange-500/10 text-orange-600 border border-orange-500/20 hover:bg-orange-500/20 hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
+              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
             >
               {isSendingToBudget ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               Enviar al Presupuesto Maestro
@@ -427,21 +427,21 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               {savingState === "SAVING" && <span className="animate-pulse text-[var(--primary)]">Guardando...</span>}
               {savingState === "SAVED" && (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  <span className="text-emerald-500">Guardado {lastSavedTime}</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)]" />
+                  <span className="text-[var(--status-success)]">Guardado {lastSavedTime}</span>
                 </>
               )}
               {savingState === "ERROR" && (
                 <>
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-                  <span className="text-rose-500">Error al guardar</span>
+                  <AlertCircle className="w-3.5 h-3.5 text-[var(--status-error)]" />
+                  <span className="text-[var(--status-error)]">Error al guardar</span>
                 </>
               )}
             </div>
             <div className="w-px h-4 bg-[var(--border-default)]" />
             <button
               onClick={() => saveApu(apu)}
-              className="text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full flex items-center gap-2 transition-all shadow-sm bg-[var(--primary)] text-white font-bold hover:shadow-md hover:bg-blue-600"
+              className="text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full flex items-center gap-2 transition-all shadow-sm bg-[var(--primary)] text-[var(--bg-surface)] font-bold hover:shadow-md hover:brightness-110"
             >
               <Save className="w-3.5 h-3.5" />
               Forzar
@@ -477,7 +477,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
             Total Partida
           </p>
-          <p className="text-4xl font-black font-mono tracking-tighter text-emerald-500 drop-shadow-sm">
+          <p className="text-4xl font-black font-mono tracking-tighter text-[var(--status-success)] drop-shadow-sm">
             ${apu.costoDirecto.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>

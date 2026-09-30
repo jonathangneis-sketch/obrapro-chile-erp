@@ -11,7 +11,7 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
   const diasRestantes = Math.floor(horasRestantes / 24);
 
   if (diferenciaMs <= 0) {
-    return <span className="bg-zinc-800 text-white px-2 py-1 rounded text-xs">Cerrada</span>;
+    return <span className="bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 rounded text-xs">Cerrada</span>;
   }
 
   // Zona de Muerte: Menos de 72 horas
@@ -19,10 +19,10 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
     const fechaSugerida = new Date(fechaCierre.getTime() - 24 * 60 * 60 * 1000);
     return (
       <div className="flex flex-col gap-1 w-full">
-        <span className="bg-red-500 text-white font-bold px-2 py-1 rounded text-xs animate-pulse inline-block w-fit">
+        <span className="bg-[var(--status-error)] text-[var(--bg-surface)] font-bold px-2 py-1 rounded text-xs animate-pulse inline-block w-fit">
           ⚠️ Faltan {horasRestantes} hrs
         </span>
-        <span className="text-[10px] text-red-600 font-semibold leading-tight">
+        <span className="text-[10px] text-[var(--status-error)] font-semibold leading-tight">
           Sugerencia: {fechaSugerida.toLocaleDateString('es-CL')} (Evita caídas MP)
         </span>
       </div>
@@ -30,7 +30,7 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
   }
 
   return (
-    <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-400 px-2 py-1 rounded text-xs font-medium inline-block w-fit">
+    <span className="bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] px-2 py-1 rounded text-xs font-medium inline-block w-fit">
       Faltan {diasRestantes} días
     </span>
   );

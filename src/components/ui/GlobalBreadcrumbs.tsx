@@ -23,7 +23,7 @@ export function GlobalBreadcrumbs() {
     <div className="w-full max-w-7xl mx-auto px-6 pt-6 pb-2">
       <Link 
         href={parentHref} 
-        className="inline-flex items-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-gray-500 hover:text-[#050505] hover:bg-gray-200 transition-colors border border-transparent hover:border-[#050505]"
+        className="inline-flex items-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)] transition-colors border border-transparent hover:border-[var(--text-primary)]"
       >
         <ChevronLeft size={14} /> VOLVER
       </Link>

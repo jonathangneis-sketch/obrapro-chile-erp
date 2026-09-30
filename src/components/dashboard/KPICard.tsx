@@ -24,7 +24,7 @@ export function KPICard({ title, value, subtitle, trend, icon }: KPICardProps) {
         {icon && <div className="text-[var(--text-secondary)]">{icon}</div>}
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold text-[var(--text-primary)] dark:text-zinc-100">
+        <div className="text-2xl font-bold text-[var(--text-primary)]">
           {value}
         </div>
 
@@ -33,19 +33,19 @@ export function KPICard({ title, value, subtitle, trend, icon }: KPICardProps) {
         {trend && (
           <div className="flex items-center mt-2 text-xs">
             {trend.isPositive ? (
-              <TrendingUp className="w-3 h-3 text-green-500 mr-1" />
+              <TrendingUp className="w-3 h-3 text-[var(--status-success)] mr-1" />
             ) : trend.value === 0 ? (
               <Minus className="w-3 h-3 text-[var(--text-secondary)] mr-1" />
             ) : (
-              <TrendingDown className="w-3 h-3 text-red-500 mr-1" />
+              <TrendingDown className="w-3 h-3 text-[var(--status-error)] mr-1" />
             )}
             <span
               className={
                 trend.isPositive
-                  ? "text-green-500"
+                  ? "text-[var(--status-success)]"
                   : trend.value === 0
                     ? "text-[var(--text-secondary)]"
-                    : "text-red-500"
+                    : "text-[var(--status-error)]"
               }
             >
               {Math.abs(trend.value)}% vs mes anterior

@@ -40,26 +40,26 @@ const NIVEL_CFG: Record<
 > = {
   vencido: {
     label: "Vencido",
-    badge: "bg-red-500/10 text-red-600 border-red-500/20",
-    punto: "bg-red-500",
+    badge: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
+    punto: "bg-[var(--status-error)]",
     orden: 0,
   },
   critico: {
     label: "Crítico",
-    badge: "bg-orange-500/10 text-orange-600 border-orange-500/20",
-    punto: "bg-orange-500",
+    badge: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+    punto: "bg-[var(--status-warning)]",
     orden: 1,
   },
   urgente: {
     label: "Urgente",
-    badge: "bg-amber-500/10 text-amber-600 border-amber-500/20",
-    punto: "bg-amber-500",
+    badge: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+    punto: "bg-[var(--status-warning)]",
     orden: 2,
   },
   proximo: {
     label: "Próximo",
-    badge: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-    punto: "bg-blue-500",
+    badge: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
+    punto: "bg-[var(--status-info)]",
     orden: 3,
   },
 };
@@ -183,7 +183,7 @@ export default function VencimientosPage() {
 
       <div className="max-w-7xl mx-auto px-6 pt-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
             <CalendarClock size={18} />
           </div>
           <div>
@@ -259,7 +259,7 @@ export default function VencimientosPage() {
           <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-[var(--text-muted)]" /></div>
         ) : alertas.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-[var(--border-default)] rounded-xl text-center">
-            <CheckCircle2 size={32} className="text-emerald-500 mb-3" />
+            <CheckCircle2 size={32} className="text-[var(--status-success)] mb-3" />
             <p className="text-sm font-semibold text-[var(--text-primary)] mb-1">Sin vencimientos pendientes</p>
             <p className="text-xs text-[var(--text-muted)]">
               {trabajadores.length === 0

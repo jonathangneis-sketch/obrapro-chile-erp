@@ -22,10 +22,10 @@ import TrabajadorFormDrawer from "@/components/rrhh/TrabajadorFormDrawer";
 import { BackLink } from "@/components/kernel/BackLink";
 
 const ESTADO_CFG = {
-  activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
-  inactivo:    { label: "Inactivo",     icon: XCircle,      classes: "bg-slate-500/10 text-slate-500 border-slate-500/20" },
-  finiquitado: { label: "Finiquitado",  icon: XCircle,      classes: "bg-red-500/10 text-red-600 border-red-500/20" },
-  licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-amber-500/10 text-amber-600 border-amber-500/20" },
+  activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]" },
+  inactivo:    { label: "Inactivo",     icon: XCircle,      classes: "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] text-[var(--text-muted)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]" },
+  finiquitado: { label: "Finiquitado",  icon: XCircle,      classes: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]" },
+  licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]" },
 } as const;
 
 export default function TrabajadorDetailPage() {
@@ -63,7 +63,7 @@ export default function TrabajadorDetailPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 size={32} className="animate-spin text-blue-500 mb-4" />
+        <Loader2 size={32} className="animate-spin text-[var(--status-info)] mb-4" />
         <p className="text-[var(--text-secondary)]">Cargando expediente...</p>
       </div>
     );
@@ -135,7 +135,7 @@ export default function TrabajadorDetailPage() {
         
         {/* Banner Superior - Perfil Corto */}
         <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-6 flex flex-col md:flex-row gap-6 items-start">
-          <div className="w-24 h-24 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center text-4xl font-black shrink-0">
+          <div className="w-24 h-24 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center text-4xl font-black shrink-0">
             {trabajador.nombres?.[0]?.toUpperCase() ?? "?"}
           </div>
           <div className="flex-1 min-w-0">
@@ -146,7 +146,7 @@ export default function TrabajadorDetailPage() {
             <p className="text-sm text-[var(--text-muted)] mt-0.5 capitalize">{trabajador.profesion || "Sin profesión"}</p>
             <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-[var(--text-secondary)]">
               <span className="flex items-center gap-1.5 bg-[var(--bg-base)] px-2.5 py-1 rounded-md border border-[var(--border-default)]">
-                <CalendarDays size={14} className="text-blue-500" /> Ingreso: {getFecha(trabajador.fechaIngreso)}
+                <CalendarDays size={14} className="text-[var(--status-info)]" /> Ingreso: {getFecha(trabajador.fechaIngreso)}
               </span>
             </div>
           </div>
@@ -180,7 +180,7 @@ export default function TrabajadorDetailPage() {
               </p>
               <a
                 href={`mailto:${trabajador.emailEmpresa || trabajador.emailPersonal}`}
-                className="text-sm font-semibold text-blue-600 hover:underline break-all"
+                className="text-sm font-semibold text-[var(--status-info)] hover:underline break-all"
               >
                 {trabajador.emailEmpresa || trabajador.emailPersonal || "—"}
               </a>
@@ -210,14 +210,14 @@ export default function TrabajadorDetailPage() {
         </div>
 
         {/* Banner Explicativo (Onboarding ERP) */}
-        <div className="bg-blue-50/50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800/50 rounded-2xl p-5 flex gap-4 items-start shadow-sm">
-          <div className="bg-blue-100 dark:bg-blue-900/30 p-2.5 rounded-xl text-blue-600 dark:text-blue-400 shrink-0 border border-blue-200 dark:border-blue-800">
+        <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 flex gap-4 items-start shadow-sm">
+          <div className="bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] p-2.5 rounded-xl text-[var(--status-info)] shrink-0 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
             <FileText size={22} />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-blue-900 dark:text-blue-300">Expediente Digital Centralizado</h4>
-            <p className="text-[13px] text-blue-800/80 dark:text-blue-400/80 mt-1.5 leading-relaxed max-w-4xl">
-              Esta pantalla es la carpeta legal del trabajador frente a la DT y Mutual. <strong>No necesitas llenarla a mano:</strong> los contratos y liquidaciones que emitas en sus respectivos módulos aparecerán mágicamente aquí. Solo usa la pestaña <span className="font-bold underline decoration-blue-300">Carpeta Digital</span> para subir fotos o PDFs manuales (Licencias, Firmas EPP, Charla ODI).
+            <h4 className="text-sm font-bold text-[var(--status-info)]">Expediente Digital Centralizado</h4>
+            <p className="text-[13px] text-[color-mix(in_srgb,var(--status-info)_80%,transparent)] mt-1.5 leading-relaxed max-w-4xl">
+              Esta pantalla es la carpeta legal del trabajador frente a la DT y Mutual. <strong>No necesitas llenarla a mano:</strong> los contratos y liquidaciones que emitas en sus respectivos módulos aparecerán mágicamente aquí. Solo usa la pestaña <span className="font-bold underline decoration-[var(--status-info)]">Carpeta Digital</span> para subir fotos o PDFs manuales (Licencias, Firmas EPP, Charla ODI).
             </p>
           </div>
         </div>
@@ -265,7 +265,7 @@ export default function TrabajadorDetailPage() {
                     <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Dirección</p><p className="font-semibold text-sm">{trabajador.direccion || "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Comuna</p><p className="font-semibold text-sm">{trabajador.comuna || "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Ciudad</p><p className="font-semibold text-sm">{trabajador.ciudad || "—"}</p></div>
-                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono Emergencia</p><p className="font-semibold text-sm text-rose-500">{trabajador.contactoEmergencia?.telefono || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono Emergencia</p><p className="font-semibold text-sm text-[var(--status-error)]">{trabajador.contactoEmergencia?.telefono || "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Contacto Emergencia</p><p className="font-semibold text-sm">{trabajador.contactoEmergencia?.nombre || "—"}</p></div>
                   </div>
                 </div>

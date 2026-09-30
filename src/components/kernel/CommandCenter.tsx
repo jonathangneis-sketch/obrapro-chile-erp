@@ -268,7 +268,7 @@ export default function CommandCenter() {
 
         {/* Celda 2: Organización (Movida a la derecha) */}
         <div className="hidden lg:flex min-w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
-          <span className="text-[9px] font-mono tracking-[0.2em] text-[#64748b] uppercase">
+          <span className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
             Organización
           </span>
           <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase mt-1 truncate">
@@ -278,11 +278,11 @@ export default function CommandCenter() {
 
         {/* Celda 3: Plan */}
         <div className="hidden md:flex w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
-          <span className="text-[9px] font-mono tracking-[0.2em] text-[#64748b] uppercase">
+          <span className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
             Suscripción
           </span>
           <div className="flex items-center gap-2 mt-1">
-            <span className="px-1.5 py-0.5 border border-[#3b82f6] text-[#3b82f6] text-[9px] font-bold tracking-widest uppercase bg-blue-500/10">
+            <span className="px-1.5 py-0.5 border border-[var(--status-info)] text-[var(--status-info)] text-[9px] font-bold tracking-widest uppercase bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]">
               PRO
             </span>
             <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase">
@@ -308,7 +308,7 @@ export default function CommandCenter() {
             <PopoverTrigger className="w-full h-full flex items-center justify-center outline-none bg-transparent border-none cursor-pointer">
               <Bell size={20} className="text-[var(--text-primary)]" />
               {unreadCount > 0 && (
-                <span className="absolute top-1/2 right-1/2 translate-x-2 -translate-y-3 w-4 h-4 bg-[#F97316] text-white text-[9px] font-bold flex items-center justify-center rounded-full">
+                <span className="absolute top-1/2 right-1/2 translate-x-2 -translate-y-3 w-4 h-4 bg-[var(--primary)] text-[var(--bg-surface)] text-[9px] font-bold flex items-center justify-center rounded-full">
                   {unreadCount}
                 </span>
               )}
@@ -335,7 +335,7 @@ export default function CommandCenter() {
                 {unreadCount > 0 && (
                   <button
                     onClick={() => markAllAsRead()}
-                    className="text-[11px] font-semibold flex items-center gap-1.5 transition-opacity hover:opacity-80 text-[#F97316]"
+                    className="text-[11px] font-semibold flex items-center gap-1.5 transition-opacity hover:opacity-80 text-[var(--primary)]"
                   >
                     <CheckCircle2 size={12} />
                     Marcar todo
@@ -382,7 +382,7 @@ export default function CommandCenter() {
         <div className="w-[60px] md:w-auto md:min-w-[180px] lg:min-w-[200px] flex items-center justify-center px-0 md:px-6 hover:bg-[var(--bg-surface)] cursor-pointer transition-colors shrink-0">
           <Popover>
             <PopoverTrigger className="w-full h-full flex items-center justify-center md:justify-start gap-3 md:gap-4 outline-none bg-transparent border-none cursor-pointer">
-              <div className="w-9 h-9 md:w-10 md:h-10 border border-[var(--border-default)] flex items-center justify-center overflow-hidden bg-white shrink-0">
+              <div className="w-9 h-9 md:w-10 md:h-10 border border-[var(--border-default)] flex items-center justify-center overflow-hidden bg-[var(--bg-surface)] shrink-0">
                 {user?.photoURL ? (
                   <img
                     src={user.photoURL}
@@ -397,7 +397,7 @@ export default function CommandCenter() {
                 <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase truncate max-w-[100px] lg:max-w-[130px]">
                   {user?.displayName || "Jonathan Orellana"}
                 </span>
-                <span className="text-[9px] font-mono tracking-[0.2em] text-[#64748b] uppercase mt-0.5 truncate max-w-[100px] lg:max-w-[130px]">
+                <span className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase mt-0.5 truncate max-w-[100px] lg:max-w-[130px]">
                   Gerente
                 </span>
               </div>
@@ -433,7 +433,7 @@ export default function CommandCenter() {
                 <div className="border-t border-[var(--border-subtle)]" />
                 <button
                   onClick={signOut}
-                  className="w-full flex items-center justify-start text-left px-4 py-3 text-xs font-mono tracking-widest hover:bg-red-500/10 text-red-500 uppercase"
+                  className="w-full flex items-center justify-start text-left px-4 py-3 text-xs font-mono tracking-widest hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] uppercase"
                 >
                   Cerrar Sesión
                 </button>
@@ -617,7 +617,7 @@ export default function CommandCenter() {
                                         {item.label}
                                       </p>
                                       {item.badge && (
-                                        <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-blue-500/10 text-blue-600">
+                                        <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)]">
                                           {item.badge}
                                         </span>
                                       )}

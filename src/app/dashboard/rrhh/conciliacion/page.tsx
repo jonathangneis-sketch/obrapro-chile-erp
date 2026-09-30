@@ -126,7 +126,7 @@ export default function ConciliacionPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-400 text-xs font-bold rounded-full border border-amber-200 dark:border-amber-800">
+              <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] text-xs font-bold rounded-full border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
                 Art. 31 y 33 (Código del Trabajo)
               </span>
             </div>
@@ -145,7 +145,7 @@ export default function ConciliacionPage() {
             className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
           >
-            <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+            <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] flex items-center justify-center text-[var(--status-info)]">
               <Clock size={24} />
             </div>
             <div>
@@ -157,7 +157,7 @@ export default function ConciliacionPage() {
             className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
           >
-            <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
+            <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] flex items-center justify-center text-[var(--status-warning)]">
               <AlertTriangle size={24} />
             </div>
             <div>
@@ -165,13 +165,13 @@ export default function ConciliacionPage() {
               <p className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{totalPendientes} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>registros</span></p>
             </div>
           </div>
-          <div className="bg-red-50 dark:bg-red-900/10 p-5 rounded-2xl border border-red-200 dark:border-red-900/30 shadow-sm flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400">
+          <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-5 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] shadow-sm flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] flex items-center justify-center text-[var(--status-error)]">
               <ShieldAlert size={24} />
             </div>
             <div>
-              <p className="text-sm font-bold text-red-600 dark:text-red-500 uppercase tracking-wider">Alertas Legales (DT)</p>
-              <p className="text-2xl font-black text-red-700 dark:text-red-400">{totalInfracciones} <span className="text-sm font-medium text-red-500">infracción</span></p>
+              <p className="text-sm font-bold text-[var(--status-error)] uppercase tracking-wider">Alertas Legales (DT)</p>
+              <p className="text-2xl font-black text-[var(--status-error)]">{totalInfracciones} <span className="text-sm font-medium text-[var(--status-error)]">infracción</span></p>
             </div>
           </div>
         </div>
@@ -199,32 +199,32 @@ export default function ConciliacionPage() {
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
                 {registros.map((r) => (
-                  <tr key={r.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/20 transition-colors">
+                  <tr key={r.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
                     <td className="px-6 py-4">
                       <p className="font-bold" style={{ color: 'var(--text-primary)' }}>{r.trabajadorNombre}</p>
                       <p className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{r.fecha}</p>
                       {r.horasExtra > 12 && (
-                        <span className="inline-flex mt-2 items-center gap-1 text-[10px] font-bold px-2 py-1 bg-red-100 text-red-700 rounded-md dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800">
+                        <span className="inline-flex mt-2 items-center gap-1 text-[10px] font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
                           <ShieldAlert size={12} /> Excede máximo legal
                         </span>
                       )}
                     </td>
                     <td className="px-6 py-4 text-center font-mono" style={{ color: 'var(--text-secondary)' }}>{r.horasOrdinarias.toFixed(2)} hrs</td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`font-mono font-bold ${r.horasExtra > 12 ? 'text-red-600' : 'text-blue-600 dark:text-blue-400'}`}>{r.horasExtra.toFixed(2)} hrs</span>
+                      <span className={`font-mono font-bold ${r.horasExtra > 12 ? 'text-[var(--status-error)]' : 'text-[var(--status-info)] '}`}>{r.horasExtra.toFixed(2)} hrs</span>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") && <span className="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-bold rounded-full dark:bg-amber-900/30 dark:text-amber-400">Pendiente</span>}
-                      {r.estadoHorasExtra === "aprobado" && <span className="px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full dark:bg-emerald-900/30 dark:text-emerald-400">Aprobado</span>}
-                      {r.estadoHorasExtra === "rechazado" && <span className="px-3 py-1 bg-red-100 text-red-800 text-xs font-bold rounded-full dark:bg-red-900/30 dark:text-red-400">Rechazado</span>}
+                      {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") && <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] text-xs font-bold rounded-full">Pendiente</span>}
+                      {r.estadoHorasExtra === "aprobado" && <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] text-xs font-bold rounded-full">Aprobado</span>}
+                      {r.estadoHorasExtra === "rechazado" && <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] text-xs font-bold rounded-full">Rechazado</span>}
                     </td>
                     <td className="px-6 py-4 text-right">
                       {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") ? (
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => handleRechazar(r.id)} className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors" title="Rechazar">
+                          <button onClick={() => handleRechazar(r.id)} className="p-2 text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-xl transition-colors" title="Rechazar">
                             <XCircle size={20} />
                           </button>
-                          <button onClick={() => handleAprobar(r.id, r.horasExtra)} className="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors" title="Aprobar para pago">
+                          <button onClick={() => handleAprobar(r.id, r.horasExtra)} className="p-2 text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] rounded-xl transition-colors" title="Aprobar para pago">
                             <CheckCircle2 size={20} />
                           </button>
                         </div>

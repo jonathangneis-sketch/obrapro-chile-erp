@@ -52,7 +52,7 @@ export default function EstudioEjecucionModule() {
   return (
     <div className="flex flex-col min-h-screen bg-[#f4ecda] text-[#2b2318] font-mono pb-24">
       {/* ── Top Nav ─────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-50 bg-[#1f1c18] border-b-[3px] border-[#ff6b35] px-4 pt-3">
+      <div className="sticky top-0 z-50 bg-[#1f1c18] border-b-[3px] border-[var(--primary)] px-4 pt-3">
         <div className="max-w-[1100px] mx-auto flex justify-between items-center mb-2 flex-wrap gap-2">
           <div>
             <h1 className="text-[#f4ecda] font-oswald text-xl uppercase tracking-wider">OBRA PRO</h1>
@@ -60,7 +60,7 @@ export default function EstudioEjecucionModule() {
               Estudio + Ejecución · APU · EP
             </p>
           </div>
-          <div className="bg-[#ff6b35] text-[#1f1c18] text-[10px] font-bold px-2 py-1 uppercase font-oswald">
+          <div className="bg-[var(--primary)] text-[#1f1c18] text-[10px] font-bold px-2 py-1 uppercase font-oswald">
             ERP Construcción CL
           </div>
         </div>
@@ -72,8 +72,8 @@ export default function EstudioEjecucionModule() {
               onClick={() => setActiveTab(tab.id as TabId)}
               className={`flex-shrink-0 text-xs font-bold uppercase tracking-wide px-3 py-3 border-b-[3px] transition-colors whitespace-nowrap font-oswald ${
                 activeTab === tab.id
-                  ? "text-[#f4ecda] border-[#ff6b35]"
-                  : "text-[#cabb96] border-transparent hover:text-white"
+                  ? "text-[#f4ecda] border-[var(--primary)]"
+                  : "text-[#cabb96] border-transparent hover:text-[var(--bg-surface)]"
               }`}
             >
               {tab.label}
@@ -94,7 +94,7 @@ export default function EstudioEjecucionModule() {
       </div>
 
       {/* ── Bottom Tray ──────────────────────────────────────────────── */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#1f1c18] border-t-[3px] border-[#ff6b35] p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] flex gap-2 justify-center flex-wrap">
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#1f1c18] border-t-[3px] border-[var(--primary)] p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] flex gap-2 justify-center flex-wrap">
 
         {/* Imprimir / PDF */}
         <button
@@ -111,7 +111,7 @@ export default function EstudioEjecucionModule() {
           className={`border-2 border-[#2b2318] px-4 py-2 font-oswald uppercase text-xs font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318] transition-all flex items-center gap-2 ${
             exporting
               ? "bg-[#cabb96] text-[#5c5138] cursor-wait opacity-70"
-              : "bg-[#2d6a4f] text-[#f4ecda] hover:bg-[#235439]"
+              : "bg-[var(--status-success)] text-[#f4ecda] hover:bg-[var(--status-success)]"
           }`}
         >
           {exporting ? (
@@ -139,7 +139,7 @@ export default function EstudioEjecucionModule() {
             useApuPptoStore.getState().calcAll();
             useApuPptoStore.getState().syncEpFromPpto();
           }}
-          className="bg-[#ff6b35] text-[#f4ecda] border-2 border-[#ff6b35] px-4 py-2 font-oswald uppercase text-xs font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318] transition-transform"
+          className="bg-[var(--primary)] text-[#f4ecda] border-2 border-[var(--primary)] px-4 py-2 font-oswald uppercase text-xs font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318] transition-transform"
         >
           Recalcular Todo
         </button>

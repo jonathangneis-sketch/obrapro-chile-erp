@@ -262,7 +262,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
             <div className="flex items-center gap-1">
               <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Primero</button>
               <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Anterior</button>
-              <button className="px-3 py-1 rounded border border-[var(--status-info)] bg-[var(--status-info)] text-white text-xs font-bold shadow-sm">1</button>
+              <button className="px-3 py-1 rounded border border-[var(--status-info)] bg-[var(--status-info)] text-[var(--bg-surface)] text-xs font-bold shadow-sm">1</button>
               <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Siguiente</button>
               <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Último</button>
             </div>

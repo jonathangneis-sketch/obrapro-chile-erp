@@ -7,12 +7,12 @@ export function CierreTab() {
   return (
     <div className="flex flex-col gap-4">
       <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[#ff6b35] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
           Cierre
         </div>
         
         <div className="p-4 pt-6">
-          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[#ff6b35]">
+          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
             <strong className="font-oswald uppercase text-[#2b2318]">Integración estudio + ejecución.</strong> Sumario formal.
           </p>
 
@@ -26,11 +26,11 @@ export function CierreTab() {
             
             <div className="mt-2 flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[#cabb96] text-sm">
               <span className="font-oswald uppercase tracking-wide">APU unitario ajustado en curso</span>
-              <span className="font-bold text-[#e85d04]">${Math.round(store.apuCD || 0).toLocaleString("es-CL")}</span>
+              <span className="font-bold text-[var(--primary-hover)]">${Math.round(store.apuCD || 0).toLocaleString("es-CL")}</span>
             </div>
-            <div className="mt-1 flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[#2d6a4f] text-sm">
+            <div className="mt-1 flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[var(--status-success)] text-sm">
               <span className="font-oswald uppercase tracking-wide">EP valorizado / líquido</span>
-              <span className="font-bold text-[#2d6a4f]">${Math.round(store.epVal || 0).toLocaleString("es-CL")} / ${Math.round(store.epLiq || 0).toLocaleString("es-CL")}</span>
+              <span className="font-bold text-[var(--status-success)]">${Math.round(store.epVal || 0).toLocaleString("es-CL")} / ${Math.round(store.epLiq || 0).toLocaleString("es-CL")}</span>
             </div>
           </div>
 
@@ -59,15 +59,15 @@ export function CierreTab() {
 function FlowRow({ label, value, big, total }: { label: string, value: number, big?: boolean, total?: boolean }) {
   if (total) {
     return (
-      <div className="flex justify-between gap-4 p-2 bg-[#1f1c18] text-[#f4ecda] border-l-[3px] border-[#ff6b35] font-bold text-sm">
+      <div className="flex justify-between gap-4 p-2 bg-[#1f1c18] text-[#f4ecda] border-l-[3px] border-[var(--primary)] font-bold text-sm">
         <span className="font-oswald uppercase tracking-wide">{label}</span>
-        <span className="text-[#ff6b35]">${Math.round(value).toLocaleString("es-CL")}</span>
+        <span className="text-[var(--primary)]">${Math.round(value).toLocaleString("es-CL")}</span>
       </div>
     );
   }
   if (big) {
     return (
-      <div className="flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[#ff6b35] font-bold text-sm">
+      <div className="flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[var(--primary)] font-bold text-sm">
         <span className="font-oswald uppercase tracking-wide">{label}</span>
         <span>${Math.round(value).toLocaleString("es-CL")}</span>
       </div>

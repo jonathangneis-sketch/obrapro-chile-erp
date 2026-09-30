@@ -20,8 +20,8 @@ export default function ConfiguracionHubPage() {
         {/* ── ROW 1: Header ── */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[var(--text-primary)] mb-4">
-              <span className="w-2 h-2 bg-amber-500" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
+              <span className="w-2 h-2 bg-[var(--status-warning)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Sistema / Configuración
               </p>

@@ -109,19 +109,19 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
     <div className="flex flex-col items-center justify-center w-full h-full relative group p-4">
       {/* Avatar Container */}
       <div 
-        className="relative w-[120px] h-[120px] rounded-full mb-6 border-[4px] border-white dark:border-zinc-800 shadow-xl overflow-hidden cursor-pointer group-hover:border-indigo-500 transition-colors bg-white"
+        className="relative w-[120px] h-[120px] rounded-full mb-6 border-[4px] border-[var(--bg-surface)] shadow-xl overflow-hidden cursor-pointer group-hover:border-[var(--primary)] transition-colors bg-[var(--bg-surface)]"
         onClick={handleUploadClick}
       >
         {avatarUrl ? (
           <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-4xl font-black tracking-tighter">
+          <div className="w-full h-full bg-gradient-to-br from-[var(--primary)] to-[var(--primary)] flex items-center justify-center text-[var(--bg-surface)] text-4xl font-black tracking-tighter">
             {initials}
           </div>
         )}
         
         {/* Hover Overlay */}
-        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-white">
+        <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-[var(--bg-surface)]">
           <Camera size={24} className="mb-1" />
           <span className="text-[10px] font-bold uppercase tracking-widest">Cambiar</span>
         </div>
@@ -142,7 +142,7 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
         {email || "Sin correo"}
       </p>
 
-      <div className="flex items-center gap-1.5 text-emerald-500 font-bold text-[13px] mb-6 px-3 py-1 bg-emerald-500/10 rounded-full border border-emerald-500/20">
+      <div className="flex items-center gap-1.5 text-[var(--status-success)] font-bold text-[13px] mb-6 px-3 py-1 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-full border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
         <CheckCircle2 size={14} strokeWidth={3} /> Activo
       </div>
 
@@ -151,7 +151,7 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
             if(onEdit) onEdit();
             handleUploadClick();
         }}
-        className="w-full max-w-[200px] py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-bold transition-all shadow-[0_4px_14px_rgba(99,102,241,0.3)] hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
+        className="w-full max-w-[200px] py-3 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl font-bold transition-all shadow-[0_4px_14px_rgba(99,102,241,0.3)] hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
         disabled={isUploading}
       >
         {isUploading ? "Subiendo..." : "Subir Foto"}

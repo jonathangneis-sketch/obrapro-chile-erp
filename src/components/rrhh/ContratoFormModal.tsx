@@ -247,7 +247,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 lg:p-8">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md" />
 
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
             className="relative w-full max-w-5xl h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
@@ -255,7 +255,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
             {/* Header */}
             <div className="flex items-center justify-between px-8 py-5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
               <div className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shadow-inner border border-blue-500/20">
+                <div className="w-11 h-11 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shadow-inner border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
                   <FileSignature size={22} strokeWidth={2.5} />
                 </div>
                 <div>
@@ -263,7 +263,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Formulario normativo según Artículo 10 (Código del Trabajo)</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all">
+              <button type="button" onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
                 <X size={20} />
               </button>
             </div>
@@ -297,12 +297,12 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                 {/* 2. DATOS TRABAJADOR */}
                 <section className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <User size={16} className="text-blue-500" />
+                    <User size={16} className="text-[var(--status-info)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">2. Datos del Trabajador</h3>
                   </div>
                   <div className="space-y-4">
                     <select required value={trabajadorId} onChange={(e) => setTrabajadorId(e.target.value)} disabled={loadingOpts}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all outline-none"
+                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm font-medium focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-all outline-none"
                     >
                       <option value="">Selecciona al Trabajador (Buscar por RUT o Nombre)</option>
                       {trabajadores.map((t) => (
@@ -311,7 +311,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     </select>
 
                     {trabajador && (
-                      <div className="bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30 rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 animate-in fade-in zoom-in-95 duration-200">
+                      <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 animate-in fade-in zoom-in-95 duration-200">
                         <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">RUT</label><div className="text-sm font-medium">{trabajador.rut}</div></div>
                         <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Nacionalidad</label><div className="text-sm font-medium">{trabajador.nacionalidad || "Chilena"}</div></div>
                         <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Fec. Nacimiento</label><div className="text-sm font-medium">{toDateString(trabajador.fechaNacimiento) || "No definida"}</div></div>
@@ -332,27 +332,27 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Tipo de Contrato <span className="text-red-500">*</span></label>
-                      <select value={tipoContrato} onChange={(e) => setTipoContrato(e.target.value as any)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
+                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Tipo de Contrato <span className="text-[var(--status-error)]">*</span></label>
+                      <select value={tipoContrato} onChange={(e) => setTipoContrato(e.target.value as any)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
                         {TIPO_CONTRATO_OPTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Centro de Costo / Obra <span className="text-red-500">*</span></label>
-                      <select required value={proyectoId} onChange={(e) => setProyectoId(e.target.value)} disabled={loadingOpts} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
+                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Centro de Costo / Obra <span className="text-[var(--status-error)]">*</span></label>
+                      <select required value={proyectoId} onChange={(e) => setProyectoId(e.target.value)} disabled={loadingOpts} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
                         <option value="">Seleccionar obra asignada</option>
                         {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                       </select>
                     </div>
                     <div className="space-y-2 md:col-span-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Dirección exacta de la obra</label>
-                      <input type="text" placeholder="Ej. Av. Los Conquistadores 1234, Providencia" value={direccionObra} onChange={e => setDireccionObra(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                      <input type="text" placeholder="Ej. Av. Los Conquistadores 1234, Providencia" value={direccionObra} onChange={e => setDireccionObra(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Fecha de Inicio <span className="text-red-500">*</span></label>
+                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Fecha de Inicio <span className="text-[var(--status-error)]">*</span></label>
                       <div className="relative">
                         <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-                        <input type="date" required value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                        <input type="date" required value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -367,8 +367,8 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                             setFechaTerminoManual(true);
                           }}
                           disabled={tipoContrato === "indefinido"}
-                          className={`w-full bg-[var(--bg-surface)] border rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-blue-500 disabled:opacity-50 ${
-                            fechaTerminoSigueLaSugerencia ? "border-blue-400/60" : "border-[var(--border-subtle)]"
+                          className={`w-full bg-[var(--bg-surface)] border rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)] disabled:opacity-50 ${
+                            fechaTerminoSigueLaSugerencia ? "border-[color-mix(in_srgb,var(--status-info)_60%,transparent)]" : "border-[var(--border-subtle)]"
                           }`}
                         />
                       </div>
@@ -383,14 +383,14 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                         </p>
                       )}
                       {fechaTerminoSigueLaSugerencia && (
-                        <p className="text-[11px] text-blue-500 font-medium">
+                        <p className="text-[11px] text-[var(--status-info)] font-medium">
                           Sugerida desde la fecha de entrega estimada de {proyecto?.nombre}.
                         </p>
                       )}
                       {!fechaTerminoSigueLaSugerencia && sugerenciaFechaTermino && diasDesviacionFechaTermino !== 0 && (
                         <p
                           className={`text-[11px] font-medium ${
-                            Math.abs(diasDesviacionFechaTermino) > 30 ? "text-amber-500" : "text-[var(--text-muted)]"
+                            Math.abs(diasDesviacionFechaTermino) > 30 ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"
                           }`}
                         >
                           {Math.abs(diasDesviacionFechaTermino) > 30 ? "⚠ " : ""}
@@ -413,12 +413,12 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-2 md:col-span-1">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Cargo <span className="text-red-500">*</span></label>
-                      <input type="text" required value={cargo} onChange={e => setCargo(e.target.value)} placeholder="Ej. Capataz" className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Cargo <span className="text-[var(--status-error)]">*</span></label>
+                      <input type="text" required value={cargo} onChange={e => setCargo(e.target.value)} placeholder="Ej. Capataz" className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                     </div>
                     <div className="space-y-2 md:col-span-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Descripción de funciones (Legal)</label>
-                      <textarea value={funciones} onChange={e => setFunciones(e.target.value)} placeholder="Describa de manera precisa las labores a desarrollar según el perfil de cargo..." rows={2} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 resize-none"></textarea>
+                      <textarea value={funciones} onChange={e => setFunciones(e.target.value)} placeholder="Describa de manera precisa las labores a desarrollar según el perfil de cargo..." rows={2} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"></textarea>
                     </div>
                   </div>
                 </section>
@@ -432,7 +432,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Duración Semanal</label>
-                      <select value={jornadaHoras} onChange={e => setJornadaHoras(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
+                      <select value={jornadaHoras} onChange={e => setJornadaHoras(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
                         <option value="42">42 Horas (Ley 21.561 — vigente)</option>
                         <option value="40">40 Horas (futura reducción)</option>
                         <option value="20">Part-Time (20 hrs)</option>
@@ -441,7 +441,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Distribución</label>
-                      <select value={distribucionDias} onChange={e => setDistribucionDias(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
+                      <select value={distribucionDias} onChange={e => setDistribucionDias(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
                         <option value="lunes_a_viernes">Lunes a Viernes (5 días)</option>
                         <option value="lunes_a_sabado">Lunes a Sábado (6 días)</option>
                         <option value="turnos">Sistema de Turnos</option>
@@ -450,11 +450,11 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Horario</label>
-                      <input type="text" value={horario} onChange={e => setHorario(e.target.value)} placeholder="Ej. 08:00 a 18:00" className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                      <input type="text" value={horario} onChange={e => setHorario(e.target.value)} placeholder="Ej. 08:00 a 18:00" className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Colación (Minutos)</label>
-                      <input type="number" value={tiempoColacion} onChange={e => setTiempoColacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                      <input type="number" value={tiempoColacion} onChange={e => setTiempoColacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                     </div>
                   </div>
                 </section>
@@ -462,48 +462,48 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                 {/* 6. CONDICIONES ECONÓMICAS */}
                 <section className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <DollarSign size={16} className="text-emerald-600" />
+                    <DollarSign size={16} className="text-[var(--status-success)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">6. Condiciones Económicas</h3>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Sueldo Base Legal <span className="text-red-500">*</span></label>
+                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Sueldo Base Legal <span className="text-[var(--status-error)]">*</span></label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">$</span>
-                        <input type="number" required min={1} value={sueldoBase} onChange={(e) => setSueldoBase(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-emerald-500/30 rounded-xl pl-8 pr-4 py-2.5 text-sm font-bold outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" />
+                        <input type="number" required min={1} value={sueldoBase} onChange={(e) => setSueldoBase(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl pl-8 pr-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] focus:ring-1 focus:ring-[var(--status-success)]" />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Bono Colación</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">$</span>
-                        <input type="number" value={bonoColacion} onChange={(e) => setBonoColacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                        <input type="number" value={bonoColacion} onChange={(e) => setBonoColacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Bono Movilización</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">$</span>
-                        <input type="number" value={bonoMovilizacion} onChange={(e) => setBonoMovilizacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                        <input type="number" value={bonoMovilizacion} onChange={(e) => setBonoMovilizacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Viáticos Terreno</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">$</span>
-                        <input type="number" value={viaticos} onChange={(e) => setViaticos(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                        <input type="number" value={viaticos} onChange={(e) => setViaticos(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Forma de Pago</label>
-                      <select value={formaPago} onChange={e => setFormaPago(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
+                      <select value={formaPago} onChange={e => setFormaPago(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
                         <option>Transferencia Electrónica</option>
                         <option>Efectivo / Cheque</option>
                       </select>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Período de Pago</label>
-                      <select value={periodoPago} onChange={e => setPeriodoPago(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
+                      <select value={periodoPago} onChange={e => setPeriodoPago(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
                         <option>Mensual</option>
                         <option>Quincenal</option>
                         <option>Semanal</option>
@@ -511,7 +511,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     </div>
                     <div className="space-y-2 md:col-span-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Código Previred</label>
-                      <input type="text" placeholder="Ej. 01" value={codigoPrevired} onChange={(e) => setCodigoPrevired(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500" />
+                      <input type="text" placeholder="Ej. 01" value={codigoPrevired} onChange={(e) => setCodigoPrevired(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                     </div>
                   </div>
                 </section>
@@ -525,17 +525,17 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-5">
                     <div className="flex gap-6">
                       <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-[var(--text-primary)]">
-                        <input type="checkbox" checked={chkMovilidad} onChange={e => setChkMovilidad(e.target.checked)} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                        <input type="checkbox" checked={chkMovilidad} onChange={e => setChkMovilidad(e.target.checked)} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
                         Acepta movilidad de Obra (Región)
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-[var(--text-primary)]">
-                        <input type="checkbox" checked={chkEPP} onChange={e => setChkEPP(e.target.checked)} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                        <input type="checkbox" checked={chkEPP} onChange={e => setChkEPP(e.target.checked)} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
                         Responsabilidad estricta sobre EPP
                       </label>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Otras Cláusulas Libres</label>
-                      <textarea value={clausulas} onChange={(e) => setClausulas(e.target.value)} placeholder="Ej. Pacto horas extras, herramientas a cargo..." rows={3} className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 resize-none"></textarea>
+                      <textarea value={clausulas} onChange={(e) => setClausulas(e.target.value)} placeholder="Ej. Pacto horas extras, herramientas a cargo..." rows={3} className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"></textarea>
                     </div>
                   </div>
                 </section>
@@ -547,13 +547,13 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">8. Estado del Contrato</h3>
                   </div>
                   <div className="w-64">
-                    <select value={estadoContrato} onChange={(e) => setEstadoContrato(e.target.value as any)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-blue-500">
+                    <select value={estadoContrato} onChange={(e) => setEstadoContrato(e.target.value as any)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]">
                       <option value="borrador">Borrador / Por Firmar</option>
                       <option value="vigente">Vigente (Aprobado)</option>
                     </select>
                   </div>
                   <div className="mt-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4 flex items-start gap-4">
-                    <div className="w-8 h-8 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0 mt-0.5">
                       <AlertCircle size={16} />
                     </div>
                     <div>
@@ -573,7 +573,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                 <button type="button" onClick={onClose} className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all border border-transparent hover:border-[var(--border-default)]">
                   Cancelar
                 </button>
-                <button type="submit" onClick={handleSave} disabled={saving || !trabajadorId} className="flex items-center gap-2 px-8 py-2.5 text-[13px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg shadow-blue-600/20 transition-all disabled:opacity-50 min-w-[180px] justify-center">
+                <button type="submit" onClick={handleSave} disabled={saving || !trabajadorId} className="flex items-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] transition-all disabled:opacity-50 min-w-[180px] justify-center">
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {saving ? "Generando..." : "Generar Contrato Legal"}
                 </button>

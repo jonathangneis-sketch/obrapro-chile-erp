@@ -51,7 +51,7 @@ export function InvoiceList({ invoices }: { invoices: any[] }) {
                     </span>
                     <Badge
                       variant="outline"
-                      className="text-xs bg-green-500/10 text-green-600 border-green-500/20"
+                      className="text-xs bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                     >
                       {inv.estado || "EMITIDA"}
                     </Badge>

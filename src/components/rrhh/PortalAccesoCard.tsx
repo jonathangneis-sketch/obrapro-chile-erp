@@ -88,7 +88,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
         <span
           className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-bold ${
             habilitado
-              ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+              ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
               : "bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]"
           }`}
         >
@@ -103,18 +103,18 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
         </p>
 
         {claveGenerada && (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2">
-            <p className="text-[12px] font-bold text-emerald-700 flex items-center gap-1.5 uppercase tracking-wider">
+          <div className="rounded-xl border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] p-4 space-y-2">
+            <p className="text-[12px] font-bold text-[var(--status-success)] flex items-center gap-1.5 uppercase tracking-wider">
               <KeyRound size={14} /> Accesos Generados
             </p>
-            <p className="text-[13px] text-emerald-800 leading-relaxed">
+            <p className="text-[13px] text-[var(--status-success)] leading-relaxed">
               Infórmale al trabajador que ya puede entrar al portal con las siguientes credenciales:
             </p>
-            <div className="mt-2 bg-white/50 dark:bg-black/20 p-3 rounded-lg border border-emerald-500/20 font-mono text-sm space-y-1">
-              <div><span className="text-emerald-700/70">Usuario:</span> <strong>{trabajador.rut}</strong></div>
-              <div><span className="text-emerald-700/70">Clave inicial:</span> <strong>{claveGenerada}</strong></div>
+            <div className="mt-2 bg-[color-mix(in_srgb,var(--bg-surface)_50%,transparent)] p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] font-mono text-sm space-y-1">
+              <div><span className="text-[color-mix(in_srgb,var(--status-success)_70%,transparent)]">Usuario:</span> <strong>{trabajador.rut}</strong></div>
+              <div><span className="text-[color-mix(in_srgb,var(--status-success)_70%,transparent)]">Clave inicial:</span> <strong>{claveGenerada}</strong></div>
             </div>
-            <p className="text-[11px] text-emerald-700/80 italic mt-2">
+            <p className="text-[11px] text-[color-mix(in_srgb,var(--status-success)_80%,transparent)] italic mt-2">
               Se le pedirá cambiar esta clave al ingresar por primera vez.
             </p>
           </div>
@@ -124,7 +124,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
           <button
             onClick={() => void habilitar()}
             disabled={enviando || (!trabajador.rut)}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-colors disabled:opacity-50"
           >
             {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
             {habilitado ? "Restablecer Clave (RUT)" : "Habilitar Portal por RUT"}
@@ -134,7 +134,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
             <button
               onClick={() => void revocar()}
               disabled={enviando}
-              className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-rose-500/10 hover:text-rose-600 border border-[var(--border-subtle)] text-[var(--text-secondary)] rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] hover:text-[var(--status-error)] border border-[var(--border-subtle)] text-[var(--text-secondary)] rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors disabled:opacity-50"
             >
               <ShieldOff size={15} /> Revocar acceso
             </button>

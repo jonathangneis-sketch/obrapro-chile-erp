@@ -263,7 +263,7 @@ export default function CertificadosPage() {
       <div className="max-w-6xl mx-auto px-6 pt-8">
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <Award size={18} />
             </div>
             <div>
@@ -279,7 +279,7 @@ export default function CertificadosPage() {
             onClick={() => { setTipo("antiguedad"); setTrabajadorExpandidoId(null); }}
             className={`flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg border transition-colors ${
               tipo === "antiguedad"
-                ? "bg-rose-500 text-white border-rose-500"
+                ? "bg-[var(--status-error)] text-[var(--bg-surface)] border-[var(--status-error)]"
                 : "border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
             }`}
           >
@@ -289,7 +289,7 @@ export default function CertificadosPage() {
             onClick={() => { setTipo("cotizaciones"); setTrabajadorExpandidoId(null); }}
             className={`flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg border transition-colors ${
               tipo === "cotizaciones"
-                ? "bg-rose-500 text-white border-rose-500"
+                ? "bg-[var(--status-error)] text-[var(--bg-surface)] border-[var(--status-error)]"
                 : "border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
             }`}
           >
@@ -335,7 +335,7 @@ export default function CertificadosPage() {
                   <div key={t.id}>
                     <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-[var(--bg-elevated)] transition-colors">
                       <div className="col-span-4 flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center text-xs font-black shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center text-xs font-black shrink-0">
                           {inicial(t)}
                         </div>
                         <div>
@@ -354,7 +354,7 @@ export default function CertificadosPage() {
                           <button
                             onClick={() => handleGenerarAntiguedad(t)}
                             disabled={generating === t.id}
-                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-colors text-[var(--text-secondary)]"
+                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] hover:border-[var(--status-error)] transition-colors text-[var(--text-secondary)]"
                           >
                             {generating === t.id ? <Loader2 size={11} className="animate-spin" /> : <Printer size={11} />}
                             Generar PDF
@@ -362,7 +362,7 @@ export default function CertificadosPage() {
                         ) : (
                           <button
                             onClick={() => setTrabajadorExpandidoId(trabajadorExpandidoId === t.id ? null : t.id)}
-                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-colors text-[var(--text-secondary)]"
+                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] hover:border-[var(--status-error)] transition-colors text-[var(--text-secondary)]"
                           >
                             {trabajadorExpandidoId === t.id ? <X size={11} /> : <ShieldCheck size={11} />}
                             {trabajadorExpandidoId === t.id ? "Cerrar" : "Elegir periodo"}
@@ -394,7 +394,7 @@ export default function CertificadosPage() {
                         <button
                           onClick={() => handleGenerarCotizaciones(t)}
                           disabled={generating === t.id}
-                          className="flex items-center gap-1.5 text-[11px] font-bold px-4 py-2 rounded-lg bg-rose-500 text-white hover:bg-rose-600 transition-colors disabled:opacity-50"
+                          className="flex items-center gap-1.5 text-[11px] font-bold px-4 py-2 rounded-lg bg-[var(--status-error)] text-[var(--bg-surface)] hover:brightness-110 transition-colors disabled:opacity-50"
                         >
                           {generating === t.id ? <Loader2 size={12} className="animate-spin" /> : <Printer size={12} />}
                           Generar certificado

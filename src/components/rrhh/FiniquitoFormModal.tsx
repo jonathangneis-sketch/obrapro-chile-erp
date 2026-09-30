@@ -185,7 +185,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+            className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -204,7 +204,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Código del Trabajo Arts. 159–163, 172, 73</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2.5 text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all">
+              <button type="button" onClick={onClose} className="p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all">
                 <X size={20} />
               </button>
             </div>
@@ -236,7 +236,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                       ))}
                     </select>
                     {!loadingTrabajadores && trabajadores.length === 0 && (
-                      <p className="text-[11px] text-amber-500 mt-1">No hay trabajadores activos registrados todavía.</p>
+                      <p className="text-[11px] text-[var(--status-warning)] mt-1">No hay trabajadores activos registrados todavía.</p>
                     )}
                   </div>
 
@@ -277,7 +277,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-secondary)]">Montos sugeridos (editables)</p>
                     {valorUF === null && (
-                      <span className="text-[10px] text-amber-500 flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Obteniendo UF…</span>
+                      <span className="text-[10px] text-[var(--status-warning)] flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Obteniendo UF…</span>
                     )}
                   </div>
 
@@ -315,7 +315,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
 
                   <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
                     <span className="text-[13px] font-bold text-[var(--text-primary)]">Total a pagar</span>
-                    <span className="text-[20px] font-black font-mono text-emerald-500">
+                    <span className="text-[20px] font-black font-mono text-[var(--status-success)]">
                       {new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(total)}
                     </span>
                   </div>
@@ -336,7 +336,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                 <button
                   type="submit"
                   disabled={saving || !trabajadorId}
-                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-white bg-[var(--primary)] hover:bg-blue-600 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 min-w-[160px]"
+                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 min-w-[160px]"
                 >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {saving ? "Guardando…" : "Guardar Finiquito"}

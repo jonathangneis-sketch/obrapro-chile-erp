@@ -45,10 +45,10 @@ const ESTADO_ESTILO: Record<
   EstadoDocumentoEmpresa,
   { icono: typeof ShieldCheck; clases: string; etiqueta: string }
 > = {
-  vigente: { icono: ShieldCheck, clases: "bg-emerald-50 border-emerald-200 text-emerald-500 dark:bg-emerald-950/30 dark:border-emerald-900/50", etiqueta: "Vigente" },
-  por_vencer: { icono: AlertTriangle, clases: "bg-amber-50 border-amber-200 text-amber-500 dark:bg-amber-950/30 dark:border-amber-900/50", etiqueta: "Por vencer" },
-  vencido: { icono: FileWarning, clases: "bg-rose-50 border-rose-200 text-rose-500 dark:bg-rose-950/30 dark:border-rose-900/50 animate-pulse", etiqueta: "Vencido" },
-  sin_subir: { icono: AlertCircle, clases: "bg-zinc-100 border-zinc-200 text-zinc-400 dark:bg-zinc-800/50 dark:border-zinc-700", etiqueta: "Sin subir" },
+  vigente: { icono: ShieldCheck, clases: "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] text-[var(--status-success)]", etiqueta: "Vigente" },
+  por_vencer: { icono: AlertTriangle, clases: "bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)]", etiqueta: "Por vencer" },
+  vencido: { icono: FileWarning, clases: "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] animate-pulse", etiqueta: "Vencido" },
+  sin_subir: { icono: AlertCircle, clases: "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)]", etiqueta: "Sin subir" },
 };
 
 function FilaDocumento({
@@ -128,30 +128,30 @@ function FilaDocumento({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 flex flex-col md:flex-row md:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
       <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${clases}`}>
         <Icono size={28} />
       </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
-          <span className="text-[10px] font-bold px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded uppercase tracking-widest">
+          <span className="text-[10px] font-bold px-2 py-0.5 bg-[var(--bg-base)] text-[var(--text-secondary)] rounded uppercase tracking-widest">
             {entidad}
           </span>
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest ${
-            estado === "vencido" ? "bg-rose-600 text-white" :
-            estado === "por_vencer" ? "bg-amber-500 text-white" :
-            estado === "vigente" ? "bg-emerald-600 text-white" :
-            "bg-zinc-300 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300"
+            estado === "vencido" ? "bg-[var(--status-error)] text-[var(--bg-surface)]" :
+            estado === "por_vencer" ? "bg-[var(--status-warning)] text-[var(--bg-surface)]" :
+            estado === "vigente" ? "bg-[var(--status-success)] text-[var(--bg-surface)]" :
+            "bg-[var(--border-default)] text-[var(--text-secondary)] "
           }`}>
             {etiqueta}
           </span>
         </div>
-        <h3 className="text-lg font-black text-zinc-900 dark:text-white">{nombre}</h3>
-        <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mt-1">{descripcion}</p>
+        <h3 className="text-lg font-black text-[var(--text-primary)]">{nombre}</h3>
+        <p className="text-sm font-medium text-[var(--text-muted)] mt-1">{descripcion}</p>
 
         <div className="flex items-center gap-2 mt-3">
-          <label className="text-xs font-mono text-zinc-500">Vencimiento:</label>
+          <label className="text-xs font-mono text-[var(--text-muted)]">Vencimiento:</label>
           <input
             // `key` fuerza que el input vuelva a tomar `defaultValue` cuando el
             // documento persistido cambia (ej. tras recargar la lista) — sin
@@ -162,7 +162,7 @@ function FilaDocumento({
             disabled={!documento?.documentoUrl || guardandoVencimiento}
             onBlur={(e) => void handleVencimientoBlur(e.target.value)}
             title={!documento?.documentoUrl ? "Sube el documento primero" : undefined}
-            className="text-xs font-mono px-2 py-1 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded outline-none focus:border-blue-500 disabled:opacity-50"
+            className="text-xs font-mono px-2 py-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded outline-none focus:border-[var(--status-info)] disabled:opacity-50"
           />
         </div>
       </div>
@@ -179,7 +179,7 @@ function FilaDocumento({
           type="button"
           disabled={subiendo || !organizationId}
           onClick={() => inputRef.current?.click()}
-          className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--primary)] hover:bg-blue-600 text-white font-bold rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50"
+          className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50"
         >
           {subiendo ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
           {documento?.documentoUrl ? "Actualizar Versión" : "Subir Archivo"}
@@ -189,7 +189,7 @@ function FilaDocumento({
             href={documento.documentoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 font-bold rounded-xl text-sm transition-colors border border-zinc-200 dark:border-zinc-700"
+            className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold rounded-xl text-sm transition-colors border border-[var(--border-subtle)]"
           >
             <FileText size={16} />
             Ver documento
@@ -249,25 +249,25 @@ export default function DocumentosEmpresaPage() {
       <div className="max-w-[1400px] mx-auto w-full flex flex-col gap-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-black text-zinc-900 dark:text-white tracking-tight flex items-center gap-3">
-              <ShieldCheck className="text-emerald-500" size={32} />
+            <h1 className="text-3xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3">
+              <ShieldCheck className="text-[var(--status-success)]" size={32} />
               Documentos de Empresa
             </h1>
-            <p className="text-zinc-500 dark:text-zinc-400 mt-2 text-sm max-w-3xl">
+            <p className="text-[var(--text-muted)] mt-2 text-sm max-w-3xl">
               Documentación corporativa obligatoria ante fiscalizaciones de la DT, Seremi y mandantes.
               Sube la versión vigente de cada documento y su fecha de vencimiento.
             </p>
           </div>
 
           {alertas > 0 && (
-            <div className="flex items-center gap-2 px-4 py-2 bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/50 rounded-xl font-bold text-sm">
+            <div className="flex items-center gap-2 px-4 py-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl font-bold text-sm">
               <ShieldAlert size={16} /> {alertas} documento{alertas > 1 ? "s" : ""} vencido{alertas > 1 ? "s" : ""} o sin subir
             </div>
           )}
         </div>
 
         {loading ? (
-          <div className="py-20 text-center text-zinc-500 font-medium">
+          <div className="py-20 text-center text-[var(--text-muted)] font-medium">
             <Loader2 size={20} className="animate-spin inline-block mr-2" /> Cargando documentos...
           </div>
         ) : (

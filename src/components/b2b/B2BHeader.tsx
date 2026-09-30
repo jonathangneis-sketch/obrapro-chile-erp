@@ -12,11 +12,11 @@ export function B2BHeader({ title, subtitle, children, className }: B2BHeaderPro
   return (
     <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-4", className)}>
       <div>
-        <h1 className="text-3xl font-mono font-black text-[#050505] tracking-tight uppercase">
+        <h1 className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight uppercase">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-[#64748b] text-[11px] mt-1 font-mono uppercase tracking-widest">
+          <p className="text-[var(--text-muted)] text-[11px] mt-1 font-mono uppercase tracking-widest">
             {subtitle}
           </p>
         )}

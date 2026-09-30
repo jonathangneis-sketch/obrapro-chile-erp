@@ -292,7 +292,7 @@ export default function TrabajadorOnboardingWizard({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+            className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md"
           />
 
           <motion.div
@@ -317,7 +317,7 @@ export default function TrabajadorOnboardingWizard({
                   </p>
                 </div>
               </div>
-              <button onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-red-500 rounded-xl transition-all">
+              <button onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] rounded-xl transition-all">
                 <X size={20} />
               </button>
             </div>
@@ -332,7 +332,7 @@ export default function TrabajadorOnboardingWizard({
                   return (
                     <div key={step.id} className="flex items-center">
                       <div className={`flex flex-col items-center gap-2 ${isActive ? "opacity-100" : isPast ? "opacity-70" : "opacity-40"}`}>
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300 ${isActive ? "bg-[var(--primary)] border-[var(--primary)] text-white" : isPast ? "bg-[var(--primary)]/20 border-[var(--primary)] text-[var(--primary)]" : "bg-[var(--bg-muted)] border-[var(--border-subtle)] text-[var(--text-muted)]"}`}>
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300 ${isActive ? "bg-[var(--primary)] border-[var(--primary)] text-[var(--bg-surface)]" : isPast ? "bg-[var(--primary)]/20 border-[var(--primary)] text-[var(--primary)]" : "bg-[var(--bg-muted)] border-[var(--border-subtle)] text-[var(--text-muted)]"}`}>
                           {isPast ? <CheckCircle2 size={18} /> : <Icon size={18} />}
                         </div>
                         <span className="text-[11px] font-bold uppercase tracking-wider">{step.title}</span>
@@ -416,7 +416,7 @@ export default function TrabajadorOnboardingWizard({
                         {form.nacionalidad === "Extranjera" && (
                           <>
                             <div className="col-span-full border-t border-[var(--border-subtle)] pt-6 mt-2">
-                              <h4 className="text-sm font-bold text-orange-500 flex items-center gap-2 mb-4">
+                              <h4 className="text-sm font-bold text-[var(--status-warning)] flex items-center gap-2 mb-4">
                                 <AlertCircle size={16} /> Filtro Migratorio Requerido
                               </h4>
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -701,7 +701,7 @@ export default function TrabajadorOnboardingWizard({
                             <button
                               type="button"
                               onClick={() => removeAcreditacion(index)}
-                              className="p-2 text-red-500 bg-red-500/10 hover:bg-red-500/20 rounded-lg mb-[2px]"
+                              className="p-2 text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] rounded-lg mb-[2px]"
                             >
                               <X size={18} />
                             </button>
@@ -723,22 +723,22 @@ export default function TrabajadorOnboardingWizard({
                   {currentStep === 5 && (
                     <div className="space-y-8">
                       <div>
-                        <h3 className="text-lg font-bold text-red-500 flex items-center gap-2">
+                        <h3 className="text-lg font-bold text-[var(--status-error)] flex items-center gap-2">
                           <ShieldCheck /> Habilitación Faena y Cierre Legal
                         </h3>
                         <p className="text-sm text-[var(--text-secondary)] mt-1">
-                          Sin estos requisitos, el trabajador será creado pero <strong className="text-red-400">bloqueado</strong> para ingresar a faena y marcar asistencia.
+                          Sin estos requisitos, el trabajador será creado pero <strong className="text-[var(--status-error)]">bloqueado</strong> para ingresar a faena y marcar asistencia.
                         </p>
                       </div>
 
                       <div className="space-y-6">
-                        <div className="bg-red-500/5 border border-red-500/20 p-5 rounded-2xl">
+                        <div className="bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] p-5 rounded-2xl">
                           <label className="flex items-start gap-4 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={form.contratoFirmado}
                               onChange={(e) => set("contratoFirmado", e.target.checked)}
-                              className="mt-1 w-5 h-5 rounded border-red-200 text-red-500 focus:ring-red-500"
+                              className="mt-1 w-5 h-5 rounded border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] focus:ring-[var(--status-error)]"
                             />
                             <div className="flex-1">
                               <span className="text-[14px] font-bold text-[var(--text-primary)] block">Contrato Firmado</span>
@@ -840,7 +840,7 @@ export default function TrabajadorOnboardingWizard({
                 <button
                   type="button"
                   onClick={nextStep}
-                  className="px-8 py-3 rounded-xl font-bold text-[13px] bg-[var(--primary)] text-white hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-[var(--primary)]/20"
+                  className="px-8 py-3 rounded-xl font-bold text-[13px] bg-[var(--primary)] text-[var(--bg-surface)] hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-[var(--primary)]/20"
                 >
                   Siguiente <ChevronRight size={16} />
                 </button>
@@ -849,7 +849,7 @@ export default function TrabajadorOnboardingWizard({
                   type="button"
                   onClick={handleSave}
                   disabled={loading || !form.tieneODI || !form.eppEntregado}
-                  className="px-8 py-3 rounded-xl font-bold text-[13px] bg-green-500 text-white hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-lg shadow-green-500/20"
+                  className="px-8 py-3 rounded-xl font-bold text-[13px] bg-[var(--status-success)] text-[var(--bg-surface)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-lg shadow-[color:color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                 >
                   {loading ? (
                     <span className="animate-pulse">Guardando...</span>

@@ -78,21 +78,21 @@ function KpiCard({
   accent: string;
 }) {
   return (
-    <div className="border border-gray-200 bg-white dark:bg-[#050505] p-5 flex flex-col gap-2">
+    <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <div className="flex items-center justify-center">
-          <Icon size={16} className="text-[#F97316]" />
+          <Icon size={16} className="text-[var(--primary)]" />
         </div>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-gray-500">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
           {label}
         </span>
       </div>
       <div className="flex items-baseline gap-1.5 mt-2">
-        <span className="font-mono text-2xl font-bold text-gray-900 dark:text-white">
+        <span className="font-mono text-2xl font-bold text-[var(--text-primary)]">
           {value}
         </span>
         {unit && (
-          <span className="font-mono text-xs font-bold text-gray-400">
+          <span className="font-mono text-xs font-bold text-[var(--text-muted)]">
             {unit}
           </span>
         )}
@@ -370,37 +370,37 @@ export default function MemoriaElectrica({
   return (
     <div className="w-full max-w-7xl mx-auto px-4 md:px-10 py-8 space-y-8 overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-8 border-b-2 border-gray-900 pb-8">
+      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-3 h-3 bg-[#F97316]" />
-            <span className="font-mono text-[10px] font-black uppercase tracking-widest text-gray-500">
+            <div className="w-3 h-3 bg-[var(--primary)]" />
+            <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
               Ingeniería / Eléctrica
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black tracking-tighter text-gray-900 uppercase mb-4 leading-none">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none">
             Cuadro de Cargas y Empalme
           </h1>
-          <p className="font-mono text-xs text-gray-600 leading-relaxed max-w-2xl font-bold">
+          <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
             CÁLCULO DE CONDUCTORES, PROTECCIONES Y CAÍDA DE TENSIÓN SEGÚN
             PLIEGOS RIC SEC N°01 AL N°19.
           </p>
         </div>
 
         {/* Status Box */}
-        <div className="border-2 border-gray-900 bg-white p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
-          <div className="flex items-center gap-4 md:border-r-2 md:border-gray-900 md:pr-6">
+        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
+          <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
             {overall === ComplianceStatus.OK ? (
-              <CheckCircle2 size={32} className="text-emerald-500 shrink-0" />
+              <CheckCircle2 size={32} className="text-[var(--status-success)] shrink-0" />
             ) : (
-              <ShieldAlert size={32} className="text-amber-500 shrink-0" />
+              <ShieldAlert size={32} className="text-[var(--status-warning)] shrink-0" />
             )}
             <div className="flex-1">
-              <div className="font-mono text-[10px] uppercase font-black tracking-wider text-gray-500">
+              <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
                 Sistema {summary.systemType} · {summary.systemVoltage}V
               </div>
               <div
-                className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? "text-emerald-600" : "text-amber-600"}`}
+                className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
               >
                 {STATUS_LABEL[overall]}
                 {summary.activeAlerts > 0 &&
@@ -416,7 +416,7 @@ export default function MemoriaElectrica({
                 overall === ComplianceStatus.CRITICAL ||
                 overall === ComplianceStatus.INCOMPLETE
               }
-              className="flex items-center justify-center gap-2 bg-[#F97316] text-white px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-900 shadow-[2px_2px_0_0_#111827] w-full"
+              className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#111827] w-full"
             >
               Generar Memoria (PDF)
             </button>
@@ -427,12 +427,12 @@ export default function MemoriaElectrica({
                 overall === ComplianceStatus.CRITICAL ||
                 overall === ComplianceStatus.INCOMPLETE
               }
-              className="flex items-center justify-center gap-2 bg-gray-900 text-white px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-900 shadow-[2px_2px_0_0_#F97316] w-full"
+              className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#F97316] w-full"
             >
               {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
             </button>
             {isOverLicense && (
-              <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-red-600 text-white w-full border-2 border-red-900">
+              <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full border-2 border-[var(--status-error)]">
                 ¡EXCEDE LICENCIA {licencia} ({limiteKw}kW)!
               </span>
             )}
@@ -474,9 +474,9 @@ export default function MemoriaElectrica({
       {/* Evaluación Normativa RIC Global */}
       {rawAudit.complianceSummary.ricRules &&
         rawAudit.complianceSummary.ricRules.length > 0 && (
-          <section className="border-2 border-gray-900 bg-white">
-            <div className="flex items-center justify-between px-6 py-4 border-b-2 border-gray-900 bg-gray-900">
-              <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-white">
+          <section className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)]">
+              <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
                 Evaluación Normativa (Auditoría RIC)
               </h2>
             </div>
@@ -488,27 +488,27 @@ export default function MemoriaElectrica({
                 return (
                   <div
                     key={rule.id}
-                    className={`flex items-start gap-4 p-4 border-2 border-gray-900 bg-white shadow-[4px_4px_0_0_#111827]`}
+                    className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[4px_4px_0_0_#111827]`}
                   >
                     <div
-                      className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-gray-900 ${isError ? "bg-red-500 text-white" : "bg-[#F97316] text-white"}`}
+                      className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
                     >
                       {isError ? "✗" : "!"}
                     </div>
                     <div>
-                      <div className="text-gray-900 font-medium mb-1">
+                      <div className="text-[var(--text-primary)] font-medium mb-1">
                         {rule.res.msg}
                       </div>
                       <div className="flex items-center gap-2 mt-2">
-                        <span className="font-mono text-[10px] bg-gray-200 text-gray-700 px-2 py-1 rounded">
+                        <span className="font-mono text-[10px] bg-[var(--border-subtle)] text-[var(--text-secondary)] px-2 py-1 rounded">
                           {rule.ref}
                         </span>
-                        <span className="font-mono text-[9px] uppercase tracking-widest text-gray-500 border border-gray-300 px-2 py-1 rounded">
+                        <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-muted)] border border-[var(--border-default)] px-2 py-1 rounded">
                           {rule.ambito}
                         </span>
                       </div>
                       {rule.res.det && (
-                        <div className="mt-2 text-sm text-gray-500 font-mono">
+                        <div className="mt-2 text-sm text-[var(--text-muted)] font-mono">
                           {rule.res.det}
                         </div>
                       )}
@@ -521,36 +521,36 @@ export default function MemoriaElectrica({
         )}
 
       {/* Inputs Obligatorios RIC 18 y RIC 06 */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-gray-900 bg-white p-6 shadow-[4px_4px_0_0_#111827]">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 shadow-[4px_4px_0_0_#111827]">
         <div>
-          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-gray-900 mb-2">
+          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
             Latitud WGS84 (Art 6.3.5)
           </label>
           <input
             type="number"
             value={lat}
             onChange={(e) => setLat(parseFloat(e.target.value) || 0)}
-            className="w-full p-2 border-2 border-gray-900 rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[#F97316]"
+            className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
             placeholder="-33.4489"
           />
         </div>
         <div>
-          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-gray-900 mb-2">
+          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
             Longitud WGS84 (Art 6.3.5)
           </label>
           <input
             type="number"
             value={lng}
             onChange={(e) => setLng(parseFloat(e.target.value) || 0)}
-            className="w-full p-2 border-2 border-gray-900 rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[#F97316]"
+            className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
             placeholder="-70.6693"
           />
         </div>
         <div>
-          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-gray-900 mb-2">
+          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
             Medición Puesta Tierra (RIC 06)
           </label>
-          <div className="flex items-center border-2 border-gray-900 focus-within:border-[#F97316]">
+          <div className="flex items-center border-2 border-[var(--text-primary)] focus-within:border-[var(--primary)]">
             <input
               type="number"
               value={puestaTierraOhms}
@@ -560,7 +560,7 @@ export default function MemoriaElectrica({
               className="w-full p-2 font-mono text-sm outline-none border-none rounded-none"
               placeholder="15.5"
             />
-            <span className="px-3 py-2 font-mono font-bold text-white bg-gray-900 border-l-2 border-gray-900">
+            <span className="px-3 py-2 font-mono font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] border-l-2 border-[var(--text-primary)]">
               Ω
             </span>
           </div>
@@ -568,9 +568,9 @@ export default function MemoriaElectrica({
       </section>
 
       {/* Unified Excel-like Table */}
-      <section className="border border-gray-200 bg-white">
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-gray-900 bg-[#F97316] text-white">
-          <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-white">
+      <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
+          <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
             Cuadro de Cargas Interactivo (RIC 04 / 18)
           </h2>
         </div>
@@ -797,7 +797,7 @@ export default function MemoriaElectrica({
                         }}
                       >
                         <td style={{ ...CELL, width: 140 }}>
-                          <div className="text-xs font-mono font-bold text-gray-500 mb-1">
+                          <div className="text-xs font-mono font-bold text-[var(--text-muted)] mb-1">
                             CTO {r.id.slice(-4).toUpperCase()}
                           </div>
                           <select
@@ -831,7 +831,7 @@ export default function MemoriaElectrica({
                               padding: "8px 10px",
                             }}
                             placeholder="Ubicación"
-                            className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
+                            className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
                           />
                         </td>
                         <td style={{ ...CELL, width: 200 }}>
@@ -855,7 +855,7 @@ export default function MemoriaElectrica({
                                 }}
                                 placeholder="PORT"
                                 title="Portalámparas"
-                                className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500 border-b border-gray-200"
+                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
                               />
                               <input
                                 type="number"
@@ -874,7 +874,7 @@ export default function MemoriaElectrica({
                                 }}
                                 placeholder="ENCH"
                                 title="Enchufes"
-                                className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500 border-b border-gray-200"
+                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
                               />
                               <input
                                 type="number"
@@ -893,7 +893,7 @@ export default function MemoriaElectrica({
                                 }}
                                 placeholder="OTR"
                                 title="Otros centros"
-                                className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500 border-b border-gray-200"
+                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
                               />
                             </div>
                           ) : r.type === CircuitType.Fuerza ? (
@@ -947,7 +947,7 @@ export default function MemoriaElectrica({
                               }
                               style={{ ...inputStyle, textAlign: "center" }}
                               placeholder="CANT."
-                              className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
+                              className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
                             />
                           )}
                         </td>
@@ -964,7 +964,7 @@ export default function MemoriaElectrica({
                               fontWeight: "bold",
                             }}
                             placeholder="1200"
-                            className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
+                            className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
                           />
                         </td>
                         <td style={{ ...CELL, width: 80 }}>
@@ -976,7 +976,7 @@ export default function MemoriaElectrica({
                             }
                             style={{ ...inputStyle, textAlign: "center" }}
                             placeholder="15"
-                            className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
+                            className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
                           />
                         </td>
                         <td
@@ -1017,7 +1017,7 @@ export default function MemoriaElectrica({
                                 background: "#fff7ed",
                               }}
                             >
-                              <span className="font-bold text-gray-900">
+                              <span className="font-bold text-[var(--text-primary)]">
                                 {c.spec.breakerLabel}
                               </span>
                             </td>
@@ -1031,7 +1031,7 @@ export default function MemoriaElectrica({
                               <span style={{ fontWeight: 700 }}>
                                 {fmt(c.spec.sectionMm2, 1)}
                               </span>
-                              <span className="text-[10px] text-gray-500 ml-1">
+                              <span className="text-[10px] text-[var(--text-muted)] ml-1">
                                 mm² {c.spec.conductorTipo}
                               </span>
                             </td>
@@ -1151,7 +1151,7 @@ export default function MemoriaElectrica({
                   <td colSpan={13} style={{ padding: "0" }}>
                     <button
                       onClick={handleAddRow}
-                      className="w-full flex items-center justify-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest bg-gray-100 text-gray-700 py-4 hover:bg-[#F97316] hover:text-white transition-colors border-t-2 border-gray-900"
+                      className="w-full flex items-center justify-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest bg-[var(--bg-base)] text-[var(--text-secondary)] py-4 hover:bg-[var(--primary)] hover:text-[var(--bg-surface)] transition-colors border-t-2 border-[var(--text-primary)]"
                     >
                       <Plus size={16} /> Agregar nuevo circuito
                     </button>
@@ -1165,10 +1165,10 @@ export default function MemoriaElectrica({
 
       {/* Resumen de cumplimiento normativo */}
       {rawAudit.complianceSummary.infractions.length > 0 && (
-        <section className="border-2 border-gray-900 bg-red-50 p-6 shadow-[4px_4px_0_0_#ef4444]">
+        <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-6 shadow-[4px_4px_0_0_#ef4444]">
           <div className="flex items-center gap-3 mb-4">
-            <ShieldAlert size={20} className="text-red-600" />
-            <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-red-900">
+            <ShieldAlert size={20} className="text-[var(--status-error)]" />
+            <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--status-error)]">
               Infracciones normativas detectadas (
               {rawAudit.complianceSummary.infractions.length})
             </h2>
@@ -1177,11 +1177,11 @@ export default function MemoriaElectrica({
             {rawAudit.complianceSummary.infractions.map((inf, i) => (
               <li
                 key={i}
-                className="flex items-start gap-2 font-mono text-[12px] text-red-900 border-b border-red-200 pb-2"
+                className="flex items-start gap-2 font-mono text-[12px] text-[var(--status-error)] border-b border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] pb-2"
               >
                 <span className="font-bold">{inf.circuitName}:</span>
                 <span>{inf.infraction}</span>
-                <span className="ml-auto font-mono text-[10px] font-bold px-2 py-0.5 border-2 border-red-900 text-white bg-red-600">
+                <span className="ml-auto font-mono text-[10px] font-bold px-2 py-0.5 border-2 border-[var(--status-error)] text-[var(--bg-surface)] bg-[var(--status-error)]">
                   {inf.ref}
                 </span>
               </li>

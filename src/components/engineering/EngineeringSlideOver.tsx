@@ -93,8 +93,8 @@ export function EngineeringSlideOver({
       case "electrico":
         return (
           <div className="space-y-6">
-            <div className="flex items-center gap-3 text-amber-500 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+            <div className="flex items-center gap-3 text-[var(--status-warning)] mb-6">
+              <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] flex items-center justify-center">
                 <Zap size={20} />
               </div>
               <div>
@@ -103,7 +103,7 @@ export function EngineeringSlideOver({
               </div>
             </div>
 
-            <div className={`p-4 border rounded-xl flex gap-3 ${electrica.cumpleNormaRic ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600' : 'bg-red-500/10 border-red-500/20 text-red-600'}`}>
+            <div className={`p-4 border rounded-xl flex gap-3 ${electrica.cumpleNormaRic ? 'bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)]' : 'bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)]'}`}>
               {electrica.cumpleNormaRic ? <CheckCircle2 className="shrink-0" /> : <AlertTriangle className="shrink-0" />}
               <div>
                 {/*
@@ -131,7 +131,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Potencia Total (kW)</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-amber-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-warning)] focus:outline-none"
                   value={electrica.potenciaTotalKw}
                   onChange={(e) => setElectrica({ ...electrica, potenciaTotalKw: parseFloat(e.target.value) })}
                 />
@@ -141,7 +141,7 @@ export function EngineeringSlideOver({
                 <input
                   type="number"
                   step="0.1"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-amber-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-warning)] focus:outline-none"
                   value={electrica.factorDemandaAplicado}
                   onChange={(e) => setElectrica({ ...electrica, factorDemandaAplicado: parseFloat(e.target.value) })}
                 />
@@ -150,7 +150,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Cantidad Tableros</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-amber-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-warning)] focus:outline-none"
                   value={electrica.cantidadTableros}
                   onChange={(e) => setElectrica({ ...electrica, cantidadTableros: parseInt(e.target.value) })}
                 />
@@ -159,7 +159,7 @@ export function EngineeringSlideOver({
                 <label className="flex items-center gap-2 cursor-pointer p-2 border border-[var(--border-subtle)] rounded-lg w-full bg-[var(--bg-elevated)]">
                   <input
                     type="checkbox"
-                    className="accent-amber-500 w-4 h-4"
+                    className="accent-[var(--status-warning)] w-4 h-4"
                     checked={electrica.cumpleNormaRic}
                     onChange={(e) => setElectrica({ ...electrica, cumpleNormaRic: e.target.checked })}
                   />
@@ -171,7 +171,7 @@ export function EngineeringSlideOver({
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Observaciones SEC</label>
               <textarea
-                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-amber-500 focus:outline-none min-h-[80px]"
+                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-warning)] focus:outline-none min-h-[80px]"
                 value={electrica.observacionesSec || ""}
                 onChange={(e) => setElectrica({ ...electrica, observacionesSec: e.target.value })}
               />
@@ -184,8 +184,8 @@ export function EngineeringSlideOver({
         
         return (
           <div className="space-y-6">
-            <div className="flex items-center gap-3 text-blue-500 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+            <div className="flex items-center gap-3 text-[var(--status-info)] mb-6">
+              <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] flex items-center justify-center">
                 <Droplets size={20} />
               </div>
               <div>
@@ -200,7 +200,7 @@ export function EngineeringSlideOver({
                   initial={{ opacity: 0, height: 0, marginBottom: 0 }}
                   animate={{ opacity: 1, height: 'auto', marginBottom: 24 }}
                   exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  className="p-4 border rounded-xl bg-amber-500/10 border-amber-500/20 text-amber-600 flex gap-3 overflow-hidden"
+                  className="p-4 border rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)] flex gap-3 overflow-hidden"
                 >
                   <AlertTriangle className="shrink-0" />
                   <div>
@@ -216,7 +216,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Total UEH</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-info)] focus:outline-none"
                   value={sanitaria.totalUehAlcantarillado}
                   onChange={(e) => setSanitaria({ ...sanitaria, totalUehAlcantarillado: parseFloat(e.target.value) })}
                 />
@@ -226,7 +226,7 @@ export function EngineeringSlideOver({
                 <input
                   type="number"
                   step="0.1"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-info)] focus:outline-none"
                   value={sanitaria.caudalMaximoProbableLps}
                   onChange={(e) => setSanitaria({ ...sanitaria, caudalMaximoProbableLps: parseFloat(e.target.value) })}
                 />
@@ -235,7 +235,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Diámetro Matriz (mm)</label>
                 <input
                   type="number"
-                  className={`w-full bg-[var(--bg-elevated)] border rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none ${subdimensionado ? 'border-amber-500 focus:border-amber-500' : 'border-[var(--border-subtle)] focus:border-blue-500'}`}
+                  className={`w-full bg-[var(--bg-elevated)] border rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none ${subdimensionado ? 'border-[var(--status-warning)] focus:border-[var(--status-warning)]' : 'border-[var(--border-subtle)] focus:border-[var(--status-info)]'}`}
                   value={sanitaria.diametroMatrizPrincipalMm}
                   onChange={(e) => setSanitaria({ ...sanitaria, diametroMatrizPrincipalMm: parseFloat(e.target.value) })}
                 />
@@ -244,7 +244,7 @@ export function EngineeringSlideOver({
                 <label className="flex items-center gap-2 cursor-pointer p-2 border border-[var(--border-subtle)] rounded-lg w-full bg-[var(--bg-elevated)]">
                   <input
                     type="checkbox"
-                    className="accent-blue-500 w-4 h-4"
+                    className="accent-[var(--status-info)] w-4 h-4"
                     checked={sanitaria.cumpleNch2485}
                     onChange={(e) => setSanitaria({ ...sanitaria, cumpleNch2485: e.target.checked })}
                   />
@@ -258,8 +258,8 @@ export function EngineeringSlideOver({
       case "mecanica_suelos":
         return (
           <div className="space-y-6">
-            <div className="flex items-center gap-3 text-purple-500 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
+            <div className="flex items-center gap-3 text-[var(--primary)] mb-6">
+              <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] flex items-center justify-center">
                 <Cpu size={20} />
               </div>
               <div>
@@ -268,13 +268,13 @@ export function EngineeringSlideOver({
               </div>
             </div>
 
-            <div className={`p-4 border rounded-xl mb-6 ${suelos.limitePlasticoValido3mm ? 'bg-purple-500/5 border-purple-500/20' : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)]'}`}>
+            <div className={`p-4 border rounded-xl mb-6 ${suelos.limitePlasticoValido3mm ? 'bg-[color-mix(in_srgb,var(--primary)_5%,transparent)] border-[color-mix(in_srgb,var(--primary)_20%,transparent)]' : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)]'}`}>
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
                   <input
                     type="checkbox"
                     id="rotura3mm"
-                    className="accent-purple-500 w-5 h-5 cursor-pointer"
+                    className="accent-[var(--primary)] w-5 h-5 cursor-pointer"
                     checked={suelos.limitePlasticoValido3mm}
                     onChange={(e) => setSuelos({ ...suelos, limitePlasticoValido3mm: e.target.checked })}
                   />
@@ -294,7 +294,7 @@ export function EngineeringSlideOver({
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Clasificación USCS</label>
                 <select
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-purple-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
                   value={suelos.clasificacionUscs}
                   onChange={(e) => setSuelos({ ...suelos, clasificacionUscs: e.target.value })}
                 >
@@ -313,7 +313,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Límite Líquido (LL)</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-purple-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
                   value={suelos.limiteLiquido}
                   onChange={(e) => setSuelos({ ...suelos, limiteLiquido: parseFloat(e.target.value) })}
                 />
@@ -322,7 +322,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Índice Plasticidad (IP)</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-purple-500 focus:outline-none bg-opacity-50"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none bg-opacity-50"
                   value={suelos.indicePlasticidad}
                   readOnly
                   disabled
@@ -333,7 +333,7 @@ export function EngineeringSlideOver({
                 <input
                   type="number"
                   step="0.1"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-purple-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
                   value={suelos.selloFundacionMetros}
                   onChange={(e) => setSuelos({ ...suelos, selloFundacionMetros: parseFloat(e.target.value) })}
                 />
@@ -345,8 +345,8 @@ export function EngineeringSlideOver({
       case "topografia":
         return (
           <div className="space-y-6">
-            <div className="flex items-center gap-3 text-cyan-500 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center">
+            <div className="flex items-center gap-3 text-[var(--status-info)] mb-6">
+              <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] flex items-center justify-center">
                 <MapPin size={20} />
               </div>
               <div>
@@ -355,13 +355,13 @@ export function EngineeringSlideOver({
               </div>
             </div>
 
-            <div className={`p-4 border rounded-xl mb-6 ${topografia.requiereEntibacion || (topografia.volumenCorteM3 ?? 0) > 1000 ? 'bg-red-500/10 border-red-500/20 text-red-600' : 'bg-cyan-500/5 border-cyan-500/20'}`}>
+            <div className={`p-4 border rounded-xl mb-6 ${topografia.requiereEntibacion || (topografia.volumenCorteM3 ?? 0) > 1000 ? 'bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)]' : 'bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]'}`}>
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
                   <input
                     type="checkbox"
                     id="reqEntibacion"
-                    className="accent-cyan-500 w-5 h-5 cursor-pointer"
+                    className="accent-[var(--status-info)] w-5 h-5 cursor-pointer"
                     checked={topografia.requiereEntibacion}
                     onChange={(e) => setTopografia({ ...topografia, requiereEntibacion: e.target.checked })}
                   />
@@ -382,7 +382,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Volumen Corte (m³)</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-info)] focus:outline-none"
                   value={topografia.volumenCorteM3}
                   onChange={(e) => setTopografia({ ...topografia, volumenCorteM3: parseFloat(e.target.value) })}
                 />
@@ -391,7 +391,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Vol. Relleno (m³)</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-info)] focus:outline-none"
                   value={topografia.volumenRellenoM3}
                   onChange={(e) => setTopografia({ ...topografia, volumenRellenoM3: parseFloat(e.target.value) })}
                 />
@@ -400,7 +400,7 @@ export function EngineeringSlideOver({
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Esponjamiento (%)</label>
                 <input
                   type="number"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-info)] focus:outline-none"
                   value={topografia.porcentajeEsponjamiento}
                   onChange={(e) => setTopografia({ ...topografia, porcentajeEsponjamiento: parseFloat(e.target.value) })}
                 />
@@ -410,7 +410,7 @@ export function EngineeringSlideOver({
                 <input
                   type="number"
                   step="0.1"
-                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--status-info)] focus:outline-none"
                   value={topografia.distanciaBotaderoKm}
                   onChange={(e) => setTopografia({ ...topografia, distanciaBotaderoKm: parseFloat(e.target.value) })}
                 />
@@ -439,7 +439,7 @@ export function EngineeringSlideOver({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 dark:bg-black/40"
+            className="fixed inset-0 bg-[color-mix(in_srgb,var(--ink)_20%,transparent)] backdrop-blur-sm z-50"
           />
           <motion.div
             initial={{ x: "100%" }}

@@ -73,22 +73,22 @@ const VARIANTS = {
   success: {
     icon: CheckCircle2,
     bg: "bg-[var(--bg-surface)]",
-    border: "border-green-100 dark:border-green-900/40",
-    icon_color: "text-green-500",
+    border: "border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]",
+    icon_color: "text-[var(--status-success)]",
     text: "text-engineering-navy",
   },
   error: {
     icon: AlertCircle,
     bg: "bg-[var(--bg-surface)]",
-    border: "border-red-100 dark:border-red-900/40",
+    border: "border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]",
     icon_color: "text-engineering-red",
     text: "text-engineering-navy",
   },
   info: {
     icon: Info,
     bg: "bg-[var(--bg-surface)]",
-    border: "border-blue-100 dark:border-blue-900/40",
-    icon_color: "text-blue-500",
+    border: "border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]",
+    icon_color: "text-[var(--status-info)]",
     text: "text-engineering-navy",
   },
 };

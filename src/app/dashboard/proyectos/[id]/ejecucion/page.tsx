@@ -81,7 +81,7 @@ export default function EjecucionFisicaPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex justify-center items-center">
+      <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center">
         <div className="font-mono font-black uppercase text-2xl animate-pulse text-[var(--text-primary)]">
           CARGANDO MÓDULO TERRENO...
         </div>
@@ -90,20 +90,20 @@ export default function EjecucionFisicaPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-50 pb-24 font-sans selection:bg-[#F97316] selection:text-white">
+    <div className="min-h-[100dvh] bg-[var(--bg-elevated)] pb-24 font-sans selection:bg-[var(--primary)] selection:text-[var(--bg-surface)]">
       <div className="max-w-[1600px] mx-auto w-full px-4 md:px-8 pt-8">
         
         {/* HEADER HERO (BRUTALIST) */}
         <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--text-primary)] text-white font-mono font-black text-xs uppercase tracking-widest mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase tracking-widest mb-4">
               <Activity size={14} />
               <span>CONTROL DE OBRA / FASE EJECUCIÓN</span>
             </div>
             <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] uppercase tracking-tighter leading-none">
               AVANCE FÍSICO
             </h1>
-            <p className="font-mono text-xs text-zinc-600 uppercase tracking-widest mt-4 max-w-xl border-l-2 border-[#F97316] pl-3">
+            <p className="font-mono text-xs text-[var(--text-secondary)] uppercase tracking-widest mt-4 max-w-xl border-l-2 border-[var(--primary)] pl-3">
               MÓDULO DE CONTROL EN TERRENO Y EARNED VALUE MANAGEMENT (EVM). <br/>
               ALINEADO A ESTÁNDARES OGUC/LGUC.
             </p>
@@ -115,7 +115,7 @@ export default function EjecucionFisicaPage() {
               onClick={() => setActiveTab("dashboard")}
               className={cn(
                 "h-12 px-6 font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                activeTab === "dashboard" ? "bg-[var(--text-primary)] text-white border-[var(--text-primary)]" : "bg-white text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-zinc-100"
+                activeTab === "dashboard" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
               )}
             >
               <BarChart3 size={16} /> Dashboards EVM
@@ -124,7 +124,7 @@ export default function EjecucionFisicaPage() {
               onClick={() => setActiveTab("rdo")}
               className={cn(
                 "h-12 px-6 font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                activeTab === "rdo" ? "bg-[#F97316] text-white border-black" : "bg-white text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-zinc-100"
+                activeTab === "rdo" ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
               )}
             >
               <BookOpen size={16} /> Libro de Obra (RDO)
@@ -133,7 +133,7 @@ export default function EjecucionFisicaPage() {
               onClick={() => setActiveTab("punchlist")}
               className={cn(
                 "h-12 px-6 font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                activeTab === "punchlist" ? "bg-[var(--text-primary)] text-white border-[var(--text-primary)]" : "bg-white text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-zinc-100"
+                activeTab === "punchlist" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
               )}
             >
               <Camera size={16} /> Punchlist
@@ -145,7 +145,7 @@ export default function EjecucionFisicaPage() {
         {activeTab === "dashboard" && (
           <div className="animate-in fade-in slide-in-from-bottom-4">
             {(kpis?.sinPresupuesto || kpis?.sinProgramacion) && (
-              <div className="mb-6 border-2 border-amber-500 bg-amber-50 p-4 font-mono text-xs font-bold uppercase text-amber-800 flex items-center gap-2">
+              <div className="mb-6 border-2 border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 font-mono text-xs font-bold uppercase text-[var(--status-warning)] flex items-center gap-2">
                 <AlertOctagon size={16} />
                 {kpis?.sinPresupuesto && kpis?.sinProgramacion
                   ? "Este proyecto no tiene presupuesto ni Carta Gantt cargados — los KPIs se mostrarán en 0 hasta que se carguen."
@@ -158,30 +158,30 @@ export default function EjecucionFisicaPage() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               
               {/* Main KPI: Avance Real */}
-              <div className="md:col-span-2 bg-white border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between relative">
+              <div className="md:col-span-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between relative">
                 <div>
                   <div className="flex items-center gap-2 mb-4">
-                    <div className="w-3 h-3 bg-[#F97316] animate-pulse" />
-                    <span className="font-mono text-xs font-black uppercase tracking-widest text-zinc-500">Progreso Físico Acumulado</span>
+                    <div className="w-3 h-3 bg-[var(--primary)] animate-pulse" />
+                    <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">Progreso Físico Acumulado</span>
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-7xl font-black font-mono tracking-tighter text-[var(--text-primary)] leading-none">
                       {realActual}%
                     </span>
-                    <span className="text-sm font-mono font-bold text-zinc-500 uppercase">
+                    <span className="text-sm font-mono font-bold text-[var(--text-muted)] uppercase">
                       / {planeadoActual}% PROYECTADO
                     </span>
                   </div>
                 </div>
                 
                 <div className="mt-8 flex items-center gap-4">
-                  <div className="flex-1 h-4 bg-zinc-200 border border-[var(--text-primary)] relative">
+                  <div className="flex-1 h-4 bg-[var(--border-subtle)] border border-[var(--text-primary)] relative">
                     <div 
                       style={{ width: `${realActual}%` }}
-                      className={cn("absolute top-0 left-0 h-full border-r border-black", realActual >= planeadoActual ? "bg-emerald-500" : "bg-red-500")}
+                      className={cn("absolute top-0 left-0 h-full border-r border-[var(--text-primary)]", realActual >= planeadoActual ? "bg-[var(--status-success)]" : "bg-[var(--status-error)]")}
                     />
                   </div>
-                  <span className={cn("font-mono text-xs font-black uppercase", realActual >= planeadoActual ? "text-emerald-600" : "text-red-600")}>
+                  <span className={cn("font-mono text-xs font-black uppercase", realActual >= planeadoActual ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
                     {realActual >= planeadoActual
                       ? `+${(realActual - planeadoActual).toFixed(1)}% ADELANTO`
                       : `${(planeadoActual - realActual).toFixed(1)}% ATRASADO`}
@@ -190,28 +190,28 @@ export default function EjecucionFisicaPage() {
               </div>
 
               {/* SPI */}
-              <div className="bg-white border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+              <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
                 <div>
-                  <span className="font-mono text-xs font-black uppercase tracking-widest text-zinc-500 mb-4 block" title="Schedule Performance Index">SPI (CRONOGRAMA)</span>
-                  <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(spi) >= 1 ? "text-emerald-500" : "text-red-500")}>
+                  <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block" title="Schedule Performance Index">SPI (CRONOGRAMA)</span>
+                  <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(spi) >= 1 ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
                     {spi}
                   </span>
                 </div>
-                <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", Number(spi) >= 1 ? "border-emerald-500 text-emerald-700 bg-emerald-50" : "border-red-500 text-red-700 bg-red-50")}>
+                <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", Number(spi) >= 1 ? "border-[var(--status-success)] text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]" : "border-[var(--status-error)] text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]")}>
                   {Number(spi) >= 1 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
                   {Number(spi) >= 1 ? "A RITMO" : "ATRASO CRÍTICO"}
                 </div>
               </div>
 
               {/* CPI */}
-              <div className="bg-white border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+              <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
                 <div>
-                  <span className="font-mono text-xs font-black uppercase tracking-widest text-zinc-500 mb-4 block" title="Cost Performance Index">CPI (COSTO)</span>
-                  <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(cpi) >= 1 ? "text-emerald-500" : "text-red-500")}>
+                  <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block" title="Cost Performance Index">CPI (COSTO)</span>
+                  <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(cpi) >= 1 ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
                     {cpi}
                   </span>
                 </div>
-                <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", Number(cpi) >= 1 ? "border-emerald-500 text-emerald-700 bg-emerald-50" : "border-red-500 text-red-700 bg-red-50")}>
+                <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", Number(cpi) >= 1 ? "border-[var(--status-success)] text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]" : "border-[var(--status-error)] text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]")}>
                   {Number(cpi) >= 1 ? <CheckCircle2 size={16} /> : <AlertOctagon size={16} />}
                   {Number(cpi) >= 1 ? "BAJO PPT" : "SOBRECOSTO"}
                 </div>
@@ -222,20 +222,20 @@ export default function EjecucionFisicaPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               
               {/* Curva S Chart */}
-              <div className="lg:col-span-2 bg-white border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-                <div className="flex items-center justify-between mb-8 border-b-2 border-black pb-4">
+              <div className="lg:col-span-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+                <div className="flex items-center justify-between mb-8 border-b-2 border-[var(--text-primary)] pb-4">
                   <div>
                     <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">CURVA S (EVM)</h3>
-                    <p className="text-[10px] font-mono text-zinc-500 font-bold uppercase tracking-widest mt-1">PROGRESO ACUMULADO VS PROYECTADO</p>
+                    <p className="text-[10px] font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-1">PROGRESO ACUMULADO VS PROYECTADO</p>
                   </div>
                   <div className="flex gap-4">
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border border-black bg-zinc-200" />
-                      <span className="font-mono text-[10px] font-bold uppercase text-zinc-600">PLANEADO</span>
+                      <div className="w-4 h-4 border border-[var(--text-primary)] bg-[var(--border-subtle)]" />
+                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">PLANEADO</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border border-black bg-[#F97316]" />
-                      <span className="font-mono text-[10px] font-bold uppercase text-zinc-600">REAL</span>
+                      <div className="w-4 h-4 border border-[var(--text-primary)] bg-[var(--primary)]" />
+                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">REAL</span>
                     </div>
                   </div>
                 </div>
@@ -302,13 +302,13 @@ export default function EjecucionFisicaPage() {
               </div>
 
               {/* Breakdown Partidas */}
-              <div className="bg-white border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col">
+              <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col">
                 <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">MACRO PARTIDAS</h3>
-                <p className="text-[10px] font-mono text-zinc-500 font-bold uppercase tracking-widest mt-1 mb-6 border-b-2 border-black pb-4">DESGLOSE DE AVANCE</p>
+                <p className="text-[10px] font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-1 mb-6 border-b-2 border-[var(--text-primary)] pb-4">DESGLOSE DE AVANCE</p>
                 
                 <div className="flex-1 space-y-6 overflow-y-auto">
                   {partidasData.length === 0 && (
-                    <p className="font-mono text-xs text-zinc-400 uppercase text-center py-8">
+                    <p className="font-mono text-xs text-[var(--text-muted)] uppercase text-center py-8">
                       Sin partidas de presupuesto cargadas.
                     </p>
                   )}
@@ -317,17 +317,17 @@ export default function EjecucionFisicaPage() {
                       <div className="flex justify-between items-end mb-2">
                         <div>
                           <h4 className="font-mono text-xs font-black uppercase text-[var(--text-primary)]">{partida.nombre}</h4>
-                          <span className="font-mono text-[10px] font-bold text-zinc-500 uppercase">PESO: {partida.peso}%</span>
+                          <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">PESO: {partida.peso}%</span>
                         </div>
                         <span className="text-lg font-black font-mono text-[var(--text-primary)]">{partida.avance}%</span>
                       </div>
-                      <div className="h-4 w-full bg-zinc-100 border border-black relative">
+                      <div className="h-4 w-full bg-[var(--bg-base)] border border-[var(--text-primary)] relative">
                         <div 
                           style={{ width: `${partida.avance}%` }}
                           className={cn(
-                            "absolute top-0 left-0 h-full border-r border-black",
-                            partida.estado === "success" ? "bg-emerald-500" :
-                            partida.estado === "warning" ? "bg-amber-400" : "bg-red-500"
+                            "absolute top-0 left-0 h-full border-r border-[var(--text-primary)]",
+                            partida.estado === "success" ? "bg-[var(--status-success)]" :
+                            partida.estado === "warning" ? "bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)]" : "bg-[var(--status-error)]"
                           )}
                         />
                       </div>
@@ -337,7 +337,7 @@ export default function EjecucionFisicaPage() {
 
                 <Link
                   href={`/dashboard/proyectos/${projectId}/presupuesto`}
-                  className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-white font-mono font-black uppercase text-xs hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                  className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] font-mono font-black uppercase text-xs hover:bg-[var(--bg-base)] transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
                 >
                   VER PRESUPUESTO COMPLETO <ChevronRight size={16} />
                 </Link>
@@ -354,18 +354,18 @@ export default function EjecucionFisicaPage() {
             OS" (2026-09-30). */}
         {activeTab === "rdo" && (
           <div className="animate-in fade-in slide-in-from-bottom-4 pt-4">
-            <div className="w-full max-w-lg mx-auto bg-white border border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-8 text-center space-y-4">
+            <div className="w-full max-w-lg mx-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-8 text-center space-y-4">
               <BookOpen size={40} className="mx-auto text-[var(--text-primary)]" />
               <h3 className="font-mono font-black text-lg uppercase text-[var(--text-primary)]">
                 Libro de Obra (RDO)
               </h3>
-              <p className="font-mono text-xs text-zinc-600 uppercase tracking-wide">
+              <p className="font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wide">
                 El registro diario de obra se gestiona en el módulo Parte Diario,
                 con dotación, avance y clima conectados a presupuesto en tiempo real.
               </p>
               <Link
                 href={`/dashboard/proyectos/${projectId}/ejecucion/parte-diario`}
-                className="inline-flex items-center justify-center gap-2 w-full px-6 py-4 bg-[#F97316] text-white font-mono font-black uppercase tracking-widest text-sm hover:bg-orange-600 transition-colors border border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="inline-flex items-center justify-center gap-2 w-full px-6 py-4 bg-[var(--primary)] text-[var(--bg-surface)] font-mono font-black uppercase tracking-widest text-sm hover:bg-[var(--status-warning)] transition-colors border border-[var(--text-primary)] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
               >
                 Ir al Parte Diario <ChevronRight size={16} />
               </Link>

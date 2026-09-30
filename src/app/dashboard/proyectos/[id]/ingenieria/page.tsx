@@ -176,16 +176,16 @@ const ESTADO_CONFIG: Record<
   en_progreso: {
     label: "En progreso",
     icon: Clock,
-    color: "text-amber-500",
-    bg: "bg-amber-500/10",
-    dot: "bg-amber-400",
+    color: "text-[var(--status-warning)]",
+    bg: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]",
+    dot: "bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)]",
   },
   calculado: {
     label: "Calculado",
     icon: CheckCircle2,
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
-    dot: "bg-emerald-400",
+    color: "text-[var(--status-success)]",
+    bg: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]",
+    dot: "bg-[color-mix(in_srgb,var(--status-success)_40%,transparent)]",
   },
   aprobado: {
     label: "Aprobado",
@@ -225,47 +225,47 @@ function ModuleCard({
     >
       <Link
         href={`/dashboard/proyectos/${proyectoId}/ingenieria/${mod.disciplina.replace("_", "-")}`}
-        className="group relative flex flex-col h-full min-h-[210px] w-full p-6 bg-white dark:bg-[#050505] border border-gray-200 hover:border-[#F97316] transition-colors"
+        className="group relative flex flex-col h-full min-h-[210px] w-full p-6 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--primary)] transition-colors"
       >
         {/* Row superior: N° de lámina + PRO / flecha */}
         <div className="flex items-center justify-between mb-4">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-gray-400">
+          <span className="font-mono text-[10px] font-bold tracking-wider text-[var(--text-muted)]">
             {String(sheet).padStart(2, "0")}
           </span>
           {mod.isPro ? (
-            <div className="flex items-center gap-1 px-2 py-0.5 bg-orange-50 border border-orange-200 text-[#F97316] text-[9px] font-black uppercase tracking-wider">
+            <div className="flex items-center gap-1 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--primary)] text-[9px] font-black uppercase tracking-wider">
               <Crown size={8} />
               PRO
             </div>
           ) : (
             <ArrowUpRight
               size={15}
-              className="text-gray-400 group-hover:text-[#F97316] transition-colors"
+              className="text-[var(--text-muted)] group-hover:text-[var(--primary)] transition-colors"
             />
           )}
         </div>
 
         {/* Icono */}
         <div className="mb-4">
-          <Icon size={24} className="text-[#F97316]" strokeWidth={1.5} />
+          <Icon size={24} className="text-[var(--primary)]" strokeWidth={1.5} />
         </div>
 
         {/* Contenido */}
         <div className="flex-1 flex flex-col">
-          <h3 className="font-mono text-[13px] font-bold tracking-tight text-gray-900 uppercase mb-2">
+          <h3 className="font-mono text-[13px] font-bold tracking-tight text-[var(--text-primary)] uppercase mb-2">
             {mod.title}
           </h3>
-          <p className="text-[12px] text-gray-500 leading-relaxed flex-1">
+          <p className="text-[12px] text-[var(--text-muted)] leading-relaxed flex-1">
             {mod.description}
           </p>
           {/* Tag de normativa (chip técnico) */}
-          <span className="self-start mt-4 font-mono text-[10px] font-bold text-gray-600 bg-gray-50 border border-gray-200 px-2 py-1">
+          <span className="self-start mt-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 py-1">
             {mod.normativa}
           </span>
         </div>
 
         {/* Footer: estado (indicador LED) */}
-        <div className="flex items-center justify-between mt-5 pt-4 border-t border-gray-100">
+        <div className="flex items-center justify-between mt-5 pt-4 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
             <span
               className={`w-2 h-2 ${cfg.dot}`}
@@ -275,11 +275,11 @@ function ModuleCard({
             </span>
           </div>
           {meta?.resumen ? (
-            <span className="font-mono text-[10px] text-gray-400 truncate max-w-[100px]">
+            <span className="font-mono text-[10px] text-[var(--text-muted)] truncate max-w-[100px]">
               {meta.resumen}
             </span>
           ) : meta?.totalElementos ? (
-            <span className="font-mono text-[10px] text-gray-400">
+            <span className="font-mono text-[10px] text-[var(--text-muted)]">
               {meta.totalElementos} elem.
             </span>
           ) : null}
@@ -334,7 +334,7 @@ export default function IngenieriaHubPage() {
       >
         <Link
           href={`/dashboard/proyectos/${id}`}
-          className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-gray-500 hover:text-gray-900 transition-colors"
+          className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
         >
           <ChevronLeft size={14} strokeWidth={2.5} />
           Volver al Proyecto
@@ -350,25 +350,25 @@ export default function IngenieriaHubPage() {
       >
         {/* Label */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-2 h-2 bg-[#F97316]" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500">
+          <div className="w-2 h-2 bg-[var(--primary)]" />
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
             Ingeniería y Especialidades
           </span>
-          <div className="ml-auto flex items-center gap-1.5 px-3 py-1 bg-orange-50 border border-orange-200">
-            <Crown size={10} className="text-[#F97316]" />
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[#F97316]">
+          <div className="ml-auto flex items-center gap-1.5 px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+            <Crown size={10} className="text-[var(--primary)]" />
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--primary)]">
               Plan {isPro ? "PRO" : plan.toUpperCase()}
             </span>
           </div>
         </div>
 
         {/* Título + progress */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-b border-gray-200 pb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-b border-[var(--border-subtle)] pb-8">
           <div>
-            <h1 className="text-4xl md:text-5xl font-mono tracking-tighter text-gray-900 mb-4 uppercase">
+            <h1 className="text-4xl md:text-5xl font-mono tracking-tighter text-[var(--text-primary)] mb-4 uppercase">
               {proyecto?.nombre ?? "Proyecto"}
             </h1>
-            <p className="font-mono text-[12px] text-gray-500 leading-relaxed max-w-xl">
+            <p className="font-mono text-[12px] text-[var(--text-muted)] leading-relaxed max-w-xl">
               CENTRO DE CÁLCULO Y NORMATIVA TÉCNICA. GESTIÓN DE MEMORIAS Y ESPECIFICACIONES POR ESPECIALIDAD.
             </p>
           </div>
@@ -377,16 +377,16 @@ export default function IngenieriaHubPage() {
           <div className="shrink-0 flex flex-col gap-3 lg:items-end">
             {/* Big fraction */}
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-5xl font-bold text-gray-900 leading-none">
+              <span className="font-mono text-5xl font-bold text-[var(--text-primary)] leading-none">
                 {String(totalCalculados).padStart(2, '0')}
               </span>
-              <span className="font-mono text-xl text-gray-400">/ {String(MODULES.length).padStart(2, '0')}</span>
+              <span className="font-mono text-xl text-[var(--text-muted)]">/ {String(MODULES.length).padStart(2, '0')}</span>
             </div>
 
             {/* Progress bar */}
-            <div className="w-64 h-2 bg-gray-100 border border-gray-200 overflow-hidden">
+            <div className="w-64 h-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] overflow-hidden">
               <motion.div
-                className="h-full bg-[#F97316]"
+                className="h-full bg-[var(--primary)]"
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPct}%` }}
                 transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
@@ -396,15 +396,15 @@ export default function IngenieriaHubPage() {
             {/* Chips de estado */}
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 bg-emerald-500" />
-                <span className="font-mono text-[10px] font-bold text-gray-500 uppercase">
+                <div className="w-2 h-2 bg-[var(--status-success)]" />
+                <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">
                   {totalCalculados} Ok
                 </span>
               </div>
               {totalEnProgreso > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 bg-amber-400" />
-                  <span className="font-mono text-[10px] font-bold text-gray-500 uppercase">
+                  <div className="w-2 h-2 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)]" />
+                  <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">
                     {totalEnProgreso} Pendiente
                   </span>
                 </div>
@@ -433,16 +433,16 @@ export default function IngenieriaHubPage() {
               {/* Group Header */}
               <div className="flex items-center justify-between mb-5">
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-[10px] font-bold text-white bg-gray-900 px-2 py-1">
+                  <span className="font-mono text-[10px] font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] px-2 py-1">
                     0{gIdx + 1}
                   </span>
                   <div>
-                    <h2 className="font-mono text-[13px] font-bold uppercase tracking-widest text-gray-900">
+                    <h2 className="font-mono text-[13px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
                       {group.label}
                     </h2>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 font-mono text-[10px] font-bold text-gray-400">
+                <div className="flex items-center gap-2 font-mono text-[10px] font-bold text-[var(--text-muted)]">
                   <TrendingUp size={12} />
                   {String(groupCompleted).padStart(2, '0')}/{String(groupModules.length).padStart(2, '0')}
                 </div>

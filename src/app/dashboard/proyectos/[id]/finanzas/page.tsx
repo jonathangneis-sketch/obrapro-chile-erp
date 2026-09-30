@@ -21,16 +21,16 @@ export default function FinanzasProyectoHubPage() {
       description: "Emisión de EDPs al mandante y control de retenciones.",
       href: `/dashboard/proyectos/${id}/finanzas/edp`,
       icon: FileText,
-      color: "text-emerald-500",
-      bgHover: "hover:bg-emerald-500/5 hover:border-emerald-500/30",
+      color: "text-[var(--status-success)]",
+      bgHover: "hover:bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)] hover:border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]",
     },
     {
       title: "Aprobaciones de Pago",
       description: "Flujo de aprobación para V°B° de jefatura de obra.",
       href: `/dashboard/proyectos/${id}/finanzas/aprobaciones`,
       icon: CheckCircle,
-      color: "text-violet-500",
-      bgHover: "hover:bg-violet-500/5 hover:border-violet-500/30",
+      color: "text-[var(--primary)]",
+      bgHover: "hover:bg-[color-mix(in_srgb,var(--primary)_5%,transparent)] hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)]",
     },
     {
       title: "F29 Tributario (Proporcional)",
@@ -38,8 +38,8 @@ export default function FinanzasProyectoHubPage() {
         "Crédito fiscal generado por la obra para consolidación global.",
       href: `/dashboard/proyectos/${id}/finanzas/f29`,
       icon: BarChart3,
-      color: "text-amber-500",
-      bgHover: "hover:bg-amber-500/5 hover:border-amber-500/30",
+      color: "text-[var(--status-warning)]",
+      bgHover: "hover:bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)] hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
     },
   ];
 
@@ -47,7 +47,7 @@ export default function FinanzasProyectoHubPage() {
     <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
       <div className="relative z-10 mb-16 flex flex-col gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.8)]" />
+          <div className="w-2 h-2 rounded-full bg-[var(--status-info)] shadow-[0_0_10px_rgba(59,130,246,0.8)]" />
           <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
             Hub del Proyecto
           </span>
@@ -69,7 +69,7 @@ export default function FinanzasProyectoHubPage() {
           <Link
             key={idx}
             href={mod.href}
-            className={`group relative flex flex-col p-8 rounded-none bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
+            className={`group relative flex flex-col p-8 rounded-none bg-[var(--bg-surface)] border border-[var(--border-default)] /[0.05] shadow-xl shadow-[color:color-mix(in_srgb,var(--border-subtle)_50%,transparent)] dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
           >
             <div className="flex items-start justify-between mb-16 relative z-10">
               <div

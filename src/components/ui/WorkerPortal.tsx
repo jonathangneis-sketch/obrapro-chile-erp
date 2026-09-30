@@ -65,7 +65,7 @@ export function WorkerPortal() {
   const reduce = useReducedMotion();
 
   return (
-    <section className="py-24 px-4 overflow-hidden relative bg-[#0a0a0a]">
+    <section className="py-24 px-4 overflow-hidden relative bg-[var(--text-primary)]">
       {/* Fondo global del portal: Imagen arquitectónica a opacidad media */}
       <div className="absolute inset-0 z-0 pointer-events-none bg-cover bg-center bg-no-repeat opacity-50" style={{
         backgroundImage: `url('/login-bg.jpg')`
@@ -182,18 +182,18 @@ export function WorkerPortal() {
 
                     <div className="p-4 flex items-center justify-between border" style={{ background: D.elevated, borderColor: D.border }}>
                       <div className="flex items-center gap-4">
-                        <div className="text-[#10B981]"><FileText size={18} /></div>
+                        <div className="text-[var(--status-success)]"><FileText size={18} /></div>
                         <div>
                           <div className="text-[12px] font-bold font-mono uppercase tracking-widest" style={{ color: D.textPri }}>Liquidación Jul 2026</div>
                           <div className="text-[10px] font-mono uppercase tracking-widest mt-1" style={{ color: D.textMut }}>Lista para descargar</div>
                         </div>
                       </div>
-                      <CheckCircle2 size={16} className="text-[#10B981]" />
+                      <CheckCircle2 size={16} className="text-[var(--status-success)]" />
                     </div>
                     
                     <div className="p-4 flex items-center justify-between border" style={{ background: D.elevated, borderColor: D.border }}>
                       <div className="flex items-center gap-4">
-                        <div className="text-[#3B82F6]"><Smartphone size={18} /></div>
+                        <div className="text-[var(--status-info)]"><Smartphone size={18} /></div>
                         <div>
                           <div className="text-[12px] font-bold font-mono uppercase tracking-widest" style={{ color: D.textPri }}>Marca Asistencia</div>
                           <div className="text-[10px] font-mono uppercase tracking-widest mt-1" style={{ color: D.textMut }}>En Faena (GPS OK)</div>
@@ -214,7 +214,7 @@ export function WorkerPortal() {
             </div>
             
             {/* Background decorative glow */}
-            <div className="absolute inset-0 bg-[#FF6B00]/10 blur-[100px] pointer-events-none -z-10 transform scale-75" />
+            <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] blur-[100px] pointer-events-none -z-10 transform scale-75" />
           </motion.div>
           
         </div>

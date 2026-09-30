@@ -21,8 +21,8 @@ export default function EmpresaHubPage() {
         {/* ── ROW 1: Header ── */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[var(--text-primary)] mb-4">
-              <span className="w-2 h-2 bg-slate-500" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
+              <span className="w-2 h-2 bg-[var(--border-strong)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Centro de Operaciones / Módulo Principal
               </p>
@@ -43,27 +43,27 @@ export default function EmpresaHubPage() {
           {/* Módulos Activos & Estado */}
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group hover:bg-[var(--ink)] transition-colors duration-300">
             <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest flex items-center gap-2 group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
                 <Building2 size={14} /> Módulos Activos
               </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-white">
-                6<span className="text-lg text-gray-500">/6</span>
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
+                6<span className="text-lg text-[var(--text-muted)]">/6</span>
               </div>
             </div>
             <div className="flex flex-col items-start sm:items-end gap-2 text-left sm:text-right">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
                 Estado del Sistema
               </span>
-              <div className="inline-flex items-center gap-2 px-2 py-1 bg-gray-100 border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-emerald-500 group-hover:border-emerald-500 group-hover:text-white transition-colors">
-                <span className="w-1.5 h-1.5 shrink-0 bg-emerald-500 animate-pulse" /> <span className="truncate">Operación Normal</span>
+              <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-success)] group-hover:border-[var(--status-success)] group-hover:text-[var(--bg-surface)] transition-colors">
+                <span className="w-1.5 h-1.5 shrink-0 bg-[var(--status-success)] animate-pulse" /> <span className="truncate">Operación Normal</span>
               </div>
             </div>
           </div>
 
           {/* Compliance Alert */}
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">Auditoría & Cumplimiento</span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-gray-100 border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] transition-colors w-fit">
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">Auditoría & Cumplimiento</span>
+            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] transition-colors w-fit">
               <CheckCircle2 size={14} /> Certificado ISO
             </div>
           </div>

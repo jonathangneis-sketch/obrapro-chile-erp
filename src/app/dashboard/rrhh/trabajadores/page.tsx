@@ -14,10 +14,10 @@ import Link from "next/link";
 import { formatearRut } from "@/lib/utils";
 
 const ESTADO_CFG = {
-  activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
-  inactivo:    { label: "Inactivo",     icon: XCircle,      classes: "bg-slate-500/10 text-slate-500 border-slate-500/20" },
-  finiquitado: { label: "Finiquitado",  icon: XCircle,      classes: "bg-red-500/10 text-red-600 border-red-500/20" },
-  licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-amber-500/10 text-amber-600 border-amber-500/20" },
+  activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]" },
+  inactivo:    { label: "Inactivo",     icon: XCircle,      classes: "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] text-[var(--text-muted)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]" },
+  finiquitado: { label: "Finiquitado",  icon: XCircle,      classes: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]" },
+  licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]" },
 } as const;
 
 const formatFecha = (v: any): string => {
@@ -76,8 +76,8 @@ export default function DirectorioTrabajadoresPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-mono font-black text-[#050505] tracking-tight uppercase">Directorio de Trabajadores</h1>
-          <p className="text-[#64748b] text-[11px] mt-1 font-mono uppercase tracking-widest">
+          <h1 className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight uppercase">Directorio de Trabajadores</h1>
+          <p className="text-[var(--text-muted)] text-[11px] mt-1 font-mono uppercase tracking-widest">
             {loading ? "Cargando nómina..." : `${totales.activos} ACTIVOS DE ${totales.total} EN NÓMINA`}
           </p>
         </div>
@@ -90,13 +90,13 @@ export default function DirectorioTrabajadoresPage() {
                 ? "No hay trabajadores que exportar con los filtros actuales."
                 : `Exporta ${filtered.length} trabajador(es) a CSV`
             }
-            className="flex items-center gap-2 text-[10px] font-mono font-bold text-[#050505] border border-[#050505] bg-white px-4 py-2 hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-widest"
+            className="flex items-center gap-2 text-[10px] font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-widest"
           >
             <Download size={14} /> EXPORTAR
           </button>
           <Link
             href="/dashboard/rrhh/trabajadores/nuevo"
-            className="flex items-center gap-2 text-[10px] font-mono font-bold bg-[#050505] hover:bg-gray-800 text-white px-4 py-2 border border-[#050505] transition-colors uppercase tracking-widest"
+            className="flex items-center gap-2 text-[10px] font-mono font-bold bg-[var(--text-primary)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-4 py-2 border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
           >
             <UserPlus size={14} /> NUEVO TRABAJADOR
           </Link>
@@ -104,13 +104,13 @@ export default function DirectorioTrabajadoresPage() {
       </div>
 
       {/* Toolbar */}
-      <div className="bg-white border border-[#050505] p-4 flex flex-col md:flex-row gap-3 items-center">
+      <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-4 flex flex-col md:flex-row gap-3 items-center">
         <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
           <input
             type="text"
             placeholder="BUSCAR POR NOMBRE, RUT O CARGO..."
-            className="w-full pl-9 pr-4 py-2 text-[11px] font-mono bg-transparent border border-[#050505] text-[#050505] placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-[#050505] uppercase"
+            className="w-full pl-9 pr-4 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -120,7 +120,7 @@ export default function DirectorioTrabajadoresPage() {
             <select
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
-              className="w-full sm:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[#050505] text-[#050505] focus:outline-none focus:ring-1 focus:ring-[#050505] uppercase"
+              className="w-full sm:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
             >
               <option value="todos">TODOS LOS ESTADOS</option>
               <option value="activo">ACTIVOS</option>
@@ -128,28 +128,28 @@ export default function DirectorioTrabajadoresPage() {
               <option value="finiquitado">FINIQUITADOS</option>
               <option value="licencia">CON LICENCIA</option>
             </select>
-            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#050505] pointer-events-none" />
+            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
           </div>
           {obras.length > 0 && (
             <div className="relative w-full sm:w-auto">
               <select
                 value={filtroObra}
                 onChange={(e) => setFiltroObra(e.target.value)}
-                className="w-full sm:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[#050505] text-[#050505] focus:outline-none focus:ring-1 focus:ring-[#050505] uppercase"
+                className="w-full sm:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
               >
                 <option value="todas">TODAS LAS OBRAS</option>
                 {obras.map((o) => <option key={o} value={o}>{o.toUpperCase()}</option>)}
               </select>
-              <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#050505] pointer-events-none" />
+              <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
             </div>
           )}
         </div>
       </div>
 
       {/* Tabla */}
-      <div className="bg-white border border-[#050505] overflow-hidden">
+      <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] overflow-hidden">
         {/* Table header (Oculto en móvil) */}
-        <div className="hidden lg:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[#050505] bg-gray-50 text-[10px] font-mono font-bold uppercase tracking-widest text-[#050505]">
+        <div className="hidden lg:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
           <div className="col-span-3">TRABAJADOR</div>
           <div className="col-span-3">EMAIL</div>
           <div className="col-span-2">CARGO</div>
@@ -160,16 +160,16 @@ export default function DirectorioTrabajadoresPage() {
 
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <Loader2 size={22} className="animate-spin text-[#050505]" />
+            <Loader2 size={22} className="animate-spin text-[var(--text-primary)]" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-gray-500 text-[11px] font-mono uppercase tracking-widest">
+          <div className="text-center py-16 text-[var(--text-muted)] text-[11px] font-mono uppercase tracking-widest">
             {trabajadores.length === 0
               ? "AÚN NO HAY TRABAJADORES REGISTRADOS. COMIENZA AGREGANDO EL PRIMERO."
               : "NO HAY RESULTADOS PARA ESTE FILTRO."}
           </div>
         ) : (
-          <div className="divide-y divide-[#050505]">
+          <div className="divide-y divide-[var(--text-primary)]">
             {filtered.map((t) => {
               const estado = (t.estado ?? "inactivo") as keyof typeof ESTADO_CFG;
               const cfg = ESTADO_CFG[estado] ?? ESTADO_CFG.inactivo;
@@ -177,52 +177,52 @@ export default function DirectorioTrabajadoresPage() {
               return (
                 <div
                   key={t.id}
-                  className="flex flex-col gap-3 p-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:px-5 lg:py-3.5 lg:items-center hover:bg-gray-50 transition-colors group"
+                  className="flex flex-col gap-3 p-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:px-5 lg:py-3.5 lg:items-center hover:bg-[var(--bg-elevated)] transition-colors group"
                 >
                   <div className="lg:col-span-3 flex items-center gap-3">
-                    <div className="w-10 h-10 lg:w-9 lg:h-9 bg-gray-100 border border-[#050505] text-[#050505] flex items-center justify-center text-sm font-black shrink-0 select-none">
+                    <div className="w-10 h-10 lg:w-9 lg:h-9 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[var(--text-primary)] flex items-center justify-center text-sm font-black shrink-0 select-none">
                       {(t.nombres?.[0] ?? "?").toUpperCase()}
                     </div>
                     <div className="min-w-0">
                       <Link
                         href={`/dashboard/rrhh/trabajadores/${t.id}`}
-                        className="text-[13px] font-mono font-bold text-[#050505] group-hover:underline transition-colors truncate block uppercase"
+                        className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover:underline transition-colors truncate block uppercase"
                       >
                         {t.nombres} {t.apellidos}
                       </Link>
-                      <p className="text-[11px] text-gray-500 font-mono truncate">{t.rut ? formatearRut(t.rut) : "—"}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">{t.rut ? formatearRut(t.rut) : "—"}</p>
                     </div>
                   </div>
 
-                  <div className="lg:col-span-3 flex items-center gap-2 text-[11px] font-mono text-gray-600 truncate uppercase">
-                    <span className="lg:hidden text-[10px] font-bold text-[#050505] w-16 shrink-0 tracking-widest">EMAIL</span>
+                  <div className="lg:col-span-3 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] truncate uppercase">
+                    <span className="lg:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">EMAIL</span>
                     <span className="truncate">{t.emailEmpresa || t.emailPersonal || "—"}</span>
                   </div>
 
-                  <div className="lg:col-span-2 flex items-center gap-2 text-[11px] font-mono text-gray-600 truncate uppercase">
-                    <span className="lg:hidden text-[10px] font-bold text-[#050505] w-16 shrink-0 tracking-widest">CARGO</span>
-                    <Briefcase size={12} className="hidden lg:block text-gray-400 shrink-0" />
+                  <div className="lg:col-span-2 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] truncate uppercase">
+                    <span className="lg:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">CARGO</span>
+                    <Briefcase size={12} className="hidden lg:block text-[var(--text-muted)] shrink-0" />
                     <span className="truncate">{t.cargoId ?? "—"}</span>
                   </div>
 
-                  <div className="lg:col-span-2 flex items-center gap-2 text-[11px] font-mono text-gray-600 uppercase">
-                    <span className="lg:hidden text-[10px] font-bold text-[#050505] w-16 shrink-0 tracking-widest">INGRESO</span>
-                    <CalendarDays size={12} className="hidden lg:block text-gray-400 shrink-0" />
+                  <div className="lg:col-span-2 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] uppercase">
+                    <span className="lg:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">INGRESO</span>
+                    <CalendarDays size={12} className="hidden lg:block text-[var(--text-muted)] shrink-0" />
                     {formatFecha(t.fechaIngreso)}
                   </div>
 
                   <div className="lg:col-span-1 flex items-center gap-2">
-                    <span className="lg:hidden text-[10px] font-bold text-[#050505] w-16 shrink-0 tracking-widest">ESTADO</span>
+                    <span className="lg:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">ESTADO</span>
                     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[9px] font-mono font-bold border uppercase tracking-widest ${cfg.classes}`}>
                       <EstIcon size={9} />
                       {cfg.label}
                     </span>
                   </div>
 
-                  <div className="lg:col-span-1 flex justify-start lg:justify-end mt-3 lg:mt-0 border-t border-[#050505] lg:border-t-0 pt-3 lg:pt-0">
+                  <div className="lg:col-span-1 flex justify-start lg:justify-end mt-3 lg:mt-0 border-t border-[var(--text-primary)] lg:border-t-0 pt-3 lg:pt-0">
                     <Link
                       href={`/dashboard/rrhh/trabajadores/${t.id}`}
-                      className="inline-flex w-full lg:w-auto items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold text-[#050505] hover:text-white hover:bg-[#050505] bg-white border border-[#050505] transition-all uppercase tracking-widest"
+                      className="inline-flex w-full lg:w-auto items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold text-[var(--text-primary)] hover:text-[var(--bg-surface)] hover:bg-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--text-primary)] transition-all uppercase tracking-widest"
                     >
                       <Eye size={12} />
                       VER FICHA

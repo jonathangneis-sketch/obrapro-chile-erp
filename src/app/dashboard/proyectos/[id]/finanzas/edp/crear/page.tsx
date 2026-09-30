@@ -102,7 +102,7 @@ export default function AsistenteCrearEDP() {
 
   if (errorMsg) {
     return (
-      <div className="py-20 text-center text-red-500 font-medium">
+      <div className="py-20 text-center text-[var(--status-error)] font-medium">
         Error: {errorMsg}
       </div>
     );
@@ -149,7 +149,7 @@ export default function AsistenteCrearEDP() {
                       <TableHead className="text-right">
                         Precio Unitario
                       </TableHead>
-                      <TableHead className="text-right font-bold text-emerald-600">
+                      <TableHead className="text-right font-bold text-[var(--status-success)]">
                         A Cobrar
                       </TableHead>
                     </TableRow>
@@ -165,14 +165,14 @@ export default function AsistenteCrearEDP() {
                             {linea.descripcionPartida}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
+                        <TableCell className="text-right font-bold text-[var(--status-info)]">
                           {linea.cantidadEjecutadaPeriodo.toFixed(2)}{" "}
                           {linea.unidad}
                         </TableCell>
                         <TableCell className="text-right">
                           {formatCurrency(linea.precioUnitario)}
                         </TableCell>
-                        <TableCell className="text-right font-bold text-emerald-600 dark:text-emerald-400">
+                        <TableCell className="text-right font-bold text-[var(--status-success)]">
                           {formatCurrency(linea.montoCobrarPeriodo)}
                         </TableCell>
                       </TableRow>
@@ -229,11 +229,11 @@ export default function AsistenteCrearEDP() {
                 </span>
                 <span>{formatCurrency(borrador?.montoTotalBruto || 0)}</span>
               </div>
-              <div className="flex justify-between text-sm text-red-400">
+              <div className="flex justify-between text-sm text-[var(--status-error)]">
                 <span>Retenciones ({porcentajeRetencion}%):</span>
                 <span>-{formatCurrency(borrador?.montoRetencionGarantia || 0)}</span>
               </div>
-              <div className="border-t border-[var(--border-default)] my-2 pt-2 flex justify-between font-bold text-lg text-emerald-400">
+              <div className="border-t border-[var(--border-default)] my-2 pt-2 flex justify-between font-bold text-lg text-[var(--status-success)]">
                 <span>Neto a Pagar:</span>
                 <span>{formatCurrency(borrador?.montoLiquidoAPagar || 0)}</span>
               </div>
@@ -242,7 +242,7 @@ export default function AsistenteCrearEDP() {
               <Button
                 onClick={handleGuardar}
                 disabled={saving || (borrador?.lineas ?? []).length === 0}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-[var(--text-primary)] font-bold h-12"
+                className="w-full bg-[var(--status-success)] hover:brightness-110 text-[var(--text-primary)] font-bold h-12"
               >
                 {saving ? "Guardando Borrador..." : "Generar Estado de Pago"}
               </Button>

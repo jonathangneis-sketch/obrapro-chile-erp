@@ -86,7 +86,7 @@ export default function APUsListPage() {
           <div className="flex items-center gap-4">
             <button
               onClick={handleCreate}
-              className="flex items-center gap-2 bg-[var(--accent)] hover:bg-orange-600 text-white px-5 py-2 rounded-full text-[12px] font-bold transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5"
+              className="flex items-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 rounded-full text-[12px] font-bold transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5"
             >
               <Plus size={14} strokeWidth={2.5} />
               Nueva Partida
@@ -107,7 +107,7 @@ export default function APUsListPage() {
             </p>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[color-mix(in_srgb,var(--status-success)_5%,transparent)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">Costo Directo Promedio</p>
             <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter">
               {loading ? "..." : `$${avgCosto.toLocaleString("es-CL", { maximumFractionDigits: 0 })}`}

@@ -118,8 +118,8 @@ function NavLink({
         "group flex items-center gap-3 transition-colors outline-none",
         colapsado ? "justify-center px-0 py-3 mx-1" : "px-4 py-2 mx-2",
         active
-          ? "bg-orange-50/80 dark:bg-orange-900/10 text-[#F97316] font-bold border-l-[3px] border-[#F97316]"
-          : "text-gray-500 border-l-[3px] border-transparent hover:bg-gray-50 dark:hover:bg-zinc-800/50 hover:text-gray-900 dark:hover:text-gray-200",
+          ? "bg-[color-mix(in_srgb,var(--status-warning)_80%,transparent)] text-[var(--primary)] font-bold border-l-[3px] border-[var(--primary)]"
+          : "text-[var(--text-muted)] border-l-[3px] border-transparent hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]",
       )}
     >
       <div className="flex items-center justify-center">
@@ -209,7 +209,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
       initial={false}
       animate={{ width: colapsado ? ANCHO_CERRADO : ANCHO_ABIERTO }}
       transition={hidratado ? { duration: DUR_NORMAL, ease: "circOut" } : { duration: 0 }}
-      className="sticky top-0 z-20 hidden shrink-0 self-start overflow-hidden md:block h-screen bg-white dark:bg-[#050505] border-r border-[var(--border-default)]"
+      className="sticky top-0 z-20 hidden shrink-0 self-start overflow-hidden md:block h-screen bg-[var(--bg-surface)] border-r border-[var(--border-default)]"
       aria-label="Navegación del proyecto"
     >
       <div className="flex h-full flex-col">
@@ -217,12 +217,12 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
         {/* Cabecera Brutalista */}
         <div
           className={cn(
-            "flex items-center gap-3 px-4 py-4 min-h-[72px] border-b border-[var(--border-default)] bg-white dark:bg-[#050505]",
+            "flex items-center gap-3 px-4 py-4 min-h-[72px] border-b border-[var(--border-default)] bg-[var(--bg-surface)]",
             colapsado && "justify-center px-0",
           )}
         >
           <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-default)]">
-            <Box size={15} className="text-gray-500" />
+            <Box size={15} className="text-[var(--text-muted)]" />
           </div>
           
           <AnimatePresence initial={false}>
@@ -235,7 +235,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
                 transition={{ duration: DUR_FAST }}
                 className="min-w-0 flex-1 flex flex-col justify-center"
               >
-                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-gray-500">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
                   Módulos
                 </span>
               </motion.div>
@@ -246,7 +246,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
             type="button"
             onClick={alternar}
             className={cn(
-              "flex h-7 w-7 flex-shrink-0 items-center justify-center border border-transparent text-gray-400 transition-colors hover:bg-gray-50 dark:hover:bg-zinc-800/50 hover:text-gray-700",
+              "flex h-7 w-7 flex-shrink-0 items-center justify-center border border-transparent text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-secondary)]",
               colapsado && "h-10 w-10 border-[var(--border-default)] rounded-none"
             )}
           >
@@ -257,7 +257,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
         {/* Navegación */}
         <nav
           className={cn(
-            "flex-1 overflow-y-auto overflow-x-hidden py-6 custom-scrollbar bg-white dark:bg-[#050505]",
+            "flex-1 overflow-y-auto overflow-x-hidden py-6 custom-scrollbar bg-[var(--bg-surface)]",
           )}
         >
           <div className="mb-8">
@@ -265,7 +265,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
               href="/dashboard/proyectos"
               title={colapsado ? "Volver a Proyectos" : undefined}
               className={cn(
-                "group flex items-center gap-3 transition-colors outline-none mx-2 py-2 bg-white dark:bg-[#050505] border border-[var(--border-default)] text-gray-500 hover:bg-orange-50/50 dark:hover:bg-orange-900/10 hover:text-[#F97316] hover:border-orange-200 dark:hover:border-orange-900/50",
+                "group flex items-center gap-3 transition-colors outline-none mx-2 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-muted)] hover:bg-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
                 colapsado ? "justify-center px-0 mx-1" : "px-4",
               )}
             >

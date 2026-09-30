@@ -42,34 +42,34 @@ const formatearFecha = (iso: string) =>
 const ESTADOS = {
   EN_PREPARACION: {
     label: "Borrador",
-    color: "text-zinc-500",
-    bg: "bg-zinc-500/10",
-    border: "border-zinc-500/20",
-    dot: "bg-zinc-400",
+    color: "text-[var(--text-muted)]",
+    bg: "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)]",
+    border: "border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]",
+    dot: "bg-[var(--border-strong)]",
     icon: FileEdit,
   },
   ENVIADA: {
     label: "En Negociación",
-    color: "text-blue-600",
-    bg: "bg-blue-500/10",
-    border: "border-blue-500/20",
-    dot: "bg-blue-500",
+    color: "text-[var(--status-info)]",
+    bg: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]",
+    border: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
+    dot: "bg-[var(--status-info)]",
     icon: Clock,
   },
   APROBADA: {
     label: "Aprobada",
-    color: "text-emerald-600",
-    bg: "bg-emerald-500/10",
-    border: "border-emerald-500/20",
-    dot: "bg-emerald-500",
+    color: "text-[var(--status-success)]",
+    bg: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]",
+    border: "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
+    dot: "bg-[var(--status-success)]",
     icon: CheckCircle2,
   },
   RECHAZADA: {
     label: "Rechazada",
-    color: "text-red-600",
-    bg: "bg-red-500/10",
-    border: "border-red-500/20",
-    dot: "bg-red-500",
+    color: "text-[var(--status-error)]",
+    bg: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]",
+    border: "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
+    dot: "bg-[var(--status-error)]",
     icon: XCircle,
   },
 } as const;
@@ -99,15 +99,15 @@ function KPICard({
       className={cn(
         "p-6 border flex items-center justify-between group transition-colors duration-300",
         accent
-          ? "bg-[#050505] border-[#050505]"
-          : "bg-white border-[#050505] hover:bg-[#050505] hover:border-[#050505]",
+          ? "bg-[var(--text-primary)] border-[var(--text-primary)]"
+          : "bg-[var(--bg-surface)] border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:border-[var(--text-primary)]",
       )}
     >
       <div className="flex flex-col gap-1.5">
         <span
           className={cn(
             "text-[10px] font-mono font-black uppercase tracking-widest transition-colors",
-            accent ? "text-gray-400" : "text-gray-500 group-hover:text-gray-400",
+            accent ? "text-[var(--text-muted)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-muted)]",
           )}
         >
           {label}
@@ -115,7 +115,7 @@ function KPICard({
         <div
           className={cn(
             "text-3xl font-mono font-black tracking-tighter transition-colors",
-            accent ? "text-white" : "text-[#050505] group-hover:text-white",
+            accent ? "text-[var(--bg-surface)]" : "text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]",
           )}
         >
           {value}
@@ -123,7 +123,7 @@ function KPICard({
         <div
           className={cn(
             "text-[11px] font-mono transition-colors",
-            accent ? "text-gray-400" : "text-gray-500 group-hover:text-gray-400",
+            accent ? "text-[var(--text-muted)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-muted)]",
           )}
         >
           {sub}
@@ -133,7 +133,7 @@ function KPICard({
         size={24}
         className={cn(
           "transition-colors shrink-0",
-          accent ? "text-gray-600" : "text-gray-200 group-hover:text-gray-700",
+          accent ? "text-[var(--text-secondary)]" : "text-[var(--bg-surface)] group-hover:text-[var(--text-secondary)]",
         )}
       />
     </motion.div>
@@ -156,18 +156,18 @@ function PipelineStage({
   return (
     <div className="flex flex-col gap-0">
       {/* Header de columna */}
-      <div className="flex items-center justify-between px-4 py-3 border border-[#050505] bg-gray-50 mb-3">
+      <div className="flex items-center justify-between px-4 py-3 border border-[var(--text-primary)] bg-[var(--bg-elevated)] mb-3">
         <div className="flex items-center gap-2">
           <span className={cn("w-2 h-2 rounded-full", cfg.dot)} />
-          <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[#050505]">
+          <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-primary)]">
             {cfg.label}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono text-gray-500">
+          <span className="text-[10px] font-mono text-[var(--text-muted)]">
             {formatMoney(total)}
           </span>
-          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-[#050505] text-white">
+          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-[var(--text-primary)] text-[var(--bg-surface)]">
             {propuestas.length}
           </span>
         </div>
@@ -185,15 +185,15 @@ function PipelineStage({
             >
               <Link
                 href={`/dashboard/crm/${p.id}`}
-                className="block border border-[#050505] bg-white hover:bg-[#050505] transition-colors duration-200 group/card"
+                className="block border border-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--text-primary)] transition-colors duration-200 group/card"
               >
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div>
-                      <p className="text-[13px] font-mono font-bold text-[#050505] group-hover/card:text-white transition-colors leading-tight">
+                      <p className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover/card:text-[var(--bg-surface)] transition-colors leading-tight">
                         {p.cliente.nombre}
                       </p>
-                      <p className="text-[10px] font-mono text-gray-500 group-hover/card:text-gray-400 transition-colors mt-0.5 uppercase">
+                      <p className="text-[10px] font-mono text-[var(--text-muted)] group-hover/card:text-[var(--text-muted)] transition-colors mt-0.5 uppercase">
                         {p.cliente.contacto}
                       </p>
                     </div>
@@ -202,20 +202,20 @@ function PipelineStage({
                       className={cn(
                         "shrink-0 mt-0.5 transition-colors",
                         cfg.color,
-                        "group-hover/card:text-white",
+                        "group-hover/card:text-[var(--bg-surface)]",
                       )}
                     />
                   </div>
                   {p.descripcion && (
-                    <p className="text-[11px] font-mono text-gray-500 group-hover/card:text-gray-300 transition-colors line-clamp-2 mb-3">
+                    <p className="text-[11px] font-mono text-[var(--text-muted)] group-hover/card:text-[var(--text-muted)] transition-colors line-clamp-2 mb-3">
                       {p.descripcion}
                     </p>
                   )}
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-mono font-black text-[#050505] group-hover/card:text-white transition-colors">
+                    <span className="text-[13px] font-mono font-black text-[var(--text-primary)] group-hover/card:text-[var(--bg-surface)] transition-colors">
                       {formatMoney(p.precioVenta)}
                     </span>
-                    <span className="text-[10px] font-mono text-gray-400 group-hover/card:text-gray-500 transition-colors">
+                    <span className="text-[10px] font-mono text-[var(--text-muted)] group-hover/card:text-[var(--text-muted)] transition-colors">
                       {formatearFecha(p.creadoEn)}
                     </span>
                   </div>
@@ -226,8 +226,8 @@ function PipelineStage({
         </AnimatePresence>
 
         {propuestas.length === 0 && (
-          <div className="border border-dashed border-gray-300 p-6 text-center">
-            <p className="text-[10px] font-mono text-gray-400 uppercase tracking-widest">
+          <div className="border border-dashed border-[var(--border-default)] p-6 text-center">
+            <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
               Sin propuestas
             </p>
           </div>
@@ -306,26 +306,26 @@ export default function ComercialHubPage() {
       : 0;
 
   return (
-    <div className="flex flex-col p-6 lg:p-8 bg-white min-h-[100dvh]">
+    <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── Header ── */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#050505] pb-6"
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6"
         >
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[#050505] mb-4">
-              <span className="w-2 h-2 bg-violet-500" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#050505]">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
+              <span className="w-2 h-2 bg-[var(--primary)]" />
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Centro Comercial
               </p>
             </div>
-            <h1 className="text-4xl md:text-5xl font-mono font-black text-[#050505] uppercase tracking-tight">
+            <h1 className="text-4xl md:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
               Cotizador Inteligente
             </h1>
-            <p className="text-sm font-mono text-gray-500 mt-3 max-w-xl leading-relaxed">
+            <p className="text-sm font-mono text-[var(--text-muted)] mt-3 max-w-xl leading-relaxed">
               Motor de propuestas para clientes privados. Crea cotizaciones en
               minutos con APUs e IA.
             </p>
@@ -333,7 +333,7 @@ export default function ComercialHubPage() {
 
           <div className="flex items-center gap-3 shrink-0">
             {/* Vista toggle */}
-            <div className="hidden md:flex border border-[#050505]">
+            <div className="hidden md:flex border border-[var(--text-primary)]">
               {(["tabla", "pipeline"] as Vista[]).map((v) => (
                 <button
                   key={v}
@@ -341,8 +341,8 @@ export default function ComercialHubPage() {
                   className={cn(
                     "px-4 py-2 text-[10px] font-mono font-black uppercase tracking-widest transition-colors",
                     vista === v
-                      ? "bg-[#050505] text-white"
-                      : "bg-white text-[#050505] hover:bg-gray-100",
+                      ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
+                      : "bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-base)]",
                   )}
                 >
                   {v === "tabla" ? "Lista" : "Pipeline"}
@@ -352,7 +352,7 @@ export default function ComercialHubPage() {
 
             <Link
               href="/dashboard/crm/nueva"
-              className="flex items-center justify-center gap-2 bg-[#050505] text-white font-mono font-bold px-6 py-3 border border-[#050505] hover:bg-white hover:text-[#050505] transition-colors whitespace-nowrap"
+              className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-bold px-6 py-3 border border-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
             >
               <Plus size={16} />
               NUEVA
@@ -361,7 +361,7 @@ export default function ComercialHubPage() {
         </motion.div>
 
         {/* ── KPIs ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[1px] bg-[#050505] border border-[#050505]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[1px] bg-[var(--text-primary)] border border-[var(--text-primary)]">
           {[
             {
               label: "Total Propuestas",
@@ -392,7 +392,7 @@ export default function ComercialHubPage() {
               delay: 0.15,
             },
           ].map((kpi) => (
-            <div key={kpi.label} className="w-full h-full bg-white">
+            <div key={kpi.label} className="w-full h-full bg-[var(--bg-surface)]">
               <KPICard {...kpi} />
             </div>
           ))}
@@ -401,28 +401,28 @@ export default function ComercialHubPage() {
         {/* ── Content Area ── */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 size={28} className="animate-spin text-gray-400" />
+            <Loader2 size={28} className="animate-spin text-[var(--text-muted)]" />
           </div>
         ) : propuestas.length === 0 ? (
           /* Empty state */
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            className="border border-[#050505] p-16 text-center flex flex-col items-center bg-gray-50"
+            className="border border-[var(--text-primary)] p-16 text-center flex flex-col items-center bg-[var(--bg-elevated)]"
           >
-            <div className="w-16 h-16 border border-[#050505] bg-white flex items-center justify-center mb-6">
-              <Target size={28} className="text-[#050505]" />
+            <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-surface)] flex items-center justify-center mb-6">
+              <Target size={28} className="text-[var(--text-primary)]" />
             </div>
-            <p className="text-[#050505] font-mono font-black mb-2 uppercase tracking-tight text-lg">
+            <p className="text-[var(--text-primary)] font-mono font-black mb-2 uppercase tracking-tight text-lg">
               Aún no hay propuestas comerciales
             </p>
-            <p className="text-xs font-mono text-gray-500 mb-8 max-w-xs">
+            <p className="text-xs font-mono text-[var(--text-muted)] mb-8 max-w-xs">
               Empieza a enviar cotizaciones a tus clientes privados de forma
               inteligente y profesional.
             </p>
             <Link
               href="/dashboard/crm/nueva"
-              className="flex items-center gap-2 bg-[#050505] text-white font-mono font-bold px-6 py-3 border border-[#050505] hover:bg-white hover:text-[#050505] transition-colors text-sm"
+              className="flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-bold px-6 py-3 border border-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors text-sm"
             >
               <Plus size={16} />
               Crear mi primera cotización
@@ -445,19 +445,19 @@ export default function ComercialHubPage() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="border border-[#050505] bg-white"
+            className="border border-[var(--text-primary)] bg-[var(--bg-surface)]"
           >
-            <div className="p-4 md:p-5 border-b border-[#050505] flex justify-between items-center bg-gray-50">
-              <h2 className="text-sm font-mono font-black flex items-center gap-2 text-[#050505] uppercase tracking-tight">
+            <div className="p-4 md:p-5 border-b border-[var(--text-primary)] flex justify-between items-center bg-[var(--bg-elevated)]">
+              <h2 className="text-sm font-mono font-black flex items-center gap-2 text-[var(--text-primary)] uppercase tracking-tight">
                 <FileText size={14} />
                 Historial de Cotizaciones
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-[#050505] text-white">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-[var(--text-primary)] text-[var(--bg-surface)]">
                   {propuestas.length}
                 </span>
               </h2>
               <div className="flex items-center gap-1">
-                <TrendingUp size={14} className="text-emerald-500" />
-                <span className="text-[10px] font-mono text-gray-500 uppercase">
+                <TrendingUp size={14} className="text-[var(--status-success)]" />
+                <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase">
                   {tasaConversion}% conversión
                 </span>
               </div>
@@ -465,7 +465,7 @@ export default function ComercialHubPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="text-[10px] font-mono font-black text-gray-500 bg-gray-50 border-b border-[#050505] uppercase tracking-widest">
+                <thead className="text-[10px] font-mono font-black text-[var(--text-muted)] bg-[var(--bg-elevated)] border-b border-[var(--text-primary)] uppercase tracking-widest">
                   <tr>
                     <th className="px-5 py-3.5">Cliente</th>
                     <th className="px-5 py-3.5 hidden md:table-cell">
@@ -484,34 +484,34 @@ export default function ComercialHubPage() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: i * 0.03 }}
-                      className="border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors group"
+                      className="border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-elevated)] transition-colors group"
                     >
                       <td className="px-5 py-4">
-                        <p className="font-mono font-bold text-[#050505] text-[13px]">
+                        <p className="font-mono font-bold text-[var(--text-primary)] text-[13px]">
                           {p.cliente.nombre}
                         </p>
-                        <p className="text-[10px] font-mono text-gray-400 uppercase mt-0.5">
+                        <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase mt-0.5">
                           {p.cliente.contacto}
                         </p>
                       </td>
                       <td className="px-5 py-4 hidden md:table-cell">
-                        <p className="line-clamp-2 max-w-xs text-xs font-mono text-gray-500">
+                        <p className="line-clamp-2 max-w-xs text-xs font-mono text-[var(--text-muted)]">
                           {p.descripcion}
                         </p>
                       </td>
-                      <td className="px-5 py-4 text-right font-mono font-black text-[#050505] whitespace-nowrap">
+                      <td className="px-5 py-4 text-right font-mono font-black text-[var(--text-primary)] whitespace-nowrap">
                         {formatMoney(p.precioVenta)}
                       </td>
                       <td className="px-5 py-4 text-center">
                         <EstadoBadge estado={p.estado} />
                       </td>
-                      <td className="px-5 py-4 text-xs font-mono text-gray-400 hidden lg:table-cell whitespace-nowrap">
+                      <td className="px-5 py-4 text-xs font-mono text-[var(--text-muted)] hidden lg:table-cell whitespace-nowrap">
                         {formatearFecha(p.creadoEn)}
                       </td>
                       <td className="px-5 py-4">
                         <Link
                           href={`/dashboard/crm/${p.id}`}
-                          className="flex items-center justify-center w-8 h-8 border border-[#050505] bg-white hover:bg-[#050505] hover:text-white text-[#050505] transition-colors opacity-0 group-hover:opacity-100"
+                          className="flex items-center justify-center w-8 h-8 border border-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] text-[var(--text-primary)] transition-colors opacity-0 group-hover:opacity-100"
                         >
                           <ChevronRight size={14} />
                         </Link>
@@ -522,13 +522,13 @@ export default function ComercialHubPage() {
               </table>
             </div>
 
-            <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-between">
-              <span className="text-[10px] font-mono text-gray-400 uppercase tracking-widest">
+            <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
+              <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
                 {propuestas.length} registros totales
               </span>
               <Link
                 href="/dashboard/crm/nueva"
-                className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-[#050505] hover:text-gray-500 transition-colors uppercase tracking-widest"
+                className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-[var(--text-primary)] hover:text-[var(--text-muted)] transition-colors uppercase tracking-widest"
               >
                 <Plus size={12} />
                 Agregar

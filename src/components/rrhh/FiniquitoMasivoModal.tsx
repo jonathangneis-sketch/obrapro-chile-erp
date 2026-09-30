@@ -244,7 +244,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+            className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -263,7 +263,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Art. 159 N°5 CT — conclusión del trabajo o servicio que dio origen al contrato</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2.5 text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all">
+              <button type="button" onClick={onClose} className="p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all">
                 <X size={20} />
               </button>
             </div>
@@ -304,7 +304,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                 </div>
 
                 {proyectoId && !fechaTermino && (
-                  <div className="flex items-center gap-2.5 text-[11.5px] font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-3">
+                  <div className="flex items-center gap-2.5 text-[11.5px] font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-xl px-4 py-3">
                     <AlertTriangle size={14} className="shrink-0" />
                     Ingresa la fecha de término para calcular los montos sugeridos.
                   </div>
@@ -347,7 +347,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                     checked={incluidos[t.id] ?? true}
                                     onChange={(e) => setIncluidos((p) => ({ ...p, [t.id]: e.target.checked }))}
                                     disabled={generando}
-                                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+                                    className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]"
                                   />
                                 </td>
                                 <td className="px-3 py-2.5 text-[12px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
@@ -393,17 +393,17 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                     className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                                   />
                                 </td>
-                                <td className="px-3 py-2.5 text-[12px] font-black font-mono text-emerald-500 whitespace-nowrap">{fmt(monto.total)}</td>
+                                <td className="px-3 py-2.5 text-[12px] font-black font-mono text-[var(--status-success)] whitespace-nowrap">{fmt(monto.total)}</td>
                                 <td className="px-3 py-2.5">
                                   {!resultado && <span className="text-[10px] text-[var(--text-muted)]">—</span>}
                                   {resultado?.status === "generando" && <Loader2 size={14} className="animate-spin text-[var(--primary)]" />}
                                   {resultado?.status === "ok" && (
-                                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600">
+                                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-success)]">
                                       <CheckCircle2 size={13} /> Generado
                                     </span>
                                   )}
                                   {resultado?.status === "error" && (
-                                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-500" title={resultado.motivo}>
+                                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-error)]" title={resultado.motivo}>
                                       <XCircle size={13} /> Error: {resultado.motivo}
                                     </span>
                                   )}
@@ -430,7 +430,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
               <div className="text-[12px] text-[var(--text-secondary)]">
                 {cantidadIncluidos > 0 && (
                   <>
-                    <strong className="text-[var(--text-primary)]">{cantidadIncluidos}</strong> trabajador(es) seleccionados · Total sugerido: <strong className="text-emerald-500 font-mono">{fmt(totalSeleccionado)}</strong>
+                    <strong className="text-[var(--text-primary)]">{cantidadIncluidos}</strong> trabajador(es) seleccionados · Total sugerido: <strong className="text-[var(--status-success)] font-mono">{fmt(totalSeleccionado)}</strong>
                   </>
                 )}
               </div>
@@ -442,7 +442,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                   type="button"
                   onClick={handleGenerar}
                   disabled={generando || !fechaTermino || cantidadIncluidos === 0}
-                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-white bg-[var(--primary)] hover:bg-blue-600 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 min-w-[220px]"
+                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 min-w-[220px]"
                 >
                   {generando ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {generando ? "Generando…" : `Generar ${cantidadIncluidos || ""} finiquito(s)`}

@@ -168,7 +168,7 @@ function CancelModal({
                       value={r.id}
                       checked={selectedReason === r.id}
                       onChange={() => setSelectedReason(r.id)}
-                      className="accent-red-500"
+                      className="accent-[var(--status-error)]"
                     />
                     <span className="text-[13px]" style={{ color: "var(--text-primary)" }}>
                       {r.label}

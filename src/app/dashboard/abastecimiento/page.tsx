@@ -108,22 +108,22 @@ export default function AbastecimientoHubPage() {
   const cargando = loadingOC || loadingProv;
 
   return (
-    <div className="flex flex-col p-6 lg:p-8 bg-white min-h-[100dvh]">
+    <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#050505] pb-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[#050505] mb-4">
-              <span className="w-2 h-2 bg-orange-500" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#050505]">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
+              <span className="w-2 h-2 bg-[var(--status-warning)]" />
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Centro de Operaciones
               </p>
             </div>
             
-            <h1 className="text-4xl md:text-5xl font-mono font-black text-[#050505] uppercase tracking-tight">
-              Abastecimiento <span className="text-orange-500">y OC</span>
+            <h1 className="text-4xl md:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
+              Abastecimiento <span className="text-[var(--status-warning)]">y OC</span>
             </h1>
-            <p className="text-sm font-mono text-[#050505] mt-4 max-w-2xl leading-relaxed">
+            <p className="text-sm font-mono text-[var(--text-primary)] mt-4 max-w-2xl leading-relaxed">
               Gestión centralizada de compras para obras, Órdenes de compra, control de proveedores y administración de inventario en tiempo real.
             </p>
           </div>
@@ -133,28 +133,28 @@ export default function AbastecimientoHubPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           
           {/* Proveedores Activos + Escudo */}
-          <div className="bg-white border border-[#050505] p-6 flex items-center justify-between group hover:bg-[#050505] transition-colors duration-300">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--text-primary)] transition-colors duration-300">
             <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest flex items-center gap-2 group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
                 <Users size={14} /> Proveedores
               </span>
-              <div className="text-4xl font-mono font-black text-[#050505] group-hover:text-white">
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
                 {cargando ? "…" : proveedoresActivos}
-                <span className="text-lg text-gray-500">/{cargando ? "…" : proveedores.length}</span>
+                <span className="text-lg text-[var(--text-muted)]">/{cargando ? "…" : proveedores.length}</span>
               </div>
             </div>
             <div className="flex flex-col items-end gap-2 text-right">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
                 Escudo Financiero
               </span>
               {cargando ? (
-                <div className="text-xs font-mono font-bold text-gray-400">Cargando…</div>
+                <div className="text-xs font-mono font-bold text-[var(--text-muted)]">Cargando…</div>
               ) : ocConDesviacion > 0 ? (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-gray-100 border border-[#050505] text-[10px] font-mono font-bold text-[#050505] group-hover:bg-red-500 group-hover:border-red-500 group-hover:text-white transition-colors">
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-error)] group-hover:border-[var(--status-error)] group-hover:text-[var(--bg-surface)] transition-colors">
                   <AlertTriangle size={14} /> {ocConDesviacion} Desviaciones
                 </div>
               ) : (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-gray-100 border border-[#050505] text-[10px] font-mono font-bold text-[#050505] group-hover:bg-emerald-500 group-hover:border-emerald-500 group-hover:text-white transition-colors">
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-success)] group-hover:border-[var(--status-success)] group-hover:text-[var(--bg-surface)] transition-colors">
                   <CheckCircle2 size={14} /> Sin desviaciones
                 </div>
               )}
@@ -162,21 +162,21 @@ export default function AbastecimientoHubPage() {
           </div>
 
           {/* Aprobaciones Pendientes */}
-          <div className="bg-white border border-[#050505] p-6 flex flex-col justify-center gap-2 group hover:bg-[#050505] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">Aprobaciones</span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-gray-100 border border-[#050505] text-xs font-mono font-bold text-[#050505] group-hover:bg-white group-hover:text-[#050505] transition-colors w-fit">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">Aprobaciones</span>
+            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
               <ShoppingCart size={14} /> {cargando ? "…" : ocPendientes} OC Pendientes
             </div>
           </div>
           
           {/* OC en tránsito */}
-          <div className="bg-[#050505] border border-[#050505] p-6 flex items-center gap-6">
-            <div className="text-5xl font-mono font-black text-white">{cargando ? "…" : ocEnTransito}</div>
+          <div className="bg-[var(--text-primary)] border border-[var(--text-primary)] p-6 flex items-center gap-6">
+            <div className="text-5xl font-mono font-black text-[var(--bg-surface)]">{cargando ? "…" : ocEnTransito}</div>
             <div className="flex flex-col">
-              <span className="text-[11px] font-mono font-bold text-gray-300 uppercase tracking-wider">
+              <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 OC en
               </span>
-              <span className="text-[11px] font-mono text-gray-500 uppercase tracking-wider">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Tránsito
               </span>
             </div>
@@ -227,20 +227,20 @@ export default function AbastecimientoHubPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
           {/* Gráfico 1: Backlog de OC por estado */}
-          <div className="border border-[#050505] bg-white p-6 flex flex-col min-h-[350px]">
-            <div className="flex items-center gap-3 mb-8 border-b border-[#050505] pb-4">
-              <div className="w-10 h-10 bg-gray-100 border border-[#050505] flex items-center justify-center text-[#050505]">
+          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 flex flex-col min-h-[350px]">
+            <div className="flex items-center gap-3 mb-8 border-b border-[var(--text-primary)] pb-4">
+              <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
                 <TrendingUp size={20} />
               </div>
-              <h3 className="text-lg font-mono font-black text-[#050505] tracking-tight uppercase">
+              <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase">
                 Órdenes de Compra por Estado
               </h3>
             </div>
             <div className="h-64 w-full flex-1">
               {cargando ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-gray-400">Cargando…</div>
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Cargando…</div>
               ) : ocPorEstado.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-gray-400">Aún no hay Órdenes de Compra.</div>
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Aún no hay Órdenes de Compra.</div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ocPorEstado} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
@@ -260,20 +260,20 @@ export default function AbastecimientoHubPage() {
           </div>
 
           {/* Gráfico 2: Proveedores por especialidad */}
-          <div className="border border-[#050505] bg-white p-6 flex flex-col md:flex-row items-center gap-8 min-h-[350px]">
+          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 flex flex-col md:flex-row items-center gap-8 min-h-[350px]">
             <div className="w-full md:w-1/3 flex flex-col gap-6">
-              <div className="flex items-center gap-3 border-b border-[#050505] pb-4">
-                <div className="w-10 h-10 bg-gray-100 border border-[#050505] flex items-center justify-center text-[#050505]">
+              <div className="flex items-center gap-3 border-b border-[var(--text-primary)] pb-4">
+                <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
                   <PieChartIcon size={20} />
                 </div>
-                <h3 className="text-lg font-mono font-black text-[#050505] tracking-tight uppercase">
+                <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase">
                   Proveedores por Especialidad
                 </h3>
               </div>
               <div className="flex flex-col gap-3 pl-2 max-h-40 overflow-y-auto">
                 {proveedoresPorEspecialidad.map((item) => (
-                  <div key={item.name} className="flex items-center gap-3 text-xs font-mono font-bold text-[#050505]">
-                    <div className="w-2.5 h-2.5 border border-[#050505] shrink-0" style={{ backgroundColor: item.color }} />
+                  <div key={item.name} className="flex items-center gap-3 text-xs font-mono font-bold text-[var(--text-primary)]">
+                    <div className="w-2.5 h-2.5 border border-[var(--text-primary)] shrink-0" style={{ backgroundColor: item.color }} />
                     {item.name}
                   </div>
                 ))}
@@ -281,9 +281,9 @@ export default function AbastecimientoHubPage() {
             </div>
             <div className="h-64 w-full md:w-2/3">
               {cargando ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-gray-400">Cargando…</div>
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Cargando…</div>
               ) : proveedoresPorEspecialidad.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-gray-400">Sin datos.</div>
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Sin datos.</div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>

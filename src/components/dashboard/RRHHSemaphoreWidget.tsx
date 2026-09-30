@@ -15,9 +15,9 @@ export function RRHHSemaphoreWidget() {
   const status = totalAlertas > 3 ? "danger" : totalAlertas > 0 ? "warning" : "ok";
 
   const getStatusColor = () => {
-    if (status === "danger") return "bg-rose-500 text-rose-600 dark:text-rose-400 shadow-rose-500/20";
-    if (status === "warning") return "bg-amber-500 text-amber-600 dark:text-amber-400 shadow-amber-500/20";
-    return "bg-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20";
+    if (status === "danger") return "bg-[var(--status-error)] text-[var(--status-error)] shadow-[color:color-mix(in_srgb,var(--status-error)_20%,transparent)]";
+    if (status === "warning") return "bg-[var(--status-warning)] text-[var(--status-warning)] shadow-[color:color-mix(in_srgb,var(--status-warning)_20%,transparent)]";
+    return "bg-[var(--status-success)] text-[var(--status-success)] shadow-[color:color-mix(in_srgb,var(--status-success)_20%,transparent)]";
   };
 
   return (
@@ -29,7 +29,7 @@ export function RRHHSemaphoreWidget() {
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="text-amber-500" size={18} />
+          <ShieldAlert className="text-[var(--status-warning)]" size={18} />
           <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-[0.14em]">
             Semáforo Legal RRHH
           </h3>
@@ -53,19 +53,19 @@ export function RRHHSemaphoreWidget() {
         <div className="flex-1 flex flex-col gap-3">
           <div className="flex items-center justify-between bg-[var(--bg-elevated)] p-2 rounded-lg border border-[var(--border-subtle)]">
             <span className="text-[11px] text-[var(--text-primary)] font-medium">Visas por vencer</span>
-            <span className={`text-[12px] font-bold ${metrics.visasPorVencer > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+            <span className={`text-[12px] font-bold ${metrics.visasPorVencer > 0 ? "text-[var(--status-error)] " : "text-[var(--status-success)] "}`}>
               {metrics.visasPorVencer}
             </span>
           </div>
           <div className="flex items-center justify-between bg-[var(--bg-elevated)] p-2 rounded-lg border border-[var(--border-subtle)]">
             <span className="text-[11px] text-[var(--text-primary)] font-medium">Subcontratos (F30-1)</span>
-            <span className={`text-[12px] font-bold ${metrics.f30PorVencer > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+            <span className={`text-[12px] font-bold ${metrics.f30PorVencer > 0 ? "text-[var(--status-warning)] " : "text-[var(--status-success)] "}`}>
               {metrics.f30PorVencer}
             </span>
           </div>
           <div className="flex items-center justify-between bg-[var(--bg-elevated)] p-2 rounded-lg border border-[var(--border-subtle)]">
             <span className="text-[11px] text-[var(--text-primary)] font-medium">Contratos p/Vencer</span>
-            <span className={`text-[12px] font-bold ${metrics.contratosPorVencer > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+            <span className={`text-[12px] font-bold ${metrics.contratosPorVencer > 0 ? "text-[var(--status-warning)] " : "text-[var(--status-success)] "}`}>
               {metrics.contratosPorVencer}
             </span>
           </div>

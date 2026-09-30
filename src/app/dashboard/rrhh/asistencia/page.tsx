@@ -154,10 +154,10 @@ export default function AsistenciaPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-400 text-xs font-bold rounded-full border border-blue-200 dark:border-blue-800">
+              <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] text-xs font-bold rounded-full border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
                 Libro Digital (Solo Lectura)
               </span>
-              <span className="px-3 py-1 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-bold rounded-full">
+              <span className="px-3 py-1 bg-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold rounded-full">
                 Cumplimiento DT Res. 38
               </span>
             </div>
@@ -172,7 +172,7 @@ export default function AsistenciaPage() {
           <div className="flex items-center gap-3">
             <button 
               onClick={() => router.push("/dashboard/rrhh/fiscalizacion-dt")}
-              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-all"
+              className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl shadow-sm transition-all"
             >
               Exportar Libro XML DT <ArrowRight size={18} />
             </button>
@@ -186,7 +186,7 @@ export default function AsistenciaPage() {
         >
           <div className="md:col-span-4 space-y-1.5">
             <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
-              <MapPin size={16} className="text-blue-500"/> Centro de Costo / Obra
+              <MapPin size={16} className="text-[var(--status-info)]"/> Centro de Costo / Obra
             </label>
             <select 
               value={obraActiva}
@@ -204,7 +204,7 @@ export default function AsistenciaPage() {
 
           <div className="md:col-span-3 space-y-1.5">
             <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
-              <Calendar size={16} className="text-blue-500"/> Fecha
+              <Calendar size={16} className="text-[var(--status-info)]"/> Fecha
             </label>
             <input 
               type="date" 
@@ -217,7 +217,7 @@ export default function AsistenciaPage() {
 
           <div className="md:col-span-5 space-y-1.5">
             <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
-              <Search size={16} className="text-blue-500"/> Buscar Trabajador
+              <Search size={16} className="text-[var(--status-info)]"/> Buscar Trabajador
             </label>
             <div className="relative">
               <input 
@@ -228,7 +228,7 @@ export default function AsistenciaPage() {
                 className="w-full pl-10 pr-4 py-3 rounded-xl outline-none border"
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }} 
               />
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             </div>
           </div>
         </div>
@@ -248,21 +248,21 @@ export default function AsistenciaPage() {
                 <span className="text-3xl font-black" style={{ color: 'var(--text-primary)' }}>{stats.total}</span>
                 <span className="text-xs font-bold uppercase tracking-wider mt-1" style={{ color: 'var(--text-secondary)' }}>Dotación Obra</span>
               </div>
-              <div className="bg-emerald-50 dark:bg-emerald-900/10 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 flex flex-col items-center justify-center text-center shadow-sm">
-                <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{stats.presentes}</span>
-                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-500 uppercase tracking-wider mt-1">Presentes</span>
+              <div className="bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] p-4 rounded-2xl border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] flex flex-col items-center justify-center text-center shadow-sm">
+                <span className="text-3xl font-black text-[var(--status-success)]">{stats.presentes}</span>
+                <span className="text-xs font-bold text-[var(--status-success)] uppercase tracking-wider mt-1">Presentes</span>
               </div>
-              <div className="bg-red-50 dark:bg-red-900/10 p-4 rounded-2xl border border-red-200 dark:border-red-900/50 flex flex-col items-center justify-center text-center shadow-sm">
-                <span className="text-3xl font-black text-red-600 dark:text-red-400">{stats.ausentes}</span>
-                <span className="text-xs font-bold text-red-700 dark:text-red-500 uppercase tracking-wider mt-1">Ausentes</span>
+              <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] flex flex-col items-center justify-center text-center shadow-sm">
+                <span className="text-3xl font-black text-[var(--status-error)]">{stats.ausentes}</span>
+                <span className="text-xs font-bold text-[var(--status-error)] uppercase tracking-wider mt-1">Ausentes</span>
               </div>
-              <div className="bg-blue-50 dark:bg-blue-900/10 p-4 rounded-2xl border border-blue-200 dark:border-blue-900/50 flex flex-col items-center justify-center text-center shadow-sm">
-                <span className="text-3xl font-black text-blue-600 dark:text-blue-400">{stats.licencias}</span>
-                <span className="text-xs font-bold text-blue-700 dark:text-blue-500 uppercase tracking-wider mt-1">Licencias</span>
+              <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] p-4 rounded-2xl border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] flex flex-col items-center justify-center text-center shadow-sm">
+                <span className="text-3xl font-black text-[var(--status-info)]">{stats.licencias}</span>
+                <span className="text-xs font-bold text-[var(--status-info)] uppercase tracking-wider mt-1">Licencias</span>
               </div>
-              <div className={`p-4 rounded-2xl border flex flex-col items-center justify-center text-center shadow-sm ${stats.pendientes > 0 ? 'bg-amber-50 border-amber-200 dark:bg-amber-900/10 dark:border-amber-900/50' : 'bg-zinc-50 border-zinc-200 dark:bg-zinc-900/30 dark:border-zinc-800'}`}>
-                <span className={`text-3xl font-black ${stats.pendientes > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-400 dark:text-zinc-600'}`}>{stats.pendientes}</span>
-                <span className={`text-xs font-bold uppercase tracking-wider mt-1 ${stats.pendientes > 0 ? 'text-amber-700 dark:text-amber-500' : 'text-zinc-400 dark:text-zinc-500'}`}>Sin Marcar</span>
+              <div className={`p-4 rounded-2xl border flex flex-col items-center justify-center text-center shadow-sm ${stats.pendientes > 0 ? 'bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] ' : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] '}`}>
+                <span className={`text-3xl font-black ${stats.pendientes > 0 ? 'text-[var(--status-warning)] ' : 'text-[var(--text-muted)] '}`}>{stats.pendientes}</span>
+                <span className={`text-xs font-bold uppercase tracking-wider mt-1 ${stats.pendientes > 0 ? 'text-[var(--status-warning)] ' : 'text-[var(--text-muted)] '}`}>Sin Marcar</span>
               </div>
             </div>
 
@@ -280,7 +280,7 @@ export default function AsistenciaPage() {
                   Registro Diario de Asistencia
                 </h2>
                 {stats.pendientes > 0 && (
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-amber-600 bg-amber-100 px-3 py-1 rounded-full dark:bg-amber-900/30 dark:text-amber-400">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] px-3 py-1 rounded-full">
                     <AlertCircle size={14} /> {stats.pendientes} sin marcar
                   </span>
                 )}
@@ -288,18 +288,18 @@ export default function AsistenciaPage() {
               
               <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
                 {asistenciaDisplay.map((trabajador) => (
-                  <div key={trabajador.id} className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/20 transition-colors">
+                  <div key={trabajador.id} className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
                     
                     {/* Info Trabajador */}
                     <div className="flex items-start gap-4 flex-1">
                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 border ${
                           trabajador.estadoJornada === "completa" || trabajador.estadoJornada === "parcial" 
-                          ? "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800"
+                          ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] "
                           : trabajador.estadoJornada === "ausente"
-                          ? "bg-red-100 text-red-800 border-red-300 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800"
+                          ? "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] "
                           : trabajador.estado === "licencia"
-                          ? "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800"
-                          : "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700"
+                          ? "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] "
+                          : "bg-[var(--bg-base)] text-[var(--text-secondary)] border-[var(--border-subtle)] "
                         }`}>
                         {trabajador.nombres.charAt(0)}{trabajador.apellidos.charAt(0)}
                       </div>
@@ -311,27 +311,27 @@ export default function AsistenciaPage() {
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{trabajador.rut}</span>
                           {trabajador.anomalias?.includes("fuera_geocerca") && (
-                            <span className="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded border border-red-200 flex items-center gap-1 dark:bg-red-900/30 dark:border-red-800 dark:text-red-400">
+                            <span className="text-[10px] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] flex items-center gap-1">
                               <AlertCircle size={10}/> Fuera Geocerca
                             </span>
                           )}
                           {(trabajador.horasExtra) > 0 && (
                             <div className="flex items-center gap-2">
                               {trabajador.estadoHorasExtra === "pendiente" ? (
-                                <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-md px-1.5 py-0.5 dark:bg-amber-900/20 dark:border-amber-800">
-                                  <span className="text-[10px] text-amber-700 flex items-center gap-1 font-bold dark:text-amber-400">
+                                <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-md px-1.5 py-0.5">
+                                  <span className="text-[10px] text-[var(--status-warning)] flex items-center gap-1 font-bold">
                                     <Clock size={10}/> {trabajador.horasExtra.toFixed(1)} hrs extra
                                   </span>
-                                  <div className="h-3 w-px bg-amber-200 dark:bg-amber-800 mx-1"></div>
-                                  <button onClick={() => trabajador.resumenId && handleAprobarHorasExtra(trabajador.resumenId, trabajador.horasExtra, "aprobado")} className="text-[10px] text-emerald-600 hover:text-emerald-700 font-bold hover:bg-emerald-50 px-1 rounded transition-colors dark:hover:bg-emerald-900/30" title="Aprobar">✓</button>
-                                  <button onClick={() => trabajador.resumenId && handleAprobarHorasExtra(trabajador.resumenId, 0, "rechazado")} className="text-[10px] text-red-600 hover:text-red-700 font-bold hover:bg-red-50 px-1 rounded transition-colors dark:hover:bg-red-900/30" title="Rechazar">✕</button>
+                                  <div className="h-3 w-px bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] mx-1"></div>
+                                  <button onClick={() => trabajador.resumenId && handleAprobarHorasExtra(trabajador.resumenId, trabajador.horasExtra, "aprobado")} className="text-[10px] text-[var(--status-success)] hover:text-[var(--status-success)] font-bold hover:bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] px-1 rounded transition-colors" title="Aprobar">✓</button>
+                                  <button onClick={() => trabajador.resumenId && handleAprobarHorasExtra(trabajador.resumenId, 0, "rechazado")} className="text-[10px] text-[var(--status-error)] hover:text-[var(--status-error)] font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-1 rounded transition-colors" title="Rechazar">✕</button>
                                 </div>
                               ) : trabajador.estadoHorasExtra === "aprobado" ? (
-                                <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1 font-bold dark:bg-emerald-900/30 dark:border-emerald-800 dark:text-emerald-400">
+                                <span className="text-[10px] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] flex items-center gap-1 font-bold">
                                   <CheckCircle2 size={10}/> {trabajador.horasExtraAprobadas?.toFixed(1)} hrs aprob.
                                 </span>
                               ) : (
-                                <span className="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded border border-red-200 flex items-center gap-1 font-bold line-through dark:bg-red-900/30 dark:border-red-800 dark:text-red-400">
+                                <span className="text-[10px] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] flex items-center gap-1 font-bold line-through">
                                   <XCircle size={10}/> {trabajador.horasExtra.toFixed(1)} hrs
                                 </span>
                               )}
@@ -343,13 +343,13 @@ export default function AsistenciaPage() {
 
                     {/* Acciones de Estado (Sólo Lectura en ERP) */}
                     <div className="flex flex-wrap items-center gap-2 lg:justify-center">
-                      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border ${trabajador.estadoJornada === "completa" || trabajador.estadoJornada === "parcial" ? "bg-emerald-100 border-emerald-300 text-emerald-800 dark:bg-emerald-900/40 dark:border-emerald-700 dark:text-emerald-400" : "bg-zinc-100 border-zinc-200 text-zinc-400 dark:bg-zinc-800/50 dark:border-zinc-800 dark:text-zinc-600"}`}>
+                      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border ${trabajador.estadoJornada === "completa" || trabajador.estadoJornada === "parcial" ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] text-[var(--status-success)] " : "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)] "}`}>
                         <CheckCircle2 size={16} /> {trabajador.estadoJornada === "parcial" ? "Parcial" : "Presente"}
                       </div>
-                      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border ${trabajador.estadoJornada === "ausente" ? "bg-red-100 border-red-300 text-red-800 dark:bg-red-900/40 dark:border-red-700 dark:text-red-400" : "bg-zinc-100 border-zinc-200 text-zinc-400 dark:bg-zinc-800/50 dark:border-zinc-800 dark:text-zinc-600"}`}>
+                      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border ${trabajador.estadoJornada === "ausente" ? "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] text-[var(--status-error)] " : "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)] "}`}>
                         <XCircle size={16} /> Ausente
                       </div>
-                      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border ${trabajador.estado === "licencia" ? "bg-blue-100 border-blue-300 text-blue-800 dark:bg-blue-900/40 dark:border-blue-700 dark:text-blue-400" : "bg-zinc-100 border-zinc-200 text-zinc-400 dark:bg-zinc-800/50 dark:border-zinc-800 dark:text-zinc-600"}`}>
+                      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border ${trabajador.estado === "licencia" ? "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] text-[var(--status-info)] " : "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)] "}`}>
                         Licencia
                       </div>
                     </div>

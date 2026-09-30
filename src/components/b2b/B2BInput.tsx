@@ -10,12 +10,12 @@ export const B2BInput = React.forwardRef<HTMLInputElement, B2BInputProps>(
     return (
       <div className="relative w-full">
         {Icon && (
-          <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-[#050505]" size={14} />
+          <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-primary)]" size={14} />
         )}
         <input
           ref={ref}
           className={cn(
-            "w-full py-2 text-[11px] font-mono bg-transparent border border-[#050505] text-[#050505] placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-[#050505] uppercase rounded-none",
+            "w-full py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase rounded-none",
             Icon ? "pl-9 pr-4" : "px-4",
             className
           )}
@@ -36,12 +36,12 @@ export const B2BSelect = React.forwardRef<HTMLSelectElement, B2BSelectProps>(
     return (
       <div className="relative w-full">
         {Icon && (
-          <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-[#050505] pointer-events-none" size={14} />
+          <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" size={14} />
         )}
         <select
           ref={ref}
           className={cn(
-            "w-full appearance-none py-2 text-[11px] font-mono bg-transparent border border-[#050505] text-[#050505] focus:outline-none focus:ring-1 focus:ring-[#050505] uppercase rounded-none",
+            "w-full appearance-none py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase rounded-none",
             Icon ? "pl-9 pr-8" : "pl-3 pr-8",
             className
           )}
@@ -60,7 +60,7 @@ export const B2BSelect = React.forwardRef<HTMLSelectElement, B2BSelectProps>(
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#050505] pointer-events-none"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none"
         >
           <path d="m6 9 6 6 6-6" />
         </svg>

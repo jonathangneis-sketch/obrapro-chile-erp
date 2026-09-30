@@ -144,7 +144,7 @@ export default function VacacionesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 text-[#050505] pb-24">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
       <motion.div 
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -164,25 +164,25 @@ export default function VacacionesPage() {
         </B2BHeader>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-0 border-t border-l border-[#050505] bg-white mb-8">
-          <div className="border-r border-b border-[#050505] p-6">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-gray-500 mb-2 block">TRABAJADORES APROBADOS</span>
-            <span className="text-3xl font-mono font-black text-[#050505]">{enVacaciones}</span>
-            <span className="text-[10px] font-mono text-gray-500 mt-2 block uppercase">HISTÓRICO DE APROBADOS</span>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-0 border-t border-l border-[var(--text-primary)] bg-[var(--bg-surface)] mb-8">
+          <div className="border-r border-b border-[var(--text-primary)] p-6">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">TRABAJADORES APROBADOS</span>
+            <span className="text-3xl font-mono font-black text-[var(--text-primary)]">{enVacaciones}</span>
+            <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2 block uppercase">HISTÓRICO DE APROBADOS</span>
           </div>
-          <div className="border-r border-b border-[#050505] p-6">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-gray-500 mb-2 block">SOLICITUDES PENDIENTES</span>
-            <span className="text-3xl font-mono font-black text-[#050505]">{pendientes}</span>
-            <span className="text-[10px] font-mono text-gray-500 mt-2 block uppercase">ESPERANDO REVISIÓN DE RRHH</span>
+          <div className="border-r border-b border-[var(--text-primary)] p-6">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">SOLICITUDES PENDIENTES</span>
+            <span className="text-3xl font-mono font-black text-[var(--text-primary)]">{pendientes}</span>
+            <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2 block uppercase">ESPERANDO REVISIÓN DE RRHH</span>
           </div>
-          <div className="md:col-span-2 border-r border-b border-[#050505] p-6 flex flex-col justify-center">
+          <div className="md:col-span-2 border-r border-b border-[var(--text-primary)] p-6 flex flex-col justify-center">
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-gray-50 border border-[#050505] text-[#050505]">
+              <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--text-primary)] text-[var(--text-primary)]">
                 <FileText size={20} />
               </div>
               <div>
-                <h4 className="text-[11px] font-mono font-bold text-[#050505] uppercase tracking-widest">ALERTA DE FERIADO PROGRESIVO</h4>
-                <p className="text-[10px] font-mono mt-1 text-gray-500 uppercase">Revisa periódicamente el saldo de los trabajadores para evitar que acumulen más de 2 períodos de vacaciones (30 días). Según la DT, se debe acordar su uso.</p>
+                <h4 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">ALERTA DE FERIADO PROGRESIVO</h4>
+                <p className="text-[10px] font-mono mt-1 text-[var(--text-muted)] uppercase">Revisa periódicamente el saldo de los trabajadores para evitar que acumulen más de 2 períodos de vacaciones (30 días). Según la DT, se debe acordar su uso.</p>
               </div>
             </div>
           </div>
@@ -190,7 +190,7 @@ export default function VacacionesPage() {
 
         {/* Tabla Solicitudes */}
         <div className="mb-6">
-          <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#050505] mb-4">BANDEJA DE SOLICITUDES</h2>
+          <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">BANDEJA DE SOLICITUDES</h2>
           <B2BTable>
             <B2BTableHeader>
               <div className="col-span-3">TRABAJADOR</div>
@@ -204,52 +204,52 @@ export default function VacacionesPage() {
             
             <B2BTableBody>
               {cargando ? (
-                <div className="p-12 text-center text-[11px] font-mono text-gray-500 uppercase tracking-widest">CARGANDO SOLICITUDES...</div>
+                <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">CARGANDO SOLICITUDES...</div>
               ) : solicitudes.length === 0 ? (
-                <div className="p-12 text-center text-[11px] font-mono text-gray-500 uppercase tracking-widest">NO HAY SOLICITUDES REGISTRADAS.</div>
+                <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">NO HAY SOLICITUDES REGISTRADAS.</div>
               ) : (
                 solicitudes.map((s) => (
                   <B2BTableRow key={s.id} className="grid-cols-12 items-center">
                     <div className="col-span-12 lg:col-span-3">
-                      <p className="text-[12px] font-mono font-bold text-[#050505] uppercase truncate">{s.trabajadorNombre}</p>
-                      <p className="text-[10px] font-mono text-gray-500 uppercase">{s.trabajadorRut}</p>
+                      <p className="text-[12px] font-mono font-bold text-[var(--text-primary)] uppercase truncate">{s.trabajadorNombre}</p>
+                      <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase">{s.trabajadorRut}</p>
                     </div>
                     <div className="col-span-12 lg:col-span-2">
-                      <span className="text-[10px] font-mono font-bold text-[#050505] uppercase">{getTipoLabel(s.tipo)}</span>
+                      <span className="text-[10px] font-mono font-bold text-[var(--text-primary)] uppercase">{getTipoLabel(s.tipo)}</span>
                     </div>
-                    <div className="col-span-12 lg:col-span-1 lg:text-center text-[11px] font-mono font-bold text-[#050505]">
+                    <div className="col-span-12 lg:col-span-1 lg:text-center text-[11px] font-mono font-bold text-[var(--text-primary)]">
                       {s.diasHabiles || s.dias}
                     </div>
                     <div className="col-span-12 lg:col-span-2 lg:text-center">
-                      <p className="text-[10px] font-mono text-[#050505] uppercase">
+                      <p className="text-[10px] font-mono text-[var(--text-primary)] uppercase">
                         {typeof s.fechaInicio === "string" ? s.fechaInicio : s.fechaInicio?.toDate ? s.fechaInicio.toDate().toLocaleDateString("es-CL") : "-"}
                       </p>
-                      <p className="text-[9px] font-mono text-gray-500 uppercase">
+                      <p className="text-[9px] font-mono text-[var(--text-muted)] uppercase">
                         AL {typeof s.fechaFin === "string" ? s.fechaFin : s.fechaFin?.toDate ? s.fechaFin.toDate().toLocaleDateString("es-CL") : "-"}
                       </p>
                     </div>
                     <div className="col-span-12 lg:col-span-2">
-                      <p className="text-[10px] font-mono text-gray-500 uppercase line-clamp-2" title={s.observaciones}>
+                      <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase line-clamp-2" title={s.observaciones}>
                         {s.observaciones || "-"}
                       </p>
                     </div>
                     <div className="col-span-12 lg:col-span-1 lg:text-center">
-                      {s.estado === "Pendiente" && <span className="px-2 py-1 bg-white border border-[#050505] text-[#050505] text-[9px] font-mono font-bold uppercase tracking-widest">PENDIENTE</span>}
-                      {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[#050505] text-white text-[9px] font-mono font-bold uppercase tracking-widest border border-[#050505]">APROBADO</span>}
-                      {s.estado === "Rechazado" && <span className="px-2 py-1 bg-gray-100 text-gray-500 text-[9px] font-mono font-bold uppercase tracking-widest border border-gray-300">RECHAZADO</span>}
+                      {s.estado === "Pendiente" && <span className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--text-primary)] text-[var(--text-primary)] text-[9px] font-mono font-bold uppercase tracking-widest">PENDIENTE</span>}
+                      {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[9px] font-mono font-bold uppercase tracking-widest border border-[var(--text-primary)]">APROBADO</span>}
+                      {s.estado === "Rechazado" && <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-muted)] text-[9px] font-mono font-bold uppercase tracking-widest border border-[var(--border-default)]">RECHAZADO</span>}
                     </div>
                     <div className="col-span-12 lg:col-span-1 lg:text-right flex items-center justify-end gap-2">
                       {s.estado === "Pendiente" ? (
                         <>
-                          <button onClick={() => handleRechazar(s.id)} className="p-1.5 border border-[#050505] text-[#050505] hover:bg-gray-100 transition-colors" title="RECHAZAR">
+                          <button onClick={() => handleRechazar(s.id)} className="p-1.5 border border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors" title="RECHAZAR">
                             <XCircle size={16} />
                           </button>
-                          <button onClick={() => handleAprobar(s.id)} className="p-1.5 border border-[#050505] bg-[#050505] text-white hover:bg-gray-800 transition-colors" title="APROBAR PERMISO">
+                          <button onClick={() => handleAprobar(s.id)} className="p-1.5 border border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:bg-[var(--text-primary)] transition-colors" title="APROBAR PERMISO">
                             <CheckCircle2 size={16} />
                           </button>
                         </>
                       ) : (
-                        <span className="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-widest">PROCESADO</span>
+                        <span className="text-[9px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">PROCESADO</span>
                       )}
                     </div>
                   </B2BTableRow>
@@ -262,31 +262,31 @@ export default function VacacionesPage() {
         {/* Modal Nueva Solicitud */}
         <AnimatePresence>
           {modalOpen && (
-            <div className="fixed inset-0 z-50 bg-white/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-sm flex items-center justify-center p-4">
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="w-full max-w-lg bg-white border border-[#050505] shadow-2xl flex flex-col rounded-none"
+                className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
               >
-                <div className="p-6 border-b border-[#050505] flex items-center justify-between bg-gray-50">
-                  <h3 className="text-[13px] font-mono font-black text-[#050505] uppercase tracking-widest">NUEVA SOLICITUD</h3>
-                  <button onClick={() => setModalOpen(false)} className="text-[#050505] hover:text-gray-500">
+                <div className="p-6 border-b border-[var(--text-primary)] flex items-center justify-between bg-[var(--bg-elevated)]">
+                  <h3 className="text-[13px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">NUEVA SOLICITUD</h3>
+                  <button onClick={() => setModalOpen(false)} className="text-[var(--text-primary)] hover:text-[var(--text-muted)]">
                     <XCircle size={20} />
                   </button>
                 </div>
                 
                 <div className="p-8 text-center">
-                  <div className="w-16 h-16 border border-[#050505] bg-gray-50 text-[#050505] flex items-center justify-center mx-auto mb-6">
+                  <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] flex items-center justify-center mx-auto mb-6">
                     <AlertTriangle size={24} />
                   </div>
-                  <h4 className="text-[13px] font-mono font-bold mb-3 text-[#050505] uppercase tracking-widest">INGRESO POR PORTAL</h4>
-                  <p className="text-[11px] font-mono text-gray-500 uppercase leading-relaxed">
+                  <h4 className="text-[13px] font-mono font-bold mb-3 text-[var(--text-primary)] uppercase tracking-widest">INGRESO POR PORTAL</h4>
+                  <p className="text-[11px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">
                     LAS SOLICITUDES AHORA DEBEN SER INGRESADAS POR EL PROPIO TRABAJADOR DESDE SU <strong>PORTAL DEL TRABAJADOR</strong>. ESTO ASEGURA QUE LA FIRMA Y EL REGISTRO QUEDEN DEBIDAMENTE DOCUMENTADOS EN LA PLATAFORMA.
                   </p>
                 </div>
 
-                <div className="p-6 border-t border-[#050505] flex justify-end bg-gray-50">
+                <div className="p-6 border-t border-[var(--text-primary)] flex justify-end bg-[var(--bg-elevated)]">
                   <B2BButton onClick={() => setModalOpen(false)} className="w-full">
                     ENTENDIDO
                   </B2BButton>
@@ -299,24 +299,24 @@ export default function VacacionesPage() {
         {/* Modal de Confirmación */}
         <AnimatePresence>
           {confirmDialog.isOpen && (
-            <div className="fixed inset-0 z-50 bg-white/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-sm flex items-center justify-center p-4">
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="w-full max-w-sm bg-white border border-[#050505] shadow-2xl flex flex-col rounded-none"
+                className="w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
               >
                 <div className="p-8 text-center flex flex-col items-center">
-                  <div className={`w-12 h-12 border border-[#050505] flex items-center justify-center mb-6 ${
-                    confirmDialog.type === 'approve' ? 'bg-gray-50 text-[#050505]' : 'bg-[#050505] text-white'
+                  <div className={`w-12 h-12 border border-[var(--text-primary)] flex items-center justify-center mb-6 ${
+                    confirmDialog.type === 'approve' ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'bg-[var(--text-primary)] text-[var(--bg-surface)]'
                   }`}>
                     <AlertTriangle size={20} />
                   </div>
-                  <h3 className="text-[13px] font-mono font-black mb-3 text-[#050505] uppercase tracking-widest">{confirmDialog.title}</h3>
-                  <p className="text-[10px] font-mono text-gray-500 uppercase leading-relaxed">{confirmDialog.message}</p>
+                  <h3 className="text-[13px] font-mono font-black mb-3 text-[var(--text-primary)] uppercase tracking-widest">{confirmDialog.title}</h3>
+                  <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">{confirmDialog.message}</p>
                 </div>
 
-                <div className="p-6 border-t border-[#050505] flex gap-4 bg-gray-50">
+                <div className="p-6 border-t border-[var(--text-primary)] flex gap-4 bg-[var(--bg-elevated)]">
                   <B2BButton variant="outline" onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))} className="flex-1">
                     CANCELAR
                   </B2BButton>

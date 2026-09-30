@@ -33,9 +33,9 @@ export default function SuelosAssayPanel() {
     >
       {/* HEADER */}
       <div className="bg-[var(--bg-elevated)] p-6 border-b border-[var(--border-subtle)] relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-amber-500/5 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[color-mix(in_srgb,var(--status-warning)_5%,transparent)] to-transparent pointer-events-none" />
         <div className="flex items-center gap-4 relative z-10">
-          <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/20">
+          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]">
             <FlaskConical size={24} strokeWidth={2} />
           </div>
           <div>
@@ -85,8 +85,8 @@ export default function SuelosAssayPanel() {
           </h3>
           
           <div className="space-y-4">
-            <div className="flex items-start gap-3 bg-[var(--bg-base)] p-3 rounded-lg border border-amber-500/20">
-              <AlertTriangle size={16} className="text-amber-500 mt-0.5 shrink-0" />
+            <div className="flex items-start gap-3 bg-[var(--bg-base)] p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]">
+              <AlertTriangle size={16} className="text-[var(--status-warning)] mt-0.5 shrink-0" />
               <div>
                 <p className="text-[12px] font-bold text-[var(--text-primary)]">Factor de Expansión Calculado: <span className="font-mono text-[var(--primary)]">{factorAjuste.toFixed(2)}x</span></p>
                 <p className="text-[11px] text-[var(--text-secondary)] mt-1">El volumen de tierra excavada ocupará un {esponjamiento}% más de espacio en el camión tolva.</p>
@@ -109,7 +109,7 @@ export default function SuelosAssayPanel() {
         <span className="text-[11px] font-mono text-[var(--text-muted)]">Ensayo NCh 1532 · Proctor Modificado</span>
         <button
           onClick={handleCopiarFactor}
-          className="bg-[var(--primary)] hover:bg-blue-600 text-white px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg"
+          className="bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg"
         >
           Copiar factor {factorAjuste.toFixed(2)}x
           <ArrowRight size={14} strokeWidth={3} />

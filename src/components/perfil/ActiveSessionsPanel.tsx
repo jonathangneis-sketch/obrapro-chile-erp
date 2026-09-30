@@ -59,12 +59,12 @@ export function ActiveSessionsPanel() {
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-none border border-black/[0.03] dark:border-white/[0.02] p-8 h-full flex flex-col">
-      <div className="flex items-center gap-2 text-[11px] font-black text-rose-500 uppercase tracking-widest mb-6">
+    <div className="bg-[var(--bg-surface)] rounded-none border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] p-8 h-full flex flex-col">
+      <div className="flex items-center gap-2 text-[11px] font-black text-[var(--status-error)] uppercase tracking-widest mb-6">
         <Globe size={16} /> Dispositivos y Sesiones
       </div>
 
-      <div className="flex items-start gap-3 p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.05] mb-6">
+      <div className="flex items-start gap-3 p-4 rounded-2xl bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] mb-6">
         <Info size={16} className="text-[var(--text-muted)] shrink-0 mt-0.5" />
         <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
           No podemos mostrarte un listado por dispositivo: el proveedor de identidad
@@ -82,7 +82,7 @@ export function ActiveSessionsPanel() {
       <button
         onClick={cerrarTodas}
         disabled={cerrando}
-        className="mt-auto w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-[14px] border border-rose-500/30 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-rose-500"
+        className="mt-auto w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-[14px] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-[var(--status-error)]"
       >
         {cerrando ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
         {cerrando ? "Cerrando sesiones…" : "Cerrar sesión en todos los dispositivos"}

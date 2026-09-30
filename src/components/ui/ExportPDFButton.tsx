@@ -44,7 +44,7 @@ export function ExportPDFButton({
       onClick={handleExport}
       disabled={isExporting}
       className={cn(
-        "pdf-exclude flex items-center gap-2 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] dark:border-white/10 hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)] transition-colors px-4 py-2 rounded-xl font-bold text-sm shadow-sm disabled:opacity-50",
+        "pdf-exclude flex items-center gap-2 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)] transition-colors px-4 py-2 rounded-xl font-bold text-sm shadow-sm disabled:opacity-50",
         className,
       )}
     >

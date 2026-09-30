@@ -7,19 +7,19 @@ export function EstadosPagoTab() {
   return (
     <div className="flex flex-col gap-4">
       <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[#ff6b35] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
           E.Pago
         </div>
         
-        <div className="flex justify-between items-center px-4 py-3 border-b-2 border-[#2b2318] bg-white mt-4">
+        <div className="flex justify-between items-center px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)] mt-4">
           <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">Estado de pago · ejecución</h2>
-          <button onClick={() => store.syncEpFromPpto()} className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-white">
+          <button onClick={() => store.syncEpFromPpto()} className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]">
             Sincronizar desde presupuesto
           </button>
         </div>
 
         <div className="p-4">
-          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[#ff6b35]">
+          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
             <strong className="font-oswald uppercase text-[#2b2318]">Mejor práctica:</strong> cantidad contratada = presupuesto. Avance = lo ejecutado y medido. Valorizado = avance × PU. Saldo = contratado − avance.
           </p>
 
@@ -54,10 +54,10 @@ export function EstadosPagoTab() {
                       <td className="p-1 text-center">{r.u}</td>
                       <td className="p-1 text-right font-mono">{r.q}</td>
                       <td className="p-1">
-                        <input type="number" className="w-full bg-transparent outline-none border-b border-[#2b2318] focus:border-b-2 focus:border-[#ff6b35] text-right font-mono font-bold text-[#e85d04]" value={r.av || ""} onChange={(e) => store.updateEpRow(r.id, Number(e.target.value))} />
+                        <input type="number" className="w-full bg-transparent outline-none border-b border-[#2b2318] focus:border-b-2 focus:border-[var(--primary)] text-right font-mono font-bold text-[var(--primary-hover)]" value={r.av || ""} onChange={(e) => store.updateEpRow(r.id, Number(e.target.value))} />
                       </td>
                       <td className="p-1 text-right font-mono">${Math.round(r.p).toLocaleString("es-CL")}</td>
-                      <td className="p-1 text-right font-bold text-[#e85d04]">${Math.round(val).toLocaleString("es-CL")}</td>
+                      <td className="p-1 text-right font-bold text-[var(--primary-hover)]">${Math.round(val).toLocaleString("es-CL")}</td>
                       <td className={`p-1 text-right font-mono font-bold ${saldo < 0 ? "text-[#a53410]" : ""}`}>{saldo}</td>
                     </tr>
                   );
@@ -66,7 +66,7 @@ export function EstadosPagoTab() {
               <tfoot>
                 <tr className="bg-[#eee2c6] font-bold border-t-2 border-[#2b2318]">
                   <td colSpan={6} className="p-2 uppercase font-oswald tracking-widest text-[#5c5138]">TOTAL VALORIZADO</td>
-                  <td className="p-2 text-right text-[#e85d04]">${Math.round(store.epVal).toLocaleString("es-CL")}</td>
+                  <td className="p-2 text-right text-[var(--primary-hover)]">${Math.round(store.epVal).toLocaleString("es-CL")}</td>
                   <td></td>
                 </tr>
                 <tr className="bg-[#eee2c6] font-bold">
@@ -74,9 +74,9 @@ export function EstadosPagoTab() {
                   <td className="p-2 text-right text-[#a53410]">${Math.round(store.epRetM).toLocaleString("es-CL")}</td>
                   <td></td>
                 </tr>
-                <tr className="bg-[#1f1c18] text-[#f4ecda] font-bold border-t-4 border-[#ff6b35]">
+                <tr className="bg-[#1f1c18] text-[#f4ecda] font-bold border-t-4 border-[var(--primary)]">
                   <td colSpan={6} className="p-3 uppercase font-oswald tracking-widest text-[#cabb96]">LÍQUIDO A PAGO</td>
-                  <td className="p-3 text-right text-lg text-[#ff6b35]">${Math.round(store.epLiq).toLocaleString("es-CL")}</td>
+                  <td className="p-3 text-right text-lg text-[var(--primary)]">${Math.round(store.epLiq).toLocaleString("es-CL")}</td>
                   <td></td>
                 </tr>
               </tfoot>
@@ -99,7 +99,7 @@ function Field({ label, value, onChange, type = "text", step }: any) {
         step={step}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[#ff6b35] focus:border-b-4 transition-all"
+        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[var(--primary)] focus:border-b-4 transition-all"
       />
     </div>
   );

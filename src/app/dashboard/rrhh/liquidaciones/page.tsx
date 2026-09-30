@@ -283,7 +283,7 @@ function EntregaBadge({ liq }: { liq: LiquidacionSueldo }) {
   if (liq.firmadaEn) {
     return (
       <span
-        className={`${base} bg-emerald-500/10 text-emerald-600 border border-emerald-500/20`}
+        className={`${base} bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]`}
       >
         <CheckCircle size={12} /> Recibida conforme
       </span>
@@ -292,7 +292,7 @@ function EntregaBadge({ liq }: { liq: LiquidacionSueldo }) {
   if (liq.notificadaEn) {
     return (
       <span
-        className={`${base} bg-blue-500/10 text-blue-600 border border-blue-500/20`}
+        className={`${base} bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]`}
       >
         <Send size={12} /> Enviada
       </span>
@@ -301,7 +301,7 @@ function EntregaBadge({ liq }: { liq: LiquidacionSueldo }) {
   if (liq.pdfStoragePath) {
     return (
       <span
-        className={`${base} bg-amber-500/10 text-amber-600 border border-amber-500/20`}
+        className={`${base} bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]`}
       >
         <AlertTriangle size={12} /> Emitida sin avisar
       </span>
@@ -344,7 +344,7 @@ function PreCierreModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div
@@ -353,7 +353,7 @@ function PreCierreModal({
         className="relative bg-[var(--bg-surface)] rounded-2xl shadow-2xl border border-[var(--border-subtle)] w-full max-w-lg overflow-hidden"
       >
         <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center gap-3">
-          <AlertTriangle className="text-amber-500" size={20} />
+          <AlertTriangle className="text-[var(--status-warning)]" size={20} />
           <h2 className="text-lg font-bold">Pre-cierre de Nómina Mensual</h2>
         </div>
         <div className="p-6 space-y-6">
@@ -374,16 +374,16 @@ function PreCierreModal({
             </div>
 
             <div
-              className={`flex items-center justify-between p-3 rounded-lg border ${faltantes.length > 0 ? "border-amber-500/30 bg-amber-500/10" : "border-emerald-500/30 bg-emerald-500/10"}`}
+              className={`flex items-center justify-between p-3 rounded-lg border ${faltantes.length > 0 ? "border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]" : "border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]"}`}
             >
               <div className="flex items-center gap-2">
                 {faltantes.length > 0 ? (
-                  <AlertTriangle size={16} className="text-amber-500" />
+                  <AlertTriangle size={16} className="text-[var(--status-warning)]" />
                 ) : (
-                  <CheckCircle size={16} className="text-emerald-500" />
+                  <CheckCircle size={16} className="text-[var(--status-success)]" />
                 )}
                 <span
-                  className={`text-sm font-medium ${faltantes.length > 0 ? "text-amber-600" : "text-emerald-600"}`}
+                  className={`text-sm font-medium ${faltantes.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}`}
                 >
                   Trabajadores sin liquidar este mes
                 </span>
@@ -392,14 +392,14 @@ function PreCierreModal({
             </div>
 
             {sinAfp.length > 0 && (
-              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 flex flex-col gap-1">
+              <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                  <X size={16} className="text-rose-500" />
-                  <span className="text-sm font-medium text-rose-600">
+                  <X size={16} className="text-[var(--status-error)]" />
+                  <span className="text-sm font-medium text-[var(--status-error)]">
                     Errores Críticos
                   </span>
                 </div>
-                <p className="text-xs text-rose-600 pl-6">
+                <p className="text-xs text-[var(--status-error)] pl-6">
                   Hay {sinAfp.length} trabajador(es) sin AFP o Previsión.
                   Corrige sus fichas antes de cerrar nómina.
                 </p>
@@ -417,7 +417,7 @@ function PreCierreModal({
           <button
             onClick={onCerrarNomina}
             disabled={sinAfp.length > 0 || saving}
-            className="px-5 py-2 text-sm font-bold bg-[var(--primary)] text-white hover:bg-blue-600 rounded-lg shadow disabled:opacity-50 flex items-center gap-2"
+            className="px-5 py-2 text-sm font-bold bg-[var(--primary)] text-[var(--bg-surface)] hover:brightness-110 rounded-lg shadow disabled:opacity-50 flex items-center gap-2"
           >
             {saving ? "Generando..." : "Confirmar y Cerrar Nómina"}
           </button>
@@ -1107,7 +1107,7 @@ function LiquidacionesInner() {
           <button
             disabled={periodoCerrado}
             onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
-            className="flex items-center gap-2 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/50 rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] hover:bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <CheckCircle2 size={16} /> Pre-cierre
           </button>
@@ -1117,7 +1117,7 @@ function LiquidacionesInner() {
               setShowModal(true);
               setForm(emptyForm);
             }}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={16} strokeWidth={2.5} /> Nueva Liquidación
           </button>
@@ -1140,8 +1140,8 @@ function LiquidacionesInner() {
             onClick={() => requirePro(handleToggleCierrePeriodo, "pro")}
             className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold transition-all ${
               periodoCerrado
-                ? "bg-rose-500/10 text-rose-600 border-rose-500/30 hover:bg-rose-500/20"
-                : "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/20"
+                ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)]"
+                : "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
             }`}
           >
             {periodoCerrado ? <Lock size={14} /> : <Unlock size={14} />}
@@ -1233,7 +1233,7 @@ function LiquidacionesInner() {
                 setShowModal(true);
                 setForm({ ...emptyForm, periodo: filtroPeriodo });
               }}
-              className="px-6 py-2.5 text-sm font-bold bg-[var(--primary)] text-white rounded-xl hover:bg-blue-600 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2.5 text-sm font-bold bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl hover:brightness-110 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Nueva liquidación
             </button>
@@ -1303,7 +1303,7 @@ function LiquidacionesInner() {
                     <td className="px-6 py-4">
                       <EntregaBadge liq={item} />
                     </td>
-                    <td className="px-6 py-4 text-[15px] font-bold text-emerald-500 font-mono tracking-tight">
+                    <td className="px-6 py-4 text-[15px] font-bold text-[var(--status-success)] font-mono tracking-tight">
                       {fmt(item.alcanceLiquido)}
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -1322,7 +1322,7 @@ function LiquidacionesInner() {
                               ? "Ya firmada por el trabajador: para corregir, emite un documento nuevo"
                               : "Genera el PDF oficial y se lo envía al trabajador"
                           }
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Send size={14} />
                           {item.pdfStoragePath ? "Reenviar" : "Emitir y enviar"}

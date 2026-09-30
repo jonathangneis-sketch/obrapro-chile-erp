@@ -66,7 +66,7 @@ export default function TabRemuneraciones({ trabajadorId }: { trabajadorId: stri
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-blue-500 outline-none"
+              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none"
               placeholder="Ej: 2026-07"
             />
           </div>
@@ -97,7 +97,7 @@ export default function TabRemuneraciones({ trabajadorId }: { trabajadorId: stri
               ) : (
                 filtered.map((liq) => (
                   <tr key={liq.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="px-4 py-3 font-semibold text-blue-600">{liq.periodo}</td>
+                    <td className="px-4 py-3 font-semibold text-[var(--status-info)]">{liq.periodo}</td>
                     <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">
                       {fmt(liq.sueldoBase)}
                     </td>
@@ -110,11 +110,11 @@ export default function TabRemuneraciones({ trabajadorId }: { trabajadorId: stri
                     <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">
                       {liq.horasExtrasHoras ?? 0}
                     </td>
-                    <td className="px-4 py-3 font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    <td className="px-4 py-3 font-black text-[var(--status-success)] tabular-nums">
                       {fmt(liq.alcanceLiquido)}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <span className="px-2 py-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-700 text-xs font-bold capitalize">
+                      <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-secondary)] rounded border border-[var(--border-subtle)] text-xs font-bold capitalize">
                         {liq.estado}
                       </span>
                     </td>

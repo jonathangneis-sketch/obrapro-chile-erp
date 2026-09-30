@@ -294,7 +294,7 @@ export default function PartidaCardHeader({
         </button>
         <button
           onClick={onRemove}
-          className="p-1.5 rounded-lg transition-colors hover:bg-red-50"
+          className="p-1.5 rounded-lg transition-colors hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
           style={{ color: "#94A3B8" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "#DC2626")}
           onMouseLeave={(e) => (e.currentTarget.style.color = "#94A3B8")}

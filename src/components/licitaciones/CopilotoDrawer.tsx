@@ -133,25 +133,25 @@ function TabAuditor({ op }: { op: Oportunidad }) {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
       {/* Resumen IA */}
-      <div className="bg-gradient-to-br from-[#0F0F13] to-[#0A0A0F] border border-violet-900/30 p-6 rounded-2xl shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-violet-600/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-emerald-600/10 rounded-full blur-3xl" />
+      <div className="bg-gradient-to-br from-[var(--text-primary)] to-[var(--text-primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] p-6 rounded-2xl shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-full blur-3xl" />
+        <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-full blur-3xl" />
 
         <div className="flex items-center gap-3 mb-5 relative z-10">
-          <div className="p-2 bg-violet-500/20 rounded-xl border border-violet-500/30 text-violet-400">
+          <div className="p-2 bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]">
             <Zap size={20} />
           </div>
           <div>
-            <h3 className="text-white font-black text-base">Análisis IA de Bases</h3>
-            <p className="text-violet-200/60 text-[11px] font-mono">
+            <h3 className="text-[var(--bg-surface)] font-black text-base">Análisis IA de Bases</h3>
+            <p className="text-[color-mix(in_srgb,var(--primary)_60%,transparent)] text-[11px] font-mono">
               {tieneAnalisis
                 ? `Generado ${new Date(op.analisisIA!.generadoEn).toLocaleString("es-CL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`
                 : "Aún no se han analizado las bases de esta licitación"}
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">
+          <div className="ml-auto flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] px-3 py-1.5 rounded-full border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
+            <span className="text-[var(--status-success)] text-[10px] font-black uppercase tracking-widest">
               Match {op.matchScore}%
             </span>
           </div>
@@ -170,7 +170,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
             type="button"
             disabled={analizando}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center gap-2 border border-dashed border-violet-500/40 hover:border-violet-400 bg-violet-500/5 hover:bg-violet-500/10 rounded-xl py-3 text-xs font-bold text-violet-300 transition-colors disabled:opacity-60"
+            className="w-full flex items-center justify-center gap-2 border border-dashed border-[color-mix(in_srgb,var(--primary)_40%,transparent)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl py-3 text-xs font-bold text-[var(--primary)] transition-colors disabled:opacity-60"
           >
             {analizando ? (
               <>
@@ -187,7 +187,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
             )}
           </button>
           {error && (
-            <p className="text-[11px] text-rose-400 mt-2 flex items-center gap-1.5">
+            <p className="text-[11px] text-[var(--status-error)] mt-2 flex items-center gap-1.5">
               <XCircle size={12} className="shrink-0" /> {error}
             </p>
           )}
@@ -195,14 +195,14 @@ function TabAuditor({ op }: { op: Oportunidad }) {
 
         <div className="space-y-4 relative z-10">
           {/* Resumen ejecutivo */}
-          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-            <h4 className="text-[10px] font-bold text-violet-300 uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
+          <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4">
+            <h4 className="text-[10px] font-bold text-[var(--primary)] uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
               <BookOpen size={11} /> Resumen Ejecutivo
             </h4>
             {op.resumenIA ? (
-              <p className="text-sm text-zinc-300 leading-relaxed">{op.resumenIA}</p>
+              <p className="text-sm text-[var(--text-muted)] leading-relaxed">{op.resumenIA}</p>
             ) : (
-              <p className="text-xs text-zinc-500 italic">
+              <p className="text-xs text-[var(--text-muted)] italic">
                 Sube el PDF de bases para generar un resumen real de esta licitación.
               </p>
             )}
@@ -210,72 +210,72 @@ function TabAuditor({ op }: { op: Oportunidad }) {
 
           {/* Grid habilitantes vs alertas */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-              <h4 className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
+            <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4">
+              <h4 className="text-[10px] font-bold text-[var(--status-success)] uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                 <CheckCircle size={11} /> Habilitantes
               </h4>
               {op.habilitantes && op.habilitantes.length > 0 ? (
-                <ul className="text-xs text-zinc-300 space-y-2">
+                <ul className="text-xs text-[var(--text-muted)] space-y-2">
                   {op.habilitantes.map((h, i) => (
                     <li key={i} className="flex gap-2">
                       <span
                         className={`mt-0.5 shrink-0 ${
                           h.cumple === true
-                            ? "text-emerald-500"
+                            ? "text-[var(--status-success)]"
                             : h.cumple === false
-                            ? "text-rose-400"
-                            : "text-amber-400"
+                            ? "text-[var(--status-error)]"
+                            : "text-[var(--status-warning)]"
                         }`}
                       >
                         {h.cumple === true ? "●" : h.cumple === false ? "✕" : "?"}
                       </span>
                       <span>
                         {h.item}
-                        {h.nota && <span className="text-zinc-500"> — {h.nota}</span>}
+                        {h.nota && <span className="text-[var(--text-muted)]"> — {h.nota}</span>}
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-zinc-500 italic">Sin bases analizadas aún.</p>
+                <p className="text-xs text-[var(--text-muted)] italic">Sin bases analizadas aún.</p>
               )}
             </div>
-            <div className="bg-rose-950/20 border border-rose-900/30 rounded-xl p-4">
-              <h4 className="text-[10px] font-bold text-rose-400 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
+            <div className="bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4">
+              <h4 className="text-[10px] font-bold text-[var(--status-error)] uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                 <ShieldAlert size={11} /> Red Flags
               </h4>
               {op.redFlags && op.redFlags.length > 0 ? (
-                <ul className="text-xs text-zinc-300 space-y-2">
+                <ul className="text-xs text-[var(--text-muted)] space-y-2">
                   {op.redFlags.map((f, i) => (
                     <li key={i} className="flex gap-2">
-                      <span className="text-rose-400 mt-0.5 shrink-0">⚠</span> {f}
+                      <span className="text-[var(--status-error)] mt-0.5 shrink-0">⚠</span> {f}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-zinc-500 italic">Sin bases analizadas aún.</p>
+                <p className="text-xs text-[var(--text-muted)] italic">Sin bases analizadas aún.</p>
               )}
             </div>
           </div>
 
           {/* Ponderaciones */}
           {op.criteriosEvaluacion && op.criteriosEvaluacion.length > 0 ? (
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-              <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em] mb-3">
+            <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4">
+              <h4 className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-3">
                 Criterios de Evaluación
               </h4>
               <div className="space-y-2">
                 {op.criteriosEvaluacion.map((c) => (
                   <div key={c.id} className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-zinc-300">{c.nombre}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{c.nombre}</span>
                     <div className="flex items-center gap-2">
-                      <div className="w-20 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                      <div className="w-20 h-1.5 bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-violet-500 rounded-full"
+                          className="h-full bg-[var(--primary)] rounded-full"
                           style={{ width: `${c.ponderacion}%` }}
                         />
                       </div>
-                      <span className="text-[10px] font-black text-violet-300 w-8 text-right">
+                      <span className="text-[10px] font-black text-[var(--primary)] w-8 text-right">
                         {c.ponderacion}%
                       </span>
                     </div>
@@ -284,16 +284,16 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               </div>
             </div>
           ) : (
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex items-center justify-between">
+            <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase mb-0.5">
+                <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-0.5">
                   Ponderación Típica
                 </p>
-                <p className="text-sm text-white font-bold">
+                <p className="text-sm text-[var(--bg-surface)] font-bold">
                   Precio 50% | Experiencia 30% | Plazo 20%
                 </p>
               </div>
-              <span className="text-[10px] text-zinc-500 bg-zinc-800 px-2 py-1 rounded-md font-bold">
+              <span className="text-[10px] text-[var(--text-muted)] bg-[var(--text-primary)] px-2 py-1 rounded-md font-bold">
                 Estándar LP/LR
               </span>
             </div>
@@ -303,13 +303,13 @@ function TabAuditor({ op }: { op: Oportunidad }) {
 
       {/* Base tipo */}
       {op.baseTipoObligatoria && (
-        <div className="flex items-start gap-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-4">
-          <Info size={16} className="text-amber-500 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-xl p-4">
+          <Info size={16} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs font-black text-amber-700 dark:text-amber-400">
+            <p className="text-xs font-black text-[var(--status-warning)]">
               Base Tipo Obligatoria (Dictamen CGR E370752)
             </p>
-            <p className="text-[11px] text-amber-600 dark:text-amber-500 mt-1">
+            <p className="text-[11px] text-[var(--status-warning)] mt-1">
               Este rubro tiene Base Tipo de ChileCompra. La estructura de tu propuesta
               técnica debe espejear exactamente el formato oficial.
             </p>
@@ -359,11 +359,11 @@ function TabAuditor({ op }: { op: Oportunidad }) {
         ].map((f) => (
           <div
             key={f.label}
-            className="bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 text-center"
+            className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 text-center"
           >
-            <p className="text-[9px] font-black text-zinc-400 uppercase mb-1">{f.label}</p>
-            <p className="text-base font-black text-zinc-900 dark:text-white">{f.value}</p>
-            <p className="text-[10px] text-zinc-500 mt-1">{f.badge}</p>
+            <p className="text-[9px] font-black text-[var(--text-muted)] uppercase mb-1">{f.label}</p>
+            <p className="text-base font-black text-[var(--text-primary)]">{f.value}</p>
+            <p className="text-[10px] text-[var(--text-muted)] mt-1">{f.badge}</p>
           </div>
         ))}
       </div>
@@ -432,35 +432,35 @@ function TabChecklist({ op }: { op: Oportunidad }) {
   };
 
   const colorMap: Record<string, string> = {
-    emerald: "text-emerald-600 dark:text-emerald-400",
-    blue: "text-blue-600 dark:text-blue-400",
-    violet: "text-violet-600 dark:text-violet-400",
-    amber: "text-amber-600 dark:text-amber-400",
+    emerald: "text-[var(--status-success)]",
+    blue: "text-[var(--status-info)]",
+    violet: "text-[var(--primary)]",
+    amber: "text-[var(--status-warning)]",
   };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
       {/* Progreso total */}
-      <div className="bg-white dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4">
         <div className="flex justify-between items-center mb-2">
-          <p className="text-xs font-black text-zinc-500 uppercase">
+          <p className="text-xs font-black text-[var(--text-muted)] uppercase">
             Completitud Documental
           </p>
-          <p className={`text-sm font-black ${pct >= 80 ? "text-emerald-500" : pct >= 50 ? "text-amber-500" : "text-rose-500"}`}>
+          <p className={`text-sm font-black ${pct >= 80 ? "text-[var(--status-success)]" : pct >= 50 ? "text-[var(--status-warning)]" : "text-[var(--status-error)]"}`}>
             {pct}%
           </p>
         </div>
-        <div className="h-2.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+        <div className="h-2.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
           <motion.div
-            className={`h-full rounded-full ${pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-rose-500"}`}
+            className={`h-full rounded-full ${pct >= 80 ? "bg-[var(--status-success)]" : pct >= 50 ? "bg-[var(--status-warning)]" : "bg-[var(--status-error)]"}`}
             animate={{ width: `${pct}%` }}
             transition={{ duration: 0.5 }}
           />
         </div>
-        <p className="text-[10px] text-zinc-400 mt-1">
+        <p className="text-[10px] text-[var(--text-muted)] mt-1">
           {checked.size} de {total} documentos confirmados
         </p>
-        <p className="text-[10px] text-zinc-400 mt-2 italic">
+        <p className="text-[10px] text-[var(--text-muted)] mt-2 italic">
           Checklist genérico de referencia (no específico de estas bases). Para el checklist
           real generado desde el PDF de bases, sube el documento en la pestaña &quot;Auditor IA&quot;.
         </p>
@@ -479,21 +479,21 @@ function TabChecklist({ op }: { op: Oportunidad }) {
                   key={item}
                   className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                     isChecked
-                      ? "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40 opacity-70"
-                      : "bg-zinc-50 dark:bg-zinc-900/40 border-zinc-200 dark:border-zinc-800 hover:border-violet-300 dark:hover:border-violet-800"
+                      ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] opacity-70"
+                      : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] "
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => toggle(item)}
-                    className="w-4.5 h-4.5 rounded border-zinc-300 text-violet-600 focus:ring-violet-500"
+                    className="w-4.5 h-4.5 rounded border-[var(--border-default)] text-[var(--primary)] focus:ring-[var(--primary)]"
                   />
                   <span
                     className={`text-sm font-medium ${
                       isChecked
-                        ? "line-through text-zinc-400"
-                        : "text-zinc-700 dark:text-zinc-200"
+                        ? "line-through text-[var(--text-muted)]"
+                        : "text-[var(--text-secondary)] "
                     }`}
                   >
                     {item}
@@ -560,7 +560,7 @@ export default function CopilotoDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+            className="fixed inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm z-40"
           />
 
           {/* Drawer */}
@@ -569,71 +569,71 @@ export default function CopilotoDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 220 }}
-            className="fixed top-0 right-0 h-full w-full xl:w-[1150px] bg-zinc-50 dark:bg-[#050505] shadow-2xl z-50 flex flex-col border-l border-zinc-200 dark:border-zinc-800"
+            className="fixed top-0 right-0 h-full w-full xl:w-[1150px] bg-[var(--bg-elevated)] shadow-2xl z-50 flex flex-col border-l border-[var(--border-subtle)]"
           >
             {/* ── HEADER ── */}
-            <div className="flex-none p-5 lg:p-6 bg-white dark:bg-[#0A0A0A] border-b border-zinc-200 dark:border-zinc-800 shadow-sm relative">
+            <div className="flex-none p-5 lg:p-6 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] shadow-sm relative">
               <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                 <div className="flex-1 pr-12">
                   {/* Badges de estado */}
                   <div className="flex items-center gap-2 flex-wrap mb-2">
-                    <span className="font-mono text-[11px] font-black px-2.5 py-1 bg-zinc-900 text-white dark:bg-white dark:text-black rounded-lg">
+                    <span className="font-mono text-[11px] font-black px-2.5 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] rounded-lg">
                       {oportunidad.id}
                     </span>
-                    <span className="text-[11px] font-bold text-zinc-500 flex items-center gap-1">
-                      <Map size={12} className="text-violet-500" /> {oportunidad.organismo}
+                    <span className="text-[11px] font-bold text-[var(--text-muted)] flex items-center gap-1">
+                      <Map size={12} className="text-[var(--primary)]" /> {oportunidad.organismo}
                     </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400">
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                       {oportunidad.tipo}
                     </span>
                     {oportunidad.baseTipoObligatoria && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/50 text-amber-600 dark:text-amber-400">
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] text-[var(--status-warning)]">
                         Base Tipo
                       </span>
                     )}
                     {diasAlCierre <= 3 && diasAlCierre >= 0 && (
-                      <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-rose-500 text-white animate-pulse">
+                      <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-[var(--status-error)] text-[var(--bg-surface)] animate-pulse">
                         🔴 Cierra en {diasAlCierre}d
                       </span>
                     )}
                   </div>
 
-                  <h2 className="text-lg lg:text-xl font-black text-zinc-900 dark:text-white leading-tight">
+                  <h2 className="text-lg lg:text-xl font-black text-[var(--text-primary)] leading-tight">
                     {oportunidad.objeto}
                   </h2>
 
                   <div className="flex items-center gap-4 mt-3">
                     <div>
-                      <p className="text-[9px] text-zinc-400 uppercase font-bold mb-0.5">
+                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
                         Presupuesto Oficial
                       </p>
-                      <p className="font-black font-mono text-zinc-900 dark:text-white">
+                      <p className="font-black font-mono text-[var(--text-primary)]">
                         {fmtM(oportunidad.monto)}
                       </p>
                     </div>
-                    <div className="w-px h-8 bg-zinc-200 dark:bg-zinc-800" />
+                    <div className="w-px h-8 bg-[var(--border-subtle)]" />
                     <div>
-                      <p className="text-[9px] text-zinc-400 uppercase font-bold mb-0.5">
+                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
                         Match Score
                       </p>
                       <div className="flex items-center gap-1.5">
-                        <div className="w-16 h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+                        <div className="w-16 h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${oportunidad.matchScore >= 90 ? "bg-emerald-500" : "bg-violet-500"}`}
+                            className={`h-full rounded-full ${oportunidad.matchScore >= 90 ? "bg-[var(--status-success)]" : "bg-[var(--primary)]"}`}
                             style={{ width: `${oportunidad.matchScore}%` }}
                           />
                         </div>
-                        <span className={`text-sm font-black ${oportunidad.matchScore >= 90 ? "text-emerald-500" : "text-violet-600"}`}>
+                        <span className={`text-sm font-black ${oportunidad.matchScore >= 90 ? "text-[var(--status-success)]" : "text-[var(--primary)]"}`}>
                           {oportunidad.matchScore}%
                         </span>
                       </div>
                     </div>
-                    <div className="w-px h-8 bg-zinc-200 dark:bg-zinc-800" />
+                    <div className="w-px h-8 bg-[var(--border-subtle)]" />
                     <div>
-                      <p className="text-[9px] text-zinc-400 uppercase font-bold mb-0.5">
+                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
                         Cierre
                       </p>
-                      <p className="text-sm font-black font-mono text-zinc-900 dark:text-white">
+                      <p className="text-sm font-black font-mono text-[var(--text-primary)]">
                         {new Date(oportunidad.fechaCierre).toLocaleDateString("es-CL")}
                       </p>
                     </div>
@@ -645,7 +645,7 @@ export default function CopilotoDrawer({
                   <select
                     value={oportunidad.etapaLocal}
                     onChange={handleChangeEtapa}
-                    className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white text-sm font-bold rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-violet-500"
+                    className="bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm font-bold rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-[var(--primary)]"
                   >
                     {ETAPAS_DROPDOWN.map((e) => (
                       <option key={e} value={e}>
@@ -657,7 +657,7 @@ export default function CopilotoDrawer({
                   {oportunidad.etapaLocal === "Adjudicadas" && (
                     <button
                       onClick={onAdjudicar}
-                      className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm px-4 py-2.5 rounded-xl transition-colors shadow-lg shadow-emerald-500/20"
+                      className="flex items-center gap-2 bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] font-black text-sm px-4 py-2.5 rounded-xl transition-colors shadow-lg shadow-[color:color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                     >
                       <ArrowRight size={16} /> Crear Proyecto E2E
                     </button>
@@ -672,18 +672,18 @@ export default function CopilotoDrawer({
                 const pct = Math.round((done / total) * 100);
                 return (
                   <div className="mt-4 flex items-center gap-3">
-                    <p className="text-[10px] font-black text-zinc-400 uppercase shrink-0">
+                    <p className="text-[10px] font-black text-[var(--text-muted)] uppercase shrink-0">
                       Tareas {done}/{total}
                     </p>
-                    <div className="flex-1 h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                    <div className="flex-1 h-1.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
-                          pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-blue-500" : "bg-amber-500"
+                          pct >= 80 ? "bg-[var(--status-success)]" : pct >= 50 ? "bg-[var(--status-info)]" : "bg-[var(--status-warning)]"
                         }`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <p className="text-[10px] font-black text-zinc-400 shrink-0">{pct}%</p>
+                    <p className="text-[10px] font-black text-[var(--text-muted)] shrink-0">{pct}%</p>
                   </div>
                 );
               })()}
@@ -691,7 +691,7 @@ export default function CopilotoDrawer({
               {/* Botón cerrar */}
               <button
                 onClick={onClose}
-                className="p-2 bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-full transition-colors absolute top-5 right-5"
+                className="p-2 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] rounded-full transition-colors absolute top-5 right-5"
               >
                 <X size={20} />
               </button>
@@ -700,22 +700,22 @@ export default function CopilotoDrawer({
             {/* ── SPLIT LAYOUT ── */}
             <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
               {/* COLUMNA IZQUIERDA — ÁREA DE TRABAJO */}
-              <div className="flex-1 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0A0A0A] flex flex-col overflow-hidden">
+              <div className="flex-1 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col overflow-hidden">
                 {/* Tabs */}
-                <div className="flex-none px-6 border-b border-zinc-200 dark:border-zinc-800 flex gap-1 overflow-x-auto custom-scrollbar bg-zinc-50/50 dark:bg-zinc-900/30">
+                <div className="flex-none px-6 border-b border-[var(--border-subtle)] flex gap-1 overflow-x-auto custom-scrollbar bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
                   {TABS.map((tab) => (
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
                       className={`flex items-center gap-1.5 py-4 px-2 text-[13px] font-bold border-b-2 transition-colors whitespace-nowrap relative ${
                         activeTab === tab.id
-                          ? "border-violet-600 text-violet-600 dark:text-violet-400"
-                          : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                          ? "border-[var(--primary)] text-[var(--primary)] "
+                          : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] "
                       }`}
                     >
                       <tab.icon size={14} /> {tab.label}
                       {tab.badge && (
-                        <span className="ml-1 text-[9px] font-black bg-violet-600 text-white px-1.5 py-0.5 rounded-full">
+                        <span className="ml-1 text-[9px] font-black bg-[var(--primary)] text-[var(--bg-surface)] px-1.5 py-0.5 rounded-full">
                           {tab.badge}
                         </span>
                       )}
@@ -730,12 +730,12 @@ export default function CopilotoDrawer({
                   {activeTab === "criterios" && (
                     <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4">
                       <div className="flex items-center gap-3 mb-2">
-                        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-800">
-                          <BarChart2 size={18} className="text-blue-600 dark:text-blue-400" />
+                        <div className="p-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
+                          <BarChart2 size={18} className="text-[var(--status-info)]" />
                         </div>
                         <div>
-                          <h3 className="font-black text-zinc-900 dark:text-white">Criterios de Evaluación</h3>
-                          <p className="text-xs text-zinc-500">
+                          <h3 className="font-black text-[var(--text-primary)]">Criterios de Evaluación</h3>
+                          <p className="text-xs text-[var(--text-muted)]">
                             La suma debe ser 100% — DS 250 art. 38
                           </p>
                         </div>
@@ -744,12 +744,12 @@ export default function CopilotoDrawer({
                       {defaultCriterios.map((c) => (
                         <div
                           key={c.id}
-                          className="bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5"
+                          className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-2xl p-5"
                         >
                           <div className="flex items-start justify-between mb-3">
                             <div>
-                              <p className="font-black text-zinc-900 dark:text-white">{c.nombre}</p>
-                              <p className="text-[11px] text-zinc-500 mt-0.5">
+                              <p className="font-black text-[var(--text-primary)]">{c.nombre}</p>
+                              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                                 {c.formula === "precio_minimo"
                                   ? "Puntaje = (Precio mínimo / Tu precio) × 100"
                                   : c.formula === "mayor_es_mejor"
@@ -757,18 +757,18 @@ export default function CopilotoDrawer({
                                   : "Menor valor → Mayor puntaje"}
                               </p>
                             </div>
-                            <span className="text-2xl font-black text-zinc-900 dark:text-white font-mono">
+                            <span className="text-2xl font-black text-[var(--text-primary)] font-mono">
                               {c.ponderacion}%
                             </span>
                           </div>
-                          <div className="h-2 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+                          <div className="h-2 bg-[var(--border-subtle)] rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full ${
                                 c.formula === "precio_minimo"
-                                  ? "bg-amber-500"
+                                  ? "bg-[var(--status-warning)]"
                                   : c.formula === "mayor_es_mejor"
-                                  ? "bg-emerald-500"
-                                  : "bg-blue-500"
+                                  ? "bg-[var(--status-success)]"
+                                  : "bg-[var(--status-info)]"
                               }`}
                               style={{ width: `${c.ponderacion}%` }}
                             />
@@ -776,16 +776,16 @@ export default function CopilotoDrawer({
                         </div>
                       ))}
 
-                      <div className="bg-zinc-900 dark:bg-zinc-950 rounded-2xl p-5 text-white border border-zinc-800">
-                        <p className="text-[10px] font-black text-zinc-400 uppercase mb-3">
+                      <div className="bg-[var(--text-primary)] rounded-2xl p-5 text-[var(--bg-surface)] border border-[var(--border-strong)]">
+                        <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-3">
                           Fórmula Económica (Estándar ChileCompra)
                         </p>
-                        <code className="text-sm font-mono text-violet-300 leading-relaxed block">
+                        <code className="text-sm font-mono text-[var(--primary)] leading-relaxed block">
                           Puntaje_Econ_i = (Precio_más_bajo / Tu_precio_i) × 100
                           {"\n"}
                           Puntaje_Total = Σ (Puntaje_i × Ponderación_i / 100)
                         </code>
-                        <p className="text-[10px] text-zinc-500 mt-3">
+                        <p className="text-[10px] text-[var(--text-muted)] mt-3">
                           Ref: Ley 19.886 art. 6° + DS 250 art. 38 y 39
                         </p>
                       </div>
@@ -843,19 +843,19 @@ export default function CopilotoDrawer({
               </div>
 
               {/* COLUMNA DERECHA — PANEL DE CONTROL */}
-              <div className="w-full lg:w-[340px] shrink-0 bg-zinc-50 dark:bg-[#050505] p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
+              <div className="w-full lg:w-[340px] shrink-0 bg-[var(--bg-elevated)] p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
 
                 {/* Timeline de fechas */}
                 <div>
-                  <h3 className="font-black text-zinc-900 dark:text-white text-sm uppercase tracking-wider mb-5 flex items-center gap-2">
-                    <Clock size={15} className="text-blue-500" /> Fechas Críticas
+                  <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-5 flex items-center gap-2">
+                    <Clock size={15} className="text-[var(--status-info)]" /> Fechas Críticas
                   </h3>
-                  <div className="space-y-3 relative before:absolute before:inset-0 before:ml-2 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-zinc-300 dark:before:via-zinc-700 before:to-transparent">
+                  <div className="space-y-3 relative before:absolute before:inset-0 before:ml-2 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-[var(--border-default)] before:to-transparent">
                     {[
                       {
                         label: "Publicación",
                         date: oportunidad.fechaPublicacion,
-                        color: "bg-zinc-400",
+                        color: "bg-[var(--border-strong)]",
                         done: true,
                       },
                       {
@@ -866,7 +866,7 @@ export default function CopilotoDrawer({
                                 6 * 24 * 60 * 60 * 1000
                             ).toISOString()
                           : undefined,
-                        color: "bg-blue-500",
+                        color: "bg-[var(--status-info)]",
                         done: false,
                       },
                       {
@@ -874,23 +874,23 @@ export default function CopilotoDrawer({
                         date: oportunidad.fechaCierre,
                         color:
                           diasAlCierre <= 1
-                            ? "bg-rose-500 animate-pulse"
+                            ? "bg-[var(--status-error)] animate-pulse"
                             : diasAlCierre <= 3
-                            ? "bg-amber-500"
-                            : "bg-rose-400",
+                            ? "bg-[var(--status-warning)]"
+                            : "bg-[color-mix(in_srgb,var(--status-error)_40%,transparent)]",
                         done: diasAlCierre < 0,
                         urgent: diasAlCierre >= 0 && diasAlCierre <= 3,
                       },
                       {
                         label: "Apertura Técnica",
                         date: oportunidad.fechaApertura,
-                        color: "bg-violet-500",
+                        color: "bg-[var(--primary)]",
                         done: false,
                       },
                       {
                         label: "Adjudicación",
                         date: oportunidad.fechaAdjudicacion,
-                        color: "bg-emerald-500",
+                        color: "bg-[var(--status-success)]",
                         done: !!oportunidad.fechaAdjudicacion,
                       },
                     ]
@@ -901,19 +901,19 @@ export default function CopilotoDrawer({
                           className="relative flex items-start gap-4 pb-4 pl-7"
                         >
                           <div
-                            className={`absolute left-0 top-1 w-4 h-4 rounded-full border-2 border-white dark:border-[#050505] shadow ${hito.color} z-10 shrink-0`}
+                            className={`absolute left-0 top-1 w-4 h-4 rounded-full border-2 border-[var(--bg-surface)] shadow ${hito.color} z-10 shrink-0`}
                           />
                           <div
                             className={`w-full p-3 rounded-xl border shadow-sm ${
                               hito.urgent
-                                ? "bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40"
-                                : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
+                                ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "
+                                : "bg-[var(--bg-surface)] border-[var(--border-subtle)] "
                             }`}
                           >
-                            <p className={`text-xs font-bold ${hito.urgent ? "text-rose-600 dark:text-rose-400" : "text-zinc-700 dark:text-zinc-300"}`}>
+                            <p className={`text-xs font-bold ${hito.urgent ? "text-[var(--status-error)] " : "text-[var(--text-secondary)] "}`}>
                               {hito.label}
                             </p>
-                            <p className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                            <p className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">
                               {hito.date
                                 ? new Date(hito.date).toLocaleString("es-CL", {
                                     day: "2-digit",
@@ -931,14 +931,14 @@ export default function CopilotoDrawer({
 
                 {/* Equipo */}
                 <div>
-                  <h3 className="font-black text-zinc-900 dark:text-white text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <Users size={15} className="text-violet-500" /> Equipo Asignado
+                  <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <Users size={15} className="text-[var(--primary)]" /> Equipo Asignado
                   </h3>
                   <div className="space-y-3">
                     {[
-                      { initials: "JE", nombre: oportunidad.responsableTecnico || "Sin asignar", rol: "Jefe de Estudio / Técnico", color: "bg-violet-100 text-violet-700" },
-                      { initials: "EC", nombre: oportunidad.responsableEconomico || "Sin asignar", rol: "Estudio Económico (APU)", color: "bg-blue-100 text-blue-700" },
-                      { initials: "LA", nombre: oportunidad.responsableLegal || "Sin asignar", rol: "Legal / Administrativo", color: "bg-amber-100 text-amber-700" },
+                      { initials: "JE", nombre: oportunidad.responsableTecnico || "Sin asignar", rol: "Jefe de Estudio / Técnico", color: "bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]" },
+                      { initials: "EC", nombre: oportunidad.responsableEconomico || "Sin asignar", rol: "Estudio Económico (APU)", color: "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)]" },
+                      { initials: "LA", nombre: oportunidad.responsableLegal || "Sin asignar", rol: "Legal / Administrativo", color: "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)]" },
                     ].map((m) => (
                       <div key={m.rol} className="flex items-center gap-3">
                         <div
@@ -947,10 +947,10 @@ export default function CopilotoDrawer({
                           {m.initials}
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-zinc-900 dark:text-white">
+                          <p className="text-xs font-bold text-[var(--text-primary)]">
                             {m.nombre}
                           </p>
-                          <p className="text-[10px] text-zinc-500">{m.rol}</p>
+                          <p className="text-[10px] text-[var(--text-muted)]">{m.rol}</p>
                         </div>
                       </div>
                     ))}
@@ -959,15 +959,15 @@ export default function CopilotoDrawer({
 
                 {/* Upload zona */}
                 <div>
-                  <h3 className="font-black text-zinc-900 dark:text-white text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <UploadCloud size={15} className="text-zinc-400" /> Adjuntos Privados
+                  <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <UploadCloud size={15} className="text-[var(--text-muted)]" /> Adjuntos Privados
                   </h3>
-                  <div className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-xl p-6 flex flex-col items-center text-center hover:bg-zinc-100/50 dark:hover:bg-zinc-900/50 transition-colors cursor-pointer">
-                    <UploadCloud size={22} className="text-zinc-400 mb-2" />
-                    <p className="text-xs font-bold text-zinc-600 dark:text-zinc-400">
+                  <div className="border-2 border-dashed border-[var(--border-default)] rounded-xl p-6 flex flex-col items-center text-center hover:bg-[color-mix(in_srgb,var(--bg-base)_50%,transparent)] transition-colors cursor-pointer">
+                    <UploadCloud size={22} className="text-[var(--text-muted)] mb-2" />
+                    <p className="text-xs font-bold text-[var(--text-secondary)]">
                       Arrastra Planos o AutoCAD
                     </p>
-                    <p className="text-[10px] text-zinc-400 mt-1">
+                    <p className="text-[10px] text-[var(--text-muted)] mt-1">
                       Solo visible para tu equipo
                     </p>
                   </div>
@@ -975,14 +975,14 @@ export default function CopilotoDrawer({
 
                 {/* Notas internas */}
                 <div>
-                  <h3 className="font-black text-zinc-900 dark:text-white text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <FileText size={15} className="text-zinc-400" /> Notas Internas
+                  <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <FileText size={15} className="text-[var(--text-muted)]" /> Notas Internas
                   </h3>
                   <textarea
                     placeholder="Observaciones del equipo de estudios..."
                     defaultValue={oportunidad.notasInternas}
                     rows={4}
-                    className="w-full px-3 py-2.5 bg-white dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-medium resize-none focus:outline-none focus:ring-2 focus:ring-violet-500/50 text-zinc-700 dark:text-zinc-300"
+                    className="w-full px-3 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-medium resize-none focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)] text-[var(--text-secondary)]"
                   />
                 </div>
               </div>

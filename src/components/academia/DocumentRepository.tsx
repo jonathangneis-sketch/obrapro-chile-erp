@@ -176,10 +176,10 @@ export default function DocumentRepository({
   const getFileIcon = (name: string) => {
     const ext = name.split(".").pop()?.toLowerCase();
     if (ext === "xlsx")
-      return <FileSpreadsheet className="text-emerald-500" size={16} />;
+      return <FileSpreadsheet className="text-[var(--status-success)]" size={16} />;
     if (ext === "pptx")
-      return <FileText className="text-orange-500" size={16} />;
-    return <FileText className="text-red-500" size={16} />;
+      return <FileText className="text-[var(--status-warning)]" size={16} />;
+    return <FileText className="text-[var(--status-error)]" size={16} />;
   };
 
   return (
@@ -196,8 +196,8 @@ export default function DocumentRepository({
         className={cn(
           "border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 relative group",
           isDragging
-            ? "border-blue-500 bg-blue-500/5 dark:bg-blue-500/10"
-            : "border-[var(--border-subtle)] bg-[var(--bg-base)]/50/30 hover:border-blue-500/50 hover:bg-[var(--bg-surface)] dark:hover:bg-[var(--bg-surface)]/50",
+            ? "border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)]"
+            : "border-[var(--border-subtle)] bg-[var(--bg-base)]/50/30 hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] hover:bg-[var(--bg-surface)] dark:hover:bg-[var(--bg-surface)]/50",
         )}
       >
         <input
@@ -208,7 +208,7 @@ export default function DocumentRepository({
           disabled={isUploading}
         />
 
-        <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+        <div className="w-10 h-10 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
           {isUploading ? (
             <Loader2 className="animate-spin" size={18} />
           ) : (
@@ -227,7 +227,7 @@ export default function DocumentRepository({
       </div>
 
       {errorMsg && (
-        <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-2">
+        <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-2">
           <AlertCircle size={12} className="shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -250,7 +250,7 @@ export default function DocumentRepository({
               <th className="py-2.5 w-10"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50 dark:divide-slate-800/40">
+          <tbody className="divide-y divide-[var(--border-subtle)]">
             <AnimatePresence initial={false}>
               {documents.map((doc) => (
                 <motion.tr
@@ -281,10 +281,10 @@ export default function DocumentRepository({
                       className={cn(
                         "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider inline-block",
                         doc.status === "SUCCESS" &&
-                          "bg-emerald-500/10 text-emerald-500",
+                          "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]",
                         doc.status === "PROCESSING" &&
-                          "bg-blue-500/10 text-blue-500 animate-pulse",
-                        doc.status === "ERROR" && "bg-red-500/10 text-red-500",
+                          "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] animate-pulse",
+                        doc.status === "ERROR" && "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]",
                       )}
                     >
                       {doc.status}
@@ -293,7 +293,7 @@ export default function DocumentRepository({
                   <td className="py-3 text-center">
                     <button
                       onClick={() => removeDocument(doc.id)}
-                      className="p-1.5 text-[var(--text-secondary)] hover:text-red-500 dark:hover:bg-red-950/20 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                      className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--status-error)] rounded-lg transition-colors opacity-0 group-hover:opacity-100"
                     >
                       <Trash2 size={12} />
                     </button>

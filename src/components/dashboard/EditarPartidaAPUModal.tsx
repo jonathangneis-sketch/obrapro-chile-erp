@@ -68,10 +68,10 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-[#050505] border-2 border-black dark:border-white w-full max-w-7xl h-[95vh] overflow-hidden flex flex-col shadow-[8px_8px_0_0_#111827] dark:shadow-[8px_8px_0_0_#F97316]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm">
+      <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] w-full max-w-7xl h-[95vh] overflow-hidden flex flex-col shadow-[8px_8px_0_0_#111827] dark:shadow-[8px_8px_0_0_#F97316]">
         {/* Cabecera Brutalista */}
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-black dark:border-white bg-[#F97316] text-white">
+        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
           <div className="flex flex-col">
             <h3 className="font-mono text-sm font-black uppercase tracking-widest">
               APU: {partida.codigo} - {partida.descripcion}
@@ -83,7 +83,7 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
           <div className="flex gap-2">
             <button
               onClick={handleSyncPrice}
-              className="flex items-center gap-2 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest bg-black text-white hover:bg-white hover:text-black border-2 border-transparent transition-colors"
+              className="flex items-center gap-2 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest bg-[var(--text-primary)] text-[var(--bg-surface)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] border-2 border-transparent transition-colors"
               title="Guardar APU y Sincronizar precio a la partida"
             >
               <RefreshCw size={14} />
@@ -91,7 +91,7 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 bg-black hover:bg-white hover:text-black border-2 border-transparent transition-colors text-white"
+              className="p-1.5 bg-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] border-2 border-transparent transition-colors text-[var(--bg-surface)]"
             >
               <X size={16} />
             </button>
@@ -99,9 +99,9 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
         </div>
 
         {/* Contenedor del Editor de APUCanvas */}
-        <div className="flex-1 overflow-auto bg-gray-50 dark:bg-zinc-900 relative">
+        <div className="flex-1 overflow-auto bg-[var(--bg-elevated)] relative">
           {loading ? (
-            <div className="flex items-center justify-center h-full font-mono text-sm text-gray-500 uppercase tracking-widest">
+            <div className="flex items-center justify-center h-full font-mono text-sm text-[var(--text-muted)] uppercase tracking-widest">
               [ Cargando APU... ]
             </div>
           ) : apu ? (

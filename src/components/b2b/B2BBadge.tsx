@@ -18,11 +18,11 @@ export interface B2BBadgeProps {
 }
 
 const TONOS: Record<B2BBadgeTono, string> = {
-  plan: "border-emerald-600/40 text-emerald-700 dark:text-emerald-400",
+  plan: "border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)]",
   pro: "border-[var(--primary)]/40 text-[var(--primary)]",
   neutro: "border-[var(--border-default)] text-[var(--text-muted)]",
-  alerta: "border-rose-500/40 text-rose-600 dark:text-rose-400",
-  ok: "border-emerald-600/40 text-emerald-700 dark:text-emerald-400",
+  alerta: "border-[color-mix(in_srgb,var(--status-error)_40%,transparent)] text-[var(--status-error)]",
+  ok: "border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)]",
 };
 
 export function B2BBadge({ children, tono = "neutro", className }: B2BBadgeProps) {

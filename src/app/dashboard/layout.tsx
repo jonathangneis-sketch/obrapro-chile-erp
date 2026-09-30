@@ -45,10 +45,10 @@ export default function DashboardLayout({
             {/* Padding: 0 en móvil, 16px en md, 32px en lg */}
             <div className="w-full h-full p-0 md:p-4 lg:p-8 flex items-center justify-center relative">
               {/* Corchetes naranjos — solo en md+ */}
-              <div className="hidden md:block absolute top-4 lg:top-8 left-4 lg:left-8 w-4 h-4 border-t-2 border-l-2 border-[#F97316] pointer-events-none z-50" />
-              <div className="hidden md:block absolute top-4 lg:top-8 right-4 lg:right-8 w-4 h-4 border-t-2 border-r-2 border-[#F97316] pointer-events-none z-50" />
-              <div className="hidden md:block absolute bottom-4 lg:bottom-8 left-4 lg:left-8 w-4 h-4 border-b-2 border-l-2 border-[#F97316] pointer-events-none z-50" />
-              <div className="hidden md:block absolute bottom-4 lg:bottom-8 right-4 lg:right-8 w-4 h-4 border-b-2 border-r-2 border-[#F97316] pointer-events-none z-50" />
+              <div className="hidden md:block absolute top-4 lg:top-8 left-4 lg:left-8 w-4 h-4 border-t-2 border-l-2 border-[var(--primary)] pointer-events-none z-50" />
+              <div className="hidden md:block absolute top-4 lg:top-8 right-4 lg:right-8 w-4 h-4 border-t-2 border-r-2 border-[var(--primary)] pointer-events-none z-50" />
+              <div className="hidden md:block absolute bottom-4 lg:bottom-8 left-4 lg:left-8 w-4 h-4 border-b-2 border-l-2 border-[var(--primary)] pointer-events-none z-50" />
+              <div className="hidden md:block absolute bottom-4 lg:bottom-8 right-4 lg:right-8 w-4 h-4 border-b-2 border-r-2 border-[var(--primary)] pointer-events-none z-50" />
 
               {/* Marco principal */}
               <div className="w-full h-full flex flex-col bg-[var(--bg-surface)] border-0 md:border border-[var(--text-primary)] shadow-none md:shadow-2xl overflow-hidden relative">
@@ -67,7 +67,7 @@ export default function DashboardLayout({
                       </div>
                       <div className="flex flex-col">
                         <h1 className="text-sm font-black tracking-widest text-[var(--text-primary)]">OBRAPRO</h1>
-                        <p className="text-[9px] font-mono tracking-[0.2em] text-[#64748b]">ENTERPRISE OS</p>
+                        <p className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)]">ENTERPRISE OS</p>
                       </div>
                     </div>
                   </div>

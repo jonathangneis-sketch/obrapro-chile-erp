@@ -50,7 +50,7 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
     if (!acceso) {
       console.warn(`[RBAC] Acceso denegado a módulo: ${modulo}`);
       toast.error("No tienes permisos para acceder a esta sección.", {
-        icon: <ShieldAlert size={16} className="text-red-500" />,
+        icon: <ShieldAlert size={16} className="text-[var(--status-error)]" />,
       });
       // Redirigir al inicio del dashboard
       router.replace("/dashboard");

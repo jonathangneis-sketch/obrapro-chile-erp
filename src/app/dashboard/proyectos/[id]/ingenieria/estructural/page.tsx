@@ -177,11 +177,11 @@ export default function EstructuralPage() {
               <h1 className="text-xl font-bold text-[var(--text-primary)]">
                 Ingeniería Estructural — Análisis Sísmico
               </h1>
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
                 NCh 433
               </span>
               {resultado && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
                   <CheckCircle2 size={13} />
                   Calculado
                 </span>
@@ -196,7 +196,7 @@ export default function EstructuralPage() {
           onClick={handleCalcular}
           disabled={guardando || loading}
           type="button"
-          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white rounded-lg transition-all shadow-sm bg-[var(--primary)] hover:opacity-90 disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] rounded-lg transition-all shadow-sm bg-[var(--primary)] hover:opacity-90 disabled:opacity-50"
         >
           {guardando ? (
             <>
@@ -218,7 +218,7 @@ export default function EstructuralPage() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm flex items-start gap-6"
           >
-            <div className="w-12 h-12 bg-indigo-500/10 text-indigo-500 rounded-lg flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] rounded-lg flex items-center justify-center shrink-0">
               <Box size={24} />
             </div>
             <div className="flex-1">
@@ -320,7 +320,7 @@ export default function EstructuralPage() {
                   {resultado.advertencias.map((a, i) => (
                     <div
                       key={i}
-                      className="flex items-start gap-2 text-xs text-amber-600 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2.5"
+                      className="flex items-start gap-2 text-xs text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg p-2.5"
                     >
                       <AlertTriangle size={14} className="shrink-0 mt-0.5" />
                       <span>{a}</span>
@@ -375,7 +375,7 @@ function PredimensionamientoPanel() {
             onClick={() => setTipo(value)}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
               tipo === value
-                ? "bg-[var(--primary)] text-white border-[var(--primary)]"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--primary)]"
                 : "border-[var(--border-default)] text-[var(--text-secondary)]"
             }`}
           >
@@ -409,7 +409,7 @@ function CalcLosa() {
           <input type="number" min={0} value={w} onChange={(e) => setW(e.target.value)} placeholder="ej. 3" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -443,7 +443,7 @@ function CalcViga() {
           <input type="number" min={0} value={w} onChange={(e) => setW(e.target.value)} placeholder="ej. 15" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -485,7 +485,7 @@ function CalcPilar() {
           <input type="number" min={0} value={p} onChange={(e) => setP(e.target.value)} placeholder="800" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -518,7 +518,7 @@ function CalcZapata() {
           <input type="number" min={0} value={sigma} onChange={(e) => setSigma(e.target.value)} placeholder="150" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

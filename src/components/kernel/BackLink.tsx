@@ -13,7 +13,7 @@ export function BackLink({
   return (
     <Link 
       href={href}
-      className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-black dark:text-white hover:opacity-70 transition-opacity font-mono py-2"
+      className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--text-primary)] hover:opacity-70 transition-opacity font-mono py-2"
     >
       <ArrowLeft size={16} />
       {label}

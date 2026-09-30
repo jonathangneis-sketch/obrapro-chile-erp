@@ -41,7 +41,7 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/20 dark:bg-black/40 z-40 lg:bg-transparent"
+            className="fixed inset-0 bg-[color-mix(in_srgb,var(--ink)_20%,transparent)] z-40 lg:bg-transparent"
           />
 
           {/* Panel */}
@@ -144,14 +144,14 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
                   <>
                     <button
                       onClick={() => onRechazar?.(oc.id)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg transition-colors"
                     >
                       <XCircle size={16} />
                       Rechazar
                     </button>
                     <button
                       onClick={() => onAprobar?.(oc.id)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-sm"
+                      className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-[var(--bg-surface)] bg-[var(--status-success)] hover:brightness-110 rounded-lg transition-colors shadow-sm"
                     >
                       <CheckCircle size={16} />
                       Aprobar

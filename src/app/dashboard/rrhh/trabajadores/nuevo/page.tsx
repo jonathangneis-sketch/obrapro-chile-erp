@@ -180,19 +180,19 @@ export default function NuevoTrabajadorPage() {
 
   const SectionTitle = ({ icon: Icon, title }: { icon: any, title: string }) => (
     <div className="flex items-center gap-2 mb-4">
-      <div className="w-8 h-8 flex items-center justify-center border border-[#050505] bg-[#050505]">
-        <Icon size={14} className="text-white" />
+      <div className="w-8 h-8 flex items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)]">
+        <Icon size={14} className="text-[var(--bg-surface)]" />
       </div>
-      <h2 className="text-[11px] font-mono font-bold text-[#050505] uppercase tracking-widest">{title}</h2>
+      <h2 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{title}</h2>
     </div>
   );
 
   const Label = ({ children }: { children: React.ReactNode }) => (
-    <label className="block text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest mb-1.5">{children}</label>
+    <label className="block text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">{children}</label>
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 text-[#050505] pb-24">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
       <div className="max-w-6xl mx-auto px-6 pt-8 space-y-8">
         <B2BHeader 
           title="REGISTRAR NUEVO TRABAJADOR" 
@@ -206,7 +206,7 @@ export default function NuevoTrabajadorPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           
           {/* IDENTIFICACIÓN */}
-          <div className="bg-white border border-[#050505] p-6 lg:p-8">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={UserPlus} title="1. IDENTIFICACIÓN BÁSICA" />
             
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -252,7 +252,7 @@ export default function NuevoTrabajadorPage() {
           </div>
 
           {/* CONTACTO */}
-          <div className="bg-white border border-[#050505] p-6 lg:p-8">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={Phone} title="2. INFORMACIÓN DE CONTACTO" />
             
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -288,7 +288,7 @@ export default function NuevoTrabajadorPage() {
               </div>
               <div>
                 <Label>Tel. Emergencia</Label>
-                <B2BInput name="contactoEmergTelefono" value={formData.contactoEmergTelefono} onChange={handleChange} className="border-red-500 focus:ring-red-500" />
+                <B2BInput name="contactoEmergTelefono" value={formData.contactoEmergTelefono} onChange={handleChange} className="border-[var(--status-error)] focus:ring-[var(--status-error)]" />
               </div>
               <div>
                 <Label>Contacto Emergencia</Label>
@@ -298,7 +298,7 @@ export default function NuevoTrabajadorPage() {
           </div>
 
           {/* DATOS CONTRACTUALES */}
-          <div className="bg-white border border-[#050505] p-6 lg:p-8">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={Briefcase} title="3. DATOS CONTRACTUALES" />
             
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -351,7 +351,7 @@ export default function NuevoTrabajadorPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* BANCARIO */}
-            <div className="bg-white border border-[#050505] p-6 lg:p-8">
+            <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
               <SectionTitle icon={CreditCard} title="4. INFO BANCARIA" />
               <div className="space-y-4">
                 <div>
@@ -378,7 +378,7 @@ export default function NuevoTrabajadorPage() {
             </div>
 
             {/* PREVISIÓN */}
-            <div className="bg-white border border-[#050505] p-6 lg:p-8">
+            <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
               <SectionTitle icon={HeartPulse} title="5. PREVISIÓN Y SALUD" />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -388,7 +388,7 @@ export default function NuevoTrabajadorPage() {
                       <option key={a.value} value={a.value}>{a.label.toUpperCase()} ({a.tasa}%)</option>
                     ))}
                   </B2BSelect>
-                  <p className="text-[9px] font-mono text-gray-500 mt-1 uppercase">
+                  <p className="text-[9px] font-mono text-[var(--text-muted)] mt-1 uppercase">
                     Tasa cotización: {AFPS.find(a => a.value === formData.afp)?.tasa ?? "—"}%
                   </p>
                 </div>
@@ -427,7 +427,7 @@ export default function NuevoTrabajadorPage() {
           </div>
 
           {/* ADICIONAL */}
-          <div className="bg-white border border-[#050505] p-6 lg:p-8">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={FileText} title="6. INFO ADICIONAL" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
@@ -437,7 +437,7 @@ export default function NuevoTrabajadorPage() {
                   rows={3} 
                   value={formData.acercaDe} 
                   onChange={handleChange} 
-                  className="w-full bg-transparent border border-[#050505] p-4 text-[11px] font-mono text-[#050505] focus:outline-none focus:ring-1 focus:ring-[#050505] resize-none uppercase" 
+                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-[11px] font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
                 />
               </div>
               <div>
@@ -447,7 +447,7 @@ export default function NuevoTrabajadorPage() {
                   rows={3} 
                   value={formData.alergiasEnfermedades} 
                   onChange={handleChange} 
-                  className="w-full bg-transparent border border-[#050505] p-4 text-[11px] font-mono text-[#050505] focus:outline-none focus:ring-1 focus:ring-[#050505] resize-none uppercase" 
+                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-[11px] font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
                 />
               </div>
             </div>

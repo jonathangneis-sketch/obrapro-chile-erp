@@ -55,7 +55,7 @@ function InputPct({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 font-mono">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
         {label}
       </label>
       <div className="flex items-center gap-2">
@@ -66,11 +66,11 @@ function InputPct({
           step={0.5}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="w-20 border-2 border-black bg-white px-2 py-1.5 font-mono font-bold text-sm text-black focus:outline-none focus:ring-2 focus:ring-orange-500"
+          className="w-20 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1.5 font-mono font-bold text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--status-warning)]"
         />
-        <span className="text-xs font-mono text-zinc-500">%</span>
+        <span className="text-xs font-mono text-[var(--text-muted)]">%</span>
       </div>
-      {hint && <p className="text-[10px] text-zinc-400 font-mono">{hint}</p>}
+      {hint && <p className="text-[10px] text-[var(--text-muted)] font-mono">{hint}</p>}
     </div>
   );
 }
@@ -91,14 +91,14 @@ function FilaCierre({
 }) {
   if (esTotal) {
     return (
-      <tr className="border-t-4 border-black bg-black text-white">
+      <tr className="border-t-4 border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]">
         <td className="px-4 py-3 font-mono font-bold uppercase tracking-widest text-sm">
           {concepto}
         </td>
-        <td className="px-4 py-3 font-mono text-center text-orange-400">
+        <td className="px-4 py-3 font-mono text-center text-[var(--status-warning)]">
           {pctLabel}
         </td>
-        <td className="px-4 py-3 font-mono font-bold text-right text-orange-400 text-base">
+        <td className="px-4 py-3 font-mono font-bold text-right text-[var(--status-warning)] text-base">
           {clp(monto)}
         </td>
       </tr>
@@ -106,28 +106,28 @@ function FilaCierre({
   }
   if (esSubtotal) {
     return (
-      <tr className="border-t-2 border-black bg-zinc-100">
-        <td className="px-4 py-2 font-mono font-bold uppercase tracking-wider text-xs text-black">
+      <tr className="border-t-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
+        <td className="px-4 py-2 font-mono font-bold uppercase tracking-wider text-xs text-[var(--text-primary)]">
           {concepto}
         </td>
-        <td className="px-4 py-2 font-mono text-center text-xs text-zinc-500">
+        <td className="px-4 py-2 font-mono text-center text-xs text-[var(--text-muted)]">
           {pctLabel}
         </td>
-        <td className="px-4 py-2 font-mono font-bold text-right text-sm text-black">
+        <td className="px-4 py-2 font-mono font-bold text-right text-sm text-[var(--text-primary)]">
           {clp(monto)}
         </td>
       </tr>
     );
   }
   return (
-    <tr className="border-b border-zinc-200 hover:bg-zinc-50 transition-colors">
-      <td className="px-4 py-2 font-mono text-xs text-zinc-700 pl-8">
+    <tr className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+      <td className="px-4 py-2 font-mono text-xs text-[var(--text-secondary)] pl-8">
         {concepto}
       </td>
-      <td className="px-4 py-2 font-mono text-center text-xs text-zinc-500">
+      <td className="px-4 py-2 font-mono text-center text-xs text-[var(--text-muted)]">
         {pctLabel}
       </td>
-      <td className="px-4 py-2 font-mono text-right text-xs text-zinc-700">
+      <td className="px-4 py-2 font-mono text-right text-xs text-[var(--text-secondary)]">
         {clp(monto)}
       </td>
     </tr>
@@ -261,27 +261,27 @@ export default function PiePresupuestoPage() {
 
   // ── Render ──
   return (
-    <div className="min-h-screen bg-white text-black font-mono">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-mono">
       {/* HEADER */}
-      <div className="border-b-4 border-black px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="border-b-4 border-[var(--text-primary)] px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-4">
           <Link
             href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-            className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-orange-500 transition-colors"
+            className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-[var(--status-warning)] transition-colors"
           >
             <ChevronLeft size={14} />
             Presupuesto
           </Link>
-          <div className="w-px h-5 bg-black" />
+          <div className="w-px h-5 bg-[var(--text-primary)]" />
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-black text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-surface)] flex items-center justify-center shrink-0">
               <Calculator size={14} />
             </div>
             <div>
               <h1 className="text-sm font-bold uppercase tracking-widest">
                 Pie de Presupuesto
               </h1>
-              <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
+              <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-widest">
                 {proyecto?.nombre ?? "Proyecto"} — NCh 1156
               </p>
             </div>
@@ -290,7 +290,7 @@ export default function PiePresupuestoPage() {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setConfigOpen((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 border-2 border-black text-xs font-bold uppercase tracking-widest hover:bg-black hover:text-white transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 border-2 border-[var(--text-primary)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors"
           >
             <Settings2 size={12} />
             Configurar %
@@ -298,7 +298,7 @@ export default function PiePresupuestoPage() {
           <button
             onClick={guardarConfig}
             disabled={isSaving}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-600 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--status-warning)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50"
           >
             {isSaving ? (
               <RefreshCw size={12} className="animate-spin" />
@@ -310,7 +310,7 @@ export default function PiePresupuestoPage() {
           <button
             onClick={() => window.print()}
             disabled={!resultado}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-black text-white text-xs font-bold uppercase tracking-widest hover:bg-orange-500 transition-colors disabled:opacity-40"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--text-primary)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-40"
           >
             <Printer size={12} />
             Imprimir
@@ -323,19 +323,19 @@ export default function PiePresupuestoPage() {
         <div className="col-span-12 lg:col-span-4 flex flex-col gap-4">
 
           {/* Selector de fuente del CD */}
-          <div className="border-2 border-black p-4">
-            <h2 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-3">
+          <div className="border-2 border-[var(--text-primary)] p-4">
+            <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">
               Costo Directo Neto (CD)
             </h2>
 
             {/* Toggle fuente */}
-            <div className="flex border-2 border-black mb-3">
+            <div className="flex border-2 border-[var(--text-primary)] mb-3">
               <button
                 onClick={() => setModoCD("auto")}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-colors ${
                   modoCD === "auto"
-                    ? "bg-black text-white"
-                    : "bg-white text-zinc-500 hover:bg-zinc-100"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
+                    : "bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-base)]"
                 }`}
               >
                 <Link2 size={11} />
@@ -345,8 +345,8 @@ export default function PiePresupuestoPage() {
                 onClick={() => setModoCD("manual")}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-colors ${
                   modoCD === "manual"
-                    ? "bg-black text-white"
-                    : "bg-white text-zinc-500 hover:bg-zinc-100"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
+                    : "bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-base)]"
                 }`}
               >
                 Manual
@@ -356,22 +356,22 @@ export default function PiePresupuestoPage() {
             {modoCD === "auto" ? (
               <div>
                 {cargandoPartidas ? (
-                  <p className="text-[10px] text-zinc-400 animate-pulse">
+                  <p className="text-[10px] text-[var(--text-muted)] animate-pulse">
                     Cargando partidas…
                   </p>
                 ) : partidas.length === 0 ? (
-                  <div className="flex items-start gap-2 p-2 bg-orange-50 border border-orange-300">
-                    <AlertTriangle size={12} className="text-orange-500 shrink-0 mt-0.5" />
-                    <p className="text-[10px] text-orange-700">
+                  <div className="flex items-start gap-2 p-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]">
+                    <AlertTriangle size={12} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
+                    <p className="text-[10px] text-[var(--status-warning)]">
                       No hay partidas en el itemizado. Agrega partidas APU o usa modo manual.
                     </p>
                   </div>
                 ) : (
                   <div>
-                    <p className="text-[10px] text-zinc-500 mb-2">
+                    <p className="text-[10px] text-[var(--text-muted)] mb-2">
                       {partidas.length} partidas cargadas
                     </p>
-                    <p className="text-lg font-bold font-mono text-black">
+                    <p className="text-lg font-bold font-mono text-[var(--text-primary)]">
                       {clp(costoDirecto)}
                     </p>
                   </div>
@@ -379,21 +379,21 @@ export default function PiePresupuestoPage() {
               </div>
             ) : (
               <div>
-                <p className="text-[10px] text-zinc-400 mb-2">
+                <p className="text-[10px] text-[var(--text-muted)] mb-2">
                   Ingresa el Costo Directo manualmente
                 </p>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-zinc-500">$</span>
+                  <span className="text-xs font-bold text-[var(--text-muted)]">$</span>
                   <input
                     type="text"
                     value={costoDirectoManual}
                     onChange={(e) => setCostoDirectoManual(e.target.value)}
-                    className="flex-1 border-2 border-black px-2 py-2 font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="flex-1 border-2 border-[var(--text-primary)] px-2 py-2 font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-[var(--status-warning)]"
                     placeholder="50000000"
                   />
                 </div>
                 {costoDirecto > 0 && (
-                  <p className="text-[10px] text-orange-500 mt-1 font-bold">
+                  <p className="text-[10px] text-[var(--status-warning)] mt-1 font-bold">
                     = {clp(costoDirecto)}
                   </p>
                 )}
@@ -403,8 +403,8 @@ export default function PiePresupuestoPage() {
 
           {/* Panel Porcentajes */}
           {configOpen && (
-            <div className="border-2 border-black p-4 bg-zinc-50">
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-zinc-700 mb-4 flex items-center gap-2">
+            <div className="border-2 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)]">
+              <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] mb-4 flex items-center gap-2">
                 <Settings2 size={12} />
                 Porcentajes de Cierre (NCh 1156)
               </h2>
@@ -436,7 +436,7 @@ export default function PiePresupuestoPage() {
                   hint="DL 825: 19% o 0%"
                 />
               </div>
-              <div className="mt-4 pt-4 border-t-2 border-black">
+              <div className="mt-4 pt-4 border-t-2 border-[var(--text-primary)]">
                 <InputPct
                   label="Factor Leyes Sociales (MO)"
                   value={config.leyesSocialesPct}
@@ -445,9 +445,9 @@ export default function PiePresupuestoPage() {
                   max={85}
                   hint="CChC 2024: 60–85% sobre jornal bruto"
                 />
-                <div className="flex items-start gap-2 mt-3 p-2 border border-orange-300 bg-orange-50">
-                  <Info size={12} className="text-orange-500 mt-0.5 shrink-0" />
-                  <p className="text-[10px] text-orange-700">
+                <div className="flex items-start gap-2 mt-3 p-2 border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]">
+                  <Info size={12} className="text-[var(--status-warning)] mt-0.5 shrink-0" />
+                  <p className="text-[10px] text-[var(--status-warning)]">
                     Incluye AFP, salud, cesantía, Ley 16.744, feriados, gratificación y costos no productivos.
                   </p>
                 </div>
@@ -457,8 +457,8 @@ export default function PiePresupuestoPage() {
 
           {/* Resumen financiero */}
           {resultado && (
-            <div className="border-2 border-black p-4 bg-black text-white">
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-3">
+            <div className="border-2 border-[var(--text-primary)] p-4 bg-[var(--text-primary)] text-[var(--bg-surface)]">
+              <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">
                 Resumen Financiero
               </h2>
               <div className="space-y-1.5">
@@ -469,21 +469,21 @@ export default function PiePresupuestoPage() {
                   { label: `+ Utilidad (${config.utilidadPct}%)`, value: resultado.montoUtilidad, dim: true },
                 ].map(({ label, value, dim }) => (
                   <div key={label} className="flex justify-between text-xs">
-                    <span className={dim ? "text-zinc-400" : "text-zinc-200"}>{label}</span>
-                    <span className={dim ? "text-zinc-300" : "font-bold"}>{clp(value)}</span>
+                    <span className={dim ? "text-[var(--text-muted)]" : "text-[var(--bg-surface)]"}>{label}</span>
+                    <span className={dim ? "text-[var(--text-muted)]" : "font-bold"}>{clp(value)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between text-xs border-t border-zinc-600 pt-1.5">
-                  <span className="text-zinc-400">Subtotal Neto</span>
+                <div className="flex justify-between text-xs border-t border-[var(--border-strong)] pt-1.5">
+                  <span className="text-[var(--text-muted)]">Subtotal Neto</span>
                   <span className="font-bold">{clp(resultado.subtotalNeto)}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-zinc-400">+ IVA {config.ivaPct}%</span>
+                  <span className="text-[var(--text-muted)]">+ IVA {config.ivaPct}%</span>
                   <span>{clp(resultado.montoIva)}</span>
                 </div>
-                <div className="flex justify-between text-sm border-t-2 border-orange-500 pt-2 mt-1">
-                  <span className="font-bold uppercase tracking-wider text-orange-400">TOTAL</span>
-                  <span className="font-bold text-orange-400 text-base">{clp(resultado.totalPresupuesto)}</span>
+                <div className="flex justify-between text-sm border-t-2 border-[var(--status-warning)] pt-2 mt-1">
+                  <span className="font-bold uppercase tracking-wider text-[var(--status-warning)]">TOTAL</span>
+                  <span className="font-bold text-[var(--status-warning)] text-base">{clp(resultado.totalPresupuesto)}</span>
                 </div>
               </div>
             </div>
@@ -494,22 +494,22 @@ export default function PiePresupuestoPage() {
         <div className="col-span-12 lg:col-span-8 flex flex-col gap-6">
 
           {/* Tabla cierre NCh 1156 */}
-          <div className="border-2 border-black">
-            <div className="border-b-2 border-black px-4 py-3 bg-black">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-white">
+          <div className="border-2 border-[var(--text-primary)]">
+            <div className="border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--text-primary)]">
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--bg-surface)]">
                 Estructura de Cierre Financiero — NCh 1156
               </h2>
             </div>
             <table className="w-full">
               <thead>
-                <tr className="border-b-2 border-black bg-zinc-100">
-                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-zinc-600 text-left">
+                <tr className="border-b-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
+                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-left">
                     Concepto
                   </th>
-                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-zinc-600 text-center w-20">
+                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-center w-20">
                     %
                   </th>
-                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-zinc-600 text-right w-40">
+                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-right w-40">
                     Monto (CLP)
                   </th>
                 </tr>
@@ -528,7 +528,7 @@ export default function PiePresupuestoPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-xs text-zinc-400">
+                    <td colSpan={3} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
                       {cargandoPartidas
                         ? "Cargando datos del proyecto…"
                         : "Ingresa el Costo Directo para calcular"}
@@ -540,16 +540,16 @@ export default function PiePresupuestoPage() {
           </div>
 
           {/* Panel Detalle GG */}
-          <div className="border-2 border-black">
+          <div className="border-2 border-[var(--text-primary)]">
             <button
               onClick={() => setDetalleGGOpen((v) => !v)}
-              className="w-full border-b-2 border-black px-4 py-3 bg-zinc-50 flex items-center justify-between hover:bg-zinc-100 transition-colors"
+              className="w-full border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--bg-elevated)] flex items-center justify-between hover:bg-[var(--bg-base)] transition-colors"
             >
               <div>
-                <h2 className="text-xs font-bold uppercase tracking-widest text-black text-left">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--text-primary)] text-left">
                   Detalle Gastos Generales
                 </h2>
-                <p className="text-[10px] text-zinc-500 text-left mt-0.5">
+                <p className="text-[10px] text-[var(--text-muted)] text-left mt-0.5">
                   Desglose referencial del {config.gastosGeneralesPct}% GG —
                   editable y persistido por proyecto
                 </p>
@@ -573,20 +573,20 @@ export default function PiePresupuestoPage() {
                   return (
                     <div
                       key={cat}
-                      className="border-b border-zinc-200 last:border-b-0"
+                      className="border-b border-[var(--border-subtle)] last:border-b-0"
                     >
                       {/* Cabecera categoría */}
-                      <div className="flex items-center justify-between px-4 py-2 bg-zinc-50 border-b border-zinc-200">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-700">
+                      <div className="flex items-center justify-between px-4 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
                           {CATEGORIAS_GASTO_LABEL[cat]}
                         </span>
                         <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-mono font-bold text-zinc-700">
+                          <span className="text-[10px] font-mono font-bold text-[var(--text-secondary)]">
                             {clp(subtotal)}
                           </span>
                           <button
                             onClick={() => agregarLineaGG(cat)}
-                            className="text-zinc-400 hover:text-orange-500 transition-colors"
+                            className="text-[var(--text-muted)] hover:text-[var(--status-warning)] transition-colors"
                             title="Agregar línea"
                           >
                             <PlusCircle size={12} />
@@ -598,7 +598,7 @@ export default function PiePresupuestoPage() {
                       {lineas.map((linea) => (
                         <div
                           key={linea.id}
-                          className="flex items-center gap-2 px-4 py-2 border-b border-zinc-100 group hover:bg-orange-50 transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 border-b border-[var(--border-subtle)] group hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] transition-colors"
                         >
                           <div className="flex-1 min-w-0">
                             <input
@@ -611,11 +611,11 @@ export default function PiePresupuestoPage() {
                                   e.target.value
                                 )
                               }
-                              className="w-full text-xs bg-transparent border-none outline-none focus:bg-white focus:border-b focus:border-orange-500 py-0.5 truncate"
+                              className="w-full text-xs bg-transparent border-none outline-none focus:bg-[var(--bg-surface)] focus:border-b focus:border-[var(--status-warning)] py-0.5 truncate"
                               disabled={!linea.editable}
                             />
                             {linea.notas && (
-                              <p className="text-[9px] text-zinc-400 mt-0.5">
+                              <p className="text-[9px] text-[var(--text-muted)] mt-0.5">
                                 {linea.notas}
                               </p>
                             )}
@@ -634,17 +634,17 @@ export default function PiePresupuestoPage() {
                                   Number(e.target.value)
                                 )
                               }
-                              className="w-14 text-[10px] font-mono text-right border border-zinc-300 px-1 py-0.5 focus:outline-none focus:border-orange-500"
+                              className="w-14 text-[10px] font-mono text-right border border-[var(--border-default)] px-1 py-0.5 focus:outline-none focus:border-[var(--status-warning)]"
                               disabled={!linea.editable}
                             />
-                            <span className="text-[10px] text-zinc-400">%</span>
+                            <span className="text-[10px] text-[var(--text-muted)]">%</span>
                           </div>
-                          <span className="text-xs font-mono font-bold w-28 text-right text-zinc-700 shrink-0">
+                          <span className="text-xs font-mono font-bold w-28 text-right text-[var(--text-secondary)] shrink-0">
                             {clp(linea.monto ?? 0)}
                           </span>
                           <button
                             onClick={() => eliminarLineaGG(linea.id)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity text-zinc-300 hover:text-red-500"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity text-[var(--text-muted)] hover:text-[var(--status-error)]"
                           >
                             <Trash2 size={11} />
                           </button>
@@ -656,9 +656,9 @@ export default function PiePresupuestoPage() {
 
                 {/* Footer detalle GG */}
                 {resultado && (
-                  <div className="px-4 py-3 bg-zinc-100 border-t-2 border-black flex items-center justify-between flex-wrap gap-2">
+                  <div className="px-4 py-3 bg-[var(--bg-base)] border-t-2 border-[var(--text-primary)] flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-700">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
                         Subtotal Detalle GG
                       </span>
                       {Math.abs(
@@ -667,7 +667,7 @@ export default function PiePresupuestoPage() {
                           0
                         ) - resultado.montoGastosGenerales
                       ) > 100 && (
-                        <div className="flex items-center gap-1 text-orange-500">
+                        <div className="flex items-center gap-1 text-[var(--status-warning)]">
                           <AlertTriangle size={11} />
                           <span className="text-[9px]">
                             El detalle no cuadra con el {config.gastosGeneralesPct}% GG
@@ -676,7 +676,7 @@ export default function PiePresupuestoPage() {
                       )}
                     </div>
                     <div className="flex items-center gap-4 text-right">
-                      <span className="text-[10px] text-zinc-500">
+                      <span className="text-[10px] text-[var(--text-muted)]">
                         Detalle:{" "}
                         {clp(
                           resultado.detalleGG.reduce(
@@ -685,7 +685,7 @@ export default function PiePresupuestoPage() {
                           )
                         )}
                       </span>
-                      <span className="text-xs font-mono font-bold text-black">
+                      <span className="text-xs font-mono font-bold text-[var(--text-primary)]">
                         GG ({config.gastosGeneralesPct}%):{" "}
                         {clp(resultado.montoGastosGenerales)}
                       </span>
@@ -697,9 +697,9 @@ export default function PiePresupuestoPage() {
           </div>
 
           {/* Nota legal */}
-          <div className="border border-zinc-200 px-4 py-3 flex gap-3 bg-zinc-50">
-            <Info size={14} className="text-zinc-400 mt-0.5 shrink-0" />
-            <p className="text-[10px] text-zinc-500 leading-relaxed">
+          <div className="border border-[var(--border-subtle)] px-4 py-3 flex gap-3 bg-[var(--bg-elevated)]">
+            <Info size={14} className="text-[var(--text-muted)] mt-0.5 shrink-0" />
+            <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">
               <strong>NCh 1156 / CChC 2024:</strong> El Costo Directo incluye
               materiales + mano de obra (con leyes sociales) + maquinaria. Los
               Gastos Generales cubren costos indirectos (profesionales, seguros,

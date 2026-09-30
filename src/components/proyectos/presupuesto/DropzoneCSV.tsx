@@ -35,8 +35,8 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
       className={cn(
         "border-2 border-dashed rounded-2xl p-10 text-center transition-colors cursor-pointer",
         file 
-          ? "border-emerald-500/50 bg-emerald-500/5" 
-          : "border-[var(--border-default)] hover:border-blue-500/50 bg-[var(--bg-surface)] hover:bg-blue-500/5"
+          ? "border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)]" 
+          : "border-[var(--border-default)] hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] bg-[var(--bg-surface)] hover:bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)]"
       )}
       onClick={() => inputRef.current?.click()}
     >
@@ -50,8 +50,8 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
       
       {file ? (
         <div className="flex flex-col items-center justify-center space-y-3">
-          <div className="p-4 bg-emerald-500/20 rounded-full">
-            <FileSpreadsheet className="text-emerald-500 w-10 h-10" />
+          <div className="p-4 bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-full">
+            <FileSpreadsheet className="text-[var(--status-success)] w-10 h-10" />
           </div>
           <div>
             <p className="text-sm font-bold text-[var(--text-primary)]">{file.name}</p>
@@ -59,7 +59,7 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
               {(file.size / 1024).toFixed(1)} KB
             </p>
           </div>
-          <button className="text-xs font-medium text-blue-500 hover:text-blue-400 mt-2">
+          <button className="text-xs font-medium text-[var(--status-info)] hover:text-[var(--status-info)] mt-2">
             Cambiar archivo
           </button>
         </div>

@@ -9,11 +9,11 @@ import TrabajadorOnboardingWizard from "./TrabajadorOnboardingWizard";
 import SemaforoCompliance from "./SemaforoCompliance";
 
 const ESTADO_LABEL: Record<Trabajador["estado"], { label: string; cls: string }> = {
-  activo: { label: "Activo", cls: "bg-emerald-500/10 text-emerald-500" },
-  inactivo: { label: "Inactivo", cls: "bg-zinc-500/10 text-zinc-500" },
-  finiquitado: { label: "Finiquitado", cls: "bg-rose-500/10 text-rose-500" },
-  licencia: { label: "Licencia", cls: "bg-amber-500/10 text-amber-500" },
-  suspendido: { label: "Suspendido", cls: "bg-amber-500/10 text-amber-500" },
+  activo: { label: "Activo", cls: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]" },
+  inactivo: { label: "Inactivo", cls: "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] text-[var(--text-muted)]" },
+  finiquitado: { label: "Finiquitado", cls: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]" },
+  licencia: { label: "Licencia", cls: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]" },
+  suspendido: { label: "Suspendido", cls: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]" },
 };
 
 const TIPO_LABEL: Record<Trabajador["tipoContrato"], string> = {
@@ -85,7 +85,7 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
           <button
             onClick={() => setShowForm(true)}
             disabled={!organizationId}
-            className="w-full sm:w-auto shrink-0 flex items-center justify-center gap-2 bg-[var(--primary)] hover:bg-blue-600 disabled:opacity-50 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
+            className="w-full sm:w-auto shrink-0 flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 disabled:opacity-50 text-[var(--bg-surface)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
           >
             <Plus size={16} strokeWidth={3} />
             Nuevo Trabajador
@@ -135,7 +135,7 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
                       {t.cargoId}
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${t.tipoContrato === "subcontrato" ? "bg-zinc-500/10 text-zinc-500" : "bg-[var(--primary)]/10 text-[var(--primary)]"}`}>
+                      <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${t.tipoContrato === "subcontrato" ? "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] text-[var(--text-muted)]" : "bg-[var(--primary)]/10 text-[var(--primary)]"}`}>
                         {TIPO_LABEL[t.tipoContrato]}
                       </span>
                     </td>

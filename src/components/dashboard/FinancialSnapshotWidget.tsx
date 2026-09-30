@@ -101,7 +101,7 @@ export function FinancialSnapshotWidget() {
       className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-5 col-span-1 md:col-span-2 lg:col-span-3 flex flex-col justify-between"
     >
       <div className="flex items-center gap-2 mb-6">
-        <DollarSign className="text-emerald-500" size={18} />
+        <DollarSign className="text-[var(--status-success)]" size={18} />
         <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-[0.14em]">
           Snapshot Financiero del Mes
         </h3>
@@ -115,10 +115,10 @@ export function FinancialSnapshotWidget() {
           cargando={loading}
           icono={TrendingUp}
           clases={{
-            fondo: "bg-emerald-500/10 border border-emerald-500/20",
-            texto: "text-emerald-700 dark:text-emerald-400",
-            valor: "text-emerald-900 dark:text-emerald-50",
-            icono: "text-emerald-500",
+            fondo: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
+            texto: "text-[var(--status-success)]",
+            valor: "text-[var(--status-success)]",
+            icono: "text-[var(--status-success)]",
           }}
         />
 
@@ -129,10 +129,10 @@ export function FinancialSnapshotWidget() {
           cargando={loading}
           icono={TrendingDown}
           clases={{
-            fondo: "bg-rose-500/10 border border-rose-500/20",
-            texto: "text-rose-700 dark:text-rose-400",
-            valor: "text-rose-900 dark:text-rose-50",
-            icono: "text-rose-500",
+            fondo: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
+            texto: "text-[var(--status-error)]",
+            valor: "text-[var(--status-error)]",
+            icono: "text-[var(--status-error)]",
           }}
         />
 
@@ -143,12 +143,12 @@ export function FinancialSnapshotWidget() {
           cargando={loading}
           icono={DollarSign}
           clases={{
-            fondo: "bg-blue-500/10 border border-blue-500/20",
-            texto: "text-blue-700 dark:text-blue-400",
+            fondo: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
+            texto: "text-[var(--status-info)]",
             valor: flujo < 0
-              ? "text-rose-700 dark:text-rose-300"
-              : "text-blue-900 dark:text-blue-50",
-            icono: "text-blue-500",
+              ? "text-[var(--status-error)]"
+              : "text-[var(--status-info)]",
+            icono: "text-[var(--status-info)]",
           }}
         />
       </div>

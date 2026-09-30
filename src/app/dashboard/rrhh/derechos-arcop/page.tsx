@@ -46,9 +46,9 @@ interface SolicitudDTO {
 }
 
 const SEVERIDAD_CFG: Record<SolicitudDTO["severidad"], { label: string; badge: string; punto: string }> = {
-  vencido: { label: "Vencido", badge: "bg-red-500/10 text-red-600 border-red-500/20", punto: "bg-red-500" },
-  por_vencer: { label: "Por vencer", badge: "bg-amber-500/10 text-amber-600 border-amber-500/20", punto: "bg-amber-500" },
-  ok: { label: "En plazo", badge: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20", punto: "bg-emerald-500" },
+  vencido: { label: "Vencido", badge: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]", punto: "bg-[var(--status-error)]" },
+  por_vencer: { label: "Por vencer", badge: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]", punto: "bg-[var(--status-warning)]" },
+  ok: { label: "En plazo", badge: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]", punto: "bg-[var(--status-success)]" },
 };
 
 const DERECHO_ICON: Record<SolicitudDTO["derecho"], React.ElementType> = {
@@ -161,7 +161,7 @@ export default function DerechosArcopRRHHPage() {
 
       <div className="max-w-7xl mx-auto px-6 pt-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
             <ShieldCheck size={18} />
           </div>
           <div>
@@ -227,7 +227,7 @@ export default function DerechosArcopRRHHPage() {
           <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-[var(--text-muted)]" /></div>
         ) : filtradas.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-[var(--border-default)] rounded-xl text-center">
-            <CheckCircle2 size={32} className="text-emerald-500 mb-3" />
+            <CheckCircle2 size={32} className="text-[var(--status-success)] mb-3" />
             <p className="text-sm font-semibold text-[var(--text-primary)] mb-1">Sin solicitudes {filtroEstado === "abiertas" ? "pendientes" : "que mostrar"}</p>
             <p className="text-xs text-[var(--text-muted)]">
               {solicitudes.length === 0
@@ -293,14 +293,14 @@ export default function DerechosArcopRRHHPage() {
                         <button
                           onClick={() => void accionar(s.id, "responder")}
                           disabled={procesando}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] disabled:opacity-50"
                         >
                           <CheckCircle2 size={13} /> Acoger
                         </button>
                         <button
                           onClick={() => void accionar(s.id, "rechazar")}
                           disabled={procesando}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-red-500/10 text-red-600 border border-red-500/20 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] disabled:opacity-50"
                         >
                           <X size={13} /> Rechazar
                         </button>
@@ -308,7 +308,7 @@ export default function DerechosArcopRRHHPage() {
                           <button
                             onClick={() => void accionar(s.id, "prorrogar")}
                             disabled={procesando}
-                            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-amber-500/10 text-amber-600 border border-amber-500/20 disabled:opacity-50 ml-auto"
+                            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] disabled:opacity-50 ml-auto"
                           >
                             <Send size={13} /> Prorrogar 30 días
                           </button>

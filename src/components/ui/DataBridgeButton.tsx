@@ -40,8 +40,8 @@ export function DataBridgeButton({
       onClick={handleSync}
       className={`relative inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 shadow-lg ${
         synced
-          ? "bg-green-500 text-white shadow-green-500/20"
-          : "bg-engineering-navy text-white hover:bg-engineering-red shadow-engineering-navy/20"
+          ? "bg-[var(--status-success)] text-[var(--bg-surface)] shadow-[color:color-mix(in_srgb,var(--status-success)_20%,transparent)]"
+          : "bg-engineering-navy text-[var(--bg-surface)] hover:bg-engineering-red shadow-engineering-navy/20"
       }`}
     >
       {synced ? <Check size={16} /> : <Database size={16} />}

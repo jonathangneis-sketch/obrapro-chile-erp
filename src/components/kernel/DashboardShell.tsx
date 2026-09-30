@@ -44,7 +44,7 @@ function LoadingScreen() {
             className="w-20 h-20 flex items-center justify-center"
             style={{ background: "var(--primary)" }}
           >
-            <ShieldCheck className="text-white" size={36} strokeWidth={1.5} />
+            <ShieldCheck className="text-[var(--bg-surface)]" size={36} strokeWidth={1.5} />
           </div>
         </div>
 
@@ -106,7 +106,7 @@ function VerificacionCorreoScreen({
           className="w-16 h-16 flex items-center justify-center mb-6"
           style={{ background: "var(--primary)" }}
         >
-          <MailCheck className="text-white" size={28} strokeWidth={2} />
+          <MailCheck className="text-[var(--bg-surface)]" size={28} strokeWidth={2} />
         </div>
         <h1 className="text-lg font-black text-[var(--text-primary)] mb-2 font-mono uppercase">
           Verifica tu correo
@@ -125,14 +125,14 @@ function VerificacionCorreoScreen({
         <button
           onClick={onYaVerifique}
           disabled={verificando}
-          className="w-full h-[46px] mb-3 bg-[var(--primary)] text-white font-bold text-[13px] font-mono uppercase disabled:opacity-60 transition-all hover:bg-[var(--bg-surface)] hover:text-[var(--primary)] border border-transparent hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
+          className="w-full h-[46px] mb-3 bg-[var(--primary)] text-[var(--bg-surface)] font-bold text-[13px] font-mono uppercase disabled:opacity-60 transition-all hover:bg-[var(--bg-surface)] hover:text-[var(--primary)] border border-transparent hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
         >
           {verificando ? "Comprobando…" : "Ya verifiqué, continuar"}
         </button>
         <button
           onClick={onReenviar}
           disabled={reenviando}
-          className="w-full h-[42px] mb-4 border font-bold text-[12.5px] font-mono uppercase text-[var(--text-secondary)] disabled:opacity-60 transition-all hover:bg-[var(--primary)] hover:text-white hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
+          className="w-full h-[42px] mb-4 border font-bold text-[12.5px] font-mono uppercase text-[var(--text-secondary)] disabled:opacity-60 transition-all hover:bg-[var(--primary)] hover:text-[var(--bg-surface)] hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
           style={{ borderColor: "var(--border-default)" }}
         >
           {reenviando ? "Enviando…" : "Reenviar verificación"}

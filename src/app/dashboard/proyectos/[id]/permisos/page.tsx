@@ -318,7 +318,7 @@ export default function PermisosPage() {
           </p>
           <Link
             href="/dashboard/proyectos"
-            className="inline-block px-4 py-2 mt-2 rounded-lg text-[10px] font-black uppercase tracking-widest bg-blue-600 text-[var(--text-primary)] hover:bg-blue-700 transition-colors"
+            className="inline-block px-4 py-2 mt-2 rounded-lg text-[10px] font-black uppercase tracking-widest bg-[var(--status-info)] text-[var(--text-primary)] hover:brightness-110 transition-colors"
           >
             Ir a Proyectos →
           </Link>
@@ -346,7 +346,7 @@ export default function PermisosPage() {
           </p>
           <button
             onClick={agregar}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest bg-blue-600 text-[var(--text-primary)] hover:bg-blue-700 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest bg-[var(--status-info)] text-[var(--text-primary)] hover:brightness-110 transition-colors"
           >
             <Plus size={12} /> Agregar Trámite
           </button>
@@ -456,7 +456,7 @@ export default function PermisosPage() {
                             onChange={(e) =>
                               actualizar(t.id, "nombre", e.target.value)
                             }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
                             style={{
                               background: "var(--bg-base)",
                               border: "1px solid var(--border-default)",
@@ -487,7 +487,7 @@ export default function PermisosPage() {
                                 e.target.value as EstadoTramite,
                               )
                             }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
                             style={{
                               background: "var(--bg-base)",
                               border: "1px solid var(--border-default)",
@@ -519,7 +519,7 @@ export default function PermisosPage() {
                             onChange={(e) =>
                               actualizar(t.id, "entidad", e.target.value)
                             }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
                             style={{
                               background: "var(--bg-base)",
                               border: "1px solid var(--border-default)",
@@ -547,7 +547,7 @@ export default function PermisosPage() {
                               actualizar(t.id, "numero", e.target.value)
                             }
                             placeholder="Ej: 2024-000123"
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
                             style={{
                               background: "var(--bg-base)",
                               border: "1px solid var(--border-default)",
@@ -569,7 +569,7 @@ export default function PermisosPage() {
                             onChange={(e) =>
                               actualizar(t.id, "fechaIngreso", e.target.value)
                             }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
                             style={{
                               background: "var(--bg-base)",
                               border: "1px solid var(--border-default)",
@@ -592,7 +592,7 @@ export default function PermisosPage() {
                             }
                             rows={3}
                             placeholder="Detalle de documentos faltantes, actas de inspección, profesionales a cargo..."
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none resize-none focus:ring-1 focus:ring-blue-500"
+                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none resize-none focus:ring-1 focus:ring-[var(--status-info)]"
                             style={{
                               background: "var(--bg-base)",
                               border: "1px solid var(--border-default)",
@@ -604,7 +604,7 @@ export default function PermisosPage() {
                         <div className="col-span-2 md:col-span-3 flex justify-end">
                           <button
                             onClick={() => eliminar(t.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all hover:bg-red-500/10"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]"
                             style={{ color: "var(--status-error)" }}
                           >
                             <Trash2 size={11} /> Eliminar Expediente

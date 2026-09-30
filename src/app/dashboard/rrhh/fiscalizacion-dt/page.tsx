@@ -104,7 +104,7 @@ function SectionCard({
                 href={referencia.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="text-[11px] text-blue-500 hover:underline flex items-center gap-1 mt-0.5"
+                className="text-[11px] text-[var(--status-info)] hover:underline flex items-center gap-1 mt-0.5"
               >
                 {referencia.label}
                 <ExternalLink size={10} />
@@ -113,7 +113,7 @@ function SectionCard({
           </div>
         </div>
         {badge && (
-          <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-widest bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full">
+          <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-widest bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-2.5 py-1 rounded-full">
             {badge}
           </span>
         )}
@@ -382,7 +382,7 @@ export default function FiscalizacionDTPage() {
               href="https://midt.dirtrab.cl"
               target="_blank"
               rel="noreferrer"
-              className="text-blue-500 hover:underline font-semibold"
+              className="text-[var(--status-info)] hover:underline font-semibold"
             >
               Mi DT
             </a>{" "}
@@ -392,7 +392,7 @@ export default function FiscalizacionDTPage() {
 
         {/* Alerta vencimiento LRE */}
         {diasParaVencimiento >= 0 && diasParaVencimiento <= 5 && (
-          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 px-4 py-2.5 rounded-xl text-[12px] font-bold shrink-0">
+          <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-4 py-2.5 rounded-xl text-[12px] font-bold shrink-0">
             <AlertTriangle size={16} />
             LRE vence en {diasParaVencimiento === 0 ? "HOY" : `${diasParaVencimiento} días`} — día {diaVencimientoLRE()} del mes
           </div>
@@ -402,7 +402,7 @@ export default function FiscalizacionDTPage() {
       {/* ── 1. LRE ─────────────────────────────────────────────────────── */}
       <SectionCard
         icon={<FileSpreadsheet size={20} />}
-        iconColor="bg-blue-500/10 text-blue-600"
+        iconColor="bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)]"
         title="Libro de Remuneraciones Electrónico (LRE)"
         badge="Mensual · antes del día 15"
         referencia={{
@@ -426,14 +426,14 @@ export default function FiscalizacionDTPage() {
                 type="month"
                 value={periodoLRE}
                 onChange={(e) => { setPeriodoLRE(e.target.value); setLreStats(null); }}
-                className="h-10 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="h-10 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
               />
             </div>
 
             <button
               onClick={handleGenerarLRE}
               disabled={descargando.lre}
-              className="h-10 flex items-center gap-2 px-6 rounded-xl bg-[#0F2A4A] hover:bg-[#1e4a7a] text-white text-[13px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
+              className="h-10 flex items-center gap-2 px-6 rounded-xl bg-[var(--text-primary)] hover:bg-[var(--text-secondary)] text-[var(--bg-surface)] text-[13px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
             >
               {descargando.lre ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -449,18 +449,18 @@ export default function FiscalizacionDTPage() {
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex flex-wrap gap-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl"
+              className="flex flex-wrap gap-6 p-4 bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl"
             >
-              <div className="flex items-center gap-2 text-emerald-700 font-bold text-[12px]">
+              <div className="flex items-center gap-2 text-[var(--status-success)] font-bold text-[12px]">
                 <CheckCircle2 size={16} />
                 LRE {formatMes(periodoLRE)} generado correctamente
               </div>
-              <div className="flex flex-wrap gap-6 pl-2 border-l border-emerald-300">
+              <div className="flex flex-wrap gap-6 pl-2 border-l border-[color-mix(in_srgb,var(--status-success)_50%,transparent)]">
                 <StatChip label="Trabajadores" value={lreStats.trabajadores} />
                 <StatChip label="Total Haberes" value={fmtCLP(lreStats.haberes)} />
                 <StatChip label="Total Líquido" value={fmtCLP(lreStats.liquido)} />
                 {lreStats.omitidos > 0 && (
-                  <div className="flex items-center gap-1.5 text-amber-600 text-[11px] font-bold">
+                  <div className="flex items-center gap-1.5 text-[var(--status-warning)] text-[11px] font-bold">
                     <AlertTriangle size={13} />
                     {lreStats.omitidos} liquidación(es) en borrador omitidas
                   </div>
@@ -473,7 +473,7 @@ export default function FiscalizacionDTPage() {
           <div className="flex items-start gap-2 text-[12px] text-[var(--text-muted)] font-medium bg-[var(--bg-elevated)] rounded-xl p-3 border border-[var(--border-subtle)]">
             <ChevronRight size={14} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" />
             Una vez descargado el CSV, ingresa a{" "}
-            <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline font-semibold mx-1">
+            <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="text-[var(--status-info)] hover:underline font-semibold mx-1">
               midt.dirtrab.cl
             </a>
             {" → Empleadores → Libro de Remuneraciones → Subir archivo."}
@@ -484,7 +484,7 @@ export default function FiscalizacionDTPage() {
       {/* ── 2. Libro de Asistencia ─────────────────────────────────────── */}
       <SectionCard
         icon={<Clock size={20} />}
-        iconColor="bg-emerald-500/10 text-emerald-600"
+        iconColor="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]"
         title="Libro de Asistencia Electrónico"
         referencia={{
           label: "Art. 33 CT / Dictamen DT 2927/58",
@@ -500,7 +500,7 @@ export default function FiscalizacionDTPage() {
           <button
             onClick={handleExportarAsistencia}
             disabled={descargando.asistencia}
-            className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold shadow-md transition-all disabled:opacity-50"
+            className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[13px] font-bold shadow-md transition-all disabled:opacity-50"
           >
             {descargando.asistencia ? (
               <Loader2 size={16} className="animate-spin" />
@@ -552,7 +552,7 @@ export default function FiscalizacionDTPage() {
                           <button
                             onClick={() => handleExportarContrato(c)}
                             disabled={!!descargando[c.id]}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-white text-[11px] font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
                           >
                             {descargando[c.id] ? <Loader2 size={11} className="animate-spin" /> : <FileText size={11} />}
                             Exportar
@@ -570,7 +570,7 @@ export default function FiscalizacionDTPage() {
         {/* Finiquitos */}
         <SectionCard
           icon={<BookOpen size={20} />}
-          iconColor="bg-amber-500/10 text-amber-600"
+          iconColor="bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]"
           title="Finiquitos — XML DT"
           referencia={{
             label: "Ratificación de Finiquito — DT",
@@ -608,7 +608,7 @@ export default function FiscalizacionDTPage() {
                             <button
                               onClick={() => handleExportarFiniquito(f)}
                               disabled={!!descargando[f.id]}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-bold hover:bg-amber-600 disabled:opacity-50 transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--status-warning)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
                             >
                               {descargando[f.id] ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
                               Exportar
@@ -628,7 +628,7 @@ export default function FiscalizacionDTPage() {
       {/* Nota legal ────────────────────────────────────────────────────── */}
       <p className="text-[11px] text-[var(--text-muted)] text-center pt-2">
         Los archivos generados son un insumo para el trámite. La carga final siempre se realiza manualmente en{" "}
-        <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="hover:underline text-blue-400">midt.dirtrab.cl</a>.
+        <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="hover:underline text-[var(--status-info)]">midt.dirtrab.cl</a>.
         ObraPro Chile no está integrado directamente a la API de la Dirección del Trabajo — los datos no se envían
         automáticamente al gobierno.
       </p>
