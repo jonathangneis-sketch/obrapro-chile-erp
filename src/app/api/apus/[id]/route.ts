@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { APUService } from "@/lib/services/APUService";
-import { APURepository } from "@/lib/repositories/APURepository";
+import { apuAdminRepository } from "@/lib/repositories/APUAdminRepository";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 import {
@@ -11,7 +11,6 @@ import {
 import { orgPersonalId } from "@/types/organizacion";
 
 const apuService = new APUService();
-const apuRepo = new APURepository();
 
 export async function GET(
   req: Request,
@@ -36,8 +35,8 @@ export async function GET(
   const { id } = await params;
 
   try {
-    const apu = await apuRepo.getById(id);
-    if (!apu || apu.organizationId !== organizationId) {
+    const apu = await apuAdminRepository.getById(organizationId, id);
+    if (!apu) {
       return NextResponse.json({ error: "APU no encontrado" }, { status: 404 });
     }
     return NextResponse.json(apu as object);
@@ -74,8 +73,8 @@ export async function PUT(
   const { id } = await params;
 
   try {
-    const existing = await apuRepo.getById(id);
-    if (!existing || existing.organizationId !== organizationId) {
+    const existing = await apuAdminRepository.getById(organizationId, id);
+    if (!existing) {
       return NextResponse.json({ error: "APU no encontrado" }, { status: 404 });
     }
 
@@ -153,12 +152,12 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    const existing = await apuRepo.getById(id);
-    if (!existing || existing.organizationId !== organizationId) {
+    const existing = await apuAdminRepository.getById(organizationId, id);
+    if (!existing) {
       return NextResponse.json({ error: "APU no encontrado" }, { status: 404 });
     }
 
-    await apuRepo.delete(id);
+    await apuAdminRepository.delete(organizationId, id);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     return NextResponse.json(

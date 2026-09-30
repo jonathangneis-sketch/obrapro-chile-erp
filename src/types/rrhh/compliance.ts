@@ -7,6 +7,8 @@ import { Timestamp } from "firebase/firestore";
 export interface DenunciaKarin {
   id: string;
   organizacionId: string;
+  /** Campo de tenencia que exigen las reglas de Firestore. */
+  organizationId?: string;
   fechaDenuncia: Timestamp;
   fechaIncidente: Timestamp;
   tipo: 'acoso_laboral' | 'acoso_sexual' | 'violencia_trabajo';
@@ -67,6 +69,8 @@ export interface CPHSMiembro {
 export interface CPHSRegistro {
   id: string;
   organizacionId: string;
+  /** Campo de tenencia que exigen las reglas de Firestore. */
+  organizationId?: string;
   proyectoId: string;
   fechaConstitucion: Timestamp;
   miembros: CPHSMiembro[];

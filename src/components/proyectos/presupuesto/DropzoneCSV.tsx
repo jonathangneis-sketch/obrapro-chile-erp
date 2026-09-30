@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import React, { useRef } from 'react';
 import { UploadCloud, FileSpreadsheet } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -17,7 +18,7 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
       if (droppedFile.name.endsWith('.csv')) {
         onFileSelect(droppedFile);
       } else {
-        alert('Por favor, selecciona un archivo CSV.');
+        toast.warning('Por favor, selecciona un archivo CSV.');
       }
     }
   };

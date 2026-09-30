@@ -20,8 +20,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { documentosLaboralesAdminRepository } from "@/lib/repositories/DocumentosLaboralesAdminRepository";
-import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { organizacionService } from "@/lib/services/organizacionService";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import {
   generarYSubirFiniquitoPdf,
   descargarPdfFiniquito,
@@ -72,10 +71,8 @@ export async function GET(
 
     // ── 4. Si NO existe, generarlo ahora (primera vez o re-generación) ─────
     const [trabajador, org] = await Promise.all([
-      rrhhDocumentosApplicationService
-        .listTrabajadores(auth.sesion.organizationId)
-        .then((list) => list.find((t) => t.id === finiquito.trabajadorId) ?? null),
-      organizacionService.obtener(auth.sesion.organizationId),
+      liquidacionAdminRepository.getTrabajador(finiquito.trabajadorId, auth.sesion.organizationId),
+      liquidacionAdminRepository.getOrganizacionCompleta(auth.sesion.organizationId),
     ]);
 
     if (!trabajador) {

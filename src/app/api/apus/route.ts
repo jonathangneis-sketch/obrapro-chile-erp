@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { APURepository } from "@/lib/repositories/APURepository";
+import { apuAdminRepository } from "@/lib/repositories/APUAdminRepository";
 import { APU } from "@/types/apu";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 import {
@@ -9,8 +9,9 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
+import { APUService } from "@/lib/services/APUService";
 
-const apuRepo = new APURepository();
+const apuService = new APUService();
 
 export async function GET(req: Request) {
   const auth = await verifyRequestAuth(req);
@@ -31,9 +32,7 @@ export async function GET(req: Request) {
   const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
-    // Para simplificar MVP, listamos todo usando el repo.
-    // Necesitamos agregar listByOrganization a APURepository.
-    const apus = await apuRepo.listByOrganization(organizationId);
+    const apus = await apuAdminRepository.listByOrganization(organizationId);
     return NextResponse.json(apus);
   } catch (error: unknown) {
     return NextResponse.json(
@@ -80,14 +79,21 @@ export async function POST(req: Request) {
       version: body.version || 1,
       costoDirecto: 0,
       recursosIds: [],
-    };
+    } as APU;
+    // El costo directo y el índice `recursosIds` (que protege a un recurso en
+    // uso de ediciones estructurales) los calcula el servidor, no el cliente.
+    const apuCalculado =
+      Array.isArray(apuData.detalles) &&
+      apuData.detalles.every((d) => d?.recurso?.recursoId)
+        ? apuService.calculateDirectCost(apuData)
+        : apuData;
 
     // Use Admin SDK to bypass Client Security Rules (since 'apus' is missing in Prod rules)
     const db = adminDb();
     const batch = db.batch();
     const docRef = db.collection("apus").doc(apuId);
 
-    const { detalles, ...cabecera } = apuData;
+    const { detalles, ...cabecera } = apuCalculado;
 
     batch.set(docRef, {
       ...cabecera,
@@ -97,7 +103,7 @@ export async function POST(req: Request) {
 
     if (detalles && detalles.length > 0) {
       const detallesRef = docRef.collection("detalles");
-      detalles.forEach((detalle: { id?: string }, i: number) => {
+      detalles.forEach((detalle, i) => {
         const detId = detalle.id || `det_${i}`;
         batch.set(detallesRef.doc(detId), detalle);
       });
@@ -105,7 +111,7 @@ export async function POST(req: Request) {
 
     await batch.commit();
 
-    return NextResponse.json(apuData, { status: 201 });
+    return NextResponse.json(apuCalculado, { status: 201 });
   } catch (error) {
     console.error("APU Creation Error:", error);
     return NextResponse.json(

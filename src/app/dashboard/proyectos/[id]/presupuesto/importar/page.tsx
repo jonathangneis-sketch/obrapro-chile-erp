@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
@@ -34,7 +35,7 @@ export default function ImportadorPresupuestoPage() {
       router.push(`/dashboard/proyectos/${proyectoId}?tab=presupuesto`);
     } catch (error) {
       console.error("Error al importar:", error);
-      alert("Hubo un error al importar. Revisa la consola.");
+      toast.error("Hubo un error al importar.");
     }
   };
 

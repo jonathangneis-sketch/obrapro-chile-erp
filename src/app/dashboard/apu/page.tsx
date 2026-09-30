@@ -1,19 +1,38 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Database, Box, Hammer, Truck, Activity, LayoutGrid } from "lucide-react";
-import { getResourcesAction, getApusAction } from "@/lib/actions/apu";
+import { getResourcesAction, getApusAction } from "@/lib/services/apuClientService";
+import { useAuth } from "@/contexts/AuthContext";
 import { Resource, APU } from "@/types/apu";
 
-export const dynamic = "force-dynamic";
+export default function APUMaestroPage() {
+  const { sesion } = useAuth();
+  const [recursos, setRecursos] = useState<Resource[]>([]);
+  const [apus, setApus] = useState<APU[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-export default async function APUMaestroPage() {
-  const [resRecursos, resApus] = await Promise.all([
-    getResourcesAction(),
-    getApusAction()
-  ]);
-
-  const recursos: Resource[] = resRecursos.success && resRecursos.data ? resRecursos.data : [];
-  const apus: APU[] = resApus.success && resApus.data ? resApus.data : [];
+  useEffect(() => {
+    if (!sesion?.organizationId) return;
+    let cancelado = false;
+    (async () => {
+      const [resRecursos, resApus] = await Promise.all([getResourcesAction(), getApusAction()]);
+      if (cancelado) return;
+      setRecursos(resRecursos.success && resRecursos.data ? resRecursos.data : []);
+      setApus(resApus.success && resApus.data ? (resApus.data as APU[]) : []);
+      setError(
+        !resRecursos.success || !resApus.success
+          ? "No se pudo cargar el maestro de APUs. Reintenta en unos segundos."
+          : null,
+      );
+      setCargando(false);
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [sesion?.organizationId]);
 
   const formatMoney = (amount: number) => 
     new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
@@ -44,22 +63,6 @@ export default async function APUMaestroPage() {
         </div>
 
         <div className="flex gap-3">
-          {/* BOTÓN SEEDER DE PRUEBAS */}
-          {recursos.length === 0 && (
-            <form action={async () => {
-              "use server";
-              const { seedRecursosBaseAction } = await import("@/lib/actions/apu");
-              await seedRecursosBaseAction();
-            }}>
-              <button 
-                type="submit"
-                className="flex items-center justify-center gap-2 bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] font-bold px-4 py-2.5 rounded-xl transition-all text-sm whitespace-nowrap"
-              >
-                <Database size={16} /> INYECTAR DATOS BASE
-              </button>
-            </form>
-          )}
-
           <Link 
             href="/dashboard/apu/recursos/nuevo"
             className="flex items-center justify-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl transition-all text-sm whitespace-nowrap"
@@ -74,6 +77,12 @@ export default async function APUMaestroPage() {
           </Link>
         </div>
       </div>
+
+      {error && (
+        <div className="max-w-[1400px] mx-auto w-full p-4 text-sm font-medium border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]">
+          {error}
+        </div>
+      )}
 
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* KPI Cards */}
@@ -125,7 +134,9 @@ export default async function APUMaestroPage() {
             </h2>
           </div>
           <div className="flex-1 overflow-auto max-h-[600px]">
-            {recursos.length === 0 ? (
+            {cargando ? (
+              <div className="p-8 text-center text-sm text-[var(--text-muted)]">Cargando…</div>
+            ) : recursos.length === 0 ? (
               <div className="p-12 text-center text-[var(--text-muted)]">
                 <Box size={32} className="mx-auto mb-3 opacity-30" />
                 <p className="text-sm">No hay materiales ni mano de obra registrados.</p>
@@ -168,7 +179,9 @@ export default async function APUMaestroPage() {
             </h2>
           </div>
           <div className="flex-1 overflow-auto max-h-[600px]">
-            {apus.length === 0 ? (
+            {cargando ? (
+              <div className="p-8 text-center text-sm text-[var(--text-muted)]">Cargando…</div>
+            ) : apus.length === 0 ? (
               <div className="p-12 text-center text-[var(--text-muted)]">
                 <Activity size={32} className="mx-auto mb-3 opacity-30" />
                 <p className="text-sm">No has ensamblado ninguna partida aún.</p>

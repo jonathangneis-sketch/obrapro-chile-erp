@@ -9,7 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { organizacionService } from "@/lib/services/organizacionService";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { notificarContratoCreado } from "@/lib/services/email/rrhhNotificaciones";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
@@ -55,7 +55,7 @@ export async function POST(
       );
     }
 
-    const org = await organizacionService.obtener(sesion.organizationId);
+    const org = await liquidacionAdminRepository.getOrganizacionCompleta(sesion.organizationId);
     const fechaInicio = contrato.fechaInicio?.toDate?.()
       ? contrato.fechaInicio.toDate().toISOString().slice(0, 10)
       : "—";

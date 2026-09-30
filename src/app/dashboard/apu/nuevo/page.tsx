@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Plus, Trash2, Search, Percent, DollarSign, GripVertical, AlertTriangle, Building, HardHat, FileText, Download, CheckCircle2, Copy, FileCode, Layers, RefreshCcw, LayoutDashboard, Brain, Database, ChevronLeft, Calculator, Settings } from "lucide-react";
 import { toast } from "sonner";
-import { getResourcesAction, createApuAction } from "@/lib/actions/apu";
+import { getResourcesAction, createApuAction } from "@/lib/services/apuClientService";
 import { Resource, APU, APUDetail } from "@/types/apu";
 import { APUEngine, APUDetallado, MaterialAPU, ManoObraAPU, HerramientaAPU, LEYES_SOCIALES_PCT } from "@/lib/engines/apuEngine";
 

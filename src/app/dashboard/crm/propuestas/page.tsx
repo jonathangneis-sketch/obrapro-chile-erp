@@ -34,7 +34,18 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   }
 }
 
-type EstadoPropuesta = "Enviada" | "Aceptada" | "Rechazada" | "Vencida";
+type EstadoPropuesta = "Borrador" | "Enviada" | "Aceptada" | "Rechazada" | "Vencida";
+
+// El estado se guarda en el vocabulario canónico del dominio (MAYÚSCULAS) para
+// que el cotizador y el Hub Comercial lean lo mismo. "Vencida" no se guarda:
+// se deriva de la fecha de validez de una propuesta enviada.
+const ESTADO_A_CANON = { Borrador: "EN_PREPARACION", Enviada: "ENVIADA", Aceptada: "APROBADA", Rechazada: "RECHAZADA" } as const;
+const CANON_A_ESTADO: Record<string, EstadoPropuesta> = { EN_PREPARACION: "Borrador", ENVIADA: "Enviada", APROBADA: "Aceptada", RECHAZADA: "Rechazada" };
+function estadoVisible(canon: string, fechaValidez?: string): EstadoPropuesta {
+  const base = CANON_A_ESTADO[canon] ?? "Borrador";
+  if (base === "Enviada" && fechaValidez && fechaValidez < new Date().toISOString().slice(0, 10)) return "Vencida";
+  return base;
+}
 
 interface Propuesta {
   id: string;
@@ -88,7 +99,7 @@ function PropuestasModule() {
         CRMRepository.getAllPropuestas() as unknown as Promise<Propuesta[]>,
         ClienteRepository.getClientes(organizationId),
       ]);
-      setItems(props);
+      setItems(props.map((p) => ({ ...p, estado: estadoVisible(p.estado as string, p.fechaValidez) })));
       setClientes(cli);
 
       if (oportunidadId) {
@@ -140,6 +151,9 @@ function PropuestasModule() {
       await CRMRepository.createPropuesta({
         ...form,
         clienteNombre: cliente?.razonSocial ?? "",
+        cliente: { nombre: cliente?.razonSocial ?? "", rut: cliente?.rut, contacto: "" },
+        precioVenta: form.montoTotal,
+        estado: ESTADO_A_CANON[form.estado as keyof typeof ESTADO_A_CANON] ?? "ENVIADA",
       } as any);
       toast.success("Propuesta registrada.");
       setShowForm(false);
@@ -165,7 +179,7 @@ function PropuestasModule() {
   const cambiarEstado = async (p: Propuesta, estado: EstadoPropuesta) => {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await CRMRepository.updatePropuesta(p.id, { estado: estado as any, actualizadoEn: new Date().toISOString() });
+      await CRMRepository.updatePropuesta(p.id, { estado: ESTADO_A_CANON[estado as keyof typeof ESTADO_A_CANON] ?? "ENVIADA", actualizadoEn: new Date().toISOString() });
       setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, estado } : x)));
       toast.success(`Propuesta de ${p.clienteNombre} → ${estado}.`);
     } catch (error) {
@@ -378,10 +392,11 @@ function PropuestasModule() {
                           : "text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                       }`}
                     >
+                      <option value="Borrador">Borrador</option>
                       <option value="Enviada">Enviada</option>
                       <option value="Aceptada">Aceptada</option>
                       <option value="Rechazada">Rechazada</option>
-                      <option value="Vencida">Vencida</option>
+                      {p.estado === "Vencida" && <option value="Vencida" disabled>Vencida</option>}
                     </select>
                   </td>
                 </tr>

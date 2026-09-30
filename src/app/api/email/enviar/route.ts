@@ -1,36 +1,15 @@
-import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
+import { NextResponse } from "next/server";
 
-// const resend = new Resend(process.env.RESEND_API_KEY);
-
-export async function POST(request: Request) {
-  try {
-    const { email, propuestaId, pdfUrl } = await request.json();
-
-    if (!email) {
-      return NextResponse.json({ error: "Email destinatario requerido" }, { status: 400 });
-    }
-
-    /*
-    const { data, error } = await resend.emails.send({
-      from: 'OBRAPro Cotizaciones <cotizaciones@obrapro.cl>',
-      to: [email],
-      subject: `Nueva Propuesta Comercial - Cotización #${propuestaId}`,
-      html: `<p>Estimado cliente, adjuntamos la propuesta comercial solicitada.</p>`,
-      attachments: [{ filename: 'propuesta.pdf', path: pdfUrl }]
-    });
-    */
-
-    // Simulación de envío exitoso
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    return NextResponse.json({ 
-      success: true, 
-      message: "Email enviado a " + email 
-    });
-
-  } catch (error) {
-    console.error("Error enviando email:", error);
-    return NextResponse.json({ error: "Error al enviar correo" }, { status: 500 });
-  }
+/**
+ * ⛔ RETIRADO (sep-2026) — este endpoint respondía `success: true` sin enviar
+ * ningún correo (el envío real estaba comentado y solo se esperaba 1 segundo),
+ * y no exigía sesión. Ninguna pantalla lo usa. Los correos reales salen por los
+ * servicios de `src/lib/services/email/` desde rutas autenticadas
+ * (p. ej. /api/rrhh/finiquitos/[id]/notificar). No reconectar sin reescribir.
+ */
+export async function POST() {
+  return NextResponse.json(
+    { error: "Endpoint no implementado: no se envió ningún correo." },
+    { status: 501 },
+  );
 }

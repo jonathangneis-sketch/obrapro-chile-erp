@@ -1,14 +1,17 @@
 import { Resource, ResourceSnapshot } from "@/types/apu";
-import { ResourceRepository } from "../repositories/ResourceRepository";
-import { APURepository } from "../repositories/APURepository";
+import { ResourceAdminRepository } from "../repositories/ResourceAdminRepository";
+import { APUAdminRepository } from "../repositories/APUAdminRepository";
 
+/**
+ * SERVER-ONLY: usa repositorios Admin SDK (se invoca desde /api/resources).
+ */
 export class ResourceService {
-  private repo: ResourceRepository;
-  private apuRepo: APURepository;
+  private repo: ResourceAdminRepository;
+  private apuRepo: APUAdminRepository;
 
   constructor() {
-    this.repo = new ResourceRepository();
-    this.apuRepo = new APURepository();
+    this.repo = new ResourceAdminRepository();
+    this.apuRepo = new APUAdminRepository();
   }
 
   /**
@@ -65,7 +68,7 @@ export class ResourceService {
     id: string,
     updates: Partial<Resource>,
   ): Promise<void> {
-    const isUsed = await this.apuRepo.isResourceUsed(id);
+    const isUsed = await this.apuRepo.isResourceUsed(organizationId, id);
 
     if (isUsed) {
       // Si está en uso, no se puede cambiar nombre, unidad, ni categoría.

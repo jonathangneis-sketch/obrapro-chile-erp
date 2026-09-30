@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { use, useEffect, useState, useCallback } from "react";
 import { expedienteService } from "@/lib/services/expedienteService";
 import type { ExpedienteDOM } from "@/lib/domain/permisos/tipos";
@@ -291,12 +292,19 @@ export default function ExpedienteDOMPage({
       )}
 
       <div className="space-y-4">
-        <h2 className="font-semibold text-lg text-[var(--text-primary)] dark:text-[var(--text-primary)] border-b border-[var(--border-default)] dark:border-[var(--border-default)] pb-3">
+        <h2 className="font-semibold text-lg text-[var(--text-primary)] border-b border-[var(--border-default)] pb-3">
           Checklist DOM
         </h2>
         <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
-          El expediente de permisos y trámites de la obra estará disponible
-          próximamente.
+          El expediente de permisos y trámites de la obra se gestiona en{" "}
+          <Link
+            href={`/dashboard/proyectos/${proyectoId}/permisos`}
+            className="font-semibold underline"
+            style={{ color: "var(--primary)" }}
+          >
+            Permisos y trámites
+          </Link>
+          .
         </p>
       </div>
     </div>

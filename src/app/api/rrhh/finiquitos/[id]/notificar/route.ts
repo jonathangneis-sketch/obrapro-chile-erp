@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { documentosLaboralesAdminRepository } from "@/lib/repositories/DocumentosLaboralesAdminRepository";
-import { organizacionService } from "@/lib/services/organizacionService";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { notificarFiniquito } from "@/lib/services/email/rrhhNotificaciones";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { CAUSALES_TERMINO_CONTRATO } from "@/lib/services/dtChileService";
@@ -55,7 +55,7 @@ export async function POST(
       );
     }
 
-    const org = await organizacionService.obtener(sesion.organizationId);
+    const org = await liquidacionAdminRepository.getOrganizacionCompleta(sesion.organizationId);
     const causal = CAUSALES_TERMINO_CONTRATO.find((c) => c.codigo === finiquito.causal);
     const fechaTermino = finiquito.fechaTermino?.toDate?.()
       ? finiquito.fechaTermino.toDate().toISOString().slice(0, 10)

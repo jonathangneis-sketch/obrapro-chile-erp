@@ -34,6 +34,7 @@ export async function createCPHSRegistroAction(idToken: string, data: Partial<CP
     // La organización SIEMPRE se toma del token verificado, nunca de `data`
     // (que viene del cliente) — evita crear un registro a nombre de otra
     // organización pasando `organizacionId` distinto en el payload.
+    organizationId: orgId,
     organizacionId: orgId,
     fechaConstitucion: FieldValue.serverTimestamp(),
     estado: 'vigente'
@@ -76,6 +77,7 @@ export async function createActaCPHSAction(idToken: string, cphsId: string, acta
   const docRef = await adminDb().collection("cphs_actas").add({
     ...acta,
     cphsId,
+    organizationId: orgId,
     organizacionId: orgId,
     fechaReunion: FieldValue.serverTimestamp(),
   });

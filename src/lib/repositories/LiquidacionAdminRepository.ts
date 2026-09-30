@@ -20,6 +20,7 @@
 import { adminDb } from "@/lib/firebaseAdmin";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
+import type { Organizacion } from "@/types/organizacion";
 
 const LIQUIDACIONES = "liquidaciones_sueldo";
 const TRABAJADORES = "trabajadores";
@@ -303,6 +304,17 @@ export class LiquidacionAdminRepository {
    * Si faltan, se devuelven vacíos en vez de inventar un RUT: un RUT ficticio
    * impreso en un documento laboral es peor que un campo en blanco.
    */
+  /**
+   * Perfil completo de la organización (razón social, RUT, giro…) para
+   * documentos y correos. Las rutas API no pueden usar `organizacionService`
+   * (SDK cliente): en el servidor no hay sesión y las reglas lo deniegan.
+   */
+  async getOrganizacionCompleta(organizationId: string): Promise<Organizacion | null> {
+    const snap = await adminDb().collection(ORGANIZACIONES).doc(organizationId).get();
+    if (!snap.exists) return null;
+    return { ...(snap.data() as Organizacion), id: snap.id };
+  }
+
   async getOrganizacion(organizationId: string): Promise<DatosOrganizacion> {
     const snap = await adminDb().collection(ORGANIZACIONES).doc(organizationId).get();
     const data = (snap.data() ?? {}) as Record<string, unknown>;

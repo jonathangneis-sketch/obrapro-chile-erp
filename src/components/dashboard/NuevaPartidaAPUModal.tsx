@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Trash2, Save, X, Settings, Database, Calculator, FileText, Printer, Bot, AlertTriangle, Lightbulb } from "lucide-react";
 import { toast } from "sonner";
-import { getResourcesAction, createApuAction } from "@/lib/actions/apu";
+import { getResourcesAction, createApuAction } from "@/lib/services/apuClientService";
 import { Resource, APU, APUDetail } from "@/types/apu";
 import { APUEngine, APUDetallado, MaterialAPU, ManoObraAPU, HerramientaAPU, SubcontratoAPU, LEYES_SOCIALES_PCT } from "@/lib/engines/apuEngine";
 import { PDFService } from "@/lib/services/pdfService";

@@ -8,7 +8,6 @@ import {
   User, 
   Mail, 
   Phone, 
-  Bot, 
   Calculator, 
   FileText,
   Plus,
@@ -16,13 +15,12 @@ import {
   FileCheck2,
   Send
 } from "lucide-react";
-import { createPropuestaAction } from "@/lib/actions/crm";
+import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import { ItemCotizado } from "@/lib/domain/crm/models";
 
 export function PropuestaForm() {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
-  const [generatingAI, setGeneratingAI] = useState(false);
 
   // 1. Datos del Cliente y Descripción
   const [formData, setFormData] = useState({
@@ -54,35 +52,47 @@ export function PropuestaForm() {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSimularIA = async () => {
-    if (!formData.descripcion) {
-      toast.error("Por favor, ingresa una descripción del requerimiento primero.");
-      return;
-    }
-    setGeneratingAI(true);
-    
-    // Simulación de llamada a Claude/Gemini para APU
-    setTimeout(() => {
-      setItems([
-        { id: "1", codigo: "1.1", descripcion: "Instalación de faenas y trazado", unidad: "GL", cantidad: 1, precioUnitario: 450000, subtotal: 450000, fuente: "IA" },
-        { id: "2", codigo: "2.1", descripcion: "Hormigón fundaciones H30", unidad: "m3", cantidad: 12, precioUnitario: 120000, subtotal: 1440000, fuente: "IA" },
-        { id: "3", codigo: "3.1", descripcion: "Estructura metálica galpón (Acero A36)", unidad: "kg", cantidad: 3500, precioUnitario: 1800, subtotal: 6300000, fuente: "IA" },
-        { id: "4", codigo: "4.1", descripcion: "Cubierta PV4 pre-pintada", unidad: "m2", cantidad: 300, precioUnitario: 15000, subtotal: 4500000, fuente: "IA" }
-      ]);
-      setGeneratingAI(false);
-      toast.success("Partidas sugeridas por Inteligencia Artificial.");
-    }, 2000);
+  const agregarItem = () => {
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `it-${Date.now()}-${prev.length}`,
+        codigo: `${prev.length + 1}.1`,
+        descripcion: "",
+        unidad: "gl",
+        cantidad: 1,
+        precioUnitario: 0,
+        subtotal: 0,
+        fuente: "MANUAL",
+      },
+    ]);
   };
+
+  const actualizarItem = (id: string, cambios: Partial<ItemCotizado>) => {
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== id) return it;
+        const nuevo = { ...it, ...cambios };
+        return { ...nuevo, subtotal: Math.round(nuevo.cantidad * nuevo.precioUnitario) };
+      }),
+    );
+  };
+
+  const quitarItem = (id: string) => setItems((prev) => prev.filter((it) => it.id !== id));
 
   const handleSave = async (estado: "EN_PREPARACION" | "ENVIADA") => {
     if (!formData.nombreCliente || !formData.email) {
       toast.error("Nombre del cliente y correo son obligatorios.");
       return;
     }
+    if (items.length === 0 || items.some((it) => !it.descripcion.trim() || it.cantidad <= 0)) {
+      toast.error("Agrega al menos una partida con descripción y cantidad mayor a cero.");
+      return;
+    }
     
     setSaving(true);
     try {
-      const res = await createPropuestaAction({
+      await CRMRepository.createPropuesta({
         cliente: {
           nombre: formData.nombreCliente,
           rut: formData.rutCliente,
@@ -98,12 +108,10 @@ export function PropuestaForm() {
         utilidad,
         impuestos: 19,
         precioVenta,
-        estado
+        estado,
+        ...(estado === "ENVIADA" ? { fechaEnvio: new Date().toISOString().slice(0, 10) } : {}),
       });
-      
-      if (!res.success) throw new Error(res.error);
-      
-      toast.success(estado === "ENVIADA" ? "Propuesta enviada al cliente" : "Propuesta guardada en borrador");
+      toast.success(estado === "ENVIADA" ? "Propuesta registrada como enviada" : "Propuesta guardada en borrador");
       router.push("/dashboard/crm");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Error al guardar");
@@ -153,28 +161,27 @@ export function PropuestaForm() {
           </div>
         </div>
 
-        {/* BLOQUE 2: Copiloto APU */}
+        {/* BLOQUE 2: Partidas del presupuesto */}
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-sm">
           <div className="flex items-center justify-between mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <h3 className="text-sm font-bold flex items-center gap-2">
               <Calculator size={16} className="text-[var(--status-info)]" />
               Presupuesto Detallado (APU)
             </h3>
-            <button 
-              type="button" 
-              onClick={handleSimularIA}
-              disabled={generatingAI}
+            <button
+              type="button"
+              onClick={agregarItem}
               className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)] text-xs font-bold px-4 py-2 rounded-lg transition-colors"
             >
-              {generatingAI ? <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--primary)_30%,transparent)] border-t-purple-500 rounded-full animate-spin" /> : <Bot size={14} />}
-              {generatingAI ? "PROCESANDO CON IA..." : "SUGERIR CON IA"}
+              <Plus size={14} />
+              AGREGAR PARTIDA
             </button>
           </div>
 
           {items.length === 0 ? (
             <div className="text-center py-12 bg-[var(--bg-elevated)] rounded-xl border border-dashed border-[var(--border-subtle)]">
-              <Bot size={32} className="mx-auto text-[var(--text-muted)] mb-3" />
-              <p className="text-sm text-[var(--text-muted)]">Usa el Copiloto IA para generar partidas basadas en la descripción,<br/>o agrega ítems manualmente.</p>
+              <Calculator size={32} className="mx-auto text-[var(--text-muted)] mb-3" />
+              <p className="text-sm text-[var(--text-muted)]">Aún no hay partidas. Agrega la primera para armar el costo directo.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -187,17 +194,33 @@ export function PropuestaForm() {
                     <th className="pb-3 font-medium text-right">Cant.</th>
                     <th className="pb-3 font-medium text-right">P. Unitario</th>
                     <th className="pb-3 font-medium text-right">Subtotal</th>
+                    <th className="pb-3" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {items.map((item) => (
                     <tr key={item.id}>
-                      <td className="py-3 font-mono text-xs">{item.codigo}</td>
-                      <td className="py-3 font-medium">{item.descripcion}</td>
-                      <td className="py-3 text-center text-[var(--text-muted)]">{item.unidad}</td>
-                      <td className="py-3 text-right">{item.cantidad}</td>
-                      <td className="py-3 text-right">{formatearMonto(item.precioUnitario)}</td>
-                      <td className="py-3 text-right font-bold">{formatearMonto(item.subtotal)}</td>
+                      <td className="py-2 pr-2">
+                        <input value={item.codigo} onChange={(e) => actualizarItem(item.id, { codigo: e.target.value })} aria-label="Código" className="w-16 font-mono text-xs rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                      </td>
+                      <td className="py-2 pr-2">
+                        <input value={item.descripcion} onChange={(e) => actualizarItem(item.id, { descripcion: e.target.value })} aria-label="Descripción" placeholder="Descripción de la partida" className="w-full min-w-[200px] rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                      </td>
+                      <td className="py-2 pr-2 text-center">
+                        <input value={item.unidad} onChange={(e) => actualizarItem(item.id, { unidad: e.target.value })} aria-label="Unidad" className="w-14 text-center rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                      </td>
+                      <td className="py-2 pr-2 text-right">
+                        <input type="number" min={0} step="any" value={item.cantidad} onChange={(e) => actualizarItem(item.id, { cantidad: Math.max(0, Number(e.target.value) || 0) })} aria-label="Cantidad" className="w-20 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                      </td>
+                      <td className="py-2 pr-2 text-right">
+                        <input type="number" min={0} step="any" value={item.precioUnitario} onChange={(e) => actualizarItem(item.id, { precioUnitario: Math.max(0, Number(e.target.value) || 0) })} aria-label="Precio unitario" className="w-28 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                      </td>
+                      <td className="py-2 text-right font-bold">{formatearMonto(item.subtotal)}</td>
+                      <td className="py-2 pl-2 text-right">
+                        <button type="button" onClick={() => quitarItem(item.id)} aria-label="Quitar partida" className="p-1 text-[var(--text-muted)] hover:text-[var(--status-error)] transition-colors">
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

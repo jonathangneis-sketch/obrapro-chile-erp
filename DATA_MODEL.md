@@ -44,6 +44,13 @@ admin/Cloud Functions.
   `finanzas_movimientos_bancarios`. Los Libros de Compras y Ventas NO son colección:
   se calculan al vuelo (`@/lib/domain/finanzas/libroComprasVentas`).
 - `crm_*`, `legal_*`, `activos_maquinaria`, `configuracion_*`, …
+- CRM comercial: `crm_clientes`, `crm_oportunidades` (pipeline) y `crm_propuestas`
+  (cotizaciones). Estados de propuesta en el vocabulario del dominio
+  (`EN_PREPARACION|ENVIADA|APROBADA|RECHAZADA`); "vencida" no se guarda, se deriva de
+  `fechaValidez`. `CRMRepository` normaliza al leer las dos formas históricas del
+  documento (cotizador: `cliente{}`/`precioVenta`; registro rápido: `clienteNombre`/
+  `montoTotal`). Antes de sep-2026 el código usaba `propuestasComerciales` y
+  `oportunidadesComerciales`, que las reglas de Firestore nunca autorizaron.
 - Colecciones legales: `legal_garantias`, `legal_contratos`, `legal_auditorias`,
   `legal_juicios`, `legal_normativas`, `permisos_dom`, `recepciones_dom`,
   `ito_informes`, `expediente_docs` — todas con `organizationId` + `creadoEn`.

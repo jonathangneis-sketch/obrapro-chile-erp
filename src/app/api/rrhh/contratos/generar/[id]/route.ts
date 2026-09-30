@@ -22,8 +22,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { organizacionService } from "@/lib/services/organizacionService";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import {
   generarYSubirContratoPdf,
   descargarPdfContrato,
@@ -106,11 +105,10 @@ export async function POST(
     }
 
     // 2. Obtener trabajador y organización
-    const [trabajadores, org] = await Promise.all([
-      rrhhDocumentosApplicationService.listTrabajadores(sesion.organizationId),
-      organizacionService.obtener(sesion.organizationId),
+    const [trabajador, org] = await Promise.all([
+      liquidacionAdminRepository.getTrabajador(contrato.trabajadorId, sesion.organizationId),
+      liquidacionAdminRepository.getOrganizacionCompleta(sesion.organizationId),
     ]);
-    const trabajador = trabajadores.find((t) => t.id === contrato.trabajadorId) ?? null;
 
     if (!trabajador) {
       return NextResponse.json({ error: "Trabajador del contrato no encontrado." }, { status: 404 });

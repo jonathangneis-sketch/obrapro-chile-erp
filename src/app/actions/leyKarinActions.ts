@@ -3,6 +3,7 @@
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
+import { randomBytes } from "crypto";
 
 export async function createDenunciaAction(idToken: string | null, data: Partial<DenunciaKarin>): Promise<string> {
   // Las denuncias pueden ser anónimas sin estar logueado. Si hay idToken, lo validamos.
@@ -37,7 +38,7 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
     );
   }
 
-  const tokenSeguimiento = 'KARIN-' + new Date().getFullYear() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+  const tokenSeguimiento = 'KARIN-' + new Date().getFullYear() + '-' + randomBytes(5).toString('hex').toUpperCase();
 
   await adminDb().collection("denuncias_karin").add({
     ...data,
@@ -153,4 +154,23 @@ export async function updateEstadoDenunciaAction(
   }
 
   await ref.update(updates);
+}
+
+/**
+ * Consulta pública del estado de una denuncia por su código de seguimiento
+ * (denunciante anónimo, sin sesión). Usa el SDK admin: la colección
+ * `denuncias_karin` está cerrada a los clientes en firestore.rules a propósito
+ * (es información confidencial) — solo se devuelve el `estadoPublico`, nunca el
+ * contenido ni el denunciado.
+ */
+export async function consultarEstadoPublicoAction(token: string): Promise<string | null> {
+  const limpio = (token ?? "").trim().toUpperCase();
+  if (!/^KARIN-\d{4}-[A-Z0-9]{5,12}$/.test(limpio)) return null;
+  const snap = await adminDb()
+    .collection("denuncias_karin")
+    .where("tokenSeguimiento", "==", limpio)
+    .limit(1)
+    .get();
+  if (snap.empty) return null;
+  return (snap.docs[0].data().estadoPublico as string | undefined) ?? null;
 }

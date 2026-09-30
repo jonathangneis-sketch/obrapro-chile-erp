@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Save, Box } from "lucide-react";
 import { toast } from "sonner";
-import { createResourceAction } from "@/lib/actions/apu";
+import { createResourceAction } from "@/lib/services/apuClientService";
 import { ResourceCategory } from "@/types/apu";
 
 export default function NuevoRecursoPage() {

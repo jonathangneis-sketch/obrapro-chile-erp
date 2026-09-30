@@ -13,7 +13,8 @@ export class CPHSRepo {
   static async createCPHSRegistro(orgId: string, data: Partial<CPHSRegistro>): Promise<string> {
     const docRef = await addDoc(collection(db, this.REGISTROS_COL), {
       ...data,
-      organizacionId: orgId, // ← aislamiento de tenant obligatorio
+      organizationId: orgId, // ← aislamiento de tenant (campo que exigen las reglas)
+      organizacionId: orgId, // grafía heredada del tipo CPHSRegistro
       fechaConstitucion: serverTimestamp(),
       estado: 'vigente'
     });
@@ -23,7 +24,7 @@ export class CPHSRepo {
   static async getCPHSActivos(orgId: string): Promise<CPHSRegistro[]> {
     const q = query(
       collection(db, this.REGISTROS_COL), 
-      where("organizacionId", "==", orgId),
+      where("organizationId", "==", orgId),
       where("estado", "==", "vigente")
     );
     const snapshot = await getDocs(q);

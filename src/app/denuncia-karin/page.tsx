@@ -4,8 +4,7 @@ import React, { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Shield, EyeOff, CheckCircle2, Lock, Search } from "lucide-react";
-import { LeyKarinRepo } from "@/lib/repositories/LeyKarinRepo";
-import { createDenunciaAction } from "@/app/actions/leyKarinActions";
+import { createDenunciaAction, consultarEstadoPublicoAction } from "@/app/actions/leyKarinActions";
 import { auth } from "@/lib/firebase";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
@@ -78,7 +77,7 @@ function DenunciaAnonymaContent() {
     if (!tokenConsulta) return;
     setLoading(true);
     try {
-      const estado = await LeyKarinRepo.getEstadoPublicoByToken(tokenConsulta);
+      const estado = await consultarEstadoPublicoAction(tokenConsulta);
       if (estado) {
         setEstadoPublico(estado);
       } else {

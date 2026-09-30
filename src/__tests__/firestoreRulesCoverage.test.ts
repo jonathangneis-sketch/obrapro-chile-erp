@@ -53,6 +53,7 @@ const CON_REGLA_PROPIA = new Set([
   // esColeccionPlanaConTenancy() a su propio bloque match que exige además
   // tieneRolAplicacion() — ver esColeccionSensibleConRol() en firestore.rules.
   "liquidaciones_sueldo",
+  "rrhh_periodos_cerrados",
   "finanzas_facturacion",
   "finanzas_cuentas_bancarias",
   "finanzas_movimientos_bancarios",
@@ -65,6 +66,7 @@ const CON_REGLA_PROPIA = new Set([
   "crm_contratos",
   "crm_postventa",
   "crm_propuestas",
+  "crm_oportunidades",
   "legal_auditorias",
   "legal_contratos",
   "legal_garantias",

@@ -136,7 +136,7 @@ const MODULES: ModuleConfig[] = [
     // de puntos y replanteos no existen todavía — se ajusta la descripción a
     // lo real en vez de prometer de más. Reponer "nubes de puntos" y
     // "replanteos" cuando el motor los incorpore.
-    description: "Polígonos y movimiento de tierras. Nubes de puntos y replanteo — próximamente.",
+    description: "Polígonos y cálculo de movimiento de tierras.",
     icon: MapPin,
     accent: "#06b6d4",
     normativa: "Manual MOP Vol.5",

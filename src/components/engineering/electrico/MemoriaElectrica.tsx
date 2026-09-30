@@ -13,6 +13,7 @@
  * estado y una tabla de cargas hardcodeada. Este componente la reemplaza.
  */
 
+import { toast } from "sonner";
 import React from "react";
 import JSZip from "jszip";
 import { motion } from "framer-motion";
@@ -176,10 +177,10 @@ export default function MemoriaElectrica({
     setSyncingBOM(true);
     try {
       await importarBOMElectricoAPresupuesto(activeProject.id, rawAudit.bom);
-      alert("¡Cubicación (BOM) enviada exitosamente al Presupuesto Maestro!");
+      toast.success("¡Cubicación (BOM) enviada exitosamente al Presupuesto Maestro!");
     } catch (e) {
       console.error(e);
-      alert("Error al sincronizar la cubicación con el Presupuesto.");
+      toast.error("Error al sincronizar la cubicación con el Presupuesto.");
     } finally {
       setSyncingBOM(false);
     }
@@ -330,10 +331,10 @@ export default function MemoriaElectrica({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      alert("¡Expediente ZIP compilado exitosamente!");
+      toast.success("¡Expediente ZIP compilado exitosamente!");
     } catch (error) {
       console.error("Error compilando ZIP:", error);
-      alert("Hubo un error al generar el archivo ZIP.");
+      toast.error("Hubo un error al generar el archivo ZIP.");
     }
   };
 
@@ -363,7 +364,7 @@ export default function MemoriaElectrica({
       doc.save(`Memoria_TE1_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`);
     } catch (err) {
       console.error("Error generating PDF:", err);
-      alert("Hubo un error al generar el PDF.");
+      toast.error("Hubo un error al generar el PDF.");
     }
   };
 

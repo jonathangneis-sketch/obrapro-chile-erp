@@ -165,7 +165,7 @@ service cloud.firestore {
         'liquidaciones_sueldo', 'contratos_trabajo', 'finiquitos',
         'trabajadores', 'vacaciones', 'asistencia_diaria', 'rrhh_seguridad',
         'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
-        'documentos_empresa'
+        'documentos_empresa', 'rrhh_periodos_cerrados', 'cphs_registro', 'cphs_actas'
       ] ? 'rrhh'
       : collectionId in [
         'finanzas_facturacion', 'finanzas_cuentas_bancarias',
@@ -537,6 +537,8 @@ service cloud.firestore {
       return collectionId in [
         'apus', 'asistencia_diaria', 'audit_logs', 'contratos_trabajo',
         'cotizaciones',
+        // Comité Paritario (DS 54): registro de comités y actas. Tenancy simple.
+        'cphs_registro', 'cphs_actas',
         // Documentos de cumplimiento a nivel empresa (F30-1, RIOHS, póliza
         // mutual) — ver @/types/documentosEmpresa. Mismo tenancy simple que
         // el resto de documentos de RRHH (contratos_trabajo, finiquitos).
@@ -573,10 +575,10 @@ service cloud.firestore {
      */
     function esColeccionSensibleConRol(collectionId) {
       return collectionId in [
-        'liquidaciones_sueldo', 'finanzas_facturacion',
+        'liquidaciones_sueldo', 'rrhh_periodos_cerrados', 'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
         'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
-        'crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas',
+        'crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas', 'crm_oportunidades',
         'legal_auditorias', 'legal_contratos', 'legal_garantias',
         'legal_juicios', 'legal_normativas', 'expediente_docs',
         'permisos_dom', 'recepciones_dom', 'ito_informes',
@@ -589,7 +591,7 @@ service cloud.firestore {
     }
 
     function rolesPermitidos(collectionId) {
-      return collectionId == 'liquidaciones_sueldo'
+      return collectionId in ['liquidaciones_sueldo', 'rrhh_periodos_cerrados']
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
         : collectionId in [
             'finanzas_facturacion', 'finanzas_cuentas_bancarias',
@@ -597,7 +599,7 @@ service cloud.firestore {
             'cuentas_por_cobrar', 'finanzas_notas_dte'
           ]
         ? ['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO']
-        : collectionId in ['crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas']
+        : collectionId in ['crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas', 'crm_oportunidades']
         ? ['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']
         : collectionId in [
             'legal_auditorias', 'legal_contratos', 'legal_garantias',

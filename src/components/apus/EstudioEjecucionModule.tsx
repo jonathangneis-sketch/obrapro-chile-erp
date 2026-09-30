@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import React, { useState } from "react";
 import { useApuPptoStore } from "@/hooks/useApuPptoStore";
 import { ObraTab } from "./tabs/ObraTab";
@@ -43,7 +44,7 @@ export default function EstudioEjecucionModule() {
       await downloadPresupuestoExcel(state);
     } catch (err) {
       console.error("Error al generar Excel:", err);
-      alert("No se pudo generar el archivo Excel. Revisa la consola para más detalles.");
+      toast.error("No se pudo generar el archivo Excel.");
     } finally {
       setExporting(false);
     }

@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { createProyectoAction } from "@/lib/actions/proyectos";
+import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import { Proyecto } from "@/lib/domain/proyectos/models";
 
 export default function NuevoProyectoPage() {
@@ -90,11 +90,9 @@ export default function NuevoProyectoPage() {
         codigoActividadSII: formData.codigoActividadSII.trim() || undefined,
       };
       
-      const response = await createProyectoAction(dataToSave);
-      
-      if (!response.success) {
-        throw new Error(response.error);
-      }
+      // El repositorio usa el SDK cliente (necesita la sesión del navegador);
+      // por eso se llama desde aquí y no desde una Server Action.
+      await ProyectoRepository.create(dataToSave);
       
       toast.success("Línea Base creada con éxito", {
         description: "El proyecto ha sido registrado en el ERP."

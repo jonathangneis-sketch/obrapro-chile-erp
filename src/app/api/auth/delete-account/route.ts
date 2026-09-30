@@ -59,7 +59,7 @@ const FLAT_COLLECTIONS_CON_TENANCY = [
   "activos_inventario", "activos_maquinaria", "activos_traslados", "apus",
   "asistencia_diaria", "audit_logs", "configuracion_parametros",
   "configuracion_usuarios", "contratos_trabajo", "crm_clientes",
-  "crm_contratos", "crm_postventa", "crm_propuestas",
+  "crm_contratos", "crm_postventa", "crm_propuestas", "crm_oportunidades",
   "empresa_actas_directorio", "empresa_auditorias_internas",
   "empresa_objetivos", "expediente_docs",
   "finiquitos",

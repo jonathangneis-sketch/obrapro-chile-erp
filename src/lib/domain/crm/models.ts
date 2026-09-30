@@ -54,7 +54,13 @@ export interface PropuestaComercial extends BaseEntity {
   creadoEn: string;
   actualizadoEn: string;
   fechaEnvio?: string;
+  fechaValidez?: string;
   fechaAprobacion?: string;
+
+  // Vínculos del registro rápido (pantalla Propuestas) — opcionales
+  clienteId?: string;
+  oportunidadId?: string;
+  proyecto?: string;
   
   // Vínculo E2E: Si se aprueba, se convierte en un Proyecto real
   proyectoGeneradoId?: string; 
