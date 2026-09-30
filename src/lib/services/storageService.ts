@@ -158,6 +158,38 @@ export async function uploadDocumentoEmpresa(
   return downloadUrl;
 }
 
+/**
+ * Sube la foto de una observación de terreno (Punchlist) a Firebase Storage.
+ *
+ * Ruta Storage: obras/{organizationId}/{proyectoId}/observaciones/{observacionId}.ext
+ *
+ * Comprime la imagen (misma lógica que las fotos del Parte Diario) porque son
+ * fotos tomadas con cámara de celular en terreno, no evidencia legal que deba
+ * conservar fidelidad original.
+ */
+export async function uploadObservacionFoto(
+  organizationId: string,
+  proyectoId: string,
+  observacionId: string,
+  file: File,
+): Promise<string> {
+  if (!organizationId || !proyectoId || !observacionId || !file) {
+    throw new Error("Faltan parámetros requeridos para la subida de la foto de la observación");
+  }
+
+  const compressedBlob = await compressImageForUpload(file);
+
+  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const fileName = `${observacionId}.${extension}`;
+  const filePath = `obras/${organizationId}/${proyectoId}/observaciones/${fileName}`;
+
+  const storageRef = ref(storage, filePath);
+  const snapshot = await uploadBytes(storageRef, compressedBlob);
+  const downloadUrl = await getDownloadURL(snapshot.ref);
+
+  return downloadUrl;
+}
+
 export async function uploadOfertaDocumento(
   organizationId: string,
   cotizacionId: string,

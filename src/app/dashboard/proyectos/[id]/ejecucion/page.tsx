@@ -2,12 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { useProject } from "@/contexts/ProjectContext";
 import {
   TrendingUp,
   Activity,
   AlertOctagon,
-  HardHat,
   ChevronRight,
   TrendingDown,
   CheckCircle2,
@@ -26,39 +24,18 @@ import {
   ResponsiveContainer,
   ReferenceLine
 } from "recharts";
+import Link from "next/link";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
-import { DailyLogForm } from "@/components/obra/DailyLogForm";
 import { QuickObservation } from "@/components/obra/QuickObservation";
-
-// Mock Data para la Curva S (EVM)
-const curveData = [
-  { semana: "Sem 1", planeado: 2, real: 2 },
-  { semana: "Sem 2", planeado: 5, real: 4 },
-  { semana: "Sem 3", planeado: 12, real: 10 },
-  { semana: "Sem 4", planeado: 22, real: 18 },
-  { semana: "Sem 5", planeado: 35, real: 38 },
-  { semana: "Sem 6", planeado: 50, real: 52 },
-  { semana: "Sem 7", planeado: 65, real: 66 },
-  { semana: "Sem 8", planeado: 80, real: null },
-  { semana: "Sem 9", planeado: 92, real: null },
-  { semana: "Sem 10", planeado: 100, real: null },
-];
-
-const partidasData = [
-  { id: 1, nombre: "INSTALACIÓN DE FAENA", peso: 5, avance: 100, estado: "success" },
-  { id: 2, nombre: "OBRA GRUESA", peso: 45, avance: 75, estado: "success" },
-  { id: 3, nombre: "TERMINACIONES", peso: 25, avance: 15, estado: "warning" },
-  { id: 4, nombre: "INSTALACIONES ELÉCTRICAS", peso: 15, avance: 40, estado: "success" },
-  { id: 5, nombre: "INSTALACIONES SANITARIAS", peso: 10, avance: 30, estado: "error" },
-];
+import { evmService, EVMKpis } from "@/lib/services/evmService";
 
 export default function EjecucionFisicaPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const projectId = params?.id as string;
-  const { activeProject } = useProject();
   const [loading, setLoading] = useState(true);
-  
+  const [kpis, setKpis] = useState<EVMKpis | null>(null);
+
   // Tab state: 'dashboard', 'rdo', 'punchlist'
   const [activeTab, setActiveTab] = useState(searchParams?.get("tab") || "dashboard");
 
@@ -68,15 +45,39 @@ export default function EjecucionFisicaPage() {
     if (tab) setActiveTab(tab);
   }, [searchParams]);
 
+  // Carga de KPIs reales (EV/AC/SPI/CPI, Curva S y Macro Partidas) — ver evmService.
+  // Reemplaza los datos mock que tenía este dashboard antes de la auditoría
+  // "OBRAPRO Enterprise OS" (2026-09-30).
   useEffect(() => {
-    setTimeout(() => setLoading(false), 400);
-  }, []);
+    if (!projectId) return;
+    let cancelado = false;
+    setLoading(true);
+    evmService
+      .calcularKpis(projectId)
+      .then((data) => {
+        if (!cancelado) setKpis(data);
+      })
+      .catch((err) => {
+        console.error("Error calculando KPIs de ejecución:", err);
+      })
+      .finally(() => {
+        if (!cancelado) setLoading(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [projectId]);
 
-  // EVM Calculations (Mocked based on week 7)
-  const planeadoActual = 65;
-  const realActual = 66;
-  const spi = (realActual / planeadoActual).toFixed(2); 
-  const cpi = (66 / 64).toFixed(2); 
+  const planeadoActual = kpis?.avancePlaneado ?? 0;
+  const realActual = kpis?.avanceReal ?? 0;
+  const spi = kpis?.spi != null ? kpis.spi.toFixed(2) : "—";
+  const cpi = kpis?.cpi != null ? kpis.cpi.toFixed(2) : "—";
+  const curveData = kpis?.curvaS.map((p) => ({
+    semana: p.fecha,
+    planeado: p.planeado,
+    real: p.real,
+  })) ?? [];
+  const partidasData = kpis?.macroPartidas ?? [];
 
   if (loading) {
     return (
@@ -143,6 +144,16 @@ export default function EjecucionFisicaPage() {
         {/* CONTENT RENDERER */}
         {activeTab === "dashboard" && (
           <div className="animate-in fade-in slide-in-from-bottom-4">
+            {(kpis?.sinPresupuesto || kpis?.sinProgramacion) && (
+              <div className="mb-6 border-2 border-amber-500 bg-amber-50 p-4 font-mono text-xs font-bold uppercase text-amber-800 flex items-center gap-2">
+                <AlertOctagon size={16} />
+                {kpis?.sinPresupuesto && kpis?.sinProgramacion
+                  ? "Este proyecto no tiene presupuesto ni Carta Gantt cargados — los KPIs se mostrarán en 0 hasta que se carguen."
+                  : kpis?.sinPresupuesto
+                    ? "Este proyecto no tiene presupuesto (partidas) cargado — el avance real y el costo se mostrarán en 0."
+                    : "Este proyecto no tiene Carta Gantt cargada — no hay curva de avance planeado con la cual comparar."}
+              </div>
+            )}
             {/* ── BENTO GRID KPIs (EVM) BRUTALIST ── */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               
@@ -171,7 +182,9 @@ export default function EjecucionFisicaPage() {
                     />
                   </div>
                   <span className={cn("font-mono text-xs font-black uppercase", realActual >= planeadoActual ? "text-emerald-600" : "text-red-600")}>
-                    {realActual >= planeadoActual ? "+1.5% ADELANTO" : "ATRASADO"}
+                    {realActual >= planeadoActual
+                      ? `+${(realActual - planeadoActual).toFixed(1)}% ADELANTO`
+                      : `${(planeadoActual - realActual).toFixed(1)}% ATRASADO`}
                   </span>
                 </div>
               </div>
@@ -256,7 +269,14 @@ export default function EjecucionFisicaPage() {
                           textTransform: 'uppercase'
                         }}
                       />
-                      <ReferenceLine x="Sem 7" stroke="#F97316" strokeDasharray="3 3" strokeWidth={2} />
+                      {curveData.some((p) => p.real != null) && (
+                        <ReferenceLine
+                          x={curveData.find((p) => p.real != null)?.semana}
+                          stroke="#F97316"
+                          strokeDasharray="3 3"
+                          strokeWidth={2}
+                        />
+                      )}
                       <Area 
                         type="step" 
                         dataKey="planeado" 
@@ -287,6 +307,11 @@ export default function EjecucionFisicaPage() {
                 <p className="text-[10px] font-mono text-zinc-500 font-bold uppercase tracking-widest mt-1 mb-6 border-b-2 border-black pb-4">DESGLOSE DE AVANCE</p>
                 
                 <div className="flex-1 space-y-6 overflow-y-auto">
+                  {partidasData.length === 0 && (
+                    <p className="font-mono text-xs text-zinc-400 uppercase text-center py-8">
+                      Sin partidas de presupuesto cargadas.
+                    </p>
+                  )}
                   {partidasData.map((partida) => (
                     <div key={partida.id} className="group">
                       <div className="flex justify-between items-end mb-2">
@@ -310,19 +335,41 @@ export default function EjecucionFisicaPage() {
                   ))}
                 </div>
 
-                <button className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-white font-mono font-black uppercase text-xs hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                <Link
+                  href={`/dashboard/proyectos/${projectId}/presupuesto`}
+                  className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-white font-mono font-black uppercase text-xs hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                >
                   VER PRESUPUESTO COMPLETO <ChevronRight size={16} />
-                </button>
+                </Link>
               </div>
 
             </div>
           </div>
         )}
 
-        {/* RDO TAB */}
+        {/* RDO TAB — redirige al Parte Diario real (con persistencia a Firestore).
+            El formulario DailyLogForm que vivía aquí antes no guardaba nada
+            (solo mostraba un alert()) y duplicaba el Libro de Obra real que
+            existe en ejecucion/parte-diario. Ver auditoría "OBRAPRO Enterprise
+            OS" (2026-09-30). */}
         {activeTab === "rdo" && (
           <div className="animate-in fade-in slide-in-from-bottom-4 pt-4">
-            <DailyLogForm />
+            <div className="w-full max-w-lg mx-auto bg-white border border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-8 text-center space-y-4">
+              <BookOpen size={40} className="mx-auto text-[var(--text-primary)]" />
+              <h3 className="font-mono font-black text-lg uppercase text-[var(--text-primary)]">
+                Libro de Obra (RDO)
+              </h3>
+              <p className="font-mono text-xs text-zinc-600 uppercase tracking-wide">
+                El registro diario de obra se gestiona en el módulo Parte Diario,
+                con dotación, avance y clima conectados a presupuesto en tiempo real.
+              </p>
+              <Link
+                href={`/dashboard/proyectos/${projectId}/ejecucion/parte-diario`}
+                className="inline-flex items-center justify-center gap-2 w-full px-6 py-4 bg-[#F97316] text-white font-mono font-black uppercase tracking-widest text-sm hover:bg-orange-600 transition-colors border border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              >
+                Ir al Parte Diario <ChevronRight size={16} />
+              </Link>
+            </div>
           </div>
         )}
 

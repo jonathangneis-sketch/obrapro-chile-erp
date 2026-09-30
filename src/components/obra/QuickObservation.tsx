@@ -4,38 +4,92 @@ import React, { useState, useRef } from "react";
 import { Camera, ImagePlus, X, UploadCloud, MapPin, HardHat } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useParams } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
+import { observacionTerrenoRepository } from "@/lib/repositories/ObservacionTerrenoRepository";
+import { uploadObservacionFoto } from "@/lib/services/storageService";
 
 export function QuickObservation() {
+  const params = useParams();
+  const proyectoId = params?.id as string;
+  const { user, sesion } = useAuth();
+
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [descripcion, setDescripcion] = useState("");
   const [ubicacion, setUbicacion] = useState("");
+  const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handlePhotoCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Crear preview local
+      setPhotoFile(file);
       const objectUrl = URL.createObjectURL(file);
       setPhotoPreview(objectUrl);
     }
   };
 
   const clearPhoto = () => {
+    setPhotoFile(null);
     setPhotoPreview(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!photoPreview && !descripcion) {
       toast.error("Debes agregar una foto o una descripción.");
       return;
     }
-    toast.success("Observación levantada exitosamente.");
-    setPhotoPreview(null);
-    setDescripcion("");
-    setUbicacion("");
+    if (!proyectoId || !sesion?.organizationId || !user?.uid) {
+      toast.error("No se pudo identificar el proyecto o el usuario. Intenta recargar la página.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // 1. Crear el documento de la observación (sin foto todavía, la subida
+      // requiere el id de la observación para nombrar el archivo en Storage).
+      const observacionId = await observacionTerrenoRepository.addObservacion(
+        proyectoId,
+        {
+          organizationId: sesion.organizationId,
+          descripcion,
+          ubicacion,
+          estado: "abierta",
+          prioridad: "media",
+          creadoPor: user.uid,
+          creadoEn: new Date().toISOString(),
+        },
+      );
+
+      // 2. Si hay foto, subirla a Storage y actualizar el documento con la URL.
+      if (photoFile) {
+        const fotoUrl = await uploadObservacionFoto(
+          sesion.organizationId,
+          proyectoId,
+          observacionId,
+          photoFile,
+        );
+        await observacionTerrenoRepository.actualizarFoto(
+          proyectoId,
+          observacionId,
+          fotoUrl,
+        );
+      }
+
+      toast.success("Observación levantada exitosamente.");
+      clearPhoto();
+      setDescripcion("");
+      setUbicacion("");
+    } catch (error) {
+      console.error("Error al guardar la observación:", error);
+      toast.error("No se pudo guardar la observación. Intenta nuevamente.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -47,11 +101,11 @@ export function QuickObservation() {
       </div>
 
       <div className="p-6 space-y-6">
-        
+
         {/* Photo Area */}
         <div>
           {!photoPreview ? (
-            <div 
+            <div
               onClick={() => fileInputRef.current?.click()}
               className="w-full h-48 bg-zinc-50 border-2 border-dashed border-[var(--text-primary)] flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-100 transition-colors"
             >
@@ -62,12 +116,12 @@ export function QuickObservation() {
           ) : (
             <div className="relative w-full h-48 bg-black border border-[var(--text-primary)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src={photoPreview} 
-                alt="Preview" 
+              <img
+                src={photoPreview}
+                alt="Preview"
                 className="w-full h-full object-contain"
               />
-              <button 
+              <button
                 onClick={clearPhoto}
                 className="absolute top-2 right-2 w-8 h-8 bg-white border border-black flex items-center justify-center hover:bg-red-50 text-red-600 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
               >
@@ -75,10 +129,10 @@ export function QuickObservation() {
               </button>
             </div>
           )}
-          <input 
-            type="file" 
-            accept="image/*" 
-            capture="environment" 
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
             ref={fileInputRef}
             className="hidden"
             onChange={handlePhotoCapture}
@@ -90,7 +144,7 @@ export function QuickObservation() {
           <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
             <MapPin size={12} /> Ubicación
           </label>
-          <select 
+          <select
             value={ubicacion}
             onChange={(e) => setUbicacion(e.target.value)}
             className="w-full bg-zinc-50 border border-[var(--text-primary)] p-3 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-black"
@@ -108,7 +162,7 @@ export function QuickObservation() {
           <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
             <HardHat size={12} /> Descripción / Falla
           </label>
-          <textarea 
+          <textarea
             rows={3}
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
@@ -117,12 +171,13 @@ export function QuickObservation() {
           />
         </div>
 
-        <button 
+        <button
           onClick={handleSave}
-          className="w-full px-6 py-4 bg-[var(--text-primary)] text-white font-mono font-black uppercase tracking-widest text-sm hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+          disabled={saving}
+          className="w-full px-6 py-4 bg-[var(--text-primary)] text-white font-mono font-black uppercase tracking-widest text-sm hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
         >
           <UploadCloud size={18} />
-          Reportar Observación
+          {saving ? "Guardando..." : "Reportar Observación"}
         </button>
 
       </div>
