@@ -7,24 +7,82 @@ import { assertAccesoProyecto, ROLES_BODEGA } from "@/lib/auth/assertAccesoProye
 import { fechaISOChile, sumarDiasISO } from "@/lib/utils/fechaChile";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { recalcularCostoPromedio } from "@/lib/domain/abastecimiento/costeoInventario";
+import {
+  ESTADOS_RECEPCIONABLES,
+  imputacionSalida,
+  planificarRecepcion,
+  type ItemOCRecepcionable,
+} from "@/lib/domain/abastecimiento/recepcionOC";
 
 const bodegaCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("bodega");
 const movCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("movimientosBodega");
+
+/** Resultado de una recepción: permite a la UI informar lo que NO se imputó. */
+export interface ResultadoRecepcionOC {
+  movimientos: number;
+  montoNeto: number;
+  /** Avisos para el usuario (líneas sin partida, OC en moneda extranjera, etc.). */
+  advertencias: string[];
+}
+
+function textoLimpio(v: unknown, max = 200): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const t = v.trim();
+  return t ? t.slice(0, max) : undefined;
+}
+
+function numeroNoNegativo(v: unknown, campo: string): number {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) {
+    throw new Error(`"${campo}" debe ser un número mayor o igual a 0.`);
+  }
+  return n;
+}
 
 export async function crearItemBodegaAction(idToken: string, proyectoId: string, input: ItemBodegaInput): Promise<string> {
   // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
   // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
   // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
   await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
-  
+
+  // Whitelist de campos: antes se hacía `...input` con lo que mandara el
+  // cliente, así que una llamada directa a la action podía escribir
+  // `costoPromedio`, `stockImputado`, `organizationId` o cualquier otro campo
+  // en la ficha. `stockActual` siempre parte en 0 (el stock solo se mueve con
+  // movimientos auditados).
+  const nombre = textoLimpio(input?.nombre);
+  const unidad = textoLimpio(input?.unidad, 20);
+  if (!nombre) throw new Error("Indica el nombre del material.");
+  if (!unidad) throw new Error("Indica la unidad de medida.");
+  const recursoId = textoLimpio(input?.recursoId);
+
+  // Evitar fichas duplicadas: la recepción de OC empareja por recursoId o por
+  // nombre exacto; dos fichas del mismo material parten el stock en dos.
+  const dup = recursoId
+    ? await bodegaCol(proyectoId).where("recursoId", "==", recursoId).limit(1).get()
+    : await bodegaCol(proyectoId).where("nombre", "==", nombre).limit(1).get();
+  if (!dup.empty) {
+    throw new Error(`Ya existe un material "${nombre}" en esta bodega.`);
+  }
+
   const docRef = await bodegaCol(proyectoId).add({
-    ...input,
     proyectoId,
+    nombre,
+    unidad,
     stockActual: 0,
+    stockCritico: numeroNoNegativo(input?.stockCritico ?? 0, "Stock crítico"),
+    precioUnitarioRef: numeroNoNegativo(input?.precioUnitarioRef ?? 0, "Precio de referencia"),
+    partidasVinculadas: Array.isArray(input?.partidasVinculadas)
+      ? input.partidasVinculadas.filter((p): p is string => typeof p === "string")
+      : [],
+    ...(textoLimpio(input?.descripcion, 500) ? { descripcion: textoLimpio(input.descripcion, 500) } : {}),
+    ...(textoLimpio(input?.categoria, 60) ? { categoria: textoLimpio(input.categoria, 60) } : {}),
+    ...(recursoId ? { recursoId } : {}),
+    ...(textoLimpio(input?.recursoCodigo, 40) ? { recursoCodigo: textoLimpio(input.recursoCodigo, 40) } : {}),
     creadoEn: FieldValue.serverTimestamp(),
     actualizadoEn: FieldValue.serverTimestamp(),
   });
-  
+
   return docRef.id;
 }
 
@@ -32,14 +90,44 @@ export async function actualizarItemBodegaAction(
   idToken: string,
   proyectoId: string,
   itemId: string,
-  patch: any
+  patch: Partial<
+    Pick<
+      ItemBodegaInput,
+      "nombre" | "unidad" | "stockCritico" | "precioUnitarioRef" | "categoria" | "descripcion"
+    >
+  >,
 ): Promise<void> {
   // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
   // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
   // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
   await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
-  await bodegaCol(proyectoId).doc(itemId).update({
-    ...patch,
+
+  // Whitelist: antes el `patch` era `any` y se escribía completo, de modo que
+  // se podía sobrescribir `stockActual` (saltándose el movimiento auditado y
+  // el Cost Ledger) o `costoPromedio`.
+  const limpio: Record<string, unknown> = {};
+  if (patch?.nombre !== undefined) {
+    const n = textoLimpio(patch.nombre);
+    if (!n) throw new Error("El nombre no puede quedar vacío.");
+    limpio.nombre = n;
+  }
+  if (patch?.unidad !== undefined) {
+    const u = textoLimpio(patch.unidad, 20);
+    if (!u) throw new Error("La unidad no puede quedar vacía.");
+    limpio.unidad = u;
+  }
+  if (patch?.stockCritico !== undefined) limpio.stockCritico = numeroNoNegativo(patch.stockCritico, "Stock crítico");
+  if (patch?.precioUnitarioRef !== undefined)
+    limpio.precioUnitarioRef = numeroNoNegativo(patch.precioUnitarioRef, "Precio de referencia");
+  if (patch?.categoria !== undefined) limpio.categoria = textoLimpio(patch.categoria, 60) ?? FieldValue.delete();
+  if (patch?.descripcion !== undefined) limpio.descripcion = textoLimpio(patch.descripcion, 500) ?? FieldValue.delete();
+  if (Object.keys(limpio).length === 0) return;
+
+  const ref = bodegaCol(proyectoId).doc(itemId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
+  await ref.update({
+    ...limpio,
     actualizadoEn: FieldValue.serverTimestamp(),
   });
 }
@@ -49,7 +137,6 @@ interface MovimientoInput {
   cantidad: number;
   itemId: string;
   itemNombre: string;
-  stockAnterior: number;
   responsableUid: string;
   responsableNombre: string;
   ocId?: string;
@@ -57,110 +144,156 @@ interface MovimientoInput {
   partidaId?: string;
   partidaCodigo?: string;
   observacion?: string;
-  precioUnitarioRef?: number;
+  /**
+   * Para ajustes: stock final deseado. El delta se calcula DENTRO de la
+   * transacción contra el stock vigente (antes se calculaba contra una lectura
+   * previa y un movimiento concurrente falseaba el ajuste).
+   */
+  stockObjetivo?: number;
 }
 
-async function ejecutarMovimientoStock(proyectoId: string, mov: MovimientoInput): Promise<void> {
+async function ejecutarMovimientoStock(
+  proyectoId: string,
+  orgId: string,
+  mov: MovimientoInput,
+): Promise<void> {
   const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import("@/lib/finance/domain/enums/CostLedgerTypes");
   const { IdempotencyKey } = await import("@/lib/finance/domain/value-objects/IdempotencyKey");
-  const { Money } = await import("@/lib/finance/domain/value-objects/Money");
 
-  const delta = mov.tipo === "SALIDA" ? -mov.cantidad : mov.cantidad;
-
-  if (!(mov.cantidad > 0) || !Number.isFinite(mov.cantidad)) {
-    throw new Error("La cantidad del movimiento debe ser mayor a 0.");
+  if (mov.stockObjetivo === undefined) {
+    if (!(mov.cantidad > 0) || !Number.isFinite(mov.cantidad)) {
+      throw new Error("La cantidad del movimiento debe ser mayor a 0.");
+    }
+  } else if (!Number.isFinite(mov.stockObjetivo) || mov.stockObjetivo < 0) {
+    throw new Error("El stock contado debe ser un número mayor o igual a 0.");
   }
-
-  // Obtener orgId del proyecto
-  const proyectoRef = adminDb().collection("proyectos").doc(proyectoId);
-  const proyectoSnap = await proyectoRef.get();
-  if (!proyectoSnap.exists) throw new Error("Proyecto no encontrado");
-  const orgId = proyectoSnap.data()?.organizationId;
-  if (!orgId) throw new Error("Proyecto sin organizationId");
 
   const itemRef = bodegaCol(proyectoId).doc(mov.itemId);
+  const partidaRef = mov.partidaId
+    ? adminDb().collection("proyectos").doc(proyectoId).collection("presupuesto_partidas").doc(mov.partidaId)
+    : null;
 
-  // El stock se re-lee DENTRO de la transacción: `mov.stockAnterior` viene de
-  // una lectura previa y dos salidas simultáneas (dos bodegueros) pasaban
-  // ambas la validación contra el mismo stock viejo, dejando el inventario en
-  // negativo. La transacción se reintenta si el ítem cambió entre lectura y
-  // escritura.
-  await adminDb().runTransaction(async (batch) => {
-  const itemSnap = await batch.get(itemRef);
-  if (!itemSnap.exists) throw new Error("Ítem de bodega no encontrado");
-  const stockAnterior = Number(itemSnap.data()?.stockActual ?? 0);
-  const stockResultante = stockAnterior + delta;
-  if (mov.tipo === "SALIDA" && stockResultante < 0) {
-    throw new Error(`Stock insuficiente: stock actual ${stockAnterior}`);
-  }
+  // El stock se re-lee DENTRO de la transacción: dos salidas simultáneas
+  // (dos bodegueros) pasaban ambas la validación contra el mismo stock viejo,
+  // dejando el inventario en negativo. La transacción se reintenta si el ítem
+  // cambió entre lectura y escritura.
+  await adminDb().runTransaction(async (tx) => {
+    const itemSnap = await tx.get(itemRef);
+    if (!itemSnap.exists) throw new Error("Ítem de bodega no encontrado");
+    const partidaSnap = partidaRef ? await tx.get(partidaRef) : null;
+    const item = itemSnap.data() ?? {};
 
-  batch.update(itemRef, {
-    stockActual: FieldValue.increment(delta),
-    actualizadoEn: FieldValue.serverTimestamp(),
-    ...(mov.ocId ? { ocReferencia: mov.ocId } : {}),
-  });
+    const stockAnterior = Number(item.stockActual ?? 0);
+    let tipo = mov.tipo;
+    let cantidad = mov.cantidad;
+    if (mov.stockObjetivo !== undefined) {
+      const d = mov.stockObjetivo - stockAnterior;
+      if (d === 0) return; // El conteo coincide con el stock: nada que ajustar.
+      tipo = d > 0 ? "ENTRADA" : "SALIDA";
+      cantidad = Math.abs(d);
+    }
+    const delta = tipo === "SALIDA" ? -cantidad : cantidad;
+    const stockResultante = stockAnterior + delta;
+    if (tipo === "SALIDA" && stockResultante < 0) {
+      throw new Error(`Stock insuficiente: stock actual ${stockAnterior}`);
+    }
 
-  const movRef = movCol(proyectoId).doc();
-  const movId = movRef.id;
+    // ── Imputación de costo de la salida ────────────────────────────────────
+    // Costo unitario = PPM vigente (con fallback al precio de referencia para
+    // fichas anteriores al PPM). Antes se usaba SIEMPRE `precioUnitarioRef`
+    // (precio de la última compra), que distorsiona el costo de la partida.
+    // Además, el material recibido contra una OC con partida ya fue imputado
+    // en la recepción: esa parte NO se vuelve a imputar (`stockImputado`).
+    const stockImputadoPrevio = Number(item.stockImputado ?? 0);
+    const costoUnitario =
+      Number(item.costoPromedio ?? 0) > 0
+        ? Number(item.costoPromedio)
+        : Number(item.precioUnitarioRef ?? 0);
+    let stockImputadoNuevo = stockImputadoPrevio;
+    let montoAImputar = 0;
+    if (tipo === "SALIDA") {
+      const imp = imputacionSalida({
+        cantidad,
+        stockImputado: stockImputadoPrevio,
+        costoUnitario,
+      });
+      stockImputadoNuevo = imp.stockImputadoResultante;
+      if (mov.partidaId) montoAImputar = imp.monto;
+    }
+    // El saldo "ya imputado" nunca puede superar el stock físico.
+    stockImputadoNuevo = Math.min(stockImputadoNuevo, Math.max(0, stockResultante));
 
-  if (mov.tipo === "SALIDA" && mov.partidaId && mov.precioUnitarioRef) {
-    const costoAImputar = mov.cantidad * mov.precioUnitarioRef;
+    if (mov.partidaId && (!partidaSnap || !partidaSnap.exists)) {
+      throw new Error("La partida seleccionada no existe en el presupuesto de este proyecto.");
+    }
 
-    // FASE A: Dual-write al Cost Ledger (Fuente de Verdad)
-    const idKey = IdempotencyKey.build({
-      origenTipo: CostEntryOriginType.SALIDA_BODEGA,
-      origenId: movId,
-      tipo: CostEntryType.INCURRIDO,
-      obraId: proyectoId,
-      partidaId: mov.partidaId,
-      categoria: CostEntryCategory.MATERIALES,
+    tx.update(itemRef, {
+      stockActual: FieldValue.increment(delta),
+      ...(stockImputadoNuevo !== stockImputadoPrevio ? { stockImputado: stockImputadoNuevo } : {}),
+      actualizadoEn: FieldValue.serverTimestamp(),
+      ...(mov.ocId ? { ocReferencia: mov.ocId } : {}),
     });
 
-    const ledgerRef = adminDb().collection("organizaciones").doc(orgId).collection("cost_ledger").doc();
-    batch.set(ledgerRef, {
-      id: ledgerRef.id,
-      orgId,
-      obraId: proyectoId,
-      partidaId: mov.partidaId,
-      tipo: CostEntryType.INCURRIDO,
-      categoria: CostEntryCategory.MATERIALES,
-      monto: costoAImputar,
-      moneda: "CLP",
-      signo: 1,
-      origenTipo: CostEntryOriginType.SALIDA_BODEGA,
-      origenId: movId,
-      origenNumero: null,
-      fecha: fechaISOChile(),
-      creadoEn: FieldValue.serverTimestamp(),
-      creadoPor: mov.responsableUid,
-      idempotencyKey: idKey.value,
-    });
+    const movRef = movCol(proyectoId).doc();
+    const movId = movRef.id;
 
-    // FASE A: Dual-write Rollup Legacy (Compatibilidad)
-    const partidaRef = adminDb().collection("proyectos").doc(proyectoId).collection("presupuesto_partidas").doc(mov.partidaId);
-    batch.update(partidaRef, {
-      costoIncurridoMateriales: FieldValue.increment(costoAImputar),
-      costoIncurridoTotal: FieldValue.increment(costoAImputar),
-    });
-  }
+    if (tipo === "SALIDA" && mov.partidaId && partidaRef && montoAImputar > 0) {
+      // FASE A: Dual-write al Cost Ledger (Fuente de Verdad)
+      const idKey = IdempotencyKey.build({
+        origenTipo: CostEntryOriginType.SALIDA_BODEGA,
+        origenId: movId,
+        tipo: CostEntryType.INCURRIDO,
+        obraId: proyectoId,
+        partidaId: mov.partidaId,
+        categoria: CostEntryCategory.MATERIALES,
+      });
 
-  batch.set(movRef, {
-    proyectoId,
-    itemId: mov.itemId,
-    itemNombre: mov.itemNombre,
-    tipo: mov.tipo,
-    cantidad: mov.cantidad,
-    stockAnterior,
-    stockResultante,
-    ocId: mov.ocId ?? null,
-    ocNumero: mov.ocNumero ?? null,
-    responsableUid: mov.responsableUid,
-    responsableNombre: mov.responsableNombre,
-    partidaId: mov.partidaId ?? null,
-    partidaCodigo: mov.partidaCodigo ?? null,
-    observacion: mov.observacion ?? null,
-    fecha: FieldValue.serverTimestamp(),
-  });
+      const ledgerRef = adminDb().collection("organizaciones").doc(orgId).collection("cost_ledger").doc();
+      tx.set(ledgerRef, {
+        id: ledgerRef.id,
+        orgId,
+        obraId: proyectoId,
+        partidaId: mov.partidaId,
+        tipo: CostEntryType.INCURRIDO,
+        categoria: CostEntryCategory.MATERIALES,
+        monto: montoAImputar,
+        moneda: "CLP",
+        signo: 1,
+        origenTipo: CostEntryOriginType.SALIDA_BODEGA,
+        origenId: movId,
+        origenNumero: null,
+        fecha: fechaISOChile(),
+        creadoEn: FieldValue.serverTimestamp(),
+        creadoPor: mov.responsableUid,
+        idempotencyKey: idKey.value,
+      });
+
+      // FASE A: Dual-write Rollup Legacy (Compatibilidad)
+      tx.update(partidaRef, {
+        costoIncurridoMateriales: FieldValue.increment(montoAImputar),
+        costoIncurridoTotal: FieldValue.increment(montoAImputar),
+      });
+    }
+
+    tx.set(movRef, {
+      proyectoId,
+      itemId: mov.itemId,
+      itemNombre: mov.itemNombre || item.nombre || "",
+      tipo,
+      cantidad,
+      stockAnterior,
+      stockResultante,
+      ocId: mov.ocId ?? null,
+      ocNumero: mov.ocNumero ?? null,
+      responsableUid: mov.responsableUid,
+      responsableNombre: mov.responsableNombre,
+      partidaId: mov.partidaId ?? null,
+      partidaCodigo: mov.partidaCodigo ?? null,
+      observacion: mov.observacion ?? null,
+      // Costo imputado en este movimiento (0 si ya se había imputado al recibir).
+      costoImputado: montoAImputar,
+      fecha: FieldValue.serverTimestamp(),
+    });
   });
 }
 
@@ -169,26 +302,24 @@ export async function registrarEntradaAction(
   proyectoId: string,
   itemId: string,
   cantidad: number,
-  responsableUid: string,
+  _responsableUid: string,
   responsableNombre: string,
   opts?: { ocId?: string; ocNumero?: string; observacion?: string }
 ): Promise<void> {
-  // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
-  // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
-  // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
-  await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
-  
+  // Guard de tenancy (P0-2, 2026-08-13). La identidad del responsable sale del
+  // token verificado, no del parámetro que manda el cliente.
+  const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+
   const snap = await bodegaCol(proyectoId).doc(itemId).get();
   if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
-  const item = snap.data() as any;
+  const item = snap.data() as { nombre?: string };
 
-  await ejecutarMovimientoStock(proyectoId, {
+  await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
     tipo: "ENTRADA",
     cantidad,
     itemId,
-    itemNombre: item.nombre,
-    stockAnterior: item.stockActual || 0,
-    responsableUid,
+    itemNombre: item.nombre ?? "",
+    responsableUid: acceso.uid,
     responsableNombre,
     ...opts,
   });
@@ -199,32 +330,27 @@ export async function registrarSalidaAction(
   proyectoId: string,
   itemId: string,
   cantidad: number,
-  responsableUid: string,
+  _responsableUid: string,
   responsableNombre: string,
   partidaId: string,
   partidaCodigo: string,
   observacion?: string
 ): Promise<void> {
-  // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
-  // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
-  // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
-  await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
-  
+  const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+
   const snap = await bodegaCol(proyectoId).doc(itemId).get();
   if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
-  const item = snap.data() as any;
+  const item = snap.data() as { nombre?: string };
 
-  await ejecutarMovimientoStock(proyectoId, {
+  await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
     tipo: "SALIDA",
     cantidad,
     itemId,
-    itemNombre: item.nombre,
-    precioUnitarioRef: item.precioUnitarioRef,
-    stockAnterior: item.stockActual || 0,
-    responsableUid,
+    itemNombre: item.nombre ?? "",
+    responsableUid: acceso.uid,
     responsableNombre,
-    partidaId,
-    partidaCodigo,
+    partidaId: partidaId || undefined,
+    partidaCodigo: partidaCodigo || undefined,
     observacion,
   });
 }
@@ -234,440 +360,399 @@ export async function registrarAjusteAction(
   proyectoId: string,
   itemId: string,
   nuevoStock: number,
-  responsableUid: string,
+  _responsableUid: string,
   responsableNombre: string,
   observacion?: string
 ): Promise<void> {
-  // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
-  // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
-  // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
-  await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
-  
+  const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+
   const snap = await bodegaCol(proyectoId).doc(itemId).get();
   if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
-  const item = snap.data() as any;
-  const delta = nuevoStock - (item.stockActual || 0);
-  if (delta === 0) return; // El conteo coincide con el stock: no hay nada que ajustar.
-  const tipo: TipoMovimiento = delta > 0 ? "ENTRADA" : "SALIDA";
+  const item = snap.data() as { nombre?: string };
 
-  await ejecutarMovimientoStock(proyectoId, {
-    tipo,
-    cantidad: Math.abs(delta),
+  await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
+    tipo: "ENTRADA", // se recalcula dentro de la transacción según el delta real
+    cantidad: 0,
+    stockObjetivo: nuevoStock,
     itemId,
-    itemNombre: item.nombre,
-    stockAnterior: item.stockActual || 0,
-    responsableUid,
+    itemNombre: item.nombre ?? "",
+    responsableUid: acceso.uid,
     responsableNombre,
     observacion: observacion ?? `Ajuste de inventario → ${nuevoStock}`,
   });
+}
+
+/** Estado en memoria de un ítem de bodega durante una recepción. */
+interface EstadoItemBodega {
+  ref: FirebaseFirestore.DocumentReference;
+  existe: boolean;
+  stock: number;
+  costoPromedio: number;
+  precioUnitarioRef?: number;
+  stockImputado: number;
+  nombre: string;
+  unidad: string;
+  recursoId?: string;
+  recursoCodigo?: string;
+  tocado: boolean;
 }
 
 export async function procesarRecepcionOCAction(
   idToken: string,
   proyectoId: string,
   recepcion: Omit<RecepcionOC, "fechaRecepcion">
-): Promise<void> {
-  // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
-  // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
-  // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
-  await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
-  const { ocId, ocNumero, items, observacion, responsableUid, responsableNombre } = recepcion;
+): Promise<ResultadoRecepcionOC> {
+  // Guard de tenancy (P0-2, 2026-08-13). El responsable sale del token.
+  const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+  const { ocId, items, observacion, responsableNombre } = recepcion;
+  const responsableUid = acceso.uid;
+  if (!ocId) throw new Error("Falta la orden de compra a recepcionar.");
 
-  // ── VALIDACIÓN CONTRA LA ORDEN DE COMPRA (P1-4, 2026-08-13) ────────────────
+  const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import("@/lib/finance/domain/enums/CostLedgerTypes");
+  const { IdempotencyKey } = await import("@/lib/finance/domain/value-objects/IdempotencyKey");
+
+  // ── TODO EN UNA TRANSACCIÓN (auditoría 2026-10) ────────────────────────────
   //
-  // Antes esta función NO leía la OC en ningún momento: recibía los `items` con
-  // su `cantidadRecibida` desde el cliente y los escribía tal cual. El único
-  // freno a recibir más de lo pedido vivía en la UI (`RecepcionOCModal`), y
-  // esto es un Server Action invocable directamente. Es decir: se podía
-  // recepcionar 10× lo comprado, recepcionar una OC dos veces (cada llamada
-  // hacía `increment`), o recepcionar una OC ya anulada.
+  // Antes la OC se leía fuera de la escritura y se aplicaba un `batch` simple:
+  // dos recepciones simultáneas de la misma OC pasaban ambas la validación
+  // contra el mismo `cantidadRecibidaAcumulada` y entraban el doble de stock.
+  // Ahora la OC y las fichas de bodega se leen DENTRO de la transacción; si
+  // otro usuario recibió entremedio, Firestore reintenta y la validación
+  // falla con el saldo real.
   //
-  // Además marcaba SIEMPRE `estado: "RECEPCIONADA"` —un estado terminal— aunque
-  // se recibiera 1 de 100 unidades, dejando el resto del pedido imposible de
-  // recibir por la interfaz.
-  //
-  // Esto es la pata de "Recepción" del 3-way match (OC ↔ Recepción ↔ Factura).
-  // La tercera pata (factura contra recepción) sigue pendiente: `FacturaFinanzas`
-  // todavía no tiene `ocId`.
+  // Validación contra la OC (P1-4, 2026-08-13): la action nunca confía en las
+  // cantidades del cliente; solo se aceptan estados recepcionables, ítems de
+  // la propia OC y cantidades <= lo pendiente. Esto es la pata de "Recepción"
+  // del 3-way match (OC ↔ Recepción ↔ Factura).
   const ocRef = adminDb().collection("ordenes_compra").doc(ocId);
-  const ocSnap = await ocRef.get();
-  if (!ocSnap.exists) throw new Error("Orden de compra no encontrada.");
-  const ocData = ocSnap.data() ?? {};
-
-  // Anti-IDOR: la OC debe ser del mismo proyecto que se está validando (y el
-  // proyecto ya fue validado contra la organización por `assertAccesoProyecto`).
-  if (ocData.proyectoId !== proyectoId) {
-    throw new Error("La orden de compra no pertenece a este proyecto.");
-  }
-
-  const ESTADOS_RECEPCIONABLES = ["APROBADA", "ENVIADA", "RECEPCIONADA_PARCIAL"];
-  if (!ESTADOS_RECEPCIONABLES.includes(ocData.estado)) {
-    throw new Error(
-      `No se puede recepcionar una OC en estado "${ocData.estado}". ` +
-        `Debe estar aprobada o enviada.`,
-    );
-  }
-
-  /** Ítems de la OC indexados por su id, con lo ya recibido acumulado. */
-  type ItemOCDoc = {
-    id: string;
-    descripcion: string;
-    cantidad: number;
-    /** Precio comprado — se traspasa a la ficha de bodega al recibir. */
-    precioUnitario?: number;
-    descuento?: number;
-    cantidadRecibidaAcumulada?: number;
-    partidaId?: string;
+  const advertencias: string[] = [];
+  let resumen = {
+    ocNumero: "",
+    proveedorNombre: "",
+    condicionesPago: undefined as string | undefined,
+    montoNeto: 0,
+    esCLP: true,
+    primerMovId: "",
+    movimientos: 0,
+    organizationId: acceso.organizationId,
   };
-  const itemsOC = (ocData.items ?? []) as ItemOCDoc[];
-  const porId = new Map(itemsOC.map((i) => [i.id, i]));
 
-  // Validación previa COMPLETA: se comprueba todo el lote antes de escribir
-  // nada. Validar dentro del bucle de escritura dejaría recepciones a medias.
-  for (const itemRec of items) {
-    if (itemRec.cantidadRecibida <= 0) continue;
-    const enOC = porId.get(itemRec.itemOCId);
-    if (!enOC) {
+  await adminDb().runTransaction(async (tx) => {
+    advertencias.length = 0;
+    const ocSnap = await tx.get(ocRef);
+    if (!ocSnap.exists) throw new Error("Orden de compra no encontrada.");
+    const ocData = ocSnap.data() ?? {};
+
+    // Anti-IDOR: la OC debe ser del proyecto validado (y el proyecto ya fue
+    // validado contra la organización por `assertAccesoProyecto`).
+    if (ocData.proyectoId !== proyectoId) {
+      throw new Error("La orden de compra no pertenece a este proyecto.");
+    }
+    if (!(ESTADOS_RECEPCIONABLES as readonly string[]).includes(ocData.estado)) {
       throw new Error(
-        `El ítem "${itemRec.descripcion}" no pertenece a la OC ${ocNumero}.`,
+        `No se puede recepcionar una OC en estado "${ocData.estado}". Debe estar aprobada o enviada.`,
       );
     }
-    const yaRecibido = enOC.cantidadRecibidaAcumulada ?? 0;
-    const pendiente = enOC.cantidad - yaRecibido;
-    if (itemRec.cantidadRecibida > pendiente) {
-      throw new Error(
-        `"${enOC.descripcion}": se intenta recibir ${itemRec.cantidadRecibida} ` +
-          `pero solo quedan ${pendiente} pendientes de ${enOC.cantidad} ` +
-          `(ya recibidas: ${yaRecibido}).`,
+
+    const ocNumero = (ocData.numero as string) || recepcion.ocNumero;
+    const itemsOC = (ocData.items ?? []) as ItemOCRecepcionable[];
+    const porId = new Map(itemsOC.map((i) => [i.id, i]));
+    const esCLP = (ocData.moneda ?? "CLP") === "CLP";
+
+    // Validación previa COMPLETA y aritmética del lote (suma duplicados).
+    const plan = planificarRecepcion(
+      itemsOC,
+      items.map((i) => ({ itemOCId: i.itemOCId, cantidadRecibida: i.cantidadRecibida })),
+      ocNumero,
+    );
+
+    // ── Lecturas (todas antes de escribir) ──────────────────────────────────
+    const estados = new Map<string, EstadoItemBodega>();
+    const claveDe = (it: ItemOCRecepcionable) => (it.recursoId ? `r:${it.recursoId}` : `n:${it.descripcion}`);
+
+    for (const l of plan.lineas) {
+      const enOC = porId.get(l.itemOCId)!;
+      const clave = claveDe(enOC);
+      if (estados.has(clave)) continue;
+      const q = enOC.recursoId
+        ? bodegaCol(proyectoId).where("recursoId", "==", enOC.recursoId).limit(1)
+        : bodegaCol(proyectoId).where("nombre", "==", enOC.descripcion).limit(1);
+      const snap = await tx.get(q);
+      if (!snap.empty) {
+        const d = snap.docs[0];
+        const data = d.data();
+        estados.set(clave, {
+          ref: d.ref,
+          existe: true,
+          stock: Number(data.stockActual ?? 0),
+          // Fichas anteriores al PPM: se parte del precio de referencia. Partir
+          // de 0 valorizaría todo el stock histórico como si fuera gratis.
+          costoPromedio: Number(data.costoPromedio ?? 0) || Number(data.precioUnitarioRef ?? 0),
+          stockImputado: Number(data.stockImputado ?? 0),
+          nombre: data.nombre ?? enOC.descripcion,
+          unidad: data.unidad ?? enOC.unidad ?? "un",
+          tocado: false,
+        });
+      } else {
+        estados.set(clave, {
+          ref: bodegaCol(proyectoId).doc(),
+          existe: false,
+          stock: 0,
+          costoPromedio: 0,
+          stockImputado: 0,
+          nombre: enOC.descripcion,
+          unidad: enOC.unidad ?? "un",
+          recursoId: enOC.recursoId,
+          recursoCodigo: enOC.recursoCodigo,
+          tocado: false,
+        });
+      }
+    }
+
+    // Partidas referenciadas: si no existe, no se imputa (y se avisa) en vez de
+    // fallar toda la recepción con NOT_FOUND ni dejar un asiento huérfano.
+    const partidaIds = Array.from(
+      new Set(plan.lineas.map((l) => porId.get(l.itemOCId)!.partidaId).filter((p): p is string => !!p)),
+    );
+    const partidasExisten = new Map<string, boolean>();
+    for (const pid of partidaIds) {
+      const ps = await tx.get(
+        adminDb().collection("proyectos").doc(proyectoId).collection("presupuesto_partidas").doc(pid),
+      );
+      partidasExisten.set(pid, ps.exists);
+    }
+
+    // ── Escrituras ──────────────────────────────────────────────────────────
+    if (!esCLP) {
+      advertencias.push(
+        `La OC está en ${ocData.moneda}: el material ingresó a bodega, pero su costo NO se imputó al presupuesto ` +
+          `(las partidas están en CLP y la OC no guarda tipo de cambio).`,
       );
     }
-  }
 
-  const batch = adminDb().batch();
+    const incrementosPartida = new Map<string, number>();
+    let primerMovId = "";
 
-  for (const itemRec of items) {
-    if (itemRec.cantidadRecibida <= 0) continue;
+    for (const l of plan.lineas) {
+      const enOC = porId.get(l.itemOCId)!;
+      const st = estados.get(claveDe(enOC))!;
+      const stockAnterior = st.stock;
 
-    const query = bodegaCol(proyectoId) as any;
-    let existing;
-    if (itemRec.recursoId) {
-      existing = await query.where("recursoId", "==", itemRec.recursoId).get();
-    } else {
-      existing = await query.where("nombre", "==", itemRec.descripcion).get();
-    }
+      // PPM con el costo NETO de descuento (antes se ignoraba el descuento y
+      // el costo del inventario quedaba sobrevaluado). Solo en CLP.
+      if (esCLP && l.costoUnitarioNeto > 0) {
+        const ppm = recalcularCostoPromedio({
+          stockActual: st.stock,
+          costoPromedioActual: st.costoPromedio,
+          cantidadEntrante: l.cantidad,
+          costoUnitarioEntrante: l.costoUnitarioNeto,
+        });
+        st.costoPromedio = ppm.costoPromedio;
+        st.precioUnitarioRef = Math.round(l.costoUnitarioNeto * 100) / 100;
+      }
+      st.stock = stockAnterior + l.cantidad;
+      st.tocado = true;
 
-    let itemRef;
-    let stockAnterior = 0;
-    let costoPromedioAnterior = 0;
+      const movRef = movCol(proyectoId).doc();
+      const movId = movRef.id;
+      if (!primerMovId) primerMovId = movId;
 
-    if (!existing.empty) {
-      const existingDoc = existing.docs[0];
-      itemRef = existingDoc.ref;
-      stockAnterior = Number(existingDoc.data().stockActual ?? 0);
-      // Para el PPM: si el ítem aún no tiene costo promedio (fichas anteriores
-      // a ago-2026), se parte del precio de referencia, que es lo mejor que hay
-      // registrado. La alternativa —partir de 0— haría que la primera recepción
-      // posterior valorizara todo el stock histórico como si fuera gratis.
-      costoPromedioAnterior =
-        Number(existingDoc.data().costoPromedio ?? 0) ||
-        Number(existingDoc.data().precioUnitarioRef ?? 0);
-    } else {
-      itemRef = bodegaCol(proyectoId).doc();
-      batch.set(itemRef, {
+      // ── Compromiso -> Incurrido en el Cost Ledger (Pasos 3-4) ────────────
+      // La recepción en obra ES el hecho que reconoce el costo: se libera el
+      // COMPROMETIDO (signo -1) y se registra el INCURRIDO (signo +1), con
+      // idempotencyKey por movimiento. Solo si la línea tiene partida y la OC
+      // está en CLP.
+      let costoImputadoEnRecepcion = 0;
+      if (esCLP && enOC.partidaId && l.montoNeto > 0) {
+        if (partidasExisten.get(enOC.partidaId)) {
+          const orgId = acceso.organizationId;
+          const base = {
+            orgId,
+            obraId: proyectoId,
+            partidaId: enOC.partidaId,
+            categoria: CostEntryCategory.MATERIALES,
+            monto: l.montoNeto,
+            moneda: "CLP",
+            origenTipo: CostEntryOriginType.RECEPCION,
+            origenId: movId,
+            origenNumero: ocNumero,
+            fecha: fechaISOChile(),
+            creadoPor: responsableUid,
+          };
+          for (const [tipo, signo] of [
+            [CostEntryType.COMPROMETIDO, -1],
+            [CostEntryType.INCURRIDO, 1],
+          ] as const) {
+            const idKey = IdempotencyKey.build({
+              origenTipo: CostEntryOriginType.RECEPCION,
+              origenId: movId,
+              tipo,
+              obraId: proyectoId,
+              partidaId: enOC.partidaId,
+              categoria: CostEntryCategory.MATERIALES,
+            });
+            const ledgerRef = adminDb()
+              .collection("organizaciones")
+              .doc(orgId)
+              .collection("cost_ledger")
+              .doc(idKey.value);
+            tx.set(ledgerRef, {
+              id: ledgerRef.id,
+              ...base,
+              tipo,
+              signo,
+              creadoEn: FieldValue.serverTimestamp(),
+              idempotencyKey: idKey.value,
+            });
+          }
+          incrementosPartida.set(
+            enOC.partidaId,
+            (incrementosPartida.get(enOC.partidaId) ?? 0) + l.montoNeto,
+          );
+          costoImputadoEnRecepcion = l.montoNeto;
+          // Este stock ya tiene su costo en la partida: la salida no lo repite.
+          st.stockImputado += l.cantidad;
+        } else {
+          advertencias.push(
+            `"${enOC.descripcion}": la partida de la OC ya no existe en el presupuesto; no se imputó su costo.`,
+          );
+        }
+      } else if (esCLP && !enOC.partidaId) {
+        advertencias.push(
+          `"${enOC.descripcion}": la OC no tiene partida; el costo se imputará cuando el material salga de bodega hacia una partida.`,
+        );
+      }
+
+      tx.set(movRef, {
         proyectoId,
-        ...(itemRec.recursoId ? { recursoId: itemRec.recursoId } : {}),
-        ...(itemRec.recursoCodigo ? { recursoCodigo: itemRec.recursoCodigo } : {}),
-        nombre: itemRec.descripcion,
-        unidad: itemRec.unidad,
-        stockActual: 0,
-        stockCritico: 0,
-        // El precio real se escribe más abajo desde la OC; ya no queda en 0.
-        precioUnitarioRef: 0,
-        ocReferencia: ocId,
-        partidasVinculadas: [],
-        creadoEn: FieldValue.serverTimestamp(),
-        actualizadoEn: FieldValue.serverTimestamp(),
+        itemId: st.ref.id,
+        itemNombre: enOC.descripcion,
+        tipo: "ENTRADA" as TipoMovimiento,
+        cantidad: l.cantidad,
+        stockAnterior,
+        stockResultante: st.stock,
+        ocId,
+        ocNumero,
+        responsableUid,
+        responsableNombre,
+        observacion: observacion ?? `Recepción OC ${ocNumero}`,
+        costoImputado: costoImputadoEnRecepcion,
+        fecha: FieldValue.serverTimestamp(),
       });
     }
 
-    const stockResultante = stockAnterior + itemRec.cantidadRecibida;
-
-    // ⚠️ TRASPASO DE PRECIO (P1-5, 2026-08-13) — LA CAUSA DE QUE EL COSTO DE
-    // MATERIALES FUERA SIEMPRE $0.
-    //
-    // La ficha de bodega nacía con `precioUnitarioRef: 0` y la recepción NO lo
-    // actualizaba nunca. Como la imputación de costo al consumir exige
-    // `if (mov.partidaId && mov.precioUnitarioRef)`, la condición era siempre
-    // falsa: ni el Cost Ledger ni el rollup de la partida recibían un peso. El
-    // costo real de materiales de una obra era estructuralmente cero.
-    //
-    // Ahora el precio unitario viaja desde el ítem de la OC, que es el dato
-    // correcto: es el precio efectivamente comprado, no una estimación.
-    const precioOC = porId.get(itemRec.itemOCId)?.precioUnitario;
-
-    // ── COSTO PROMEDIO PONDERADO MÓVIL (ago-2026) ────────────────────────────
-    // `precioUnitarioRef` se sigue escribiendo (es el precio de la última
-    // compra, útil para estimar una reposición), pero NO es el costo del stock
-    // que hay en bodega: comprar 10 sacos caros de urgencia revalorizaba los
-    // 1.000 baratos que ya estaban, inflando el inventario y el costo imputado
-    // a las partidas sin que entrara un peso de valor.
-    //
-    // El PPM se calcula con la función pura `recalcularCostoPromedio` y se
-    // escribe en ESTE MISMO batch que mueve el stock: si fueran dos
-    // operaciones, un fallo entre ambas dejaría stock y costo desincronizados,
-    // que es la corrupción silenciosa que el módulo existe para evitar.
-    const ppm =
-      typeof precioOC === "number" && precioOC > 0
-        ? recalcularCostoPromedio({
-            stockActual: stockAnterior,
-            costoPromedioActual: costoPromedioAnterior,
-            cantidadEntrante: itemRec.cantidadRecibida,
-            costoUnitarioEntrante: precioOC,
-          })
-        : null;
-
-    batch.update(itemRef, {
-      stockActual: FieldValue.increment(itemRec.cantidadRecibida),
-      ocReferencia: ocId,
-      actualizadoEn: FieldValue.serverTimestamp(),
-      ...(typeof precioOC === "number" && precioOC > 0
-        ? { precioUnitarioRef: precioOC }
-        : {}),
-      ...(ppm ? { costoPromedio: ppm.costoPromedio } : {}),
-      ...(itemRec.recursoId ? { recursoId: itemRec.recursoId } : {}),
-      ...(itemRec.recursoCodigo ? { recursoCodigo: itemRec.recursoCodigo } : {}),
-    });
-
-    const movRef = movCol(proyectoId).doc();
-    const movId = movRef.id;
-
-    batch.set(movRef, {
-      proyectoId,
-      itemId: itemRef.id,
-      itemNombre: itemRec.descripcion,
-      tipo: "ENTRADA" as TipoMovimiento,
-      cantidad: itemRec.cantidadRecibida,
-      stockAnterior,
-      stockResultante,
-      ocId,
-      ocNumero,
-      responsableUid,
-      responsableNombre,
-      observacion: observacion ?? `Recepción OC ${ocNumero}`,
-      fecha: FieldValue.serverTimestamp(),
-    });
-
-    // ── LIBERACIÓN DE COMPROMISO + INCURRIDO (Pasos 3-4, 2026-08-13 / 2026-09-30) ──
-    //
-    // Al recibir el material ocurren DOS movimientos contables simultáneos:
-    //
-    //   1. LIBERAR COMPROMISO: el dinero deja de estar "comprometido en el aire"
-    //      (entrada negativa de COMPROMETIDO en el Cost Ledger y decremento en el
-    //      rollup legacy de la partida).
-    //
-    //   2. REGISTRAR INCURRIDO: en construcción, la recepción en obra ES el evento
-    //      de consumo — el material comprado llega al sitio y se incorpora a la
-    //      partida. El costo se reconoce aquí, no al salir de bodega (SALIDA solo
-    //      registra movimiento físico si el material se redistribuye). Esto evita
-    //      el hueco que existía antes: materiales recibidos pero nunca formalmente
-    //      "sacados" de bodega aparecían con costo $0 en la partida.
-    //
-    // Ambos movimientos van en el MISMO batch atómico: si uno falla, ninguno se
-    // escribe, y la idempotencyKey de cada uno impide duplicados en reintentos.
-    const enOC = porId.get(itemRec.itemOCId);
-    if (enOC && enOC.partidaId && enOC.precioUnitario) {
-      const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import("@/lib/finance/domain/enums/CostLedgerTypes");
-      const { IdempotencyKey } = await import("@/lib/finance/domain/value-objects/IdempotencyKey");
-
-      const montoRecibido = Math.round(
-        itemRec.cantidadRecibida * enOC.precioUnitario * (1 - (enOC.descuento || 0) / 100)
-      );
-
-      if (montoRecibido > 0) {
-        const orgId = ocData.organizationId;
-        if (orgId) {
-          // ── Paso 3: Liberar COMPROMETIDO (signo=-1) ───────────────────────
-          const idKeyComp = IdempotencyKey.build({
-            origenTipo: CostEntryOriginType.RECEPCION,
-            origenId: movId,
-            tipo: CostEntryType.COMPROMETIDO,
-            obraId: proyectoId,
-            partidaId: enOC.partidaId,
-            categoria: CostEntryCategory.MATERIALES,
-          });
-
-          const ledgerRefComp = adminDb()
-            .collection("organizaciones")
-            .doc(orgId)
-            .collection("cost_ledger")
-            .doc(idKeyComp.value);
-
-          batch.set(ledgerRefComp, {
-            id: ledgerRefComp.id,
-            orgId,
-            obraId: proyectoId,
-            partidaId: enOC.partidaId,
-            tipo: CostEntryType.COMPROMETIDO,
-            categoria: CostEntryCategory.MATERIALES,
-            monto: montoRecibido,
-            moneda: "CLP",
-            signo: -1, // Libera compromiso
-            origenTipo: CostEntryOriginType.RECEPCION,
-            origenId: movId,
-            origenNumero: ocNumero,
-            fecha: fechaISOChile(),
-            creadoEn: FieldValue.serverTimestamp(),
-            creadoPor: responsableUid,
-            idempotencyKey: idKeyComp.value,
-          });
-
-          // ── Paso 4: Registrar INCURRIDO (signo=+1) ────────────────────────
-          // En construcción, recepción en obra = costo incurrido. El material
-          // se incorpora a la partida del presupuesto al ser recibido.
-          const idKeyInc = IdempotencyKey.build({
-            origenTipo: CostEntryOriginType.RECEPCION,
-            origenId: movId,
-            tipo: CostEntryType.INCURRIDO,
-            obraId: proyectoId,
-            partidaId: enOC.partidaId,
-            categoria: CostEntryCategory.MATERIALES,
-          });
-
-          const ledgerRefInc = adminDb()
-            .collection("organizaciones")
-            .doc(orgId)
-            .collection("cost_ledger")
-            .doc(idKeyInc.value);
-
-          batch.set(ledgerRefInc, {
-            id: ledgerRefInc.id,
-            orgId,
-            obraId: proyectoId,
-            partidaId: enOC.partidaId,
-            tipo: CostEntryType.INCURRIDO,
-            categoria: CostEntryCategory.MATERIALES,
-            monto: montoRecibido,
-            moneda: "CLP",
-            signo: 1,
-            origenTipo: CostEntryOriginType.RECEPCION,
-            origenId: movId,
-            origenNumero: ocNumero,
-            fecha: fechaISOChile(),
-            creadoEn: FieldValue.serverTimestamp(),
-            creadoPor: responsableUid,
-            idempotencyKey: idKeyInc.value,
-          });
-        }
-
-        // Rollup Legacy: liberar compromiso + registrar incurrido
-        const partidaRef = adminDb().collection("proyectos").doc(proyectoId).collection("presupuesto_partidas").doc(enOC.partidaId);
-        batch.update(partidaRef, {
-          costoComprometido: FieldValue.increment(-montoRecibido),
-          costoIncurridoMateriales: FieldValue.increment(montoRecibido),
-          costoIncurridoTotal: FieldValue.increment(montoRecibido),
-          actualizadoEn: FieldValue.serverTimestamp(),
+    // Fichas de bodega: una sola escritura por ficha con los valores finales
+    // (dos líneas de la OC pueden apuntar al mismo material).
+    for (const st of estados.values()) {
+      if (!st.tocado) continue;
+      const comunes = {
+        stockActual: st.stock,
+        stockImputado: st.stockImputado,
+        ocReferencia: ocId,
+        ...(st.precioUnitarioRef !== undefined ? { precioUnitarioRef: st.precioUnitarioRef } : {}),
+        ...(st.costoPromedio > 0 && esCLP ? { costoPromedio: st.costoPromedio } : {}),
+        actualizadoEn: FieldValue.serverTimestamp(),
+      };
+      if (st.existe) {
+        tx.update(st.ref, {
+          ...comunes,
+          ...(st.recursoId ? { recursoId: st.recursoId } : {}),
+          ...(st.recursoCodigo ? { recursoCodigo: st.recursoCodigo } : {}),
+        });
+      } else {
+        tx.set(st.ref, {
+          proyectoId,
+          ...(st.recursoId ? { recursoId: st.recursoId } : {}),
+          ...(st.recursoCodigo ? { recursoCodigo: st.recursoCodigo } : {}),
+          nombre: st.nombre,
+          unidad: st.unidad,
+          stockCritico: 0,
+          precioUnitarioRef: 0,
+          partidasVinculadas: [],
+          creadoEn: FieldValue.serverTimestamp(),
+          ...comunes,
         });
       }
     }
-  }
 
-  // ── Acumular lo recibido por ítem y cerrar la OC solo si está completa ─────
-  //
-  // Antes se marcaba `RECEPCIONADA` (estado terminal) incondicionalmente, sin
-  // importar cuánto se recibiera. Ahora se lleva `cantidadRecibidaAcumulada`
-  // por ítem —que además es lo que permite validar recepciones sucesivas— y el
-  // estado terminal solo se aplica cuando ya no queda nada pendiente.
-  const itemsActualizados = itemsOC.map((i) => {
-    const rec = items.find((r) => r.itemOCId === i.id && r.cantidadRecibida > 0);
-    if (!rec) return i;
-    return {
-      ...i,
-      cantidadRecibidaAcumulada:
-        (i.cantidadRecibidaAcumulada ?? 0) + rec.cantidadRecibida,
+    // Rollup legacy por partida (una sola actualización por partida).
+    for (const [pid, monto] of incrementosPartida) {
+      tx.update(
+        adminDb().collection("proyectos").doc(proyectoId).collection("presupuesto_partidas").doc(pid),
+        {
+          costoComprometido: FieldValue.increment(-monto),
+          costoIncurridoMateriales: FieldValue.increment(monto),
+          costoIncurridoTotal: FieldValue.increment(monto),
+          actualizadoEn: FieldValue.serverTimestamp(),
+        },
+      );
+    }
+
+    // Acumulado por ítem y cierre de la OC solo si está completa.
+    tx.update(ocRef, {
+      items: plan.itemsActualizados,
+      estado: plan.completa ? "RECEPCIONADA" : "RECEPCIONADA_PARCIAL",
+      actualizadoEn: FieldValue.serverTimestamp(),
+    });
+
+    resumen = {
+      ocNumero,
+      proveedorNombre: (ocData.proveedorNombre as string) || "Proveedor",
+      condicionesPago: ocData.condicionesPago as string | undefined,
+      montoNeto: plan.montoNetoTotal,
+      esCLP,
+      primerMovId,
+      movimientos: plan.lineas.length,
+      organizationId: (ocData.organizationId as string) || acceso.organizationId,
     };
   });
 
-  const completa = itemsActualizados.every(
-    (i) => (i.cantidadRecibidaAcumulada ?? 0) >= i.cantidad,
-  );
-
-  batch.update(ocRef, {
-    items: itemsActualizados,
-    estado: completa ? "RECEPCIONADA" : "RECEPCIONADA_PARCIAL",
-    actualizadoEn: FieldValue.serverTimestamp(),
-  });
-
-  await batch.commit();
-
   // ── AUTO-CREAR CUENTA POR PAGAR (CxP) — 2026-09-30 ────────────────────────
   //
-  // Al recibir materiales, la empresa contrae una obligación de pago con el
-  // proveedor. Antes, este pasivo solo existía si alguien lo digitaba a mano en
-  // Finanzas → Facturación, lo que casi nunca ocurría antes de que llegara la
-  // factura real: las cuentas por pagar estaban sistemáticamente sub-reportadas
-  // y la proyección de flujo de caja no veía la deuda hasta que era tarde.
-  //
-  // Ahora se genera automáticamente una factura recibida "provisoria" en
-  // `finanzas_facturacion` con el monto de lo efectivamente recibido (no de
-  // toda la OC — puede ser una recepción parcial), vinculada a la OC vía
-  // `ocId`. Cuando llegue la factura real del proveedor, el usuario la
-  // reconcilia contra esta entrada (o la reemplaza); el punto es que la deuda
-  // existe en el sistema desde el momento en que se recibe el material, no
-  // desde que llega el papel.
-  //
-  // Se escribe DESPUÉS del batch.commit() y no DENTRO del batch porque:
-  //   - La colección `finanzas_facturacion` es a nivel de organización (flat
-  //     tenancy), no de proyecto, y mezclar escrituras cross-collection en un
-  //     batch admin puede causar conflictos de contención en Firestore
-  //   - Si falla la creación de la CxP, la recepción ya quedó registrada
-  //     correctamente; la CxP faltante es un error menor recuperable, no una
-  //     inconsistencia de inventario
+  // Al recibir materiales la empresa contrae una obligación de pago. Se genera
+  // una factura recibida "provisoria" en `finanzas_facturacion` por lo
+  // efectivamente recibido (no toda la OC), vinculada a la OC vía `ocId`. Se
+  // escribe DESPUÉS de la transacción: `finanzas_facturacion` es una colección
+  // plana de la organización y, si falla, la recepción ya quedó registrada
+  // (la CxP faltante es recuperable en la conciliación).
+  // Solo OC en CLP: el monto de la CxP es en pesos.
   try {
-    const orgId = ocData.organizationId as string | undefined;
-    if (orgId) {
-      // Calcular monto de lo recibido en ESTA recepción (no de toda la OC)
-      let montoRecepcion = 0;
-      for (const itemRec of items) {
-        if (itemRec.cantidadRecibida <= 0) continue;
-        const enOC = porId.get(itemRec.itemOCId);
-        if (enOC && enOC.precioUnitario) {
-          montoRecepcion += Math.round(
-            itemRec.cantidadRecibida * enOC.precioUnitario * (1 - (enOC.descuento || 0) / 100),
-          );
-        }
-      }
+    if (resumen.esCLP && resumen.montoNeto > 0) {
+      const hoy = fechaISOChile();
+      const diasVencimiento = parsearDiasVencimiento(resumen.condicionesPago);
+      const vencimientoISO = sumarDiasISO(hoy, diasVencimiento);
+      const iva = Math.round(resumen.montoNeto * IVA_TASA);
 
-      if (montoRecepcion > 0) {
-        const hoy = fechaISOChile();
-
-        // Calcular fecha de vencimiento según condiciones de pago de la OC
-        const diasVencimiento = parsearDiasVencimiento(ocData.condicionesPago);
-        const vencimientoISO = sumarDiasISO(hoy, diasVencimiento);
-
-        const iva = Math.round(montoRecepcion * IVA_TASA);
-
-        await adminDb().collection("finanzas_facturacion").add({
-          organizationId: orgId,
-          numeroFactura: `REC-${ocNumero}-${hoy.replace(/-/g, "")}`,
-          entidad: ocData.proveedorNombre || "Proveedor",
-          tipo: "Recibida (Compra)",
-          monto: montoRecepcion + iva,
-          fechaEmision: hoy,
-          fechaVencimiento: vencimientoISO,
-          estado: "Pendiente",
-          ocId,
-          ocNumero,
-          // CxP provisoria: no es un DTE del proveedor (ver FacturaFinanzas.origen).
-          origen: "recepcion_oc",
-          creadoEn: FieldValue.serverTimestamp(),
-        });
-      }
+      await adminDb().collection("finanzas_facturacion").add({
+        organizationId: resumen.organizationId,
+        // Sufijo con el id del primer movimiento: dos recepciones parciales de
+        // la misma OC el mismo día generaban el mismo número de documento.
+        numeroFactura: `REC-${resumen.ocNumero}-${hoy.replace(/-/g, "")}-${resumen.primerMovId.slice(0, 4).toUpperCase()}`,
+        entidad: resumen.proveedorNombre,
+        tipo: "Recibida (Compra)",
+        monto: resumen.montoNeto + iva,
+        fechaEmision: hoy,
+        fechaVencimiento: vencimientoISO,
+        estado: "Pendiente",
+        ocId,
+        ocNumero: resumen.ocNumero,
+        // CxP provisoria: no es un DTE del proveedor (ver FacturaFinanzas.origen).
+        origen: "recepcion_oc",
+        creadoEn: FieldValue.serverTimestamp(),
+      });
     }
   } catch (err) {
-    // No lanzar: la recepción ya se completó exitosamente. La CxP faltante
-    // se puede crear manualmente o se detectará en la conciliación.
     console.error("[procesarRecepcionOCAction] Error creando CxP automática:", err);
+    advertencias.push(
+      "La recepción quedó registrada, pero no se pudo crear la cuenta por pagar provisoria: créala en Finanzas → Facturación.",
+    );
   }
+
+  return {
+    movimientos: resumen.movimientos,
+    montoNeto: resumen.montoNeto,
+    advertencias,
+  };
 }
 
 /**

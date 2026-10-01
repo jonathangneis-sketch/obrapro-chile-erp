@@ -26,6 +26,11 @@
  *   b) certificar ObraPro ante el SII (set de pruebas → simulación →
  *      intercambio → muestras de impresión → registro como emisor).
  *
+ * ✔ ELEGIDO (oct-2026): camino (a). La emisión real vive en
+ *   `./proveedores/` + `./emisionDte.ts` + `./dteProvider.ts`. Este generador
+ *   de XML NO se usa en la emisión (el proveedor genera, timbra y firma el
+ *   XML); sigue como borrador para revisión con el contador.
+ *
  * ── Convención de precios (definirla en la UI antes de conectar nada) ──────
  *
  * El significado de `precioUnitario` DEPENDE del tipo de documento:

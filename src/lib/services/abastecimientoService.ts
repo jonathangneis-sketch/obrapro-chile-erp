@@ -13,18 +13,41 @@ import { TRANSICIONES_OC } from "@/types/abastecimiento";
 
 // ── Cálculos OC ───────────────────────────────────────────────────────────────
 
+/**
+ * Decimales con que se redondea un monto según la moneda de la OC.
+ * CLP no tiene centavos; UF y USD sí (2 decimales). Antes todo se redondeaba a
+ * entero, así que una OC en UF con ítem de UF 0,45 quedaba en 0 o 1.
+ */
+export function decimalesMoneda(moneda: MonedaOC = "CLP"): number {
+  return moneda === "CLP" ? 0 : 2;
+}
+
+/** Redondea `n` a los decimales de la moneda (evita errores binarios como 1.005). */
+export function redondearMoneda(n: number, moneda: MonedaOC = "CLP"): number {
+  const factor = 10 ** decimalesMoneda(moneda);
+  return Math.round((n + Number.EPSILON) * factor) / factor;
+}
+
 export function calcularItemOC(
   cantidad: number,
   precioUnitario: number,
   descuento: number,
+  moneda: MonedaOC = "CLP",
 ): number {
-  return Math.round(cantidad * precioUnitario * (1 - descuento / 100));
+  const desc = Number.isFinite(descuento) ? Math.min(100, Math.max(0, descuento)) : 0;
+  return redondearMoneda(cantidad * precioUnitario * (1 - desc / 100), moneda);
 }
 
-export function calcularTotalesOC(items: ItemOC[]): TotalesOC {
-  const subtotal = items.reduce((sum, i) => sum + i.total, 0);
-  const iva = Math.round(subtotal * IVA_TASA);
-  return { subtotal, iva, total: subtotal + iva };
+export function calcularTotalesOC(
+  items: ItemOC[],
+  moneda: MonedaOC = "CLP",
+): TotalesOC {
+  const subtotal = redondearMoneda(
+    items.reduce((sum, i) => sum + i.total, 0),
+    moneda,
+  );
+  const iva = redondearMoneda(subtotal * IVA_TASA, moneda);
+  return { subtotal, iva, total: redondearMoneda(subtotal + iva, moneda) };
 }
 
 // ── Numeración OC ─────────────────────────────────────────────────────────────

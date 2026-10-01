@@ -30,6 +30,9 @@ import {
   sumarDiasHabiles,
   calcularPlazoLeyKarin,
   describirPlazo,
+  estadoPublicoKarin,
+  esEstadoDenunciaKarin,
+  ESTADOS_DENUNCIA_KARIN,
 } from "../plazosLeyKarin";
 
 /** Lunes 5 de enero de 2026: fecha de recepción de la denuncia en todos los casos. */
@@ -253,5 +256,21 @@ describe("describirPlazo", () => {
   it("distingue 'sin plazo interno' de 'cerrado'", () => {
     expect(conRestantes("derivada_dt", f(1, 12))).toBe("Sin plazo interno");
     expect(conRestantes("resuelta", f(1, 12))).toBe("Cerrado");
+  });
+});
+
+describe("estadoPublicoKarin / esEstadoDenunciaKarin", () => {
+  it("mapea el estado interno al público sin exponer el detalle", () => {
+    expect(estadoPublicoKarin("ingresada")).toBe("recibida");
+    expect(estadoPublicoKarin("medidas_resguardo")).toBe("en_investigacion");
+    expect(estadoPublicoKarin("en_investigacion")).toBe("en_investigacion");
+    expect(estadoPublicoKarin("derivada_dt")).toBe("en_investigacion");
+    expect(estadoPublicoKarin("resuelta")).toBe("resuelta");
+  });
+
+  it("valida solo los cinco estados del procedimiento", () => {
+    for (const e of ESTADOS_DENUNCIA_KARIN) expect(esEstadoDenunciaKarin(e)).toBe(true);
+    expect(esEstadoDenunciaKarin("archivada")).toBe(false);
+    expect(esEstadoDenunciaKarin(undefined)).toBe(false);
   });
 });

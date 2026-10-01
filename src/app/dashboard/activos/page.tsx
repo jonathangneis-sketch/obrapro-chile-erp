@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/contexts/AuthContext";
+import { activosRepository } from "@/lib/repositories/ActivosRepository";
 import {
   Tractor,
   Box,
@@ -109,7 +111,7 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
         </p>
 
         <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
-          <div className="flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
             <Tractor size={10} className="text-[var(--text-muted)]" />
             {mod.normativa}
           </div>
@@ -125,6 +127,37 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function ActivosHubPage() {
+  const { sesion, loading: authLoading, isAnonymous } = useAuth();
+  const organizationId = sesion?.organizationId;
+  // Conteos reales de la flota (antes: "Módulos Activos 4/4" y un chip fijo
+  // "Equipos Operativos" que no leían ningún dato).
+  const [flota, setFlota] = useState<
+    { total: number; operativos: number; enTaller: number } | null
+  >(null);
+  const [flotaError, setFlotaError] = useState(false);
+
+  useEffect(() => {
+    if (authLoading || !organizationId || isAnonymous) return;
+    let cancelado = false;
+    activosRepository
+      .listMaquinaria(organizationId)
+      .then((lista) => {
+        if (cancelado) return;
+        setFlota({
+          total: lista.length,
+          operativos: lista.filter((m) => m.estado === "Operativo").length,
+          enTaller: lista.filter((m) => m.estado === "En Taller").length,
+        });
+      })
+      .catch((e) => {
+        console.error("Error cargando flota:", e);
+        if (!cancelado) setFlotaError(true);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [authLoading, organizationId, isAnonymous]);
+
   return (
     <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
       <div className="mb-16 md:mb-20">
@@ -152,17 +185,22 @@ export default function ActivosHubPage() {
             </p>
           </div>
 
-          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
             <div className="text-right">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Equipos en flota</div>
+              <div className="text-2xl font-black text-[var(--text-primary)]">
+                {flotaError ? "—" : flota ? flota.total : "…"}
+              </div>
             </div>
             <div className="w-px h-12 bg-[var(--border-subtle)]" />
             <div className="text-left">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
-              <div className="flex items-center gap-2 text-sm font-bold text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] px-3 py-1 rounded-lg">
-                <div className="w-2 h-2 bg-[var(--status-success)] rounded-full animate-pulse" />
-                Equipos Operativos
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Operativos / En taller</div>
+              <div className="text-sm font-bold text-[var(--text-primary)]">
+                {flotaError
+                  ? "No disponible"
+                  : flota
+                  ? `${flota.operativos} operativos · ${flota.enTaller} en taller`
+                  : "Cargando…"}
               </div>
             </div>
           </div>

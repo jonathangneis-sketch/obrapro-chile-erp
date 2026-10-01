@@ -28,6 +28,7 @@ interface UseCotizacionesReturn {
   cotizaciones: Cotizacion[];
   loading: boolean;
   error: string | null;
+  declararDesierta: (cotizacion: Cotizacion, solicitudId: string | null) => Promise<void>;
   abrir: (
     solicitud: SolicitudMaterial,
     proveedoresInvitados: string[],
@@ -134,10 +135,19 @@ export function useCotizaciones(): UseCotizacionesReturn {
     [user, recargar],
   );
 
+  const declararDesierta = useCallback(
+    async (cotizacion: Cotizacion, solicitudId: string | null): Promise<void> => {
+      await solicitudesApplicationService.declararDesierta(cotizacion, solicitudId);
+      recargar();
+    },
+    [recargar],
+  );
+
   return {
     cotizaciones,
     loading,
     error,
+    declararDesierta,
     abrir,
     registrarOferta,
     comparar,

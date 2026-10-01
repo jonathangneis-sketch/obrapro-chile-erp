@@ -1,48 +1,91 @@
 /**
- * Integración con Proveedor DTE (Ej. SimpleAPI / LibreDTE o Haulmer).
+ * OBRAPRO CHILE — Emisión de DTE vía PROVEEDOR EXTERNO CERTIFICADO ante el SII.
  *
- * ⚠ ESTADO REAL (30-sep-2026): la emisión electrónica NO está implementada.
+ * ObraPro no firma, no timbra ni envía al SII: delega en un proveedor que sí
+ * está certificado (hoy OpenFactura/Haulmer; ver `proveedores/`). Cada
+ * organización conecta SU cuenta con su propia API key en Configuración →
+ * Integraciones (`organizaciones/{orgId}/integraciones/{proveedor}`, cifrada,
+ * leída solo en el servidor).
  *
- * Hasta hoy, cuando no había `DTE_PROVIDER_KEY`, este módulo "simulaba una
- * emisión exitosa": fabricaba un TED con firma "FirmaFalsa123" y un PDF de
- * prueba de w3.org, y la pantalla de Facturación lo registraba como "DTE SII
- * Generado". Un documento tributario falso con apariencia de real — en
- * producción, una factura que nunca existió ante el SII. Se eliminó la
- * simulación: ahora la función falla de forma explícita y el usuario sabe que
- * debe emitir el documento con su proveedor de DTE.
+ * Historial: hasta 30-sep-2026 esta función "simulaba" una emisión con un TED
+ * y un PDF falsos; se eliminó por ser un documento tributario falso con
+ * apariencia de real. Hoy:
+ *   - sin proveedor configurado → `DteNoDisponibleError` (la ruta responde 409);
+ *   - con proveedor → emisión REAL, idempotente (ver `emisionDte.ts`).
  *
- * Para implementarla de verdad se necesita: certificado digital, CAF (folios
- * autorizados), TED firmado, envío al SII y acuse de recibo.
+ * Esta fachada resuelve las dependencias reales (credenciales, proveedor,
+ * Firestore) y delega en el orquestador. El orquestador es el que se prueba.
  */
 
-import type { DatosDTE, TipoDTE } from "./dteXml";
+import { DteNoDisponibleError } from "./proveedores/errores";
+import {
+  emitirFactura,
+  emitirNota,
+  obtenerPdfDTE,
+  refrescarEstadoDTE,
+  type DepsEmision,
+  type EmisionDTEResponse,
+  type EstadoDTEResponse,
+  type SolicitudDocumento,
+  type SolicitudEmision,
+} from "./emisionDte";
 
-export interface EmisionDTEResponse {
-  folio: number;
-  tipo: TipoDTE;
-  xmlTimbrado: string;
-  pdfUrl?: string;
-  estado: "Aceptado" | "Rechazado";
-  timbreTED: string; // El código de barras 2D
+export { DteNoDisponibleError };
+export type { EmisionDTEResponse, SolicitudEmision, EstadoDTEResponse, SolicitudDocumento };
+
+/**
+ * Arma las dependencias reales de una organización. Lanza `DteNoDisponibleError`
+ * si no tiene proveedor configurado. Import dinámico: nada de Firebase Admin se
+ * carga hasta que de verdad se necesita.
+ */
+export async function construirDepsEmision(organizationId: string): Promise<DepsEmision> {
+  const { leerIntegracionDTE } = await import("./proveedores/credenciales");
+  const integracion = await leerIntegracionDTE(organizationId);
+  if (!integracion) throw new DteNoDisponibleError();
+
+  const [{ crearProveedorDTE }, { crearEmisionStoreFirestore }, { fechaISOChile }, { registrarAuditoria }] =
+    await Promise.all([
+      import("./proveedores"),
+      import("./emisionStoreFirestore"),
+      import("@/lib/utils/fechaChile"),
+      import("@/lib/services/auditLogService"),
+    ]);
+
+  return {
+    store: crearEmisionStoreFirestore(),
+    proveedor: crearProveedorDTE({
+      proveedor: integracion.proveedor,
+      ambiente: integracion.ambiente,
+      apiKey: integracion.apiKey,
+    }),
+    codigoSucursalSII: integracion.codigoSucursalSII,
+    ahora: () => new Date(),
+    hoy: () => fechaISOChile(),
+    auditar: (e) => registrarAuditoria(e),
+  };
 }
 
-/** La emisión electrónica de DTE no está disponible (sin proveedor conectado o sin implementar). */
-export class DteNoDisponibleError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "DteNoDisponibleError";
-  }
+/**
+ * Emite una factura de venta o una nota NC/ND. `deps` solo se inyecta en tests.
+ *
+ * @throws DteNoDisponibleError  sin proveedor configurado (HTTP 409)
+ * @throws DteSolicitudInvalidaError  datos que no permiten armar el DTE (HTTP 400)
+ * @throws DteConflictoError  emisión en curso / documento manual (HTTP 409)
+ * @throws ProveedorDTEError  el proveedor rechazó o falló (mensaje seguro en español)
+ * @throws DtePersistenciaError  emitido pero no guardado (incluye el folio)
+ */
+export async function emitirDTEReal(
+  solicitud: SolicitudEmision,
+  deps?: DepsEmision,
+): Promise<EmisionDTEResponse> {
+  const d = deps ?? (await construirDepsEmision(solicitud.organizationId));
+  return solicitud.documento === "factura" ? emitirFactura(solicitud, d) : emitirNota(solicitud, d);
 }
 
-export async function emitirDTEReal(_datos: DatosDTE): Promise<EmisionDTEResponse> {
-  if (!process.env.DTE_PROVIDER_KEY) {
-    throw new DteNoDisponibleError(
-      "La emisión electrónica de DTE aún no está disponible: no hay un proveedor de facturación conectado. " +
-        "Emite el documento con tu proveedor de DTE y regístralo aquí como factura manual.",
-    );
-  }
-  throw new DteNoDisponibleError(
-    "La integración con el proveedor de DTE aún no está implementada. " +
-      "Emite el documento con tu proveedor y regístralo aquí como factura manual.",
-  );
+export async function consultarEstadoDTE(s: SolicitudDocumento, deps?: DepsEmision): Promise<EstadoDTEResponse> {
+  return refrescarEstadoDTE(s, deps ?? (await construirDepsEmision(s.organizationId)));
+}
+
+export async function obtenerPdfDTEReal(s: SolicitudDocumento, deps?: DepsEmision): Promise<{ base64: string }> {
+  return obtenerPdfDTE(s, deps ?? (await construirDepsEmision(s.organizationId)));
 }

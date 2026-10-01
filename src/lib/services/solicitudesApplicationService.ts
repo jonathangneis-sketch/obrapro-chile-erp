@@ -27,8 +27,9 @@ import {
   getCotizacion,
   createCotizacion,
   updateCotizacion,
+  adjudicarAtomico,
+  declararDesiertaAtomico,
 } from "@/lib/repositories/solicitudesRepository";
-import { createOrdenCompra } from "@/lib/repositories/abastecimientoRepository";
 import { calcularTotalesOC, calcularItemOC } from "@/lib/services/abastecimientoService";
 import {
   compararOfertas,
@@ -236,6 +237,21 @@ export class SolicitudesApplicationService {
   }
 
   /**
+   * Declara desierta la cotización (ninguna oferta sirve) y devuelve la
+   * solicitud a APROBADA para cotizarla de nuevo o comprarla directo.
+   */
+  async declararDesierta(
+    cotizacion: Cotizacion,
+    solicitudId: string | null,
+  ): Promise<void> {
+    const permitidas = TRANSICIONES_COTIZACION[cotizacion.estado] ?? [];
+    if (!permitidas.includes("DESIERTA")) {
+      throw errorTransicion("cotización", cotizacion.estado, "DESIERTA", permitidas);
+    }
+    await declararDesiertaAtomico(cotizacion.id, solicitudId);
+  }
+
+  /**
    * Adjudica la cotización a un proveedor y genera la Orden de Compra.
    *
    * ── El control de auditoría ────────────────────────────────────────────
@@ -316,6 +332,16 @@ export class SolicitudesApplicationService {
       );
     }
 
+    const sinPrecio = itemsOC.findIndex(
+      (i) => !(i.precioUnitario > 0) || !(i.cantidad > 0),
+    );
+    if (sinPrecio >= 0) {
+      throw new Error(
+        `La oferta de ${ganadora.proveedorNombre} tiene el ítem "${itemsOC[sinPrecio].descripcion}" ` +
+          `sin precio o sin cantidad: no se puede generar la OC.`,
+      );
+    }
+
     const totales = calcularTotalesOC(itemsOC);
 
     const fechaEntregaEsperada = new Date();
@@ -338,27 +364,29 @@ export class SolicitudesApplicationService {
         (justificacion?.trim() ? `Justificación: ${justificacion.trim()}` : comparacion.justificacion),
     };
 
-    const ocId = await createOrdenCompra(
-      cotizacion.organizationId,
+    // OC + cotización ADJUDICADA + solicitud ADJUDICADA en una sola
+    // transacción (ver `adjudicarAtomico`): un fallo parcial ya no deja una OC
+    // huérfana ni permite generar una segunda OC al reintentar.
+    // La máquina de cotización exige pasar por EN_EVALUACION; la UI no ofrece
+    // ese paso, así que adjudicar desde ABIERTA equivale a evaluar y adjudicar
+    // en un solo acto (hay ofertas cargadas y comparadas arriba).
+    const ocId = await adjudicarAtomico({
+      orgId: cotizacion.organizationId,
       uid,
+      cotizacionId: cotizacion.id,
+      solicitudId: solicitud.id,
       ocInput,
       totales,
-    );
-
-    await updateCotizacion(cotizacion.id, {
-      estado: "ADJUDICADA",
-      proveedorAdjudicadoId,
-      criterioAdjudicacion: criterio,
-      // Se guarda siempre una justificación: la escrita por el usuario cuando
-      // se apartó de la recomendación, o la del motor cuando la siguió. En
-      // ambos casos queda por escrito por qué se eligió a ese proveedor.
-      justificacionAdjudicacion: justificacion?.trim() || comparacion.justificacion,
-      ocGeneradaId: ocId,
-      adjudicadoPor: uid,
-    });
-
-    await this.transicionarSolicitud(solicitud, "ADJUDICADA", uid, {
-      ocGeneradaId: ocId,
+      estadosCotizacionPermitidos: ["ABIERTA", "EN_EVALUACION"],
+      estadosSolicitudPermitidos: ["APROBADA", "EN_COTIZACION"],
+      patchCotizacion: {
+        proveedorAdjudicadoId,
+        criterioAdjudicacion: criterio,
+        // Se guarda siempre una justificación: la escrita por el usuario cuando
+        // se apartó de la recomendación, o la del motor cuando la siguió.
+        justificacionAdjudicacion: justificacion?.trim() || comparacion.justificacion,
+        adjudicadoPor: uid,
+      },
     });
 
     return ocId;
@@ -386,8 +414,15 @@ export class SolicitudesApplicationService {
       );
     }
 
+    if (!proveedorId) throw new Error("Selecciona el proveedor de la compra directa.");
+
     const itemsOC: ItemOC[] = solicitud.items.map((i, idx) => {
-      const precio = Number(precios[i.id]) || 0;
+      const precio = Number(precios[i.id]);
+      if (!Number.isFinite(precio) || precio <= 0) {
+        throw new Error(
+          `Indica el precio unitario de "${i.descripcion}": una OC a precio 0 no compromete nada en el presupuesto.`,
+        );
+      }
       return {
         id: `${solicitud.id}-${idx}`,
         partidaId: i.partidaId,
@@ -404,22 +439,26 @@ export class SolicitudesApplicationService {
 
     const totales = calcularTotalesOC(itemsOC);
 
-    const ocId = await createOrdenCompra(solicitud.organizationId, uid, {
-      proyectoId: solicitud.proyectoId,
-      proveedorId,
-      proveedorNombre,
-      estado: "BORRADOR",
-      items: itemsOC,
-      moneda: "CLP",
-      condicionesPago,
-      fechaEntregaEsperada: solicitud.fechaNecesidad,
-      observaciones:
-        `Compra directa desde solicitud ${solicitud.numero} (prioridad ${solicitud.prioridad}), ` +
-        `sin proceso de cotización. Justificación de la solicitud: ${solicitud.justificacion}`,
-    }, totales);
-
-    await this.transicionarSolicitud(solicitud, "ADJUDICADA", uid, {
-      ocGeneradaId: ocId,
+    const ocId = await adjudicarAtomico({
+      orgId: solicitud.organizationId,
+      uid,
+      cotizacionId: "",
+      solicitudId: solicitud.id,
+      totales,
+      estadosSolicitudPermitidos: ["APROBADA"],
+      ocInput: {
+        proyectoId: solicitud.proyectoId,
+        proveedorId,
+        proveedorNombre,
+        estado: "BORRADOR",
+        items: itemsOC,
+        moneda: "CLP",
+        condicionesPago,
+        fechaEntregaEsperada: solicitud.fechaNecesidad,
+        observaciones:
+          `Compra directa desde solicitud ${solicitud.numero} (prioridad ${solicitud.prioridad}), ` +
+          `sin proceso de cotización. Justificación de la solicitud: ${solicitud.justificacion}`,
+      },
     });
 
     return ocId;

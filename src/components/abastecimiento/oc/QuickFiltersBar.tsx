@@ -7,7 +7,9 @@ const TABS = [
   { id: "todas", label: "Todas" },
   { id: "pendientes", label: "Pendientes de Aprobación" },
   { id: "aprobadas", label: "Aprobadas" },
-  { id: "rechazadas", label: "Rechazadas" },
+  { id: "porrecibir", label: "Por recibir" },
+  { id: "recibidas", label: "Recibidas" },
+  { id: "rechazadas", label: "Anuladas" },
 ];
 
 export function QuickFiltersBar() {

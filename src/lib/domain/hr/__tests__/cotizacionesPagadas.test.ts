@@ -7,6 +7,7 @@ import {
   filtrarLiquidacionesPagadas,
   resumenCotizacionesTrabajador,
   resumenCotizacionesPorObra,
+  periodosEnRango,
 } from "../cotizacionesPagadas";
 import type { LiquidacionSueldo } from "../remuneracionesTypes";
 
@@ -174,5 +175,25 @@ describe("resumenCotizacionesPorObra", () => {
     ];
     const filas = resumenCotizacionesPorObra(liquidaciones);
     expect(filas.map((f) => f.periodo)).toEqual(["2026-06", "2026-01"]);
+  });
+});
+
+describe("periodosEnRango", () => {
+  it("lista los meses inclusive, cruzando año", () => {
+    expect(periodosEnRango("2025-11", "2026-02")).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"]);
+  });
+
+  it("un solo mes", () => {
+    expect(periodosEnRango("2026-09", "2026-09")).toEqual(["2026-09"]);
+  });
+
+  it("rango invertido o períodos inválidos devuelven vacío", () => {
+    expect(periodosEnRango("2026-09", "2026-01")).toEqual([]);
+    expect(periodosEnRango("", "2026-01")).toEqual([]);
+    expect(periodosEnRango("2026-13", "2026-14")).toEqual([]);
+  });
+
+  it("se corta en el máximo para no disparar cientos de consultas", () => {
+    expect(periodosEnRango("2000-01", "2026-12", 12)).toHaveLength(12);
   });
 });

@@ -468,6 +468,18 @@ export interface Finiquito {
   urlDocumento?: string;
   firmadaEn?: string;
   firmaIp?: string;
+  /**
+   * Snapshot de los datos usados al calcular (DATA_MODEL: los documentos
+   * legales son snapshots inmutables). Opcionales: finiquitos anteriores no
+   * los tienen y las pantallas caen a leer el trabajador vivo.
+   */
+  trabajadorNombre?: string;
+  trabajadorRut?: string;
+  sueldoBaseSnapshot?: number;
+  /** Fecha de ingreso YYYY-MM-DD usada en el cálculo de años de servicio. */
+  fechaIngresoSnapshot?: string;
+  /** UF usada para el tope de 90 UF del Art. 172 (null si no había indicador confiable). */
+  valorUFSnapshot?: number | null;
 }
 
 export interface RegistroAsistenciaMensual {

@@ -4,6 +4,7 @@ import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
 import { randomBytes } from "crypto";
+import { estadoPublicoKarin } from "@/lib/domain/hr/plazosLeyKarin";
 
 export async function createDenunciaAction(idToken: string | null, data: Partial<DenunciaKarin>): Promise<string> {
   // Las denuncias pueden ser anónimas sin estar logueado. Si hay idToken, lo validamos.
@@ -40,9 +41,33 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
 
   const tokenSeguimiento = 'KARIN-' + new Date().getFullYear() + '-' + randomBytes(5).toString('hex').toUpperCase();
 
+  // Lista blanca de campos: antes se hacía `...data`, así que el cliente podía
+  // inyectar cualquier campo (medidasResguardo, resolucion, fechaResolucion,
+  // actualizadoPor, notificacionDT...) o un documento arbitrariamente grande en
+  // la colección más sensible del sistema.
+  const tiposValidos = ["acoso_laboral", "acoso_sexual", "violencia_trabajo"] as const;
+  if (!tiposValidos.includes(data.tipo as (typeof tiposValidos)[number])) {
+    throw new Error("Tipo de denuncia inválido.");
+  }
+  const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const descripcion = texto(data.descripcion, 8000);
+  if (!descripcion) throw new Error("Falta la descripción de los hechos.");
+  const testigos = Array.isArray(data.testigos)
+    ? data.testigos.filter((t): t is string => typeof t === "string").map((t) => t.trim().slice(0, 200)).filter(Boolean).slice(0, 20)
+    : [];
+
   await adminDb().collection("denuncias_karin").add({
-    ...data,
     organizacionId,
+    // Campo de tenencia con la grafía estándar del resto del sistema.
+    organizationId: organizacionId,
+    tipo: data.tipo,
+    anonima: data.anonima === true,
+    denunciadoNombre: texto(data.denunciadoNombre, 200),
+    denunciadoCargo: texto(data.denunciadoCargo, 200),
+    descripcion,
+    testigos,
+    evidenciaUrls: [],
+    medidasResguardo: "",
     tokenSeguimiento,
     estadoPublico: 'recibida',
     estado: 'ingresada',
@@ -125,16 +150,7 @@ export async function updateEstadoDenunciaAction(
     throw new Error("No autorizado: la denuncia pertenece a otra organización.");
   }
 
-  let estadoPublico = "recibida";
-  if (
-    nuevoEstado === "en_investigacion" ||
-    nuevoEstado === "medidas_resguardo" ||
-    nuevoEstado === "derivada_dt"
-  ) {
-    estadoPublico = "en_investigacion";
-  } else if (nuevoEstado === "resuelta") {
-    estadoPublico = "resuelta";
-  }
+  const estadoPublico = estadoPublicoKarin(nuevoEstado as EstadoDenuncia);
 
   const updates: Record<string, unknown> = {
     estado: nuevoEstado,

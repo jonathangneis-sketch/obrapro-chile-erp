@@ -25,14 +25,21 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
 const hrRepo = new HRRepository();
 
-/** Periodo "YYYY-MM" de hace `mesesAtras` meses respecto de hoy. */
+/**
+ * Periodo "YYYY-MM" de hace `mesesAtras` meses respecto de hoy.
+ *
+ * Se arma desde año y mes (día 1) y se formatea en hora local: `setMonth` sobre
+ * el día 31 desborda (31 de octubre menos un mes = "1 de octubre") y
+ * `toISOString()` da el mes siguiente desde las ~20:00 del último día del mes.
+ */
 function periodoHaceMeses(mesesAtras: number): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() - mesesAtras);
-  return d.toISOString().slice(0, 7);
+  const hoy = new Date();
+  return fechaISOLocal(new Date(hoy.getFullYear(), hoy.getMonth() - mesesAtras, 1)).slice(0, 7);
 }
 
 type TipoCertificado = "antiguedad" | "cotizaciones";
@@ -41,6 +48,10 @@ export default function CertificadosPage() {
   const { sesion } = useAuth();
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
+  /** Membrete del certificado: quién certifica (razón social y RUT de la empresa). */
+  const [empresa, setEmpresa] = useState<{ nombre: string; rut: string } | null>(null);
   const [search, setSearch] = useState("");
   const [generating, setGenerating] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoCertificado>("antiguedad");
@@ -52,11 +63,33 @@ export default function CertificadosPage() {
 
   useEffect(() => {
     if (!sesion?.organizationId) return;
-    rrhhDocumentosApplicationService
-      .listTrabajadoresActivos(sesion.organizationId)
-      .then(setTrabajadores)
-      .finally(() => setLoading(false));
-  }, [sesion]);
+    let cancelado = false;
+    setErrorCarga(null);
+    Promise.all([
+      rrhhDocumentosApplicationService.listTrabajadoresActivos(sesion.organizationId),
+      organizacionRepository.getPerfil(sesion.organizationId).catch(() => null),
+    ])
+      .then(([lista, perfil]) => {
+        if (cancelado) return;
+        setTrabajadores(lista);
+        const p = perfil as { razonSocial?: string; nombre?: string; rut?: string } | null;
+        setEmpresa(p ? { nombre: p.razonSocial || p.nombre || "", rut: p.rut || "" } : null);
+      })
+      .catch((err) => {
+        console.error("[Certificados] Error cargando trabajadores:", err);
+        if (!cancelado) setErrorCarga("No se pudo cargar la lista de trabajadores.");
+      })
+      .finally(() => {
+        if (!cancelado) setLoading(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [sesion, reintento]);
+
+  /** Línea de identificación del empleador que certifica; vacía si la ficha no tiene datos. */
+  const identificacionEmpresa = () =>
+    empresa?.nombre ? `${empresa.nombre}${empresa.rut ? `, RUT ${empresa.rut}` : ""}` : "";
 
   const filtered = trabajadores.filter((t) => {
     const q = search.toLowerCase();
@@ -90,8 +123,9 @@ export default function CertificadosPage() {
       y += 18;
       doc.setFont("helvetica", "normal");
       doc.setFontSize(11);
+      const emp = identificacionEmpresa();
       const cuerpo =
-        `Quien suscribe certifica que ${nombreCompleto(t)}, cédula de identidad ` +
+        `Quien suscribe, en representación de ${emp || "la empresa"}, certifica que ${nombreCompleto(t)}, cédula de identidad ` +
         `N° ${t.rut ?? "—"}, se desempeña en esta empresa en el cargo de ` +
         `${cargoLabel(t.cargoId)}, bajo contrato ${(t.tipoContrato ?? "—").replace(/_/g, " ")}, ` +
         `desde el ${fechaCL(t.fechaIngreso)}, acumulando a la fecha una antigüedad de ` +
@@ -117,7 +151,7 @@ export default function CertificadosPage() {
 
       y += 40;
       doc.setFontSize(10);
-      doc.text(`Fecha de emisión: ${new Date().toLocaleDateString("es-CL")}`, lm, y);
+      doc.text(`Fecha de emisión: ${formatFechaCL(new Date())}`, lm, y);
 
       y += 30;
       doc.line(lm, y, lm + 65, y);
@@ -125,6 +159,9 @@ export default function CertificadosPage() {
       doc.text("Firma y timbre del empleador", lm, y + 5);
 
       doc.save(`certificado-antiguedad-${t.rut ?? t.id}.pdf`);
+    } catch (error) {
+      console.error("Error generando certificado de antigüedad:", error);
+      toast.error("No se pudo generar el certificado de antigüedad. Inténtalo de nuevo.");
     } finally {
       setGenerating(null);
     }
@@ -180,8 +217,9 @@ export default function CertificadosPage() {
 
       y += 12;
       doc.setFontSize(10.5);
+      const emp = identificacionEmpresa();
       const cuerpo =
-        `Quien suscribe certifica que ${nombreCompleto(t)}, cédula de identidad N° ${t.rut ?? "—"}, ` +
+        `Quien suscribe, en representación de ${emp || "la empresa"}, certifica que ${nombreCompleto(t)}, cédula de identidad N° ${t.rut ?? "—"}, ` +
         `presenta las siguientes cotizaciones previsionales de AFP, Salud y Seguro de Cesantía ` +
         `EFECTIVAMENTE PAGADAS, correspondientes a liquidaciones de sueldo emitidas entre los periodos ` +
         `${periodoDesde} y ${periodoHasta}:`;
@@ -234,7 +272,7 @@ export default function CertificadosPage() {
 
       y2 += 20;
       doc.setFontSize(10);
-      doc.text(`Fecha de emisión: ${new Date().toLocaleDateString("es-CL")}`, lm, y2);
+      doc.text(`Fecha de emisión: ${formatFechaCL(new Date())}`, lm, y2);
 
       y2 += 25;
       doc.line(lm, y2, lm + 65, y2);
@@ -318,8 +356,19 @@ export default function CertificadosPage() {
 
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-[var(--text-muted)]" /></div>
+        ) : errorCarga ? (
+          <div className="flex items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm font-semibold">
+            {errorCarga}
+            <button
+              onClick={() => { setLoading(true); setReintento((n) => n + 1); }}
+              className="px-3 py-1.5 rounded-lg border border-[var(--status-error)] text-xs font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]"
+            >
+              Reintentar
+            </button>
+          </div>
         ) : (
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-x-auto">
+           <div className="min-w-[720px]">
             <div className="grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <div className="col-span-4">Trabajador</div>
               <div className="col-span-2">RUT</div>
@@ -328,7 +377,7 @@ export default function CertificadosPage() {
               <div className="col-span-2 text-right">Acción</div>
             </div>
             {filtered.length === 0 ? (
-              <div className="text-center py-16 text-[var(--text-secondary)] text-sm">No hay trabajadores activos.</div>
+              <div className="text-center py-16 text-[var(--text-secondary)] text-sm">{trabajadores.length === 0 ? "No hay trabajadores activos." : "Ningún trabajador coincide con la búsqueda."}</div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
                 {filtered.map((t) => (
@@ -354,7 +403,7 @@ export default function CertificadosPage() {
                           <button
                             onClick={() => handleGenerarAntiguedad(t)}
                             disabled={generating === t.id}
-                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] hover:border-[var(--status-error)] transition-colors text-[var(--text-secondary)]"
+                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] hover:border-[var(--status-error)] transition-colors text-[var(--text-secondary)] disabled:opacity-50"
                           >
                             {generating === t.id ? <Loader2 size={11} className="animate-spin" /> : <Printer size={11} />}
                             Generar PDF
@@ -405,6 +454,7 @@ export default function CertificadosPage() {
                 ))}
               </div>
             )}
+           </div>
           </div>
         )}
       </div>

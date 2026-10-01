@@ -6,8 +6,23 @@
 import type { OrdenCompra } from "@/types/abastecimiento";
 import { ESTADO_OC_LABELS } from "@/types/abastecimiento";
 import { formatearMonto } from "@/lib/services/abastecimientoService";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 
-export function buildOCPrintHTML(oc: OrdenCompra): string {
+/**
+ * Escapa texto de usuario antes de interpolarlo en el HTML de impresión:
+ * descripciones, proveedor y observaciones son texto libre (y pueden venir de
+ * una oferta de proveedor), y `document.write` los ejecutaría como HTML.
+ */
+export function escapeHtml(valor: unknown): string {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function buildOCPrintHTML(oc: OrdenCompra, nombreProyecto?: string): string {
   const itemRows = oc.items
     .map((it) => {
       const cols = [
@@ -15,15 +30,17 @@ export function buildOCPrintHTML(oc: OrdenCompra): string {
         it.unidad,
         String(it.cantidad),
         formatearMonto(it.precioUnitario, oc.moneda),
-        it.descuento + "%",
+        (it.descuento ?? 0) + "%",
         formatearMonto(it.total, oc.moneda),
       ]
-        .map((c) => "<td>" + c + "</td>")
+        .map((c) => "<td>" + escapeHtml(c) + "</td>")
         .join("");
       return "<tr>" + cols + "</tr>";
     })
     .join("");
 
+  // Hoja de impresión: documento aparte, sin acceso a las variables CSS del
+  // tema, y siempre sobre papel blanco, por eso los colores son literales.
   const css = [
     "body{font-family:Arial,sans-serif;font-size:12px;padding:20px}",
     "h1{font-size:16px}",
@@ -34,10 +51,16 @@ export function buildOCPrintHTML(oc: OrdenCompra): string {
   ].join("");
 
   const header = [
-    "<h1>Orden de Compra " + oc.numero + "</h1>",
-    "<p><strong>Proveedor:</strong> " + oc.proveedorNombre + "</p>",
-    "<p><strong>Estado:</strong> " + ESTADO_OC_LABELS[oc.estado],
-    " | <strong>Moneda:</strong> " + oc.moneda + "</p>",
+    "<h1>Orden de Compra " + escapeHtml(oc.numero) + "</h1>",
+    "<p><strong>Proveedor:</strong> " + escapeHtml(oc.proveedorNombre) + "</p>",
+    nombreProyecto
+      ? "<p><strong>Proyecto:</strong> " + escapeHtml(nombreProyecto) + "</p>"
+      : "",
+    "<p><strong>Emitida:</strong> " + escapeHtml(formatFechaCL(oc.creadoEn)),
+    " | <strong>Entrega esperada:</strong> " + escapeHtml(formatFechaCL(oc.fechaEntregaEsperada)) + "</p>",
+    "<p><strong>Condiciones de pago:</strong> " + escapeHtml(oc.condicionesPago || "—"),
+    " | <strong>Estado:</strong> " + escapeHtml(ESTADO_OC_LABELS[oc.estado] ?? oc.estado),
+    " | <strong>Moneda:</strong> " + escapeHtml(oc.moneda) + "</p>",
   ].join("");
 
   const thead =
@@ -65,14 +88,14 @@ export function buildOCPrintHTML(oc: OrdenCompra): string {
     "<table>" + thead + "<tbody>" + itemRows + "</tbody>" + tfoot + "</table>";
 
   const obs = oc.observaciones
-    ? '<p style="margin-top:20px">' + oc.observaciones + "</p>"
+    ? '<p style="margin-top:20px"><strong>Observaciones:</strong> ' + escapeHtml(oc.observaciones) + "</p>"
     : "";
 
   return [
     "<!DOCTYPE html>",
     "<html><head>",
     '<meta charset="utf-8">',
-    "<title>OC " + oc.numero + "</title>",
+    "<title>OC " + escapeHtml(oc.numero) + "</title>",
     "<style>" + css + "</style>",
     "</head><body>",
     header,
@@ -82,10 +105,12 @@ export function buildOCPrintHTML(oc: OrdenCompra): string {
   ].join("\n");
 }
 
-export function printOC(oc: OrdenCompra): void {
+/** Abre la OC para imprimir. Devuelve false si el navegador bloqueó la ventana. */
+export function printOC(oc: OrdenCompra, nombreProyecto?: string): boolean {
   const win = window.open("", "_blank");
-  if (!win) return;
-  win.document.write(buildOCPrintHTML(oc));
+  if (!win) return false;
+  win.document.write(buildOCPrintHTML(oc, nombreProyecto));
   win.document.close();
   win.print();
+  return true;
 }

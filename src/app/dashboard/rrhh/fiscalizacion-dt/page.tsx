@@ -24,7 +24,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import type { Trabajador, ContratoTrabajo, Finiquito } from "@/types/rrhh";
@@ -42,18 +42,21 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { authFetch } from "@/lib/utils/authFetch";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function periodoActual(): string {
-  const hoy = new Date();
-  return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+  return fechaISOLocal().slice(0, 7);
 }
 
+/** Mes anterior calendario. `setMonth(-1)` desborda el 31 de marzo a "3 de marzo", así que se arma desde año y mes. */
 function periodoAnterior(): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() - 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const hoy = new Date();
+  const d = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+  return fechaISOLocal(d).slice(0, 7);
 }
 
 function formatMes(periodo: string): string {
@@ -139,7 +142,7 @@ function StatChip({ label, value }: { label: string; value: string | number }) {
 // ── Página principal ──────────────────────────────────────────────────────
 
 export default function FiscalizacionDTPage() {
-  const { user, sesion, loading: authLoading, isAnonymous } = useAuth();
+  const { sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [trabajadores, setTrabajadores] = useState<Record<string, Trabajador>>({});
@@ -151,6 +154,9 @@ export default function FiscalizacionDTPage() {
     nombre?: string;
   } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  /** Mes del libro de asistencia a exportar (default = mes en curso). */
+  const [mesAsistencia, setMesAsistencia] = useState<string>(periodoActual());
 
   // Estados de descarga: clave → boolean
   const [descargando, setDescargando] = useState<Record<string, boolean>>({});
@@ -169,6 +175,7 @@ export default function FiscalizacionDTPage() {
   const cargar = useCallback(async () => {
     if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
+    setErrorCarga(null);
     try {
       const [perfil, trList, contList, finiqList] = await Promise.all([
         organizacionRepository.getPerfil(organizationId),
@@ -180,10 +187,13 @@ export default function FiscalizacionDTPage() {
       const trMap: Record<string, Trabajador> = {};
       trList.forEach((t) => { trMap[t.id] = t; });
       setTrabajadores(trMap);
-      setContratos(contList);
-      setFiniquitos(finiqList);
+      const porFechaDesc = (a?: { toMillis?: () => number }, b?: { toMillis?: () => number }) =>
+        (b?.toMillis?.() ?? 0) - (a?.toMillis?.() ?? 0);
+      setContratos([...contList].sort((a, b) => porFechaDesc(a.fechaInicio, b.fechaInicio)));
+      setFiniquitos([...finiqList].sort((a, b) => porFechaDesc(a.fechaTermino, b.fechaTermino)));
     } catch (error) {
       console.error("Error cargando datos:", error);
+      setErrorCarga("No se pudieron cargar los contratos y finiquitos. Revisa tu conexión e inténtalo de nuevo.");
       toast.error("No se pudieron cargar los datos.");
     } finally {
       setLoading(false);
@@ -192,8 +202,10 @@ export default function FiscalizacionDTPage() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  const rutEmpresa = orgPerfil?.rut ?? "11111111-1";
-  const razonSocial = orgPerfil?.nombre ?? orgPerfil?.razonSocial ?? "Empresa";
+  // El RUT y la razón social del XML los resuelve el SERVIDOR desde la ficha de
+  // la empresa. Acá solo se avisa si falta el RUT: antes se caía a "11111111-1"
+  // y se generaba un documento legal con un RUT inventado.
+  const empresaSinRut = !orgPerfil?.rut?.trim();
 
   // ── Descarga genérica ───────────────────────────────────────────────────
 
@@ -203,13 +215,9 @@ export default function FiscalizacionDTPage() {
     filenameFallback: string,
     onHeaders?: (h: Headers) => void,
   ): Promise<void> {
-    const token = await user?.getIdToken();
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
 
@@ -267,14 +275,27 @@ export default function FiscalizacionDTPage() {
   // ── Asistencia XML ──────────────────────────────────────────────────────
 
   const handleExportarAsistencia = async () => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mesAsistencia)) {
+      toast.error("Elige el mes del libro de asistencia.");
+      return;
+    }
     setDescargando((p) => ({ ...p, asistencia: true }));
     try {
+      let jornadas: number | null = null;
       await descargarBlob(
         "/api/integraciones/dt",
-        { tipo: "libro_asistencia", rutEmpresa, razonSocial, mes: periodoActual() },
-        `DT_LibroAsistencia_${periodoActual()}.xml`,
+        { tipo: "libro_asistencia", mes: mesAsistencia },
+        `DT_LibroAsistencia_${mesAsistencia}.xml`,
+        (h) => {
+          const n = Number(h.get("X-Libro-Jornadas"));
+          jornadas = Number.isFinite(n) ? n : null;
+        },
       );
-      toast.success("Libro de Asistencia exportado correctamente.");
+      if (jornadas === 0) {
+        toast.warning(`Libro de ${formatMes(mesAsistencia)} exportado, pero sin jornadas registradas en ese mes.`);
+      } else {
+        toast.success(`Libro de Asistencia exportado${jornadas ? ` (${jornadas} jornadas)` : ""}.`);
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error al generar el XML.");
     } finally {
@@ -287,22 +308,10 @@ export default function FiscalizacionDTPage() {
   const handleExportarContrato = async (c: ContratoTrabajo) => {
     setDescargando((p) => ({ ...p, [c.id]: true }));
     try {
+      // Solo el id: el servidor lee el contrato y la empresa (con verificación de tenant).
       await descargarBlob(
         "/api/integraciones/dt",
-        {
-          tipo: "contrato",
-          rutEmpresa,
-          razonSocial,
-          rutTrabajador: c.trabajadorRut ?? c.trabajadorId,
-          nombreTrabajador: c.trabajadorNombre,
-          cargo: c.cargo,
-          sueldoBase: c.sueldoBase,
-          fechaInicio: c.fechaInicio?.toDate?.()?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10),
-          tipoContrato: c.tipoContrato,
-          jornada: "completa",
-          horasSemanales: 45,
-          ...(c.fechaTermino ? { fechaTermino: c.fechaTermino?.toDate?.()?.toISOString().slice(0, 10) } : {}),
-        },
+        { tipo: "contrato", contratoId: c.id },
         `DT_Contrato_${c.trabajadorRut}.xml`,
       );
       toast.success("XML de Contrato generado.");
@@ -319,26 +328,10 @@ export default function FiscalizacionDTPage() {
     setDescargando((p) => ({ ...p, [f.id]: true }));
     try {
       const tr = trabajadores[f.trabajadorId];
-      if (!tr) { toast.error("Trabajador no encontrado"); return; }
       await descargarBlob(
         "/api/integraciones/dt",
-        {
-          tipo: "finiquito",
-          rutEmpresa,
-          razonSocial,
-          rutTrabajador: tr.rut,
-          nombreTrabajador: `${tr.nombres} ${tr.apellidos}`,
-          cargo: tr.cargoId ?? "Trabajador",
-          sueldoBase: tr.sueldoBase,
-          fechaInicio: tr.fechaIngreso?.toDate?.()?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10),
-          fechaTermino: f.fechaTermino?.toDate?.()?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10),
-          tipoContrato: tr.tipoContrato,
-          causalTermino: f.causal,
-          montoFiniquito: f.total,
-          montoIndemnizacion: f.indemnizacion,
-          jornada: "completa",
-        },
-        `DT_Finiquito_${tr.rut}.xml`,
+        { tipo: "finiquito", finiquitoId: f.id },
+        `DT_Finiquito_${tr?.rut ?? f.trabajadorRut ?? f.id}.xml`,
       );
       toast.success("XML de Finiquito generado.");
     } catch (e) {
@@ -361,14 +354,27 @@ export default function FiscalizacionDTPage() {
     );
   }
 
-  const fmtCLP = (n: number) =>
-    new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+  const fmtCLP = formatCLP;
 
   const diasParaVencimiento = diaVencimientoLRE() - new Date().getDate();
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <Toaster position="top-right" />
+      {errorCarga && (
+        <div className="flex items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-[13px] font-bold">
+          <span className="flex items-center gap-2"><AlertTriangle size={16} /> {errorCarga}</span>
+          <button onClick={() => void cargar()} className="px-3 py-1.5 rounded-lg border border-[var(--status-error)] text-[12px] font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {empresaSinRut && (
+        <div className="flex items-center gap-2 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] text-[13px] font-bold">
+          <AlertTriangle size={16} />
+          Tu empresa no tiene RUT registrado: los XML no se generarán hasta que lo completes en Mi Empresa → Perfil.
+        </div>
+      )}
 
       {/* Header ─────────────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
@@ -491,24 +497,38 @@ export default function FiscalizacionDTPage() {
           href: "https://dt.gob.cl/portal/1626/w3-article-100393.html",
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <p className="text-[13px] text-[var(--text-secondary)] max-w-xl">
-            Exporta el archivo XML del mes actual con todos los marcajes diarios,
-            Hash SHA-256 de inmutabilidad y geolocalización. Presentar ante
-            Inspección del Trabajo cuando sea requerido.
+            Exporta un XML con el resumen diario de cada trabajador del mes (entrada, salida,
+            colación, horas ordinarias y extra, anomalías) y un hash SHA-256 del contenido.
+            Se arma con las jornadas registradas por marcaje; los meses sin marcajes salen con 0
+            jornadas. Presentar ante Inspección del Trabajo cuando sea requerido.
           </p>
-          <button
-            onClick={handleExportarAsistencia}
-            disabled={descargando.asistencia}
-            className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[13px] font-bold shadow-md transition-all disabled:opacity-50"
-          >
-            {descargando.asistencia ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Download size={16} />
-            )}
-            Exportar Mes Actual
-          </button>
+          <div className="flex items-end gap-3 shrink-0">
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
+                Mes
+              </label>
+              <input
+                type="month"
+                value={mesAsistencia}
+                onChange={(e) => setMesAsistencia(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
+              />
+            </div>
+            <button
+              onClick={handleExportarAsistencia}
+              disabled={descargando.asistencia || empresaSinRut}
+              className="h-10 flex items-center gap-2 px-5 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[13px] font-bold shadow-md transition-all disabled:opacity-50"
+            >
+              {descargando.asistencia ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Download size={16} />
+              )}
+              Exportar XML
+            </button>
+          </div>
         </div>
       </SectionCard>
 
@@ -546,12 +566,12 @@ export default function FiscalizacionDTPage() {
                           <div className="text-[11px] font-mono text-[var(--text-muted)]">{c.trabajadorRut}</div>
                         </td>
                         <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
-                          {c.fechaInicio?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
+                          {formatFechaCL(c.fechaInicio)}
                         </td>
                         <td className="py-2.5 text-right">
                           <button
                             onClick={() => handleExportarContrato(c)}
-                            disabled={!!descargando[c.id]}
+                            disabled={!!descargando[c.id] || empresaSinRut}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
                           >
                             {descargando[c.id] ? <Loader2 size={11} className="animate-spin" /> : <FileText size={11} />}
@@ -597,17 +617,17 @@ export default function FiscalizacionDTPage() {
                         <tr key={f.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
                           <td className="py-2.5 pr-3">
                             <div className="text-[12px] font-semibold text-[var(--text-primary)]">
-                              {tr ? `${tr.nombres} ${tr.apellidos}` : f.trabajadorId}
+                              {tr ? `${tr.nombres} ${tr.apellidos}` : (f.trabajadorNombre ?? f.trabajadorId)}
                             </div>
-                            <div className="text-[11px] font-mono text-[var(--text-muted)]">{tr?.rut ?? "—"}</div>
+                            <div className="text-[11px] font-mono text-[var(--text-muted)]">{tr?.rut ?? f.trabajadorRut ?? "—"}</div>
                           </td>
                           <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
-                            {f.fechaTermino?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
+                            {formatFechaCL(f.fechaTermino)}
                           </td>
                           <td className="py-2.5 text-right">
                             <button
                               onClick={() => handleExportarFiniquito(f)}
-                              disabled={!!descargando[f.id]}
+                              disabled={!!descargando[f.id] || empresaSinRut}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--status-warning)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
                             >
                               {descargando[f.id] ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}

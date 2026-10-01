@@ -107,22 +107,17 @@ export default function InventarioPage() {
     const item = items.find((it) => it.id === id);
     if (!item) return;
 
-    // Se envía el DELTA, no el stock absoluto: el repositorio lo aplica con
-    // increment() en el servidor y así dos ajustes concurrentes se acumulan
-    // en vez de pisarse (ver ActivosRepository.ajustarStock).
-    // El delta se acota para no bajar de 0. Ese tope sigue siendo
-    // best-effort: se calcula sobre el stock que este cliente tiene en
-    // pantalla, así que bajo concurrencia alta el stock aún podría quedar
-    // negativo. Corregirlo del todo exige una transacción que lea y escriba
-    // en el servidor — fuera del alcance de este fix, que ataca la pérdida
-    // de actualizaciones (el problema grave).
-    const safeDelta = Math.max(delta, -item.stockActual);
-    const newStock = item.stockActual + safeDelta;
+    if (delta < 0 && item.stockActual <= 0) {
+      toast.error("El artículo no tiene stock para descontar.");
+      return;
+    }
 
+    // Se envía el DELTA y el repositorio lo aplica en una transacción que lee
+    // el stock vigente, lo acota en 0 y devuelve el valor real resultante.
     try {
-      await activosRepository.ajustarStock(id, safeDelta);
-      setItems(
-        items.map((it) =>
+      const newStock = await activosRepository.ajustarStock(id, delta);
+      setItems((prev) =>
+        prev.map((it) =>
           it.id === id ? { ...it, stockActual: newStock } : it,
         ),
       );
@@ -236,7 +231,7 @@ export default function InventarioPage() {
             alignItems: "center",
             gap: "8px",
             background: "var(--primary)",
-            color: "#ffffff",
+            color: "var(--text-inverse)",
             border: "none",
             borderRadius: "6px",
             padding: "8px 16px",
@@ -394,7 +389,7 @@ export default function InventarioPage() {
               disabled={saving}
               style={{
                 background: "var(--primary)",
-                color: "#ffffff",
+                color: "var(--text-inverse)",
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
@@ -444,7 +439,7 @@ export default function InventarioPage() {
             <div className="overflow-x-auto">
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
-                  <tr style={{ background: "#0F172A" }}>
+                  <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
                       "Código",
                       "Descripción",
@@ -461,7 +456,7 @@ export default function InventarioPage() {
                           textAlign: "left",
                           fontSize: "9.5px",
                           fontWeight: 900,
-                          color: "#64748B",
+                          color: "var(--text-muted)",
                           textTransform: "uppercase",
                           letterSpacing: "0.08em",
                         }}
@@ -480,10 +475,10 @@ export default function InventarioPage() {
                         style={{
                           borderTop: "1px solid var(--border-subtle)",
                           background: quiebre
-                            ? "rgba(231, 76, 60, 0.03)"
+                            ? "color-mix(in srgb, var(--status-error) 3%, transparent)"
                             : i % 2 === 0
-                              ? "#FAFBFC"
-                              : "#ffffff",
+                              ? "var(--bg-elevated)"
+                              : "var(--bg-surface)",
                         }}
                       >
                         <td
@@ -519,7 +514,7 @@ export default function InventarioPage() {
                           style={{
                             padding: "10px 14px",
                             fontSize: "14px",
-                            color: quiebre ? "#e74c3c" : "var(--text-primary)",
+                            color: quiebre ? "var(--status-error)" : "var(--text-primary)",
                             fontWeight: 800,
                           }}
                         >
@@ -539,8 +534,8 @@ export default function InventarioPage() {
                             <span
                               style={{
                                 padding: "4px 8px",
-                                background: "rgba(231, 76, 60, 0.1)",
-                                color: "#e74c3c",
+                                background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+                                color: "var(--status-error)",
                                 borderRadius: "4px",
                                 fontSize: "10px",
                                 fontWeight: 700,
@@ -556,8 +551,8 @@ export default function InventarioPage() {
                             <span
                               style={{
                                 padding: "4px 8px",
-                                background: "rgba(46, 204, 113, 0.1)",
-                                color: "#2ecc71",
+                                background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                                color: "var(--status-success)",
                                 borderRadius: "4px",
                                 fontSize: "10px",
                                 fontWeight: 700,

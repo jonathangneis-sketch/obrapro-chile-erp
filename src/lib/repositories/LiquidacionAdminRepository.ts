@@ -19,6 +19,7 @@
  */
 import { adminDb } from "@/lib/firebaseAdmin";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
 import type { Trabajador } from "@/types/rrhh";
 import type { Organizacion } from "@/types/organizacion";
 
@@ -112,6 +113,31 @@ export class LiquidacionAdminRepository {
     };
     if (datos.notificadaEn) payload.notificadaEn = datos.notificadaEn;
     await adminDb().collection(LIQUIDACIONES).doc(id).update(payload);
+  }
+
+  /**
+   * Transición emitida -> pagada, condicional dentro de una transacción para
+   * que un doble clic no pise la fecha original ni se pague algo no emitido.
+   */
+  async marcarPagada(
+    id: string,
+    organizationId: string,
+    pagadaEn: string,
+  ): Promise<{ ok: true } | { ok: false; motivo: "no_encontrada" | "no_pagable"; detalle?: string }> {
+    const db = adminDb();
+    const ref = db.collection(LIQUIDACIONES).doc(id);
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { ok: false as const, motivo: "no_encontrada" as const };
+      const data = snap.data() as LiquidacionSueldo;
+      if (data.organizationId !== organizationId) {
+        return { ok: false as const, motivo: "no_encontrada" as const };
+      }
+      const motivo = motivoNoPagable(data);
+      if (motivo) return { ok: false as const, motivo: "no_pagable" as const, detalle: motivo };
+      tx.update(ref, { estado: "pagada", pagadaEn });
+      return { ok: true as const };
+    });
   }
 
   /** Marca la notificación al trabajador (envío de correo efectivamente aceptado). */

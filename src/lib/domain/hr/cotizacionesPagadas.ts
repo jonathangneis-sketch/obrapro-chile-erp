@@ -226,3 +226,33 @@ export function resumenCotizacionesPorObra(
       (a.proyectoId ?? "").localeCompare(b.proyectoId ?? ""),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Períodos de un rango (para consultar liquidaciones mes a mes)
+// ---------------------------------------------------------------------------
+
+const RE_PERIODO = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * Lista los períodos "YYYY-MM" entre `desde` y `hasta` inclusive. Devuelve `[]`
+ * si alguno es inválido o el rango está invertido, y se corta en `maximo`
+ * períodos (por defecto 60) para no disparar cientos de consultas por un rango
+ * mal tecleado. Permite consultar liquidaciones con igualdad por período (sin
+ * índice compuesto ni el tope de 500 documentos de un listado global).
+ */
+export function periodosEnRango(desde: string, hasta: string, maximo = 60): string[] {
+  if (!RE_PERIODO.test(desde) || !RE_PERIODO.test(hasta) || desde > hasta) return [];
+  const out: string[] = [];
+  let [y, m] = desde.split("-").map(Number);
+  while (out.length < maximo) {
+    const p = `${y}-${String(m).padStart(2, "0")}`;
+    if (p > hasta) break;
+    out.push(p);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return out;
+}

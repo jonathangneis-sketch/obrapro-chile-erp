@@ -201,16 +201,22 @@ export function buildLibroVentas(
   for (const f of facturasEmitidas) {
     if (!perteneceAPeriodo(f.fechaEmision, periodo)) continue;
     if (f.estado === "Anulada") continue;
+    // DTE sin folio confirmado (emitiendo/error) o rechazado por el SII: no es
+    // un documento tributario válido, no entra al libro.
+    if (f.estadoDTE === "emitiendo" || f.estadoDTE === "error" || f.estadoDTE === "rechazado") continue;
+    // Factura exenta (DTE 34, emitida por el proveedor externo): todo el monto
+    // es exento; no se estima neto ni IVA.
+    const exenta = f.tipoDTE === 34;
     lineas.push({
       documentoId: f.id,
       tipoDocumento: "factura",
       folio: f.numeroFactura,
       fechaEmision: f.fechaEmision,
-      rutContraparte: "",
+      rutContraparte: f.receptorDTE?.rut ?? "",
       razonSocial: f.entidad,
-      montoExento: 0,
-      montoNeto: Math.round(f.monto / 1.19),
-      montoIva: Math.round(f.monto - f.monto / 1.19),
+      montoExento: exenta ? f.monto : 0,
+      montoNeto: exenta ? 0 : Math.round(f.monto / 1.19),
+      montoIva: exenta ? 0 : Math.round(f.monto - f.monto / 1.19),
       montoTotal: f.monto,
       esAnulacion: false,
     });

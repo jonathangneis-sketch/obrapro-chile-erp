@@ -77,7 +77,7 @@ const INTEGRACIONES: IntegConfig[] = [
     // los 6 requisitos, no un ajuste. Prometerlo en la pantalla de
     // integraciones lleva a un usuario a creer que puede facturar desde aquí.
     descripcion:
-      "Integración en desarrollo — todavía no emite ni recibe DTE. Requerirá certificado digital y folios vigentes del SII.",
+      "ObraPro no firma ni envía DTE por sí mismo: la emisión la hace un proveedor externo certificado ante el SII. Conéctalo en la tarjeta «Proveedor de facturación electrónica». Estos datos son solo referenciales.",
     icon: FileText,
     color: "#2563eb",
     status: "not_configured",
@@ -127,6 +127,43 @@ const INTEGRACIONES: IntegConfig[] = [
         label: "Folio final CAF",
         type: "text",
         placeholder: "2000",
+      },
+    ],
+  },
+  {
+    id: "openfactura",
+    nombre: "Proveedor de facturación electrónica (OpenFactura)",
+    descripcion:
+      "Emite facturas, notas de crédito y de débito electrónicas ante el SII a través de OpenFactura (Haulmer), un proveedor certificado. Cada empresa usa su propia cuenta y API key; la clave se guarda cifrada y solo la lee el servidor. Empieza en ambiente Sandbox (sin validez tributaria).",
+    icon: FileText,
+    color: "#2563eb",
+    status: "not_configured",
+    categoria: "Cumplimiento Chile",
+    docs: "https://docsapi-openfactura.haulmer.com/",
+    configFields: [
+      {
+        key: "apiKey",
+        label: "API Key de OpenFactura",
+        type: "password",
+        placeholder: "••••••••••••••••",
+        help: "Se guarda cifrada y nunca se vuelve a mostrar. Si ya hay una guardada, déjalo vacío para conservarla.",
+      },
+      {
+        key: "ambiente",
+        label: "Ambiente",
+        type: "select",
+        options: [
+          { value: "sandbox", label: "Sandbox (pruebas, sin validez tributaria)" },
+          { value: "produccion", label: "Producción (documentos reales ante el SII)" },
+        ],
+        required: true,
+      },
+      {
+        key: "codigoSucursalSII",
+        label: "Código de sucursal SII (opcional)",
+        type: "text",
+        placeholder: "81303347",
+        help: "Solo si tu empresa emite por una sucursal registrada en el SII.",
       },
     ],
   },
@@ -421,6 +458,9 @@ const INTEGRACIONES: IntegConfig[] = [
 
 const CATEGORIAS = [...new Set(INTEGRACIONES.map((i) => i.categoria))];
 
+/** Integración que se guarda por el servidor (la API key se cifra y no pasa por Firestore desde el navegador). */
+const PROVEEDOR_DTE_ID = "openfactura";
+
 // ── Status badge ──────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: IntegStatus }) {
@@ -471,6 +511,44 @@ function ConfigModal({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
+  const esProveedorDte = integ.id === PROVEEDOR_DTE_ID;
+  const [claveGuardada, setClaveGuardada] = useState<string | null>(null);
+
+  // Proveedor DTE: se carga el estado público (ambiente y clave ENMASCARADA) desde el
+  // servidor. La API key completa jamás llega al navegador.
+  useEffect(() => {
+    if (!esProveedorDte) return;
+    let cancelado = false;
+    void (async () => {
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        if (!idToken) return;
+        const res = await fetch("/api/integraciones/proveedor-dte", {
+          headers: { Authorization: `Bearer ${idToken}` },
+          cache: "no-store",
+        });
+        if (!res.ok || cancelado) return;
+        const d = (await res.json()) as {
+          configurado?: boolean;
+          ambiente?: string;
+          apiKeyEnmascarada?: string;
+          codigoSucursalSII?: string;
+        };
+        if (cancelado || !d.configurado) return;
+        setClaveGuardada(d.apiKeyEnmascarada ?? "••••");
+        setValues((v) => ({
+          ...v,
+          ambiente: v.ambiente ?? d.ambiente ?? "sandbox",
+          codigoSucursalSII: v.codigoSucursalSII ?? d.codigoSucursalSII ?? "",
+        }));
+      } catch {
+        /* sin estado previo: el formulario queda vacío */
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [esProveedorDte]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -486,7 +564,9 @@ function ConfigModal({
     } catch (error) {
       console.error("Error guardando integracion:", error);
       toast.error(
-        "No se pudo guardar la configuración. No se guardó nada — revisa los datos e inténtalo de nuevo.",
+        esProveedorDte && error instanceof Error
+          ? error.message
+          : "No se pudo guardar la configuración. No se guardó nada — revisa los datos e inténtalo de nuevo.",
       );
     } finally {
       setSaving(false);
@@ -499,6 +579,25 @@ function ConfigModal({
       const idToken = await auth.currentUser?.getIdToken();
       if (!idToken) {
         setTestResult("❌ Sesión no válida. Vuelve a iniciar sesión.");
+        return;
+      }
+      if (esProveedorDte) {
+        // Prueba server-side: usa la key tecleada o, si está vacía, la guardada.
+        const res = await fetch("/api/integraciones/proveedor-dte/probar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({
+            proveedor: "openfactura",
+            ambiente: values.ambiente === "produccion" ? "produccion" : "sandbox",
+            apiKey: values.apiKey || undefined,
+          }),
+        });
+        const d = (await res.json().catch(() => ({}))) as { ok?: boolean; mensaje?: string; error?: string };
+        setTestResult(
+          res.ok && d.ok
+            ? `✅ ${d.mensaje ?? "Conexión verificada."}`
+            : `❌ ${d.mensaje ?? d.error ?? "No se pudo verificar la conexión."}`,
+        );
         return;
       }
       const res = await fetch(`/api/integraciones/test-connection`, {
@@ -616,6 +715,22 @@ function ConfigModal({
           </a>
         )}
 
+        {esProveedorDte && claveGuardada && (
+          <div
+            style={{
+              marginBottom: 14,
+              padding: "8px 12px",
+              background: "var(--bg-elevated)",
+              borderRadius: 7,
+              fontSize: 11,
+              color: "var(--text-secondary)",
+              fontFamily: "JetBrains Mono,monospace",
+            }}
+          >
+            API key guardada: {claveGuardada} — déjala vacía para conservarla.
+          </div>
+        )}
+
         {/* Fields */}
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {integ.configFields?.map((field) => (
@@ -659,6 +774,7 @@ function ConfigModal({
               ) : (
                 <input
                   type={field.type === "password" ? "password" : "text"}
+                  autoComplete={field.type === "password" ? "new-password" : undefined}
                   placeholder={field.placeholder}
                   value={values[field.key] ?? ""}
                   onChange={(e) => {
@@ -947,6 +1063,28 @@ export default function IntegracionesPage() {
         throw new Error("No se pudo identificar tu organización.");
       }
       const orgId = sesion.organizationId;
+      if (id === PROVEEDOR_DTE_ID) {
+        // La API key se envía UNA vez al servidor, que la cifra y la guarda con Admin SDK.
+        const idToken = await auth.currentUser?.getIdToken();
+        if (!idToken) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
+        if (!values.ambiente) throw new Error("Selecciona el ambiente.");
+        const res = await fetch("/api/integraciones/proveedor-dte", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({
+            proveedor: "openfactura",
+            ambiente: values.ambiente,
+            apiKey: values.apiKey || undefined,
+            codigoSucursalSII: values.codigoSucursalSII || undefined,
+          }),
+        });
+        if (!res.ok) {
+          const d = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(d?.error ?? "No se pudo guardar la configuración del proveedor.");
+        }
+        setSavedConfigs((c) => ({ ...c, [id]: true }));
+        return;
+      }
       await configuracionRepository.saveIntegracion(orgId, id, {
         ...values,
         updatedAt: new Date().toISOString(),

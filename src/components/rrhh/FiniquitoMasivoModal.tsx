@@ -46,9 +46,10 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = formatCLP;
 
 type EstadoFila = { status: "pendiente" | "generando" | "ok" | "error"; motivo?: string };
 
@@ -186,8 +187,19 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     if (!organizationId || !fechaTermino || cantidadIncluidos === 0) return;
     setGenerando(true);
 
-    const seleccionados = trabajadores.filter((t) => incluidos[t.id]);
-    setResultados(Object.fromEntries(seleccionados.map((t) => [t.id, { status: "generando" as const }])));
+    // Al reintentar no se vuelve a generar lo que ya salió bien (el trabajador
+    // ya quedó inactivo y el id del finiquito es determinístico).
+    const seleccionados = trabajadores.filter(
+      (t) => incluidos[t.id] && resultados[t.id]?.status !== "ok",
+    );
+    if (seleccionados.length === 0) {
+      setGenerando(false);
+      return;
+    }
+    setResultados((prev) => ({
+      ...prev,
+      ...Object.fromEntries(seleccionados.map((t) => [t.id, { status: "generando" as const }])),
+    }));
 
     // Resultado POR ÍTEM: si un trabajador falla, se reporta cuál y por qué,
     // y el resto de la obra se sigue finiquitando — no se aborta el lote
@@ -199,6 +211,12 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
       try {
         const causal = causales[t.id] ?? "159_5";
         const monto = montoFinal(t.id);
+        if (fechaTermino < fechaISOLocal(t.fechaIngreso.toDate())) {
+          throw new Error("La fecha de término es anterior a su fecha de ingreso.");
+        }
+        if ([monto.indemnizacion, monto.aviso, monto.feriado].some((n) => !Number.isFinite(n) || n < 0)) {
+          throw new Error("Los montos no pueden ser negativos.");
+        }
         const data: Omit<Finiquito, "id" | "organizationId"> = {
           trabajadorId: t.id,
           causal,
@@ -208,6 +226,11 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           feriado: monto.feriado,
           total: monto.total,
           firmado: false,
+          trabajadorNombre: `${t.nombres} ${t.apellidos}`.trim(),
+          trabajadorRut: t.rut,
+          sueldoBaseSnapshot: t.sueldoBase,
+          fechaIngresoSnapshot: fechaISOLocal(t.fechaIngreso.toDate()),
+          valorUFSnapshot: valorUF,
         };
         await RRHHDocumentosRepository.crearFiniquito(organizationId, t.id, data);
         setResultados((prev) => ({ ...prev, [t.id]: { status: "ok" } }));
@@ -358,7 +381,14 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                   <select
                                     value={causal}
                                     disabled={generando}
-                                    onChange={(e) => setCausales((p) => ({ ...p, [t.id]: e.target.value as CausalFiniquito }))}
+                                    onChange={(e) => {
+                                      setCausales((p) => ({ ...p, [t.id]: e.target.value as CausalFiniquito }));
+                                      // Un monto editado a mano corresponde a la causal anterior: se recalcula.
+                                      setOverrides((p) => {
+                                        const { [t.id]: _omit, ...resto } = p;
+                                        return resto;
+                                      });
+                                    }}
                                     className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-medium outline-none focus:border-[var(--primary)] max-w-[220px]"
                                   >
                                     {(Object.keys(CAUSAL_FINIQUITO_LABELS) as CausalFiniquito[]).map((c) => (
@@ -371,7 +401,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                     type="number"
                                     value={monto.indemnizacion}
                                     disabled={!tieneDerecho || generando}
-                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], indemnizacion: Number(e.target.value) } }))}
+                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], indemnizacion: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
                                     className="w-28 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                                   />
                                 </td>
@@ -380,7 +410,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                     type="number"
                                     value={monto.aviso}
                                     disabled={!tieneDerecho || generando}
-                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], aviso: Number(e.target.value) } }))}
+                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], aviso: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
                                     className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                                   />
                                 </td>
@@ -389,7 +419,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                     type="number"
                                     value={monto.feriado}
                                     disabled={generando}
-                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], feriado: Number(e.target.value) } }))}
+                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], feriado: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
                                     className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                                   />
                                 </td>
@@ -420,7 +450,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                 <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
                   <ScrollText size={16} className="text-[var(--primary)] shrink-0 mt-0.5" />
                   <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
-                    Estos montos son <strong>valores sugeridos</strong>, editables por trabajador — revísalos con tu contador o abogado laboral antes de pagar. Al generar, cada trabajador incluido queda marcado como <strong>inactivo</strong> automáticamente. Si un finiquito falla, los demás se generan igual: revisa la columna Estado para reintentar solo los que fallaron.
+                    Las indemnizaciones se calculan sobre el sueldo base; el Art. 172 CT incluye además gratificación y demás pagos mensuales, así que pueden quedar subestimadas: ajústalas por trabajador. Estos montos son <strong>valores sugeridos</strong>, editables por trabajador — revísalos con tu contador o abogado laboral antes de pagar. Al generar, cada trabajador incluido queda marcado como <strong>inactivo</strong> automáticamente. Si un finiquito falla, los demás se generan igual: revisa la columna Estado para reintentar solo los que fallaron.
                   </p>
                 </div>
               </div>
@@ -442,7 +472,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                   type="button"
                   onClick={handleGenerar}
                   disabled={generando || !fechaTermino || cantidadIncluidos === 0}
-                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 min-w-[220px]"
+                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-lg transition-all disabled:opacity-50 min-w-[220px]"
                 >
                   {generando ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {generando ? "Generando…" : `Generar ${cantidadIncluidos || ""} finiquito(s)`}

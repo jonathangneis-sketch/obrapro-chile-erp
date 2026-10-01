@@ -18,6 +18,7 @@ import {
   AprobacionPago,
   EstadoAprobacion,
 } from "@/types/subcontratos";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import { RrhhComplianceService } from "@/lib/services/RrhhComplianceService";
 
 /**
@@ -90,11 +91,25 @@ export class SubcontratoRepository {
     data: Omit<Subcontrato, "id" | "_ts">,
   ): Promise<void> {
     const ref = doc(db, "subcontratos", subcontratoId(projectId, rut));
-    await setDoc(ref, {
-      ...data,
-      projectId,
-      _ts: serverTimestamp(),
-    });
+    // El id es (proyecto, RUT): un `setDoc` ciego sobrescribía en silencio el
+    // contrato existente de esa empresa en la obra (monto, retención y F30).
+    const existente = await getDoc(ref);
+    if (existente.exists()) {
+      throw new Error(
+        "Ya existe un subcontrato de esta empresa en el proyecto. Edita el existente en lugar de crear otro.",
+      );
+    }
+    // `sinUndefined`: Firestore rechaza campos `undefined` (p. ej. un
+    // `vencimientoF30` vacío hacía fallar TODO el alta).
+    await setDoc(
+      ref,
+      sinUndefined({
+        ...data,
+        rut: rut.replace(/[.\s]/g, "").toUpperCase(),
+        projectId,
+        _ts: serverTimestamp(),
+      }),
+    );
   }
 
   async updateSubcontrato(
@@ -103,10 +118,7 @@ export class SubcontratoRepository {
     data: Partial<Omit<Subcontrato, "id" | "_ts">>,
   ): Promise<void> {
     const ref = doc(db, "subcontratos", subcontratoId(projectId, rut));
-    await updateDoc(ref, {
-      ...data,
-      _ts: serverTimestamp(),
-    });
+    await updateDoc(ref, sinUndefined({ ...data, _ts: serverTimestamp() }));
   }
 
   /**

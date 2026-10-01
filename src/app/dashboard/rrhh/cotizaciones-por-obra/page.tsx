@@ -10,13 +10,10 @@
  * trabajador) y SIS/Mutual/AFC/CCAF (cargo empleador) por cada obra y
  * periodo, desde liquidaciones REALES — no un cálculo teórico.
  *
- * Se construyó como página aparte de `costos-por-obra` (Cost Ledger, Fase C)
- * en vez de integrarse ahí: esa página lee el Cost Ledger (eventos agregados
- * de TODAS las categorías de costo, con su propia cobertura desde
- * 2026-08-21), mientras que este comprobante lee liquidaciones reales
- * directamente y solo le importan las cotizaciones previsionales —mezclar
- * ambas fuentes de datos en una tabla habría ocultado de cuál de las dos
- * viene cada número. Quedan como reportes hermanos, enlazados entre sí.
+ * Hermana de `costos-por-obra`: ambas leen liquidaciones reales (no el Cost
+ * Ledger). Esta suma un RANGO de periodos usando el snapshot `costoEmpleador`
+ * (marca "incompleto" si falta); `costos-por-obra` muestra UN periodo con el
+ * criterio del archivo Previred (recalcula el cargo empleador si falta).
  *
  * Toda la orquestación vive en `useCotizacionesPorObra` (repository →
  * función pura de dominio → hook); acá solo se presenta.
@@ -39,16 +36,20 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCotizacionesPorObra } from "@/hooks/useCotizacionesPorObra";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
-/** Periodo "YYYY-MM" de hace `mesesAtras` meses respecto de hoy. */
+/**
+ * Periodo "YYYY-MM" de hace `mesesAtras` meses respecto de hoy, en hora LOCAL
+ * (con `toISOString` el último día del mes por la noche en Chile caía en el
+ * mes siguiente, y `setMonth` desde el día 31 saltaba un mes de más).
+ */
 function periodoHaceMeses(mesesAtras: number): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() - mesesAtras);
-  return d.toISOString().slice(0, 7);
+  const hoy = new Date();
+  return fechaISOLocal(new Date(hoy.getFullYear(), hoy.getMonth() - mesesAtras, 1)).slice(0, 7);
 }
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => formatCLP(n);
 
 export default function CotizacionesPorObraPage() {
   const { sesion } = useAuth();
@@ -59,7 +60,7 @@ export default function CotizacionesPorObraPage() {
   const [periodoDesde, setPeriodoDesde] = useState(() => periodoHaceMeses(0));
   const [periodoHasta, setPeriodoHasta] = useState(() => periodoHaceMeses(0));
   const [exportando, setExportando] = useState(false);
-  const { filas, loading, error, totalLiquidaciones, limiteListado, cargar } = useCotizacionesPorObra();
+  const { filas, loading, error, topeAlcanzado, limiteListado, cargar } = useCotizacionesPorObra();
 
   useEffect(() => {
     if (organizationId && puedeVer) void cargar(organizationId, periodoDesde, periodoHasta);
@@ -94,7 +95,7 @@ export default function CotizacionesPorObraPage() {
       doc.setFontSize(9);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(100, 116, 139);
-      doc.text(`Periodo ${periodoDesde} — ${periodoHasta} · Emitido el ${new Date().toLocaleDateString("es-CL")}`, 14, 24);
+      doc.text(`Periodo ${periodoDesde} — ${periodoHasta} · Emitido el ${formatFechaCL(new Date())}`, 14, 24);
       doc.setTextColor(0, 0, 0);
 
       autoTable(doc, {
@@ -236,15 +237,15 @@ export default function CotizacionesPorObraPage() {
             Este comprobante suma las cotizaciones de liquidaciones con estado &quot;emitida&quot; o &quot;pagada&quot;
             (nunca borrador) dentro del rango elegido. El cargo empleador (SIS/Mutual/AFC/CCAF) solo existe en
             liquidaciones emitidas después de que ese campo se agregó al motor — filas marcadas &quot;incompleto&quot; abajo
-            tienen ese cargo subestimado, no cero real. Para el costo total de mano de obra por obra (todas las
-            categorías del Cost Ledger), usa{" "}
+            tienen ese cargo subestimado, no cero real. Para ver el desglose de un solo período por obra (con el mismo
+            criterio del archivo Previred, que recalcula el cargo empleador cuando la liquidación no lo trae), usa{" "}
             <Link href="/dashboard/rrhh/costos-por-obra" style={{ color: "var(--primary)" }}>Costos por Obra</Link>.
-            {totalLiquidaciones >= limiteListado && (
+            {topeAlcanzado && (
               <>
                 {" "}
                 <strong style={{ color: "var(--status-warning)" }}>
-                  Se alcanzó el tope de {limiteListado} liquidaciones leídas de la organización — este resumen puede
-                  no cubrir el archivo histórico completo.
+                  Al menos un período alcanzó el tope de {limiteListado} liquidaciones por consulta — ese mes puede
+                  estar incompleto.
                 </strong>
               </>
             )}
@@ -305,6 +306,12 @@ export default function CotizacionesPorObraPage() {
           {loading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 size={22} className="animate-spin" style={{ color: "var(--primary)" }} />
+            </div>
+          ) : error ? (
+            <div className="px-6 py-16 text-center">
+              <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                No se pudo calcular el resumen. Usa «Actualizar» para reintentar.
+              </p>
             </div>
           ) : filas.length === 0 ? (
             <div className="px-6 py-16 text-center">

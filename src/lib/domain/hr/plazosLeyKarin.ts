@@ -253,6 +253,31 @@ export function calcularPlazoLeyKarin(
   };
 }
 
+/** Estados válidos del flujo de investigación, en orden del procedimiento. */
+export const ESTADOS_DENUNCIA_KARIN: readonly EstadoDenunciaKarin[] = [
+  "ingresada",
+  "medidas_resguardo",
+  "en_investigacion",
+  "derivada_dt",
+  "resuelta",
+];
+
+export function esEstadoDenunciaKarin(valor: unknown): valor is EstadoDenunciaKarin {
+  return typeof valor === "string" && (ESTADOS_DENUNCIA_KARIN as readonly string[]).includes(valor);
+}
+
+/**
+ * Estado que ve el denunciante con su código de seguimiento. Nunca expone el
+ * detalle interno (medidas, derivación): solo recibida / en investigación /
+ * resuelta. Única fuente del mapeo (la acción de servidor y la API de RRHH lo
+ * comparten).
+ */
+export function estadoPublicoKarin(estado: EstadoDenunciaKarin): "recibida" | "en_investigacion" | "resuelta" {
+  if (estado === "resuelta") return "resuelta";
+  if (estado === "ingresada") return "recibida";
+  return "en_investigacion";
+}
+
 /** Texto corto para la UI, del tipo "quedan 2 días hábiles" / "vencido hace 4". */
 export function describirPlazo(plazo: PlazoLeyKarin): string {
   if (plazo.cerrado) return "Cerrado";

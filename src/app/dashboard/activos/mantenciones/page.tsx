@@ -3,7 +3,8 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import { diasHastaFecha, fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   Plus,
   Wrench,
@@ -32,8 +33,7 @@ const estadoCfg: Record<
   Vencida: { color: "var(--status-error)", icon: AlertTriangle },
 };
 
-const fmt = (d: string) =>
-  d ? new Date(d + "T12:00:00").toLocaleDateString("es-CL") : "—";
+const fmt = (d: string) => formatFechaCL(d);
 const fmtCLP = (n: number) =>
   n
     ? new Intl.NumberFormat("es-CL", {
@@ -85,7 +85,7 @@ const emptyForm = (): Omit<Mantencion, "id" | "organizationId"> => ({
   tipo: "Preventiva",
   descripcion: "",
   tecnico: "",
-  fechaProgramada: new Date().toISOString().split("T")[0],
+  fechaProgramada: fechaISOLocal(),
   fechaEjecucion: "",
   costoEstimado: 0,
   costoReal: 0,
@@ -93,11 +93,30 @@ const emptyForm = (): Omit<Mantencion, "id" | "organizationId"> => ({
   observaciones: "",
 });
 
+const accionBtnSt: React.CSSProperties = {
+  padding: "4px 10px",
+  fontSize: 11,
+  fontWeight: 700,
+  borderRadius: 6,
+  cursor: "pointer",
+  border: "1px solid var(--border-default)",
+  background: "var(--bg-surface)",
+  color: "var(--text-secondary)",
+};
+
 function diasHasta(fecha: string): number {
-  if (!fecha) return 0;
-  return Math.ceil(
-    (new Date(fecha + "T12:00:00").getTime() - Date.now()) / 86_400_000,
-  );
+  return diasHastaFecha(fecha) ?? 0;
+}
+
+/**
+ * "Vencida" no se guardaba nunca (nadie la escribía): se deriva. Una mantención
+ * Programada cuya fecha ya pasó está vencida, aunque en Firestore diga Programada.
+ */
+function estadoEfectivo(m: Mantencion): EstadoMantencion {
+  if (m.estado === "Programada" && m.fechaProgramada && diasHasta(m.fechaProgramada) < 0) {
+    return "Vencida";
+  }
+  return m.estado;
 }
 
 export default function MantencionesPage() {
@@ -173,6 +192,14 @@ export default function MantencionesPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sesion?.organizationId) return;
+    if (!form.maquinariaId) {
+      toast.error("Selecciona el equipo al que se le hará la mantención.");
+      return;
+    }
+    if (!form.fechaProgramada) {
+      toast.error("Indica la fecha programada.");
+      return;
+    }
     setSaving(true);
     try {
       await mantencionRepository.create(sesion.organizationId, form);
@@ -180,17 +207,44 @@ export default function MantencionesPage() {
       setShowModal(false);
       setForm(emptyForm());
       void fetchData();
-    } catch {
-      toast.error("Error al guardar.");
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? `Error al guardar: ${err.message}` : "Error al guardar.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const cambiarEstado = async (item: Mantencion, estado: EstadoMantencion) => {
+    try {
+      if (estado === "Completada") {
+        const entrada = window.prompt(
+          `Costo real de la mantención de ${item.maquinariaNombre} (CLP, neto). Déjalo vacío si no lo conoces:`,
+          item.costoEstimado ? String(item.costoEstimado) : "",
+        );
+        if (entrada === null) return;
+        const costoReal = entrada.trim() === "" ? item.costoReal : Number(entrada.replace(/\./g, "").replace(",", "."));
+        if (!Number.isFinite(costoReal) || costoReal < 0) {
+          toast.error("El costo real debe ser un número mayor o igual a 0.");
+          return;
+        }
+        await mantencionRepository.actualizarEstado(item.id, estado, {
+          fechaEjecucion: fechaISOLocal(),
+          costoReal,
+        });
+      } else {
+        await mantencionRepository.actualizarEstado(item.id, estado);
+      }
+      toast.success(estado === "Completada" ? "Mantención completada." : "Mantención en curso.");
+      void fetchData();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo actualizar la mantención.");
     }
   };
 
   const filtrados = useMemo(() => {
     let r = items;
     if (filtroEstado !== "Todas")
-      r = r.filter((i) => i.estado === filtroEstado);
+      r = r.filter((i) => estadoEfectivo(i) === filtroEstado);
     if (busqueda) {
       const t = busqueda.toLowerCase();
       r = r.filter(
@@ -207,7 +261,7 @@ export default function MantencionesPage() {
     () => ({
       total: items.length,
       programadas: items.filter((i) => i.estado === "Programada").length,
-      vencidas: items.filter((i) => i.estado === "Vencida").length,
+      vencidas: items.filter((i) => estadoEfectivo(i) === "Vencida").length,
       proximas: items.filter(
         (i) =>
           i.estado === "Programada" &&
@@ -234,8 +288,6 @@ export default function MantencionesPage() {
         background: "transparent",
       }}
     >
-      <Toaster position="top-right" />
-
       {/* Header */}
       <div
         style={{
@@ -277,7 +329,7 @@ export default function MantencionesPage() {
             gap: 8,
             padding: "8px 18px",
             background: "var(--primary)",
-            color: "#fff",
+            color: "var(--text-inverse)",
             border: "none",
             borderRadius: 8,
             fontSize: 13,
@@ -409,7 +461,7 @@ export default function MantencionesPage() {
                 border: "1px solid var(--border-default)",
                 background:
                   filtroEstado === e ? "var(--primary)" : "var(--bg-surface)",
-                color: filtroEstado === e ? "#fff" : "var(--text-secondary)",
+                color: filtroEstado === e ? "var(--text-inverse)" : "var(--text-secondary)",
               }}
             >
               {e}
@@ -473,6 +525,7 @@ export default function MantencionesPage() {
                     "Costo Est.",
                     "Estado",
                     "Días",
+                    "Acciones",
                   ].map((h) => (
                     <th
                       key={h}
@@ -493,7 +546,8 @@ export default function MantencionesPage() {
               </thead>
               <tbody>
                 {filtrados.map((item, i) => {
-                  const cfg = estadoCfg[item.estado];
+                  const estadoVista = estadoEfectivo(item);
+                  const cfg = estadoCfg[estadoVista];
                   const StatusIcon = cfg.icon;
                   const dias = diasHasta(item.fechaProgramada);
                   const diasColor =
@@ -613,7 +667,7 @@ export default function MantencionesPage() {
                           }}
                         >
                           <StatusIcon size={11} />
-                          {item.estado}
+                          {estadoVista}
                         </span>
                       </td>
                       <td
@@ -632,6 +686,26 @@ export default function MantencionesPage() {
                             : dias === 0
                               ? "HOY"
                               : `${dias}d`}
+                      </td>
+                      <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
+                        {item.estado !== "Completada" && (
+                          <div style={{ display: "flex", gap: 6 }}>
+                            {item.estado === "Programada" && (
+                              <button
+                                onClick={() => void cambiarEstado(item, "En Curso")}
+                                style={accionBtnSt}
+                              >
+                                Iniciar
+                              </button>
+                            )}
+                            <button
+                              onClick={() => void cambiarEstado(item, "Completada")}
+                              style={{ ...accionBtnSt, color: "var(--status-success)", borderColor: "var(--status-success)" }}
+                            >
+                              Completar
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </motion.tr>
                   );
@@ -654,7 +728,7 @@ export default function MantencionesPage() {
                 style={{
                   position: "fixed",
                   inset: 0,
-                  background: "rgba(0,0,0,0.55)",
+                  background: "color-mix(in srgb, var(--ink) 55%, transparent)",
                   zIndex: 9999,
                   display: "flex",
                   alignItems: "center",
@@ -895,7 +969,7 @@ export default function MantencionesPage() {
                         style={{
                           padding: "8px 20px",
                           background: "var(--primary)",
-                          color: "#fff",
+                          color: "var(--text-inverse)",
                           border: "none",
                           borderRadius: 8,
                           fontSize: 13,

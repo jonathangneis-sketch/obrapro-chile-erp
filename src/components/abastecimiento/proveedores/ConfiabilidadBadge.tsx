@@ -7,8 +7,8 @@ import type { NivelConfiabilidad } from "@/lib/domain/abastecimiento/scorecardPr
 // `OCStatusBadge.tsx`). Se aplican como estilo inline.
 const COLOR: Record<NivelConfiabilidad, string> = {
   sin_datos: "var(--text-muted)",
-  preliminar: "#d97706", // amber — hay dato, pero pocas muestras
-  confiable: "#16a34a", // green
+  preliminar: "var(--status-warning)", // amber — hay dato, pero pocas muestras
+  confiable: "var(--status-success)", // green
 };
 
 const LABEL: Record<NivelConfiabilidad, string> = {

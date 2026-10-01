@@ -16,6 +16,7 @@ import {
   PackageSearch,
 } from "lucide-react";
 import { z } from "zod";
+import { toast } from "sonner";
 import { EngineeringCard } from "@/components/kernel/BaseElements";
 import {
   Dialog,
@@ -87,8 +88,8 @@ function Estrellas({
           <Star
             key={i}
             size={14}
-            fill={filled ? "#f59e0b" : "none"}
-            color={filled ? "#f59e0b" : "var(--border-default)"}
+            fill={filled ? "var(--status-warning)" : "none"}
+            color={filled ? "var(--status-warning)" : "var(--border-default)"}
             style={{ cursor: interactive ? "pointer" : "default" }}
             onMouseEnter={() => interactive && setHover(i + 1)}
             onMouseLeave={() => interactive && setHover(0)}
@@ -101,9 +102,9 @@ function Estrellas({
 }
 
 const ESTADO_COLOR: Record<EstadoProveedor, string> = {
-  activo: "#16a34a",
+  activo: "var(--status-success)",
   inactivo: "var(--text-muted)",
-  bloqueado: "#dc2626",
+  bloqueado: "var(--status-error)",
 };
 const ESTADO_LABEL: Record<EstadoProveedor, string> = {
   activo: "Activo",
@@ -170,7 +171,7 @@ function Field({
       <label style={labelSt}>{label}</label>
       <div style={{ marginTop: 4 }}>{children}</div>
       {error && (
-        <p style={{ color: "#dc2626", fontSize: 11, marginTop: 3 }}>{error}</p>
+        <p style={{ color: "var(--status-error)", fontSize: 11, marginTop: 3 }}>{error}</p>
       )}
     </div>
   );
@@ -446,10 +447,10 @@ export default function ProveedoresPage() {
             alignItems: "center",
             gap: 8,
             padding: 12,
-            background: "#fef2f250",
-            border: "1px solid #dc262630",
+            background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
             borderRadius: 8,
-            color: "#dc2626",
+            color: "var(--status-error)",
             marginBottom: 16,
           }}
         >
@@ -505,12 +506,12 @@ export default function ProveedoresPage() {
               <div
                 onClick={() => setDetalle(prov)}
                 style={{
-                  background: "var(--bg-card, #ffffff)",
+                  background: "var(--bg-surface)",
                   border: "1px solid var(--border-default)",
                   borderRadius: 16,
                   cursor: "pointer",
                   padding: "14px 18px",
-                  boxShadow: "0 1px 4px rgba(27,54,93,0.06)",
+                  boxShadow: "var(--shadow-card)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -733,7 +734,7 @@ export default function ProveedoresPage() {
                 })}
               </div>
               {errors.especialidades && (
-                <p style={{ color: "#dc2626", fontSize: 11, marginTop: 4 }}>
+                <p style={{ color: "var(--status-error)", fontSize: 11, marginTop: 4 }}>
                   {errors.especialidades}
                 </p>
               )}
@@ -806,7 +807,7 @@ export default function ProveedoresPage() {
             </div>
 
             {saveError && (
-              <p style={{ color: "#dc2626", fontSize: 12 }}>{saveError}</p>
+              <p style={{ color: "var(--status-error)", fontSize: 12 }}>{saveError}</p>
             )}
 
             <DialogFooter>
@@ -931,7 +932,15 @@ export default function ProveedoresPage() {
                       value={detalle.evaluacion}
                       interactive
                       onRate={async (r) => {
-                        await evaluar(detalle.id, r);
+                        try {
+                          await evaluar(detalle.id, r);
+                        } catch (e) {
+                          toast.error(
+                            e instanceof Error ? e.message : "No se pudo registrar la calificación",
+                          );
+                          return;
+                        }
+                        toast.success("Calificación registrada");
                         setDetalle((p) =>
                           p
                             ? {
@@ -975,23 +984,63 @@ export default function ProveedoresPage() {
                   >
                     Editar
                   </button>
-                  <button
-                    onClick={async () => {
-                      await eliminar(detalle.id);
-                      setDetalle(null);
-                    }}
-                    style={{
-                      padding: "8px 14px",
-                      borderRadius: 8,
-                      border: "1px solid #dc2626",
-                      background: "transparent",
-                      color: "#dc2626",
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Bloquear proveedor
-                  </button>
+                  {detalle.estado === "activo" ? (
+                    <button
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            `¿Bloquear a ${detalle.razonSocial}? No podrá recibir nuevas órdenes de compra hasta que lo reactives.`,
+                          )
+                        )
+                          return;
+                        try {
+                          await eliminar(detalle.id);
+                          toast.success("Proveedor bloqueado");
+                          setDetalle((p) => (p ? { ...p, estado: "bloqueado" } : p));
+                        } catch (e) {
+                          toast.error(
+                            e instanceof Error ? e.message : "No se pudo bloquear al proveedor",
+                          );
+                        }
+                      }}
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: 8,
+                        border: "1px solid var(--status-error)",
+                        background: "transparent",
+                        color: "var(--status-error)",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Bloquear proveedor
+                    </button>
+                  ) : (
+                    <button
+                      onClick={async () => {
+                        try {
+                          await actualizar(detalle.id, { estado: "activo" });
+                          toast.success("Proveedor reactivado");
+                          setDetalle((p) => (p ? { ...p, estado: "activo" } : p));
+                        } catch (e) {
+                          toast.error(
+                            e instanceof Error ? e.message : "No se pudo reactivar al proveedor",
+                          );
+                        }
+                      }}
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: 8,
+                        border: "1px solid var(--status-success)",
+                        background: "transparent",
+                        color: "var(--status-success)",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Reactivar proveedor
+                    </button>
+                  )}
                 </div>
               </div>
             </>

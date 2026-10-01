@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -60,19 +62,9 @@ import {
 // ── Formato ───────────────────────────────────────────────────────────────────
 
 /** Pesos chilenos sin decimales: $1.234.567. */
-function formatCLP(n: number): string {
-  return "$" + Math.round(Number.isFinite(n) ? n : 0).toLocaleString("es-CL");
-}
 
 function formatFecha(d: Date | null | undefined): string {
-  if (!d) return "Sin fecha de cierre";
-  const fecha = d instanceof Date ? d : new Date(d);
-  if (Number.isNaN(fecha.getTime())) return "Sin fecha de cierre";
-  return fecha.toLocaleDateString("es-CL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return formatFechaCL(d, "Sin fecha de cierre");
 }
 
 // ── Estilos compartidos (mismo lenguaje visual que proveedores/page.tsx) ──────
@@ -122,7 +114,7 @@ const cardSt: React.CSSProperties = {
   background: "var(--bg-surface)",
   border: "1px solid var(--border-default)",
   borderRadius: 16,
-  boxShadow: "0 1px 4px rgba(27,54,93,0.06)",
+  boxShadow: "var(--shadow-card)",
   overflow: "hidden",
 };
 const celdaSt: React.CSSProperties = {
@@ -132,9 +124,9 @@ const celdaSt: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-const COLOR_ALERTA = "#d97706";
-const COLOR_ERROR = "#dc2626";
-const COLOR_OK = "#16a34a";
+const COLOR_ALERTA = "var(--status-warning)";
+const COLOR_ERROR = "var(--status-error)";
+const COLOR_OK = "var(--status-success)";
 
 const CRITERIOS = Object.keys(CRITERIO_LABELS) as CriterioAdjudicacion[];
 const ESTADOS = Object.keys(ESTADO_COTIZACION_LABELS) as EstadoCotizacion[];
@@ -1502,6 +1494,7 @@ function PanelCotizacion({
   puedeEscribir,
   onRegistrarOferta,
   onAdjudicar,
+  onDeclararDesierta,
 }: {
   cotizacion: Cotizacion;
   solicitud: SolicitudMaterial | undefined;
@@ -1513,6 +1506,7 @@ function PanelCotizacion({
     resultado: ResultadoComparacion,
     criterio: CriterioAdjudicacion,
   ) => void;
+  onDeclararDesierta: () => void;
 }) {
   // El criterio vive en el panel, no en la página: cada cotización se puede
   // estar mirando con un criterio distinto sin arrastrar el de la anterior.
@@ -1556,6 +1550,22 @@ function PanelCotizacion({
         >
           <Plus size={13} /> Registrar oferta
         </button>
+        {puedeRecibirOfertas && (
+          <button
+            type="button"
+            onClick={onDeclararDesierta}
+            disabled={!puedeEscribir}
+            title="Ninguna oferta sirve: devuelve la solicitud a Aprobada para cotizar de nuevo o comprar directo"
+            style={{
+              ...btnSecSt,
+              color: "var(--status-error)",
+              opacity: !puedeEscribir ? 0.5 : 1,
+              cursor: !puedeEscribir ? "not-allowed" : "pointer",
+            }}
+          >
+            Declarar desierta
+          </button>
+        )}
         {!solicitud && (
           <span style={{ fontSize: 11, color: COLOR_ALERTA }}>
             No se encontró la solicitud {cotizacion.solicitudNumero}: sin sus
@@ -1605,6 +1615,7 @@ export default function CotizacionesPage() {
     registrarOferta,
     comparar,
     adjudicar,
+    declararDesierta,
     filtrar,
   } = useCotizaciones();
   const { solicitudes, recargar: recargarSolicitudes } = useSolicitudes();
@@ -1689,6 +1700,22 @@ export default function CotizacionesPage() {
       });
       setOfertaPara(null);
       toast.success(`Oferta de ${proveedor.nombre} registrada.`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
+  const handleDeclararDesierta = async (cotizacion: Cotizacion) => {
+    if (
+      !window.confirm(
+        `¿Declarar desierta la cotización ${cotizacion.numero}? La solicitud ${cotizacion.solicitudNumero} vuelve a "Aprobada".`,
+      )
+    )
+      return;
+    try {
+      await declararDesierta(cotizacion, cotizacion.solicitudId || null);
+      recargarSolicitudes();
+      toast.success(`Cotización ${cotizacion.numero} declarada desierta.`);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -1929,6 +1956,7 @@ export default function CotizacionesPage() {
                     comparar={comparar}
                     puedeEscribir={puedeEscribir}
                     onRegistrarOferta={() => setOfertaPara(cot)}
+                    onDeclararDesierta={() => handleDeclararDesierta(cot)}
                     onAdjudicar={(oferta, resultado, criterio) =>
                       setAdjudicacion({ cotizacion: cot, oferta, resultado, criterio })
                     }

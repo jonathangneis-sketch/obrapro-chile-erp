@@ -1,52 +1,80 @@
 /**
- * OBRAPRO CHILE — API: Emisión de DTE Real
+ * OBRAPRO CHILE — API: Emisión de DTE vía proveedor externo certificado.
  * POST /api/integraciones/sii-dte
  *
- * Emite Facturas, Boletas y Notas de Crédito conectándose al proveedor DTE (SimpleAPI).
- * Devuelve el XML timbrado y los datos para descarga.
+ * Body (uno de tres):
+ *  - Factura NUEVA:   { documento: "factura", claveIdempotencia, afecta, monto, entidad,
+ *                       fechaVencimiento, pagada?, descripcion?, receptor: { rut, giro, direccion, comuna, … } }
+ *  - Reintento:       { documento: "factura", facturaId }   (factura creada por este flujo, en "emitiendo")
+ *  - Nota NC/ND:      { documento: "nota", notaId }        (nota ya registrada en finanzas_notas_dte)
+ *
+ * Seguridad:
+ *  - Sesión de staff verificada (token revocable) y rol de facturación.
+ *  - `organizationId` SIEMPRE del token; nunca del body.
+ *  - Emisor del DTE = perfil de la organización (el cliente no puede enviarlo).
+ *  - La API key del proveedor se lee en el servidor; no viaja ni se loguea.
+ *
+ * Sin proveedor configurado → 409 (no 501). Ver `dteProvider.ts`.
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import {
-  checkRateLimitAsync,
-  rateLimitHeaders,
-  EXPORT_RATE_LIMIT,
-} from "@/lib/security/rateLimit";
-import {
-  sanitizeString,
-  sanitizeRUT,
-  sanitizeNumber,
-} from "@/lib/security/sanitize";
-import {
-  getClientIP,
-  rateLimitedResponse,
-  badRequestResponse,
-} from "@/lib/security/apiAuth";
-import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
-import {
-  TIPOS_DTE,
-  CODIGOS_REFERENCIA,
-  type DatosDTE,
-  type DetalleItem,
-  type TipoDTE,
-} from "@/lib/services/sii/dteXml";
-import { emitirDTEReal, DteNoDisponibleError } from "@/lib/services/sii/dteProvider";
+import { z } from "zod";
+import { checkRateLimitAsync, rateLimitHeaders, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
+import { rateLimitedResponse, badRequestResponse } from "@/lib/security/apiAuth";
+import { denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { emitirDTEReal, type SolicitudEmision } from "@/lib/services/sii/dteProvider";
+import { respuestaDeErrorDte } from "@/lib/services/sii/errorHttp";
 
-const TIPOS_VALIDOS: ReadonlySet<number> = new Set(TIPOS_DTE);
+export const runtime = "nodejs";
+/** Emitir implica firmar y enviar al SII: el proveedor puede tardar. */
+export const maxDuration = 60;
+
+/** Quién puede emitir documentos tributarios (mismo criterio que `/api/v1/finance/invoices`). */
+const ROLES_EMISION_DTE = ["SUPER_ADMIN", "ADMIN", "CONTADOR"] as const;
+
+const fechaISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida (AAAA-MM-DD).");
+
+const receptorSchema = z.object({
+  rut: z.string().min(3).max(14),
+  giro: z.string().max(80),
+  direccion: z.string().max(120),
+  comuna: z.string().max(40),
+  ciudad: z.string().max(40).optional(),
+  email: z.string().max(80).optional(),
+});
+
+const facturaNuevaSchema = z.object({
+  documento: z.literal("factura"),
+  claveIdempotencia: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  afecta: z.boolean().default(true),
+  monto: z.number().int().positive().max(9_999_999_999),
+  entidad: z.string().min(1).max(100),
+  descripcion: z.string().max(80).optional(),
+  fechaVencimiento: fechaISO,
+  pagada: z.boolean().optional(),
+  receptor: receptorSchema,
+});
+const facturaReintentoSchema = z.object({
+  documento: z.literal("factura"),
+  facturaId: z.string().min(1).max(128),
+});
+const notaSchema = z.object({
+  documento: z.literal("nota"),
+  notaId: z.string().min(1).max(128),
+});
 
 export async function POST(req: NextRequest) {
-  const authResult = await verifyRequestAuth(req);
-  if (authResult.error !== null) return authResult.error;
+  const auth = await verificarSesionStaff(req, ROLES_EMISION_DTE);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const { sesion } = auth;
 
-  // SEGURIDAD (07-ago-2026): esta ruta genera un Documento Tributario
-  // Electrónico. Corre con privilegios de servidor y no pasa por
-  // firestore.rules, así que sin este control un miembro con rol `lector`
-  // ("solo visualización" según la UI de Equipo) podía emitir DTEs.
-  const forbidden = denyIfReadOnly(authResult.role);
+  // Esta ruta corre con privilegios de servidor y no pasa por firestore.rules:
+  // un miembro de solo lectura no puede emitir documentos tributarios.
+  const forbidden = denyIfReadOnly(sesion.role);
   if (forbidden) return forbidden;
 
-  const ip = getClientIP(req);
-  const rl = await checkRateLimitAsync(`dte:${ip}`, EXPORT_RATE_LIMIT);
+  const rl = await checkRateLimitAsync(`dte:${sesion.organizationId}`, EXPORT_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   let body: unknown;
@@ -56,126 +84,49 @@ export async function POST(req: NextRequest) {
     return badRequestResponse("Body JSON inválido.");
   }
 
-  const b = body as Partial<DatosDTE>;
+  const base = { organizationId: sesion.organizationId, uid: sesion.uid };
+  let solicitud: SolicitudEmision;
 
-  // ── Validación ─────────────────────────────────────────────────────────
-  if (!b.tipo || !TIPOS_VALIDOS.has(b.tipo))
-    return badRequestResponse(
-      "tipo DTE inválido. Use 33 (Factura), 34 (Factura Exenta), 39 (Boleta), 41 (Boleta Exenta) o 61 (Nota Crédito).",
-    );
-  if (!b.folio || b.folio < 1) return badRequestResponse("folio inválido.");
-  if (!b.emisor?.rut) return badRequestResponse("RUT emisor requerido.");
-  if (!b.receptor?.rut) return badRequestResponse("RUT receptor requerido.");
-  if (!b.detalle?.length)
-    return badRequestResponse("Se requiere al menos un ítem de detalle.");
-
-  // ⚠ AGREGADO 18-sep-2026: una nota de crédito SIN referencia al documento
-  // que corrige es rechazada por el SII. Antes no se exigía, y además el
-  // `referenciaTipo` es lo que determina si la NC es afecta o exenta (una NC
-  // contra una factura exenta no lleva IVA), así que sin él la NC se emitía
-  // siempre afecta, inventando un crédito fiscal inexistente.
-  if (b.tipo === 61) {
-    if (!b.referenciaFolio || b.referenciaFolio < 1)
+  const b = body as { documento?: unknown; facturaId?: unknown };
+  if (b?.documento === "nota") {
+    const p = notaSchema.safeParse(body);
+    if (!p.success) return badRequestResponse("Solicitud de nota inválida: falta notaId.");
+    solicitud = { ...base, documento: "nota", notaId: p.data.notaId };
+  } else if (b?.documento === "factura" && b.facturaId !== undefined) {
+    const p = facturaReintentoSchema.safeParse(body);
+    if (!p.success) return badRequestResponse("Solicitud de reintento inválida: falta facturaId.");
+    solicitud = { ...base, documento: "factura", facturaId: p.data.facturaId };
+  } else if (b?.documento === "factura") {
+    const p = facturaNuevaSchema.safeParse(body);
+    if (!p.success) {
       return badRequestResponse(
-        "Una nota de crédito (61) requiere referenciaFolio: el folio del documento que corrige.",
+        `Datos de la factura inválidos: ${p.error.issues.map((i) => i.path.join(".") || "body").join(", ")}.`,
       );
-    if (!b.referenciaTipo || !TIPOS_VALIDOS.has(b.referenciaTipo))
-      return badRequestResponse(
-        "Una nota de crédito (61) requiere referenciaTipo válido: el tipo del documento que corrige.",
-      );
+    }
+    const { claveIdempotencia, ...datos } = p.data;
+    solicitud = {
+      ...base,
+      documento: "factura",
+      claveIdempotencia,
+      datos: {
+        entidad: datos.entidad,
+        monto: datos.monto,
+        afecta: datos.afecta,
+        descripcion: datos.descripcion,
+        fechaVencimiento: datos.fechaVencimiento,
+        pagada: datos.pagada,
+        // El nombre del receptor es la razón social del cliente registrado.
+        receptor: { ...datos.receptor, razonSocial: datos.entidad },
+      },
+    };
+  } else {
+    return badRequestResponse('Indica documento: "factura" o "nota".');
   }
 
-  // ⚠ CORREGIDO 18-sep-2026: `referenciaFolio` y `referenciaTipo` pasaban del
-  // body al XML SIN sanitizar, a diferencia de todos los demás campos, y se
-  // interpolaban crudos en <FolioRef> y <TpoDocRef> — inyección de XML
-  // directa desde el cliente.
-  if (b.referenciaTipo !== undefined && !TIPOS_VALIDOS.has(b.referenciaTipo))
-    return badRequestResponse(
-      `referenciaTipo inválido. Valores aceptados: ${[...TIPOS_DTE].join(", ")}.`,
-    );
-  if (
-    b.referenciaCodigo !== undefined &&
-    !CODIGOS_REFERENCIA.has(b.referenciaCodigo)
-  )
-    return badRequestResponse(
-      "referenciaCodigo inválido. Use 1 (anula), 2 (corrige texto) o 3 (corrige montos).",
-    );
-
-  // ── Sanitización ───────────────────────────────────────────────────────
-  const datos: DatosDTE = {
-    tipo: b.tipo as TipoDTE,
-    folio: sanitizeNumber(b.folio, 1, 9_999_999),
-    fecha: b.fecha,
-    emisor: {
-      rut: sanitizeRUT(b.emisor.rut),
-      razonSocial: sanitizeString(b.emisor.razonSocial, 100),
-      giro: sanitizeString(b.emisor.giro, 80),
-      telefono: b.emisor.telefono
-        ? sanitizeString(b.emisor.telefono, 20)
-        : undefined,
-      email: b.emisor.email,
-      direccion: sanitizeString(b.emisor.direccion, 70),
-      comuna: sanitizeString(b.emisor.comuna, 20),
-      ciudad: sanitizeString(b.emisor.ciudad, 20),
-    },
-    receptor: {
-      rut: sanitizeRUT(b.receptor.rut),
-      razonSocial: sanitizeString(b.receptor.razonSocial, 100),
-      giro: b.receptor.giro ? sanitizeString(b.receptor.giro, 40) : undefined,
-      direccion: b.receptor.direccion
-        ? sanitizeString(b.receptor.direccion, 70)
-        : undefined,
-      comuna: b.receptor.comuna
-        ? sanitizeString(b.receptor.comuna, 20)
-        : undefined,
-      ciudad: b.receptor.ciudad
-        ? sanitizeString(b.receptor.ciudad, 20)
-        : undefined,
-    },
-    detalle: (b.detalle ?? []).slice(0, 60).map((item) => ({
-      nombre: sanitizeString((item as DetalleItem).nombre, 80),
-      cantidad: sanitizeNumber((item as DetalleItem).cantidad, 0, 1_000_000),
-      unidad: sanitizeString((item as DetalleItem).unidad ?? "UN", 20),
-      precioUnitario: sanitizeNumber(
-        (item as DetalleItem).precioUnitario,
-        0,
-        999_999_999,
-      ),
-      descuento: (item as DetalleItem).descuento
-        ? sanitizeNumber((item as DetalleItem).descuento, 0, 100)
-        : undefined,
-    })),
-    descuentoGlobal: sanitizeNumber(b.descuentoGlobal, 0, 100),
-    referenciaFolio: b.referenciaFolio
-      ? sanitizeNumber(b.referenciaFolio, 1, 9_999_999)
-      : undefined,
-    referenciaTipo: b.referenciaTipo
-      ? sanitizeNumber(b.referenciaTipo, 33, 61)
-      : undefined,
-    referenciaCodigo: b.referenciaCodigo
-      ? sanitizeNumber(b.referenciaCodigo, 1, 3)
-      : undefined,
-    referenciaRazon: b.referenciaRazon
-      ? sanitizeString(b.referenciaRazon, 90)
-      : undefined,
-    referenciaFecha: b.referenciaFecha,
-  };
-
   try {
-    const dteResult = await emitirDTEReal(datos);
-    return NextResponse.json(dteResult, {
-      status: 200,
-      headers: rateLimitHeaders(rl)
-    });
+    const resultado = await emitirDTEReal(solicitud);
+    return NextResponse.json(resultado, { status: 200, headers: rateLimitHeaders(rl) });
   } catch (err) {
-    if (err instanceof DteNoDisponibleError) {
-      // 501: la funcionalidad no existe (no es un error del cliente ni una falla transitoria).
-      return NextResponse.json({ error: err.message }, { status: 501 });
-    }
-    console.error("[/api/integraciones/sii-dte]", err);
-    return NextResponse.json(
-      { error: "Error al generar el DTE." },
-      { status: 500 },
-    );
+    return respuestaDeErrorDte(err, "api/integraciones/sii-dte");
   }
 }

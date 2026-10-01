@@ -13,7 +13,9 @@
  *   texto/csv con Content-Disposition attachment, sin cache.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { generarLRE } from "@/lib/services/lreService";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
@@ -26,23 +28,17 @@ const TOPE_NOMINA = 500;
 
 export async function POST(req: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  // Token verificado (con revocación) + rol con acceso a nómina + módulo
+  // contratado. Antes solo se validaba el token: cualquier rol de la
+  // organización podía descargar el libro de remuneraciones completo.
+  const auth = await verificarSesionStaff(req, ROLES_NOMINA);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
-
-  let orgId: string;
-  try {
-    const decoded = await adminAuth().verifyIdToken(authHeader.split("Bearer ")[1]);
-    orgId = decoded.organizationId as string | undefined ?? "";
-    if (!orgId) {
-      return NextResponse.json(
-        { error: "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión." },
-        { status: 403 },
-      );
-    }
-  } catch {
-    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
+  const orgId = auth.sesion.organizationId;
+  const acceso = await verificarModuloDelPlan(orgId, "rrhh");
+  if (!acceso.ok) {
+    return NextResponse.json({ error: acceso.error }, { status: acceso.status });
   }
 
   // ── Input ─────────────────────────────────────────────────────────────────
@@ -54,7 +50,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Body JSON inválido" }, { status: 400 });
   }
 
-  if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) {
+  if (!periodo || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
     return NextResponse.json(
       { error: 'El campo "periodo" es obligatorio y debe tener formato YYYY-MM.' },
       { status: 400 },
@@ -75,6 +71,19 @@ export async function POST(req: NextRequest) {
         .where("organizationId", "==", orgId)
         .get(),
     ]);
+
+    // Un libro de remuneraciones truncado en silencio es peor que un error:
+    // se llegó al tope de lectura, así que el archivo podría quedar incompleto.
+    if (liqSnap.size >= TOPE_NOMINA) {
+      return NextResponse.json(
+        {
+          error:
+            `El período ${periodo} tiene ${TOPE_NOMINA} o más liquidaciones y el archivo podría quedar incompleto. ` +
+            "Contacta a soporte para generarlo por tramos.",
+        },
+        { status: 413 },
+      );
+    }
 
     const liquidaciones = liqSnap.docs.map((d) => d.data() as LiquidacionSueldo);
     const trabajadoresMap = new Map<string, Trabajador>(

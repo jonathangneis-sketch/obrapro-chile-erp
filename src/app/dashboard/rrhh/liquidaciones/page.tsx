@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback, Suspense } from "react";
+import React, { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -38,6 +38,9 @@ import {
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
 import {
   Plus,
   Search,
@@ -54,6 +57,8 @@ import {
   Send,
   Lock,
   Unlock,
+  Loader2,
+  BadgeCheck,
 } from "lucide-react";
 
 const hrRepo = new HRRepository();
@@ -64,12 +69,7 @@ const ESTADO_LABELS: Record<EstadoLiquidacion, string> = {
   pagada: "Pagada",
 };
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmt = formatCLP;
 
 /**
  * ⚠ ELIMINADO (ago-2026) — generación de PDF en el navegador con jsPDF.
@@ -201,16 +201,16 @@ function KpiCard({
       <div
         className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
         style={{
-          backgroundImage: `linear-gradient(to right, ${color}10, transparent)`,
+          backgroundImage: `linear-gradient(to right, color-mix(in srgb, ${color} 6%, transparent), transparent)`,
         }}
       />
       <div className="flex items-center gap-5 relative z-10">
         <div
           className="w-12 h-12 rounded-xl flex items-center justify-center border shadow-inner"
           style={{
-            backgroundColor: `${color}15`,
+            backgroundColor: `color-mix(in srgb, ${color} 9%, transparent)`,
             color: color,
-            borderColor: `${color}30`,
+            borderColor: `color-mix(in srgb, ${color} 19%, transparent)`,
           }}
         >
           <Icon size={24} strokeWidth={2} />
@@ -238,14 +238,14 @@ function EstadoBadge({ estado }: { estado: EstadoLiquidacion }) {
       border: "1px solid var(--border-subtle)",
     },
     emitida: {
-      bg: "rgba(45,107,228,0.1)",
+      bg: "color-mix(in srgb, var(--primary) 10%, transparent)",
       color: "var(--primary)",
-      border: "1px solid rgba(45,107,228,0.3)",
+      border: "1px solid color-mix(in srgb, var(--primary) 30%, transparent)",
     },
     pagada: {
-      bg: "rgba(22,163,74,0.1)",
+      bg: "color-mix(in srgb, var(--status-success) 10%, transparent)",
       color: "var(--status-success)",
-      border: "1px solid rgba(22,163,74,0.3)",
+      border: "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
     },
   };
   const s = map[estado];
@@ -320,8 +320,10 @@ function EntregaBadge({ liq }: { liq: LiquidacionSueldo }) {
 interface PreCierreModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Dotación activa del período. */
   trabajadores: TrabajadorOption[];
-  liquidacionesEnMes: LiquidacionSueldo[];
+  /** Activos sin liquidación todavía en el período (los que generará el cierre). */
+  pendientes: TrabajadorOption[];
   onCerrarNomina: () => void;
   saving: boolean;
 }
@@ -330,16 +332,15 @@ function PreCierreModal({
   isOpen,
   onClose,
   trabajadores,
-  liquidacionesEnMes,
+  pendientes,
   onCerrarNomina,
   saving,
 }: PreCierreModalProps) {
   if (!isOpen) return null;
 
-  const faltantes = trabajadores.filter(
-    (t) => !liquidacionesEnMes.find((l) => l.trabajadorId === t.id),
-  );
-  const sinAfp = trabajadores.filter((t) => !t.afp);
+  const faltantes = pendientes;
+  // Solo bloquean los pendientes: un trabajador ya liquidado no se recalcula.
+  const sinAfp = pendientes.filter((t) => !getTasaAFP(t.afp));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -358,9 +359,12 @@ function PreCierreModal({
         </div>
         <div className="p-6 space-y-6">
           <p className="text-sm text-[var(--text-secondary)]">
-            El sistema verificará las condiciones de los trabajadores activos
-            antes de emitir todas las liquidaciones del mes en modo{" "}
-            <strong>Borrador</strong>.
+            El sistema generará en modo <strong>Borrador</strong> la liquidación
+            estándar (mes completo, sin horas extra ni bonos) de los
+            trabajadores activos que aún no tienen una en el período. Las
+            liquidaciones ya existentes no se tocan. Para ajustar un borrador
+            (horas extra, bonos, descuentos), vuelve a guardarlo con «Nueva
+            Liquidación» antes de emitirlo.
           </p>
 
           <div className="space-y-3">
@@ -400,8 +404,10 @@ function PreCierreModal({
                   </span>
                 </div>
                 <p className="text-xs text-[var(--status-error)] pl-6">
-                  Hay {sinAfp.length} trabajador(es) sin AFP o Previsión.
-                  Corrige sus fichas antes de cerrar nómina.
+                  Hay {sinAfp.length} trabajador(es) con AFP sin definir o no
+                  reconocida: {sinAfp.slice(0, 5).map((t) => t.nombre).join(", ")}
+                  {sinAfp.length > 5 ? "…" : ""}. Corrige sus fichas antes de
+                  continuar.
                 </p>
               </div>
             )}
@@ -416,10 +422,10 @@ function PreCierreModal({
           </button>
           <button
             onClick={onCerrarNomina}
-            disabled={sinAfp.length > 0 || saving}
+            disabled={sinAfp.length > 0 || saving || faltantes.length === 0}
             className="px-5 py-2 text-sm font-bold bg-[var(--primary)] text-[var(--bg-surface)] hover:brightness-110 rounded-lg shadow disabled:opacity-50 flex items-center gap-2"
           >
-            {saving ? "Generando..." : "Confirmar y Cerrar Nómina"}
+            {saving ? "Generando..." : `Generar ${faltantes.length} borrador(es)`}
           </button>
         </div>
       </motion.div>
@@ -443,9 +449,12 @@ function LiquidacionesInner() {
   const [showModal, setShowModal] = useState(false);
   const [showPreCierre, setShowPreCierre] = useState(false);
   const [showImportCSV, setShowImportCSV] = useState(false);
+  // YYYY-MM en hora local: `toISOString()` da el mes SIGUIENTE desde las ~20:00
+  // del último día del mes en Chile — justo cuando se cierra la nómina.
   const [filtroPeriodo, setFiltroPeriodo] = useState(() =>
-    new Date().toISOString().slice(0, 7),
-  ); // YYYY-MM
+    fechaISOLocal().slice(0, 7),
+  );
+  const [cargandoPeriodo, setCargandoPeriodo] = useState(false);
   const [filtroEstado, setFiltroEstado] = useState<EstadoLiquidacion | "todas">(
     "todas",
   );
@@ -460,6 +469,16 @@ function LiquidacionesInner() {
         .isPeriodoCerrado(sesion.organizationId, filtroPeriodo)
         .then((isClosed) => {
           if (!cancel) setPeriodoCerrado(isClosed);
+        })
+        .catch((err) => {
+          console.error("[Liquidaciones] No se pudo leer el cierre del período:", err);
+          if (!cancel) {
+            // Sin saberlo, es más seguro bloquear que dejar editar un mes cerrado.
+            setPeriodoCerrado(true);
+            toast.error(
+              "No se pudo verificar si el período está cerrado; se bloquearon las acciones. Recarga la página.",
+            );
+          }
         });
     }
     return () => {
@@ -484,6 +503,8 @@ function LiquidacionesInner() {
   };
 
   const [emitiendo, setEmitiendo] = useState<string | null>(null);
+  const [pagando, setPagando] = useState<string | null>(null);
+  const fetchDataRef = useRef<() => Promise<void>>(async () => {});
 
   /**
    * Token de sesión para las rutas API de nómina. Se pide fresco en cada
@@ -590,7 +611,7 @@ function LiquidacionesInner() {
           toast.success("Liquidación emitida.", { id: toastId });
         }
 
-        void fetchData();
+        void fetchDataRef.current();
       } catch (error) {
         toast.error(
           error instanceof Error
@@ -604,9 +625,38 @@ function LiquidacionesInner() {
         setEmitiendo(null);
       }
     },
-    // fetchData se declara más abajo; la dependencia se resuelve en tiempo de
-    // ejecución porque el handler sólo corre tras un clic del usuario.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // `fetchData` se lee por ref: el callback se crea antes de que `fetchData`
+    // exista y, capturado por cierre, refrescaba con la sesión de un render
+    // anterior (a veces sin organización) y la tabla seguía mostrando "borrador".
+    [obtenerToken],
+  );
+
+  /** Marca una liquidación emitida como pagada (el servidor valida la transición). */
+  const handlePagar = useCallback(
+    async (liq: LiquidacionSueldo) => {
+      const motivo = motivoNoPagable(liq);
+      if (motivo) {
+        toast.error(`No se puede marcar como pagada: ${motivo}.`);
+        return;
+      }
+      setPagando(liq.id);
+      try {
+        const token = await obtenerToken();
+        if (!token) throw new Error("Tu sesión expiró. Vuelve a entrar.");
+        const res = await fetch(`/api/rrhh/liquidaciones/${encodeURIComponent(liq.id)}/pagar`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const cuerpo = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo marcar como pagada.");
+        toast.success(`Liquidación de ${liq.trabajadorNombre} marcada como pagada.`);
+        void fetchDataRef.current();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "No se pudo marcar como pagada.");
+      } finally {
+        setPagando(null);
+      }
+    },
     [obtenerToken],
   );
 
@@ -664,13 +714,26 @@ function LiquidacionesInner() {
       return;
     }
 
+    setCargandoPeriodo(true);
     try {
       const orgId = sesion.organizationId;
+      // Se pide SOLO el período en pantalla. `listLiquidaciones` trae 500
+      // documentos cualesquiera de todo el historial: con ~100 trabajadores,
+      // desde el 5.º mes el período actual podía quedar fuera del tope y la
+      // pantalla mostraba "Comienza emitiendo la primera liquidación".
       const [liqDocs, trabDocs] = await Promise.all([
-        hrRepo.listLiquidaciones(orgId),
+        filtroPeriodo
+          ? hrRepo.listLiquidacionesPorPeriodo(orgId, filtroPeriodo)
+          : hrRepo.listLiquidaciones(orgId),
         rrhhDocumentosApplicationService.listTrabajadores(orgId),
       ]);
-      setItems(liqDocs.sort((a, b) => b.periodo.localeCompare(a.periodo)));
+      setItems(
+        [...liqDocs].sort(
+          (a, b) =>
+            b.periodo.localeCompare(a.periodo) ||
+            a.trabajadorNombre.localeCompare(b.trabajadorNombre, "es"),
+        ),
+      );
       const trabs = trabDocs.map((t) => ({
         id: t.id,
         nombre: `${t.nombres} ${t.apellidos}`.trim(),
@@ -680,6 +743,8 @@ function LiquidacionesInner() {
         isapre: t.prevision || "FONASA",
         tipoContrato: (t.tipoContrato || "indefinido") as TipoContratoCesantia,
         proyectoId: t.proyectoId,
+        activo: t.estado === "activo",
+        fechaIngresoISO: t.fechaIngreso?.toDate ? fechaISOLocal(t.fechaIngreso.toDate()) : undefined,
       }));
       setTrabajadores(trabs);
 
@@ -695,6 +760,7 @@ function LiquidacionesInner() {
             afp: t.afp,
             isapre: t.isapre,
             tipoContrato: t.tipoContrato,
+            proyectoId: t.proyectoId,
           }));
           setShowModal(true);
         }
@@ -702,10 +768,14 @@ function LiquidacionesInner() {
       }
     } catch (e) {
       console.error(e);
+      toast.error("No se pudieron cargar las liquidaciones. Revisa tu conexión y recarga la página.");
     } finally {
       setLoading(false);
+      setCargandoPeriodo(false);
     }
-  }, [user, sesion, preselId, router]);
+  }, [user, sesion, preselId, router, filtroPeriodo]);
+
+  fetchDataRef.current = fetchData;
 
   useEffect(() => {
     void fetchData();
@@ -717,13 +787,13 @@ function LiquidacionesInner() {
     tasaAFPInfoParam: TasaAFP | null,
     _tasaCesantia?: number,
   ) => {
-    if (
-      !sesion?.organizationId ||
-      !formData.trabajadorId ||
-      !user ||
-      !tasaAFPInfoParam
-    )
+    if (!sesion?.organizationId || !formData.trabajadorId || !user) return;
+    if (!tasaAFPInfoParam) {
+      toast.error(
+        `La AFP "${formData.afp || "sin definir"}" no es reconocida: corrige la ficha del trabajador antes de guardar.`,
+      );
       return;
+    }
     setSaving(true);
     try {
       const payload = construirPayloadLiquidacion({
@@ -732,7 +802,10 @@ function LiquidacionesInner() {
         trabajadorRut: formData.rut,
         tipoContrato: formData.tipoContrato || "indefinido",
         periodo: formData.periodo,
-        estado: formData.estado,
+        // Siempre borrador: emitir (PDF + hash + correo) y pagar se hacen desde
+        // la tabla. Guardar directamente "emitida"/"pagada" dejaba documentos
+        // sin PDF y bloqueados para siempre contra correcciones.
+        estado: "borrador",
         sueldoBaseInput: formData.sueldoBase,
         resultado: calcData,
         tasaMutualAdicional: formData.tasaMutualAdicional,
@@ -745,7 +818,9 @@ function LiquidacionesInner() {
       setItems((prev) => [saved, ...prev.filter((i) => i.id !== saved.id)]);
       setShowModal(false);
       setForm(emptyForm);
-      toast.success("Liquidación guardada correctamente");
+      toast.success("Liquidación guardada como borrador. Emítela desde la tabla para enviarla al trabajador.");
+      // Si se guardó un período distinto al que se está viendo, se muestra ese.
+      if (saved.periodo !== filtroPeriodo) setFiltroPeriodo(saved.periodo);
 
       // Publica rrhh.remuneracion.liquidada.v1 (alimenta el reporte de costo
       // por obra) DESPUÉS del guardado real y exitoso — nunca lo condiciona.
@@ -764,17 +839,52 @@ function LiquidacionesInner() {
       }
     } catch (err) {
       console.error(err);
-      toast.error("Error al guardar la liquidación.");
+      // El repositorio ya redacta el motivo para quien liquida (período cerrado,
+      // documento emitido/firmado): se muestra tal cual en vez de un genérico.
+      toast.error(
+        err instanceof Error && err.message
+          ? err.message
+          : "Error al guardar la liquidación.",
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  /**
+   * Trabajadores a los que corresponde liquidar en el cierre masivo del período:
+   * activos, ya ingresados al período y SIN liquidación existente (una
+   * liquidación ya guardada —borrador editado con horas extra, emitida,
+   * firmada— no se vuelve a calcular con el caso estándar de 30 días).
+   */
+  const trabajadoresParaCierre = useCallback(
+    (existentes: LiquidacionSueldo[]) => {
+      const yaLiquidados = new Set(existentes.map((l) => l.trabajadorId));
+      const ultimoDiaPeriodo = (() => {
+        const [a, m] = filtroPeriodo.split("-").map(Number);
+        return a && m ? fechaISOLocal(new Date(a, m, 0)) : null;
+      })();
+      return trabajadores.filter(
+        (t) =>
+          t.activo !== false &&
+          !yaLiquidados.has(t.id) &&
+          !(ultimoDiaPeriodo && t.fechaIngresoISO && t.fechaIngresoISO > ultimoDiaPeriodo),
+      );
+    },
+    [trabajadores, filtroPeriodo],
+  );
+
   const handleCerrarNomina = async () => {
     if (!sesion?.organizationId || !user) return;
+    const aLiquidar = trabajadoresParaCierre(liquidacionesEnFiltro);
+    if (aLiquidar.length === 0) {
+      toast.info("No hay trabajadores pendientes de liquidar en este período.");
+      setShowPreCierre(false);
+      return;
+    }
     setSaving(true);
     const toastId = toast.loading(
-      `Cerrando nómina masiva para ${trabajadores.length} trabajadores...`,
+      `Generando borradores de nómina para ${aLiquidar.length} trabajadores...`,
     );
 
     // Mismo motor unificado que la emisión individual (`calcularLiquidacionCompleta`)
@@ -802,7 +912,7 @@ function LiquidacionesInner() {
     const fallidos: { trabajador: string; motivo: string }[] = [];
     let count = 0;
 
-    for (const t of trabajadores) {
+    for (const t of aLiquidar) {
       try {
         const tasaInfo = getTasaAFP(t.afp);
         if (!tasaInfo) {
@@ -876,18 +986,18 @@ function LiquidacionesInner() {
     }
 
     if (fallidos.length === 0) {
-      toast.success(`Nómina cerrada. ${count} liquidaciones generadas.`, {
+      toast.success(`${count} borradores de liquidación generados. Revísalos y emítelos desde la tabla.`, {
         id: toastId,
       });
     } else if (count > 0) {
       toast.warning(
-        `Nómina cerrada parcialmente: ${count} liquidaciones generadas, ${fallidos.length} fallaron (${fallidos.map((f) => f.trabajador).join(", ")}). Revisa la consola para el detalle.`,
-        { id: toastId, duration: 10000 },
+        `${count} borradores generados, ${fallidos.length} fallaron: ${fallidos.map((f) => `${f.trabajador} (${f.motivo})`).join("; ")}.`,
+        { id: toastId, duration: 12000 },
       );
     } else {
       toast.error(
-        `No se generó ninguna liquidación. Fallaron los ${fallidos.length} trabajadores.`,
-        { id: toastId },
+        `No se generó ninguna liquidación. Fallaron los ${fallidos.length} trabajadores: ${fallidos.slice(0, 3).map((f) => `${f.trabajador} (${f.motivo})`).join("; ")}${fallidos.length > 3 ? "…" : ""}.`,
+        { id: toastId, duration: 12000 },
       );
     }
     setShowPreCierre(false);
@@ -1117,7 +1227,7 @@ function LiquidacionesInner() {
               setShowModal(true);
               setForm(emptyForm);
             }}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={16} strokeWidth={2.5} /> Nueva Liquidación
           </button>
@@ -1200,7 +1310,7 @@ function LiquidacionesInner() {
         />
         <KpiCard
           label="Trabs. Activos"
-          value={String(trabajadores.length)}
+          value={String(trabajadores.filter((t) => t.activo !== false).length)}
           icon={Users}
           color="var(--text-muted)"
           delay={0.2}
@@ -1208,7 +1318,11 @@ function LiquidacionesInner() {
       </div>
 
       {/* TABLA / EMPTY STATE */}
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && cargandoPeriodo ? (
+        <div className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] text-sm text-[var(--text-muted)] flex items-center justify-center gap-2">
+          <Loader2 size={16} className="animate-spin" /> Cargando liquidaciones de {filtroPeriodo}…
+        </div>
+      ) : filtered.length === 0 ? (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -1219,7 +1333,9 @@ function LiquidacionesInner() {
             className="text-[var(--text-muted)]/50 mx-auto mb-4"
           />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">
-            Comienza emitiendo la primera liquidación del mes
+            {items.length > 0
+              ? "No hay liquidaciones con esos filtros"
+              : "Comienza emitiendo la primera liquidación del mes"}
           </h3>
           <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
             Inicia generando la nómina de {filtroPeriodo} manualmente, importa
@@ -1253,7 +1369,7 @@ function LiquidacionesInner() {
           className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-sm"
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[860px] text-left border-collapse">
               <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                 <tr>
                   {[
@@ -1324,9 +1440,28 @@ function LiquidacionesInner() {
                           }
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          <Send size={14} />
+                          {emitiendo === item.id ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Send size={14} />
+                          )}
                           {item.pdfStoragePath ? "Reenviar" : "Emitir y enviar"}
                         </button>
+                        {item.estado === "emitida" && (
+                          <button
+                            onClick={() => requirePro(() => handlePagar(item), "pro")}
+                            disabled={pagando === item.id || periodoCerrado}
+                            title="Registrar que la liquidación ya fue pagada al trabajador"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold border border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            {pagando === item.id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <BadgeCheck size={14} />
+                            )}
+                            Marcar pagada
+                          </button>
+                        )}
                         <button
                           onClick={() =>
                             requirePro(() => handleExport(item), "pdfExport")
@@ -1366,8 +1501,8 @@ function LiquidacionesInner() {
       <PreCierreModal
         isOpen={showPreCierre}
         onClose={() => setShowPreCierre(false)}
-        trabajadores={trabajadores}
-        liquidacionesEnMes={liquidacionesEnFiltro}
+        trabajadores={trabajadores.filter((t) => t.activo !== false)}
+        pendientes={trabajadoresParaCierre(liquidacionesEnFiltro)}
         onCerrarNomina={handleCerrarNomina}
         saving={saving}
       />

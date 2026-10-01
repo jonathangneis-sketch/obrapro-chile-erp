@@ -1,15 +1,21 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
-import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import { validarRUT } from "@/lib/security/rut";
+import {
+  abrirPdfDTE,
+  consultarEstadoDTEApi,
+  consultarProveedorDTE,
+  emitirDTE,
+  ETIQUETA_ESTADO_DTE,
+  type ErrorDTEApi,
+} from "@/lib/services/sii/dteCliente";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import type { OrdenCompra } from "@/types/abastecimiento";
-import { IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 import type {
   FacturaFinanzas,
   FacturaInput,
@@ -24,15 +30,16 @@ import {
   Receipt,
   Check,
   X,
+  RefreshCw,
 } from "lucide-react";
 import { esFechaVencida, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } from "@/lib/utils/fechaChile";
 
 /**
- * La emisión electrónica de DTE no está implementada (ver `dteProvider.ts`).
- * Mientras tanto la opción se muestra deshabilitada en vez de simular un
- * documento tributario.
+ * La emisión electrónica de DTE se hace vía un PROVEEDOR EXTERNO certificado
+ * (ver `dteProvider.ts`). La opción solo se habilita si la organización lo
+ * configuró en Configuración → Integraciones: el flag se DERIVA del servidor
+ * (`consultarProveedorDTE`), no es una constante.
  */
-const DTE_EMISION_DISPONIBLE = false as boolean;
 
 // ── Estilos del design system (Tailwind) ──────────────────────────────────────
 
@@ -53,6 +60,15 @@ export default function FacturacionPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [emitirDteAutomatico, setEmitirDteAutomatico] = useState(false);
+  const [dteDisponible, setDteDisponible] = useState(false);
+  const [dteAmbiente, setDteAmbiente] = useState<"sandbox" | "produccion" | undefined>();
+  const [dteAfecta, setDteAfecta] = useState(true);
+  const [dteDescripcion, setDteDescripcion] = useState("");
+  const [receptor, setReceptor] = useState({ giro: "", direccion: "", comuna: "", email: "" });
+  const [dteOcupado, setDteOcupado] = useState<string | null>(null);
+  // Clave de idempotencia de ESTA emisión: se conserva si el resultado fue incierto
+  // (timeout) para que el reintento no emita un segundo documento.
+  const claveDteRef = useRef("");
   const [rutReceptor, setRutReceptor] = useState("");
   const [ocId, setOcId] = useState("");
   const [ocsDisponibles, setOcsDisponibles] = useState<OrdenCompra[]>([]);
@@ -67,6 +83,17 @@ export default function FacturacionPage() {
     estado: "Pendiente",
   });
 
+  const cargarFacturas = useCallback(async () => {
+    if (!sesion?.organizationId) return;
+    const docs = await finanzasApplicationService.listarFacturas(sesion.organizationId);
+    docs.sort(
+      (a, b) =>
+        new Date(a.fechaVencimiento).getTime() -
+        new Date(b.fechaVencimiento).getTime(),
+    );
+    setItems(docs);
+  }, [sesion?.organizationId]);
+
   useEffect(() => {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
 
@@ -77,15 +104,7 @@ export default function FacturacionPage() {
 
     const fetchData = async () => {
       try {
-        const docs = await finanzasApplicationService.listarFacturas(
-          sesion.organizationId,
-        );
-        docs.sort(
-          (a, b) =>
-            new Date(a.fechaVencimiento).getTime() -
-            new Date(b.fechaVencimiento).getTime(),
-        );
-        setItems(docs);
+        await cargarFacturas();
       } catch (error) {
         console.error("Error fetching facturas", error);
         toast.error(
@@ -96,7 +115,20 @@ export default function FacturacionPage() {
       }
     };
     void fetchData();
-  }, [user, sesion]);
+
+    // Flag derivado: ¿hay proveedor de facturación configurado para esta organización?
+    void (async () => {
+      try {
+        const token = await user?.getIdToken();
+        if (!token) return;
+        const est = await consultarProveedorDTE(token);
+        setDteDisponible(est.configurado);
+        setDteAmbiente(est.ambiente);
+      } catch {
+        setDteDisponible(false);
+      }
+    })();
+  }, [user, sesion, cargarFacturas]);
 
   // OC a las que se puede asociar una factura de compra (3-way match).
   useEffect(() => {
@@ -129,11 +161,81 @@ export default function FacturacionPage() {
     }));
   };
 
+  const resetFormulario = () => {
+    setFormData({
+      numeroFactura: "",
+      entidad: "",
+      tipo: "Emitida (Venta)",
+      monto: 0,
+      fechaEmision: fechaISOLocal(),
+      fechaVencimiento: fechaISOLocalMasDias(30),
+      estado: "Pendiente",
+    });
+    setEmitirDteAutomatico(false);
+    setRutReceptor("");
+    setReceptor({ giro: "", direccion: "", comuna: "", email: "" });
+    setDteAfecta(true);
+    setDteDescripcion("");
+    claveDteRef.current = "";
+    setOcId("");
+  };
+
+  /** Emisión electrónica: el servidor crea la factura y la emite con el proveedor (idempotente). */
+  const emitirFacturaElectronica = async () => {
+    if (!formData.entidad) return;
+    if (!validarRUT(rutReceptor)) {
+      throw new Error("El RUT del cliente (receptor) no es válido.");
+    }
+    if (!receptor.giro.trim() || !receptor.direccion.trim() || !receptor.comuna.trim()) {
+      throw new Error("Completa giro, dirección y comuna del cliente: el SII los exige en la factura.");
+    }
+    const token = await user?.getIdToken();
+    if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
+    if (!claveDteRef.current) claveDteRef.current = crypto.randomUUID();
+
+    try {
+      const r = await emitirDTE(token, {
+        documento: "factura",
+        claveIdempotencia: claveDteRef.current,
+        afecta: dteAfecta,
+        monto: Math.round(formData.monto ?? 0),
+        entidad: formData.entidad,
+        descripcion: dteDescripcion.trim() || undefined,
+        fechaVencimiento: formData.fechaVencimiento,
+        pagada: formData.estado === "Pagada",
+        receptor: {
+          rut: rutReceptor.trim(),
+          giro: receptor.giro.trim(),
+          direccion: receptor.direccion.trim(),
+          comuna: receptor.comuna.trim(),
+          email: receptor.email.trim() || undefined,
+        },
+      });
+      await cargarFacturas();
+      setShowForm(false);
+      resetFormulario();
+      toast.success(
+        r.ajusteRedondeo !== 0
+          ? `DTE ${r.folio} emitido (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}). El total del DTE difiere en $${Math.abs(r.ajusteRedondeo)} del monto ingresado por redondeo del IVA.`
+          : `DTE ${r.folio} emitido (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}).`,
+      );
+    } catch (err) {
+      const e = err as ErrorDTEApi;
+      if (e.resultadoIncierto) {
+        // El documento pudo emitirse: se conserva la clave y se recarga la lista
+        // (aparecerá "Emitiendo", con opción de reintentar sin duplicar).
+        await cargarFacturas().catch(() => undefined);
+      }
+      throw err;
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const emitirDte = emitirDteAutomatico && formData.tipo === "Emitida (Venta)";
     if (
       !sesion?.organizationId ||
-      !formData.numeroFactura ||
+      (!emitirDte && !formData.numeroFactura) ||
       !formData.entidad ||
       !formData.tipo
     )
@@ -141,109 +243,14 @@ export default function FacturacionPage() {
 
     setSaving(true);
     try {
-      // Emisión opcional de DTE al SII. Todos los datos tributarios salen del
-      // perfil real de la empresa y del formulario: NO se inventan emisor,
-      // receptor ni folio (un DTE con datos de prueba es un documento falso).
-      let xmlDteAsociado = undefined;
-      let pdfUrlDte = undefined;
-      let numeroFactura = formData.numeroFactura;
-
-      if (emitirDteAutomatico && formData.tipo === "Emitida (Venta)") {
-        const perfil = (await organizacionRepository.getPerfil(
-          sesion.organizationId,
-        )) as Record<string, unknown> | null;
-        const str = (k: string) =>
-          typeof perfil?.[k] === "string" ? (perfil[k] as string).trim() : "";
-        const faltantes = (
-          [
-            ["rut", "RUT"],
-            ["razonSocial", "razón social"],
-            ["giro", "giro"],
-            ["direccion", "dirección"],
-            ["comuna", "comuna"],
-          ] as const
-        )
-          .filter(([k]) => !str(k))
-          .map(([, label]) => label);
-        if (faltantes.length > 0) {
-          throw new Error(
-            `Completa el perfil de la empresa antes de emitir un DTE. Falta: ${faltantes.join(", ")} (Empresa → Perfil).`,
-          );
-        }
-        if (!validarRUT(str("rut"))) {
-          throw new Error("El RUT de la empresa en el perfil no es válido.");
-        }
-        if (!validarRUT(rutReceptor)) {
-          throw new Error("El RUT del cliente (receptor) no es válido.");
-        }
-        const folioNumerico = Number(formData.numeroFactura);
-        if (!Number.isInteger(folioNumerico) || folioNumerico < 1) {
-          throw new Error(
-            "Para emitir un DTE el folio debe ser un número entero positivo (el asignado por tu rango de folios CAF).",
-          );
-        }
-        const montoTotal = formData.monto ?? 0;
-        // `monto` del formulario es el TOTAL con IVA; las facturas (33) reciben
-        // precioUnitario NETO. Enviar el total como neto emitía el DTE 19% más
-        // caro que la factura registrada.
-        const netoDte = Math.round(montoTotal / IVA_DIVISOR_BRUTO);
-
-        const dtePayload = {
-          tipo: 33, // Factura Electrónica
-          folio: folioNumerico,
-          fecha: formData.fechaEmision,
-          emisor: {
-            rut: str("rut"),
-            razonSocial: str("razonSocial"),
-            giro: str("giro"),
-            direccion: str("direccion"),
-            comuna: str("comuna"),
-            ciudad: str("region") || str("comuna"),
-          },
-          receptor: {
-            rut: rutReceptor.trim(),
-            razonSocial: formData.entidad,
-          },
-          detalle: [
-            {
-              nombre: "Servicios prestados según avance",
-              cantidad: 1,
-              unidad: "GL",
-              precioUnitario: netoDte,
-            },
-          ],
-        };
-
-        const token = await user?.getIdToken();
-        const dteRes = await fetch("/api/integraciones/sii-dte", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(dtePayload),
-        });
-
-        if (!dteRes.ok) {
-          // Se muestra el motivo real que devuelve el servidor (folio, RUT,
-          // proveedor sin configurar…) en vez de atribuirlo siempre al SII.
-          const detalle = (await dteRes.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(
-            detalle?.error
-              ? `No se pudo emitir el DTE: ${detalle.error}`
-              : "No se pudo emitir el DTE. No se registró la factura.",
-          );
-        }
-
-        const dteData = await dteRes.json();
-        xmlDteAsociado = dteData.xmlTimbrado;
-        pdfUrlDte = dteData.pdfUrl;
-        numeroFactura = String(dteData.folio);
+      if (emitirDte) {
+        await emitirFacturaElectronica();
+        return;
       }
 
       const nueva = await finanzasApplicationService.crearFacturaValidada(
         {
-          numeroFactura: numeroFactura!,
+          numeroFactura: formData.numeroFactura!,
           entidad: formData.entidad!,
           tipo: formData.tipo!,
           monto: formData.monto ?? 0,
@@ -256,31 +263,13 @@ export default function FacturacionPage() {
                 ocNumero: ocsDisponibles.find((o) => o.id === ocId)?.numero,
               }
             : {}),
-          // metadata extra inyectada si se generó DTE
-          ...(xmlDteAsociado ? { archivoURL: pdfUrlDte || `data:text/xml;charset=utf-8,${encodeURIComponent(xmlDteAsociado)}` } : {})
         },
         sesion.organizationId,
       );
       setItems((prev) => [nueva, ...prev]);
       setShowForm(false);
-      setFormData({
-        numeroFactura: "",
-        entidad: "",
-        tipo: "Emitida (Venta)",
-        monto: 0,
-        fechaEmision: fechaISOLocal(),
-        fechaVencimiento: fechaISOLocalMasDias(30),
-        estado: "Pendiente",
-      });
-      setEmitirDteAutomatico(false);
-      setRutReceptor("");
-      setOcId("");
-      
-      toast.success(
-        emitirDteAutomatico
-          ? "DTE emitido y factura registrada."
-          : `Factura ${nueva.numeroFactura} registrada.`,
-      );
+      resetFormulario();
+      toast.success(`Factura ${nueva.numeroFactura} registrada.`);
     } catch (error) {
       // El service valida número, monto > 0 y coherencia de fechas antes de
       // escribir, así que su mensaje es accionable para el usuario — se muestra
@@ -292,6 +281,48 @@ export default function FacturacionPage() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  /** Reintento de una emisión que quedó "emitiendo" (resultado incierto): misma clave → no duplica. */
+  const reintentarEmision = async (factura: FacturaFinanzas) => {
+    setDteOcupado(factura.id);
+    try {
+      const token = await user?.getIdToken();
+      if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
+      const r = await emitirDTE(token, { documento: "factura", facturaId: factura.id });
+      await cargarFacturas();
+      toast.success(`DTE ${r.folio} emitido (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}).`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo reintentar la emisión.");
+      await cargarFacturas().catch(() => undefined);
+    } finally {
+      setDteOcupado(null);
+    }
+  };
+
+  const actualizarEstadoDte = async (factura: FacturaFinanzas) => {
+    setDteOcupado(factura.id);
+    try {
+      const token = await user?.getIdToken();
+      if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
+      const r = await consultarEstadoDTEApi(token, "factura", factura.id);
+      setItems((prev) => prev.map((it) => (it.id === factura.id ? { ...it, estadoDTE: r.estado } : it)));
+      toast.success(`Estado del DTE: ${ETIQUETA_ESTADO_DTE[r.estado]}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo consultar el estado.");
+    } finally {
+      setDteOcupado(null);
+    }
+  };
+
+  const verPdfDte = async (factura: FacturaFinanzas) => {
+    try {
+      const token = await user?.getIdToken();
+      if (!token || !factura.urlPdfDTE) throw new Error("PDF no disponible.");
+      await abrirPdfDTE(token, factura.urlPdfDTE);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo abrir el PDF.");
     }
   };
 
@@ -364,8 +395,9 @@ export default function FacturacionPage() {
             del Registro de Compras y Ventas ni conexión con el Servicio.
           */}
           <p className="text-[14px] text-[var(--text-secondary)] font-medium max-w-xl mb-4 mt-0">
-            Registro manual de facturas emitidas (Por Cobrar) y recibidas (Por Pagar).
-            Sin conexión con el SII — los documentos se ingresan a mano.
+            {dteDisponible
+              ? `Facturas emitidas (Por Cobrar) y recibidas (Por Pagar). La emisión electrónica se hace con tu proveedor certificado ante el SII${dteAmbiente === "sandbox" ? " (ambiente de PRUEBAS: los documentos no tienen validez tributaria)" : ""}.`
+              : "Registro manual de facturas emitidas (Por Cobrar) y recibidas (Por Pagar). Sin conexión con el SII — los documentos se ingresan a mano. Para emitir facturas electrónicas conecta tu proveedor en Configuración → Integraciones."}
           </p>
 
           <div className="relative w-full sm:w-[320px]">
@@ -419,10 +451,12 @@ export default function FacturacionPage() {
                   <input
                     type="text"
                     name="numeroFactura"
-                    value={formData.numeroFactura}
+                    value={emitirDteAutomatico && formData.tipo === "Emitida (Venta)" ? "" : formData.numeroFactura}
                     onChange={handleChange}
                     className={inputClasses}
-                    required
+                    placeholder={emitirDteAutomatico && formData.tipo === "Emitida (Venta)" ? "Lo asigna el proveedor" : undefined}
+                    disabled={emitirDteAutomatico && formData.tipo === "Emitida (Venta)"}
+                    required={!(emitirDteAutomatico && formData.tipo === "Emitida (Venta)")}
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -524,18 +558,87 @@ export default function FacturacionPage() {
               )}
 
               {emitirDteAutomatico && formData.tipo === "Emitida (Venta)" && (
-                <div className="mb-8 max-w-sm">
-                  <label className={labelClasses}>RUT del cliente (receptor del DTE)</label>
-                  <input
-                    type="text"
-                    value={rutReceptor}
-                    onChange={(e) => setRutReceptor(e.target.value)}
-                    placeholder="12.345.678-5"
-                    className={inputClasses}
-                    required
-                  />
-                  <p className="mt-2 text-[11px] text-[var(--text-muted)]">
-                    Se valida el dígito verificador. Los datos del emisor salen del perfil de la empresa.
+                <div className="mb-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div>
+                      <label className={labelClasses}>RUT del cliente (receptor)</label>
+                      <input
+                        type="text"
+                        value={rutReceptor}
+                        onChange={(e) => setRutReceptor(e.target.value)}
+                        placeholder="12.345.678-5"
+                        className={inputClasses}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClasses}>Giro del cliente</label>
+                      <input
+                        type="text"
+                        value={receptor.giro}
+                        onChange={(e) => setReceptor((r) => ({ ...r, giro: e.target.value }))}
+                        className={inputClasses}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClasses}>Dirección</label>
+                      <input
+                        type="text"
+                        value={receptor.direccion}
+                        onChange={(e) => setReceptor((r) => ({ ...r, direccion: e.target.value }))}
+                        className={inputClasses}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClasses}>Comuna</label>
+                      <input
+                        type="text"
+                        value={receptor.comuna}
+                        onChange={(e) => setReceptor((r) => ({ ...r, comuna: e.target.value }))}
+                        className={inputClasses}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClasses}>Tipo de documento</label>
+                      <select
+                        value={dteAfecta ? "afecta" : "exenta"}
+                        onChange={(e) => setDteAfecta(e.target.value === "afecta")}
+                        className={inputClasses}
+                      >
+                        <option value="afecta">Factura afecta (33) — monto total incluye IVA 19%</option>
+                        <option value="exenta">Factura exenta (34) — sin IVA</option>
+                      </select>
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className={labelClasses}>Descripción (línea del DTE)</label>
+                      <input
+                        type="text"
+                        value={dteDescripcion}
+                        onChange={(e) => setDteDescripcion(e.target.value)}
+                        maxLength={80}
+                        placeholder="Servicios prestados según avance"
+                        className={inputClasses}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClasses}>Correo del cliente (opcional)</label>
+                      <input
+                        type="email"
+                        value={receptor.email}
+                        onChange={(e) => setReceptor((r) => ({ ...r, email: e.target.value }))}
+                        className={inputClasses}
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-3 text-[11px] text-[var(--text-muted)] max-w-3xl">
+                    Se valida el dígito verificador. El emisor sale del perfil de la empresa y el folio lo asigna tu
+                    proveedor. La fecha de emisión del DTE es la de HOY (el SII no admite fechas anteriores).
+                    {dteAfecta
+                      ? " El total ingresado incluye IVA; si el redondeo del IVA lo exige, el total del DTE puede diferir en $1."
+                      : ""}
                   </p>
                 </div>
               )}
@@ -544,15 +647,18 @@ export default function FacturacionPage() {
                 {formData.tipo === "Emitida (Venta)" ? (
                   <label
                     className={`flex items-center gap-3 p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] transition-colors ${
-                      DTE_EMISION_DISPONIBLE ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]" : "opacity-70 cursor-not-allowed"
+                      dteDisponible ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]" : "opacity-70 cursor-not-allowed"
                     }`}
                   >
                     <div className="relative flex items-center">
                       <input
                         type="checkbox"
                         checked={emitirDteAutomatico}
-                        disabled={!DTE_EMISION_DISPONIBLE}
-                        onChange={(e) => setEmitirDteAutomatico(e.target.checked)}
+                        disabled={!dteDisponible}
+                        onChange={(e) => {
+                          setEmitirDteAutomatico(e.target.checked);
+                          if (e.target.checked && !claveDteRef.current) claveDteRef.current = crypto.randomUUID();
+                        }}
                         className="peer sr-only"
                       />
                       <div className="w-5 h-5 rounded-none border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-all">
@@ -564,9 +670,9 @@ export default function FacturacionPage() {
                         Emitir DTE Automáticamente
                       </span>
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        {DTE_EMISION_DISPONIBLE
-                          ? "Se generará y enviará el XML timbrado al SII."
-                          : "No disponible: aún no hay proveedor DTE conectado. Emite el documento con tu proveedor y regístralo aquí."}
+                        {dteDisponible
+                          ? `Tu proveedor certificado genera, timbra y envía el DTE al SII${dteAmbiente === "sandbox" ? " (ambiente de pruebas)" : ""}.`
+                          : "No disponible: configura tu proveedor de facturación en Configuración → Integraciones. Mientras tanto emite el documento con tu proveedor y regístralo aquí."}
                       </span>
                     </div>
                   </label>
@@ -586,7 +692,7 @@ export default function FacturacionPage() {
                   className={btnPrimary}
                 >
                   {saving ? (
-                    "Registrando..."
+                    emitirDteAutomatico ? "Emitiendo DTE..." : "Registrando..."
                   ) : (
                     <>
                       <Check size={16} /> Guardar Factura
@@ -650,7 +756,11 @@ export default function FacturacionPage() {
                         `}
                       >
                         <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">
-                          F-{item.numeroFactura}
+                          {item.estadoDTE === "emitiendo" || item.estadoDTE === "error" ? (
+                            <span className="text-[var(--text-muted)]">Sin folio</span>
+                          ) : (
+                            <>F-{item.numeroFactura}</>
+                          )}
                         </td>
                         <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
                           {item.entidad}
@@ -686,8 +796,54 @@ export default function FacturacionPage() {
                               rel="noopener noreferrer"
                               className="mt-1 flex items-center gap-1 text-[11px] text-[var(--status-info)] font-bold hover:underline bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] px-2 py-0.5 rounded-full w-fit"
                             >
-                              <FileText size={12} /> DTE SII Generado
+                              <FileText size={12} /> Archivo adjunto
                             </a>
+                          )}
+                          {item.estadoDTE && (
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span
+                                title={item.dteError ?? undefined}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                  item.estadoDTE === "aceptado"
+                                    ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]"
+                                    : item.estadoDTE === "rechazado" || item.estadoDTE === "error"
+                                      ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]"
+                                      : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]"
+                                }`}
+                              >
+                                DTE {item.tipoDTE ?? ""} · {ETIQUETA_ESTADO_DTE[item.estadoDTE]}
+                                {item.ambienteDTE === "sandbox" ? " · PRUEBA" : ""}
+                              </span>
+                              {item.urlPdfDTE && item.folioDTE && (
+                                <button
+                                  type="button"
+                                  onClick={() => void verPdfDte(item)}
+                                  className="flex items-center gap-1 text-[11px] text-[var(--status-info)] font-bold hover:underline"
+                                >
+                                  <FileText size={12} /> PDF
+                                </button>
+                              )}
+                              {item.estadoDTE === "pendiente" && (
+                                <button
+                                  type="button"
+                                  disabled={dteOcupado === item.id}
+                                  onClick={() => void actualizarEstadoDte(item)}
+                                  className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] font-bold hover:underline disabled:opacity-50"
+                                >
+                                  <RefreshCw size={11} /> Actualizar estado
+                                </button>
+                              )}
+                              {(item.estadoDTE === "emitiendo" || item.estadoDTE === "error") && (
+                                <button
+                                  type="button"
+                                  disabled={dteOcupado === item.id}
+                                  onClick={() => void reintentarEmision(item)}
+                                  className="flex items-center gap-1 text-[11px] text-[var(--status-warning)] font-bold hover:underline disabled:opacity-50"
+                                >
+                                  <RefreshCw size={11} /> Reintentar emisión
+                                </button>
+                              )}
+                            </div>
                           )}
                         </td>
                         <td className="px-6 py-4">
@@ -720,7 +876,9 @@ export default function FacturacionPage() {
                                 onClick={() => {
                                   if (
                                     window.confirm(
-                                      `¿Anular la factura F-${item.numeroFactura}? Es irreversible: una factura anulada no puede volver a Pendiente ni a Pagada.`,
+                                      item.folioDTE
+                                        ? `¿Anular la factura F-${item.numeroFactura} SOLO en ObraPro? Es irreversible. OJO: el DTE ya está emitido ante el SII y NO se anula con este botón: para dejarlo sin efecto tributario emite una nota de crédito (Finanzas → Notas).`
+                                        : `¿Anular la factura F-${item.numeroFactura}? Es irreversible: una factura anulada no puede volver a Pendiente ni a Pagada.`,
                                     )
                                   ) {
                                     void updateEstado(item, "Anulada");

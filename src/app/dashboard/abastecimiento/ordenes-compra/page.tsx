@@ -25,11 +25,14 @@ import {
 } from "@/components/ui/dialog";
 import { useOrdenesCompra } from "@/hooks/useOrdenesCompra";
 import { useProveedores } from "@/hooks/useProveedores";
+import { useProyectosOrg } from "@/hooks/useProyectosOrg";
+import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
+import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
+import { aFechaLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatearMonto } from "@/lib/services/abastecimientoService";
 import {
   OrdenCompra,
-  EstadoOC,
   ItemOC,
   MonedaOC,
 } from "@/types/abastecimiento";
@@ -161,6 +164,7 @@ export default function OrdenesCompraPage() {
   } = useOrdenesCompra();
 
   const { proveedores } = useProveedores();
+  const { proyectos, nombrePorId: nombreProyecto } = useProyectosOrg();
   const { getRole } = usePermissions();
   void getRole();
   const { user, sesion } = useAuth();
@@ -168,6 +172,9 @@ export default function OrdenesCompraPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [wizard, setWizard] = useState<WizardData>(emptyWizard());
+  const { partidas, loading: cargandoPartidas } = usePartidasProyecto(
+    modalOpen ? wizard.proyectoId : null,
+  );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -193,9 +200,15 @@ export default function OrdenesCompraPage() {
   // "RECIBIDA_TOTAL" (estado que no existe), así que sumaba también las ya
   // recepcionadas, los borradores y las pendientes de aprobación.
   const ESTADOS_QUE_COMPROMETEN = ["APROBADA", "ENVIADA", "RECEPCIONADA_PARCIAL"];
+  // Neto (sin IVA): el presupuesto de obra es neto y el IVA es crédito fiscal.
+  // Solo OC en CLP: sumar UF/USD como si fueran pesos infla el KPI.
   const montoComprometido = ordenes
-    .filter((o) => ESTADOS_QUE_COMPROMETEN.includes(o.estado))
-    .reduce((s, o) => s + o.total, 0);
+    .filter(
+      (o) =>
+        ESTADOS_QUE_COMPROMETEN.includes(o.estado) &&
+        (o.moneda ?? "CLP") === "CLP",
+    )
+    .reduce((s, o) => s + (o.subtotal ?? 0), 0);
   const pendientes = ordenes.filter(
     (o) => o.estado === "PENDIENTE_APROBACION",
   ).length;
@@ -213,6 +226,9 @@ export default function OrdenesCompraPage() {
     let matchesTab = true;
     if (currentTab === "pendientes") matchesTab = o.estado === "PENDIENTE_APROBACION";
     if (currentTab === "aprobadas") matchesTab = o.estado === "APROBADA";
+    if (currentTab === "porrecibir")
+      matchesTab = ESTADOS_QUE_COMPROMETEN.includes(o.estado);
+    if (currentTab === "recibidas") matchesTab = o.estado === "RECEPCIONADA";
     if (currentTab === "rechazadas") matchesTab = o.estado === "ANULADA";
 
     return matchesSearch && matchesTab;
@@ -247,10 +263,49 @@ export default function OrdenesCompraPage() {
         Number(item.cantidad),
         Number(item.precioUnitario),
         Number(item.descuento),
+        w.moneda,
       );
       items[idx] = item;
       return { ...w, items };
     });
+  };
+
+  /** Cambiar la moneda recalcula todas las líneas (CLP sin decimales, UF/USD con 2). */
+  const cambiarMoneda = (moneda: MonedaOC) =>
+    setWizard((w) => ({
+      ...w,
+      moneda,
+      items: w.items.map((it) => ({
+        ...it,
+        total: calcularItem(
+          Number(it.cantidad),
+          Number(it.precioUnitario),
+          Number(it.descuento),
+          moneda,
+        ),
+      })),
+    }));
+
+  /** Cambiar de proyecto invalida las partidas ya elegidas (son de otro presupuesto). */
+  const cambiarProyecto = (proyectoId: string) =>
+    setWizard((w) => ({
+      ...w,
+      proyectoId,
+      items: w.items.map((it) => ({ ...it, partidaId: undefined })),
+    }));
+
+  const errorItems = (): string | null => {
+    if (wizard.items.length === 0) return "Agrega al menos un ítem.";
+    for (let i = 0; i < wizard.items.length; i++) {
+      const it = wizard.items[i];
+      if (!it.descripcion.trim()) return `Ítem ${i + 1}: falta la descripción.`;
+      if (!(Number(it.cantidad) > 0)) return `Ítem ${i + 1}: la cantidad debe ser mayor a 0.`;
+      if (!(Number(it.precioUnitario) > 0))
+        return `Ítem ${i + 1}: el precio unitario debe ser mayor a 0.`;
+      if (Number(it.descuento) < 0 || Number(it.descuento) > 100)
+        return `Ítem ${i + 1}: el descuento debe estar entre 0 y 100%.`;
+    }
+    return null;
   };
 
   const removeItem = (idx: number) =>
@@ -258,9 +313,15 @@ export default function OrdenesCompraPage() {
 
   const totales = calcularTotales(
     wizard.items.map((it, i) => ({ ...it, id: String(i) })),
+    wizard.moneda,
   );
 
   const submitOC = async () => {
+    const errItems = errorItems();
+    if (errItems) {
+      setSaveError(errItems);
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     try {
@@ -268,15 +329,15 @@ export default function OrdenesCompraPage() {
         proveedorId: wizard.proveedorId,
         proveedorNombre: wizard.proveedorNombre,
         proyectoId: wizard.proyectoId,
-        estado: "pendiente_aprobacion" as EstadoOC,
+        estado: "PENDIENTE_APROBACION",
         items: wizard.items.map((it, i) => ({ ...it, id: String(i + 1) })),
         moneda: wizard.moneda,
         condicionesPago: wizard.condicionesPago,
-        fechaEntregaEsperada: wizard.fechaEntregaEsperada
-          ? new Date(wizard.fechaEntregaEsperada)
-          : null,
+        // `new Date("YYYY-MM-DD")` es medianoche UTC: en Chile mostraba el día anterior.
+        fechaEntregaEsperada: aFechaLocal(wizard.fechaEntregaEsperada),
         observaciones: wizard.observaciones,
       });
+      toast.success("Orden de compra creada: queda pendiente de aprobación");
       setModalOpen(false);
       setWizard(emptyWizard());
       setStep(1);
@@ -350,7 +411,7 @@ export default function OrdenesCompraPage() {
             unit: "órdenes",
           },
           {
-            label: "Comprometido",
+            label: "Comprometido (neto, CLP)",
             value: formatearMonto(montoComprometido),
             unit: "",
           },
@@ -464,12 +525,14 @@ export default function OrdenesCompraPage() {
         ordenes={filtradas} 
         loading={loading} 
         onSelectOC={(oc) => setSelectedOC(oc)} 
+        nombresProyecto={nombreProyecto}
       />
 
       {/* Drawer de Detalle */}
       <OCSlideOver 
         oc={selectedOC} 
         isOpen={!!selectedOC} 
+        nombreProyecto={selectedOC ? nombreProyecto[selectedOC.proyectoId] : undefined}
         onClose={() => setSelectedOC(null)} 
         onAprobar={async (id) => {
           try {
@@ -498,6 +561,34 @@ export default function OrdenesCompraPage() {
           setOcRecibiendo(oc);
           setSelectedOC(null);
         }}
+        onEnviarAprobacion={async (id) => {
+          try {
+            await actualizarEstado(id, "PENDIENTE_APROBACION");
+            toast.success("Orden de compra enviada a aprobación");
+            setSelectedOC(null);
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "No se pudo enviar a aprobación");
+          }
+        }}
+        onMarcarEnviada={async (id) => {
+          try {
+            await actualizarEstado(id, "ENVIADA");
+            toast.success("Orden de compra marcada como enviada al proveedor");
+            setSelectedOC(null);
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "No se pudo actualizar la orden de compra");
+          }
+        }}
+        onAnular={async (id) => {
+          if (!window.confirm("¿Anular esta orden de compra? Se libera el compromiso presupuestario y no se puede deshacer.")) return;
+          try {
+            await actualizarEstado(id, "ANULADA");
+            toast.success("Orden de compra anulada");
+            setSelectedOC(null);
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "No se pudo anular la orden de compra");
+          }
+        }}
       />
 
       {/* ── Modal wizard ── */}
@@ -505,7 +596,7 @@ export default function OrdenesCompraPage() {
         <DialogContent
           style={{
             background: "var(--bg-surface)",
-            maxWidth: 620,
+            maxWidth: "min(900px, 96vw)",
             maxHeight: "92vh",
             overflowY: "auto",
           }}
@@ -544,24 +635,25 @@ export default function OrdenesCompraPage() {
                     ))}
                 </select>
               </Field>
-              <Field label="ID Proyecto (opcional)">
-                <input
+              <Field label="Proyecto *">
+                <select
                   value={wizard.proyectoId}
-                  onChange={(e) =>
-                    setWizard((w) => ({ ...w, proyectoId: e.target.value }))
-                  }
-                  placeholder="proyecto-id o código"
+                  onChange={(e) => cambiarProyecto(e.target.value)}
                   style={inputSt}
-                />
+                >
+                  <option value="">Seleccionar proyecto…</option>
+                  {proyectos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field label="Moneda">
                 <select
                   value={wizard.moneda}
                   onChange={(e) =>
-                    setWizard((w) => ({
-                      ...w,
-                      moneda: e.target.value as MonedaOC,
-                    }))
+                    cambiarMoneda(e.target.value as MonedaOC)
                   }
                   style={inputSt}
                 >
@@ -570,6 +662,13 @@ export default function OrdenesCompraPage() {
                   <option value="UF">UF</option>
                 </select>
               </Field>
+              {wizard.moneda !== "CLP" && (
+                <p style={{ fontSize: 11, color: "var(--status-warning)", margin: 0 }}>
+                  Las OC en {wizard.moneda} no comprometen el presupuesto
+                  automáticamente (las partidas están en CLP y la OC no guarda
+                  tipo de cambio). El compromiso debe registrarse en pesos.
+                </p>
+              )}
             </div>
           )}
 
@@ -589,6 +688,7 @@ export default function OrdenesCompraPage() {
                       <tr>
                         {[
                           "Descripción",
+                          "Partida",
                           "Unidad",
                           "Cantidad",
                           "P. Unitario",
@@ -613,6 +713,20 @@ export default function OrdenesCompraPage() {
                               }
                               placeholder="Descripción"
                               style={{ ...inputSt, minWidth: 140 }}
+                            />
+                          </td>
+                          <td style={{ padding: "4px" }}>
+                            <SelectorPartida
+                              partidas={partidas}
+                              loading={cargandoPartidas}
+                              value={item.partidaId}
+                              onChange={(partidaId) =>
+                                setWizard((w) => {
+                                  const items = [...w.items];
+                                  items[idx] = { ...items[idx], partidaId };
+                                  return { ...w, items };
+                                })
+                              }
                             />
                           </td>
                           <td style={{ padding: "4px" }}>
@@ -683,6 +797,7 @@ export default function OrdenesCompraPage() {
                           </td>
                           <td>
                             <button
+                              aria-label="Quitar ítem"
                               onClick={() => removeItem(idx)}
                               style={{
                                 background: "none",
@@ -858,6 +973,14 @@ export default function OrdenesCompraPage() {
                   value={wizard.proveedorNombre || "—"}
                 />
                 <SummaryRow
+                  label="Proyecto"
+                  value={nombreProyecto[wizard.proyectoId] || "—"}
+                />
+                <SummaryRow
+                  label="Ítems sin partida"
+                  value={String(wizard.items.filter((i) => !i.partidaId).length)}
+                />
+                <SummaryRow
                   label="Ítems"
                   value={`${wizard.items.length} líneas`}
                 />
@@ -866,9 +989,7 @@ export default function OrdenesCompraPage() {
                 {wizard.fechaEntregaEsperada && (
                   <SummaryRow
                     label="Entrega"
-                    value={new Date(
-                      wizard.fechaEntregaEsperada,
-                    ).toLocaleDateString("es-CL")}
+                    value={formatFechaCL(wizard.fechaEntregaEsperada)}
                   />
                 )}
               </div>
@@ -904,7 +1025,8 @@ export default function OrdenesCompraPage() {
               </div>
 
               <p style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                La OC se creará en estado <strong>Pendiente aprobación</strong>.
+                La OC se creará en estado <strong>Pendiente aprobación</strong>. Su costo se
+                compromete en el presupuesto al aprobarla, solo en las líneas con partida.
               </p>
 
               {saveError && (
@@ -928,7 +1050,11 @@ export default function OrdenesCompraPage() {
             {step < 4 ? (
               <button
                 onClick={() => setStep((s) => s + 1)}
-                disabled={step === 1 && !wizard.proveedorId}
+                disabled={
+                  (step === 1 && (!wizard.proveedorId || !wizard.proyectoId)) ||
+                  (step === 2 && errorItems() !== null)
+                }
+                title={step === 2 ? errorItems() ?? undefined : undefined}
                 style={btnPrimSt}
               >
                 Siguiente <ChevronRight size={14} />
@@ -936,7 +1062,7 @@ export default function OrdenesCompraPage() {
             ) : (
               <button
                 onClick={submitOC}
-                disabled={saving || wizard.items.length === 0}
+                disabled={saving || errorItems() !== null}
                 style={btnPrimSt}
               >
                 {saving ? (
@@ -957,7 +1083,7 @@ export default function OrdenesCompraPage() {
       {/*
         Recepción conforme — cierra el circuito Compras → Bodega → Costo.
         Se monta solo cuando hay una OC seleccionada; el modal ejecuta
-        procesarRecepcionOC (writeBatch atómico) y luego recarga la lista para
+        procesarRecepcionOCAction (transacción Admin) y luego recarga la lista para
         reflejar el nuevo estado RECEPCIONADA.
       */}
       <RecepcionOCModal

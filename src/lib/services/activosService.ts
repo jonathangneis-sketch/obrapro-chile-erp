@@ -5,7 +5,9 @@ import {
   writeBatch,
   increment,
   serverTimestamp,
+  getDoc,
 } from "firebase/firestore";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 /**
  * Servicio ligero para conectar Activos (maquinaria) con el Presupuesto Maestro.
@@ -39,9 +41,27 @@ export const activosService = {
       "@/lib/finance/domain/enums/CostLedgerTypes"
     );
 
+    if (!Number.isFinite(horas) || horas <= 0) {
+      throw new Error("Las horas de uso deben ser mayores a 0.");
+    }
+    if (!Number.isFinite(precioHora) || precioHora < 0) {
+      throw new Error("El precio por hora no es válido.");
+    }
+
     const monto = Math.round(horas * precioHora);
     const imputado = params.imputado !== false && precioHora > 0;
-    
+
+    // La partida debe existir ANTES de escribir en el ledger: el batch actualiza
+    // su rollup con update() y fallaría tras haber creado el asiento contable.
+    if (imputado) {
+      const partidaSnap = await getDoc(
+        doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partidaId),
+      );
+      if (!partidaSnap.exists()) {
+        throw new Error("La partida seleccionada no existe en el presupuesto del proyecto.");
+      }
+    }
+
     const usoRef = doc(collection(db, `proyectos/${proyectoId}/activos_usos`));
     const usoId = usoRef.id;
 
@@ -74,7 +94,7 @@ export const activosService = {
         categoria: CostEntryCategory.EQUIPOS,
         monto,
         partidaId,
-        fecha: new Date().toISOString().split("T")[0],
+        fecha: fechaISOChile(),
         creadoPor: quien || "sistema",
       });
 

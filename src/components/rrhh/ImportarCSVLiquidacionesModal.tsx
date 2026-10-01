@@ -6,6 +6,7 @@ import { X, Upload, Download, FileText, AlertTriangle, CheckCircle, Loader2 } fr
 import Papa from "papaparse";
 import { toast } from "sonner";
 import type { TrabajadorOption } from "./LiquidacionFormModal";
+import { parseNumeroChile } from "@/lib/utils/numeroChile";
 
 export interface DatoVariableCSV {
   trabajador: TrabajadorOption;
@@ -26,10 +27,10 @@ interface Props {
   saving: boolean;
 }
 
-const parseNum = (val: any, defaultVal = 0) => {
-  if (!val) return defaultVal;
-  const n = Number(String(val).replace(/[^0-9.-]+/g, ""));
-  return isNaN(n) ? defaultVal : n;
+/** Lee un número en formato chileno (ver `parseNumeroChile`); vacío -> `defaultVal`; ilegible -> null. */
+const parseNum = (val: unknown, defaultVal = 0): number | null => {
+  if (val === undefined || val === null || String(val).trim() === "") return defaultVal;
+  return parseNumeroChile(val);
 };
 
 const normalizeRut = (rut: string) => rut.replace(/[^0-9kK]+/g, "").toUpperCase();
@@ -57,6 +58,11 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
+    if (selectedFile.size > 5 * 1024 * 1024) {
+      toast.error("El archivo supera los 5 MB permitidos.");
+      e.target.value = "";
+      return;
+    }
     setFile(selectedFile);
 
     Papa.parse(selectedFile, {
@@ -65,6 +71,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
       complete: (results) => {
         const validas: DatoVariableCSV[] = [];
         const invalidas: { rut: string; motivo: string }[] = [];
+        const vistos = new Set<string>();
 
         results.data.forEach((row: any, index: number) => {
           const rawRut = row["RUT"] || row["rut"] || row["Rut"];
@@ -86,15 +93,42 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
             return;
           }
 
+          if (vistos.has(trabajador.id)) {
+            invalidas.push({ rut: rawRut, motivo: "RUT repetido en el archivo (se usa la primera fila)" });
+            return;
+          }
+
+          const dias = parseNum(row["Dias Trabajados"] ?? row["dias_trabajados"] ?? row["Dias trabajados"], 30);
+          const horas = parseNum(row["Horas Extras"] ?? row["horas_extras"] ?? row["Horas extras"], 0);
+          const bono = parseNum(row["Bono Imponible"] ?? row["bono_imponible"] ?? row["Bono imponible"], 0);
+          const colacion = parseNum(row["Colacion"] ?? row["colacion"] ?? row["Asignacion Colacion"], 0);
+          const movilizacion = parseNum(row["Movilizacion"] ?? row["movilizacion"] ?? row["Asignacion Movilizacion"], 0);
+          const viaticos = parseNum(row["Viaticos"] ?? row["viaticos"], 0);
+          const descuentos = parseNum(row["Otros Descuentos"] ?? row["otros_descuentos"] ?? row["Otros descuentos"], 0);
+
+          // Un valor ilegible o negativo se rechaza con su fila: antes caía al
+          // valor por defecto (30 días / 0) y se liquidaba mal sin avisar.
+          const numeros = { dias, horas, bono, colacion, movilizacion, viaticos, descuentos };
+          const malo = Object.entries(numeros).find(([, v]) => v === null || (v as number) < 0);
+          if (malo) {
+            invalidas.push({ rut: rawRut, motivo: `Valor no válido en «${malo[0]}»` });
+            return;
+          }
+          if ((dias as number) > 30) {
+            invalidas.push({ rut: rawRut, motivo: "Días trabajados no puede superar 30" });
+            return;
+          }
+
+          vistos.add(trabajador.id);
           validas.push({
             trabajador,
-            diasTrabajados: parseNum(row["Dias Trabajados"] || row["dias_trabajados"] || row["Dias trabajados"], 30),
-            horasExtras: parseNum(row["Horas Extras"] || row["horas_extras"] || row["Horas extras"], 0),
-            bonoImponible: parseNum(row["Bono Imponible"] || row["bono_imponible"] || row["Bono imponible"], 0),
-            colacion: parseNum(row["Colacion"] || row["colacion"] || row["Asignacion Colacion"], 0),
-            movilizacion: parseNum(row["Movilizacion"] || row["movilizacion"] || row["Asignacion Movilizacion"], 0),
-            viaticos: parseNum(row["Viaticos"] || row["viaticos"], 0),
-            otrosDescuentos: parseNum(row["Otros Descuentos"] || row["otros_descuentos"] || row["Otros descuentos"], 0),
+            diasTrabajados: dias as number,
+            horasExtras: horas as number,
+            bonoImponible: bono as number,
+            colacion: colacion as number,
+            movilizacion: movilizacion as number,
+            viaticos: viaticos as number,
+            otrosDescuentos: descuentos as number,
           });
         });
 
@@ -149,6 +183,8 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
                   <li>Descarga la plantilla CSV y complétala con los datos del mes.</li>
                   <li>No elimines ni cambies los nombres de las columnas.</li>
                   <li>El formato de RUT debe ser con o sin guión, pero válido.</li>
+                  <li>Los montos aceptan punto de miles y coma decimal (1.500.000 · 7,5). Un valor ilegible o negativo deja la fila con error.</li>
+                  <li>Se generan borradores; los trabajadores con liquidación ya emitida o firmada no se modifican.</li>
                 </ol>
                 <div className="mt-4">
                   <button onClick={handleDownloadTemplate} className="flex items-center gap-2 text-sm font-bold text-[var(--status-info)] hover:text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] px-4 py-2 rounded-lg transition-colors border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">

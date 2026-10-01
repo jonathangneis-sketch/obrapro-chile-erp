@@ -55,28 +55,38 @@ import {
   TelemetryCard,
 } from "@/components/kernel/BaseElements";
 import { BackLink } from "@/components/kernel/BackLink";
+import { formatCLP, formatCLPCompacto } from "@/lib/utils/formatoMoneda";
+import { aFechaLocal, aInicioDeDia, fechaISOChile, fechaISOLocal } from "@/lib/utils/fechaChile";
 
 const TODOS_LOS_ESTADOS = Object.keys(ESTADO_OC_LABELS) as EstadoOC[];
+
+// Por defecto solo cuentan las OC que representan gasto real (aprobadas en
+// adelante). Incluir borradores, pendientes de aprobación y anuladas inflaba
+// "Gasto real" con dinero que nunca se comprometió; el usuario puede activarlas
+// con los filtros si quiere ver el pipeline completo.
+const ESTADOS_GASTO_REAL: EstadoOC[] = [
+  "APROBADA",
+  "ENVIADA",
+  "RECEPCIONADA_PARCIAL",
+  "RECEPCIONADA",
+];
 
 // Paleta fija para las barras de recharts — coherente con el resto del
 // módulo (mismo criterio que `COLOR_ESTADO` en el hub): recharts necesita un
 // valor de color resuelto como `fill`, no una clase Tailwind ni depende de
 // leer `var(--*)` de forma confiable dentro del SVG.
 const COLOR_CATEGORIA = [
-  "#FF6B2B", "#2D6BE4", "#16a34a", "#8B5CF6", "#0891b2",
-  "#d97706", "#EC4899", "#71717A",
+  "var(--primary)", "var(--status-info)", "var(--status-success)", "var(--accent)", "var(--status-info)",
+  "var(--status-warning)", "var(--status-error)", "var(--text-muted)",
 ];
-const COLOR_MES = "#2D6BE4";
+const COLOR_MES = "var(--status-info)";
 
-function fmtCLP(n: number): string {
-  return `$${Math.round(n).toLocaleString("es-CL")}`;
-}
+const fmtCLP = formatCLP;
 
 /** "2026-08-05" (input type=date) → Date local a medianoche. `null` si vacío o inválido. */
 function parseFechaInput(v: string): Date | null {
   if (!v) return null;
-  const d = new Date(`${v}T00:00:00`);
-  return Number.isFinite(d.getTime()) ? d : null;
+  return aFechaLocal(v) ? aInicioDeDia(v) : null;
 }
 
 const inputSt: React.CSSProperties = {
@@ -95,7 +105,7 @@ export default function ReportesAbastecimientoPage() {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [estadosSeleccionados, setEstadosSeleccionados] = useState<Set<EstadoOC>>(
-    () => new Set(TODOS_LOS_ESTADOS),
+    () => new Set(ESTADOS_GASTO_REAL),
   );
 
   const toggleEstado = (estado: EstadoOC) => {
@@ -164,7 +174,7 @@ export default function ReportesAbastecimientoPage() {
         oc.numero,
         oc.proveedorNombre,
         ESTADO_OC_LABELS[oc.estado],
-        oc.creadoEn.toISOString().slice(0, 10),
+        fechaISOLocal(oc.creadoEn),
         String(oc.total),
       ]);
 
@@ -182,7 +192,7 @@ export default function ReportesAbastecimientoPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `reporte_abastecimiento_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `reporte_abastecimiento_${fechaISOChile()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -216,8 +226,8 @@ export default function ReportesAbastecimientoPage() {
                 width: "40px",
                 height: "40px",
                 borderRadius: "12px",
-                background: "rgba(255,107,43,0.1)",
-                border: "1px solid rgba(255,107,43,0.2)",
+                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -358,8 +368,8 @@ export default function ReportesAbastecimientoPage() {
           style={{
             padding: "16px",
             borderRadius: "14px",
-            background: "rgba(220,38,38,0.08)",
-            border: "1px solid rgba(220,38,38,0.28)",
+            background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--status-error) 28%, transparent)",
             color: "var(--text-primary)",
             fontSize: "13px",
           }}
@@ -376,8 +386,8 @@ export default function ReportesAbastecimientoPage() {
             gap: "12px",
             padding: "14px 18px",
             borderRadius: "14px",
-            background: "rgba(255,107,43,0.08)",
-            border: "1px solid rgba(255,107,43,0.28)",
+            background: "color-mix(in srgb, var(--primary) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--primary) 28%, transparent)",
           }}
         >
           <AlertTriangle size={18} color="var(--accent)" style={{ flexShrink: 0, marginTop: "1px" }} />
@@ -411,7 +421,7 @@ export default function ReportesAbastecimientoPage() {
           color="cyan"
         />
         <TelemetryCard
-          label="Proveedores Activos"
+          label="Proveedores con OC"
           value={loading ? "…" : reporte.porProveedor.length.toString()}
           icon={Users}
           color="red"
@@ -446,16 +456,17 @@ export default function ReportesAbastecimientoPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={reporte.porMes} margin={{ top: 5, right: 12, left: -10, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
-                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#71717a" }} />
+                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--text-muted)" }} />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 10, fill: "#71717a" }}
-                      tickFormatter={(v: number) => `$${(v / 1_000_000).toFixed(1)}M`}
+                      width={72}
+                      tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                      tickFormatter={(v: number) => formatCLPCompacto(v)}
                     />
                     <Tooltip
                       formatter={(value) => [fmtCLP(Number(value)), "Gasto"]}
-                      contentStyle={{ borderRadius: "12px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 8px 30px rgba(0,0,0,0.08)" }}
+                      contentStyle={{ borderRadius: "12px", border: "1px solid var(--border-default)", boxShadow: "var(--shadow-modal)", background: "var(--bg-surface)", color: "var(--text-primary)" }}
                     />
                     <Bar dataKey="monto" radius={[6, 6, 0, 0]} fill={COLOR_MES} />
                   </BarChart>
@@ -492,8 +503,8 @@ export default function ReportesAbastecimientoPage() {
                         type="number"
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 10, fill: "#71717a" }}
-                        tickFormatter={(v: number) => `$${(v / 1_000_000).toFixed(1)}M`}
+                        tick={{ fontSize: 10, fill: "var(--text-muted)" }}
+                        tickFormatter={(v: number) => formatCLPCompacto(v)}
                       />
                       <YAxis
                         type="category"
@@ -501,11 +512,11 @@ export default function ReportesAbastecimientoPage() {
                         axisLine={false}
                         tickLine={false}
                         width={110}
-                        tick={{ fontSize: 11, fill: "#71717a" }}
+                        tick={{ fontSize: 11, fill: "var(--text-muted)" }}
                       />
                       <Tooltip
                         formatter={(value) => [fmtCLP(Number(value)), "Gasto neto"]}
-                        contentStyle={{ borderRadius: "12px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 8px 30px rgba(0,0,0,0.08)" }}
+                        contentStyle={{ borderRadius: "12px", border: "1px solid var(--border-default)", boxShadow: "var(--shadow-modal)", background: "var(--bg-surface)", color: "var(--text-primary)" }}
                       />
                       <Bar dataKey="monto" radius={[0, 6, 6, 0]}>
                         {reporte.porCategoria.map((c, i) => (

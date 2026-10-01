@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast, Toaster } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileMinus2, Plus, X, Loader2, ChevronRight, Info } from "lucide-react";
+import { FileMinus2, Plus, X, Loader2, ChevronRight, Info, RefreshCw, FileText } from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import { useAuth } from "@/contexts/AuthContext";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
@@ -18,6 +18,14 @@ import type {
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { validarRUT } from "@/lib/security/rut";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
+import {
+  abrirPdfDTE,
+  consultarEstadoDTEApi,
+  consultarProveedorDTE,
+  emitirDTE,
+  ETIQUETA_ESTADO_DTE,
+  type ErrorDTEApi,
+} from "@/lib/services/sii/dteCliente";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
@@ -40,7 +48,7 @@ const input =
 const label = "block mb-1.5 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]";
 
 function NotasModule() {
-  const { sesion, loading: authLoading, isAnonymous } = useAuth();
+  const { user, sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [notas, setNotas] = useState<NotaDTE[]>([]);
@@ -58,6 +66,11 @@ function NotasModule() {
   const [rut, setRut] = useState("");
   const [glosa, setGlosa] = useState("");
   const [vigente, setVigente] = useState<number | null>(null);
+  // Emisión electrónica (proveedor externo). El flag se deriva de la configuración
+  // de la organización; no es una constante.
+  const [dteDisponible, setDteDisponible] = useState(false);
+  const [emitirElectronica, setEmitirElectronica] = useState(false);
+  const [dteOcupado, setDteOcupado] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     if (authLoading || !organizationId || isAnonymous) {
@@ -93,6 +106,19 @@ function NotasModule() {
     void cargar();
   }, [cargar]);
 
+  useEffect(() => {
+    if (authLoading || !organizationId || isAnonymous || !user) return;
+    let cancelado = false;
+    void user
+      .getIdToken()
+      .then(consultarProveedorDTE)
+      .then((e) => !cancelado && setDteDisponible(e.configurado))
+      .catch(() => !cancelado && setDteDisponible(false));
+    return () => {
+      cancelado = true;
+    };
+  }, [authLoading, organizationId, isAnonymous, user]);
+
   const factura = useMemo(() => facturas.find((f) => f.id === facturaId), [facturas, facturaId]);
 
   // Monto vigente de la factura (original − NC + ND), que limita cuánto se puede acreditar.
@@ -110,6 +136,20 @@ function NotasModule() {
       cancelado = true;
     };
   }, [factura, organizationId, notas.length]);
+
+  // La nota electrónica solo se emite sobre una factura de VENTA emitida desde ObraPro
+  // (con folio y receptor del DTE) y afecta: la exenta requiere ajustar el libro (ver informe).
+  const motivoNoElectronica = !factura
+    ? null
+    : !factura.tipo.startsWith("Emitida")
+      ? "Las notas sobre facturas de compra las emite tu proveedor."
+      : !factura.folioDTE || (factura.estadoDTE !== "pendiente" && factura.estadoDTE !== "aceptado")
+        ? "La factura de origen no fue emitida electrónicamente desde ObraPro."
+        : factura.tipoDTE === 34
+          ? "Notas electrónicas sobre facturas exentas: aún no disponible."
+          : null;
+  const puedeElectronica = dteDisponible && !!factura && motivoNoElectronica === null;
+  const emitiendo = emitirElectronica && puedeElectronica;
 
   const iva = Math.round(neto * IVA_TASA);
   const total = neto + iva;
@@ -149,7 +189,8 @@ function NotasModule() {
         {
           tipo,
           motivo: motivo as MotivoNotaCredito | MotivoNotaDebito,
-          folio,
+          // Con emisión electrónica el folio lo asigna el proveedor: se registra uno provisorio y se reemplaza.
+          folio: emitiendo ? `PEND-${Date.now().toString(36).toUpperCase()}` : folio,
           fechaEmision: fecha,
           facturaReferenciaId: factura.id,
           facturaReferenciaFolio: factura.numeroFactura,
@@ -168,7 +209,11 @@ function NotasModule() {
       setNotas((prev) => [creada, ...prev]);
       setShowForm(false);
       reset();
-      toast.success(`${tipo === "nota_credito" ? "Nota de crédito" : "Nota de débito"} ${creada.folio} registrada.`);
+      if (!emitiendo) {
+        toast.success(`${tipo === "nota_credito" ? "Nota de crédito" : "Nota de débito"} ${creada.folio} registrada.`);
+      } else {
+        await emitirNotaCreada(creada);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo registrar la nota.");
     } finally {
@@ -176,10 +221,59 @@ function NotasModule() {
     }
   };
 
+  /** Emite la nota recién registrada. Rechazo definitivo → se anula (no cuenta en saldos ni libros); resultado incierto → se conserva para reintentar sin duplicar. */
+  const emitirNotaCreada = async (nota: NotaDTE) => {
+    setDteOcupado(nota.id);
+    try {
+      const token = await user?.getIdToken();
+      if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
+      const r = await emitirDTE(token, { documento: "nota", notaId: nota.id });
+      toast.success(`Nota electrónica ${r.folio} emitida (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}).`);
+    } catch (err) {
+      const e = err as ErrorDTEApi;
+      if (e.resultadoIncierto) {
+        toast.error(`${e.message} La nota quedó registrada como "Emitiendo": usa "Reintentar emisión".`);
+      } else {
+        await finanzasApplicationService.anularNotaDTE(nota.id).catch(() => undefined);
+        toast.error(`${e.message} La nota se anuló (no se emitió ningún documento).`);
+      }
+    } finally {
+      setDteOcupado(null);
+      await cargar();
+    }
+  };
+
+  const actualizarEstado = async (n: NotaDTE) => {
+    setDteOcupado(n.id);
+    try {
+      const token = await user?.getIdToken();
+      if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
+      const r = await consultarEstadoDTEApi(token, "nota", n.id);
+      setNotas((prev) => prev.map((x) => (x.id === n.id ? { ...x, estadoDTE: r.estado } : x)));
+      toast.success(`Estado del DTE: ${ETIQUETA_ESTADO_DTE[r.estado]}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo consultar el estado.");
+    } finally {
+      setDteOcupado(null);
+    }
+  };
+
+  const verPdf = async (n: NotaDTE) => {
+    try {
+      const token = await user?.getIdToken();
+      if (!token || !n.urlPdfDTE) throw new Error("PDF no disponible.");
+      await abrirPdfDTE(token, n.urlPdfDTE);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo abrir el PDF.");
+    }
+  };
+
   const anular = async (n: NotaDTE) => {
     if (
       !window.confirm(
-        `¿Anular la nota ${n.folio}? Es irreversible: el monto vuelve a contar en el saldo de la factura.`,
+        n.folioDTE
+          ? `¿Anular la nota ${n.folio} SOLO en ObraPro? Es irreversible. OJO: el DTE ya está emitido ante el SII y NO se anula con este botón (para dejarlo sin efecto hay que emitir otra nota).`
+          : `¿Anular la nota ${n.folio}? Es irreversible: el monto vuelve a contar en el saldo de la factura.`,
       )
     ) {
       return;
@@ -265,7 +359,14 @@ function NotasModule() {
               </div>
               <div>
                 <label className={label}>Folio de la nota</label>
-                <input className={input} value={folio} onChange={(e) => setFolio(e.target.value)} required />
+                <input
+                  className={input}
+                  value={emitiendo ? "" : folio}
+                  onChange={(e) => setFolio(e.target.value)}
+                  placeholder={emitiendo ? "Lo asigna el proveedor" : undefined}
+                  disabled={emitiendo}
+                  required={!emitiendo}
+                />
               </div>
               <div>
                 <label className={label}>Fecha de emisión</label>
@@ -283,6 +384,24 @@ function NotasModule() {
                 <label className={label}>RUT contraparte (opcional)</label>
                 <input className={input} value={rut} onChange={(e) => setRut(e.target.value)} placeholder="12.345.678-5" />
               </div>
+              {dteDisponible && (
+                <div className="md:col-span-3">
+                  <label className={`flex items-center gap-2 text-[12px] ${puedeElectronica ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}>
+                    <input
+                      type="checkbox"
+                      checked={emitiendo}
+                      disabled={!puedeElectronica}
+                      onChange={(e) => setEmitirElectronica(e.target.checked)}
+                    />
+                    <span className="font-bold">Emitir nota electrónica al SII (proveedor certificado)</span>
+                  </label>
+                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                    {!factura
+                      ? "Selecciona la factura de origen."
+                      : motivoNoElectronica ?? "El folio lo asigna el proveedor; la fecha de emisión será la de hoy."}
+                  </p>
+                </div>
+              )}
               <div className="md:col-span-3">
                 <label className={label}>Glosa (obligatoria)</label>
                 <input className={input} value={glosa} onChange={(e) => setGlosa(e.target.value)} placeholder="Ej: Devolución de 20 sacos por error de despacho" required />
@@ -294,7 +413,7 @@ function NotasModule() {
                 disabled={saving || !facturaId}
                 className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider disabled:opacity-50"
               >
-                {saving && <Loader2 size={14} className="animate-spin" />} Registrar nota
+                {saving && <Loader2 size={14} className="animate-spin" />} {emitiendo ? "Registrar y emitir nota" : "Registrar nota"}
               </button>
             </div>
           </motion.form>
@@ -326,7 +445,42 @@ function NotasModule() {
               return (
                 <tr key={n.id} className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] ${anulada ? "opacity-50" : ""}`}>
                   <td className="px-4 py-3 text-[12px] font-mono font-bold">
-                    <span style={{ color: nc ? "var(--status-error)" : "var(--status-warning)" }}>{nc ? "NC" : "ND"}</span> {n.folio}
+                    <span style={{ color: nc ? "var(--status-error)" : "var(--status-warning)" }}>{nc ? "NC" : "ND"}</span>{" "}
+                    {n.estadoDTE === "emitiendo" || n.estadoDTE === "error" ? "Sin folio" : n.folio}
+                    {n.estadoDTE && (
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 font-sans">
+                        <span
+                          title={n.dteError ?? undefined}
+                          className="text-[10px] font-black uppercase tracking-wider"
+                          style={{
+                            color:
+                              n.estadoDTE === "aceptado"
+                                ? "var(--status-success)"
+                                : n.estadoDTE === "rechazado" || n.estadoDTE === "error"
+                                  ? "var(--status-error)"
+                                  : "var(--status-warning)",
+                          }}
+                        >
+                          DTE {n.tipoDTE ?? ""} · {ETIQUETA_ESTADO_DTE[n.estadoDTE]}
+                          {n.ambienteDTE === "sandbox" ? " · PRUEBA" : ""}
+                        </span>
+                        {n.urlPdfDTE && n.folioDTE && (
+                          <button type="button" onClick={() => void verPdf(n)} className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-info)] hover:underline">
+                            <FileText size={11} /> PDF
+                          </button>
+                        )}
+                        {n.estadoDTE === "pendiente" && (
+                          <button type="button" disabled={dteOcupado === n.id} onClick={() => void actualizarEstado(n)} className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)] hover:underline disabled:opacity-50">
+                            <RefreshCw size={10} /> Actualizar estado
+                          </button>
+                        )}
+                        {(n.estadoDTE === "emitiendo" || n.estadoDTE === "error") && !anulada && (
+                          <button type="button" disabled={dteOcupado === n.id} onClick={() => void emitirNotaCreada(n)} className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-warning)] hover:underline disabled:opacity-50">
+                            <RefreshCw size={10} /> Reintentar emisión
+                          </button>
+                        )}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">{formatFechaCL(n.fechaEmision)}</td>
                   <td className="px-4 py-3 text-[12px]">
@@ -357,8 +511,9 @@ function NotasModule() {
       <div className="flex gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[12px] text-[var(--text-secondary)]">
         <Info size={16} className="shrink-0 mt-0.5 text-[var(--status-info)]" />
         <p>
-          Esta pantalla registra la nota en ObraPro y ajusta libros y saldos. La emisión electrónica de la nota ante el
-          SII se hace con tu proveedor de DTE; aquí queda el respaldo interno con su factura de referencia.
+          {dteDisponible
+            ? "Esta pantalla registra la nota en ObraPro y ajusta libros y saldos. Si la factura de origen fue emitida desde ObraPro puedes emitir la nota electrónica con tu proveedor certificado; en los demás casos emítela con tu proveedor y regístrala aquí con su folio."
+            : "Esta pantalla registra la nota en ObraPro y ajusta libros y saldos. La emisión electrónica de la nota ante el SII se hace con tu proveedor de DTE (o conéctalo en Configuración → Integraciones); aquí queda el respaldo interno con su factura de referencia."}
         </p>
       </div>
     </div>

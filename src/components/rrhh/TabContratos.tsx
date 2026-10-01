@@ -5,8 +5,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ContratoTrabajo } from "@/types/rrhh";
 import { fechaCL } from "@/lib/shared/trabajador";
-import { Loader2, Search, CheckCircle2, Clock, FileText, Download, Mail } from "lucide-react";
+import { Loader2, CheckCircle2, Clock, FileText, Download, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 
 export default function TabContratos({ trabajadorId }: { trabajadorId: string }) {
   const { sesion } = useAuth();
@@ -22,6 +24,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
       .then((lista) => {
         setContratos((lista as ContratoTrabajo[]).filter((c) => c.trabajadorId === trabajadorId));
       })
+      .catch(() => toast.error("No se pudieron cargar los contratos del trabajador."))
       .finally(() => setLoading(false));
   };
 
@@ -30,34 +33,29 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
   }, [sesion, trabajadorId]);
 
   const handleGenerarOVerPDF = async (c: ContratoTrabajo) => {
-    if (c.documentoUrl) {
-      // Ya existe el PDF, lo abrimos directamente
-      window.open(`/api/rrhh/contratos/generar/${c.id}`, "_blank");
-      return;
-    }
-
-    // No existe, hay que generarlo
-    setGenerandoId(c.id ?? null);
+    if (!c.id) return;
+    const yaGenerado = Boolean(c.documentoUrl);
+    setGenerandoId(c.id);
+    // Abrimos la pestaña de inmediato (gesto del usuario) para que el bloqueador
+    // de popups no la descarte cuando llegue el PDF.
+    const ventana = window.open("", "_blank");
     try {
-      const res = await fetch(`/api/rrhh/contratos/generar/${c.id}`, { method: "POST" });
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "No se pudo generar el contrato");
-      }
-      toast.success("Contrato generado correctamente.");
-      
-      // Intentar abrir el PDF en una nueva pestaña (puede que el popup blocker lo bloquee,
-      // pero actualizamos la lista para que aparezca el botón Descargar).
-      recargar();
-      
-      // Generamos un blob y lo abrimos para evitar popup blocker issue si es posible
+      // La ruta exige Bearer: un `window.open(url)` directo siempre daba 401.
+      const res = await authFetch(`/api/rrhh/contratos/generar/${encodeURIComponent(c.id)}`, {
+        method: yaGenerado ? "GET" : "POST",
+      });
+      if (!res.ok) throw new Error(await mensajeDeError(res, "No se pudo generar el contrato"));
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
-      window.open(url, "_blank");
-      
-    } catch (error: any) {
-      console.error(error);
-      toast.error(error.message || "Error al generar contrato");
+      if (ventana) ventana.location.href = url;
+      else window.open(url, "_blank");
+      if (!yaGenerado) {
+        toast.success("Contrato generado correctamente.");
+        recargar();
+      }
+    } catch (error) {
+      ventana?.close();
+      toast.error(error instanceof Error ? error.message : "Error al generar contrato");
     } finally {
       setGenerandoId(null);
     }
@@ -68,7 +66,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
     if (!c.id) return;
     setNotificandoId(c.id);
     try {
-      const res = await fetch(`/api/rrhh/contratos/${encodeURIComponent(c.id)}/notificar`, { method: "POST" });
+      const res = await authFetch(`/api/rrhh/contratos/${encodeURIComponent(c.id)}/notificar`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((data as { error?: string }).error || "No se pudo enviar el aviso");
       toast.success((data as { mensaje?: string }).mensaje ?? "Aviso enviado al trabajador.");
@@ -96,13 +94,6 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
           <div>
             <h3 className="text-lg font-bold text-[var(--text-primary)]">Contratos</h3>
             <p className="text-sm text-[var(--text-secondary)]">Listado de contratos</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-[var(--text-secondary)]">Búsqueda en resultados:</span>
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
-              <input type="text" className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none" />
-            </div>
           </div>
         </div>
         
@@ -145,13 +136,13 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                     <td className="px-4 py-3">
                       {firmado ? (
                         <span
-                          title={c.firmadaEn ? `Firmado el ${new Date(c.firmadaEn).toLocaleDateString("es-CL")}` : "Firmado"}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--status-success)] text-[var(--status-success)]   text-[11px] font-bold"
+                          title={c.firmadaEn ? `Firmado el ${formatFechaCL(c.firmadaEn)}` : "Firmado"}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-success)_14%,transparent)] text-[var(--status-success)] text-[11px] font-bold"
                         >
                           <CheckCircle2 size={12} /> Firmado
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--status-warning)] text-[var(--status-warning)]   text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-warning)_14%,transparent)] text-[var(--status-warning)] text-[11px] font-bold">
                           <Clock size={12} /> Pendiente
                         </span>
                       )}
@@ -171,7 +162,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                       <button 
                         onClick={() => handleGenerarOVerPDF(c)}
                         disabled={generandoId === c.id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--text-muted)]  text-[var(--text-muted)]  rounded border border-[var(--text-muted)]  hover:bg-[var(--text-muted)]  transition-colors text-xs font-bold disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded border border-[var(--border-default)] hover:bg-[var(--bg-base)] transition-colors text-xs font-bold disabled:opacity-50"
                       >
                         {generandoId === c.id ? (
                           <><Loader2 size={14} className="animate-spin" /> Generando...</>

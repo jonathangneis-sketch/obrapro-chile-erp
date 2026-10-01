@@ -2,10 +2,14 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { motion } from "framer-motion";
 import { activosRepository } from "@/lib/repositories/ActivosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
+import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { MapPin, Search, Plus, X, Loader2, Truck, PackageCheck } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -46,7 +50,7 @@ import type {
 
 interface ProyectoLite { id: string; nombre: string; }
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => fechaISOLocal();
 
 function TrasladosModule() {
   const { sesion, loading: authLoading , isAnonymous } = useAuth();
@@ -59,6 +63,9 @@ function TrasladosModule() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Costeo opcional del uso del equipo (horas x tarifa -> partida -> Cost Ledger).
+  const [horasTxt, setHorasTxt] = useState("");
+  const [precioHoraTxt, setPrecioHoraTxt] = useState("");
 
   /**
    * El formulario ya reunía todos los campos de un traslado salvo los dos
@@ -77,6 +84,10 @@ function TrasladosModule() {
     estado: "En Tránsito",
     observaciones: "",
   });
+
+  const { partidas, loading: cargandoPartidas } = usePartidasProyecto(
+    form.proyectoId || null,
+  );
 
   const cargar = async () => {
     if (authLoading || !organizationId || isAnonymous) {
@@ -113,16 +124,44 @@ function TrasladosModule() {
       toast.error("Selecciona la máquina y el proyecto de destino.");
       return;
     }
+    const horas = horasTxt.trim() === "" ? undefined : Number(horasTxt.replace(",", "."));
+    const precioHora =
+      precioHoraTxt.trim() === "" ? undefined : Number(precioHoraTxt.replace(",", "."));
+    if (horas !== undefined && (!Number.isFinite(horas) || horas <= 0)) {
+      toast.error("Las horas de uso deben ser un número mayor a 0.");
+      return;
+    }
+    if (precioHora !== undefined && (!Number.isFinite(precioHora) || precioHora < 0)) {
+      toast.error("La tarifa por hora no es válida.");
+      return;
+    }
+    if (horas !== undefined && !form.partidaId) {
+      toast.error("Para imputar costo selecciona la partida del presupuesto.");
+      return;
+    }
     setSaving(true);
     try {
       const maq = maquinaria.find((m) => m.id === form.maquinariaId);
       const proy = proyectos.find((p) => p.id === form.proyectoId);
-      await activosRepository.saveTraslado(organizationId, {
+      const guardado = await activosRepository.saveTraslado(organizationId, {
         ...form,
+        horas,
+        precioHora,
+        partidaId: horas !== undefined ? form.partidaId : undefined,
         maquinariaLabel: maq ? `${maq.patente} · ${maq.marcaModelo}` : "",
         proyectoNombre: proy?.nombre ?? "",
       });
-      toast.success("Traslado registrado.");
+      if (guardado.errorImputacion) {
+        toast.warning(
+          `Traslado registrado, pero el costo NO se imputó: ${guardado.errorImputacion}`,
+        );
+      } else if (horas !== undefined && form.partidaId) {
+        toast.success("Traslado registrado y costo de equipo imputado a la partida.");
+      } else {
+        toast.success("Traslado registrado.");
+      }
+      setHorasTxt("");
+      setPrecioHoraTxt("");
       setShowForm(false);
       setForm({
         maquinariaId: "",
@@ -131,6 +170,7 @@ function TrasladosModule() {
         responsable: "",
         estado: "En Tránsito",
         observaciones: "",
+        partidaId: undefined,
       });
       cargar();
     } catch (error) {
@@ -247,7 +287,9 @@ function TrasladosModule() {
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto Destino</label>
             <select
               value={form.proyectoId}
-              onChange={(e) => setForm((f) => ({ ...f, proyectoId: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, proyectoId: e.target.value, partidaId: undefined }))
+              }
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             >
@@ -284,6 +326,47 @@ function TrasladosModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Horas de uso (opcional)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              inputMode="decimal"
+              value={horasTxt}
+              onChange={(e) => setHorasTxt(e.target.value)}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tarifa por hora, neto CLP (vacío = ficha)</label>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={precioHoraTxt}
+              onChange={(e) => setPrecioHoraTxt(e.target.value)}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+            {horasTxt && precioHoraTxt && Number(precioHoraTxt) > 0 && Number(horasTxt) > 0 && (
+              <p className="mt-1 text-[10px] text-[var(--text-muted)]">
+                Costo estimado: {formatCLP(Math.round(Number(horasTxt.replace(",", ".")) * Number(precioHoraTxt.replace(",", "."))))}
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Partida a imputar</label>
+            <SelectorPartida
+              partidas={partidas}
+              value={form.partidaId}
+              onChange={(id) => setForm((f) => ({ ...f, partidaId: id }))}
+              loading={cargandoPartidas}
+              disabled={!form.proyectoId}
+              placeholder="Sin partida (no imputa costo)"
+              style={{ padding: "10px 12px", fontSize: 13, borderRadius: 12 }}
+            />
+          </div>
           <div className="md:col-span-3">
             <button
               type="submit"
@@ -300,7 +383,7 @@ function TrasladosModule() {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden "
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left">
@@ -327,7 +410,7 @@ function TrasladosModule() {
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{t.maquinariaLabel}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.proyectoNombre}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                    {t.fechaTraslado ? new Date(t.fechaTraslado).toLocaleDateString("es-CL") : "—"}
+                    {formatFechaCL(t.fechaTraslado)}
                   </td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.responsable || "—"}</td>
                   <td className="px-6 py-4">
@@ -367,7 +450,6 @@ function TrasladosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Traslados y Asignaciones</h1>

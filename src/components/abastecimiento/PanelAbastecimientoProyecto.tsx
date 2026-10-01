@@ -1,38 +1,129 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { 
-  ShoppingCart, 
-  Box, 
-  CheckCircle, 
-  Clock, 
+import Link from "next/link";
+import {
+  ShoppingCart,
+  Box,
+  CheckCircle,
+  Clock,
   AlertTriangle,
-  Plus
+  Plus,
+  ClipboardList,
 } from "lucide-react";
 import { obtenerCubicacionesProyecto } from "@/lib/repositories/cubicacionRepo";
 import { TotalCubicacion } from "@/lib/engines/cubicacionEngine";
+import { useAuth } from "@/contexts/AuthContext";
+import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
+import { getSolicitudes } from "@/lib/repositories/solicitudesRepository";
+import type { OrdenCompra, SolicitudMaterial } from "@/types/abastecimiento";
+
+interface Contadores {
+  solicitudesPendientes: number;
+  ocEnAprobacion: number;
+  ocEmitidas: number;
+  ocPorRecibir: number;
+  ocRecepcionadas: number;
+}
+
+function contar(ocs: OrdenCompra[], sols: SolicitudMaterial[]): Contadores {
+  return {
+    solicitudesPendientes: sols.filter((s) => s.estado === "PENDIENTE_APROBACION").length,
+    ocEnAprobacion: ocs.filter((o) => o.estado === "PENDIENTE_APROBACION").length,
+    ocEmitidas: ocs.filter((o) => o.estado === "APROBADA" || o.estado === "ENVIADA").length,
+    ocPorRecibir: ocs.filter((o) => o.estado === "RECEPCIONADA_PARCIAL").length,
+    ocRecepcionadas: ocs.filter((o) => o.estado === "RECEPCIONADA").length,
+  };
+}
 
 export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId: string }) {
+  const { sesion } = useAuth();
+  const orgId = sesion?.organizationId ?? "";
+
   const [cubicacion, setCubicacion] = useState<TotalCubicacion | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorCub, setErrorCub] = useState<string | null>(null);
+
+  const [contadores, setContadores] = useState<Contadores | null>(null);
+  const [errorCompras, setErrorCompras] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelado = false;
     async function loadData() {
       setIsLoading(true);
+      setErrorCub(null);
       try {
         const cubList = await obtenerCubicacionesProyecto(proyectoId);
-        if (cubList && cubList.length > 0) {
+        if (!cancelado && cubList && cubList.length > 0) {
           // Asumimos que cubList[0] es la cubicación oficial aprobada como línea base
           setCubicacion(cubList[0] as TotalCubicacion);
         }
       } catch (err) {
         console.error("Error al cargar la cubicación para abastecimiento:", err);
+        if (!cancelado) setErrorCub("No se pudo cargar la línea base de cubicación.");
       } finally {
-        setIsLoading(false);
+        if (!cancelado) setIsLoading(false);
       }
     }
     loadData();
+    return () => {
+      cancelado = true;
+    };
   }, [proyectoId]);
+
+  // Estado real de las compras del proyecto (antes eran tres "0" fijos).
+  useEffect(() => {
+    if (!orgId) return;
+    let cancelado = false;
+    setErrorCompras(null);
+    Promise.all([
+      getOrdenesCompra(orgId, { proyectoId }),
+      getSolicitudes(orgId, { proyectoId }),
+    ])
+      .then(([ocs, sols]) => {
+        if (!cancelado) setContadores(contar(ocs, sols));
+      })
+      .catch((e) => {
+        console.error("Error al cargar el estado de compras:", e);
+        if (!cancelado) setErrorCompras("No se pudo cargar el estado de las compras.");
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [orgId, proyectoId]);
+
+  const filas: { icono: React.ReactNode; label: string; valor: number | undefined; href?: string }[] = [
+    {
+      icono: <ClipboardList className="text-[var(--status-warning)]" size={16} />,
+      label: "Solicitudes por aprobar",
+      valor: contadores?.solicitudesPendientes,
+      href: "/dashboard/abastecimiento/solicitudes",
+    },
+    {
+      icono: <Clock className="text-[var(--status-warning)]" size={16} />,
+      label: "OC en aprobación",
+      valor: contadores?.ocEnAprobacion,
+      href: `/dashboard/proyectos/${proyectoId}/abastecimiento/aprobaciones`,
+    },
+    {
+      icono: <ShoppingCart className="text-[var(--status-info)]" size={16} />,
+      label: "OC emitidas (por recibir)",
+      valor: contadores?.ocEmitidas,
+      href: "/dashboard/abastecimiento/ordenes-compra?tab=porrecibir",
+    },
+    {
+      icono: <Box className="text-[var(--status-info)]" size={16} />,
+      label: "Recepciones parciales",
+      valor: contadores?.ocPorRecibir,
+      href: "/dashboard/abastecimiento/ordenes-compra?tab=porrecibir",
+    },
+    {
+      icono: <CheckCircle className="text-[var(--status-success)]" size={16} />,
+      label: "OC recepcionadas",
+      valor: contadores?.ocRecepcionadas,
+      href: "/dashboard/abastecimiento/ordenes-compra?tab=recibidas",
+    },
+  ];
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -43,36 +134,45 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
             Centro de Abastecimiento de Obra
           </h2>
           <p className="text-[var(--text-muted)] mt-1">
-            Gestión de compras con límite estricto según la línea base cubicada.
+            Compras del proyecto contrastadas con los requerimientos de la línea base cubicada.
           </p>
         </div>
-        <button
-          className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl text-sm font-bold shadow-[0_0_20px_rgba(37,99,235,0.2)] hover:brightness-110 transition-all"
-          onClick={() => alert("Módulo en desarrollo: Crear OC basada en Requerimientos")}
+        <Link
+          href="/dashboard/abastecimiento/solicitudes"
+          className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--text-inverse)] rounded-xl text-sm font-bold hover:brightness-110 transition-all"
         >
           <Plus size={16} /> Nueva Solicitud de Compra
-        </button>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* LÍNEA BASE (CUBICACIÓN) */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center gap-2 p-4 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)]">
-            <CheckCircle size={18} />
-            <span className="text-sm font-medium">Línea base conectada exitosamente con el motor de Cubicaciones.</span>
-          </div>
+          {cubicacion && cubicacion.insumosTotales.length > 0 && (
+            <div className="flex items-center gap-2 p-4 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)]">
+              <CheckCircle size={18} />
+              <span className="text-sm font-medium">
+                Línea base cargada desde el motor de Cubicaciones.
+              </span>
+            </div>
+          )}
 
-          <div className="bg-[var(--text-primary)] rounded-2xl border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] overflow-hidden shadow-2xl">
-            <div className="p-5 border-b border-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] bg-[color-mix(in_srgb,var(--bg-surface)_2%,transparent)]">
-              <h3 className="text-sm font-bold text-[var(--bg-surface)] uppercase tracking-wider flex items-center gap-2">
+          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-default)] overflow-hidden">
+            <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+              <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
                 <Box size={16} className="text-[var(--text-muted)]" />
-                Requerimientos Oficiales (BOM)
+                Requerimientos cubicados (BOM)
               </h3>
             </div>
-            
+
             <div className="p-0">
               {isLoading ? (
                 <div className="p-12 text-center text-[var(--text-muted)]">Cargando línea base...</div>
+              ) : errorCub ? (
+                <div className="p-12 text-center text-[var(--status-error)] flex flex-col items-center">
+                  <AlertTriangle size={32} className="mb-3 opacity-70" />
+                  {errorCub}
+                </div>
               ) : !cubicacion || cubicacion.insumosTotales.length === 0 ? (
                 <div className="p-12 text-center text-[var(--text-muted)] flex flex-col items-center">
                   <AlertTriangle size={32} className="mb-3 opacity-50" />
@@ -80,24 +180,24 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
                   <span className="text-xs mt-1 block">Debes realizar y guardar una Cubicación primero.</span>
                 </div>
               ) : (
-                <div className="divide-y divide-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] max-h-[500px] overflow-y-auto">
+                <div className="divide-y divide-[var(--border-subtle)] max-h-[500px] overflow-y-auto">
                   {cubicacion.insumosTotales.map((ins, i) => (
-                    <div key={i} className="p-4 flex items-center justify-between hover:bg-[color-mix(in_srgb,var(--bg-surface)_2%,transparent)] transition-colors group">
+                    <div key={i} className="p-4 flex items-center justify-between hover:bg-[var(--bg-subtle)] transition-colors group">
                       <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-[var(--text-primary)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)]">
+                        <div className="w-10 h-10 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-muted)]">
                           <Box size={16} />
                         </div>
                         <div>
-                          <p className="font-bold text-[var(--bg-surface)] text-sm">{ins.material}</p>
+                          <p className="font-bold text-[var(--text-primary)] text-sm">{ins.material}</p>
                           <p className="text-xs text-[var(--text-muted)] mt-0.5">Unidad de medida: {ins.unidad}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-mono text-lg font-bold text-[var(--bg-surface)] tracking-tight">
-                          {ins.cantidad.toLocaleString('es-CL')} <span className="text-xs text-[var(--text-muted)] font-sans">{ins.unidad}</span>
+                        <div className="font-mono text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                          {ins.cantidad.toLocaleString("es-CL")} <span className="text-xs text-[var(--text-muted)] font-sans">{ins.unidad}</span>
                         </div>
-                        <div className="text-[10px] uppercase font-bold tracking-widest text-[var(--status-success)] mt-1">
-                          Disponible Total
+                        <div className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-muted)] mt-1">
+                          Requerido según cubicación
                         </div>
                       </div>
                     </div>
@@ -110,30 +210,30 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
 
         {/* STATUS PANEL */}
         <div className="space-y-6">
-          <div className="bg-[var(--text-primary)] rounded-2xl border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] p-5 shadow-xl">
+          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-default)] p-5">
             <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest mb-4">
               Estado de Compras
             </h3>
-            
-            <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[color-mix(in_srgb,var(--bg-surface)_2%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] flex items-center justify-between">
-                <div className="flex items-center gap-3 text-sm text-[var(--text-muted)]">
-                  <Clock className="text-[var(--status-warning)]" size={16} /> En Aprobación
-                </div>
-                <div className="font-mono font-bold text-[var(--bg-surface)]">0</div>
-              </div>
-              <div className="p-4 rounded-xl bg-[color-mix(in_srgb,var(--bg-surface)_2%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] flex items-center justify-between">
-                <div className="flex items-center gap-3 text-sm text-[var(--text-muted)]">
-                  <ShoppingCart className="text-[var(--status-info)]" size={16} /> Órdenes Emitidas
-                </div>
-                <div className="font-mono font-bold text-[var(--bg-surface)]">0</div>
-              </div>
-              <div className="p-4 rounded-xl bg-[color-mix(in_srgb,var(--bg-surface)_2%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] flex items-center justify-between">
-                <div className="flex items-center gap-3 text-sm text-[var(--text-muted)]">
-                  <CheckCircle className="text-[var(--status-success)]" size={16} /> Recepcionadas
-                </div>
-                <div className="font-mono font-bold text-[var(--bg-surface)]">0</div>
-              </div>
+
+            {errorCompras && (
+              <p className="text-xs text-[var(--status-error)] mb-3">{errorCompras}</p>
+            )}
+
+            <div className="space-y-3">
+              {filas.map((f) => (
+                <Link
+                  key={f.label}
+                  href={f.href ?? "#"}
+                  className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between hover:border-[var(--border-strong)] transition-colors"
+                >
+                  <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
+                    {f.icono} {f.label}
+                  </div>
+                  <div className="font-mono font-bold text-[var(--text-primary)]">
+                    {f.valor === undefined ? "…" : f.valor}
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </div>

@@ -18,7 +18,9 @@ export type EstadoAprobacion =
   | "rechazado";
 
 export interface Subcontrato {
-  id: string; // RUT de la empresa subcontratista
+  id: string; // id determinístico `{projectId}__{RUT}` (ver subcontratoId())
+  /** RUT normalizado de la empresa subcontratista (sin puntos). Ausente en contratos antiguos. */
+  rut?: string;
   organizationId: string;
   projectId: string;
 

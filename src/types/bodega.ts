@@ -59,6 +59,13 @@ export interface ItemBodega {
    * explícitamente como "costo estimado" en vez de mezclarlos en silencio.
    */
   costoPromedio?: number;
+  /**
+   * Cantidad del stock actual cuyo costo YA se imputó a una partida al
+   * recibirlo contra una OC con partida. Una salida hacia una partida consume
+   * primero este saldo sin imputar costo de nuevo (evita contar dos veces el
+   * mismo material: al recibir y al despachar). Ver `imputacionSalida`.
+   */
+  stockImputado?: number;
   ocReferencia?: string; // última OC que abasteció este ítem
   partidasVinculadas: string[]; // IDs de partidas APU que consumen este material
   categoria?: string; // "hormigón", "acero", "eléctrico", etc.
@@ -68,7 +75,14 @@ export interface ItemBodega {
 
 export type ItemBodegaInput = Omit<
   ItemBodega,
-  "id" | "proyectoId" | "stockActual" | "creadoEn" | "actualizadoEn"
+  | "id"
+  | "proyectoId"
+  | "stockActual"
+  | "stockImputado"
+  | "costoPromedio"
+  | "ocReferencia"
+  | "creadoEn"
+  | "actualizadoEn"
 >;
 
 // ── Movimiento ────────────────────────────────────────────────────────────────
@@ -82,9 +96,9 @@ export const TIPO_MOVIMIENTO_LABEL: Record<TipoMovimiento, string> = {
 };
 
 export const TIPO_MOVIMIENTO_COLOR: Record<TipoMovimiento, string> = {
-  ENTRADA: "#16a34a", // green
-  SALIDA: "#dc2626", // red
-  AJUSTE: "#d97706", // amber
+  ENTRADA: "var(--status-success)", // green
+  SALIDA: "var(--status-error)", // red
+  AJUSTE: "var(--status-warning)", // amber
 };
 
 export interface MovimientoBodega {
@@ -103,6 +117,8 @@ export interface MovimientoBodega {
   partidaId?: string; // Enlace obligatorio para SALIDA
   partidaCodigo?: string; // Desnormalizado para auditoría
   observacion?: string;
+  /** Costo (CLP neto) imputado a la partida en este movimiento. 0 si ya se imputó al recibir. */
+  costoImputado?: number;
   fecha: Timestamp;
 }
 

@@ -104,12 +104,12 @@ export const ESTADO_OC_LABELS: Record<EstadoOC, string> = {
 /** Colores semánticos para los estados de OC (como var(--*) o clases de badge) */
 export const ESTADO_OC_COLOR: Record<EstadoOC, string> = {
   BORRADOR: "var(--text-muted)",
-  PENDIENTE_APROBACION: "#d97706", // amber
+  PENDIENTE_APROBACION: "var(--status-warning)", // amber
   APROBADA: "var(--primary)",
-  ENVIADA: "#0891b2", // cyan
-  RECEPCIONADA_PARCIAL: "#0d9488", // teal — recibida en parte, sigue abierta
-  RECEPCIONADA: "#16a34a", // green
-  ANULADA: "#dc2626", // red
+  ENVIADA: "var(--status-info)", // cyan
+  RECEPCIONADA_PARCIAL: "var(--accent)", // teal — recibida en parte, sigue abierta
+  RECEPCIONADA: "var(--status-success)", // green
+  ANULADA: "var(--status-error)", // red
 };
 
 export type MonedaOC = "CLP" | "USD" | "UF";
@@ -258,12 +258,12 @@ export const ESTADO_SOLICITUD_LABELS: Record<EstadoSolicitud, string> = {
 };
 
 export const ESTADO_SOLICITUD_COLOR: Record<EstadoSolicitud, string> = {
-  BORRADOR: "#a1a1aa",
-  PENDIENTE_APROBACION: "#d97706",
-  APROBADA: "#3b82f6",
-  EN_COTIZACION: "#8b5cf6",
-  ADJUDICADA: "#16a34a",
-  RECHAZADA: "#dc2626",
+  BORRADOR: "var(--text-muted)",
+  PENDIENTE_APROBACION: "var(--status-warning)",
+  APROBADA: "var(--status-info)",
+  EN_COTIZACION: "var(--accent)",
+  ADJUDICADA: "var(--status-success)",
+  RECHAZADA: "var(--status-error)",
 };
 
 /**
@@ -373,10 +373,10 @@ export const ESTADO_COTIZACION_LABELS: Record<EstadoCotizacion, string> = {
 };
 
 export const ESTADO_COTIZACION_COLOR: Record<EstadoCotizacion, string> = {
-  ABIERTA: "#0891b2",
-  EN_EVALUACION: "#d97706",
-  ADJUDICADA: "#16a34a",
-  DESIERTA: "#71717a",
+  ABIERTA: "var(--status-info)",
+  EN_EVALUACION: "var(--status-warning)",
+  ADJUDICADA: "var(--status-success)",
+  DESIERTA: "var(--text-muted)",
 };
 
 /** Precio ofertado por un proveedor para un ítem específico de la solicitud. */

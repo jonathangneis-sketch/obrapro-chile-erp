@@ -25,6 +25,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
+import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 
 // ⚠ Auditoría 4-ago-2026: esta ruta lee y escribe la bodega real del PROYECTO 
 // de la ruta (el id de params, no el proyecto activo global).
@@ -33,6 +35,7 @@ export default function BodegaPage() {
   const id = params?.id as string;
 
   const { items, alertas, loading, entrar, salir } = useBodega(id);
+  const { partidas, loading: cargandoPartidas } = usePartidasProyecto(id);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -47,7 +50,7 @@ export default function BodegaPage() {
   const filtered = items.filter(
     (i) =>
       i.nombre.toLowerCase().includes(search.toLowerCase()) ||
-      i.id.toLowerCase().includes(search.toLowerCase()),
+      (i.recursoCodigo ?? i.id).toLowerCase().includes(search.toLowerCase()),
   );
   
   const itemSeleccionado = items.find((i) => i.id === form.itemId);
@@ -74,7 +77,8 @@ export default function BodegaPage() {
           setSaving(false);
           return;
         }
-        await salir(form.itemId, cantidad, form.partidaId, form.partidaId, form.observacion || undefined);
+        const partida = partidas.find((p) => p.id === form.partidaId);
+        await salir(form.itemId, cantidad, form.partidaId, partida?.codigo ?? "", form.observacion || undefined);
         toast.success("Salida registrada correctamente.");
       }
       setModalOpen(false);
@@ -238,7 +242,7 @@ export default function BodegaPage() {
                         exit={{ opacity: 0 }}
                         className="group hover:bg-[var(--bg-elevated)] transition-colors"
                       >
-                        <td className="py-4 px-6 text-[12px] font-mono font-medium text-[var(--text-muted)] whitespace-nowrap">{item.id}</td>
+                        <td className="py-4 px-6 text-[12px] font-mono font-medium text-[var(--text-muted)] whitespace-nowrap">{item.recursoCodigo ?? item.id.slice(0, 6).toUpperCase()}</td>
                         <td className="py-4 px-6">
                           <div className="text-[13px] font-bold text-[var(--text-primary)]">{item.nombre}</div>
                           {item.categoria && (
@@ -335,23 +339,17 @@ export default function BodegaPage() {
               {form.tipo === "SALIDA" && (
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-2 overflow-hidden">
                   <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest ml-1">Partida que consume</label>
-                  {itemSeleccionado && itemSeleccionado.partidasVinculadas.length > 0 ? (
-                    <select
-                      value={form.partidaId}
-                      onChange={(e) => setForm((p) => ({ ...p, partidaId: e.target.value }))}
-                      required
-                      className="w-full h-11 px-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-error)_20%,transparent)] focus:border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] transition-all appearance-none"
-                    >
-                      <option value="">Selecciona la partida destino...</option>
-                      {itemSeleccionado.partidasVinculadas.map((pid) => (
-                        <option key={pid} value={pid}>{pid}</option>
-                      ))}
-                    </select>
-                  ) : (
+                  <SelectorPartida
+                    partidas={partidas}
+                    loading={cargandoPartidas}
+                    value={form.partidaId || undefined}
+                    placeholder="Selecciona la partida destino..."
+                    onChange={(pid) => setForm((p) => ({ ...p, partidaId: pid ?? "" }))}
+                    style={{ height: 44, borderRadius: 12, padding: "0 16px", fontSize: 14 }}
+                  />
+                  {!cargandoPartidas && partidas.length === 0 && (
                     <div className="px-4 py-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-xl text-[12px] font-medium text-[var(--status-warning)]">
-                      {itemSeleccionado
-                        ? "Este material no tiene partidas vinculadas. No se puede registrar salida trazable."
-                        : "Selecciona un material primero."}
+                      Este proyecto no tiene partidas en su presupuesto: no se puede imputar el consumo.
                     </div>
                   )}
                 </motion.div>
@@ -399,17 +397,17 @@ export default function BodegaPage() {
               </button>
               <button
                 type="submit"
-                disabled={saving || (form.tipo === "SALIDA" && !itemSeleccionado?.partidasVinculadas.length)}
+                disabled={saving || (form.tipo === "SALIDA" && !form.partidaId)}
                 className={cn(
                   "flex-1 h-11 rounded-xl text-[var(--bg-surface)] text-[13px] font-bold transition-all shadow-md flex items-center justify-center gap-2",
                   form.tipo === "ENTRADA" 
                     ? "bg-[var(--status-success)] hover:brightness-110 shadow-[color:color-mix(in_srgb,var(--status-success)_20%,transparent)]" 
                     : "bg-[var(--status-error)] hover:brightness-110 shadow-[color:color-mix(in_srgb,var(--status-error)_20%,transparent)]",
-                  (saving || (form.tipo === "SALIDA" && !itemSeleccionado?.partidasVinculadas.length)) && "opacity-50 cursor-not-allowed hover:scale-100"
+                  (saving || (form.tipo === "SALIDA" && !form.partidaId)) && "opacity-50 cursor-not-allowed hover:scale-100"
                 )}
               >
                 {saving ? (
-                  <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-[var(--text-inverse)] rounded-full animate-spin" />
                 ) : (
                   form.tipo === "ENTRADA" ? "Confirmar Ingreso" : "Confirmar Salida"
                 )}

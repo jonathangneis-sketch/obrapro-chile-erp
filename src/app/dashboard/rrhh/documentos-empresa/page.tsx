@@ -208,16 +208,25 @@ export default function DocumentosEmpresaPage() {
 
   const [documentos, setDocumentos] = useState<DocumentoEmpresa[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
-    if (!organizationId) return;
+    if (!organizationId) {
+      // Sin organización no hay nada que cargar: no dejar el loader girando.
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setErrorCarga(null);
     try {
       const lista = await rrhhDocumentosApplicationService.listDocumentosEmpresa(organizationId);
       setDocumentos(lista);
     } catch (error) {
       console.error("Error cargando documentos de empresa:", error);
-      toast.error("No se pudieron cargar los documentos de empresa.");
+      // Si falla la carga NO se debe pintar todo como "Sin subir" (ni el aviso
+      // de documentos vencidos): sería afirmar algo que no se sabe.
+      setErrorCarga("No se pudieron cargar los documentos de empresa.");
+      setDocumentos([]);
     } finally {
       setLoading(false);
     }
@@ -259,7 +268,7 @@ export default function DocumentosEmpresaPage() {
             </p>
           </div>
 
-          {alertas > 0 && (
+          {alertas > 0 && !errorCarga && (
             <div className="flex items-center gap-2 px-4 py-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl font-bold text-sm">
               <ShieldAlert size={16} /> {alertas} documento{alertas > 1 ? "s" : ""} vencido{alertas > 1 ? "s" : ""} o sin subir
             </div>
@@ -269,6 +278,13 @@ export default function DocumentosEmpresaPage() {
         {loading ? (
           <div className="py-20 text-center text-[var(--text-muted)] font-medium">
             <Loader2 size={20} className="animate-spin inline-block mr-2" /> Cargando documentos...
+          </div>
+        ) : errorCarga ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
+            <AlertTriangle size={18} /> {errorCarga}
+            <button onClick={() => void cargar()} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
+              Reintentar
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">

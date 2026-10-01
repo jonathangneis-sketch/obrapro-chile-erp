@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useProject } from "@/contexts/ProjectContext";
@@ -32,6 +33,8 @@ import { motion } from "framer-motion";
 
 
 import { BackLink } from "@/components/kernel/BackLink";
+import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
+import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 
 const TAB_STYLE = {
   active: {
@@ -77,6 +80,16 @@ export default function BodegaCentralPage() {
     "inventario",
   );
   const [modalOpen, setModalOpen] = useState(false);
+  const [familiaFiltro, setFamiliaFiltro] = useState("");
+  const [modalMaterial, setModalMaterial] = useState(false);
+  const [guardandoMaterial, setGuardandoMaterial] = useState(false);
+  const [materialForm, setMaterialForm] = useState({
+    nombre: "",
+    unidad: "",
+    categoria: "",
+    stockCritico: "",
+    precioUnitarioRef: "",
+  });
   const [form, setForm] = useState({
     item: "",
     tipo: "Ingreso",
@@ -92,7 +105,8 @@ export default function BodegaCentralPage() {
   // proyectos/{id}/...), así que se enlaza al proyecto activo del contexto.
   const { activeProject } = useProject();
   const proyectoId = activeProject?.id ?? "";
-  const { items, movimientos, loading, entrar, salir } = useBodega(proyectoId);
+  const { items, movimientos, loading, error, entrar, salir, crearItem } = useBodega(proyectoId);
+  const { partidas, loading: cargandoPartidas } = usePartidasProyecto(proyectoId);
   const sinProyecto = !proyectoId;
   const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
   const itemSeleccionado = items.find((it) => it.id === form.item);
@@ -103,6 +117,7 @@ export default function BodegaCentralPage() {
     () =>
       items.map((it) => ({
         id: it.id,
+        codigo: it.recursoCodigo ?? it.id.slice(0, 6).toUpperCase(),
         nombre: it.nombre,
         familia: it.categoria ?? "—",
         unidad: it.unidad,
@@ -189,7 +204,7 @@ export default function BodegaCentralPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `kardex_${proyectoId}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `kardex_${proyectoId}_${fechaISOChile()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -215,11 +230,14 @@ export default function BodegaCentralPage() {
           setGuardandoMovimiento(false);
           return;
         }
+        // La action valida que la partida exista en el presupuesto del proyecto
+        // y que haya stock; el código se desnormaliza para el kardex.
+        const partida = partidas.find((p) => p.id === form.partidaId);
         await salir(
           form.item,
           cantidad,
           form.partidaId,
-          form.partidaId,
+          partida?.codigo ?? "",
           form.observaciones || undefined,
         );
         toast.success("Salida registrada.");
@@ -237,11 +255,45 @@ export default function BodegaCentralPage() {
   const bajoStockCount = inventario.filter(
     (i) => i.stock <= i.minimo,
   ).length;
+  const familias = useMemo(
+    () =>
+      Array.from(new Set(inventario.map((i) => i.familia).filter((f) => f && f !== "—"))).sort(
+        (a, b) => a.localeCompare(b, "es"),
+      ),
+    [inventario],
+  );
   const filtered = inventario.filter(
     (i) =>
-      i.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      i.id.toLowerCase().includes(searchTerm.toLowerCase()),
+      (!familiaFiltro || i.familia === familiaFiltro) &&
+      (i.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        i.codigo.toLowerCase().includes(searchTerm.toLowerCase())),
   );
+
+  const handleCrearMaterial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!materialForm.nombre.trim() || !materialForm.unidad.trim()) {
+      toast.error("Indica el nombre y la unidad del material.");
+      return;
+    }
+    setGuardandoMaterial(true);
+    try {
+      await crearItem({
+        nombre: materialForm.nombre.trim(),
+        unidad: materialForm.unidad.trim(),
+        categoria: materialForm.categoria.trim() || undefined,
+        stockCritico: Number(materialForm.stockCritico) || 0,
+        precioUnitarioRef: Number(materialForm.precioUnitarioRef) || 0,
+        partidasVinculadas: [],
+      });
+      toast.success("Material creado. Registra su primer ingreso.");
+      setModalMaterial(false);
+      setMaterialForm({ nombre: "", unidad: "", categoria: "", stockCritico: "", precioUnitarioRef: "" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo crear el material.");
+    } finally {
+      setGuardandoMaterial(false);
+    }
+  };
 
   return (
     <div
@@ -278,8 +330,8 @@ export default function BodegaCentralPage() {
                 width: "40px",
                 height: "40px",
                 borderRadius: "12px",
-                background: "rgba(255,107,43,0.1)",
-                border: "1px solid rgba(255,107,43,0.2)",
+                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -333,7 +385,28 @@ export default function BodegaCentralPage() {
             <Download size={16} /> Kardex
           </button>
           <button
+            onClick={() => setModalMaterial(true)}
+            disabled={sinProyecto}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-primary)",
+              fontSize: "13px",
+              fontWeight: 700,
+              borderRadius: "12px",
+              cursor: sinProyecto ? "not-allowed" : "pointer",
+              opacity: sinProyecto ? 0.5 : 1,
+            }}
+          >
+            <Package size={16} /> Nuevo material
+          </button>
+          <button
             onClick={() => setModalOpen(true)}
+            disabled={sinProyecto}
             style={{
               display: "flex",
               alignItems: "center",
@@ -344,14 +417,31 @@ export default function BodegaCentralPage() {
               fontSize: "13px",
               fontWeight: 700,
               borderRadius: "12px",
-              cursor: "pointer",
-              boxShadow: "0 4px 16px rgba(255,107,43,0.25)",
+              cursor: sinProyecto ? "not-allowed" : "pointer",
+              opacity: sinProyecto ? 0.5 : 1,
+              boxShadow: "0 4px 16px color-mix(in srgb, var(--primary) 25%, transparent)",
             }}
           >
             <Plus size={16} /> Registrar Movimiento
           </button>
         </div>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          style={{
+            padding: 12,
+            borderRadius: 8,
+            fontSize: 13,
+            color: "var(--status-error)",
+            background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
+          }}
+        >
+          {error}
+        </div>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -441,23 +531,38 @@ export default function BodegaCentralPage() {
                 />
               </InputGroup>
             </div>
-            <button
+            <label
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
-                padding: "8px 16px",
-                background: "var(--bg-elevated)",
-                border: "1px solid var(--border-default)",
                 color: "var(--text-secondary)",
                 fontSize: "13px",
                 fontWeight: 700,
-                borderRadius: "8px",
-                cursor: "pointer",
               }}
             >
-              <Filter size={16} /> Familia
-            </button>
+              <Filter size={16} />
+              <select
+                aria-label="Filtrar por familia"
+                value={familiaFiltro}
+                onChange={(e) => setFamiliaFiltro(e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-default)",
+                  color: "var(--text-primary)",
+                  fontSize: "13px",
+                  borderRadius: "8px",
+                }}
+              >
+                <option value="">Todas las familias</option>
+                {familias.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
           <div style={{ overflowX: "auto" }}>
@@ -522,7 +627,9 @@ export default function BodegaCentralPage() {
                           ? "Selecciona un proyecto activo para ver su bodega."
                           : loading
                             ? "Cargando inventario…"
-                            : "Bodega sin inventario. Registra el primer ingreso de material."}
+                            : inventario.length === 0
+                              ? "Bodega sin inventario. Crea el primer material con «Nuevo material» o recibe una OC."
+                              : "Ningún material coincide con la búsqueda o la familia elegida."}
                       </td>
                     </tr>
                   )}
@@ -561,7 +668,7 @@ export default function BodegaCentralPage() {
                             fontSize: "13px",
                           }}
                         >
-                          {item.id}
+                          {item.codigo}
                         </td>
                         <td
                           style={{
@@ -713,7 +820,7 @@ export default function BodegaCentralPage() {
                         <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
                           {m.itemNombre}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: tab === "ingresos" ? "#10b981" : "#ef4444", whiteSpace: "nowrap" }}>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: tab === "ingresos" ? "var(--status-success)" : "var(--status-error)", whiteSpace: "nowrap" }}>
                           {tab === "ingresos" ? "+" : "−"}
                           {m.cantidad}
                         </td>
@@ -778,7 +885,7 @@ export default function BodegaCentralPage() {
                 <option value="">Seleccione material...</option>
                 {inventario.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.id} - {m.nombre}
+                    {m.codigo} - {m.nombre} ({m.unidad})
                   </option>
                 ))}
               </select>
@@ -862,31 +969,18 @@ export default function BodegaCentralPage() {
                 >
                   Partida que consume
                 </label>
-                {itemSeleccionado && itemSeleccionado.partidasVinculadas.length > 0 ? (
-                  <select
-                    value={form.partidaId}
-                    onChange={(e) => setForm({ ...form, partidaId: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      borderRadius: 8,
-                      border: "1px solid var(--border-default)",
-                      background: "var(--bg-base)",
-                      color: "var(--text-primary)",
-                      fontSize: 14,
-                    }}
-                    required
-                  >
-                    <option value="">Seleccione partida...</option>
-                    {itemSeleccionado.partidasVinculadas.map((pid) => (
-                      <option key={pid} value={pid}>{pid}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <p style={{ fontSize: 12, color: "var(--accent)" }}>
-                    {itemSeleccionado
-                      ? "Este material no tiene partidas vinculadas — no se puede registrar una salida trazable todavía."
-                      : "Selecciona un material primero."}
+                <SelectorPartida
+                  partidas={partidas}
+                  loading={cargandoPartidas}
+                  value={form.partidaId || undefined}
+                  placeholder="Seleccione partida..."
+                  onChange={(pid) => setForm({ ...form, partidaId: pid ?? "" })}
+                  style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg-base)", fontSize: 14 }}
+                />
+                {!cargandoPartidas && partidas.length === 0 && (
+                  <p style={{ fontSize: 12, color: "var(--status-warning)", margin: 0 }}>
+                    Este proyecto no tiene partidas en su presupuesto: carga el presupuesto para poder
+                    imputar consumos.
                   </p>
                 )}
               </div>
@@ -961,6 +1055,91 @@ export default function BodegaCentralPage() {
                 }}
               >
                 {guardandoMovimiento ? "Guardando..." : "Guardar Movimiento"}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal Nuevo Material: sin ficha no hay a qué registrar ingresos ni consumos */}
+      <Dialog open={modalMaterial} onOpenChange={setModalMaterial}>
+        <DialogContent style={{ background: "var(--bg-surface)", maxWidth: 480 }}>
+          <DialogHeader>
+            <DialogTitle style={{ color: "var(--text-primary)" }}>Nuevo material</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={handleCrearMaterial}
+            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+          >
+            {(
+              [
+                ["nombre", "Nombre *", "Cemento Polpaico 25 kg", "text"],
+                ["unidad", "Unidad *", "sc, kg, m3, un…", "text"],
+                ["categoria", "Familia (opcional)", "Hormigón, Acero, Eléctrico…", "text"],
+                ["stockCritico", "Stock crítico (alerta)", "0", "number"],
+                ["precioUnitarioRef", "Precio de referencia neto (CLP)", "0", "number"],
+              ] as const
+            ).map(([campo, etiqueta, ph, tipo]) => (
+              <div key={campo} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>
+                  {etiqueta}
+                </label>
+                <input
+                  type={tipo}
+                  min={tipo === "number" ? 0 : undefined}
+                  step={tipo === "number" ? "any" : undefined}
+                  value={materialForm[campo]}
+                  onChange={(e) => setMaterialForm({ ...materialForm, [campo]: e.target.value })}
+                  placeholder={ph}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid var(--border-default)",
+                    background: "var(--bg-base)",
+                    color: "var(--text-primary)",
+                    fontSize: 14,
+                  }}
+                />
+              </div>
+            ))}
+            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
+              El stock parte en 0: se mueve solo con ingresos (recepción de OC o ingreso manual) y
+              queda auditado en el kardex.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+              <button
+                type="button"
+                onClick={() => setModalMaterial(false)}
+                style={{
+                  padding: "8px 16px",
+                  background: "transparent",
+                  border: "1px solid var(--border-default)",
+                  borderRadius: 8,
+                  color: "var(--text-secondary)",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={guardandoMaterial}
+                style={{
+                  padding: "8px 16px",
+                  background: "var(--accent)",
+                  border: "none",
+                  borderRadius: 8,
+                  color: "var(--text-inverse)",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: guardandoMaterial ? "wait" : "pointer",
+                  opacity: guardandoMaterial ? 0.6 : 1,
+                }}
+              >
+                {guardandoMaterial ? "Guardando..." : "Crear material"}
               </button>
             </div>
           </form>

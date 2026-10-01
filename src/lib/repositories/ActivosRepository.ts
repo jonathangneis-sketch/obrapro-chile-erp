@@ -7,8 +7,8 @@ import {
   query,
   where,
   serverTimestamp,
-  increment,
   getDoc,
+  runTransaction,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type {
@@ -21,6 +21,7 @@ import type {
   EstadoMaquinaria,
   EstadoTraslado,
 } from "@/types/activos";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import { activosService } from "@/lib/services/activosService";
 
 /**
@@ -48,11 +49,14 @@ export class ActivosRepository {
     orgId: string,
     data: ArticuloInventarioInput,
   ): Promise<ArticuloInventario> {
-    const docRef = await addDoc(collection(db, "activos_inventario"), {
-      ...data,
-      organizationId: orgId,
-      creadoEn: serverTimestamp(),
-    });
+    const docRef = await addDoc(
+      collection(db, "activos_inventario"),
+      sinUndefined({
+        ...data,
+        organizationId: orgId,
+        creadoEn: serverTimestamp(),
+      }),
+    );
     return { id: docRef.id, ...data, organizationId: orgId };
   }
 
@@ -74,9 +78,21 @@ export class ActivosRepository {
    *
    * @param delta Cantidad a sumar (positiva) o restar (negativa).
    */
-  async ajustarStock(id: string, delta: number) {
-    await updateDoc(doc(db, "activos_inventario", id), {
-      stockActual: increment(delta),
+  async ajustarStock(id: string, delta: number): Promise<number> {
+    if (!Number.isFinite(delta)) {
+      throw new Error("El ajuste de stock no es un número válido.");
+    }
+    // Transacción: lee el stock vigente en el servidor y lo acota en 0, de modo
+    // que dos salidas concurrentes no dejen stock negativo (el clamp del
+    // cliente usaba un valor posiblemente desactualizado).
+    return runTransaction(db, async (tx) => {
+      const ref = doc(db, "activos_inventario", id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("El artículo ya no existe.");
+      const actual = Number(snap.data().stockActual ?? 0);
+      const nuevo = Math.max(0, actual + delta);
+      tx.update(ref, { stockActual: nuevo });
+      return nuevo;
     });
   }
 
@@ -94,11 +110,14 @@ export class ActivosRepository {
     orgId: string,
     data: MaquinariaInput,
   ): Promise<Maquinaria> {
-    const docRef = await addDoc(collection(db, "activos_maquinaria"), {
-      ...data,
-      organizationId: orgId,
-      creadoEn: serverTimestamp(),
-    });
+    const docRef = await addDoc(
+      collection(db, "activos_maquinaria"),
+      sinUndefined({
+        ...data,
+        organizationId: orgId,
+        creadoEn: serverTimestamp(),
+      }),
+    );
     return { id: docRef.id, ...data, organizationId: orgId };
   }
 
@@ -117,14 +136,24 @@ export class ActivosRepository {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Traslado);
   }
 
-  async saveTraslado(orgId: string, data: TrasladoInput): Promise<Traslado> {
-    const docRef = await addDoc(collection(db, "activos_traslados"), {
+  async saveTraslado(
+    orgId: string,
+    data: TrasladoInput,
+  ): Promise<Traslado & { errorImputacion?: string }> {
+    const docRef = await addDoc(
+      collection(db, "activos_traslados"),
+      sinUndefined({
+        ...data,
+        organizationId: orgId,
+        creadoEn: serverTimestamp(),
+      }),
+    );
+
+    const saved: Traslado & { errorImputacion?: string } = {
+      id: docRef.id,
       ...data,
       organizationId: orgId,
-      creadoEn: serverTimestamp(),
-    });
-
-    const saved: Traslado = { id: docRef.id, ...data, organizationId: orgId };
+    };
 
     // Si el traslado incluye horas y partidaId, imputar costo en la partida.
     // Derivamos `precioHora` desde la ficha `activos_maquinaria` si no fue provisto.
@@ -173,6 +202,10 @@ export class ActivosRepository {
       }
     } catch (e) {
       console.error("Error imputando costo desde saveTraslado:", e);
+      // El traslado ya quedó guardado; se informa a la UI para que no muestre
+      // un éxito completo cuando el costo NO llegó a la partida.
+      saved.errorImputacion =
+        e instanceof Error ? e.message : "No se pudo imputar el costo del equipo.";
     }
 
     return saved;
