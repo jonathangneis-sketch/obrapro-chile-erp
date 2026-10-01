@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { puedeGestionarEquipo } from "@/lib/auth/rolesOrg";
 import {
   checkRateLimit,
   getClientIp,
@@ -14,7 +15,6 @@ import {
   tooManyRequests,
 } from "@/lib/infrastructure/apiError";
 
-const ROLES_QUE_GESTIONAN = new Set(["owner", "editor"]);
 
 /**
  * POST /api/org/invitations/revoke
@@ -53,10 +53,12 @@ export async function POST(request: NextRequest) {
   // ── Verificar sesión ─────────────────────────────────────────────────────
   let uid: string;
   let organizationId: string | undefined;
+  let rolAplicacionActor: string | undefined;
   try {
     const decoded = await adminAuth().verifyIdToken(idToken);
     uid = decoded.uid;
     organizationId = decoded.organizationId as string | undefined;
+    rolAplicacionActor = decoded.rolAplicacion as string | undefined;
   } catch {
     return unauthorized("Token de sesión inválido o expirado");
   }
@@ -66,14 +68,17 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // ── Verificar que el solicitante es owner/editor de su organización ───
+    // ── Verificar membresía real + rol de administración (server-side) ────
     const orgSnap = await adminDb()
       .collection("organizaciones")
       .doc(organizationId)
       .get();
     const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
-    if (!orgSnap.exists || !ROLES_QUE_GESTIONAN.has(members[uid] ?? "")) {
-      return forbidden("Solo owner o editor pueden revocar invitaciones");
+    if (
+      !orgSnap.exists ||
+      !puedeGestionarEquipo({ rolTenancy: members[uid], rolAplicacion: rolAplicacionActor })
+    ) {
+      return forbidden("Solo un administrador de la organización puede revocar invitaciones");
     }
 
     // ── Buscar y validar la invitación ────────────────────────────────────

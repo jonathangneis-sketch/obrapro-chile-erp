@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { esFechaVencida, formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   Plus,
   FileText,
@@ -72,6 +73,23 @@ export default function DocumentosEmpresaPage() {
     e.preventDefault();
     if (!sesion?.organizationId) return;
 
+    if (!formData.nombre.trim()) {
+      toast.error("Ingresa el nombre del documento.");
+      return;
+    }
+    if (!esUrlSegura(formData.archivoURL.trim())) {
+      toast.error("El enlace al archivo debe comenzar con http:// o https://.");
+      return;
+    }
+    if (
+      formData.fechaEmision &&
+      formData.fechaVencimiento &&
+      formData.fechaVencimiento < formData.fechaEmision
+    ) {
+      toast.error("La fecha de vencimiento no puede ser anterior a la de emisión.");
+      return;
+    }
+
     setSaving(true);
     try {
       const newDoc = await organizacionRepository.saveDocumento(
@@ -80,6 +98,7 @@ export default function DocumentosEmpresaPage() {
       );
       setItems([newDoc as DocumentoEmpresa, ...items]);
       setShowForm(false);
+      toast.success("Documento agregado.");
       setFormData({
         nombre: "",
         tipo: "Escritura Constitucion",
@@ -135,10 +154,19 @@ export default function DocumentosEmpresaPage() {
     );
   }
 
-  const isVencido = (fechaString: string) => {
-    if (!fechaString) return false;
-    const date = new Date(fechaString);
-    return date < new Date();
+  // Un documento que vence HOY todavía no está vencido; y una fecha YYYY-MM-DD no
+  // se interpreta como UTC (corría un día).
+  const isVencido = (fechaString: string) => esFechaVencida(fechaString);
+
+  // Solo enlaces http(s): el formulario aceptaba `javascript:` y se pintaba como
+  // <a href> clicable.
+  const esUrlSegura = (valor: string) => {
+    try {
+      const u = new URL(valor);
+      return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+      return false;
+    }
   };
 
   return (
@@ -182,7 +210,7 @@ export default function DocumentosEmpresaPage() {
             alignItems: "center",
             gap: "8px",
             background: "var(--primary)",
-            color: "#ffffff",
+            color: "var(--bg-surface)",
             border: "none",
             borderRadius: "6px",
             padding: "8px 16px",
@@ -330,7 +358,7 @@ export default function DocumentosEmpresaPage() {
               disabled={saving}
               style={{
                 background: "var(--primary)",
-                color: "#ffffff",
+                color: "var(--bg-surface)",
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
@@ -389,7 +417,7 @@ export default function DocumentosEmpresaPage() {
             <div className="overflow-x-auto">
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
-                  <tr style={{ background: "#0F172A" }}>
+                  <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
                       "Documento",
                       "Tipo",
@@ -405,7 +433,7 @@ export default function DocumentosEmpresaPage() {
                           textAlign: "left",
                           fontSize: "9.5px",
                           fontWeight: 900,
-                          color: "#64748B",
+                          color: "var(--text-secondary)",
                           textTransform: "uppercase",
                           letterSpacing: "0.08em",
                         }}
@@ -421,7 +449,7 @@ export default function DocumentosEmpresaPage() {
                       key={item.id}
                       style={{
                         borderTop: "1px solid var(--border-subtle)",
-                        background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
+                        background: i % 2 === 0 ? "var(--bg-base)" : "var(--bg-surface)",
                       }}
                     >
                       <td
@@ -469,11 +497,7 @@ export default function DocumentosEmpresaPage() {
                           color: "var(--text-secondary)",
                         }}
                       >
-                        {item.fechaEmision
-                          ? new Date(item.fechaEmision).toLocaleDateString(
-                              "es-CL",
-                            )
-                          : "-"}
+                        {formatFechaCL(item.fechaEmision, "-")}
                       </td>
                       <td
                         style={{
@@ -490,11 +514,7 @@ export default function DocumentosEmpresaPage() {
                           }}
                         >
                           <Calendar size={12} color="var(--text-muted)" />
-                          {item.fechaVencimiento
-                            ? new Date(item.fechaVencimiento).toLocaleDateString(
-                                "es-CL",
-                              )
-                            : "Indefinido"}
+                          {formatFechaCL(item.fechaVencimiento, "Indefinido")}
                         </div>
                       </td>
                       <td style={{ padding: "10px 14px", fontSize: "12px" }}>
@@ -502,7 +522,7 @@ export default function DocumentosEmpresaPage() {
                           isVencido(item.fechaVencimiento) ? (
                             <span
                               style={{
-                                color: "#e74c3c",
+                                color: "var(--status-error)",
                                 fontWeight: 600,
                                 fontSize: "11px",
                               }}
@@ -512,7 +532,7 @@ export default function DocumentosEmpresaPage() {
                           ) : (
                             <span
                               style={{
-                                color: "#2ecc71",
+                                color: "var(--status-success)",
                                 fontWeight: 600,
                                 fontSize: "11px",
                               }}
@@ -538,6 +558,7 @@ export default function DocumentosEmpresaPage() {
                           color: "var(--text-primary)",
                         }}
                       >
+                        {esUrlSegura(item.archivoURL || "") ? (
                         <a
                           href={item.archivoURL}
                           target="_blank"
@@ -554,6 +575,9 @@ export default function DocumentosEmpresaPage() {
                           <ExternalLink size={12} />
                           Ver
                         </a>
+                        ) : (
+                          <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>Sin enlace válido</span>
+                        )}
                       </td>
                     </tr>
                   ))}

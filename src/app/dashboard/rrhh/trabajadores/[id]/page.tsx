@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { aFechaLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { useRouter, useParams } from "next/navigation";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador } from "@/types/rrhh";
@@ -85,15 +86,13 @@ export default function TrabajadorDetailPage() {
   const cfg = ESTADO_CFG[estado] ?? ESTADO_CFG.inactivo;
   const EstIcon = cfg.icon;
 
-  const getFecha = (t: any) => {
-    if (!t) return "—";
-    if (t.toDate) return t.toDate().toLocaleDateString("es-CL");
-    try { return new Date(t).toLocaleDateString("es-CL"); } catch { return "—"; }
-  };
+  // formatFechaCL/aFechaLocal anclan los "YYYY-MM-DD" al día local: con
+  // new Date("YYYY-MM-DD") (UTC) Chile mostraba el día anterior.
+  const getFecha = (t: any) => formatFechaCL(t);
 
   const getMesDia = (t: any) => {
-    if (!t) return "—";
-    const date = t.toDate ? t.toDate() : new Date(t);
+    const date = aFechaLocal(t);
+    if (!date) return "—";
     return date.toLocaleDateString("es-CL", { day: 'numeric', month: 'long' });
   };
 

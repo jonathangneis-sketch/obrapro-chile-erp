@@ -289,14 +289,21 @@ describe("POST /api/org/join", () => {
       uid_new: "editor",
     });
     expect(h.store.invitaciones["inv_pendiente_1"].estado).toBe("aceptada");
+    // Invitación legada sin `rolAplicacion`: el rol de tenancy "editor" se
+    // traduce al rol de aplicación de menor privilegio compatible (antes se
+    // estampaba el valor inválido "editor" como rolAplicacion).
     expect(h.claimsSet["uid_new"]).toMatchObject({
       organizationId: "org_A",
       role: "editor",
-      rolAplicacion: "editor",
+      rolAplicacion: "JEFE_TERRENO",
     });
     expect(h.store.usuarios["uid_new"]).toMatchObject({
       organizationId: "org_A",
-      rolAplicacion: "editor",
+      rolAplicacion: "JEFE_TERRENO",
+    });
+    // La fuente de autoridad server-side del rol queda registrada.
+    expect(h.store.roles_miembros?.["org_A_uid_new"]).toMatchObject({
+      rolAplicacion: "JEFE_TERRENO",
     });
     const auditLog = Object.values(
       h.store["organizaciones/org_A/audit_log"] ?? {},

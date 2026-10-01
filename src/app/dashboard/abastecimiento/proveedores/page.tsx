@@ -139,7 +139,7 @@ const btnPrimSt: React.CSSProperties = {
   borderRadius: 8,
   border: "none",
   background: "var(--primary)",
-  color: "#fff",
+  color: "var(--text-inverse)",
   fontSize: 13,
   fontWeight: 600,
   cursor: "pointer",
@@ -724,7 +724,7 @@ export default function ProveedoresPage() {
                         background: sel
                           ? "var(--primary)"
                           : "var(--bg-elevated)",
-                        color: sel ? "#fff" : "var(--text-secondary)",
+                        color: sel ? "var(--text-inverse)" : "var(--text-secondary)",
                       }}
                     >
                       {ESPECIALIDAD_LABELS[esp]}

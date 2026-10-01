@@ -6,6 +6,7 @@ import type {
 } from "@/lib/repositories/FinanzasRepository";
 import type { NotaDTE, NotaDTEInput, Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
 import type { OrdenCompra } from "@/types/abastecimiento";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { buildLibroCompras, buildLibroVentas } from "@/lib/domain/finanzas/libroComprasVentas";
 import {
   validarThreeWayMatch,
@@ -115,7 +116,13 @@ export class FinanzasApplicationService {
         );
       }
     }
-    const creada = await FinanzasRepository.crearFactura(organizationId, data);
+    // Una factura registrada ya como Pagada debe llevar su fecha de pago, igual
+    // que cuando se marca pagada después (`actualizarEstadoFactura`).
+    const datos =
+      data.estado === "Pagada" && !data.fechaPago
+        ? { ...data, fechaPago: fechaISOLocal() }
+        : data;
+    const creada = await FinanzasRepository.crearFactura(organizationId, datos);
 
     // La factura real del proveedor reemplaza a las CxP provisorias que la
     // recepción de bodega generó para la misma OC; si no, la deuda quedaría
@@ -182,7 +189,7 @@ export class FinanzasApplicationService {
       estado: nuevoEstado,
     };
     if (nuevoEstado === "Pagada") {
-      patch.fechaPago = fechaPago ?? new Date().toISOString().split("T")[0];
+      patch.fechaPago = fechaPago ?? fechaISOLocal();
     }
     await FinanzasRepository.actualizarFactura(factura.id, patch);
   }

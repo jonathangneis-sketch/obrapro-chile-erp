@@ -4,6 +4,16 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import {
+  vistaProyecto,
+  presupuestoEnCLP,
+  esCarteraContratada,
+  ETIQUETA_FASE,
+  type FaseProyecto,
+} from "@/lib/domain/proyectos/vistaProyecto";
+import { calcularAvancesFisicos } from "@/lib/services/proyectoAvanceService";
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { formatCLPCompacto, formatMoneda, formatPorcentaje } from "@/lib/utils/formatoMoneda";
+import {
   Plus,
   Search,
   MapPin,
@@ -12,7 +22,6 @@ import {
   Briefcase,
   BarChart,
   FolderOpen,
-  ChevronLeft,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,27 +38,31 @@ import {
   B2BSelect,
 } from "@/components/b2b";
 
-interface Proyecto {
+interface ItemPortafolio {
   id: string;
   nombre: string;
-  tipo: string;
   cliente: string;
-  direccion: string;
   comuna: string;
   region: string;
-  presupuestoTotal: number;
+  fase: FaseProyecto;
+  moneda: "CLP" | "UF";
+  /** En la moneda nativa del proyecto. */
+  presupuesto: number;
+  /** En pesos (UF convertida con el valor del día). */
+  presupuestoCLP: number;
   fechaInicio: string;
-  fechaTermino: string;
-  estado: string;
-  avance: number;
-  organizationId: string;
+  /** 0–100, o null si no hay partidas con avance ni valor guardado. */
+  avance: number | null;
 }
+
+/** Fases que el portafolio muestra (finalizados e históricos viven en Archivo Histórico). */
+const FASES_VIGENTES: FaseProyecto[] = ["estudio", "ejecucion", "pausado", "recepcion"];
 
 export default function MisProyectosPage() {
   const { user, sesion } = useAuth();
-  const router = useRouter();
-  const [items, setItems] = useState<Proyecto[]>([]);
+  const [items, setItems] = useState<ItemPortafolio[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(false);
   const [search, setSearch] = useState("");
   const [filtroEstado, setFiltroEstado] = useState<string>("todos");
 
@@ -61,100 +74,101 @@ export default function MisProyectosPage() {
       return;
     }
 
+    let cancelado = false;
     const fetchData = async () => {
       try {
         const docs = await ProyectoRepository.getAll();
-        
-        const mappedDocs: Proyecto[] = docs.map(d => {
-          let legacyEstado = "activo";
-          if (d.estado === "EN_ESTUDIO") legacyEstado = "licitacion";
-          if (d.estado === "ACTIVO" || d.estado === "ADJUDICADO") legacyEstado = "ejecucion";
-          if (d.estado === "PAUSADO") legacyEstado = "pausado";
-          if (d.estado === "RECEPCION") legacyEstado = "recepcion";
-          
-          return {
-            id: d.id,
-            nombre: d.nombre,
-            tipo: d.tipoContrato || "OBRA",
-            cliente: d.mandante || "No especificado",
-            direccion: d.ubicacion?.direccion || "",
-            comuna: d.ubicacion?.comuna || "",
-            region: d.ubicacion?.region || "",
-            presupuestoTotal: d.presupuestoVenta || 0,
-            fechaInicio: d.fechaInicio || "",
-            fechaTermino: d.fechaEntregaEstimada || "",
-            estado: legacyEstado,
-            avance: (d as any).avance || 0,
-            organizationId: d.organizationId || "",
-          };
-        });
+        const vistas = docs
+          .map((d) => vistaProyecto(d as unknown as Record<string, unknown>))
+          .filter((v) => FASES_VIGENTES.includes(v.fase));
 
-        const activeDocs = mappedDocs.filter(
-          (d) => d.estado === "activo" || d.estado === "pausado" || d.estado === "ejecucion" || d.estado === "licitacion" || d.estado === "recepcion"
+        let valorUF = 0;
+        if (vistas.some((v) => v.moneda === "UF")) {
+          try {
+            valorUF = (await obtenerIndicadoresChile()).uf;
+          } catch {
+            valorUF = 0;
+          }
+        }
+
+        // El avance real vive en las partidas del presupuesto, no en el documento.
+        const avances = await calcularAvancesFisicos(
+          vistas.filter((v) => v.fase === "ejecucion" || v.fase === "recepcion").map((v) => v.id),
         );
-        activeDocs.sort(
-          (a, b) =>
-            new Date((b.fechaInicio as string) || 0).getTime() -
-            new Date((a.fechaInicio as string) || 0).getTime(),
-        );
-        setItems(activeDocs);
+
+        const mapped: ItemPortafolio[] = vistas.map((v) => ({
+          id: v.id,
+          nombre: v.nombre,
+          cliente: v.cliente,
+          comuna: v.comuna,
+          region: v.region,
+          fase: v.fase,
+          moneda: v.moneda,
+          presupuesto: v.presupuesto,
+          presupuestoCLP: presupuestoEnCLP(v, valorUF),
+          fechaInicio: v.fechaInicio,
+          avance: avances.get(v.id) ?? v.avanceDoc,
+        }));
+        mapped.sort((a, b) => b.fechaInicio.localeCompare(a.fechaInicio));
+        if (!cancelado) setItems(mapped);
       } catch (error) {
         console.error("Error fetching proyectos", error);
-        toast.error("Ocurrió un error en la operación.");
+        if (!cancelado) {
+          setErrorCarga(true);
+          toast.error("No se pudieron cargar los proyectos. Recarga la página para reintentar.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     };
     void fetchData();
+    return () => {
+      cancelado = true;
+    };
   }, [user, sesion]);
 
+  const q = search.trim().toLowerCase();
   const filteredItems = items.filter((it) => {
     const matchSearch =
-      it.nombre?.toLowerCase().includes(search.toLowerCase()) ||
-      it.cliente?.toLowerCase().includes(search.toLowerCase());
-    
-    const matchEstado = filtroEstado === "todos" ? true : it.estado === filtroEstado;
+      !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q);
+    const matchEstado = filtroEstado === "todos" ? true : it.fase === filtroEstado;
     return matchSearch && matchEstado;
   });
 
-  // KPIs
-  const totalActivos = items.filter((i) => i.estado === "activo" || i.estado === "ejecucion").length;
-  const presupuestoTotal = items.reduce(
-    (acc, curr) => acc + (curr.presupuestoTotal || 0),
-    0,
-  );
+  // KPIs — cartera = obras contratadas (un estudio aún no es backlog).
+  const enEjecucion = items.filter((i) => i.fase === "ejecucion");
+  const totalActivos = enEjecucion.length;
+  const carteraContratada = items
+    .filter((i) => esCarteraContratada(i.fase))
+    .reduce((acc, curr) => acc + curr.presupuestoCLP, 0);
+  const conAvance = enEjecucion.filter((i) => i.avance !== null && i.presupuestoCLP > 0);
+  const pesoAvance = conAvance.reduce((a, i) => a + i.presupuestoCLP, 0);
   const avancePromedio =
-    items.length > 0
-      ? items.reduce((acc, curr) => acc + (curr.avance || 0), 0) / items.length
-      : 0;
-
-  const formatCLP = (val: number) =>
-    val.toLocaleString("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    });
+    pesoAvance > 0
+      ? conAvance.reduce((a, i) => a + (i.avance as number) * i.presupuestoCLP, 0) / pesoAvance
+      : null;
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center">
-        <div className="w-5 h-5 border-2 border-[var(--border-subtle)] border-t-[#050505] rounded-none animate-spin" />
+        <div className="w-5 h-5 border-2 border-[var(--border-subtle)] border-t-[var(--text-primary)] rounded-none animate-spin" />
       </div>
     );
   }
 
-  const getStatusBadge = (estado: string) => {
+  const getStatusBadge = (fase: FaseProyecto) => {
     const baseClasses = "px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-widest border";
-    switch (estado) {
-      case "licitacion":
+    switch (fase) {
+      case "estudio":
         return <span className={cn(baseClasses, "bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-primary)]")}>ESTUDIO</span>;
       case "ejecucion":
-      case "activo":
         return <span className={cn(baseClasses, "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]")}>EJECUCIÓN</span>;
+      case "recepcion":
+        return <span className={cn(baseClasses, "bg-[var(--bg-surface)] text-[var(--status-info)] border-[var(--status-info)]")}>RECEPCIÓN</span>;
       case "pausado":
         return <span className={cn(baseClasses, "bg-[var(--bg-base)] text-[var(--text-muted)] border-[var(--border-default)]")}>DETENIDO</span>;
       default:
-        return <span className={cn(baseClasses, "bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--text-primary)]")}>{estado || "BORRADOR"}</span>;
+        return <span className={cn(baseClasses, "bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--text-primary)]")}>{ETIQUETA_FASE[fase].toUpperCase()}</span>;
     }
   };
 
@@ -187,9 +201,9 @@ export default function MisProyectosPage() {
           <div className="border-r border-b border-[var(--text-primary)] p-6">
             <div className="flex items-center gap-2 mb-2">
               <BarChart size={14} className="text-[var(--text-primary)]" />
-              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">BACKLOG FINANCIERO</p>
+              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">CARTERA CONTRATADA</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{formatCLP(presupuestoTotal)}</p>
+            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{formatCLPCompacto(carteraContratada)}</p>
           </div>
 
           {/* KPI 3 */}
@@ -198,7 +212,7 @@ export default function MisProyectosPage() {
               <Activity size={14} className="text-[var(--text-primary)]" />
               <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">AVANCE PROMEDIO</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{avancePromedio.toFixed(1)}%</p>
+            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{avancePromedio === null ? "—" : formatPorcentaje(avancePromedio)}</p>
           </div>
         </div>
 
@@ -220,7 +234,8 @@ export default function MisProyectosPage() {
             >
               <option value="todos">TODOS LOS ESTADOS</option>
               <option value="ejecucion">EN EJECUCIÓN</option>
-              <option value="licitacion">EN LICITACIÓN</option>
+              <option value="estudio">EN ESTUDIO</option>
+              <option value="recepcion">EN RECEPCIÓN</option>
               <option value="pausado">DETENIDOS</option>
             </B2BSelect>
           </div>
@@ -234,11 +249,13 @@ export default function MisProyectosPage() {
             </div>
             <h3 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest mb-1">NO SE ENCONTRARON PROYECTOS</h3>
             <p className="text-[11px] font-mono text-[var(--text-muted)] max-w-sm mb-6 uppercase">
-              {items.length === 0
+              {errorCarga
+                ? "NO SE PUDIERON CARGAR LOS PROYECTOS. RECARGA LA PÁGINA PARA REINTENTAR."
+                : items.length === 0
                 ? "AÚN NO TIENES PROYECTOS REGISTRADOS EN EL PORTAFOLIO. COMIENZA CREANDO TU PRIMERA OBRA."
                 : "NO HAY RESULTADOS PARA TU BÚSQUEDA ACTUAL."}
             </p>
-            {items.length === 0 && (
+            {items.length === 0 && !errorCarga && (
               <Link href="/dashboard/proyectos/nuevo">
                 <B2BButton>CREAR PROYECTO</B2BButton>
               </Link>
@@ -277,21 +294,27 @@ export default function MisProyectosPage() {
                     </div>
                     
                     <div className="hidden lg:flex lg:col-span-2 items-center text-[11px] font-mono font-bold text-[var(--text-primary)]">
-                      {formatCLP(item.presupuestoTotal)}
+                      {formatMoneda(item.presupuesto, item.moneda)}
                     </div>
 
                     <div className="col-span-12 lg:col-span-2 flex items-center gap-3">
-                      <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] w-8">{item.avance || 0}%</span>
-                      <div className="h-1.5 w-full max-w-[80px] bg-[var(--border-subtle)] overflow-hidden">
-                        <div 
-                          className="h-full bg-[var(--text-primary)]"
-                          style={{ width: `${item.avance || 0}%` }}
-                        />
-                      </div>
+                      {item.avance === null ? (
+                        <span className="text-[11px] font-mono text-[var(--text-muted)]" title="Sin partidas con avance cargado">—</span>
+                      ) : (
+                        <>
+                          <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] w-12">{formatPorcentaje(item.avance, 0)}</span>
+                          <div className="h-1.5 w-full max-w-[80px] bg-[var(--border-subtle)] overflow-hidden">
+                            <div
+                              className="h-full bg-[var(--text-primary)]"
+                              style={{ width: `${Math.min(100, Math.max(0, item.avance))}%` }}
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
 
                     <div className="col-span-12 lg:col-span-1 flex lg:justify-end mt-2 lg:mt-0">
-                      {getStatusBadge(item.estado)}
+                      {getStatusBadge(item.fase)}
                     </div>
                   </B2BTableRow>
                 </Link>

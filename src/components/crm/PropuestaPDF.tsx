@@ -3,6 +3,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
 import { PropuestaComercial } from '@/lib/domain/crm/models';
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 
 // Configuración de Estilos del PDF
 const styles = StyleSheet.create({
@@ -129,6 +130,7 @@ interface PropuestaPDFProps {
 }
 
 export const PropuestaPDF: React.FC<PropuestaPDFProps> = ({ data }) => {
+  const tasaIva: number = (data.impuestos ?? 0) > 0 ? (data.impuestos as number) : 19;
   const formatMoney = (amount: number = 0) => 
     new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(amount);
 
@@ -145,7 +147,7 @@ export const PropuestaPDF: React.FC<PropuestaPDFProps> = ({ data }) => {
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.title}>PROPUESTA COMERCIAL</Text>
             <Text style={{ fontSize: 10, color: '#71717A', marginTop: 4 }}>
-              Fecha: {new Date().toLocaleDateString('es-CL')}
+              Fecha: {formatFechaCL(new Date())}
             </Text>
           </View>
         </View>
@@ -192,7 +194,7 @@ export const PropuestaPDF: React.FC<PropuestaPDFProps> = ({ data }) => {
           </View>
         </View>
 
-        {/* TOTALES */}
+        {/* TOTALES — `impuestos` es un PORCENTAJE (19), no un monto: antes se imprimía "$19" como IVA. */}
         <View style={styles.totalsSection}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Costo Directo:</Text>
@@ -208,11 +210,11 @@ export const PropuestaPDF: React.FC<PropuestaPDFProps> = ({ data }) => {
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Subtotal Neto:</Text>
-            <Text style={styles.totalValue}>{formatMoney((data.precioVenta || 0) / 1.19)}</Text>
+            <Text style={styles.totalValue}>{formatMoney((data.precioVenta || 0) / (1 + tasaIva / 100))}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>I.V.A (19%):</Text>
-            <Text style={styles.totalValue}>{formatMoney(data.impuestos)}</Text>
+            <Text style={styles.totalLabel}>I.V.A ({tasaIva}%):</Text>
+            <Text style={styles.totalValue}>{formatMoney((data.precioVenta || 0) - (data.precioVenta || 0) / (1 + tasaIva / 100))}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>TOTAL A PAGAR:</Text>

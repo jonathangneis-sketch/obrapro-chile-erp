@@ -13,6 +13,8 @@ import {
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { puedeGestionarEquipo } from "@/lib/auth/rolesOrg";
+import { deleteRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
 
 /**
  * POST /api/org/remove
@@ -30,14 +32,17 @@ export async function POST(req: NextRequest) {
   const rl = await checkRateLimitAsync(`org-remove:${ip}`, API_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
-  // Solo dueños o administradores pueden remover miembros
-  const isAuthorized =
-    authResult.rolAplicacion === "SUPER_ADMIN" ||
-    authResult.rolAplicacion === "ADMIN" ||
-    authResult.role === "owner" ||
-    authResult.role === "editor";
-
-  if (!isAuthorized) {
+  // Autorización preliminar con el token (barata, antes de tocar Firestore).
+  // La decisión final se toma abajo contra la membresía REAL de la organización:
+  // el claim puede estar desactualizado (hasta 1 h) y este endpoint expulsa gente.
+  if (
+    !authResult.organizationId ||
+    !(
+      authResult.role === "owner" ||
+      (authResult.role === "editor" &&
+        (authResult.rolAplicacion === "SUPER_ADMIN" || authResult.rolAplicacion === "ADMIN"))
+    )
+  ) {
     return NextResponse.json(
       { error: "No tienes permisos para remover miembros." },
       { status: 403, headers: rateLimitHeaders(rl) }
@@ -81,6 +86,20 @@ export async function POST(req: NextRequest) {
     const orgData = orgSnap.data();
     const members = (orgData?.members ?? {}) as Record<string, string>;
 
+    // Membresía REAL del solicitante (no el claim): quien ya fue expulsado o
+    // degradado conserva su token hasta 1 h y no debe poder seguir expulsando.
+    if (
+      !puedeGestionarEquipo({
+        rolTenancy: members[authResult.uid],
+        rolAplicacion: authResult.rolAplicacion,
+      })
+    ) {
+      return NextResponse.json(
+        { error: "No tienes permisos para remover miembros." },
+        { status: 403, headers: rateLimitHeaders(rl) }
+      );
+    }
+
     if (!members[targetUid]) {
       return badRequestResponse("El usuario no pertenece a esta organización.");
     }
@@ -88,7 +107,7 @@ export async function POST(req: NextRequest) {
     // Proteger al owner principal si aplica
     if (members[targetUid] === "owner") {
       // Si el que expulsa no es owner, no puede expulsar a otro owner
-      if (authResult.role !== "owner") {
+      if (members[authResult.uid] !== "owner") {
         return NextResponse.json(
           { error: "No puedes expulsar a un propietario." },
           { status: 403 }
@@ -119,6 +138,10 @@ export async function POST(req: NextRequest) {
       rolAplicacion: FieldValue.delete(),
       updatedAt: new Date().toISOString(),
     };
+    // `usuarios/` es el hogar canónico; `users/` el puente legado (ver
+    // AuthContext). Antes el segundo bloque repetía "usuarios" y nunca limpiaba
+    // `users/`, así que un perfil legado conservaba organizationId/rolAplicacion.
+    // `users/{uid}` no se crea si no existe: solo se limpia el que ya está.
     await adminDb()
       .collection("usuarios")
       .doc(targetUid)
@@ -126,13 +149,17 @@ export async function POST(req: NextRequest) {
       .catch((err) =>
         console.error("[/api/org/remove] No se pudo limpiar usuarios/", err),
       );
-    await adminDb()
-      .collection("usuarios")
-      .doc(targetUid)
-      .set(cleanupData, { merge: true })
-      .catch((err) =>
-        console.error("[/api/org/remove] No se pudo limpiar users/", err),
-      );
+    try {
+      const legadoRef = adminDb().collection("users").doc(targetUid);
+      const legado = await legadoRef.get();
+      if (legado.exists) await legadoRef.set(cleanupData, { merge: true });
+    } catch (err) {
+      console.error("[/api/org/remove] No se pudo limpiar users/", err);
+    }
+
+    // El rol registrado server-side ya no corresponde: sin esto, si la persona
+    // vuelve a ser invitada a la organización heredaría el rol anterior.
+    await deleteRolAplicacionMiembro(organizationId, targetUid);
 
     // 4. Revocar tokens JWT para invalidar sesiones activas de inmediato
     await adminAuth().revokeRefreshTokens(targetUid);

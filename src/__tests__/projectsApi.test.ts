@@ -150,4 +150,48 @@ describe("POST /api/projects — límite de plan", () => {
     );
     expect(res.status).toBe(201);
   });
+
+  it("acepta los campos del modelo de dominio `Proyecto` (pantalla Nuevo proyecto)", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const res = await createProject(
+      req({
+        idToken: "u1|org_A",
+        data: {
+          nombre: "Liceo",
+          estado: "EN_ESTUDIO",
+          mandante: "MOP",
+          presupuestoVenta: 1000000,
+          moneda: "UF",
+          plazoDias: 120,
+          ubicacion: { comuna: "Talca", region: "Maule", direccion: "Calle 1" },
+          organizationId: "org_EVIL", // nunca se acepta del cliente
+        },
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(Object.values(h.store.proyectos)[0]).toMatchObject({
+      organizationId: "org_A",
+      estado: "EN_ESTUDIO",
+      mandante: "MOP",
+      presupuestoVenta: 1000000,
+      moneda: "UF",
+    });
+  });
+
+  it("rechaza montos no numéricos o negativos y estados inventados (400)", async () => {
+    h.getActivePlan.mockResolvedValue("pro");
+    const malo = await createProject(
+      req({ idToken: "u1|org_A", data: { nombre: "X", presupuestoVenta: "mucho" } }),
+    );
+    expect(malo.status).toBe(400);
+    const negativo = await createProject(
+      req({ idToken: "u1|org_A", data: { nombre: "X", plazoDias: -5 } }),
+    );
+    expect(negativo.status).toBe(400);
+    const estado = await createProject(
+      req({ idToken: "u1|org_A", data: { nombre: "X", estado: "FINALIZADO" } }),
+    );
+    expect(estado.status).toBe(400);
+    expect(Object.values(h.store.proyectos)).toHaveLength(0);
+  });
 });

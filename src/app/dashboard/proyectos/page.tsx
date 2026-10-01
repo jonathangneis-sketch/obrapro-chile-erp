@@ -21,18 +21,39 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import { Proyecto } from "@/lib/domain/proyectos/models";
+import { faseDeProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 
 export default function ProyectosHubPage() {
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(false);
 
   useEffect(() => {
-    ProyectoRepository.getAll().then(setProyectos).catch(console.error);
+    let cancelado = false;
+    ProyectoRepository.getAll()
+      .then((p) => {
+        if (!cancelado) setProyectos(p);
+      })
+      .catch((err) => {
+        console.error("Error cargando proyectos", err);
+        if (!cancelado) setErrorCarga(true);
+      })
+      .finally(() => {
+        if (!cancelado) setCargando(false);
+      });
+    return () => {
+      cancelado = true;
+    };
   }, []);
 
-  // Cálculos reales desde la BD
-  const activasCount = proyectos.filter(p => p.estado === "ACTIVO").length;
-  const enEstudioCount = proyectos.filter(p => p.estado === "EN_ESTUDIO").length;
-  const recepcionCount = proyectos.filter(p => p.estado === "RECEPCION").length;
+  // Cálculos reales desde la BD. `faseDeProyecto` entiende tanto el estado del
+  // modelo de dominio (ACTIVO) como el legado ("activo"/"ejecucion").
+  const fases = proyectos.map((p) => faseDeProyecto(p));
+  const activasCount = fases.filter((f) => f === "ejecucion").length;
+  const enEstudioCount = fases.filter((f) => f === "estudio").length;
+  const recepcionCount = fases.filter((f) => f === "recepcion").length;
+  // Mientras carga (o si falló) no se muestran ceros que parezcan dato.
+  const cifra = (n: number) => (cargando || errorCarga ? "—" : String(n));
 
   return (
     <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
@@ -56,16 +77,22 @@ export default function ProyectosHubPage() {
           </div>
         </div>
 
+        {errorCarga && (
+          <div role="alert" className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-4 py-3 text-[12px] font-mono text-[var(--text-primary)]">
+            No se pudieron cargar los proyectos. Recarga la página para reintentar.
+          </div>
+        )}
+
         {/* ── ROW 2: Métricas (KPIs) ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           
           {/* Obras Activas */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--ink)] transition-colors duration-300">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--text-primary)] transition-colors duration-300">
             <div className="flex flex-col gap-2">
               <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
                 <HardHat size={14} /> Obras Activas
               </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">{activasCount}</div>
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">{cifra(activasCount)}</div>
             </div>
             <div className="flex flex-col items-end gap-2 text-right">
               <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
@@ -78,16 +105,16 @@ export default function ProyectosHubPage() {
           </div>
 
           {/* Licitaciones en Estudio */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300">
             <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">En Estudio</span>
             <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
-              <Calculator size={14} /> {enEstudioCount} Licitaciones
+              <Calculator size={14} /> {cifra(enEstudioCount)} {enEstudioCount === 1 ? "Estudio" : "Estudios"}
             </div>
           </div>
           
           {/* Cierres */}
           <div className="bg-[var(--ink)] border border-[var(--text-primary)] p-6 flex items-center gap-6">
-            <div className="text-5xl font-mono font-black text-[var(--bg-surface)]">{recepcionCount}</div>
+            <div className="text-5xl font-mono font-black text-[var(--bg-surface)]">{cifra(recepcionCount)}</div>
             <div className="flex flex-col">
               <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 En Recepción
@@ -117,7 +144,7 @@ export default function ProyectosHubPage() {
               icon={<HardHat size={22} />}
               themeColor="amber"
               links={[
-                { label: "Portafolio de Obras", href: "/dashboard/proyectos/portafolio", icon: <FolderOpen size={18} />, badge: activasCount.toString() },
+                { label: "Portafolio de Obras", href: "/dashboard/proyectos/portafolio", icon: <FolderOpen size={18} />, badge: cifra(activasCount) },
                 { label: "Nuevo Proyecto", href: "/dashboard/proyectos/nuevo", icon: <Plus size={18} /> },
                 { label: "Mapa Georreferenciado", href: "/dashboard/proyectos/mapa", icon: <MapPin size={18} /> },
               ]}
@@ -140,7 +167,7 @@ export default function ProyectosHubPage() {
               icon={<Archive size={22} />}
               themeColor="gray"
               links={[
-                { label: "Proyectos en Cierre", href: "/dashboard/proyectos/cierre", icon: <CheckCircle size={18} />, badge: recepcionCount.toString() },
+                { label: "Proyectos en Cierre", href: "/dashboard/proyectos/cierre", icon: <CheckCircle size={18} />, badge: cifra(recepcionCount) },
                 { label: "Archivo Histórico", href: "/dashboard/proyectos/historico", icon: <Archive size={18} /> },
               ]}
             />

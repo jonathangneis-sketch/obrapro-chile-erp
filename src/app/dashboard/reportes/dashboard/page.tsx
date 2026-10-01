@@ -1,5 +1,4 @@
 "use client";
-import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +9,8 @@ import type { Trabajador } from "@/types/rrhh";
 import type { Subcontrato } from "@/types/subcontratos";
 import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import { BarChart3, TrendingUp, Users, AlertTriangle, FileWarning, Clock } from "lucide-react";
+import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
+import { diasHastaFecha, esFechaVencida, formatFechaCL } from "@/lib/utils/fechaChile";
 
 interface ProyectoDashboard {
   id: string;
@@ -32,70 +33,121 @@ const formatCLP = (amount: number) => {
   }).format(amount || 0);
 };
 
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return "N/A";
-  try {
-    return new Date(dateStr + "T00:00:00").toLocaleDateString("es-CL");
-  } catch {
-    return dateStr;
-  }
-};
+/** Estados en que el proyecto ya cerró: no generan alerta de cierre. */
+const ESTADOS_CERRADOS = ["terminado", "finalizado", "historico", "histórico", "cerrado"];
+const esCerrado = (estado?: string) => ESTADOS_CERRADOS.includes((estado || "").toLowerCase());
 
-const isUpcoming = (dateStr: string) => {
-  if (!dateStr) return false;
-  try {
-    const d = new Date(dateStr + "T00:00:00");
-    const now = new Date();
-    const diffTime = d.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays >= 0 && diffDays <= 30;
-  } catch {
-    return false;
-  }
-};
+/**
+ * Un subcontrato está al día si tiene F30 y F30-1 Y el F30 no está vencido por
+ * fecha. Antes solo se miraban los booleanos: un F30 marcado "al día" que vencía
+ * el mes pasado nunca generaba la alerta de Responsabilidad Solidaria.
+ */
+const f30AlDia = (s: Subcontrato) =>
+  !!s.tieneF30AlDia && !!s.tieneF30_1AlDia && !esFechaVencida(s.vencimientoF30);
+
+const clampAvance = (n: number) => Math.min(100, Math.max(0, Number.isFinite(n) ? Math.round(n) : 0));
 
 export default function DashboardReportesPage() {
-  const { sesion, loading: authLoading , isAnonymous } = useAuth();
+  const { sesion, loading: authLoading, isAnonymous } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  // Fuentes que no se pudieron leer (p. ej. RRHH sin permiso): se avisa en vez de
+  // mostrar "0 trabajadores" como si fuera un dato.
+  const [fuentesFallidas, setFuentesFallidas] = useState<string[]>([]);
+  const [reintento, setReintento] = useState(0);
 
   const [proyectos, setProyectos] = useState<ProyectoDashboard[]>([]);
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
 
+  const orgId = sesion?.organizationId;
+  const rol = sesion?.rolAplicacion;
+  // Los sueldos individuales son dato de RRHH: solo quien tiene acceso al módulo
+  // los ve (mismo criterio que el menú y las reglas de `trabajadores`).
+  const puedeVerRRHH = !!rol && (PERMISSIONS.rrhh as string[]).includes(rol);
+
   useEffect(() => {
-    if (!sesion?.organizationId || isAnonymous) return;
+    // Antes: sin organización (o sesión anónima) el efecto salía sin apagar
+    // `loading` y la pantalla quedaba "Cargando..." para siempre.
+    if (authLoading) return;
+    if (!orgId || isAnonymous) {
+      setLoading(false);
+      return;
+    }
 
+    let cancelado = false;
     const fetchData = async () => {
+      setLoading(true);
+      setErrorCarga(null);
+      const fallidas: string[] = [];
       try {
-        setLoading(true);
-        const orgId = sesion.organizationId;
+        const [pRes, tRes, sRes] = await Promise.allSettled([
+          new ProjectRepository().listByOrganization(orgId),
+          puedeVerRRHH ? RRHHDocumentosRepository.listTrabajadores(orgId) : Promise.resolve([] as Trabajador[]),
+          new SubcontratoRepository().listByOrganizationFlat(orgId),
+        ]);
+        if (cancelado) return;
 
-        const projectRepo = new ProjectRepository();
-        const pData = await projectRepo.listByOrganization(orgId);
+        if (pRes.status === "rejected") {
+          console.error("Dashboard: proyectos", pRes.reason);
+          setErrorCarga("No se pudieron cargar los proyectos de la organización.");
+          return;
+        }
+        setProyectos(pRes.value as unknown as ProyectoDashboard[]);
 
-        const tData = await RRHHDocumentosRepository.listTrabajadores(orgId);
-
-        const subcontratoRepo = new SubcontratoRepository();
-        const sData = await subcontratoRepo.listByOrganizationFlat(orgId);
-
-        setProyectos(pData as unknown as ProyectoDashboard[]);
-        setTrabajadores(tData);
-        setSubcontratos(sData);
-      } catch (error) {
-        console.error("Error al cargar los datos del dashboard", error);
-        toast.error("Ocurrió un error en la operación.");
+        if (tRes.status === "fulfilled") setTrabajadores(tRes.value);
+        else {
+          console.error("Dashboard: trabajadores", tRes.reason);
+          fallidas.push("trabajadores");
+        }
+        if (sRes.status === "fulfilled") setSubcontratos(sRes.value);
+        else {
+          console.error("Dashboard: subcontratos", sRes.reason);
+          fallidas.push("subcontratos");
+        }
+        setFuentesFallidas(fallidas);
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     };
 
     fetchData();
-  }, [sesion?.organizationId, isAnonymous]);
+    return () => {
+      cancelado = true;
+    };
+  }, [orgId, isAnonymous, authLoading, puedeVerRRHH, reintento]);
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-[var(--bg-base)] dark:bg-[var(--ink)] flex justify-center items-center">
+      <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center">
         <p className="text-[var(--text-muted)] animate-pulse font-medium">Cargando métricas corporativas...</p>
+      </div>
+    );
+  }
+
+  if (!orgId || isAnonymous) {
+    return (
+      <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center px-6">
+        <p className="text-[var(--text-secondary)] font-medium text-center max-w-md">
+          {isAnonymous
+            ? "Estás en una sesión de invitado. Inicia sesión con tu cuenta para ver las métricas de tu organización."
+            : "Tu cuenta aún no está asociada a una organización, por eso no hay métricas que mostrar."}
+        </p>
+      </div>
+    );
+  }
+
+  if (errorCarga) {
+    return (
+      <div className="min-h-screen bg-[var(--bg-base)] flex flex-col gap-4 justify-center items-center px-6">
+        <p role="alert" className="text-[var(--status-error)] font-medium text-center max-w-md">{errorCarga}</p>
+        <button
+          type="button"
+          onClick={() => setReintento((n) => n + 1)}
+          className="px-5 py-2 border border-[var(--text-primary)] text-[var(--text-primary)] text-sm font-bold hover:bg-[var(--bg-elevated)] transition-colors"
+        >
+          Reintentar
+        </button>
       </div>
     );
   }
@@ -103,25 +155,43 @@ export default function DashboardReportesPage() {
   const activosProyectos = proyectos.filter((p) => (p.estado || "").toLowerCase() === "activo");
   const presuTotal = activosProyectos.reduce((acc, p) => acc + (Number(p.presupuestoTotal || p.presupuesto) || 0), 0);
   const trabActivos = trabajadores.filter((t) => (t.estado || "").toLowerCase() === "activo").length;
-  const subVigentes = subcontratos.filter((s) => s.tieneF30AlDia && s.tieneF30_1AlDia).length;
+  const subVigentes = subcontratos.filter(f30AlDia).length;
 
-  const alertSubcontratos = subcontratos.filter((s) => !s.tieneF30AlDia || !s.tieneF30_1AlDia);
-  const alertProyectos = proyectos.filter(
-    (p) => isUpcoming(p.fechaTermino || "") && (p.estado || "").toLowerCase() !== "terminado" && (p.estado || "").toLowerCase() !== "finalizado"
-  );
+  const alertSubcontratos = subcontratos.filter((s) => !f30AlDia(s));
+  // Cierre en los próximos 30 días O ya vencido sin haberse cerrado el proyecto.
+  const alertProyectos = proyectos.filter((p) => {
+    if (esCerrado(p.estado)) return false;
+    const dias = diasHastaFecha(p.fechaTermino);
+    return dias !== null && dias <= 30;
+  });
 
   const getProyBadgeColor = (estado: string) => {
     const e = (estado || "").toLowerCase();
     if (e === "activo") return "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]";
     if (e === "pausado") return "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]";
-    if (e === "terminado") return "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]";
+    if (esCerrado(estado)) return "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]";
     return "text-[var(--text-secondary)] bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]";
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] dark:bg-[var(--ink)] pb-24 pt-12">
-      <div className="max-w-[1400px] mx-auto px-6 md:px-12 flex flex-col gap-8">
-        
+    <div className="min-h-screen bg-[var(--bg-base)] pb-24 pt-12">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 flex flex-col gap-8">
+
+        {fuentesFallidas.length > 0 && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-[13px] font-medium">
+            <span>
+              No se pudieron cargar: {fuentesFallidas.join(", ")}. Las cifras de esas secciones pueden estar incompletas.
+            </span>
+            <button
+              type="button"
+              onClick={() => setReintento((n) => n + 1)}
+              className="px-3 py-1 border border-[var(--text-primary)] text-[12px] font-bold hover:bg-[var(--bg-elevated)] transition-colors"
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+
         {/* Header Ethereal */}
         <div className="relative mb-6">
           <div className="absolute -top-20 -left-20 w-64 h-64 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] blur-[100px] pointer-events-none rounded-full" />
@@ -181,7 +251,9 @@ export default function DashboardReportesPage() {
                   </div>
                   <p className="text-sm font-bold text-[var(--text-secondary)] tracking-tight">Trabajadores Activos</p>
                 </div>
-                <p className="text-4xl font-black text-[var(--text-primary)] mt-auto font-sora">{trabActivos}</p>
+                <p className="text-4xl font-black text-[var(--text-primary)] mt-auto font-sora">
+                  {puedeVerRRHH ? trabActivos : "—"}
+                </p>
               </div>
             </div>
           </BentoGridItem>
@@ -207,7 +279,7 @@ export default function DashboardReportesPage() {
           {/* Proyectos Table */}
           <BentoGridItem className="lg:col-span-3">
             <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col">
-              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
+              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Estado de Proyectos</h2>
                 </div>
@@ -230,7 +302,7 @@ export default function DashboardReportesPage() {
                         </tr>
                       ) : (
                         proyectos.map((p) => {
-                          const avance = Number(p.avance || p.avanceFisico || 0);
+                          const avance = clampAvance(Number(p.avance || p.avanceFisico || 0));
                           return (
                             <tr key={p.id} className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors">
                               <td className="p-4 text-[13px] font-bold text-[var(--text-primary)]">{p.nombre}</td>
@@ -264,7 +336,7 @@ export default function DashboardReportesPage() {
           {/* Fuerza Laboral Table */}
           <BentoGridItem className="lg:col-span-2">
             <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col h-full">
-              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
+              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Fuerza Laboral (Top 10)</h2>
                 </div>
@@ -278,7 +350,13 @@ export default function DashboardReportesPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {trabajadores.length === 0 ? (
+                      {!puedeVerRRHH ? (
+                        <tr>
+                          <td colSpan={3} className="p-8 text-center text-[var(--text-muted)] font-medium text-sm">
+                            Los datos de personal y remuneraciones solo están disponibles para quienes tienen acceso al módulo de RRHH.
+                          </td>
+                        </tr>
+                      ) : trabajadores.length === 0 ? (
                         <tr>
                           <td colSpan={3} className="p-8 text-center text-[var(--text-muted)] font-medium text-sm">No hay trabajadores</td>
                         </tr>
@@ -304,7 +382,7 @@ export default function DashboardReportesPage() {
           {/* Alertas */}
           <BentoGridItem className="lg:col-span-1">
             <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col h-full">
-              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
+              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-6 border-b border-[var(--border-subtle)] flex items-center gap-3">
                   <AlertTriangle size={20} className="text-[var(--status-warning)]" />
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Alertas Activas</h2>
@@ -323,7 +401,8 @@ export default function DashboardReportesPage() {
                           <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-error)]" />
                           <p className="text-[12px] font-black uppercase text-[var(--status-error)] mb-1">Subcontrato Riesgoso</p>
                           <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
-                            <span className="font-bold">{s.razonSocial}</span> tiene F30/F30-1 vencido. Riesgo de Responsabilidad Solidaria (Ley 20.123).
+                            <span className="font-bold">{s.razonSocial}</span> tiene F30/F30-1 vencido
+                            {s.vencimientoF30 ? ` (F30 al ${formatFechaCL(s.vencimientoF30)})` : ""}. Riesgo de Responsabilidad Solidaria (Ley 20.123).
                           </p>
                         </div>
                       ))}
@@ -331,9 +410,12 @@ export default function DashboardReportesPage() {
                       {alertProyectos.map((p) => (
                         <div key={p.id} className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
                           <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-warning)]" />
-                          <p className="text-[12px] font-black uppercase text-[var(--status-warning)] mb-1">Cierre Próximo</p>
+                          <p className="text-[12px] font-black uppercase text-[var(--status-warning)] mb-1">
+                            {esFechaVencida(p.fechaTermino) ? "Plazo Vencido" : "Cierre Próximo"}
+                          </p>
                           <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
-                            <span className="font-bold">{p.nombre}</span> finaliza el {formatDate(p.fechaTermino || "")}.
+                            <span className="font-bold">{p.nombre}</span>{" "}
+                            {esFechaVencida(p.fechaTermino) ? "debió finalizar el" : "finaliza el"} {formatFechaCL(p.fechaTermino)}.
                           </p>
                         </div>
                       ))}

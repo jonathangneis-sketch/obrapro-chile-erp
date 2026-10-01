@@ -3,7 +3,10 @@ import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
+import { vistaProyecto, type VistaProyecto } from "@/lib/domain/proyectos/vistaProyecto";
+import { formatMoneda } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   Search,
   MapPin,
@@ -18,27 +21,12 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-interface Proyecto {
-  id: string;
-  nombre: string;
-  tipo: string;
-  cliente: string;
-  direccion: string;
-  comuna: string;
-  region: string;
-  presupuestoTotal: number;
-  fechaInicio: string;
-  fechaTermino: string;
-  estado: string;
-  avance: number;
-  organizationId: string;
-}
-
 export default function HistoricoPage() {
   const { user, sesion } = useAuth();
   const router = useRouter();
-  const [items, setItems] = useState<Proyecto[]>([]);
+  const [items, setItems] = useState<VistaProyecto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -49,51 +37,46 @@ export default function HistoricoPage() {
       return;
     }
 
+    let cancelado = false;
     const fetchData = async () => {
       try {
-        const projectRepo = new ProjectRepository();
-        const docs = await projectRepo.listByOrganization(
-          sesion.organizationId,
-        );
-        const historicoDocs = docs.filter(
-          (d) => d.estado === "completado",
-        );
-        historicoDocs.sort(
-          (a, b) =>
-            new Date((b.fechaTermino as string) || 0).getTime() -
-            new Date((a.fechaTermino as string) || 0).getTime(),
-        );
-        setItems(historicoDocs as unknown as Proyecto[]);
-      } catch (error) {
-        console.error("Error fetching proyectos", error);
-        toast.error("Ocurrió un error en la operación.");
+        const docs = await ProyectoRepository.getAll();
+        // Antes solo entraba `estado === "completado"` (legado); los estados
+        // FINALIZADO / cerrado / histórico nunca aparecían.
+        const historico = docs
+          .map((d) => vistaProyecto(d as unknown as Record<string, unknown>))
+          .filter((v) => v.fase === "finalizado" || v.fase === "historico")
+          .sort((a, b) => b.fechaTermino.localeCompare(a.fechaTermino));
+        if (!cancelado) setItems(historico);
+      } catch (err) {
+        console.error("Error fetching proyectos", err);
+        if (!cancelado) {
+          setError(true);
+          toast.error("No se pudo cargar el archivo histórico.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     };
     void fetchData();
+    return () => {
+      cancelado = true;
+    };
   }, [user, sesion]);
 
-  const filteredItems = items.filter((it) => {
-    return (
-      it.nombre.toLowerCase().includes(search.toLowerCase()) ||
-      (it.cliente && it.cliente.toLowerCase().includes(search.toLowerCase()))
-    );
-  });
-
-  // KPIs
-  const totalEntregadas = items.length;
-  const inversionTotal = items.reduce(
-    (acc, curr) => acc + (curr.presupuestoTotal || 0),
-    0,
+  const q = search.trim().toLowerCase();
+  const filteredItems = items.filter(
+    (it) => !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q),
   );
 
-  const formatCLP = (val: number) =>
-    val.toLocaleString("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    });
+  // KPIs reales (se eliminó "Documentos de Cierre = obras × 12", que era inventado).
+  const totalEntregadas = items.length;
+  const monedas = new Set(items.map((i) => i.moneda));
+  const monedaUnica = monedas.size === 1 ? [...monedas][0] : null;
+  const inversionTotal = items.reduce((acc, curr) => acc + curr.presupuesto, 0);
+  const textoInversion =
+    totalEntregadas === 0 ? "—" : monedaUnica ? formatMoneda(inversionTotal, monedaUnica) : "Mixto UF/CLP";
+  const mandantes = new Set(items.map((i) => i.cliente).filter(Boolean)).size;
 
   if (loading) {
     return (
@@ -158,6 +141,22 @@ export default function HistoricoPage() {
         </div>
       </div>
 
+      {error && (
+        <div
+          role="alert"
+          style={{
+            marginBottom: "20px",
+            padding: "12px 16px",
+            borderRadius: "10px",
+            border: "1px solid var(--status-error)",
+            color: "var(--status-error)",
+            fontSize: "13px",
+          }}
+        >
+          No se pudo cargar el archivo histórico. Recarga la página para reintentar.
+        </div>
+      )}
+
       {/* KPIs SUPERIORES */}
       <div
         style={{
@@ -183,13 +182,13 @@ export default function HistoricoPage() {
               width: "48px",
               height: "48px",
               borderRadius: "10px",
-              background: "rgba(52, 152, 219, 0.1)",
+              background: "color-mix(in srgb, var(--status-info) 12%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Trophy size={24} color="#3498db" />
+            <Trophy size={24} color="var(--status-info)" />
           </div>
           <div>
             <p
@@ -231,13 +230,13 @@ export default function HistoricoPage() {
               width: "48px",
               height: "48px",
               borderRadius: "10px",
-              background: "rgba(46, 204, 113, 0.1)",
+              background: "color-mix(in srgb, var(--status-success) 12%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <DollarSign size={24} color="#2ecc71" />
+            <DollarSign size={24} color="var(--status-success)" />
           </div>
           <div>
             <p
@@ -259,7 +258,7 @@ export default function HistoricoPage() {
                 color: "var(--text-primary)",
               }}
             >
-              {formatCLP(inversionTotal)}
+              {textoInversion}
             </p>
           </div>
         </div>
@@ -279,13 +278,13 @@ export default function HistoricoPage() {
               width: "48px",
               height: "48px",
               borderRadius: "10px",
-              background: "rgba(142, 68, 173, 0.1)",
+              background: "color-mix(in srgb, var(--accent) 12%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Archive size={24} color="#8e44ad" />
+            <Archive size={24} color="var(--accent)" />
           </div>
           <div>
             <p
@@ -297,7 +296,7 @@ export default function HistoricoPage() {
                 textTransform: "uppercase",
               }}
             >
-              Documentos de Cierre
+              Mandantes atendidos
             </p>
             <p
               style={{
@@ -307,7 +306,7 @@ export default function HistoricoPage() {
                 color: "var(--text-primary)",
               }}
             >
-              {totalEntregadas * 12}
+              {mandantes}
             </p>
           </div>
         </div>
@@ -394,14 +393,11 @@ export default function HistoricoPage() {
                 cursor: "pointer",
                 opacity: 0.9,
               }}
-              onClick={() => router.push(`/dashboard/proyectos/${item.id}`)}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,0,0,0.06)";
-                e.currentTarget.style.opacity = "1";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow = "none";
-                e.currentTarget.style.opacity = "0.9";
+              role="link"
+              tabIndex={0}
+              onClick={() => router.push(`/dashboard/proyectos/${item.id}/resumen`)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") router.push(`/dashboard/proyectos/${item.id}/resumen`);
               }}
             >
               <div
@@ -422,8 +418,8 @@ export default function HistoricoPage() {
                   <span
                     style={{
                       padding: "4px 8px",
-                      background: "rgba(52, 152, 219, 0.1)",
-                      color: "#3498db",
+                      background: "color-mix(in srgb, var(--status-info) 12%, transparent)",
+                      color: "var(--status-info)",
                       borderRadius: "4px",
                       fontSize: "11px",
                       fontWeight: 700,
@@ -440,7 +436,7 @@ export default function HistoricoPage() {
                       textTransform: "uppercase",
                     }}
                   >
-                    {item.tipo}
+                    {item.codigo}
                   </span>
                 </div>
                 <h3
@@ -487,7 +483,7 @@ export default function HistoricoPage() {
                   }}
                 >
                   <MapPin size={14} color="var(--text-muted)" />{" "}
-                  {item.comuna || ""}, {item.region || ""}
+                  {[item.comuna, item.region].filter(Boolean).join(", ") || "Sin ubicación"}
                 </div>
                 <div
                   style={{
@@ -500,9 +496,7 @@ export default function HistoricoPage() {
                 >
                   <CalendarCheck size={14} color="var(--text-muted)" />
                   Término:{" "}
-                  {item.fechaTermino
-                    ? new Date(item.fechaTermino).toLocaleDateString("es-CL")
-                    : "-"}
+                  {item.fechaTermino ? formatFechaCL(item.fechaTermino) : "—"}
                 </div>
                 <div
                   style={{
@@ -515,8 +509,8 @@ export default function HistoricoPage() {
                     marginTop: "4px",
                   }}
                 >
-                  <DollarSign size={16} color="#3498db" />{" "}
-                  {formatCLP(item.presupuestoTotal)}
+                  <DollarSign size={16} color="var(--status-info)" />{" "}
+                  {item.presupuesto > 0 ? formatMoneda(item.presupuesto, item.moneda) : "Sin monto registrado"}
                 </div>
               </div>
 

@@ -6,6 +6,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { handleApiError, badRequest, tooManyRequests } from "@/lib/infrastructure/apiError";
+import { normalizarRolesInvitacion } from "@/lib/auth/rolesOrg";
 
 /**
  * Patrón de token válido:
@@ -82,7 +83,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       organizacionNombre:
         (data.organizacionNombre as string) ?? "la organización",
-      rol: (data.rol as string) ?? "editor",
+      // Siempre un RolObrasPro real (la pantalla /unirse lo usa para mostrar qué
+      // módulos tendrá): las invitaciones nuevas guardan `rol` = tenancy y
+      // `rolAplicacion` aparte; las legadas guardan el RolObrasPro en `rol`.
+      rol: normalizarRolesInvitacion(data).rolAplicacion,
+      rolTenancy: normalizarRolesInvitacion(data).rolTenancy,
       email: (data.email as string) ?? "",
     });
   } catch (error) {

@@ -85,17 +85,24 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
           setIsUploading(false);
         },
         async () => {
-          // 3. Get URL and update Profile
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          const idToken = await user.getIdToken();
-          await updateUserProfileAction(idToken, { photoURL: downloadURL });
-          
-          await user.reload(); // update local state
-          setAvatarUrl(downloadURL);
-          setIsUploading(false);
-          toast.success("Foto de perfil actualizada correctamente.");
-          
-          if (onEdit) onEdit(); // Optional callback
+          // 3. Get URL and update Profile. Sin try/catch, un fallo aquí dejaba
+          // el botón en "Subiendo..." para siempre y sin ningún aviso.
+          try {
+            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+            const idToken = await user.getIdToken();
+            await updateUserProfileAction(idToken, { photoURL: downloadURL });
+
+            await user.reload(); // update local state
+            setAvatarUrl(downloadURL);
+            toast.success("Foto de perfil actualizada correctamente.");
+
+            if (onEdit) onEdit(); // Optional callback
+          } catch (err) {
+            console.error(err);
+            toast.error("La foto se subió pero no se pudo guardar en tu perfil. Inténtalo de nuevo.");
+          } finally {
+            setIsUploading(false);
+          }
         }
       );
     } catch (err) {
@@ -151,7 +158,7 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
             if(onEdit) onEdit();
             handleUploadClick();
         }}
-        className="w-full max-w-[200px] py-3 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl font-bold transition-all shadow-[0_4px_14px_rgba(99,102,241,0.3)] hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
+        className="w-full max-w-[200px] py-3 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl font-bold transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
         disabled={isUploading}
       >
         {isUploading ? "Subiendo..." : "Subir Foto"}

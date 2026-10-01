@@ -29,6 +29,8 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { parsearMontosCartola } from "@/lib/domain/finanzas/cartolaCsv";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -431,7 +433,7 @@ function ModalConciliacion({
               fontWeight: 600,
               background: "var(--primary)",
               border: "none",
-              color: "#fff",
+              color: "var(--text-inverse)",
               cursor: matches.length > 0 ? "pointer" : "not-allowed",
               opacity: matches.length > 0 ? 1 : 0.6,
             }}
@@ -492,44 +494,36 @@ function TesoreriaModule() {
     setProcesandoCSV(true);
     try {
       const text = await file.text();
-      // Simple CSV parser (assuming Monto is one of the columns, separated by comma or semicolon)
-      const lines = text.split("\n").filter((l) => l.trim() !== "");
+      // Cada línea entrega TODOS sus montos candidatos (con signo): la cartola
+      // trae también Nº de documento y saldo, y cuál es "el monto" lo decide
+      // el calce contra una factura pendiente, no la posición de la columna.
+      const lineas = parsearMontosCartola(text);
 
-      const montosEnCartola: number[] = [];
-      for (const line of lines) {
-        const parts = line.split(/[;,]/);
-        // Find the first column that looks like a valid non-zero amount
-        for (const p of parts) {
-          const num = parseFloat(p.replace(/[^0-9.-]/g, ""));
-          if (!isNaN(num) && num !== 0 && Math.abs(num) > 100) {
-            montosEnCartola.push(num);
-            break; // Solo tomar el primer número válido por línea
-          }
-        }
-      }
-
-      // Conciliar contra facturas pendientes
+      // Conciliar contra facturas pendientes (por id: dos facturas distintas
+      // del mismo monto deben poder conciliarse con dos líneas distintas).
       const pendientes = facturas.filter((f) => f.estado === "Pendiente");
       const matched: MatchResult[] = [];
-      const montosUsados = new Set<number>();
+      const facturasUsadas = new Set<string>();
 
-      for (const monto of montosEnCartola) {
-        const montoAbs = Math.abs(monto);
-
-        // Buscar factura pendiente con el mismo monto exacto
-        const match = pendientes.find((f) => {
-          if (montosUsados.has(f.monto)) return false; // ya usada
-          if (f.monto === montoAbs) {
-            // Verificar dirección (Ingreso = Emitida, Egreso = Recibida)
-            if (monto > 0 && isEmitida(f.tipo)) return true;
-            if (monto < 0 && isRecibida(f.tipo)) return true;
+      for (const candidatos of lineas) {
+        let encontrado: MatchResult | null = null;
+        for (const monto of candidatos) {
+          const montoAbs = Math.abs(monto);
+          // Dirección: abono (+) = Emitida (cobro); cargo (−) = Recibida (pago).
+          const match = pendientes.find(
+            (f) =>
+              !facturasUsadas.has(f.id) &&
+              f.monto === montoAbs &&
+              ((monto > 0 && isEmitida(f.tipo)) || (monto < 0 && isRecibida(f.tipo))),
+          );
+          if (match) {
+            encontrado = { factura: match, montoBanco: monto };
+            break;
           }
-          return false;
-        });
-
-        if (match) {
-          matched.push({ factura: match, montoBanco: monto });
-          montosUsados.add(match.monto);
+        }
+        if (encontrado) {
+          matched.push(encontrado);
+          facturasUsadas.add(encontrado.factura.id);
         }
       }
 
@@ -741,6 +735,11 @@ function TesoreriaModule() {
               Saldo disponible, conciliación bancaria y registro de movimientos
               de caja en tiempo real.
             </p>
+            <p className="text-[11px] text-[var(--text-muted)] max-w-2xl mt-2">
+              Conciliar (CSV): sube la cartola con los montos en formato chileno (1.234.567). Los
+              abonos se cruzan con facturas emitidas y los cargos —con signo negativo— con
+              facturas recibidas, por monto exacto. Nada se marca sin tu confirmación.
+            </p>
           </div>
           <label
             style={{
@@ -749,7 +748,7 @@ function TesoreriaModule() {
               gap: 8,
               padding: "10px 20px",
               background: "var(--primary)",
-              color: "#fff",
+              color: "var(--text-inverse)",
               borderRadius: "12px",
               fontSize: 13,
               fontWeight: 700,
@@ -973,7 +972,7 @@ function TesoreriaModule() {
                 alignItems: "center",
                 gap: "6px",
                 background: "var(--primary)",
-                color: "#ffffff",
+                color: "var(--text-inverse)",
                 padding: "8px 16px",
                 borderRadius: "6px",
                 fontSize: "13px",
@@ -1035,7 +1034,7 @@ function TesoreriaModule() {
                             fontFamily: "var(--font-mono, monospace)",
                           }}
                         >
-                          {new Date(f.fechaEmision).toLocaleDateString("es-CL")}
+                          {formatFechaCL(f.fechaEmision)}
                         </td>
                         {/* Entidad */}
                         <td

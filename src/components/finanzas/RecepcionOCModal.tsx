@@ -407,7 +407,7 @@ export default function RecepcionOCModal({
                     background: puedeGuardar
                       ? "var(--primary)"
                       : "var(--bg-surface)",
-                    color: puedeGuardar ? "#fff" : "var(--text-muted)",
+                    color: puedeGuardar ? "var(--text-inverse)" : "var(--text-muted)",
                     cursor: puedeGuardar ? "pointer" : "not-allowed",
                   }}
                 >

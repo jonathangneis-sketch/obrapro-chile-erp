@@ -1,5 +1,7 @@
 "use client";
 import { toast } from "sonner";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { validarRut, formatearRut } from "@/lib/utils";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -34,51 +36,51 @@ const ETAPA_META: Record<
 > = {
   lead: {
     label: "Lead Inicial",
-    color: "#3B82F6",
+    color: "var(--status-info)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)]",
     borderClass: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
     textClass: "text-[var(--status-info)]",
-    badgeBg: "rgba(59,130,246,0.1)",
+    badgeBg: "color-mix(in srgb, var(--status-info) 10%, transparent)",
   },
   contacto: {
     label: "Contacto",
-    color: "#FF6B2B",
+    color: "var(--accent)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]",
     borderClass: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
     textClass: "text-[var(--status-warning)]",
-    badgeBg: "rgba(255,107,43,0.1)",
+    badgeBg: "color-mix(in srgb, var(--accent) 10%, transparent)",
   },
   presupuesto_enviado: {
     label: "Presupuesto Enviado",
-    color: "#F59E0B",
+    color: "var(--status-warning)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]",
     borderClass: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
     textClass: "text-[var(--status-warning)]",
-    badgeBg: "rgba(245,158,11,0.1)",
+    badgeBg: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
   },
   negociacion: {
     label: "Negociación",
-    color: "#8B5CF6",
+    color: "var(--primary)",
     bgClass: "bg-[color-mix(in_srgb,var(--primary)_5%,transparent)]",
     borderClass: "border-[color-mix(in_srgb,var(--primary)_20%,transparent)]",
     textClass: "text-[var(--primary)]",
-    badgeBg: "rgba(139,92,246,0.1)",
+    badgeBg: "color-mix(in srgb, var(--primary) 10%, transparent)",
   },
   contrato_firmado: {
     label: "Contrato Firmado",
-    color: "#10B981",
+    color: "var(--status-success)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)]",
     borderClass: "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
     textClass: "text-[var(--status-success)]",
-    badgeBg: "rgba(16,185,129,0.1)",
+    badgeBg: "color-mix(in srgb, var(--status-success) 10%, transparent)",
   },
   perdido: { 
     label: "Perdido", 
-    color: "#EF4444", 
+    color: "var(--status-error)", 
     bgClass: "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]",
     borderClass: "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
     textClass: "text-[var(--status-error)]",
-    badgeBg: "rgba(239,68,68,0.1)" 
+    badgeBg: "color-mix(in srgb, var(--status-error) 10%, transparent)" 
   },
 };
 
@@ -159,6 +161,21 @@ export default function CRMPipelinePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sesion?.organizationId) return;
+    const rut = formatearRut(formData.rutCliente);
+    if (!validarRut(rut)) {
+      toast.error("El RUT del cliente no es válido. Revisa el dígito verificador.");
+      return;
+    }
+    const monto = Number(formData.montoEstimadoNeto);
+    if (!Number.isFinite(monto) || monto < 0) {
+      toast.error("El monto estimado debe ser un número mayor o igual a 0.");
+      return;
+    }
+    const prob = Number(formData.probabilidadExito);
+    if (!Number.isFinite(prob) || prob < 0 || prob > 100) {
+      toast.error("La probabilidad de éxito debe estar entre 0 y 100.");
+      return;
+    }
     setSaving(true);
     try {
       const now = Date.now();
@@ -167,10 +184,10 @@ export default function CRMPipelinePage() {
         organizationId: sesion.organizationId,
         nombreProyecto: formData.nombreProyecto,
         clienteRazonSocial: formData.clienteRazonSocial,
-        rutCliente: formData.rutCliente,
+        rutCliente: rut,
         descripcion: formData.descripcion || undefined,
-        montoEstimadoNeto: Number(formData.montoEstimadoNeto),
-        probabilidadExito: Number(formData.probabilidadExito),
+        montoEstimadoNeto: monto,
+        probabilidadExito: prob,
         etapaActual: formData.etapaActual,
         fechaEstimadaCierre: formData.fechaEstimadaCierre,
         creadoEn: now,
@@ -182,7 +199,7 @@ export default function CRMPipelinePage() {
       setFormData(emptyForm());
     } catch (error: unknown) {
       console.error("Error guardando oportunidad", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error("No se pudo guardar la oportunidad. Inténtalo nuevamente.");
     } finally {
       setSaving(false);
     }
@@ -210,7 +227,11 @@ export default function CRMPipelinePage() {
   ) => {
     e.preventDefault();
     setDragOver(null);
-    const id = e.dataTransfer.getData("opId");
+    await moverOportunidad(e.dataTransfer.getData("opId"), nuevaEtapa);
+  };
+
+  // Compartido entre arrastrar (escritorio) y el selector de etapa (táctil/teclado).
+  const moverOportunidad = async (id: string, nuevaEtapa: EtapaPipeline) => {
     if (!id || !sesion?.organizationId) return;
     const current = items.find((it) => it.id === id);
     if (!current || current.etapaActual === nuevaEtapa) return;
@@ -515,14 +536,24 @@ export default function CRMPipelinePage() {
                         <div className="flex items-center justify-between mt-2 pt-3 border-t border-[var(--border-subtle)]/50">
                           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
                             <Calendar size={12} />
-                            {new Date(
-                              item.fechaEstimadaCierre,
-                            ).toLocaleDateString("es-CL", { day: 'numeric', month: 'short' })}
+                            {formatFechaCL(item.fechaEstimadaCierre)}
                           </div>
                           <div className="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-md bg-[var(--accent)]/10 text-[var(--accent)]">
                             <Target size={11} /> {item.probabilidadExito}%
                           </div>
                         </div>
+                        <select
+                          aria-label={`Etapa de ${item.nombreProyecto}`}
+                          value={item.etapaActual}
+                          onChange={(ev) => void moverOportunidad(item.id, ev.target.value as EtapaPipeline)}
+                          className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1.5 text-[11px] text-[var(--text-secondary)]"
+                        >
+                          {ETAPAS.map((et) => (
+                            <option key={et} value={et}>
+                              {ETAPA_META[et].label}
+                            </option>
+                          ))}
+                        </select>
                         {item.etapaActual === "presupuesto_enviado" && (
                           <Link
                             href={`/dashboard/crm/propuestas?oportunidadId=${item.id}&cliente=${encodeURIComponent(item.clienteRazonSocial)}&proyecto=${encodeURIComponent(item.nombreProyecto)}&monto=${item.montoEstimadoNeto}`}

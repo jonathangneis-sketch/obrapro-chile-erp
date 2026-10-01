@@ -395,13 +395,26 @@ service cloud.firestore {
       // de más arriba digan `allow delete: if false`, este catch-all seguía
       // dejando borrar a cualquier owner/editor. Se excluyen explícitamente.
       match /{path=**} {
-        allow read: if isMiembro(orgId);
+        allow read: if isMiembro(orgId) && path[0] != 'integraciones';
         allow write: if esOwnerOEditor(orgId)
           && !(path[0] in [
             'marcajes_asistencia', 'asistencia_tails',
             'audit_log_asistencia', 'resumen_jornada', 'audit_log',
-            'cost_ledger', 'obra_forecast'
+            'cost_ledger', 'obra_forecast', 'integraciones'
           ]);
+      }
+
+      /**
+       * integraciones — API keys y tokens de terceros (SII, Mercado Público,
+       * Flow, etc.) guardados por la pantalla Configuración → Integraciones.
+       * Antes los leía cualquier miembro (incluido un lector) por el catch-all
+       * de arriba. Ahora solo owner/editor con rol de aplicación ADMIN o
+       * SUPER_ADMIN; los servicios de servidor usan Admin SDK y no pasan por
+       * estas reglas.
+       */
+      match /integraciones/{integId} {
+        allow read, write: if esOwnerOEditor(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']);
       }
     }
 
@@ -663,7 +676,10 @@ service cloud.firestore {
           ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
           ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
         );
+      // `proyectos` NO se crea desde el cliente: el límite de proyectos del plan
+      // se aplica en POST /api/projects (Admin SDK). Editar/leer sigue igual.
       allow create: if esColeccionPlanaConTenancy(collectionId)
+        && collectionId != 'proyectos'
         && planHabilitaEscritura(collectionId)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||

@@ -47,7 +47,7 @@ export function MobileFieldNav({ projectId }: MobileFieldNavProps) {
                 "flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors border-r border-[var(--text-primary)] last:border-r-0",
                 item.isActive 
                   ? "bg-[var(--text-primary)] text-[var(--bg-base)]" 
-                  : "text-[var(--text-primary)] hover:bg-[var(--ink)] hover:text-[var(--bg-surface)]"
+                  : "text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)]"
               )}
             >
               <Icon size={20} strokeWidth={item.isActive ? 2.5 : 2} />

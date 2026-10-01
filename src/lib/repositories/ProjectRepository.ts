@@ -71,9 +71,9 @@ export class ProjectRepository {
   }
 
   /**
-   * @deprecated La creación de proyectos NO se hace desde el cliente. Las
-   * Firestore Rules deniegan `create` en `proyectos` (límite de plan). Usar el
-   * endpoint POST /api/projects, que aplica el enforcement server-side.
+   * @deprecated La creación de proyectos NO se hace desde este repositorio.
+   * Usar el endpoint POST /api/projects, que aplica el límite de plan
+   * server-side (la pantalla "Nuevo proyecto" ya lo hace así).
    */
   async create(_data: Omit<ProjectRecord, "id">): Promise<string> {
     void _data;

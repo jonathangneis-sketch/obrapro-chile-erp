@@ -388,7 +388,7 @@ export default function NuevoTrabajadorPage() {
                       <option key={a.value} value={a.value}>{a.label.toUpperCase()} ({a.tasa}%)</option>
                     ))}
                   </B2BSelect>
-                  <p className="text-[9px] font-mono text-[var(--text-muted)] mt-1 uppercase">
+                  <p className="text-[9.5px] font-mono text-[var(--text-muted)] mt-1 uppercase">
                     Tasa cotización: {AFPS.find(a => a.value === formData.afp)?.tasa ?? "—"}%
                   </p>
                 </div>

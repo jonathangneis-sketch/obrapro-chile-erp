@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import Link from "next/link";
+import { diasHastaFecha } from "@/lib/utils/fechaChile";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
@@ -23,11 +24,8 @@ const fmt = (n: number) =>
   }).format(n);
 
 function diasHasta(fechaISO: string): number {
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  const fecha = new Date(fechaISO);
-  fecha.setHours(0, 0, 0, 0);
-  return Math.round((fecha.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+  // Sin fecha válida se trata como "muy lejana": no dispara alerta ni cuenta como vencida.
+  return diasHastaFecha(fechaISO) ?? 9999;
 }
 
 /** Color semántico del plazo: vencida → error, ≤3 días → warning, resto → muted. */

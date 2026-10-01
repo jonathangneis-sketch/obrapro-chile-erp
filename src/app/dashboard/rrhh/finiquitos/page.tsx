@@ -302,7 +302,7 @@ function FiniquitosModule() {
                         )}
 
                         {(f.firmado || f.firmadaEn) && (
-                          <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString() : 'N/A'}`} className="p-1.5 text-[var(--status-success)]">
+                          <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString("es-CL") : 'N/A'}`} className="p-1.5 text-[var(--status-success)]">
                             <CheckCircle2 size={16}/>
                           </span>
                         )}

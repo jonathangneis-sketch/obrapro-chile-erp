@@ -27,6 +27,8 @@ import { useFinanzasDashboard } from "@/hooks/useFinanzasDashboard";
 import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
 import { B2BPanel, B2BSectionTitle, B2BBadge } from "@/components/b2b";
+import { formatCLP, formatCLPCompacto, formatPorcentaje } from "@/lib/utils/formatoMoneda";
+import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   AlertTriangle,
   ArrowRight,
@@ -54,25 +56,28 @@ import {
 
 /* ══════════════════════ Formato ══════════════════════ */
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+// Formato chileno centralizado en `formatoMoneda` (punto de miles, coma decimal).
+const fmt = formatCLP;
+const fmtM = formatCLPCompacto;
 
-/** Abrevia sobre el millón: un tablero se lee de un vistazo, no se audita. */
-const fmtM = (n: number) => {
-  if (Math.abs(n) >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
-  if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  return fmt(n);
-};
-
-const ESTADO_PROYECTO: Record<string, { texto: string; color: string }> = {
+const ESTADO_PROYECTO: Record<FaseProyecto, { texto: string; color: string }> = {
   ejecucion: { texto: "En ejecución", color: "bg-[var(--status-success)]" },
-  licitacion: { texto: "En licitación", color: "bg-[var(--primary)]" },
-  estudio: { texto: "En estudio", color: "bg-[var(--border-strong)]" },
+  estudio: { texto: "En estudio", color: "bg-[var(--primary)]" },
+  pausado: { texto: "Detenido", color: "bg-[var(--status-warning)]" },
+  recepcion: { texto: "En recepción", color: "bg-[var(--status-info)]" },
+  finalizado: { texto: "Finalizado", color: "bg-[var(--border-strong)]" },
+  historico: { texto: "Histórico", color: "bg-[var(--border-strong)]" },
+  desconocida: { texto: "Sin estado", color: "bg-[var(--border-default)]" },
 };
+
+/** Saludo según la hora local (antes decía "Buenos días" a cualquier hora). */
+function saludo(): string {
+  const h = new Date().getHours();
+  if (h < 6) return "Buenas noches";
+  if (h < 13) return "Buenos días";
+  if (h < 20) return "Buenas tardes";
+  return "Buenas noches";
+}
 
 /* ══════════════════════ Piezas ══════════════════════ */
 
@@ -201,12 +206,12 @@ function AccesoRapido({
       className={cn(
         "flex flex-col items-center justify-center gap-3 border p-4 text-center transition-colors",
         destacado
-          ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
-          : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
+          ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]"
+          : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--primary)_40%,transparent)]",
       )}
     >
       <Icono size={20} strokeWidth={1.5} />
-      <span className="font-mono text-[9px] font-bold uppercase leading-tight tracking-widest">
+      <span className="font-mono text-[9.5px] font-bold uppercase leading-tight tracking-widest">
         {etiqueta}
       </span>
     </Link>
@@ -224,6 +229,8 @@ export default function DashboardPage() {
     avancePromedio,
     topProyectos,
     alertasPlazos,
+    plazosDisponibles,
+    error: errorDatos,
     loading,
   } = useDashboardData();
   const {
@@ -238,12 +245,6 @@ export default function DashboardPage() {
   } = useFinanzasDashboard();
   const { rdiAbiertas, ncrPendientes } = useRiesgosKPIs();
   const asistencia = useAsistenciaHoy();
-
-  const fecha = new Date().toLocaleDateString("es-CL", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
 
   if (loading || authLoading || loadingFinanzas) {
     return (
@@ -290,9 +291,9 @@ export default function DashboardPage() {
       `${asistencia.sinMarca} ${asistencia.sinMarca === 1 ? "trabajador sin marca" : "trabajadores sin marca"}`,
     );
   }
-  if (alertasPlazos.length > 0) {
+  if (plazosDisponibles && alertasPlazos.length > 0) {
     pendientes.push(
-      `${alertasPlazos.length} ${alertasPlazos.length === 1 ? "plazo DOM próximo" : "plazos DOM próximos"}`,
+      `${alertasPlazos.length} ${alertasPlazos.length === 1 ? "plazo DOM por vencer" : "plazos DOM por vencer"}`,
     );
   }
   if (facturasVencidasCount > 0) {
@@ -318,7 +319,7 @@ export default function DashboardPage() {
       >
         <div className="flex flex-1 flex-col justify-center p-6 lg:p-8">
           <div className="flex items-start gap-5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]">
               <Box size={24} className="text-[var(--primary)]" strokeWidth={1.5} />
             </div>
             <div className="flex flex-col">
@@ -326,7 +327,7 @@ export default function DashboardPage() {
                 Centro de Operaciones
               </h1>
               <p className="text-[13px] text-[var(--text-muted)]">
-                Buenos días, {nombreUsuario}. <span className="text-[var(--text-secondary)]">{lineaOperativa}</span>
+                {saludo()}, {nombreUsuario}. <span className="text-[var(--text-secondary)]">{lineaOperativa}</span>
               </p>
             </div>
           </div>
@@ -334,12 +335,25 @@ export default function DashboardPage() {
         <div className="flex flex-col justify-center border-t border-[var(--border-default)] p-6 lg:w-[320px] lg:border-l lg:border-t-0 lg:p-8">
           <Link
             href="/dashboard/proyectos/nuevo"
-            className="flex w-full items-center justify-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] py-4 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
+            className="flex w-full items-center justify-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] py-4 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]"
           >
             <Plus size={16} strokeWidth={2.5} /> Nuevo Proyecto
           </Link>
         </div>
       </motion.div>
+
+      {errorDatos && errorDatos !== "Sin organización asignada" && errorDatos !== "No autenticado" && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-5 py-3"
+        >
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[var(--status-error)]" />
+          <p className="text-[12.5px] text-[var(--text-primary)]">
+            No se pudieron cargar los proyectos ({errorDatos}). Las cifras de cartera y avance
+            pueden estar incompletas; recarga la página para reintentar.
+          </p>
+        </div>
+      )}
 
       {/* ══ KPIs ══ */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -351,9 +365,13 @@ export default function DashboardPage() {
         />
         <KPI
           etiqueta="Avance global"
-          valor={`${(avancePromedio || 0).toFixed(1)}`}
-          unidad="%"
-          nota="Ejecutado sobre contratado"
+          valor={avancePromedio === null ? "—" : formatPorcentaje(avancePromedio).replace("%", "")}
+          unidad={avancePromedio === null ? undefined : "%"}
+          nota={
+            avancePromedio === null
+              ? "Sin partidas con avance cargado"
+              : "Valor ganado sobre contratado"
+          }
           icono={PieChart}
         />
         {asistencia.disponible ? (
@@ -419,7 +437,7 @@ export default function DashboardPage() {
                     </span>
                     <span className="h-px flex-1 bg-[var(--ink)]" />
                   </div>
-                  <div className="mt-1 flex justify-between font-mono text-[9px] uppercase tracking-widest text-[var(--text-muted)]">
+                  <div className="mt-1 flex justify-between font-mono text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">
                     <span>Primera</span>
                     <span>Última</span>
                   </div>
@@ -540,17 +558,23 @@ export default function DashboardPage() {
                         </td>
                         <td className="px-5 py-3">
                           <div className="flex items-center justify-end gap-3">
-                            <div className="h-1.5 w-24 bg-[var(--border-subtle)]">
-                              <div
-                                className="h-full bg-[var(--primary)]"
-                                style={{
-                                  width: `${Math.min(Math.max(p.avance, 0), 100)}%`,
-                                }}
-                              />
-                            </div>
-                            <span className="w-10 text-right font-mono text-[12px] font-bold text-[var(--text-primary)]">
-                              {p.avance.toFixed(0)}%
-                            </span>
+                            {p.avance === null ? (
+                              <span className="font-mono text-[12px] text-[var(--text-muted)]">—</span>
+                            ) : (
+                              <>
+                                <div className="h-1.5 w-24 bg-[var(--border-subtle)]">
+                                  <div
+                                    className="h-full bg-[var(--primary)]"
+                                    style={{
+                                      width: `${Math.min(Math.max(p.avance, 0), 100)}%`,
+                                    }}
+                                  />
+                                </div>
+                                <span className="w-12 text-right font-mono text-[12px] font-bold text-[var(--text-primary)]">
+                                  {formatPorcentaje(p.avance, 0)}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </td>
                         <td className="px-5 py-3 text-right font-mono text-[12.5px] text-[var(--text-primary)]">
@@ -641,12 +665,19 @@ export default function DashboardPage() {
                 href="/dashboard/rrhh/asistencia"
               />
             )}
-            <FilaAccion
-              icono={CalendarDays}
-              etiqueta="Plazos DOM próximos"
-              cantidad={alertasPlazos.length}
-              href="/dashboard/proyectos"
-            />
+            {/* Sin lectura de trámites no se afirma "0 plazos": la fila se oculta. */}
+            {plazosDisponibles && (
+              <FilaAccion
+                icono={CalendarDays}
+                etiqueta="Plazos DOM por vencer (≤ 15 días)"
+                cantidad={alertasPlazos.length}
+                href={
+                  alertasPlazos[0]
+                    ? `/dashboard/proyectos/${alertasPlazos[0].proyectoId}/permisos`
+                    : "/dashboard/proyectos"
+                }
+              />
+            )}
             <FilaAccion
               icono={CreditCard}
               etiqueta="Facturas vencidas"

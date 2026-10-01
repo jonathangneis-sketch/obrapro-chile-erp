@@ -229,7 +229,7 @@ export default function SencePage() {
             alignItems: "center",
             gap: "8px",
             background: "var(--primary)",
-            color: "#ffffff",
+            color: "var(--text-inverse)",
             border: "none",
             borderRadius: "999px",
             padding: "10px 22px",
@@ -399,7 +399,7 @@ export default function SencePage() {
               disabled={saving}
               style={{
                 background: "var(--primary)",
-                color: "#ffffff",
+                color: "var(--text-inverse)",
                 border: "none",
                 borderRadius: "999px",
                 padding: "9px 18px",

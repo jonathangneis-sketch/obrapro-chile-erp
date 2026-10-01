@@ -10,6 +10,8 @@ import { getOrdenCompra } from "@/lib/repositories/abastecimientoRepository";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import type { ThreeWayMatchResult } from "@/lib/domain/finanzas/threeWayMatch";
 import { ArrowDownLeft, Search, Wallet, Clock3, CheckCircle2, Loader2, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react";
+import { esFechaVencida, formatFechaCL } from "@/lib/utils/fechaChile";
+import { ajustesPorFactura, montoVigente } from "@/lib/domain/finanzas/notasAjuste";
 
 
 interface FacturaRecibida {
@@ -70,15 +72,20 @@ function CxpModule() {
       setLoading(false);
       return;
     }
-    finanzasApplicationService
-      .listarFacturasRecibidas(organizationId)
-      .then((docs) => {
+    Promise.all([
+      finanzasApplicationService.listarFacturasRecibidas(organizationId),
+      // Las notas de crédito/débito ajustan el saldo; si no se pueden leer se
+      // muestra el monto original en vez de dejar la pantalla vacía.
+      finanzasApplicationService.listarNotasDTE(organizationId).catch(() => []),
+    ])
+      .then(([docs, notas]) => {
+        const ajustes = ajustesPorFactura(notas);
         setFacturas(
           docs.map((f) => ({
             id: f.id,
             numeroFactura: f.numeroFactura,
             entidad: f.entidad,
-            monto: f.monto,
+            monto: montoVigente(f.monto, ajustes.get(f.id)),
             fechaVencimiento: f.fechaVencimiento,
             estado: f.estado,
             origen: f.origen,
@@ -138,7 +145,7 @@ function CxpModule() {
   const kpis = useMemo(() => {
     const pendientes = facturas.filter((f) => f.estado === "Pendiente");
     const totalPorPagar = pendientes.reduce((sum, f) => sum + f.monto, 0);
-    const vencidas = pendientes.filter((f) => new Date(f.fechaVencimiento) < new Date()).length;
+    const vencidas = pendientes.filter((f) => esFechaVencida(f.fechaVencimiento)).length;
     return { totalPorPagar, cantidadPendiente: pendientes.length, vencidas };
   }, [facturas]);
 
@@ -217,7 +224,7 @@ function CxpModule() {
                 </tr>
               )}
               {!loading && filtered.map((f) => {
-                const vencida = f.estado === "Pendiente" && new Date(f.fechaVencimiento) < new Date();
+                const vencida = f.estado === "Pendiente" && esFechaVencida(f.fechaVencimiento);
                 return (
                   <tr key={f.id} className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors ${vencida ? "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]" : ""}`}>
                     <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">F-{f.numeroFactura}</td>
@@ -226,14 +233,14 @@ function CxpModule() {
                       {f.origen === "nomina" && (
                         <span
                           title={f.periodo ? `Generada automáticamente al cerrar la nómina de ${f.periodo}` : "Generada automáticamente desde nómina"}
-                          className="ml-2 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded-md bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 align-middle"
+                          className="ml-2 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider rounded-md bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 align-middle"
                         >
                           Nómina
                         </span>
                       )}
                     </td>
                     <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                      {new Date(f.fechaVencimiento).toLocaleDateString("es-CL")}
+                      {formatFechaCL(f.fechaVencimiento)}
                     </td>
                     <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-error)] font-mono">{fmt(f.monto)}</td>
                     <td className="px-6 py-4">

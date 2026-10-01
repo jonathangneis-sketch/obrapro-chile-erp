@@ -30,7 +30,7 @@ import {
   type DetalleItem,
   type TipoDTE,
 } from "@/lib/services/sii/dteXml";
-import { emitirDTEReal } from "@/lib/services/sii/dteProvider";
+import { emitirDTEReal, DteNoDisponibleError } from "@/lib/services/sii/dteProvider";
 
 const TIPOS_VALIDOS: ReadonlySet<number> = new Set(TIPOS_DTE);
 
@@ -168,6 +168,10 @@ export async function POST(req: NextRequest) {
       headers: rateLimitHeaders(rl)
     });
   } catch (err) {
+    if (err instanceof DteNoDisponibleError) {
+      // 501: la funcionalidad no existe (no es un error del cliente ni una falla transitoria).
+      return NextResponse.json({ error: err.message }, { status: 501 });
+    }
     console.error("[/api/integraciones/sii-dte]", err);
     return NextResponse.json(
       { error: "Error al generar el DTE." },

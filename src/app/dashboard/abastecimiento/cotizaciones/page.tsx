@@ -101,7 +101,7 @@ const btnPrimSt: React.CSSProperties = {
   borderRadius: 8,
   border: "none",
   background: "var(--primary)",
-  color: "#fff",
+  color: "var(--text-inverse)",
   fontSize: 13,
   fontWeight: 600,
   cursor: "pointer",

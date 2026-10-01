@@ -10,6 +10,8 @@ import { finanzasApplicationService } from "@/lib/services/finanzasApplicationSe
 import type { CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
 import { ArrowUpRight, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "lucide-react";
 import { calcularResumenCobranza } from "@/lib/domain/finanzas/vencimientoCobranza";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { ajustesPorFactura, montoVigente } from "@/lib/domain/finanzas/notasAjuste";
 
 
 // Fila normalizada — une facturas emitidas manuales (finanzas_facturacion)
@@ -54,18 +56,24 @@ function CxcModule() {
     }
 
     let cancelado = false;
-    finanzasApplicationService
-      .listarFacturas(organizationId)
-      .then((docs) => {
+    Promise.all([
+      finanzasApplicationService.listarFacturas(organizationId),
+      // Notas de crédito/débito: ajustan el saldo por cobrar de la factura.
+      finanzasApplicationService.listarNotasDTE(organizationId).catch(() => []),
+    ])
+      .then(([docs, notas]) => {
         if (cancelado) return;
+        const ajustes = ajustesPorFactura(notas);
         const emitidas = docs
-          .filter((f) => f.tipo.toLowerCase().includes("emitida"))
+          // Una factura anulada ya salió del circuito tributario: no es
+          // dinero por cobrar. Antes figuraba "Pendiente" e inflaba el total.
+          .filter((f) => f.tipo.toLowerCase().includes("emitida") && f.estado !== "Anulada")
           .map((f): FilaCxC => ({
             id: f.id,
             origen: "Factura",
             referencia: `F-${f.numeroFactura}`,
             entidad: f.entidad,
-            monto: f.monto,
+            monto: montoVigente(f.monto, ajustes.get(f.id)),
             fecha: f.fechaVencimiento,
             cobrado: f.estado === "Pagada",
             estadoFactura: f.estado,
@@ -289,7 +297,7 @@ function CxcModule() {
                   <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">{f.referencia}</td>
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.entidad}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                    {f.fecha ? new Date(f.fecha).toLocaleDateString("es-CL") : "—"}
+                    {formatFechaCL(f.fecha)}
                   </td>
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono">{fmt(f.monto)}</td>
                   <td className="px-6 py-4">

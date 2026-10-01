@@ -163,7 +163,7 @@ const sty = {
     cursor: "pointer",
     border: "none",
     background: "var(--primary)",
-    color: "#fff",
+    color: "var(--text-inverse)",
     transition: "opacity 0.15s",
   },
   btnBlock: {
@@ -186,7 +186,7 @@ const sty = {
     alignItems: "center",
     gap: "0.5rem",
     background: "var(--primary)",
-    color: "#fff",
+    color: "var(--text-inverse)",
     padding: "0.5rem 1rem",
     borderRadius: "0.5rem",
     fontWeight: 600,

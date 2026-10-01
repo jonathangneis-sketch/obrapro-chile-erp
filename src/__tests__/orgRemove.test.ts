@@ -72,6 +72,9 @@ const h = vi.hoisted(() => {
         store[coll] ??= {};
         store[coll][id] = opts?.merge ? applyMerge(store[coll][id], v) : v;
       },
+      delete: async () => {
+        if (store[coll]) delete store[coll][id];
+      },
     };
   }
   const collection = (coll: string) => ({

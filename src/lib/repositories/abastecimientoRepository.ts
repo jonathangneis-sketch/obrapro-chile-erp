@@ -16,11 +16,11 @@ import {
   setDoc,
   query,
   where,
-  orderBy,
   serverTimestamp,
   runTransaction,
   Timestamp,
   onSnapshot,
+  type QueryConstraint,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type {
@@ -132,18 +132,20 @@ export async function getProveedores(
   filtros: FiltrosProveedor = {},
 ): Promise<Proveedor[]> {
   const ref = collection(db, "organizaciones", orgId, "proveedores");
-  const constraints = [orderBy("razonSocial")];
-  if (filtros.estado)
-    constraints.push(where("estado", "==", filtros.estado) as never);
+  // Sin orderBy en Firestore: where(estado/especialidades) + orderBy(razonSocial)
+  // exige un índice compuesto no declarado en firestore.indexes.json. Se ordena
+  // en cliente (también evita excluir proveedores sin razonSocial).
+  const constraints: QueryConstraint[] = [];
+  if (filtros.estado) constraints.push(where("estado", "==", filtros.estado));
   if (filtros.especialidad)
     constraints.push(
-      where("especialidades", "array-contains", filtros.especialidad) as never,
+      where("especialidades", "array-contains", filtros.especialidad),
     );
 
   const snap = await getDocs(query(ref, ...constraints));
-  let result = snap.docs.map((d) =>
-    proveedorFromDoc(d.id, d.data() as Record<string, unknown>),
-  );
+  let result = snap.docs
+    .map((d) => proveedorFromDoc(d.id, d.data() as Record<string, unknown>))
+    .sort((a, b) => (a.razonSocial ?? "").localeCompare(b.razonSocial ?? "", "es"));
 
   // Filtro de texto en cliente (Firestore no soporta full-text)
   if (filtros.search) {

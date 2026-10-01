@@ -11,11 +11,12 @@ import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { libroToCsv } from "@/lib/domain/finanzas/libroCsv";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
-const mesActual = () => new Date().toISOString().slice(0, 7);
+const mesActual = () => fechaISOLocal().slice(0, 7);
 
 const ETIQUETA: Record<string, string> = {
   factura: "Factura",
@@ -217,7 +218,7 @@ function LibrosModule() {
                     <span style={l.esAnulacion ? { color: "var(--status-error)" } : undefined}>{ETIQUETA[l.tipoDocumento] ?? l.tipoDocumento}</span>
                   </td>
                   <td className="px-4 py-3 text-[12px] font-mono">{l.folio}</td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">{l.fechaEmision}</td>
+                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">{formatFechaCL(l.fechaEmision)}</td>
                   <td className="px-4 py-3 text-[12px]">
                     {l.razonSocial}
                     {l.rutContraparte && <span className="block text-[10px] font-mono text-[var(--text-muted)]">{l.rutContraparte}</span>}

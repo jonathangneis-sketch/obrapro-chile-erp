@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Banknote, AlertTriangle, CheckCircle, Clock, ExternalLink,
@@ -10,20 +10,19 @@ import {
   calcularDiasPago,
   type PagoTracking,
 } from "@/lib/stores/useLicitacionesStore";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 
 interface TrackerPagoProps {
   oportunidadId: string;
   montoContrato: number;
 }
 
-const fmtM = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmtM = (n: number) => formatCLP(n);
 
-const UF_VALOR = 38000; // valor referencial UF
+/** Respaldo solo si no se pueden leer los indicadores del día. */
+const UF_VALOR_RESPALDO = 38000;
 
 function SemaforoPago({ dias }: { dias: number }) {
   if (dias < 0) return null;
@@ -72,12 +71,26 @@ function PagoCard({
   const { updatePago } = useLicitacionesStore();
   const [showReclamo, setShowReclamo] = useState(false);
 
+  // Valor UF del día (la comisión es 1 UF); con respaldo si el servicio falla.
+  const [valorUF, setValorUF] = useState(UF_VALOR_RESPALDO);
+  useEffect(() => {
+    let vivo = true;
+    obtenerIndicadoresChile()
+      .then((ind) => {
+        if (vivo && ind.uf > 0) setValorUF(ind.uf);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
   const diasInfo = pago.fechaRecepcionConforme
-    ? calcularDiasPago(pago.fechaRecepcionConforme)
+    ? calcularDiasPago(pago.fechaRecepcionConforme, pago.monto)
     : null;
 
   const interesesCalc = diasInfo ? diasInfo.intereses : 0;
-  const comisionUF = diasInfo && diasInfo.dias > 30 ? UF_VALOR : 0;
+  const comisionUF = diasInfo && diasInfo.dias > 30 ? Math.round(valorUF) : 0;
   const totalReclamar = interesesCalc + comisionUF;
 
   const textoReclamo = `Estimados señores:
@@ -145,11 +158,9 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
           { label: "Límite Pago (30d)", value: pago.fechaLimitePago },
         ].map((f) => (
           <div key={f.label}>
-            <p className="text-[9px] font-black text-[var(--text-muted)] uppercase mb-0.5">{f.label}</p>
+            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase mb-0.5">{f.label}</p>
             <p className="text-xs font-bold text-[var(--text-secondary)] font-mono">
-              {f.value
-                ? new Date(f.value).toLocaleDateString("es-CL")
-                : "—"}
+              {formatFechaCL(f.value)}
             </p>
           </div>
         ))}

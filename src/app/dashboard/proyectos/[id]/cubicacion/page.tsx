@@ -24,7 +24,6 @@ import {
   Copy,
   RefreshCw,
   Search,
-  Settings,
   Filter,
   Calculator,
   ChevronDown
@@ -70,19 +69,24 @@ export default function CubicacionExcelPage() {
   };
 
   const handleSave = async () => {
+    if (!sesion?.organizationId) {
+      toast.error("No se pudo identificar tu organización. Vuelve a iniciar sesión.");
+      return;
+    }
     setIsSaving(true);
     try {
       // Guardar el rawData tal cual JSON como pidió el experto para re-inyectarlo luego
       await guardarCubicacion({ 
-        organizationId: "default", 
+        organizationId: sesion.organizationId,
         proyectoId, 
         nombre: nombrePresupuesto, 
         lineas: rawData as any, // Bypass por ahora para guardar el JSON crudo
         total 
       } as any);
-      toast.success("ERP actualizado correctamente");
+      toast.success("Cubicación guardada.");
     } catch (err) {
-      toast.error("Error guardando en la base de datos");
+      console.error("Error guardando cubicación", err);
+      toast.error("No se pudo guardar la cubicación. Inténtalo nuevamente.");
     } finally {
       setIsSaving(false);
     }
@@ -116,7 +120,7 @@ export default function CubicacionExcelPage() {
             onChange={e => setNombrePresupuesto(e.target.value)}
             className="bg-[var(--status-success)] text-[var(--bg-surface)] border-none rounded px-2 py-0.5 text-xs w-48 focus:outline-none placeholder:text-[var(--status-success)]"
           />
-          <button className="text-[var(--bg-surface)] hover:bg-[var(--status-success)] p-1 rounded"><Settings size={14} /></button>
+          
         </div>
       </div>
 
@@ -169,20 +173,20 @@ export default function CubicacionExcelPage() {
 
           {/* Group 3: Acciones */}
           <div className="flex gap-1 items-center">
-            <button onClick={handleSave} disabled={isSaving || lineas.length === 0} className="flex flex-col items-center justify-center gap-1 hover:bg-[var(--border-subtle)] p-2 rounded disabled:opacity-50 min-w-[60px]">
+            <button onClick={handleSave} disabled={isSaving || rawData.length === 0} className="flex flex-col items-center justify-center gap-1 hover:bg-[var(--border-subtle)] p-2 rounded disabled:opacity-50 min-w-[60px]">
               <Save size={20} className="text-[var(--status-success)]" />
               <span className="text-[10px]">Guardar</span>
             </button>
-            <button className="flex flex-col items-center justify-center gap-1 hover:bg-[var(--border-subtle)] p-2 rounded min-w-[60px]">
+            <button disabled title="Próximamente" className="flex flex-col items-center justify-center gap-1 p-2 rounded min-w-[60px] opacity-50 cursor-not-allowed">
               <RefreshCw size={20} className="text-[var(--status-info)]" />
               <span className="text-[10px]">Actualizar</span>
             </button>
             <div className="w-[1px] h-10 bg-[var(--border-default)] mx-2"></div>
-            <button className="flex flex-col items-center justify-center gap-1 hover:bg-[var(--border-subtle)] p-2 rounded min-w-[60px]">
+            <button disabled title="Próximamente" className="flex flex-col items-center justify-center gap-1 p-2 rounded min-w-[60px] opacity-50 cursor-not-allowed">
               <Filter size={20} className="text-[var(--text-muted)]" />
               <span className="text-[10px]">Filtros</span>
             </button>
-            <button className="flex flex-col items-center justify-center gap-1 hover:bg-[var(--border-subtle)] p-2 rounded min-w-[60px]">
+            <button disabled title="Próximamente" className="flex flex-col items-center justify-center gap-1 p-2 rounded min-w-[60px] opacity-50 cursor-not-allowed">
               <Calculator size={20} className="text-[var(--text-muted)]" />
               <span className="text-[10px]">Fórmulas</span>
             </button>

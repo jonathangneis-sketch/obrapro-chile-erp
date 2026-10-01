@@ -11,6 +11,7 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
+import { deleteRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
 
 /**
  * POST /api/auth/delete-account
@@ -75,6 +76,14 @@ const FLAT_COLLECTIONS_CON_TENANCY = [
   "liquidaciones_sueldo", "finanzas_facturacion",
   "finanzas_cuentas_bancarias", "finanzas_movimientos_bancarios",
   "finanzas_presupuestos", "cuentas_por_cobrar",
+  // Agregadas 2026-09-30: estaban en firestore.rules (esColeccionPlanaConTenancy /
+  // esColeccionSensibleConRol) pero faltaban acá, así que el "derecho al olvido"
+  // dejaba cotizaciones, solicitudes, comité paritario, documentos de empresa y
+  // exportaciones LRE de una organización ya dada de baja. `finanzas_notas_dte`
+  // tiene retención legal (RETENCION_LEGAL) y se informa como conservada.
+  "cotizaciones", "solicitudes_materiales", "recursos", "cphs_registro",
+  "cphs_actas", "documentos_empresa", "rrhh_seguridad", "rrhh_lre_exports",
+  "finanzas_notas_dte",
 ];
 
 const BATCH_SIZE = 400;
@@ -119,32 +128,49 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { idToken?: string };
+  let body: { idToken?: string; confirmacion?: string };
   try {
-    body = (await request.json()) as { idToken?: string };
+    body = (await request.json()) as { idToken?: string; confirmacion?: string };
   } catch {
     return NextResponse.json({ error: "Body inválido" }, { status: 400 });
   }
   if (!body.idToken) {
     return NextResponse.json({ error: "Falta idToken" }, { status: 400 });
   }
+  // Confirmación explícita EXIGIDA por el servidor: la palabra que el usuario
+  // escribe en el modal no vale nada si la API se puede llamar sin ella (una
+  // pestaña con la sesión abierta, un script, un clic fantasma).
+  if (body.confirmacion !== "ELIMINAR") {
+    return NextResponse.json(
+      { error: "Falta la confirmación explícita (escribe ELIMINAR)." },
+      { status: 400 },
+    );
+  }
 
   let uid: string;
+  let organizationIdClaim: string | undefined;
   try {
     // checkRevoked: true — una acción irreversible como esta no debe
     // aceptar un token cuya sesión ya fue revocada en otro dispositivo.
     const decoded = await adminAuth().verifyIdToken(body.idToken, true);
     uid = decoded.uid;
+    organizationIdClaim = decoded.organizationId as string | undefined;
   } catch {
     return NextResponse.json({ error: "Token inválido o expirado" }, { status: 401 });
   }
 
   const db = adminDb();
 
-  // organizationId: usuarios/{uid} es el hogar canónico; users/{uid} es el
-  // puente legado (ver AuthContext.tsx) — se comprueban ambos.
-  const usuarioSnap = await db.collection("usuarios").doc(uid).get();
-  const organizationId = (usuarioSnap.data()?.organizationId as string | undefined);
+  // organizationId: el claim del token (lo estampa el servidor tras verificar
+  // membresía) manda; `usuarios/{uid}` es solo respaldo para cuentas sin claim.
+  // ⚠ Ese documento lo escribe el propio usuario: sin verificar membresía más
+  // abajo, apuntarlo a la organización de otro haría que esta ruta escribiera
+  // bitácora (y evaluara purgas) sobre un tenant ajeno.
+  let organizationId = organizationIdClaim;
+  if (!organizationId) {
+    const usuarioSnap = await db.collection("usuarios").doc(uid).get();
+    organizationId = usuarioSnap.data()?.organizationId as string | undefined;
+  }
 
   let datosOrganizacionEliminados = false;
   let coleccionesRetenidas: { coleccion: string; fundamento: string }[] = [];
@@ -153,9 +179,28 @@ export async function POST(request: NextRequest) {
     const orgRef = db.collection("organizaciones").doc(organizationId);
     const orgSnap = await orgRef.get();
 
-    if (orgSnap.exists) {
-      const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
-      const esUnicoMiembro = uid in members && Object.keys(members).length === 1;
+    const membersOrg = (orgSnap.data()?.members ?? {}) as Record<string, string>;
+    if (orgSnap.exists && uid in membersOrg) {
+      const members = membersOrg;
+      const esUnicoMiembro = Object.keys(members).length === 1;
+
+      // Un dueño no puede irse dejando la organización sin dueño: quedaría con
+      // miembros que nadie puede administrar. Primero traspasa la propiedad
+      // (Equipo → cambiar rol a Super Administrador) o retira a los demás.
+      const otrosOwners = Object.entries(members).filter(
+        ([mUid, r]) => mUid !== uid && r === "owner",
+      ).length;
+      if (!esUnicoMiembro && members[uid] === "owner" && otrosOwners === 0) {
+        return NextResponse.json(
+          {
+            error:
+              "Eres el único propietario de una organización con más miembros. " +
+              "Traspasa la propiedad a otra persona (Equipo de Trabajo → cambiar rol a Super Administrador) " +
+              "o retira a los demás miembros antes de eliminar tu cuenta.",
+          },
+          { status: 409 },
+        );
+      }
 
       if (esUnicoMiembro) {
         /**
@@ -240,8 +285,12 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // `usuarios/` es el hogar canónico; `users/` el puente legado (AuthContext lo
+  // sigue leyendo como respaldo). Antes la segunda línea repetía "usuarios" y el
+  // perfil legado sobrevivía al "derecho al olvido".
   await db.collection("usuarios").doc(uid).delete().catch(() => {});
-  await db.collection("usuarios").doc(uid).delete().catch(() => {});
+  await db.collection("users").doc(uid).delete().catch(() => {});
+  if (organizationId) await deleteRolAplicacionMiembro(organizationId, uid);
 
   try {
     await adminAuth().deleteUser(uid);

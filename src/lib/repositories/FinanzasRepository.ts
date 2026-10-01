@@ -51,6 +51,14 @@ export interface FacturaFinanzas {
   /** Periodo YYYY-MM de la obligación (solo `origen: "nomina"`). */
   periodo?: string;
   /**
+   * Liquidación que originó la obligación (solo `origen: "nomina"` generada al
+   * liquidar). Es la clave de idempotencia: re-guardar la misma liquidación
+   * actualiza la CxP en vez de crear otra.
+   */
+  liquidacionId?: string;
+  /** Qué obligación de la liquidación representa esta fila. */
+  concepto?: "sueldo_liquido" | "previred_liquidacion";
+  /**
    * Fecha ISO (YYYY-MM-DD) en que se registró el pago efectivo. Se estampa al
    * marcar la factura como "Pagada" (ver `FinanzasApplicationService`); ausente
    * en facturas creadas antes del 2026-08-13 o que aún no se han pagado.
@@ -281,6 +289,67 @@ export class FinanzasRepository {
     };
     const ref = await addDoc(collection(db, COL_FACT), payload);
     return { id: ref.id, ...data, organizationId: orgId };
+  }
+
+  /**
+   * Crea o actualiza la CxP de nómina de UNA liquidación, sin duplicar.
+   *
+   * La clave es `(organizationId, liquidacionId, concepto)`. Se busca con una
+   * query de igualdad (no con `getDoc` sobre un id fijo: las reglas de
+   * Firestore dependen de `resource.data`, así que leer un documento que aún
+   * no existe da permission-denied). Si la CxP existe y ya no está Pendiente
+   * (pagada o anulada) no se toca: re-guardar una liquidación no puede
+   * "des-pagar" una deuda.
+   */
+  static async upsertObligacionNomina(
+    orgId: string,
+    clave: { liquidacionId: string; concepto: NonNullable<FacturaFinanzas["concepto"]> },
+    data: Omit<FacturaInput, "organizationId" | "liquidacionId" | "concepto">,
+  ): Promise<"creada" | "actualizada" | "omitida"> {
+    const q = query(
+      collection(db, COL_FACT),
+      where("organizationId", "==", orgId),
+      where("liquidacionId", "==", clave.liquidacionId),
+      where("concepto", "==", clave.concepto),
+    );
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      const existente = snap.docs[0];
+      if (existente.data().estado !== "Pendiente") return "omitida";
+      await updateDoc(existente.ref, {
+        monto: data.monto,
+        fechaVencimiento: data.fechaVencimiento,
+        entidad: data.entidad,
+        updatedAt: new Date().toISOString(),
+      });
+      return "actualizada";
+    }
+    await addDoc(collection(db, COL_FACT), {
+      ...data,
+      ...clave,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return "creada";
+  }
+
+  /**
+   * ¿Ya existe la CxP AGREGADA de Previred del período (la que genera el
+   * archivo Previred)? Si existe, las CxP de Previred por liquidación
+   * duplicarían la misma obligación.
+   */
+  static async existeObligacionPreviredAgregada(
+    orgId: string,
+    periodo: string,
+  ): Promise<boolean> {
+    const q = query(
+      collection(db, COL_FACT),
+      where("organizationId", "==", orgId),
+      where("periodo", "==", periodo),
+      where("numeroFactura", "==", `PREVIRED-${periodo}`),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.some((d) => d.data().estado !== "Anulada");
   }
 
   /** Actualiza campos de una factura (estado, fechaCobro, etc.) */

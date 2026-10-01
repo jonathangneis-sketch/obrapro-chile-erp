@@ -5,8 +5,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { 
   Building2, 
   ChevronLeft, 
-  Bot, 
-  Calculator, 
   Target,
   FileText,
   DollarSign,
@@ -17,19 +15,17 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
-import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
-import { Proyecto } from "@/lib/domain/proyectos/models";
+import { motion } from "framer-motion";
+import type { Proyecto } from "@/lib/domain/proyectos/models";
+import { validarRut, formatearRut } from "@/lib/utils";
+import { consultaDireccion, geocodificar } from "@/lib/services/geocodificacionService";
+import { aFechaLocal } from "@/lib/utils/fechaChile";
 
 export default function NuevoProyectoPage() {
   const { user, sesion } = useAuth();
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [isLicitacion, setIsLicitacion] = useState(true);
-
-  // Estados visuales de los "Aceleradores" (Opciones Avanzadas)
-  const [aiLegal, setAiLegal] = useState(true);
-  const [autoApu, setAutoApu] = useState(true);
 
   const [formData, setFormData] = useState({
     nombre: "",
@@ -62,42 +58,106 @@ export default function NuevoProyectoPage() {
     }));
   };
 
+  /** YYYY-MM-DD de `inicio` + `dias`, en calendario local. */
+  const sumarDiasISO = (inicio: string, dias: number): string | undefined => {
+    const d = aFechaLocal(inicio);
+    if (!d || dias <= 0) return undefined;
+    d.setDate(d.getDate() + dias);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${mm}-${dd}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !sesion?.organizationId) return;
+    if (!user || !sesion?.organizationId) {
+      toast.error("Tu sesión no tiene una empresa activa. Vuelve a iniciar sesión.");
+      return;
+    }
+
+    const rutObra = formData.rutObra.trim();
+    if (rutObra && !validarRut(formatearRut(rutObra))) {
+      toast.error("El RUT de la obra no es válido. Revisa el dígito verificador.");
+      return;
+    }
+    const presupuesto = Number(formData.presupuestoTotal);
+    if (!Number.isFinite(presupuesto) || presupuesto <= 0) {
+      toast.error("Ingresa un presupuesto oficial mayor a cero.");
+      return;
+    }
+
     setSaving(true);
-    
     try {
-      const dataToSave: Omit<Proyecto, "id" | "organizationId" | "creadoEn" | "actualizadoEn"> = {
-        nombre: formData.nombre,
-        codigo: formData.codigo || `PRJ-${Math.floor(Math.random() * 10000)}`,
+      const idToken = await user.getIdToken();
+      const plazoDias = Math.max(0, Math.round(Number(formData.plazoDias) || 0));
+      const direccion = formData.direccion.trim() || "No especificada";
+
+      // Coordenadas para el Mapa de Obras. Es un complemento: si el geocodificador
+      // no responde, el proyecto se crea igual y el mapa lo ubica por comuna.
+      const coordenadas = await geocodificar(
+        consultaDireccion({ direccion, comuna: formData.comuna, region: formData.region }),
+        idToken,
+      );
+
+      const presupuestoMeta = formData.presupuestoMeta ? Number(formData.presupuestoMeta) : undefined;
+      const fechaInicio = !isLicitacion ? formData.fechaEntregaTerreno || undefined : undefined;
+
+      const data: Partial<Omit<Proyecto, "id" | "organizationId" | "creadoEn" | "actualizadoEn">> = {
+        nombre: formData.nombre.trim(),
+        codigo: formData.codigo.trim() || `P-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`,
         estado: isLicitacion ? "EN_ESTUDIO" : "ACTIVO",
-        tipoContrato: formData.modalidadContrato as any,
-        tipoProyecto: formData.tipoProyecto as any,
-        mandante: formData.cliente,
+        tipoContrato: formData.modalidadContrato as Proyecto["tipoContrato"],
+        tipoProyecto: formData.tipoProyecto as Proyecto["tipoProyecto"],
+        mandante: formData.cliente.trim(),
         ubicacion: {
-          region: formData.region,
-          comuna: formData.comuna,
-          direccion: formData.direccion || "No especificada"
+          region: formData.region.trim(),
+          comuna: formData.comuna.trim(),
+          direccion,
+          ...(coordenadas ? { coordenadas } : {}),
         },
-        plazoDias: Number(formData.plazoDias) || 0,
-        fechaEntregaTerreno: formData.fechaEntregaTerreno || undefined,
+        plazoDias,
+        fechaEntregaTerreno: fechaInicio,
+        fechaInicio,
+        fechaEntregaEstimada: fechaInicio ? sumarDiasISO(fechaInicio, plazoDias) : undefined,
         moneda: formData.moneda,
-        presupuestoVenta: Number(formData.presupuestoTotal) || 0,
-        presupuestoMeta: formData.presupuestoMeta ? Number(formData.presupuestoMeta) : undefined,
-        costoDirectoEstimado: formData.presupuestoMeta ? Number(formData.presupuestoMeta) : (Number(formData.presupuestoTotal) || 0) * 0.7,
-        rutObra: formData.rutObra.trim() || undefined,
+        presupuestoVenta: presupuesto,
+        presupuestoMeta,
+        // Sin estimación propia no se inventa un "70 %": queda en 0 hasta que el
+        // estudio (cubicación + APU) entregue el costo directo real.
+        costoDirectoEstimado: presupuestoMeta ?? 0,
+        rutObra: rutObra ? formatearRut(rutObra) : undefined,
         codigoActividadSII: formData.codigoActividadSII.trim() || undefined,
       };
-      
-      // El repositorio usa el SDK cliente (necesita la sesión del navegador);
-      // por eso se llama desde aquí y no desde una Server Action.
-      await ProyectoRepository.create(dataToSave);
-      
-      toast.success("Línea Base creada con éxito", {
-        description: "El proyecto ha sido registrado en el ERP."
+
+      // La creación pasa por POST /api/projects (Admin SDK): ahí se aplica el
+      // límite de proyectos del plan, que el cliente no puede saltarse. Los
+      // campos `undefined` se omiten solos al serializar el JSON.
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, data }),
       });
-      router.push("/dashboard/proyectos");
+      const body = (await res.json().catch(() => ({}))) as {
+        id?: string;
+        error?: string;
+        upgrade?: boolean;
+      };
+
+      if (!res.ok || !body.id) {
+        if (body.upgrade) {
+          toast.error(body.error ?? "Alcanzaste el límite de proyectos de tu plan.", {
+            action: { label: "Ver planes", onClick: () => router.push("/dashboard/billing") },
+          });
+        } else {
+          toast.error(body.error ?? "No se pudo crear el proyecto. Intenta nuevamente.");
+        }
+        return;
+      }
+
+      toast.success(isLicitacion ? "Estudio creado" : "Línea base creada", {
+        description: "El proyecto quedó registrado en el ERP.",
+      });
+      router.push(`/dashboard/proyectos/${body.id}/resumen`);
     } catch (error) {
       console.error("Error creando proyecto", error);
       toast.error(
@@ -268,7 +328,7 @@ export default function NuevoProyectoPage() {
                       <label className={labelClasses}>Presupuesto Oficial (Venta)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
-                        <input type="number" name="presupuestoTotal" value={formData.presupuestoTotal} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} required placeholder="0" />
+                        <input type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoTotal" value={formData.presupuestoTotal} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} required placeholder="0" />
                       </div>
                     </div>
                   </div>
@@ -278,7 +338,7 @@ export default function NuevoProyectoPage() {
                       <label className={cn(labelClasses, "text-[var(--status-error)]")}>Presupuesto Meta (Costo Directo Máximo)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--status-error)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
-                        <input type="number" name="presupuestoMeta" value={formData.presupuestoMeta} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[var(--status-error)] focus:ring-[var(--status-error)]")} placeholder="Monto máximo a gastar" required={!isLicitacion} />
+                        <input type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoMeta" value={formData.presupuestoMeta} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[var(--status-error)] focus:ring-[var(--status-error)]")} placeholder="Monto máximo a gastar" required={!isLicitacion} />
                       </div>
                       <p className="text-[11px] text-[var(--status-error)] mt-2 font-medium">Este valor configurará las alarmas de sobrecosto en el control financiero.</p>
                     </motion.div>
@@ -287,7 +347,7 @@ export default function NuevoProyectoPage() {
                   <div>
                     <label className={labelClasses}>Plazo de Ejecución (Días)</label>
                     <div className="relative">
-                      <input type="number" name="plazoDias" value={formData.plazoDias} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} required placeholder="Ej: 360" />
+                      <input type="number" min="1" step="1" name="plazoDias" value={formData.plazoDias} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} required placeholder="Ej: 360" />
                       <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
                     </div>
                   </div>
@@ -323,7 +383,7 @@ export default function NuevoProyectoPage() {
                   </div>
                   <div>
                     <label className={labelClasses}>RUT de Obra (opcional)</label>
-                    <input type="text" name="rutObra" value={formData.rutObra} onChange={handleChange} className={inputClasses} placeholder="Solo si la obra tiene RUT propio ante la DT" />
+                    <input type="text" name="rutObra" value={formData.rutObra} onChange={handleChange} onBlur={() => setFormData((p) => ({ ...p, rutObra: p.rutObra.trim() ? formatearRut(p.rutObra) : "" }))} className={inputClasses} placeholder="Solo si la obra tiene RUT propio ante la DT (76.123.456-7)" />
                   </div>
                   <div>
                     <label className={labelClasses}>Cód. Actividad Económica SII (opcional)</label>
@@ -342,74 +402,21 @@ export default function NuevoProyectoPage() {
             >
               <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 shadow-sm">
                 <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-5">
-                  Módulos de Apoyo Activos
+                  {isLicitacion ? "Qué sigue" : "Responsable"}
                 </h3>
-                
-                <div className="space-y-3">
-                  {/* Option 1: IA Legal */}
-                  <AnimatePresence>
-                    {isLicitacion && (
-                      <motion.label 
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className={cn(
-                        "flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer group select-none",
-                        aiLegal 
-                          ? "bg-[var(--bg-surface)] border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] shadow-sm" 
-                          : "border-transparent hover:bg-[var(--bg-base)]"
-                      )}>
-                        <div className="pt-0.5">
-                          <input type="checkbox" className="sr-only" checked={aiLegal} onChange={() => setAiLegal(!aiLegal)} />
-                          <div className={cn(
-                            "w-4 h-4 rounded-none border flex items-center justify-center transition-all",
-                            aiLegal ? "bg-[var(--status-info)] border-[var(--status-info)]" : "border-[var(--border-default)] group-hover:border-[var(--border-strong)]"
-                          )}>
-                            {aiLegal && <div className="w-1.5 h-1.5 bg-[var(--bg-surface)] rounded-none" />}
-                          </div>
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <Bot size={14} className={aiLegal ? "text-[var(--status-info)]" : "text-[var(--text-muted)]"} />
-                            <h4 className={cn("text-[13px] font-bold", aiLegal ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]")}>Auditor IA de Bases</h4>
-                          </div>
-                          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">Extrae multas y retenciones desde PDFs.</p>
-                        </div>
-                      </motion.label>
-                    )}
-                  </AnimatePresence>
 
-                  {/* Option 2: APU */}
-                  <label className={cn(
-                    "flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer group select-none",
-                    autoApu 
-                      ? "bg-[var(--bg-surface)] border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] shadow-sm" 
-                      : "border-transparent hover:bg-[var(--bg-base)]"
-                  )}>
-                    <div className="pt-0.5">
-                      <input type="checkbox" className="sr-only" checked={autoApu} onChange={() => setAutoApu(!autoApu)} />
-                      <div className={cn(
-                        "w-4 h-4 rounded-none border flex items-center justify-center transition-all",
-                        autoApu ? "bg-[var(--status-info)] border-[var(--status-info)]" : "border-[var(--border-default)] group-hover:border-[var(--border-strong)]"
-                      )}>
-                        {autoApu && <div className="w-1.5 h-1.5 bg-[var(--bg-surface)] rounded-none" />}
-                      </div>
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <Calculator size={14} className={autoApu ? "text-[var(--status-info)]" : "text-[var(--text-muted)]"} />
-                        <h4 className={cn("text-[13px] font-bold", autoApu ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]")}>Motor APU Central</h4>
-                      </div>
-                      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">Enlaza el presupuesto a la base maestra de precios.</p>
-                    </div>
-                  </label>
-                  
-                  {/* Option 3: Administrador */}
-                  {!isLicitacion && (
+                <div className="space-y-3">
+                  {isLicitacion ? (
+                    <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                      Al crear el estudio podrás cubicar, costear con APU y armar la
+                      propuesta desde el resumen del proyecto. Si se adjudica, el mismo
+                      proyecto pasa a obra sin volver a cargar datos.
+                    </p>
+                  ) : (
                     <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                       <div className="flex items-center gap-2 mb-2">
                         <Briefcase size={14} className="text-[var(--text-muted)]" />
-                        <h4 className="text-[12px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Responsable</h4>
+                        <h4 className="text-[12px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Creado por</h4>
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] flex items-center justify-center text-[var(--status-info)] font-bold text-xs border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
@@ -436,7 +443,7 @@ export default function NuevoProyectoPage() {
                   >
                     {saving ? (
                       <>
-                        <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" />
+                        <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-[var(--bg-surface)] rounded-full animate-spin" />
                         GUARDANDO...
                       </>
                     ) : (

@@ -3,7 +3,9 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL, fechaISOLocal } from "@/lib/utils/fechaChile";
 import { motion } from "framer-motion";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import { ClienteRepository } from "@/lib/repositories/ClienteRepository";
@@ -43,7 +45,7 @@ const ESTADO_A_CANON = { Borrador: "EN_PREPARACION", Enviada: "ENVIADA", Aceptad
 const CANON_A_ESTADO: Record<string, EstadoPropuesta> = { EN_PREPARACION: "Borrador", ENVIADA: "Enviada", APROBADA: "Aceptada", RECHAZADA: "Rechazada" };
 function estadoVisible(canon: string, fechaValidez?: string): EstadoPropuesta {
   const base = CANON_A_ESTADO[canon] ?? "Borrador";
-  if (base === "Enviada" && fechaValidez && fechaValidez < new Date().toISOString().slice(0, 10)) return "Vencida";
+  if (base === "Enviada" && fechaValidez && fechaValidez < fechaISOLocal()) return "Vencida";
   return base;
 }
 
@@ -61,8 +63,9 @@ interface Propuesta {
   descripcion: string;
 }
 
-const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
-const hoy = () => new Date().toISOString().slice(0, 10);
+const fmt = (n: number) => formatCLP(n);
+// Fecha local (no UTC): después de las ~20:00 en Chile toISOString() ya da el día siguiente.
+const hoy = () => fechaISOLocal();
 
 function PropuestasModule() {
   const { sesion, loading: authLoading , isAnonymous } = useAuth();
@@ -181,7 +184,17 @@ function PropuestasModule() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await CRMRepository.updatePropuesta(p.id, { estado: ESTADO_A_CANON[estado as keyof typeof ESTADO_A_CANON] ?? "ENVIADA", actualizadoEn: new Date().toISOString() });
       setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, estado } : x)));
-      toast.success(`Propuesta de ${p.clienteNombre} → ${estado}.`);
+      // Mantener el pipeline coherente: aceptar/rechazar la propuesta mueve su oportunidad.
+      let aviso = "";
+      if (p.oportunidadId && (estado === "Aceptada" || estado === "Rechazada")) {
+        try {
+          await CRMRepository.updateOportunidadEtapa(p.oportunidadId, estado === "Aceptada" ? "contrato_firmado" : "perdido");
+        } catch (e) {
+          console.error("No se pudo actualizar la oportunidad vinculada:", e);
+          aviso = " (no se pudo actualizar la oportunidad vinculada en el pipeline)";
+        }
+      }
+      toast.success(`Propuesta de ${p.clienteNombre} → ${estado}.${aviso}`);
     } catch (error) {
       console.error("Error actualizando propuesta:", error);
       toast.error("No se pudo actualizar el estado.");
@@ -374,10 +387,10 @@ function PropuestasModule() {
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{p.clienteNombre}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{p.proyecto || "—"}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                    {p.fechaEnvio ? new Date(p.fechaEnvio).toLocaleDateString("es-CL") : "—"}
+                    {formatFechaCL(p.fechaEnvio)}
                   </td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                    {p.fechaValidez ? new Date(p.fechaValidez).toLocaleDateString("es-CL") : "—"}
+                    {formatFechaCL(p.fechaValidez)}
                   </td>
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] font-mono">{fmt(p.montoTotal)}</td>
                   <td className="px-6 py-4">
@@ -419,7 +432,6 @@ function PropuestasModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Cotizaciones y Propuestas</h1>

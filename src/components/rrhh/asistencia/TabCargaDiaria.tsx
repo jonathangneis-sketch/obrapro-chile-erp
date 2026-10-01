@@ -616,7 +616,7 @@ export default function TabCargaDiaria() {
                           gap: 6,
                           padding: "9px 18px",
                           background: "var(--primary)",
-                          color: "#fff",
+                          color: "var(--text-inverse)",
                           border: "none",
                           borderRadius: "999px",
                           fontSize: 12,
@@ -859,7 +859,7 @@ export default function TabCargaDiaria() {
                   style={{ backdropFilter: "blur(12px)" }}
                 >
                   <p
-                    className="text-[9px] font-bold uppercase tracking-[0.1em] mb-1.5"
+                    className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5"
                     style={{ color: "var(--text-muted)" }}
                   >
                     {kpi.label}

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import { esFechaVencida } from "@/lib/utils/fechaChile";
 import { motion } from "framer-motion";
 import { empresaRepository } from "@/lib/repositories/EmpresaRepository";
 import { Target, Search, Plus, X, Loader2, TrendingUp, CheckCircle2 } from "lucide-react";
@@ -124,7 +125,7 @@ function EstrategiaModule() {
     const estado: EstadoObjetivo =
       valorActual >= o.metaValor
         ? "Cumplido"
-        : o.fechaLimite && new Date(o.fechaLimite) < new Date()
+        : o.fechaLimite && esFechaVencida(o.fechaLimite)
         ? "Atrasado"
         : "En Curso";
     try {
@@ -344,7 +345,6 @@ function EstrategiaModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Estrategia y Metas</h1>

@@ -4,6 +4,8 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { ItemBodegaInput, TipoMovimiento, RecepcionOC } from "@/types/bodega";
 import { assertAccesoProyecto, ROLES_BODEGA } from "@/lib/auth/assertAccesoProyecto";
+import { fechaISOChile, sumarDiasISO } from "@/lib/utils/fechaChile";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { recalcularCostoPromedio } from "@/lib/domain/abastecimiento/costeoInventario";
 
 const bodegaCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("bodega");
@@ -64,10 +66,9 @@ async function ejecutarMovimientoStock(proyectoId: string, mov: MovimientoInput)
   const { Money } = await import("@/lib/finance/domain/value-objects/Money");
 
   const delta = mov.tipo === "SALIDA" ? -mov.cantidad : mov.cantidad;
-  const stockResultante = mov.stockAnterior + delta;
 
-  if (mov.tipo === "SALIDA" && stockResultante < 0) {
-    throw new Error(`Stock insuficiente: stock actual ${mov.stockAnterior}`);
+  if (!(mov.cantidad > 0) || !Number.isFinite(mov.cantidad)) {
+    throw new Error("La cantidad del movimiento debe ser mayor a 0.");
   }
 
   // Obtener orgId del proyecto
@@ -77,9 +78,22 @@ async function ejecutarMovimientoStock(proyectoId: string, mov: MovimientoInput)
   const orgId = proyectoSnap.data()?.organizationId;
   if (!orgId) throw new Error("Proyecto sin organizationId");
 
-  const batch = adminDb().batch();
-  
   const itemRef = bodegaCol(proyectoId).doc(mov.itemId);
+
+  // El stock se re-lee DENTRO de la transacción: `mov.stockAnterior` viene de
+  // una lectura previa y dos salidas simultáneas (dos bodegueros) pasaban
+  // ambas la validación contra el mismo stock viejo, dejando el inventario en
+  // negativo. La transacción se reintenta si el ítem cambió entre lectura y
+  // escritura.
+  await adminDb().runTransaction(async (batch) => {
+  const itemSnap = await batch.get(itemRef);
+  if (!itemSnap.exists) throw new Error("Ítem de bodega no encontrado");
+  const stockAnterior = Number(itemSnap.data()?.stockActual ?? 0);
+  const stockResultante = stockAnterior + delta;
+  if (mov.tipo === "SALIDA" && stockResultante < 0) {
+    throw new Error(`Stock insuficiente: stock actual ${stockAnterior}`);
+  }
+
   batch.update(itemRef, {
     stockActual: FieldValue.increment(delta),
     actualizadoEn: FieldValue.serverTimestamp(),
@@ -116,7 +130,7 @@ async function ejecutarMovimientoStock(proyectoId: string, mov: MovimientoInput)
       origenTipo: CostEntryOriginType.SALIDA_BODEGA,
       origenId: movId,
       origenNumero: null,
-      fecha: new Date().toISOString().split("T")[0],
+      fecha: fechaISOChile(),
       creadoEn: FieldValue.serverTimestamp(),
       creadoPor: mov.responsableUid,
       idempotencyKey: idKey.value,
@@ -136,7 +150,7 @@ async function ejecutarMovimientoStock(proyectoId: string, mov: MovimientoInput)
     itemNombre: mov.itemNombre,
     tipo: mov.tipo,
     cantidad: mov.cantidad,
-    stockAnterior: mov.stockAnterior,
+    stockAnterior,
     stockResultante,
     ocId: mov.ocId ?? null,
     ocNumero: mov.ocNumero ?? null,
@@ -147,8 +161,7 @@ async function ejecutarMovimientoStock(proyectoId: string, mov: MovimientoInput)
     observacion: mov.observacion ?? null,
     fecha: FieldValue.serverTimestamp(),
   });
-
-  await batch.commit();
+  });
 }
 
 export async function registrarEntradaAction(
@@ -234,7 +247,8 @@ export async function registrarAjusteAction(
   if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
   const item = snap.data() as any;
   const delta = nuevoStock - (item.stockActual || 0);
-  const tipo: TipoMovimiento = delta >= 0 ? "ENTRADA" : "SALIDA";
+  if (delta === 0) return; // El conteo coincide con el stock: no hay nada que ajustar.
+  const tipo: TipoMovimiento = delta > 0 ? "ENTRADA" : "SALIDA";
 
   await ejecutarMovimientoStock(proyectoId, {
     tipo,
@@ -501,7 +515,7 @@ export async function procesarRecepcionOCAction(
             origenTipo: CostEntryOriginType.RECEPCION,
             origenId: movId,
             origenNumero: ocNumero,
-            fecha: new Date().toISOString().split("T")[0],
+            fecha: fechaISOChile(),
             creadoEn: FieldValue.serverTimestamp(),
             creadoPor: responsableUid,
             idempotencyKey: idKeyComp.value,
@@ -538,7 +552,7 @@ export async function procesarRecepcionOCAction(
             origenTipo: CostEntryOriginType.RECEPCION,
             origenId: movId,
             origenNumero: ocNumero,
-            fecha: new Date().toISOString().split("T")[0],
+            fecha: fechaISOChile(),
             creadoEn: FieldValue.serverTimestamp(),
             creadoPor: responsableUid,
             idempotencyKey: idKeyInc.value,
@@ -624,15 +638,13 @@ export async function procesarRecepcionOCAction(
       }
 
       if (montoRecepcion > 0) {
-        const hoy = new Date().toISOString().split("T")[0];
+        const hoy = fechaISOChile();
 
         // Calcular fecha de vencimiento según condiciones de pago de la OC
         const diasVencimiento = parsearDiasVencimiento(ocData.condicionesPago);
-        const fVenc = new Date();
-        fVenc.setDate(fVenc.getDate() + diasVencimiento);
-        const vencimientoISO = fVenc.toISOString().split("T")[0];
+        const vencimientoISO = sumarDiasISO(hoy, diasVencimiento);
 
-        const iva = Math.round(montoRecepcion * 0.19);
+        const iva = Math.round(montoRecepcion * IVA_TASA);
 
         await adminDb().collection("finanzas_facturacion").add({
           organizationId: orgId,

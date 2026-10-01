@@ -44,6 +44,37 @@ const CAMPOS_PERMITIDOS = [
   "administradorObra",
   "estado",
   "avance",
+  // Modelo de dominio `Proyecto` (src/lib/domain/proyectos/models.ts) — los usa la
+  // pantalla "Nuevo proyecto". Antes esa pantalla escribía directo a Firestore y se
+  // saltaba el límite de plan; ahora pasa por esta ruta.
+  "codigo",
+  "descripcion",
+  "tipoContrato",
+  "tipoProyecto",
+  "mandante",
+  "ubicacion",
+  "plazoDias",
+  "fechaEntregaTerreno",
+  "fechaEntregaEstimada",
+  "moneda",
+  "presupuestoVenta",
+  "presupuestoMeta",
+  "costoDirectoEstimado",
+  "rutObra",
+  "codigoActividadSII",
+  "licitacionOrigenId",
+] as const;
+
+/** Estados con los que puede nacer un proyecto (el resto del ciclo de vida se alcanza editando). */
+const ESTADOS_INICIALES = ["EN_ESTUDIO", "ADJUDICADO", "ACTIVO", "PAUSADO"] as const;
+
+const CAMPOS_NUMERICOS = [
+  "presupuestoTotal",
+  "presupuestoVenta",
+  "presupuestoMeta",
+  "costoDirectoEstimado",
+  "plazoDias",
+  "avance",
 ] as const;
 
 export async function POST(request: NextRequest) {
@@ -114,6 +145,28 @@ export async function POST(request: NextRequest) {
   if (!data.nombre || typeof data.nombre !== "string" || !data.nombre.trim()) {
     return NextResponse.json(
       { error: "El nombre del proyecto es requerido" },
+      { status: 400 },
+    );
+  }
+
+  // Un `undefined`/NaN/texto en un campo numérico contaminaría todo el tablero
+  // (sumas del Centro de Operaciones, portafolio): se exige número finito ≥ 0.
+  for (const k of CAMPOS_NUMERICOS) {
+    if (!(k in data)) continue;
+    const v = data[k];
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
+      return NextResponse.json(
+        { error: `El campo ${k} debe ser un número mayor o igual a 0` },
+        { status: 400 },
+      );
+    }
+  }
+  if (
+    "estado" in data &&
+    !(ESTADOS_INICIALES as readonly unknown[]).includes(data.estado)
+  ) {
+    return NextResponse.json(
+      { error: "Estado inicial de proyecto inválido" },
       { status: 400 },
     );
   }

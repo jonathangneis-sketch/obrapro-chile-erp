@@ -145,7 +145,7 @@ export default function CumpleanosPage() {
                           {mes !== null && dia !== null
                             ? <span className={`font-bold ${esEsteMes ? "text-[var(--text-primary)]" : ""}`}>{dia} DE {MESES[mes]}</span>
                             : "—"}
-                          {esEsteMes && <span className="text-[9px] bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 border border-[var(--text-primary)] font-bold">ESTE MES</span>}
+                          {esEsteMes && <span className="text-[9.5px] bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 border border-[var(--text-primary)] font-bold">ESTE MES</span>}
                         </div>
                       </B2BTableRow>
                     );

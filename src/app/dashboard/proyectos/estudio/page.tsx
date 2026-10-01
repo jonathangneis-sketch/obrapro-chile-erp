@@ -3,7 +3,9 @@ import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
+import { vistaProyecto, type VistaProyecto } from "@/lib/domain/proyectos/vistaProyecto";
+import { formatMoneda } from "@/lib/utils/formatoMoneda";
 import {
   Search,
   MapPin,
@@ -18,27 +20,25 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-interface Proyecto {
-  id: string;
-  nombre: string;
-  tipo: string;
-  cliente: string;
-  direccion: string;
-  comuna: string;
-  region: string;
-  presupuestoTotal: number;
-  fechaInicio: string;
-  fechaTermino: string;
-  estado: string;
-  avance: number;
-  organizationId: string;
+/** Documento con `creadoEn` para ordenar (Timestamp, ISO o ausente). */
+type ItemEstudio = VistaProyecto & { creadoMs: number };
+
+function aMs(v: unknown): number {
+  if (!v) return 0;
+  if (typeof v === "object" && v !== null && "toMillis" in v && typeof (v as { toMillis: unknown }).toMillis === "function") {
+    return (v as { toMillis: () => number }).toMillis();
+  }
+  if (typeof v === "object" && v !== null && "seconds" in v) return Number((v as { seconds: number }).seconds) * 1000;
+  const t = new Date(v as string).getTime();
+  return Number.isFinite(t) ? t : 0;
 }
 
 export default function EstudioLicitacionesPage() {
   const { user, sesion } = useAuth();
   const router = useRouter();
-  const [items, setItems] = useState<Proyecto[]>([]);
+  const [items, setItems] = useState<ItemEstudio[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -49,53 +49,50 @@ export default function EstudioLicitacionesPage() {
       return;
     }
 
+    let cancelado = false;
     const fetchData = async () => {
       try {
-        const projectRepo = new ProjectRepository();
-        const docs = await projectRepo.listByOrganization(
-          sesion.organizationId,
-        );
-        const estudioDocs = docs.filter((d) => d.estado === "estudio");
-        estudioDocs.sort(
-          (a, b) =>
-            new Date((b.creadoEn as string) || 0).getTime() -
-            new Date((a.creadoEn as string) || 0).getTime(),
-        );
-        setItems(estudioDocs as unknown as Proyecto[]);
-      } catch (error) {
-        console.error("Error fetching proyectos", error);
-        toast.error("Ocurrió un error en la operación.");
+        const docs = await ProyectoRepository.getAll();
+        // `faseDeProyecto` entiende EN_ESTUDIO (proyectos nuevos) y "estudio" /
+        // "licitacion" (documentos antiguos); antes solo coincidía "estudio".
+        const estudio = docs
+          .map((d) => ({
+            ...vistaProyecto(d as unknown as Record<string, unknown>),
+            creadoMs: aMs((d as unknown as Record<string, unknown>).creadoEn),
+          }))
+          .filter((v) => v.fase === "estudio")
+          .sort((a, b) => b.creadoMs - a.creadoMs);
+        if (!cancelado) setItems(estudio);
+      } catch (err) {
+        console.error("Error fetching proyectos", err);
+        if (!cancelado) {
+          setError(true);
+          toast.error("No se pudieron cargar los estudios.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     };
     void fetchData();
+    return () => {
+      cancelado = true;
+    };
   }, [user, sesion]);
 
-  const filteredItems = items.filter((it) => {
-    return (
-      it.nombre.toLowerCase().includes(search.toLowerCase()) ||
-      (it.cliente && it.cliente.toLowerCase().includes(search.toLowerCase()))
-    );
-  });
+  const q = search.trim().toLowerCase();
+  const filteredItems = items.filter(
+    (it) => !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q),
+  );
 
-  // KPIs
+  // KPIs — no se suman UF con CLP: solo se totaliza en una moneda única.
   const totalLicitaciones = items.length;
-  const presupuestoTotal = items.reduce(
-    (acc, curr) => acc + (curr.presupuestoTotal || 0),
-    0,
-  );
-  const mayorPresupuesto = items.reduce(
-    (acc, curr) => Math.max(acc, curr.presupuestoTotal || 0),
-    0,
-  );
-
-  const formatCLP = (val: number) =>
-    val.toLocaleString("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    });
+  const monedas = new Set(items.map((i) => i.moneda));
+  const monedaUnica = monedas.size === 1 ? [...monedas][0] : null;
+  const presupuestoTotal = items.reduce((acc, curr) => acc + curr.presupuesto, 0);
+  const mayor = items.reduce<ItemEstudio | null>((m, c) => (!m || c.presupuesto > m.presupuesto ? c : m), null);
+  const textoTotal =
+    totalLicitaciones === 0 ? "—" : monedaUnica ? formatMoneda(presupuestoTotal, monedaUnica) : "Mixto UF/CLP";
+  const textoMayor = mayor && mayor.presupuesto > 0 ? formatMoneda(mayor.presupuesto, mayor.moneda) : "—";
 
   if (loading) {
     return (
@@ -165,7 +162,7 @@ export default function EstudioLicitacionesPage() {
             alignItems: "center",
             gap: "8px",
             background: "var(--primary)",
-            color: "#ffffff",
+            color: "var(--primary-foreground, #fff)",
             textDecoration: "none",
             borderRadius: "6px",
             padding: "10px 20px",
@@ -179,6 +176,22 @@ export default function EstudioLicitacionesPage() {
           Nueva Licitación
         </Link>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          style={{
+            marginBottom: "20px",
+            padding: "12px 16px",
+            borderRadius: "10px",
+            border: "1px solid var(--status-error)",
+            color: "var(--status-error)",
+            fontSize: "13px",
+          }}
+        >
+          No se pudieron cargar los estudios. Recarga la página para reintentar.
+        </div>
+      )}
 
       {/* KPIs SUPERIORES */}
       <div
@@ -205,7 +218,7 @@ export default function EstudioLicitacionesPage() {
               width: "48px",
               height: "48px",
               borderRadius: "10px",
-              background: "rgba(45, 107, 228, 0.1)",
+              background: "color-mix(in srgb, var(--primary) 12%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -253,13 +266,13 @@ export default function EstudioLicitacionesPage() {
               width: "48px",
               height: "48px",
               borderRadius: "10px",
-              background: "rgba(46, 204, 113, 0.1)",
+              background: "color-mix(in srgb, var(--status-success) 12%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <DollarSign size={24} color="#2ecc71" />
+            <DollarSign size={24} color="var(--status-success)" />
           </div>
           <div>
             <p
@@ -281,7 +294,7 @@ export default function EstudioLicitacionesPage() {
                 color: "var(--text-primary)",
               }}
             >
-              {formatCLP(presupuestoTotal)}
+              {textoTotal}
             </p>
           </div>
         </div>
@@ -301,13 +314,13 @@ export default function EstudioLicitacionesPage() {
               width: "48px",
               height: "48px",
               borderRadius: "10px",
-              background: "rgba(243, 156, 18, 0.1)",
+              background: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Activity size={24} color="#f39c12" />
+            <Activity size={24} color="var(--status-warning)" />
           </div>
           <div>
             <p
@@ -329,7 +342,7 @@ export default function EstudioLicitacionesPage() {
                 color: "var(--text-primary)",
               }}
             >
-              {mayorPresupuesto > 0 ? formatCLP(mayorPresupuesto) : "$0"}
+              {textoMayor}
             </p>
           </div>
         </div>
@@ -415,12 +428,12 @@ export default function EstudioLicitacionesPage() {
                 transition: "transform 0.2s, box-shadow 0.2s",
                 cursor: "pointer",
               }}
-              onClick={() => router.push(`/dashboard/proyectos/${item.id}`)}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.boxShadow =
-                  "0 8px 24px rgba(0,0,0,0.06)")
-              }
-              onMouseLeave={(e) => (e.currentTarget.style.boxShadow = "none")}
+              role="link"
+              tabIndex={0}
+              onClick={() => router.push(`/dashboard/proyectos/${item.id}/resumen`)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") router.push(`/dashboard/proyectos/${item.id}/resumen`);
+              }}
             >
               <div
                 style={{
@@ -439,7 +452,7 @@ export default function EstudioLicitacionesPage() {
                   <span
                     style={{
                       padding: "4px 8px",
-                      background: "rgba(45, 107, 228, 0.1)",
+                      background: "color-mix(in srgb, var(--primary) 12%, transparent)",
                       color: "var(--primary)",
                       borderRadius: "4px",
                       fontSize: "11px",
@@ -457,7 +470,7 @@ export default function EstudioLicitacionesPage() {
                       textTransform: "uppercase",
                     }}
                   >
-                    {item.tipo}
+                    {item.codigo}
                   </span>
                 </div>
                 <h3
@@ -504,7 +517,7 @@ export default function EstudioLicitacionesPage() {
                   }}
                 >
                   <MapPin size={14} color="var(--text-muted)" />{" "}
-                  {item.comuna || ""}, {item.region || ""}
+                  {[item.comuna, item.region].filter(Boolean).join(", ") || "Sin ubicación"}
                 </div>
                 <div
                   style={{
@@ -517,8 +530,8 @@ export default function EstudioLicitacionesPage() {
                     marginTop: "4px",
                   }}
                 >
-                  <DollarSign size={16} color="#2ecc71" />{" "}
-                  {formatCLP(item.presupuestoTotal)}
+                  <DollarSign size={16} color="var(--status-success)" />{" "}
+                  {item.presupuesto > 0 ? formatMoneda(item.presupuesto, item.moneda) : "Sin presupuesto"}
                 </div>
               </div>
 

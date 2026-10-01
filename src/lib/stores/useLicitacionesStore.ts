@@ -1,5 +1,6 @@
 "use client";
 import { create } from "zustand";
+import { diasHastaFecha } from "@/lib/utils/fechaChile";
 
 export type EtapaLicitacion =
   | "Prospectos"
@@ -198,7 +199,7 @@ async function syncSeguimiento(id: string, opActualizada: Oportunidad) {
 
     const idToken = await currentUser.getIdToken();
     const { upsertSeguimiento } = await import("@/app/actions/licitacionesSeguimiento");
-    await upsertSeguimiento({
+    const res = await upsertSeguimiento({
       idToken,
       licitacionId: id,
       datos: {
@@ -213,8 +214,19 @@ async function syncSeguimiento(id: string, opActualizada: Oportunidad) {
         responsableLegal: opActualizada.responsableLegal,
       }
     });
+    if (!res.success) {
+      console.error("Error sincronizando seguimiento privado:", res.error);
+      const { toast } = await import("sonner");
+      toast.error("No se pudo guardar el cambio en el servidor. Recarga para ver el estado real.");
+    }
   } catch (error) {
     console.error("Error sincronizando seguimiento privado:", error);
+    try {
+      const { toast } = await import("sonner");
+      toast.error("No se pudo guardar el cambio. Revisa tu conexión.");
+    } catch {
+      /* sin toast disponible */
+    }
   }
 }
 
@@ -380,23 +392,29 @@ export function simularPuntaje(
   };
 }
 
-export function calcularDiasPago(fechaRecepcionConforme: string): {
+/**
+ * Días transcurridos desde la recepción conforme e interés moratorio estimado.
+ *
+ * Antes `intereses` = (días-30) * (tasa/30) * 100 + 38.000: no dependía del monto
+ * de la factura y sumaba una UF fija, que luego la UI volvía a sumar como
+ * "Comisión 1 UF" (doble conteo). Ahora el interés es simple sobre el monto:
+ * monto * (tasa mensual / 30) * días de mora. La comisión se calcula aparte.
+ */
+export function calcularDiasPago(
+  fechaRecepcionConforme: string,
+  monto = 0,
+): {
   dias: number;
   estado: "en_plazo" | "vencida" | "pagada";
   intereses: number;
 } {
-  const inicio = new Date(fechaRecepcionConforme);
-  const hoy = new Date();
-  const dias = Math.floor(
-    (hoy.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)
-  );
-  const UF_VALOR = 38000; // aprox
+  const faltan = diasHastaFecha(fechaRecepcionConforme);
+  const dias = faltan === null ? 0 : -faltan;
   const TASA_MENSUAL_CMF = 0.018; // 1.8% mensual referencia
+  const diasMora = Math.max(0, dias - 30);
   const intereses =
-    dias > 30
-      ? Math.round(
-          (dias - 30) * (TASA_MENSUAL_CMF / 30) * 100 + UF_VALOR
-        )
+    diasMora > 0 && monto > 0
+      ? Math.round(monto * (TASA_MENSUAL_CMF / 30) * diasMora)
       : 0;
   return {
     dias,

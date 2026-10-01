@@ -67,11 +67,14 @@ export async function pasarAEjecucionE2E({
   licitacionId,
   objeto,
   monto,
+  mandante,
 }: {
   idToken: string;
   licitacionId: string;
   objeto: string;
   monto: number;
+  /** Organismo mandante de la licitación (opcional). */
+  mandante?: string;
 }) {
   let orgId: string | undefined;
   try {
@@ -123,13 +126,24 @@ export async function pasarAEjecucionE2E({
       // 2. Crear Proyecto (Operaciones) — CON organizationId: antes se creaba
       //    sin él, así que quedaba huérfano e invisible para cualquier
       //    pantalla del ERP que filtra proyectos por organización (todas).
+      //    Forma del modelo de dominio (`Proyecto`): antes se guardaba `estado:
+      //    "Inicio"`, `presupuestoMeta` y `fechaCreacion`, campos que ninguna
+      //    pantalla lee, y el proyecto aparecía con presupuesto $0 y sin fechas.
+      const ahora = new Date().toISOString();
       transaction.set(proyectoRef, {
         nombre: objeto,
-        presupuestoMeta: monto,
-        estado: "Inicio",
+        codigo: `P-${new Date().getFullYear()}-${proyectoRef.id.slice(0, 5).toUpperCase()}`,
+        estado: "ADJUDICADO",
+        moneda: "CLP",
+        presupuestoVenta: Number.isFinite(monto) && monto > 0 ? monto : 0,
+        costoDirectoEstimado: 0,
+        ...(mandante ? { mandante } : {}),
         organizationId: orgId,
+        licitacionOrigenId: licitacionId,
         origenLicitacionId: licitacionId,
-        fechaCreacion: new Date().toISOString(),
+        creadoEn: ahora,
+        actualizadoEn: ahora,
+        fechaCreacion: ahora,
       });
 
       // 3. Crear Centro de Costo (Finanzas) — mismo fix de organizationId.

@@ -1,0 +1,156 @@
+import { NextRequest, NextResponse } from "next/server";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { getActivePlan } from "@/lib/services/planService";
+import {
+  esRolAplicacion,
+  esRolTenancy,
+  puedeOtorgarRol,
+  resolverRolAplicacion,
+  tenancyParaRolAplicacion,
+} from "@/lib/auth/rolesOrg";
+import {
+  getRolAplicacionMiembro,
+  setRolAplicacionMiembro,
+} from "@/lib/repositories/RolesMiembrosAdminRepository";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
+import {
+  handleApiError,
+  badRequest,
+  forbidden,
+  tooManyRequests,
+} from "@/lib/infrastructure/apiError";
+
+/**
+ * POST /api/org/members/role
+ * Body: { targetUid: string, rolAplicacion: RolObrasPro }
+ *
+ * Cambia el rol de un miembro de la organización del solicitante. Hasta sep-2026
+ * no existía ninguna forma de hacerlo (había que remover y volver a invitar), y
+ * el `/api/auth/claims` leía el rol de un documento que el propio usuario edita,
+ * así que un cambio de rol hecho por un administrador lo podía deshacer el
+ * afectado solo.
+ *
+ * Autorización (toda server-side, contra la membresía REAL, no el claim):
+ *  - Solo owner, o editor con rol de administración (ADMIN/SUPER_ADMIN).
+ *  - Nadie cambia su propio rol (evita auto-escalada y quedar sin dueño).
+ *  - Solo un owner puede otorgar SUPER_ADMIN o modificar a otro owner.
+ *  - El rol de tenancy se DERIVA del rol de aplicación (SUPER_ADMIN→owner,
+ *    ITO/CLIENTE/SUBCONTRATISTA→lector, resto→editor): no se aceptan pares
+ *    incoherentes.
+ *
+ * Efecto: actualiza `members`, el registro server-side del rol, `usuarios/{uid}`
+ * (para la UI), los custom claims del afectado y revoca sus refresh tokens para
+ * que el cambio rija de inmediato (vuelve a iniciar sesión).
+ */
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  const rl = await checkRateLimit(`org-role:${ip}`, RATE_LIMIT_CONFIGS.AUTH);
+  if (!rl.allowed) return tooManyRequests(Math.ceil(rl.resetInMs / 1000));
+
+  const ses = await verificarSesionStaff(request);
+  if (!ses.ok) {
+    return NextResponse.json({ error: ses.error }, { status: ses.status });
+  }
+  const { uid, organizationId } = ses.sesion;
+
+  let body: { targetUid?: unknown; rolAplicacion?: unknown };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return badRequest("Body JSON inválido.");
+  }
+  const targetUid = typeof body.targetUid === "string" ? body.targetUid.trim() : "";
+  if (!targetUid || targetUid.length > 128) return badRequest("targetUid es requerido.");
+  if (!esRolAplicacion(body.rolAplicacion)) return badRequest("rolAplicacion inválido.");
+  const nuevoRol = body.rolAplicacion;
+
+  if (targetUid === uid) {
+    return badRequest("No puedes cambiar tu propio rol.");
+  }
+
+  try {
+    const orgRef = adminDb().collection("organizaciones").doc(organizationId);
+    const orgSnap = await orgRef.get();
+    if (!orgSnap.exists) return badRequest("Organización no encontrada.");
+    const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
+
+    const actor = { rolTenancy: members[uid], rolAplicacion: ses.sesion.rolAplicacion };
+    const permiso = puedeOtorgarRol(actor, nuevoRol);
+    if (!permiso.ok) return forbidden(permiso.motivo);
+
+    const tenancyActual = members[targetUid];
+    if (!esRolTenancy(tenancyActual)) {
+      return badRequest("El usuario no pertenece a esta organización.");
+    }
+    if (tenancyActual === "owner" && actor.rolTenancy !== "owner") {
+      return forbidden("Solo un propietario puede modificar el rol de otro propietario.");
+    }
+
+    const nuevoTenancy = tenancyParaRolAplicacion(nuevoRol);
+
+    // Rol actual efectivo (para la auditoría y para detectar "sin cambios").
+    let rolActual: string | undefined;
+    try {
+      rolActual = await getRolAplicacionMiembro(organizationId, targetUid);
+      if (!rolActual) {
+        const uSnap = await adminDb().collection("usuarios").doc(targetUid).get();
+        rolActual = uSnap.data()?.rolAplicacion as string | undefined;
+      }
+    } catch {
+      rolActual = undefined;
+    }
+    const rolActualEfectivo = resolverRolAplicacion(tenancyActual, rolActual);
+    if (rolActualEfectivo === nuevoRol && tenancyActual === nuevoTenancy) {
+      return NextResponse.json({ ok: true, sinCambios: true, rolAplicacion: nuevoRol });
+    }
+
+    // 1. Membresía (lo que hacen cumplir las Firestore Rules).
+    await orgRef.update({ [`members.${targetUid}`]: nuevoTenancy });
+    // 2. Registro server-side del rol (lo que lee /api/auth/claims).
+    await setRolAplicacionMiembro(organizationId, targetUid, nuevoRol, uid);
+    // 3. Perfil del usuario, para que la UI muestre lo mismo.
+    await adminDb()
+      .collection("usuarios")
+      .doc(targetUid)
+      .set(
+        { organizationId, rolAplicacion: nuevoRol, updatedAt: new Date().toISOString() },
+        { merge: true },
+      );
+    // 4. Claims nuevos + sesiones revocadas: el cambio rige de inmediato.
+    const plan = await getActivePlan(organizationId);
+    await adminAuth().setCustomUserClaims(targetUid, {
+      organizationId,
+      role: nuevoTenancy,
+      rolAplicacion: nuevoRol,
+      plan,
+    });
+    await adminAuth().revokeRefreshTokens(targetUid);
+
+    await registrarAuditoria({
+      organizationId,
+      entidad: "membresia",
+      entidadId: targetUid,
+      accion: "rol_modificado",
+      realizadoPor: uid,
+      rolUsuario: members[uid],
+      valorAnterior: { rolTenancy: tenancyActual, rolAplicacion: rolActualEfectivo },
+      valorNuevo: { rolTenancy: nuevoTenancy, rolAplicacion: nuevoRol },
+      motivo: `Rol de ${targetUid} cambiado de ${rolActualEfectivo} a ${nuevoRol}`,
+      ipCliente: ip,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      rolAplicacion: nuevoRol,
+      rolTenancy: nuevoTenancy,
+    });
+  } catch (error) {
+    return handleApiError("org/members/role", error, request);
+  }
+}

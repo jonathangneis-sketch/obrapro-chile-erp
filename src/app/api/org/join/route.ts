@@ -8,6 +8,9 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { handleApiError, tooManyRequests } from "@/lib/infrastructure/apiError";
+import { getActivePlan } from "@/lib/services/planService";
+import { normalizarRolesInvitacion } from "@/lib/auth/rolesOrg";
+import { setRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
 
 // Mensaje genérico para evitar enumeración de tokens.
 const ERR_INVALID = { error: "Invitación inválida o expirada" } as const;
@@ -23,8 +26,9 @@ const ERR_INVALID = { error: "Invitación inválida o expirada" } as const;
  *   2. Busca la invitación por token; valida estado=pendiente y no expirada.
  *   3. Agrega uid a organizaciones/{orgId}.members con el rol ObraPro.
  *   4. Marca la invitación como aceptada.
- *   5. Escribe users/{uid}.organizationId + role con el RolObrasPro.
- *   6. Setea el custom claim { organizationId, role: RolObrasPro }.
+ *   5. Escribe usuarios/{uid}.organizationId + rolAplicacion, y el registro
+ *      server-side del rol (`roles_miembros`, que el usuario no puede editar).
+ *   6. Setea el custom claim { organizationId, role (tenancy), rolAplicacion, plan }.
  *
  * El cliente debe luego llamar a getIdToken(true) para refrescar el claim.
  *
@@ -51,6 +55,18 @@ export async function POST(request: NextRequest) {
     let emailUsuario: string | undefined;
     try {
       const decoded = await adminAuth().verifyIdToken(idToken);
+      /**
+       * Una cuenta del Portal del Trabajador no puede unirse a una organización:
+       * `setCustomUserClaims` REEMPLAZA el objeto completo de claims, así que
+       * aceptar una invitación le borraría `portal`/`portalOrgId`/`trabajadorId`
+       * y lo expulsaría de su portal (mismo hueco que cerró /api/auth/claims).
+       */
+      if (decoded.portal === true) {
+        return NextResponse.json(
+          { error: "Las cuentas del Portal del Trabajador no pueden unirse a una organización." },
+          { status: 403 },
+        );
+      }
       uid = decoded.uid;
       emailUsuario = decoded.email;
     } catch {
@@ -81,20 +97,29 @@ export async function POST(request: NextRequest) {
 
     const organizationId = inv.organizationId as string;
 
-    // RBAC unificado: la invitación lleva rolAplicacion (RolObrasPro) y opcionalmente
-    // el rolTenancy (owner/editor/lector). Si no viene rolTenancy, se deriva del
-    // rolAplicacion: roles de gestión → editor, roles de solo lectura → lector.
-    const rolAplicacion = (inv.rolAplicacion as string) ?? (inv.rol as string) ?? "ADMIN";
-    const READ_ONLY_ROLES = new Set(["ITO", "CLIENTE", "SUBCONTRATISTA"]);
-    const rolTenancy: "owner" | "editor" | "lector" = READ_ONLY_ROLES.has(rolAplicacion)
-      ? "lector"
-      : "editor";
+    // RBAC unificado: se normalizan los datos de la invitación (nuevos y
+    // legados) a un par coherente { rolTenancy, rolAplicacion }. Antes se
+    // estampaba `inv.rol` tal cual ("editor" no es un RolObrasPro) y el rol de
+    // tenancy salía solo del rol de aplicación, ignorando lo que el invitador
+    // eligió. `/api/auth/claims` degradaba esos valores en silencio después.
+    const { rolTenancy, rolAplicacion } = normalizarRolesInvitacion(inv);
 
     // Verificar que la organización existe
     const orgRef = adminDb().collection("organizaciones").doc(organizationId);
     const orgSnap = await orgRef.get();
     if (!orgSnap.exists) {
       return NextResponse.json(ERR_INVALID, { status: 404 });
+    }
+
+    // Quien ya es miembro no "se une" otra vez: hacerlo le reescribiría el rol de
+    // tenancy (un owner que abre un enlace de su propia organización quedaría
+    // degradado a editor).
+    const miembrosActuales = (orgSnap.data()?.members ?? {}) as Record<string, string>;
+    if (uid in miembrosActuales) {
+      return NextResponse.json(
+        { error: "Ya eres miembro de esta organización." },
+        { status: 409 },
+      );
     }
 
     // 3-5. Escritura atómica: membresía + marcar invitación + datos del usuario.
@@ -124,13 +149,23 @@ export async function POST(request: NextRequest) {
 
     await batch.commit();
 
-    // 6. Setear ambos custom claims en el JWT
-    //    role        = rolTenancy  → Firestore Rules lo usa
-    //    rolAplicacion = RolObrasPro → la UI (PERMISSIONS map) lo usa
+    // Rol de aplicación en el registro server-side: el usuario no puede
+    // reasignárselo editando `usuarios/{uid}` (ver RolesMiembrosAdminRepository).
+    await setRolAplicacionMiembro(organizationId, uid, rolAplicacion, uid);
+
+    // 6. Setear los custom claims en el JWT
+    //    role          = rolTenancy  → Firestore Rules lo usa
+    //    rolAplicacion = RolObrasPro → la UI (PERMISSIONS map) y las reglas de
+    //                                  colecciones sensibles lo usan
+    //    plan          = plan activo → candado comercial de módulos. Como
+    //    `setCustomUserClaims` reemplaza el objeto entero, omitirlo dejaba al
+    //    miembro sin claim de plan hasta el próximo /api/auth/claims.
+    const plan = await getActivePlan(organizationId);
     await adminAuth().setCustomUserClaims(uid, {
       organizationId,
       role: rolTenancy,
       rolAplicacion,
+      plan,
     });
 
     await registrarAuditoria({

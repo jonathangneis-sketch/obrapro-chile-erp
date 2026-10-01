@@ -1,6 +1,7 @@
 "use server";
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import type { 
   EtapaLicitacion, 
   TareaLicitacion, 
@@ -80,10 +81,12 @@ export async function upsertSeguimiento({
       .doc(licitacionId);
 
     // Guardar con merge para no sobreescribir otros campos (como si solo mandamos etapaLocal)
-    await docRef.set({
+    // Firestore (Admin) lanza con `undefined`: los responsables sin asignar
+    // hacían fallar TODO guardado de seguimiento (y el error se tragaba).
+    await docRef.set(sinUndefined({
       ...datos,
       updatedAt: new Date().toISOString()
-    }, { merge: true });
+    }), { merge: true });
 
     return { success: true };
   } catch (error: any) {

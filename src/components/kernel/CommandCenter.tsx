@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePermissions } from "@/hooks/usePermissions";
+import { ROL_APLICACION_LABEL } from "@/lib/auth/rolesOrg";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import {
   Popover,
@@ -129,6 +131,8 @@ const STATIC_ITEMS: SearchItem[] = [
 
 export default function CommandCenter() {
   const { user, signOut } = useAuth();
+  const { getRole } = usePermissions();
+  const rolAplicacion = getRole();
   const { workspaceActivo } = useWorkspace();
   const router = useRouter();
   
@@ -268,7 +272,7 @@ export default function CommandCenter() {
 
         {/* Celda 2: Organización (Movida a la derecha) */}
         <div className="hidden lg:flex min-w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
-          <span className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
+          <span className="text-[9.5px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
             Organización
           </span>
           <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase mt-1 truncate">
@@ -278,11 +282,11 @@ export default function CommandCenter() {
 
         {/* Celda 3: Plan */}
         <div className="hidden md:flex w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
-          <span className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
+          <span className="text-[9.5px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
             Suscripción
           </span>
           <div className="flex items-center gap-2 mt-1">
-            <span className="px-1.5 py-0.5 border border-[var(--status-info)] text-[var(--status-info)] text-[9px] font-bold tracking-widest uppercase bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]">
+            <span className="px-1.5 py-0.5 border border-[var(--status-info)] text-[var(--status-info)] text-[9.5px] font-bold tracking-widest uppercase bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]">
               PRO
             </span>
             <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase">
@@ -308,7 +312,7 @@ export default function CommandCenter() {
             <PopoverTrigger className="w-full h-full flex items-center justify-center outline-none bg-transparent border-none cursor-pointer">
               <Bell size={20} className="text-[var(--text-primary)]" />
               {unreadCount > 0 && (
-                <span className="absolute top-1/2 right-1/2 translate-x-2 -translate-y-3 w-4 h-4 bg-[var(--primary)] text-[var(--bg-surface)] text-[9px] font-bold flex items-center justify-center rounded-full">
+                <span className="absolute top-1/2 right-1/2 translate-x-2 -translate-y-3 w-4 h-4 bg-[var(--primary)] text-[var(--bg-surface)] text-[9.5px] font-bold flex items-center justify-center rounded-full">
                   {unreadCount}
                 </span>
               )}
@@ -395,10 +399,10 @@ export default function CommandCenter() {
               </div>
               <div className="hidden md:flex flex-col items-start min-w-0">
                 <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase truncate max-w-[100px] lg:max-w-[130px]">
-                  {user?.displayName || "Jonathan Orellana"}
+                  {user?.displayName || user?.email?.split("@")[0] || "Mi cuenta"}
                 </span>
-                <span className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase mt-0.5 truncate max-w-[100px] lg:max-w-[130px]">
-                  Gerente
+                <span className="text-[9.5px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase mt-0.5 truncate max-w-[100px] lg:max-w-[130px]">
+                  {rolAplicacion ? ROL_APLICACION_LABEL[rolAplicacion as keyof typeof ROL_APLICACION_LABEL] ?? "Miembro" : "Miembro"}
                 </span>
               </div>
             </PopoverTrigger>
@@ -416,10 +420,10 @@ export default function CommandCenter() {
                   className="text-xs font-mono font-bold tracking-widest uppercase"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  {user?.displayName || "Jonathan Orellana"}
+                  {user?.displayName || user?.email?.split("@")[0] || "Mi cuenta"}
                 </p>
                 <p className="text-[10px] font-mono mt-1 text-[var(--text-muted)]">
-                  {user?.email || "operaciones@obrapro.cl"}
+                  {user?.email || "Sesión de invitado"}
                 </p>
               </div>
               <div className="flex flex-col">
@@ -455,7 +459,7 @@ export default function CommandCenter() {
           >
             <div
               className="absolute inset-0 backdrop-blur-md"
-              style={{ background: "rgba(0,0,0,0.3)" }}
+              style={{ background: "color-mix(in srgb, var(--ink) 30%, transparent)" }}
               onClick={() => {
                 setSearchOpen(false);
                 setSearchQuery("");

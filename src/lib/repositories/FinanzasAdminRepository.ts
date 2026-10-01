@@ -63,6 +63,14 @@ class FinanzasAdminRepositoryImpl {
     const idDeterministico = `nomina_${data.organizationId}_${data.periodo}`;
     const ref = col.doc(idDeterministico);
 
+    // Regenerar el archivo no puede "des-pagar" la obligación: si ya se marcó
+    // Pagada (o Anulada) se conserva tal cual. Antes el `set` con
+    // `estado: "Pendiente"` la devolvía a Pendiente y la deuda reaparecía.
+    const existente = await ref.get();
+    if (existente.exists && existente.data()?.estado !== "Pendiente") {
+      return ref.id;
+    }
+
     await ref.set(
       {
         organizationId: data.organizationId,
@@ -84,6 +92,28 @@ class FinanzasAdminRepositoryImpl {
       },
       { merge: true },
     );
+
+    // La CxP agregada del archivo Previred reemplaza a las CxP de Previred que
+    // cada liquidación pudo generar por separado: si ambas quedaran
+    // Pendientes, la obligación se contaría dos veces en CxP y en flujo de caja.
+    // Solo se anulan las que siguen Pendientes (las pagadas no se tocan).
+    const porLiquidacion = await col
+      .where("organizationId", "==", data.organizationId)
+      .where("periodo", "==", data.periodo)
+      .where("concepto", "==", "previred_liquidacion")
+      .get();
+    const pendientes = porLiquidacion.docs.filter((d) => d.data().estado === "Pendiente");
+    if (pendientes.length > 0) {
+      const batch = db.batch();
+      for (const d of pendientes) {
+        batch.update(d.ref, {
+          estado: "Anulada",
+          anuladaPor: idDeterministico,
+          actualizadoEn: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
 
     return ref.id;
   }

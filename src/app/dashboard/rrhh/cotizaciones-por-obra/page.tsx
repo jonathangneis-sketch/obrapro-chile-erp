@@ -214,7 +214,7 @@ export default function CotizacionesPorObraPage() {
               onClick={handleExportarPDF}
               disabled={loading || exportando || filas.length === 0}
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-all disabled:opacity-50"
-              style={{ background: "var(--primary)", color: "#fff" }}
+              style={{ background: "var(--primary)", color: "var(--text-inverse)" }}
             >
               {exportando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
               Exportar PDF

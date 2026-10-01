@@ -928,7 +928,7 @@ export default function TabReporteGlobal() {
                                       : "rgba(239,68,68,0.1)",
                                   color:
                                     m.estado === "valido" ? "#10b981" : "#ef4444",
-                                  fontSize: 9,
+                                  fontSize: 9.5,
                                   fontWeight: 800,
                                   textTransform: "uppercase" as const,
                                 }}
@@ -1082,7 +1082,7 @@ export default function TabReporteGlobal() {
                       padding: "11px",
                       borderRadius: "999px",
                       background: "var(--primary)",
-                      color: "#fff",
+                      color: "var(--text-inverse)",
                       border: "none",
                       fontWeight: 700,
                       fontSize: 13,
@@ -1161,7 +1161,7 @@ export default function TabReporteGlobal() {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          fontSize: 9,
+                          fontSize: 9.5,
                           fontWeight: 900,
                           color: "var(--primary)",
                           flexShrink: 0,
@@ -1309,7 +1309,7 @@ export default function TabReporteGlobal() {
                           padding: "9px",
                           borderRadius: 8,
                           background: "var(--primary)",
-                          color: "#fff",
+                          color: "var(--text-inverse)",
                           fontSize: 12,
                           fontWeight: 700,
                           display: "flex",
@@ -1525,7 +1525,7 @@ export default function TabReporteGlobal() {
                           }}
                         >
                           {seleccionados.has(t.id) && (
-                            <CheckCircle2 size={12} color="#fff" />
+                            <CheckCircle2 size={12} color="var(--text-inverse)" />
                           )}
                         </div>
                         <div>
@@ -1653,7 +1653,7 @@ export default function TabReporteGlobal() {
                     padding: "12px",
                     borderRadius: "999px",
                     background: "var(--primary)",
-                    color: "#fff",
+                    color: "var(--text-inverse)",
                     border: "none",
                     fontWeight: 700,
                     fontSize: 13,
@@ -1868,7 +1868,7 @@ export default function TabReporteGlobal() {
                     padding: "13px",
                     borderRadius: "999px",
                     background: "#10b981",
-                    color: "#fff",
+                    color: "var(--text-inverse)",
                     border: "none",
                     fontWeight: 700,
                     fontSize: 14,

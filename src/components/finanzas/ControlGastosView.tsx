@@ -413,7 +413,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             alignItems: "center",
             gap: 7,
             background: "var(--primary)",
-            color: "#fff",
+            color: "var(--text-inverse)",
             border: "none",
             borderRadius: 8,
             padding: "9px 16px",
@@ -1111,7 +1111,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       background: saving
                         ? "var(--text-muted)"
                         : "var(--primary)",
-                      color: "#fff",
+                      color: "var(--text-inverse)",
                       border: "none",
                       borderRadius: 8,
                       padding: "9px 16px",

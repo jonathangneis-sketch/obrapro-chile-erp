@@ -19,11 +19,14 @@ import {
   Clock, ShieldCheck, Zap, Map, FileText, Upload, AlertTriangle,
   ShieldAlert, CheckCircle, RefreshCw, Layers, FileSignature,
   CreditCard, Filter, ChevronDown, X, BarChart2, TrendingDown,
-  AlertOctagon, Building2, Plus, List, ChevronRight, ArrowRight,
+  AlertOctagon, Building2, List, ChevronRight, ArrowRight,
 } from "lucide-react";
 import CopilotoDrawer from "@/components/licitaciones/CopilotoDrawer";
 import { CountdownBadge } from "@/components/licitaciones/CountdownBadge";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { formatCLP, formatCLPCompacto } from "@/lib/utils/formatoMoneda";
+import { diasHastaFecha } from "@/lib/utils/fechaChile";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -74,27 +77,14 @@ const ETAPA_CONFIG: Record<
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
 function diasHasta(fechaISO: string): number {
-  if (!fechaISO) return 999;
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  const fecha = new Date(fechaISO);
-  fecha.setHours(0, 0, 0, 0);
-  return Math.round((fecha.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+  // 999 = "sin fecha válida" (nunca urgente, nunca vencida).
+  return diasHastaFecha(fechaISO) ?? 999;
 }
 
-const fmtMoneda = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmtMoneda = (n: number) => formatCLP(n);
 
-const fmtMillones = (n: number) =>
-  n >= 1_000_000
-    ? `$${(n / 1_000_000).toFixed(1)}M`
-    : n >= 1_000
-    ? `$${(n / 1_000).toFixed(0)}K`
-    : fmtMoneda(n);
+// Compacto con formato chileno (coma decimal): "$1,2 M"; bajo 1 millón, pesos completos.
+const fmtMillones = (n: number) => formatCLPCompacto(n);
 
 // ─── KPI Card ─────────────────────────────────────────────────────────────────
 function KpiCard({
@@ -205,7 +195,7 @@ function KanbanCard({
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Tipo */}
-          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-[var(--bg-base)] text-[var(--text-muted)]">
+          <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-[var(--bg-base)] text-[var(--text-muted)]">
             {op.tipo}
           </span>
           {/* Score */}
@@ -235,10 +225,10 @@ function KanbanCard({
       {totalTareas > 0 && (
         <div className="mb-3">
           <div className="flex justify-between items-center mb-1">
-            <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase">
+            <span className="text-[9.5px] text-[var(--text-muted)] font-bold uppercase">
               Tareas {tareasOk}/{totalTareas}
             </span>
-            <span className="text-[9px] font-black text-[var(--text-muted)]">{progreso}%</span>
+            <span className="text-[9.5px] font-black text-[var(--text-muted)]">{progreso}%</span>
           </div>
           <div className="h-1 bg-[var(--bg-base)] rounded-full overflow-hidden">
             <div
@@ -254,7 +244,7 @@ function KanbanCard({
       {/* Footer */}
       <div className="flex items-end justify-between pt-3 border-t border-[var(--border-subtle)] gap-2">
         <div className="min-w-0">
-          <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold tracking-[0.1em] mb-0.5">
+          <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold tracking-[0.1em] mb-0.5">
             Monto (CLP)
           </p>
           <p className="text-sm font-black text-[var(--text-primary)] font-mono tracking-tight truncate">
@@ -266,13 +256,13 @@ function KanbanCard({
           {garantiasActivas > 0 && (
             <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-1.5 py-0.5 rounded-md">
               <ShieldCheck size={10} />
-              <span className="text-[9px] font-bold">{garantiasActivas}</span>
+              <span className="text-[9.5px] font-bold">{garantiasActivas}</span>
             </div>
           )}
           {hayPagoVencido && (
             <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] px-1.5 py-0.5 rounded-md">
               <AlertTriangle size={10} />
-              <span className="text-[9px] font-bold">Cobro</span>
+              <span className="text-[9.5px] font-bold">Cobro</span>
             </div>
           )}
           <CountdownBadge fechaCierre={new Date(op.fechaCierre)} />
@@ -389,19 +379,28 @@ export default function LicitacionesEstudiosPage() {
         setIsLoading(false);
         return;
       }
-      const idToken = await user.getIdToken();
-      const res = await getLicitaciones(idToken);
-      const resPrivado = await getSeguimientos(idToken);
-      
-      if (res.success && res.data.length > 0) {
-        let merged = res.data;
-        if (resPrivado.success && resPrivado.data) {
-          merged = res.data.map((op) => ({
-            ...op,
-            ...resPrivado.data[op.id] // Sobrescribe con datos privados (etapaLocal, tareas, etc.)
-          }));
+      try {
+        const idToken = await user.getIdToken();
+        const res = await getLicitaciones(idToken);
+        const resPrivado = await getSeguimientos(idToken);
+
+        if (!res.success) {
+          toast.error("No se pudieron cargar las licitaciones. Intenta nuevamente.");
+        } else if (res.data.length > 0) {
+          let merged = res.data;
+          if (resPrivado.success && resPrivado.data) {
+            merged = res.data.map((op) => ({
+              ...op,
+              ...resPrivado.data[op.id] // Sobrescribe con datos privados (etapaLocal, tareas, etc.)
+            }));
+          }
+          setOportunidades(merged);
         }
-        setOportunidades(merged);
+      } catch (e) {
+        console.error("Error cargando licitaciones", e);
+        toast.error("No se pudieron cargar las licitaciones. Revisa tu conexión.");
+        setIsLoading(false);
+        return;
       }
 
       if (sesion?.organizationId && !isAnonymous) {
@@ -435,27 +434,37 @@ export default function LicitacionesEstudiosPage() {
   const handleSyncAPI = async () => {
     if (!user) return;
     setIsSyncing(true);
-    // La organización se resuelve del token verificado en el servidor, no de
-    // un parámetro del cliente (auditoría 2026-09-16).
-    const idToken = await user.getIdToken();
-    const res = await sincronizarMercadoPublico(idToken);
-    if (res.success) {
-      const current = await getLicitaciones(idToken);
-      const currentPrivado = await getSeguimientos(idToken);
-      if (current.success) {
-        let merged = current.data;
-        if (currentPrivado.success && currentPrivado.data) {
-          merged = current.data.map((op) => ({
-            ...op,
-            ...currentPrivado.data[op.id]
-          }));
+    try {
+      // La organización se resuelve del token verificado en el servidor, no de
+      // un parámetro del cliente (auditoría 2026-09-16).
+      const idToken = await user.getIdToken();
+      const res = await sincronizarMercadoPublico(idToken);
+      if (res.success) {
+        const current = await getLicitaciones(idToken);
+        const currentPrivado = await getSeguimientos(idToken);
+        if (current.success) {
+          let merged = current.data;
+          if (currentPrivado.success && currentPrivado.data) {
+            merged = current.data.map((op) => ({
+              ...op,
+              ...currentPrivado.data[op.id]
+            }));
+          }
+          setOportunidades(merged);
         }
-        setOportunidades(merged);
+        toast.success(
+          `Sincronización lista: ${res.nuevas ?? 0} nueva(s), ${res.actualizadas ?? 0} actualizada(s).`,
+        );
+      } else {
+        console.error("Error de sincronización:", res.error);
+        toast.error(res.error || "No se pudo sincronizar con Mercado Público.");
       }
-    } else {
-      console.error("Error de sincronización:", res.error);
+    } catch (e) {
+      console.error("Error de sincronización:", e);
+      toast.error("No se pudo sincronizar con Mercado Público. Revisa tu conexión.");
+    } finally {
+      setIsSyncing(false);
     }
-    setIsSyncing(false);
   };
 
 
@@ -463,18 +472,35 @@ export default function LicitacionesEstudiosPage() {
   const handlePasarEjecucion = () => {
     if (!selectedOp || !user) return;
     startTransition(async () => {
-      const idToken = await user.getIdToken();
-      const res = await pasarAEjecucionE2E({
-        idToken,
-        licitacionId: selectedOp.id,
-        objeto: selectedOp.objeto,
-        monto: selectedOp.monto,
-      });
-      if (res.success) {
-        updateEtapa(selectedOp.id, "Adjudicadas");
-        setSelectedOp(null);
-      } else if (res.error) {
-        console.error("Error al pasar a ejecución:", res.error);
+      try {
+        const idToken = await user.getIdToken();
+        const res = await pasarAEjecucionE2E({
+          idToken,
+          licitacionId: selectedOp.id,
+          objeto: selectedOp.objeto,
+          monto: selectedOp.monto,
+          mandante: selectedOp.organismo,
+        });
+        if (res.success) {
+          updateEtapa(selectedOp.id, "Adjudicadas");
+          setSelectedOp(null);
+          toast.success("Licitación adjudicada: se creó el proyecto y su centro de costo.", {
+            action: res.proyectoId
+              ? {
+                  label: "Ver proyecto",
+                  onClick: () => {
+                    window.location.href = `/dashboard/proyectos/${res.proyectoId}/resumen`;
+                  },
+                }
+              : undefined,
+          });
+        } else {
+          console.error("Error al pasar a ejecución:", res.error);
+          toast.error(res.error || "No se pudo pasar la licitación a ejecución.");
+        }
+      } catch (e) {
+        console.error("Error al pasar a ejecución:", e);
+        toast.error("No se pudo pasar la licitación a ejecución. Inténtalo nuevamente.");
       }
     });
   };
@@ -520,8 +546,12 @@ export default function LicitacionesEstudiosPage() {
   const enviadas = oportunidades.filter(
     (o) => o.etapaLocal === "Cargadas / Enviadas"
   ).length;
+  // Denominador = adjudicadas + enviadas: con `enviadas` solo, una org que ya ganó
+  // todas sus postulaciones (enviadas = 0) veía 0 % de éxito.
   const tasaAdj =
-    enviadas > 0 ? Math.round((adjudicadas / (adjudicadas + enviadas)) * 100) : 0;
+    adjudicadas + enviadas > 0
+      ? Math.round((adjudicadas / (adjudicadas + enviadas)) * 100)
+      : null;
   const garantiasComprometidas = oportunidades
     .flatMap((o) => o.garantias || [])
     .filter((g) => ["emitida", "presentada"].includes(g.estado))
@@ -597,9 +627,7 @@ export default function LicitacionesEstudiosPage() {
             <RefreshCw size={15} className={isSyncing ? "animate-spin" : ""} />
             {isSyncing ? "Sincronizando..." : "Radar MercadoPúblico"}
           </button>
-          <button className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-all">
-            <Plus size={15} /> Nueva Manual
-          </button>
+          {/* "Nueva Manual" no tenía handler: se quita hasta que exista el formulario. */}
         </div>
       </div>
 
@@ -635,7 +663,7 @@ export default function LicitacionesEstudiosPage() {
         />
         <KpiCard
           title="Tasa de Éxito"
-          value={`${tasaAdj}%`}
+          value={tasaAdj === null ? "—" : `${tasaAdj}%`}
           sub={`${adjudicadas} ganadas / ${adjudicadas + enviadas} enviadas`}
           icon={BarChart2}
           colorClass="bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
@@ -675,7 +703,7 @@ export default function LicitacionesEstudiosPage() {
               {tab.label}
               {tab.badge && (
                 <span
-                  className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ml-0.5 ${
+                  className={`text-[9.5px] font-black px-1.5 py-0.5 rounded-full ml-0.5 ${
                     tab.badge === "Pro"
                       ? "bg-[var(--primary)] text-[var(--bg-surface)]"
                       : tab.badge === "!"
@@ -957,12 +985,12 @@ export default function LicitacionesEstudiosPage() {
                                           {op.tipo}
                                         </span>
                                         {hayPagoVencido && (
-                                          <span className="text-[9px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-1.5 py-0.5 rounded-full shrink-0">
+                                          <span className="text-[9.5px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-1.5 py-0.5 rounded-full shrink-0">
                                             ⚠ Cobro
                                           </span>
                                         )}
                                         {op.redFlags && op.redFlags.length > 0 && (
-                                          <span className="text-[9px] font-black bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-1.5 py-0.5 rounded-full shrink-0">
+                                          <span className="text-[9.5px] font-black bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-1.5 py-0.5 rounded-full shrink-0">
                                             {op.redFlags.length} alerta{op.redFlags.length > 1 ? "s" : ""}
                                           </span>
                                         )}
@@ -1004,7 +1032,7 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Col: Monto */}
                                     <div className="shrink-0 text-right hidden sm:block">
-                                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Presupuesto</p>
+                                      <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Presupuesto</p>
                                       <p className="font-black font-mono text-sm text-[var(--text-primary)]">
                                         {fmtMillones(op.monto)}
                                       </p>
@@ -1012,7 +1040,7 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Col: Cierre */}
                                     <div className="shrink-0 text-right hidden md:block">
-                                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Cierre</p>
+                                      <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Cierre</p>
                                       <CountdownBadge fechaCierre={new Date(op.fechaCierre)} />
                                       <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
                                         {new Date(op.fechaCierre).toLocaleDateString("es-CL", { day: "2-digit", month: "short" })}
@@ -1296,7 +1324,7 @@ export default function LicitacionesEstudiosPage() {
                       <h4 className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
                         {doc.nombre}
                         {doc.req && (
-                          <span className="text-[9px] bg-[var(--border-subtle)] px-1.5 py-0.5 rounded uppercase tracking-wider text-[var(--text-secondary)]">
+                          <span className="text-[9.5px] bg-[var(--border-subtle)] px-1.5 py-0.5 rounded uppercase tracking-wider text-[var(--text-secondary)]">
                             Requisito Base
                           </span>
                         )}

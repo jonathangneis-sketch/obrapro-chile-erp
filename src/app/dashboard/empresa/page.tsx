@@ -1,18 +1,154 @@
 "use client";
 
-import React from "react";
-import { 
-  Building2, 
-  FileText, 
-  MapPin, 
-  Target, 
-  FileSignature, 
-  ShieldAlert, 
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Building2,
+  FileText,
+  MapPin,
+  Target,
+  FileSignature,
+  ShieldAlert,
   CheckCircle2,
-  Activity
+  AlertTriangle,
 } from "lucide-react";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { EmpresaCompliancePanel } from "@/components/empresa/EmpresaCompliancePanel";
+import { useAuth } from "@/contexts/AuthContext";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { validarRUT } from "@/lib/security/rut";
+
+interface Requisito {
+  etiqueta: string;
+  ok: boolean;
+}
+interface Preparacion {
+  titulo: string;
+  requisitos: Requisito[];
+}
+
+const texto = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/**
+ * Qué datos del perfil de empresa necesita cada proceso. Son los campos que
+ * leen de verdad la emisión de DTE, el archivo Previred y los contratos/finiquitos.
+ * Reemplaza tres indicadores inventados ("6/6 módulos activos", "Operación
+ * normal", "Certificado ISO") que no se calculaban de ningún dato.
+ */
+function evaluarPreparacion(perfil: Record<string, unknown>): Preparacion[] {
+  const rutOk = validarRUT(texto(perfil.rut));
+  return [
+    {
+      titulo: "Facturación electrónica (DTE)",
+      requisitos: [
+        { etiqueta: "Razón social", ok: !!texto(perfil.razonSocial) },
+        { etiqueta: "RUT válido", ok: rutOk },
+        { etiqueta: "Giro", ok: !!texto(perfil.giro) },
+        { etiqueta: "Código de actividad SII (6 dígitos)", ok: /^\d{6}$/.test(texto(perfil.codigoActividadSII)) },
+        { etiqueta: "Dirección y comuna", ok: !!texto(perfil.direccion) && !!texto(perfil.comuna) },
+      ],
+    },
+    {
+      titulo: "Previred / Remuneraciones",
+      requisitos: [
+        { etiqueta: "Razón social", ok: !!texto(perfil.razonSocial) },
+        { etiqueta: "RUT válido", ok: rutOk },
+        { etiqueta: "Dirección y comuna", ok: !!texto(perfil.direccion) && !!texto(perfil.comuna) },
+      ],
+    },
+    {
+      titulo: "Contratos y finiquitos",
+      requisitos: [
+        { etiqueta: "Razón social y RUT", ok: !!texto(perfil.razonSocial) && rutOk },
+        { etiqueta: "Representante legal", ok: !!texto(perfil.representanteLegal) },
+        { etiqueta: "Cargo del representante", ok: !!texto(perfil.cargoRL) },
+        { etiqueta: "Domicilio", ok: !!texto(perfil.direccion) && !!texto(perfil.comuna) },
+      ],
+    },
+  ];
+}
+
+function PerfilEmpresaEstado() {
+  const { sesion, isAnonymous, loading: authLoading } = useAuth();
+  const [estado, setEstado] = useState<"cargando" | "ok" | "error" | "sin-org">("cargando");
+  const [bloques, setBloques] = useState<Preparacion[]>([]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (isAnonymous || !sesion?.organizationId) {
+      setEstado("sin-org");
+      return;
+    }
+    let cancelado = false;
+    organizacionRepository
+      .getPerfil(sesion.organizationId)
+      .then((perfil) => {
+        if (cancelado) return;
+        setBloques(evaluarPreparacion((perfil ?? {}) as Record<string, unknown>));
+        setEstado("ok");
+      })
+      .catch((err) => {
+        console.error("Estado del perfil de empresa:", err);
+        if (!cancelado) setEstado("error");
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [sesion?.organizationId, isAnonymous, authLoading]);
+
+  if (estado === "sin-org") return null;
+
+  return (
+    <section
+      aria-label="Datos de empresa requeridos por cada proceso"
+      className="grid grid-cols-1 md:grid-cols-3 gap-4"
+    >
+      {estado === "cargando" && (
+        <p className="md:col-span-3 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">
+          Revisando perfil de empresa...
+        </p>
+      )}
+      {estado === "error" && (
+        <p role="alert" className="md:col-span-3 text-[11px] font-mono font-bold text-[var(--status-error)]">
+          No se pudo leer el perfil de la empresa. Recarga la página.
+        </p>
+      )}
+      {estado === "ok" &&
+        bloques.map((b) => {
+          const faltan = b.requisitos.filter((r) => !r.ok);
+          const completo = faltan.length === 0;
+          return (
+            <Link
+              key={b.titulo}
+              href="/dashboard/empresa/perfil"
+              className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-col gap-3 hover:bg-[var(--bg-elevated)] transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
+                  {b.titulo}
+                </span>
+                {completo ? (
+                  <CheckCircle2 size={16} className="text-[var(--status-success)] shrink-0" />
+                ) : (
+                  <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0" />
+                )}
+              </div>
+              <p className="text-sm font-mono font-black text-[var(--text-primary)]">
+                {completo
+                  ? "Datos completos"
+                  : `${b.requisitos.length - faltan.length} de ${b.requisitos.length} datos`}
+              </p>
+              {!completo && (
+                <p className="text-[10px] font-mono text-[var(--text-secondary)] leading-relaxed">
+                  Falta: {faltan.map((f) => f.etiqueta).join(" · ")}
+                </p>
+              )}
+            </Link>
+          );
+        })}
+    </section>
+  );
+}
 
 export default function EmpresaHubPage() {
   return (
@@ -37,37 +173,8 @@ export default function EmpresaHubPage() {
           </div>
         </div>
 
-        {/* ── ROW 2: Métricas (KPIs) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
-          {/* Módulos Activos & Estado */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group hover:bg-[var(--ink)] transition-colors duration-300">
-            <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
-                <Building2 size={14} /> Módulos Activos
-              </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
-                6<span className="text-lg text-[var(--text-muted)]">/6</span>
-              </div>
-            </div>
-            <div className="flex flex-col items-start sm:items-end gap-2 text-left sm:text-right">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
-                Estado del Sistema
-              </span>
-              <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-success)] group-hover:border-[var(--status-success)] group-hover:text-[var(--bg-surface)] transition-colors">
-                <span className="w-1.5 h-1.5 shrink-0 bg-[var(--status-success)] animate-pulse" /> <span className="truncate">Operación Normal</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Compliance Alert */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">Auditoría & Cumplimiento</span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] transition-colors w-fit">
-              <CheckCircle2 size={14} /> Certificado ISO
-            </div>
-          </div>
-        </div>
+        {/* ── ROW 2: Estado real del perfil de empresa ── */}
+        <PerfilEmpresaEstado />
 
         {/* ── ROW 3: Módulos del Sistema ── */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">

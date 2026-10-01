@@ -139,11 +139,11 @@ function EdpTimeline({ edp }: { edp: EdpConFlujo }) {
                   transition: "all 0.2s",
                 }}
               >
-                <Icon size={13} color={done ? "#fff" : "var(--text-muted)"} />
+                <Icon size={13} color={done ? "var(--text-inverse)" : "var(--text-muted)"} />
               </div>
               <span
                 style={{
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: done ? step.color : "var(--text-muted)",
                   fontWeight: done ? 700 : 400,
                   whiteSpace: "nowrap",
@@ -473,7 +473,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
             alignItems: "center",
             gap: 7,
             background: "var(--primary)",
-            color: "#fff",
+            color: "var(--text-inverse)",
             border: "none",
             borderRadius: 8,
             padding: "9px 16px",
@@ -844,7 +844,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   <p
                     style={{
                       ...labelSt,
-                      fontSize: 9,
+                      fontSize: 9.5,
                       marginBottom: 12,
                       color: "var(--primary)",
                     }}
@@ -908,7 +908,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   <p
                     style={{
                       ...labelSt,
-                      fontSize: 9,
+                      fontSize: 9.5,
                       marginBottom: 12,
                       color: "var(--primary)",
                     }}
@@ -1081,7 +1081,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       background: saving
                         ? "var(--text-muted)"
                         : "var(--primary)",
-                      color: "#fff",
+                      color: "var(--text-inverse)",
                       border: "none",
                       borderRadius: 8,
                       padding: "9px 16px",

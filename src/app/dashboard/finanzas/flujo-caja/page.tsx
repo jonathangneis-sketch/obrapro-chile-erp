@@ -26,6 +26,7 @@ import {
   FileText,
 } from "lucide-react";
 import Link from "next/link";
+import { aInicioDeDia, diasHastaFecha, formatFechaCL } from "@/lib/utils/fechaChile";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -53,11 +54,7 @@ const isRecibida = (tipo: string) => tipo.toLowerCase().startsWith("recibida");
  * Días entre hoy y una fecha ISO (positivo = falta, negativo = vencida).
  */
 function diasHasta(fechaISO: string): number {
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  const fecha = new Date(fechaISO);
-  fecha.setHours(0, 0, 0, 0);
-  return Math.round((fecha.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+  return diasHastaFecha(fechaISO) ?? 9999;
 }
 
 /**
@@ -162,10 +159,13 @@ function FlujoCajaModule() {
         let totalNomina = 0;
         let countSinSueldo = 0;
 
-        // Mapear la última liquidación de cada trabajador (ordenadas por periodo desc en repo)
-        const liquidacionesPorTrabajador = new Map<string, any>();
+        // Última liquidación de cada trabajador. `listLiquidaciones` NO viene
+        // ordenada (solo where+limit), así que se elige por periodo más reciente;
+        // antes se tomaba la primera que llegara, que podía ser de meses atrás.
+        const liquidacionesPorTrabajador = new Map<string, (typeof liquidaciones)[number]>();
         for (const liq of liquidaciones) {
-          if (!liquidacionesPorTrabajador.has(liq.trabajadorId)) {
+          const previa = liquidacionesPorTrabajador.get(liq.trabajadorId);
+          if (!previa || (liq.periodo ?? "") > (previa.periodo ?? "")) {
             liquidacionesPorTrabajador.set(liq.trabajadorId, liq);
           }
         }
@@ -198,43 +198,42 @@ function FlujoCajaModule() {
 
         setSinSueldoCount(countSinSueldo);
 
-        // Inyectar nómina como facturas virtuales (egresos) para fin de este mes y fin del próximo
+        // Inyectar nómina como facturas virtuales (egresos) para fin de este mes y fin del próximo.
+        // Si ya existe la obligación REAL de ese período (CxP `origen: "nomina"`
+        // generada al liquidar / generar Previred), no se proyecta de nuevo:
+        // sumaría dos veces el mismo egreso.
+        const periodosConNominaReal = new Set(
+          docs
+            .filter((f) => f.origen === "nomina" && f.estado === "Pendiente" && f.periodo)
+            .map((f) => f.periodo as string),
+        );
         if (totalNomina > 0) {
           const hoy = new Date();
-          const finMesActual = new Date(
-            hoy.getFullYear(),
-            hoy.getMonth() + 1,
-            0,
-          );
-          docs.push({
-            id: "nomina-virtual-1",
-            organizationId: sesion.organizationId,
-            numeroFactura: "N/A",
-            entidad: "Nómina de Trabajadores (RRHH)",
-            tipo: "Recibida",
-            monto: totalNomina,
-            fechaEmision: hoy.toISOString().slice(0, 10),
-            fechaVencimiento: finMesActual.toISOString().slice(0, 10),
-            estado: "Pendiente",
-            esProyectado: true, // Marcado
-          } as any);
-          const finMesProximo = new Date(
-            hoy.getFullYear(),
-            hoy.getMonth() + 2,
-            0,
-          );
-          docs.push({
-            id: "nomina-virtual-2",
-            organizationId: sesion.organizationId,
-            numeroFactura: "N/A",
-            entidad: "Nómina de Trabajadores (RRHH)",
-            tipo: "Recibida",
-            monto: totalNomina,
-            fechaEmision: hoy.toISOString().slice(0, 10),
-            fechaVencimiento: finMesProximo.toISOString().slice(0, 10),
-            estado: "Pendiente",
-            esProyectado: true, // Marcado
-          } as any);
+          const proyectar = (desplazamientoMeses: number, id: string) => {
+            const finMes = new Date(
+              hoy.getFullYear(),
+              hoy.getMonth() + desplazamientoMeses + 1,
+              0,
+            );
+            const periodo = `${finMes.getFullYear()}-${String(finMes.getMonth() + 1).padStart(2, "0")}`;
+            if (periodosConNominaReal.has(periodo)) return;
+            const iso = (d: Date) =>
+              `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            docs.push({
+              id,
+              organizationId: sesion.organizationId,
+              numeroFactura: "N/A",
+              entidad: "Nómina de Trabajadores (RRHH)",
+              tipo: "Recibida",
+              monto: totalNomina,
+              fechaEmision: iso(hoy),
+              fechaVencimiento: iso(finMes),
+              estado: "Pendiente",
+              esProyectado: true, // Marcado
+            } as any);
+          };
+          proyectar(0, "nomina-virtual-1");
+          proyectar(1, "nomina-virtual-2");
         }
 
         setFacturas(docs);
@@ -302,20 +301,23 @@ function FlujoCajaModule() {
 
     // Construimos los datos semana a semana con saldo acumulado via reduce
     type SemanaEntry = { semana: string; Saldo: number };
-    const semanasConDelta = semanas8.map(({ label, inicio, fin }) => {
+    const semanasConDelta = semanas8.map(({ label, inicio, fin }, idx) => {
+      // Lo vencido y aún pendiente se espera (o se debe) de inmediato: entra
+      // en la primera semana. Antes quedaba fuera de toda la proyección, y un
+      // pago atrasado no restaba al saldo proyectado.
+      const enSemana = (venc: string) => {
+        const fv = aInicioDeDia(venc);
+        if (fv === null) return false;
+        if (idx === 0 && fv < inicio) return true;
+        return fv >= inicio && fv <= fin;
+      };
       const cobros = facturas
         .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente")
-        .filter((f) => {
-          const fv = new Date(f.fechaVencimiento);
-          return fv >= inicio && fv <= fin;
-        })
+        .filter((f) => enSemana(f.fechaVencimiento))
         .reduce((s, f) => s + f.monto, 0);
       const pagos = facturas
         .filter((f) => isRecibida(f.tipo) && f.estado === "Pendiente")
-        .filter((f) => {
-          const fv = new Date(f.fechaVencimiento);
-          return fv >= inicio && fv <= fin;
-        })
+        .filter((f) => enSemana(f.fechaVencimiento))
         .reduce((s, f) => s + f.monto, 0);
       return { semana: label, delta: cobros - pagos };
     });
@@ -690,9 +692,7 @@ function FlujoCajaModule() {
                             fontFamily: "var(--font-mono, monospace)",
                           }}
                         >
-                          {new Date(f.fechaVencimiento).toLocaleDateString(
-                            "es-CL",
-                          )}
+                          {formatFechaCL(f.fechaVencimiento)}
                         </td>
                         {/* Días */}
                         <td style={{ padding: "10px 16px" }}>
@@ -899,8 +899,8 @@ function FlujoCajaModule() {
           >
             La proyección parte del saldo actual (cobrado − pagado) y
             agrega/descuenta las facturas pendientes según su fecha de
-            vencimiento semana a semana. Los valores son estimados sujetos a
-            pago efectivo.
+            vencimiento semana a semana; lo vencido aún pendiente se suma a la
+            primera semana. Los valores son estimados sujetos a pago efectivo.
           </p>
         </div>
 
@@ -914,7 +914,7 @@ function FlujoCajaModule() {
                 alignItems: "center",
                 gap: "6px",
                 background: "var(--primary)",
-                color: "#ffffff",
+                color: "var(--text-inverse)",
                 padding: "8px 16px",
                 borderRadius: "6px",
                 fontSize: "13px",

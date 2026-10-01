@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
-import { Proyecto } from "@/lib/domain/proyectos/models";
+import { vistaProyecto, type VistaProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   Search,
   MapPin,
@@ -22,7 +22,8 @@ import { cn } from "@/lib/utils";
 export default function CubicacionesBIMHubPage() {
   const { user, sesion } = useAuth();
   const router = useRouter();
-  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  const [proyectos, setProyectos] = useState<VistaProyecto[]>([]);
+  const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
@@ -36,12 +37,15 @@ export default function CubicacionesBIMHubPage() {
       try {
         const data = await ProyectoRepository.getAll();
         // Filtrar proyectos que apliquen para cubicaciones (por ahora, todos los activos o en estudio)
-        const aplicables = data.filter(
-          (p) => p.estado === "ACTIVO" || p.estado === "EN_ESTUDIO"
-        );
+        // Se compara por fase: los estados llegan en MAYÚSCULA (modelo nuevo) o
+        // minúscula (documentos antiguos) y la comparación literal descartaba la mitad.
+        const aplicables = data
+          .map((p) => vistaProyecto(p as unknown as Record<string, unknown>))
+          .filter((v) => v.fase === "ejecucion" || v.fase === "estudio" || v.fase === "pausado");
         setProyectos(aplicables);
-      } catch (error) {
-        console.error("Error fetching proyectos", error);
+      } catch (err) {
+        console.error("Error fetching proyectos", err);
+        setError(true);
       } finally {
         setLoading(false);
       }
@@ -52,7 +56,7 @@ export default function CubicacionesBIMHubPage() {
   const filteredItems = proyectos.filter((it) => {
     return (
       it.nombre.toLowerCase().includes(search.toLowerCase()) ||
-      (it.mandante && it.mandante.toLowerCase().includes(search.toLowerCase()))
+      (it.cliente && it.cliente.toLowerCase().includes(search.toLowerCase()))
     );
   });
 
@@ -94,6 +98,12 @@ export default function CubicacionesBIMHubPage() {
         </div>
       </div>
 
+      {error && (
+        <div role="alert" className="max-w-[1200px] mx-auto border border-[var(--status-error)] p-4 text-sm text-[var(--status-error)]">
+          No se pudieron cargar los proyectos. Recarga la página para reintentar.
+        </div>
+      )}
+
       <div className="max-w-[1200px] mx-auto">
         {/* BÚSQUEDA */}
         <div className="flex flex-col md:flex-row gap-4 mb-8">
@@ -119,20 +129,20 @@ export default function CubicacionesBIMHubPage() {
               key={proyecto.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="group relative flex flex-col bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] hover:shadow-[0_8px_30px_rgba(59,130,246,0.12)] transition-all cursor-pointer"
+              className="group relative flex flex-col bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] hover:shadow-md transition-all cursor-pointer"
               onClick={() => router.push(`/dashboard/proyectos/${proyecto.id}/cubicacion`)}
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[10px] font-bold uppercase tracking-wider">
-                  <Cuboid size={12} /> Modelo Vinculado
+                  <Cuboid size={12} /> Cubicación
                 </div>
                 <div className={cn(
                   "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest border",
-                  proyecto.estado === "ACTIVO" 
+                  proyecto.fase === "ejecucion" 
                     ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                     : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                 )}>
-                  {proyecto.estado}
+                  {proyecto.etiquetaFase}
                 </div>
               </div>
 
@@ -143,12 +153,12 @@ export default function CubicacionesBIMHubPage() {
               <div className="space-y-2 mt-auto pt-4 border-t border-[var(--border-subtle)]">
                 <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-muted)]">
                   <Building size={14} className="text-[var(--text-muted)]" />
-                  <span className="truncate">{proyecto.mandante || "Sin mandante"}</span>
+                  <span className="truncate">{proyecto.cliente || "Sin mandante"}</span>
                 </div>
                 <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-muted)]">
                   <MapPin size={14} className="text-[var(--text-muted)]" />
                   <span className="truncate">
-                    {proyecto.ubicacion?.comuna ? `${proyecto.ubicacion.comuna}, ${proyecto.ubicacion.region}` : "Ubicación no especificada"}
+                    {[proyecto.comuna, proyecto.region].filter(Boolean).join(", ") || "Ubicación no especificada"}
                   </span>
                 </div>
               </div>

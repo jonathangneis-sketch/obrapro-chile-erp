@@ -2,6 +2,7 @@
 
 import React, { Suspense, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   ShoppingCart,
   Search,
@@ -89,7 +90,7 @@ const btnPrimSt: React.CSSProperties = {
   borderRadius: 8,
   border: "none",
   background: "var(--primary)",
-  color: "#fff",
+  color: "var(--text-inverse)",
   fontSize: 13,
   fontWeight: 600,
   cursor: "pointer",
@@ -180,12 +181,20 @@ export default function OrdenesCompraPage() {
   const [selectedOC, setSelectedOC] = useState<OrdenCompra | null>(null);
 
   // ── KPIs ──────────────────────────────────────────────────────────────────
-  const mesActual = new Date().getMonth();
-  const ocMes = ordenes.filter(
-    (o) => new Date(o.creadoEn).getMonth() === mesActual,
-  );
+  const hoyKPI = new Date();
+  const ocMes = ordenes.filter((o) => {
+    const f = new Date(o.creadoEn);
+    return (
+      f.getMonth() === hoyKPI.getMonth() &&
+      f.getFullYear() === hoyKPI.getFullYear()
+    );
+  });
+  // Comprometido = aprobado y aún no (totalmente) recibido. Antes filtraba por
+  // "RECIBIDA_TOTAL" (estado que no existe), así que sumaba también las ya
+  // recepcionadas, los borradores y las pendientes de aprobación.
+  const ESTADOS_QUE_COMPROMETEN = ["APROBADA", "ENVIADA", "RECEPCIONADA_PARCIAL"];
   const montoComprometido = ordenes
-    .filter((o) => !["RECIBIDA_TOTAL", "ANULADA"].includes(o.estado))
+    .filter((o) => ESTADOS_QUE_COMPROMETEN.includes(o.estado))
     .reduce((s, o) => s + o.total, 0);
   const pendientes = ordenes.filter(
     (o) => o.estado === "PENDIENTE_APROBACION",
@@ -430,9 +439,9 @@ export default function OrdenesCompraPage() {
             alignItems: "center",
             gap: 8,
             padding: 12,
-            background: "#fef2f250",
+            background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
             borderRadius: 8,
-            color: "#dc2626",
+            color: "var(--status-error)",
             marginBottom: 16,
           }}
         >
@@ -462,13 +471,28 @@ export default function OrdenesCompraPage() {
         oc={selectedOC} 
         isOpen={!!selectedOC} 
         onClose={() => setSelectedOC(null)} 
-        onAprobar={(id) => {
-          actualizarEstado(id, "APROBADA");
-          setSelectedOC(null);
+        onAprobar={async (id) => {
+          try {
+            await actualizarEstado(id, "APROBADA");
+            toast.success("Orden de compra aprobada");
+            setSelectedOC(null);
+          } catch (e) {
+            toast.error(
+              e instanceof Error ? e.message : "No se pudo aprobar la orden de compra",
+            );
+          }
         }}
-        onRechazar={(id) => {
-          actualizarEstado(id, "ANULADA");
-          setSelectedOC(null);
+        onRechazar={async (id) => {
+          if (!window.confirm("¿Rechazar y anular esta orden de compra? No se puede deshacer.")) return;
+          try {
+            await actualizarEstado(id, "ANULADA");
+            toast.success("Orden de compra anulada");
+            setSelectedOC(null);
+          } catch (e) {
+            toast.error(
+              e instanceof Error ? e.message : "No se pudo anular la orden de compra",
+            );
+          }
         }}
         onRecepcionar={(oc) => {
           setOcRecibiendo(oc);
@@ -884,7 +908,7 @@ export default function OrdenesCompraPage() {
               </p>
 
               {saveError && (
-                <p style={{ color: "#dc2626", fontSize: 12 }}>
+                <p style={{ color: "var(--status-error)", fontSize: 12 }}>
                   <AlertCircle
                     size={12}
                     style={{ display: "inline", marginRight: 4 }}

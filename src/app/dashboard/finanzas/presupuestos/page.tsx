@@ -179,7 +179,7 @@ function PresupuestosModule() {
                         {fmt(f.comprometido)}
                       </div>
                       {f.comprometidoSinImputar > 0 && (
-                        <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
+                        <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
                           {fmt(f.comprometidoSinImputar)} sin imputar
                         </div>
                       )}

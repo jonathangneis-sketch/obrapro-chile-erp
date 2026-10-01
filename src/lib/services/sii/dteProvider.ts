@@ -1,14 +1,21 @@
 /**
  * Integración con Proveedor DTE (Ej. SimpleAPI / LibreDTE o Haulmer).
  *
- * VIVEZA SENIOR:
- * En entornos de desarrollo donde no hay certificado .p12 real o llave API,
- * este módulo devuelve un "Mock" perfecto de una emisión real.
- * De esta forma, el frontend y la base de datos manejan Folios y XMLs
- * exactamente igual que en producción, sin romper el flujo.
+ * ⚠ ESTADO REAL (30-sep-2026): la emisión electrónica NO está implementada.
+ *
+ * Hasta hoy, cuando no había `DTE_PROVIDER_KEY`, este módulo "simulaba una
+ * emisión exitosa": fabricaba un TED con firma "FirmaFalsa123" y un PDF de
+ * prueba de w3.org, y la pantalla de Facturación lo registraba como "DTE SII
+ * Generado". Un documento tributario falso con apariencia de real — en
+ * producción, una factura que nunca existió ante el SII. Se eliminó la
+ * simulación: ahora la función falla de forma explícita y el usuario sabe que
+ * debe emitir el documento con su proveedor de DTE.
+ *
+ * Para implementarla de verdad se necesita: certificado digital, CAF (folios
+ * autorizados), TED firmado, envío al SII y acuse de recibo.
  */
 
-import { DatosDTE, generarXMLDTE, TipoDTE } from "./dteXml";
+import type { DatosDTE, TipoDTE } from "./dteXml";
 
 export interface EmisionDTEResponse {
   folio: number;
@@ -19,43 +26,23 @@ export interface EmisionDTEResponse {
   timbreTED: string; // El código de barras 2D
 }
 
-export async function emitirDTEReal(datos: DatosDTE): Promise<EmisionDTEResponse> {
-  const apiKey = process.env.DTE_PROVIDER_KEY;
-
-  if (!apiKey) {
-    console.warn("⚠️ [DTE Provider] No hay DTE_PROVIDER_KEY configurada.");
-    console.warn("⚠️ Simulando emisión exitosa con el SII...");
-    
-    // Generar el XML borrador para usarlo de base
-    const xmlBase = generarXMLDTE(datos);
-    
-    // Inyectar un TED falso para que sea un XML "válido" en la UI
-    const fakeTED = `<TED version="1.0"><DD><RE>${datos.emisor.rut}</RE><TD>${datos.tipo}</TD><F>${datos.folio}</F></DD><FRMT algoritmo="SHA1withRSA">FirmaFalsa123</FRMT></TED>`;
-    const xmlTimbrado = xmlBase.replace("</Encabezado>", `</Encabezado>\n${fakeTED}`);
-
-    return {
-      folio: datos.folio,
-      tipo: datos.tipo,
-      xmlTimbrado,
-      estado: "Aceptado",
-      timbreTED: "==== TIMBRE ELECTRONICO SII ====",
-      pdfUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" // Un PDF genérico para pruebas
-    };
+/** La emisión electrónica de DTE no está disponible (sin proveedor conectado o sin implementar). */
+export class DteNoDisponibleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DteNoDisponibleError";
   }
+}
 
-  // --- ACÁ VA LA INTEGRACIÓN REAL CON LA API DE SIMPLEAPI / HAULMER ---
-  // Ejemplo:
-  /*
-  const payload = transformarADatosProveedor(datos);
-  const res = await fetch("https://api.simpleapi.cl/api/v1/dte/emitir", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  if (!res.ok) throw new Error("Error en el proveedor DTE");
-  const json = await res.json();
-  return { ...json };
-  */
- 
-  throw new Error("Implementación real pendiente (API Key detectada pero lógica comentada).");
+export async function emitirDTEReal(_datos: DatosDTE): Promise<EmisionDTEResponse> {
+  if (!process.env.DTE_PROVIDER_KEY) {
+    throw new DteNoDisponibleError(
+      "La emisión electrónica de DTE aún no está disponible: no hay un proveedor de facturación conectado. " +
+        "Emite el documento con tu proveedor de DTE y regístralo aquí como factura manual.",
+    );
+  }
+  throw new DteNoDisponibleError(
+    "La integración con el proveedor de DTE aún no está implementada. " +
+      "Emite el documento con tu proveedor y regístralo aquí como factura manual.",
+  );
 }

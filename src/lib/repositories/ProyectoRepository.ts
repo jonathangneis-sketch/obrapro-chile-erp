@@ -7,6 +7,7 @@ import {
   getContextFromCurrentUser,
 } from "./base";
 import { Proyecto } from "@/lib/domain/proyectos/models";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 
 const COLLECTION_NAME = "proyectos";
 
@@ -75,11 +76,14 @@ export class ProyectoRepository {
     // createDocument añade organizationId, createdAt, updatedAt internamente.
     // Pasamos creadoEn/actualizadoEn como campos de dominio explícitos.
      
-    const result = await createDocument<Proyecto>(COLLECTION_NAME, {
+    // Firestore rechaza `undefined`: los opcionales vacíos se descartan.
+    // OJO: la UI "Nuevo proyecto" NO usa este método — crea por POST /api/projects
+    // para que se aplique el límite de plan. Este queda para usos internos.
+    const result = await createDocument<Proyecto>(COLLECTION_NAME, sinUndefined({
       ...data,
       creadoEn: now,
       actualizadoEn: now,
-    } as any);
+    }) as any);
     return result.id;
   }
 
@@ -87,10 +91,10 @@ export class ProyectoRepository {
     id: string,
     data: Partial<Omit<Proyecto, "id" | "organizationId" | "creadoEn">>,
   ): Promise<void> {
-    await updateDocument<Proyecto>(COLLECTION_NAME, id, {
+    await updateDocument<Proyecto>(COLLECTION_NAME, id, sinUndefined({
       ...data,
       actualizadoEn: new Date().toISOString(),
-    });
+    }));
   }
 
   static async delete(id: string): Promise<void> {

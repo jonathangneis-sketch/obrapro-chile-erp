@@ -10,6 +10,10 @@ import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { cn } from "@/lib/utils";
 import { parsearFechaLocal } from "@/lib/domain/permisos/plazos";
+import { vistaProyecto, type FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
+import { calcularAvanceFisico } from "@/lib/services/proyectoAvanceService";
+import { formatMoneda, formatPorcentaje } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   Calendar,
   DollarSign,
@@ -59,6 +63,10 @@ interface ProyectoView {
   presupuesto: number;
   presupuestoTotal?: number;
   avance: number;
+  /** false si no hay presupuesto por partidas ni avance guardado: se muestra "—", no 0 %. */
+  avanceConocido: boolean;
+  fase: FaseProyecto;
+  moneda: "CLP" | "UF";
   fechaInicio?: string;
   fechaTermino?: string;
   encargado?: string;
@@ -77,20 +85,10 @@ interface ResumenStats {
   trabajadores: number;
 }
 
-function formatCLP(v: number) {
-  return v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(2)}M`
-    : `$${v.toLocaleString("es-CL")}`;
-}
-
-const getStatusTono = (estado: string) => {
-  const isActivo = estado === "ejecucion" || estado === "activo" || estado === "Activo" || estado === "ACTIVO";
-  const isEstudio = estado === "licitacion" || estado === "EN_ESTUDIO";
-  const isPausado = estado === "pausado" || estado === "En pausa";
-  
-  if (isActivo) return "plan";
-  if (isEstudio) return "pro";
-  if (isPausado) return "alerta";
+const getStatusTono = (fase: FaseProyecto) => {
+  if (fase === "ejecucion" || fase === "recepcion") return "plan";
+  if (fase === "estudio") return "pro";
+  if (fase === "pausado") return "alerta";
   return "neutro";
 };
 
@@ -146,7 +144,30 @@ export default function ProyectoResumenPage() {
       try {
         const projectRepo = new ProjectRepository();
         const p = await projectRepo.getById(id as string);
-        if (p) setProyecto(p as unknown as ProyectoView);
+        if (p) {
+          // Normaliza las tres formas de documento (ver vistaProyecto): el
+          // presupuesto, las fechas y el estado se leían de campos que los
+          // proyectos creados desde "Nuevo proyecto" no tienen.
+          const raw = { ...(p as unknown as Record<string, unknown>), id: id as string };
+          const v = vistaProyecto(raw);
+          const avanceReal = await calcularAvanceFisico(id as string).catch(() => null);
+          const avance = avanceReal ?? v.avanceDoc;
+          setProyecto({
+            ...(raw as unknown as ProyectoView),
+            estado: v.etiquetaFase,
+            fase: v.fase,
+            moneda: v.moneda,
+            presupuesto: v.presupuesto,
+            presupuestoTotal: undefined,
+            avance: avance ?? 0,
+            avanceConocido: avance !== null,
+            fechaInicio: v.fechaInicio || undefined,
+            fechaTermino: v.fechaTermino || undefined,
+            comuna: v.comuna || undefined,
+            region: v.region || undefined,
+            mandante: v.cliente || undefined,
+          });
+        }
 
         const [rdisData, ncrsData, trabsData] = await Promise.all([
           DashboardRepository.getRdis<{ proyectoId?: string; estado?: string }>(
@@ -242,8 +263,8 @@ export default function ProyectoResumenPage() {
               Centro de Mando
             </span>
             <div className="ml-1 sm:ml-4">
-              <B2BBadge tono={getStatusTono(proyecto.estado)}>
-                {proyecto.estado || "Borrador"}
+              <B2BBadge tono={getStatusTono(proyecto.fase)}>
+                {proyecto.estado || "Sin estado"}
               </B2BBadge>
             </div>
             {proyecto.tipo && (
@@ -268,14 +289,14 @@ export default function ProyectoResumenPage() {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <B2BKpi
           etiqueta="Avance físico global"
-          valor={`${(proyecto.avance || 0).toFixed(1)}`}
-          unidad="%"
-          nota={`Inicio: ${proyecto.fechaInicio ? fechaLocal(proyecto.fechaInicio).toLocaleDateString("es-CL") : "—"}${plazo?.pct != null ? ` · Plazo consumido: ${plazo.pct}%` : ""}`}
+          valor={proyecto.avanceConocido ? formatPorcentaje(proyecto.avance).replace(/\s*%$/, "") : "—"}
+          unidad={proyecto.avanceConocido ? "%" : undefined}
+          nota={`Inicio: ${formatFechaCL(proyecto.fechaInicio)}${plazo?.pct != null ? ` · Plazo consumido: ${plazo.pct}%` : ""}`}
           icono={TrendingUp}
         />
         <B2BKpi
           etiqueta="Presupuesto asignado"
-          valor={formatCLP(proyecto.presupuestoTotal || proyecto.presupuesto || 0)}
+          valor={proyecto.presupuesto > 0 ? formatMoneda(proyecto.presupuesto, proyecto.moneda) : "Sin presupuesto"}
           nota="Monto total del contrato"
           icono={DollarSign}
         />
@@ -289,7 +310,7 @@ export default function ProyectoResumenPage() {
         <B2BKpi
           etiqueta={diasRestantes !== null ? (diasRestantes >= 0 ? "Días restantes" : "Días vencido") : "Plazo de término"}
           valor={diasRestantes !== null ? Math.abs(diasRestantes) : "—"}
-          nota={`Término: ${proyecto.fechaTermino ? fechaLocal(proyecto.fechaTermino).toLocaleDateString("es-CL") : "—"}${plazo ? ` · ${plazo.dia}` : ""}`}
+          nota={`Término: ${formatFechaCL(proyecto.fechaTermino)}${plazo ? ` · ${plazo.dia}` : ""}`}
           alerta={diasRestantes !== null && diasRestantes < 0}
           icono={CalendarDays}
         />

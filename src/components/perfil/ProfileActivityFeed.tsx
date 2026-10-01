@@ -1,81 +1,126 @@
 "use client";
 
-import React from "react";
-import { LogIn, KeyRound, AlertTriangle, ChevronDown } from "lucide-react";
+import React, { useState } from "react";
+import { LogIn, KeyRound, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 
-interface ActividadItem {
-  id: number;
+export interface ActividadItem {
+  id: string | number;
   action: string;
   detail: string;
   date: string;
+  /** "sesion" | "seguridad" | "alerta": decide ícono y color (tokens, no hex). */
   icon: string;
-  color: string;
+  color: "info" | "success" | "warning" | "error";
 }
 
-export function ProfileActivityFeed({ actividades }: { actividades: ActividadItem[] }) {
+const VISIBLES_INICIAL = 5;
+
+const COLOR_TOKEN: Record<ActividadItem["color"], string> = {
+  info: "var(--status-info)",
+  success: "var(--status-success)",
+  warning: "var(--status-warning)",
+  error: "var(--status-error)",
+};
+
+/**
+ * Lista de actividad reciente de la cuenta. El contenedor (tarjeta + título)
+ * lo pone la página; aquí solo va la lista. "Ver más" expande el resto de los
+ * registros ya cargados (antes el botón no hacía nada).
+ */
+export function ProfileActivityFeed({
+  actividades,
+  cargando = false,
+  error,
+}: {
+  actividades: ActividadItem[];
+  cargando?: boolean;
+  error?: string | null;
+}) {
+  const [expandido, setExpandido] = useState(false);
+
   const getIcon = (iconName: string, color: string) => {
+    const props = { size: 16, className: "mt-0.5 shrink-0", style: { color } };
     switch (iconName) {
-      case "Clock": return <LogIn size={16} color={color} style={{ marginTop: "2px" }} />;
-      case "ShieldCheck": return <KeyRound size={16} color={color} style={{ marginTop: "2px" }} />;
-      case "ShieldAlert": return <AlertTriangle size={16} color={color} style={{ marginTop: "2px" }} />;
-      default: return <LogIn size={16} color={color} style={{ marginTop: "2px" }} />;
+      case "ShieldCheck":
+        return <KeyRound {...props} />;
+      case "ShieldAlert":
+        return <AlertTriangle {...props} />;
+      default:
+        return <LogIn {...props} />;
     }
   };
 
-  return (
-    <div
-      style={{
-        background: "#ffffff",
-        borderRadius: "16px",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        border: "1px solid rgba(0,0,0,0.05)",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.02)",
-        height: "100%",
-      }}
-    >
-      <div
-        style={{
-          background: "#718096", // Gray
-          padding: "16px 20px",
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          color: "#ffffff",
-        }}
-      >
-        <div style={{ background: "rgba(255,255,255,0.2)", padding: "6px", borderRadius: "8px" }}>
-          <LogIn size={20} />
-        </div>
-        <h2 style={{ fontSize: "18px", fontWeight: 700, margin: 0, letterSpacing: "-0.01em" }}>
-          Actividad
-        </h2>
+  if (cargando) {
+    return (
+      <div className="flex justify-center items-center py-8 text-[var(--text-muted)] text-[11px] font-mono uppercase tracking-widest">
+        Cargando actividad...
       </div>
+    );
+  }
 
-      <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: "12px", flexGrow: 1, background: "rgba(113, 128, 150, 0.04)" }}>
-        {actividades.length === 0 ? (
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "32px 0", color: "var(--text-muted)", fontSize: "13px" }}>
-            No hay actividad reciente.
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="py-6 text-[11px] font-mono text-[var(--status-error)] leading-relaxed"
+      >
+        {error}
+      </div>
+    );
+  }
+
+  if (actividades.length === 0) {
+    return (
+      <div className="flex justify-center items-center py-8 text-[var(--text-muted)] text-[11px] font-mono">
+        No hay actividad reciente.
+      </div>
+    );
+  }
+
+  const visibles = expandido ? actividades : actividades.slice(0, VISIBLES_INICIAL);
+  const hayMas = actividades.length > VISIBLES_INICIAL;
+
+  return (
+    <div className="flex flex-col">
+      {visibles.map((item, idx) => (
+        <div
+          key={item.id}
+          className={`flex items-start gap-3 py-3 ${
+            idx !== visibles.length - 1 ? "border-b border-[var(--border-subtle)]" : ""
+          }`}
+        >
+          {getIcon(item.icon, COLOR_TOKEN[item.color])}
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] break-words">
+              {item.action}
+            </span>
+            <span className="text-[10px] font-mono text-[var(--text-muted)] break-words">
+              {item.date}
+              {item.detail ? ` - ${item.detail}` : ""}
+            </span>
           </div>
-        ) : (
-          actividades.map((item, idx) => (
-            <div key={item.id} style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "12px 0", borderBottom: idx !== actividades.length - 1 ? "1px solid rgba(0,0,0,0.05)" : "none" }}>
-              {getIcon(item.icon, item.color === "blue" ? "#3b82f6" : item.color === "green" ? "#22c55e" : "#f59e0b")}
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)" }}>{item.action}</span>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{item.date} {item.detail ? `- ${item.detail}` : ""}</span>
-              </div>
-            </div>
-          ))
-        )}
+        </div>
+      ))}
 
-        <div style={{ marginTop: "auto", paddingTop: "12px", display: "flex", justifyContent: "flex-end" }}>
-          <button style={{ background: "none", border: "none", color: "#3b82f6", fontSize: "13px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "4px" }}>
-            Ver Más <ChevronDown size={14} />
+      {hayMas && (
+        <div className="pt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setExpandido((v) => !v)}
+            className="text-[var(--primary)] text-[10px] font-mono font-bold uppercase tracking-widest flex items-center gap-1 cursor-pointer"
+          >
+            {expandido ? (
+              <>
+                Ver menos <ChevronUp size={14} />
+              </>
+            ) : (
+              <>
+                Ver más ({actividades.length - VISIBLES_INICIAL}) <ChevronDown size={14} />
+              </>
+            )}
           </button>
         </div>
-      </div>
+      )}
     </div>
   );
 }

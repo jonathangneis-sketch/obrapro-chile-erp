@@ -77,7 +77,7 @@ export default function CPHSDashboard() {
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-[var(--text-primary)]">CPHS Proyecto {cphs.proyectoId}</h2>
-                    <p className="text-xs text-[var(--text-muted)]">Constituido el {cphs.fechaConstitucion?.toDate ? cphs.fechaConstitucion.toDate().toLocaleDateString() : 'N/A'}</p>
+                    <p className="text-xs text-[var(--text-muted)]">Constituido el {cphs.fechaConstitucion?.toDate ? cphs.fechaConstitucion.toDate().toLocaleDateString("es-CL") : 'N/A'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

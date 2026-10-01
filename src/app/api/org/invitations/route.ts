@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import type { RolObrasPro } from "@/types/core";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { verificarCupoUsuarios } from "@/lib/services/cupoUsuariosService";
+import {
+  esRolAplicacion,
+  normalizarRolesInvitacion,
+  puedeGestionarEquipo,
+  puedeOtorgarRol,
+  tenancyParaRolAplicacion,
+} from "@/lib/auth/rolesOrg";
 import {
   checkRateLimit,
   getClientIp,
@@ -27,9 +36,6 @@ const ROLES_PERMITIDOS: RolObrasPro[] = [
   "SUBCONTRATISTA",
 ];
 
-/** Roles que pueden invitar a otros miembros */
-const ROLES_PUEDEN_INVITAR: RolObrasPro[] = ["SUPER_ADMIN", "ADMIN"];
-
 /** RFC 5321 */
 const EMAIL_REGEX = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{1,63}$/;
 
@@ -46,7 +52,7 @@ function sanitizeString(value: unknown, maxLen: number): string {
 async function verifyBearer(
   request: NextRequest,
 ): Promise<
-  | { ok: true; uid: string; organizationId: string }
+  | { ok: true; uid: string; organizationId: string; rolAplicacion: string | undefined }
   | { ok: false; response: NextResponse }
 > {
   const authHeader = request.headers.get("Authorization") ?? "";
@@ -61,7 +67,12 @@ async function verifyBearer(
     if (!organizationId) {
       return { ok: false, response: forbidden("Sin organización activa") };
     }
-    return { ok: true, uid, organizationId };
+    return {
+      ok: true,
+      uid,
+      organizationId,
+      rolAplicacion: decoded.rolAplicacion as string | undefined,
+    };
   } catch {
     return { ok: false, response: unauthorized("Token inválido o expirado") };
   }
@@ -113,8 +124,10 @@ export async function GET(request: NextRequest) {
       return {
         id: d.id,
         email: (v.email as string) ?? "",
+        // `rol`: valor crudo (legado: RolObrasPro; nuevo: tenancy).
+        // `rolAplicacion`: siempre un RolObrasPro real, normalizado.
         rol: (v.rol as string) ?? "ADMIN",
-        rolAplicacion: (v.rolAplicacion as string) ?? undefined,
+        rolAplicacion: normalizarRolesInvitacion(v).rolAplicacion,
         expiresAt: (v.expiresAt as string | undefined) ?? null,
         // token NUNCA se expone al cliente
       };
@@ -128,10 +141,17 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/org/invitations
- * Genera una nueva invitación para la organización.
- * Body: { rol: RolObrasPro, email?: string }
+ * Genera una nueva invitación para la organización del solicitante.
+ * Body: { rol: RolObrasPro, email?: string }   (`rolAplicacion` se acepta como alias)
  * Auth: header `Authorization: Bearer <idToken>`
  * Rate limit: 10 req/min por IP
+ *
+ * El `organizationId` sale del claim del token, nunca del body. Autorización:
+ * membresía REAL en `organizaciones/{id}.members` + rol de administración
+ * (`puedeGestionarEquipo`). ⚠ 2026-09-30: antes se leía el rol de
+ * `usuarios/{uid}.role`, un documento que el propio usuario puede escribir — un
+ * lector podía ponerse `role: "SUPER_ADMIN"` y entonces invitar gente; además esta
+ * ruta no aplicaba el límite de usuarios del plan ni dejaba auditoría.
  */
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -144,40 +164,44 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response;
   const { uid, organizationId } = auth;
 
-  // Solo SUPER_ADMIN y ADMIN pueden invitar — verificar claim primero,
-  // luego DB como fallback (claim puede estar levemente desactualizado)
-  const decoded = await adminAuth().getUser(uid);
-  const callerRole = (decoded.customClaims?.rolAplicacion as string | undefined) ??
-    (decoded.customClaims?.role as string | undefined);
-
-  if (!callerRole || !ROLES_PUEDEN_INVITAR.includes(callerRole as RolObrasPro)) {
-    // Fallback: verificar en DB en caso de que el claim no esté actualizado
-    const orgSnap = await adminDb()
-      .collection("organizaciones")
-      .doc(organizationId)
-      .get();
+  try {
+    const orgRef = adminDb().collection("organizaciones").doc(organizationId);
+    const orgSnap = await orgRef.get();
     if (!orgSnap.exists) {
       return NextResponse.json({ error: "Organización no encontrada" }, { status: 404 });
     }
-    const userDoc = await adminDb().collection("usuarios").doc(uid).get();
-    const dbRole = userDoc.data()?.role as string | undefined;
-    if (!dbRole || !ROLES_PUEDEN_INVITAR.includes(dbRole as RolObrasPro)) {
-      return forbidden("Permisos insuficientes para invitar miembros");
+    const orgData = orgSnap.data() ?? {};
+    const members = (orgData.members ?? {}) as Record<string, string>;
+    const actor = { rolTenancy: members[uid], rolAplicacion: auth.rolAplicacion };
+    if (!members[uid] || !puedeGestionarEquipo(actor)) {
+      return forbidden("Solo un administrador de la organización puede invitar miembros");
     }
-  }
 
-  try {
     const rawBody = (await request.json()) as Record<string, unknown>;
-    const rol = sanitizeString(rawBody.rol, 30) || "GERENTE_PROYECTO";
+    const rolPedido =
+      sanitizeString(rawBody.rolAplicacion, 30) ||
+      sanitizeString(rawBody.rol, 30) ||
+      "GERENTE_PROYECTO";
     const email = sanitizeString(rawBody.email, 254).toLowerCase();
 
-    if (!ROLES_PERMITIDOS.includes(rol as RolObrasPro)) {
+    if (!ROLES_PERMITIDOS.includes(rolPedido as RolObrasPro) || !esRolAplicacion(rolPedido)) {
       return badRequest(
         `Rol inválido. Valores aceptados: ${ROLES_PERMITIDOS.join(", ")}`,
       );
     }
+    const rolAplicacion: RolObrasPro = rolPedido;
+    const permiso = puedeOtorgarRol(actor, rolAplicacion);
+    if (!permiso.ok) return forbidden(permiso.motivo);
     if (email && !EMAIL_REGEX.test(email)) {
       return badRequest("Formato de email inválido");
+    }
+
+    const cupo = await verificarCupoUsuarios(organizationId, members);
+    if (!cupo.ok) {
+      return NextResponse.json(
+        { error: cupo.mensaje, code: "PLAN_LIMIT_REACHED" },
+        { status: 403 },
+      );
     }
 
     // Token criptográficamente seguro (48 chars hex = 192 bits de entropía)
@@ -186,18 +210,26 @@ export async function POST(request: NextRequest) {
     const token = Array.from(arr)
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
+    const creadoEn = new Date().toISOString();
     const expiresAtIso = new Date(
       Date.now() + 7 * 24 * 60 * 60 * 1000,
     ).toISOString();
+    const rolTenancy = tenancyParaRolAplicacion(rolAplicacion);
+    const organizacionNombre = (orgData.nombre as string | undefined) || "la organización";
 
+    // Mismo esquema que /api/org/invite: `rol` = tenancy, `rolAplicacion` = RolObrasPro.
     const docRef = await adminDb().collection("invitaciones").add({
       organizationId,
+      organizacionNombre,
       createdBy: uid,
-      rol,
+      creadoPor: uid,
+      rol: rolTenancy,
+      rolAplicacion,
       email,
       token,
       estado: "pendiente",
-      createdAt: new Date().toISOString(),
+      createdAt: creadoEn,
+      creadoEn,
       expiresAt: expiresAtIso,
     });
 
@@ -215,13 +247,6 @@ export async function POST(request: NextRequest) {
     if (email) {
       const { sendEmailInvitacion } =
         await import("@/lib/services/email/invitacion");
-
-      const orgDoc = await adminDb()
-        .collection("organizaciones")
-        .doc(organizationId)
-        .get();
-      const organizacionNombre = orgDoc.data()?.nombre || "la organización";
-
       const res = await sendEmailInvitacion({
         destinatario: email,
         organizacionNombre,
@@ -231,11 +256,27 @@ export async function POST(request: NextRequest) {
       emailSent = res.ok;
     }
 
+    await registrarAuditoria({
+      organizationId,
+      entidad: "invitacion",
+      entidadId: docRef.id,
+      accion: "creada",
+      realizadoPor: uid,
+      rolUsuario: members[uid],
+      valorNuevo: { email, rol: rolTenancy, rolAplicacion },
+      motivo: `Invitación ${email ? `a ${email} ` : "(enlace genérico) "}con rol ${rolTenancy}/${rolAplicacion}`,
+      ipCliente: ip,
+    });
+
     return NextResponse.json({
       id: docRef.id,
       inviteUrl,
-      rol,
+      // `rol` se conserva por compatibilidad con clientes previos: es el RolObrasPro.
+      rol: rolAplicacion,
+      rolAplicacion,
+      rolTenancy,
       email,
+      expiresAt: expiresAtIso,
       emailSent,
     });
   } catch (error) {

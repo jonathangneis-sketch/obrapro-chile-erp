@@ -42,25 +42,25 @@ const ESTADOS: Record<
   pendiente: {
     label: "Pendiente",
     color: "var(--status-warning)",
-    bg: "rgba(217,119,6,0.12)",
+    bg: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
     icon: Clock,
   },
   en_tramitacion: {
     label: "En Tramitación",
     color: "var(--status-info)",
-    bg: "rgba(45,107,228,0.12)",
+    bg: "color-mix(in srgb, var(--status-info) 12%, transparent)",
     icon: FileText,
   },
   aprobado: {
     label: "Aprobado",
     color: "var(--status-success)",
-    bg: "rgba(22,163,74,0.12)",
+    bg: "color-mix(in srgb, var(--status-success) 12%, transparent)",
     icon: CheckCircle2,
   },
   rechazado: {
     label: "Rechazado",
     color: "var(--status-error)",
-    bg: "rgba(220,38,38,0.12)",
+    bg: "color-mix(in srgb, var(--status-error) 12%, transparent)",
     icon: XCircle,
   },
 };
@@ -108,7 +108,6 @@ export default function PermisosPage() {
   const [tramites, setTramites] = useState<Tramite[]>([]);
   const [cargando, setCargando] = useState(true);
   const [expandido, setExpandido] = useState<string | null>(null);
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   // Cargar desde Firestore
@@ -132,47 +131,90 @@ export default function PermisosPage() {
     load();
   }, [proyectoId, user]);
 
+  // Último estado conocido, para guardar sin ejecutar efectos dentro de setState.
+  const tramitesRef = useRef<Tramite[]>([]);
+  tramitesRef.current = tramites;
+  // Un temporizador por trámite: con uno solo compartido, editar el trámite A y
+  // luego el B dentro de 1,5 s descartaba el guardado de A.
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
+
+  const guardarTramite = useCallback(async (t: Tramite) => {
+    setGuardando(true);
+    try {
+      await tramitesService.save(t);
+    } catch (err) {
+      console.error("Error al guardar trámite:", err);
+      toast.error("No se pudo guardar el trámite. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
+  }, []);
+
   const agregar = useCallback(async () => {
     if (!proyectoId) return;
     const t = nuevaTramite(proyectoId);
     setTramites((prev) => [...prev, t]);
     setExpandido(t.id);
-
-    setGuardando(true);
-    await tramitesService.save(t);
-    setGuardando(false);
+    try {
+      setGuardando(true);
+      await tramitesService.save(t);
+    } catch (err) {
+      console.error("Error al crear trámite:", err);
+      // No dejar en pantalla un trámite que no existe en la base de datos.
+      setTramites((prev) => prev.filter((x) => x.id !== t.id));
+      setExpandido(null);
+      toast.error("No se pudo crear el trámite. Inténtalo de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
   }, [proyectoId]);
 
   const actualizar = useCallback(
     (id: string, campo: keyof Tramite, valor: unknown) => {
-      setTramites((prev) => {
-        const next = prev.map((t) =>
-          t.id === id ? { ...t, [campo]: valor } : t,
-        );
-
-        if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-
-        saveTimeoutRef.current = setTimeout(async () => {
-          const tramiteActualizado = next.find((t) => t.id === id);
-          if (tramiteActualizado) {
-            setGuardando(true);
-            await tramitesService.save(tramiteActualizado);
-            setGuardando(false);
-          }
-        }, 1500);
-
-        return next;
-      });
+      setTramites((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, [campo]: valor } : t)),
+      );
+      const previo = timersRef.current.get(id);
+      if (previo) clearTimeout(previo);
+      timersRef.current.set(
+        id,
+        setTimeout(() => {
+          timersRef.current.delete(id);
+          const t = tramitesRef.current.find((x) => x.id === id);
+          if (t) void guardarTramite(t);
+        }, 1500),
+      );
     },
-    [],
+    [guardarTramite],
   );
 
   const eliminar = useCallback(async (id: string) => {
+    const previo = tramitesRef.current.find((t) => t.id === id);
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setTramites((prev) => prev.filter((t) => t.id !== id));
     setExpandido(null);
-    setGuardando(true);
-    await tramitesService.delete(id);
-    setGuardando(false);
+    try {
+      setGuardando(true);
+      await tramitesService.delete(id);
+    } catch (err) {
+      console.error("Error al eliminar trámite:", err);
+      if (previo) setTramites((prev) => [...prev, previo]);
+      toast.error("No se pudo eliminar el trámite.");
+    } finally {
+      setGuardando(false);
+    }
   }, []);
 
   const kpis = [
@@ -245,7 +287,7 @@ export default function PermisosPage() {
               style={{ background: "var(--status-warning)" }}
             />
             <span
-              className="text-[9px] font-black uppercase tracking-widest"
+              className="text-[9.5px] font-black uppercase tracking-widest"
               style={{ color: "var(--text-tertiary)" }}
             >
               Sincronizando Firestore...
@@ -284,7 +326,7 @@ export default function PermisosPage() {
           <div key={k.label} style={{ animationDelay: `${i * 50}ms` }}>
             <TechnicalGlass className="p-4 h-full">
               <p
-                className="text-[9px] font-black uppercase tracking-widest mb-2"
+                className="text-[9.5px] font-black uppercase tracking-widest mb-2"
                 style={{ color: "var(--text-tertiary)" }}
               >
                 {k.label}
@@ -384,7 +426,7 @@ export default function PermisosPage() {
                   >
                     <EIcon size={11} style={{ color: est.color }} />
                     <span
-                      className="text-[9px] font-black uppercase tracking-widest"
+                      className="text-[9.5px] font-black uppercase tracking-widest"
                       style={{ color: est.color }}
                     >
                       {est.label}
@@ -399,7 +441,7 @@ export default function PermisosPage() {
                       {t.nombre}
                     </p>
                     <p
-                      className="text-[9px]"
+                      className="text-[9.5px]"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {t.entidad}
@@ -409,7 +451,7 @@ export default function PermisosPage() {
 
                   {t.fechaIngreso && (
                     <span
-                      className="text-[9px] flex-shrink-0 hidden md:block"
+                      className="text-[9.5px] flex-shrink-0 hidden md:block"
                       style={{
                         color: "var(--text-tertiary)",
                         fontFamily: "JetBrains Mono",
@@ -446,7 +488,7 @@ export default function PermisosPage() {
                       >
                         <div className="col-span-2 md:col-span-2 flex flex-col gap-1.5">
                           <label
-                            className="text-[9px] font-black uppercase tracking-widest"
+                            className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
                           >
                             Trámite
@@ -473,7 +515,7 @@ export default function PermisosPage() {
 
                         <div className="flex flex-col gap-1.5">
                           <label
-                            className="text-[9px] font-black uppercase tracking-widest"
+                            className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
                           >
                             Estado
@@ -509,7 +551,7 @@ export default function PermisosPage() {
 
                         <div className="flex flex-col gap-1.5">
                           <label
-                            className="text-[9px] font-black uppercase tracking-widest"
+                            className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
                           >
                             Entidad Revisora
@@ -536,7 +578,7 @@ export default function PermisosPage() {
 
                         <div className="flex flex-col gap-1.5">
                           <label
-                            className="text-[9px] font-black uppercase tracking-widest"
+                            className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
                           >
                             N° Expediente
@@ -558,7 +600,7 @@ export default function PermisosPage() {
 
                         <div className="flex flex-col gap-1.5">
                           <label
-                            className="text-[9px] font-black uppercase tracking-widest"
+                            className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
                           >
                             Ingreso DOM
@@ -580,7 +622,7 @@ export default function PermisosPage() {
 
                         <div className="col-span-2 md:col-span-3 flex flex-col gap-1.5">
                           <label
-                            className="text-[9px] font-black uppercase tracking-widest"
+                            className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
                           >
                             Registro de Observaciones
@@ -604,7 +646,7 @@ export default function PermisosPage() {
                         <div className="col-span-2 md:col-span-3 flex justify-end">
                           <button
                             onClick={() => eliminar(t.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-all hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]"
                             style={{ color: "var(--status-error)" }}
                           >
                             <Trash2 size={11} /> Eliminar Expediente
@@ -623,7 +665,7 @@ export default function PermisosPage() {
       {tramites.length > 0 && (
         <TechnicalGlass className="mt-8 p-5">
           <p
-            className="text-[9px] font-black uppercase tracking-widest mb-3"
+            className="text-[9.5px] font-black uppercase tracking-widest mb-3"
             style={{ color: "var(--text-tertiary)" }}
           >
             Base Normativa

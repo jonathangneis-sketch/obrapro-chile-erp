@@ -1,4 +1,5 @@
 import { collection, query, where, getDocs, doc, getDoc, setDoc, orderBy } from "firebase/firestore";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import { db } from "@/lib/firebase";
 import { createDocument, updateDocument, getContextFromCurrentUser } from "./base";
 import { PropuestaComercial } from "@/lib/domain/crm/models";
@@ -78,11 +79,12 @@ export class CRMRepository {
   static async createPropuesta(
     data: Omit<PropuestaComercial, "id" | "organizationId" | "creadoEn" | "actualizadoEn">,
   ): Promise<string> {
-    const result = await createDocument<PropuestaComercial>(PROPUESTAS_COLLECTION, {
+    // Firestore rechaza `undefined` (p. ej. un campo opcional vacío del formulario).
+    const result = await createDocument<PropuestaComercial>(PROPUESTAS_COLLECTION, sinUndefined({
       ...data,
       creadoEn: new Date().toISOString(),
       actualizadoEn: new Date().toISOString(),
-    } as any);
+    }) as any);
     return result.id;
   }
 
@@ -90,10 +92,10 @@ export class CRMRepository {
     id: string,
     data: Partial<Omit<PropuestaComercial, "id" | "organizationId" | "creadoEn">>,
   ): Promise<void> {
-    await updateDocument<PropuestaComercial>(PROPUESTAS_COLLECTION, id, {
+    await updateDocument<PropuestaComercial>(PROPUESTAS_COLLECTION, id, sinUndefined({
       ...data,
       actualizadoEn: new Date().toISOString(),
-    });
+    }));
   }
 
   // ── Oportunidades Comerciales (Pipeline CRM) ───────────────────────────
@@ -102,10 +104,21 @@ export class CRMRepository {
     const q = query(
       collection(db, OPORTUNIDADES_COLLECTION),
       where("organizationId", "==", organizationId),
-      orderBy("creadoEn", "desc"),
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => ({ ...d.data(), id: d.id } as OportunidadComercial));
+    // where + orderBy exigiría un índice compuesto que no está declarado
+    // (crm_oportunidades): sin él la consulta falla en producción. Se ordena en memoria.
+    const aMs = (v: unknown): number => {
+      if (typeof v === "number") return v;
+      if (typeof v === "string") {
+        const t = new Date(v).getTime();
+        return Number.isFinite(t) ? t : 0;
+      }
+      return 0;
+    };
+    return snapshot.docs
+      .map((d) => ({ ...d.data(), id: d.id } as OportunidadComercial))
+      .sort((a, b) => aMs((b as unknown as Record<string, unknown>).creadoEn) - aMs((a as unknown as Record<string, unknown>).creadoEn));
   }
 
   static async saveOportunidad(
@@ -113,7 +126,7 @@ export class CRMRepository {
     oportunidad: OportunidadComercial,
   ): Promise<void> {
     const docRef = doc(db, OPORTUNIDADES_COLLECTION, oportunidad.id);
-    await setDoc(docRef, { ...oportunidad, organizationId }, { merge: true });
+    await setDoc(docRef, sinUndefined({ ...oportunidad, organizationId }), { merge: true });
   }
 
   static async updateOportunidadEtapa(id: string, etapa: EtapaPipeline): Promise<void> {

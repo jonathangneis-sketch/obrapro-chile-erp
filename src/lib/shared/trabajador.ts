@@ -1,5 +1,6 @@
 import { Timestamp } from "firebase/firestore";
 import type { Trabajador } from "@/types/rrhh";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   CATEGORIA_PERSONAL_LABELS,
   type CategoriaPersonal,
@@ -105,8 +106,9 @@ export function antiguedadTexto(
 export function fechaCL(
   value: Timestamp | Date | string | undefined | null,
 ): string {
-  const d = toDate(value);
-  return d ? d.toLocaleDateString("es-CL") : "—";
+  // Las fechas `YYYY-MM-DD` se leen como fecha calendario local: pasar por
+  // `toDate` las interpretaba como medianoche UTC y las mostraba un día antes.
+  return formatFechaCL(value);
 }
 
 /**

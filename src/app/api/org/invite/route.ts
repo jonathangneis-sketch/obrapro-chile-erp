@@ -15,7 +15,13 @@ import {
   forbidden,
   tooManyRequests,
 } from "@/lib/infrastructure/apiError";
-import { planLimits } from "@/types/billing";
+import { verificarCupoUsuarios } from "@/lib/services/cupoUsuariosService";
+import {
+  ROLES_PERMITIDOS_POR_TENANCY,
+  puedeGestionarEquipo,
+  puedeOtorgarRol,
+  type RolTenancy,
+} from "@/lib/auth/rolesOrg";
 
 // ── Zod Schema para Validación ────────────────────────────────────────────────
 import { z } from "zod";
@@ -56,19 +62,16 @@ const InviteBodySchema = z
           : "ADMIN"),
   }));
 
-/** Quién puede invitar: owner y editor. El lector es de solo lectura. */
-const ROLES_QUE_INVITAN = new Set(["owner", "editor"]);
-
 /**
- * ⚠ CORREGIDO 2026-09-16 — auditoría de seguridad: `ROLES_QUE_INVITAN`
- * controla QUIÉN puede invitar, pero nada controlaba QUÉ rol podía otorgar
- * — un "editor" podía invitar a alguien con `rol: "owner"` o
- * `rolAplicacion: "SUPER_ADMIN"`, escalando privilegios en la organización
- * (un editor no debería poder crear un dueño). Techo: solo un "owner"
- * existente puede otorgar el rol "owner" o el rolAplicacion "SUPER_ADMIN" a
- * alguien nuevo.
+ * Quién puede invitar y qué rol puede otorgar: ver `@/lib/auth/rolesOrg`
+ * (`puedeGestionarEquipo` / `puedeOtorgarRol`), la misma política que usan
+ * /api/org/invitations, /api/org/remove y /api/org/members/role.
+ *
+ * ⚠ 2026-09-16 — techo de privilegio: solo un "owner" puede crear otro owner u
+ * otorgar SUPER_ADMIN. ⚠ 2026-09-30 — además se exige rol de administración
+ * (ADMIN/SUPER_ADMIN) para invitar: antes bastaba ser "editor" de tenancy, y
+ * un JEFE_TERRENO o un BODEGUERO podía invitar gente con rol ADMIN.
  */
-const ROL_APLICACION_TOPE_SOLO_OWNER = new Set(["SUPER_ADMIN"]);
 
 const DIAS_VALIDEZ = 7;
 
@@ -116,10 +119,12 @@ export async function POST(request: NextRequest) {
     // ── 1. Verificar token y obtener uid + organizationId del claim ──────
     let uid: string;
     let organizationId: string | undefined;
+    let rolAplicacionActor: string | undefined;
     try {
       const decoded = await adminAuth().verifyIdToken(idToken);
       uid = decoded.uid;
       organizationId = decoded.organizationId as string | undefined;
+      rolAplicacionActor = decoded.rolAplicacion as string | undefined;
     } catch {
       return unauthorized("Token de sesión inválido o expirado");
     }
@@ -128,7 +133,7 @@ export async function POST(request: NextRequest) {
       return forbidden("El usuario no tiene una organización activa");
     }
 
-    // ── 2. Verificar que quien invita sea owner/editor de esa organización ──
+    // ── 2. Verificar membresía REAL (server-side) y política de equipo ─────
     const orgRef = adminDb().collection("organizaciones").doc(organizationId);
     const orgSnap = await orgRef.get();
     if (!orgSnap.exists) {
@@ -140,49 +145,29 @@ export async function POST(request: NextRequest) {
     const orgData = orgSnap.data() ?? {};
     const members = (orgData.members ?? {}) as Record<string, string>;
     const rolSolicitante = members[uid];
-    if (!rolSolicitante || !ROLES_QUE_INVITAN.has(rolSolicitante)) {
-      return forbidden("Solo owner o editor pueden invitar miembros");
+    const actor = { rolTenancy: rolSolicitante, rolAplicacion: rolAplicacionActor };
+    if (!rolSolicitante || !puedeGestionarEquipo(actor)) {
+      return forbidden("Solo un administrador de la organización puede invitar miembros");
     }
 
-    // ── 2b. Techo de privilegio: un editor no puede crear un owner ni
-    //        otorgar SUPER_ADMIN — solo un owner existente puede. Sin este
-    //        control, cualquier editor podía auto-promoverse invitando una
-    //        cuenta propia con rol "owner"/"SUPER_ADMIN".
-    if (rolSolicitante !== "owner") {
-      if (rol === "owner") {
-        return forbidden("Solo un owner puede invitar a alguien con rol owner");
-      }
-      if (ROL_APLICACION_TOPE_SOLO_OWNER.has(rolAplicacion)) {
-        return forbidden("Solo un owner puede otorgar el rol SUPER_ADMIN");
-      }
+    // ── 2b. Coherencia y techo de privilegio del rol pedido ────────────────
+    const permitidosParaTenancy = ROLES_PERMITIDOS_POR_TENANCY[rol as RolTenancy];
+    if (!permitidosParaTenancy.includes(rolAplicacion)) {
+      return badRequest(
+        `El rol ${rolAplicacion} no es compatible con el acceso "${rol}".`,
+      );
+    }
+    const permiso = puedeOtorgarRol(actor, rolAplicacion);
+    if (!permiso.ok) return forbidden(permiso.motivo);
+    if (rol === "owner" && rolSolicitante !== "owner") {
+      return forbidden("Solo un owner puede invitar a alguien con rol owner");
     }
 
     // ── 3. Verificar que no se supere el límite de usuarios del plan ──────
-    const suscripcionSnap = await adminDb()
-      .collection("subscriptions")
-      .doc(organizationId)
-      .get();
-    const plan = (suscripcionSnap.data()?.plan as string) ?? "free";
-    const limites = planLimits(plan);
-    const miembrosActuales = Object.keys(members).length;
-    // ⚠ AJUSTADO 18-sep-2026: sumar también las invitaciones PENDIENTES, no
-    // solo miembros ya aceptados — si no, una organización puede mandar N
-    // invitaciones antes de que se acepten y terminar con más miembros que
-    // los que su plan permite en cuanto las acepten todas.
-    const invitacionesPendientesSnap = await adminDb()
-      .collection("invitaciones")
-      .where("organizationId", "==", organizationId)
-      .where("estado", "==", "pendiente")
-      .get();
-    const ocupados = miembrosActuales + invitacionesPendientesSnap.size;
-    if (limites.maxUsuarios !== Infinity && ocupados >= limites.maxUsuarios) {
+    const cupo = await verificarCupoUsuarios(organizationId, members);
+    if (!cupo.ok) {
       return NextResponse.json(
-        {
-          error: `Tu plan "${plan}" permite un máximo de ${limites.maxUsuarios} usuario${
-            limites.maxUsuarios === 1 ? "" : "s"
-          } (miembros + invitaciones pendientes). Actualiza tu plan para agregar más miembros.`,
-          code: "PLAN_LIMIT_REACHED",
-        },
+        { error: cupo.mensaje, code: "PLAN_LIMIT_REACHED" },
         { status: 403 },
       );
     }

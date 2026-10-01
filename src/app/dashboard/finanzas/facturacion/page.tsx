@@ -25,6 +25,14 @@ import {
   Check,
   X,
 } from "lucide-react";
+import { esFechaVencida, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } from "@/lib/utils/fechaChile";
+
+/**
+ * La emisión electrónica de DTE no está implementada (ver `dteProvider.ts`).
+ * Mientras tanto la opción se muestra deshabilitada en vez de simular un
+ * documento tributario.
+ */
+const DTE_EMISION_DISPONIBLE = false as boolean;
 
 // ── Estilos del design system (Tailwind) ──────────────────────────────────────
 
@@ -54,10 +62,8 @@ export default function FacturacionPage() {
     entidad: "",
     tipo: "Emitida (Venta)",
     monto: 0,
-    fechaEmision: new Date().toISOString().slice(0, 10),
-    fechaVencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10),
+    fechaEmision: fechaISOLocal(),
+    fechaVencimiento: fechaISOLocalMasDias(30),
     estado: "Pendiente",
   });
 
@@ -219,7 +225,14 @@ export default function FacturacionPage() {
         });
 
         if (!dteRes.ok) {
-          throw new Error("El SII rechazó la emisión del documento.");
+          // Se muestra el motivo real que devuelve el servidor (folio, RUT,
+          // proveedor sin configurar…) en vez de atribuirlo siempre al SII.
+          const detalle = (await dteRes.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(
+            detalle?.error
+              ? `No se pudo emitir el DTE: ${detalle.error}`
+              : "No se pudo emitir el DTE. No se registró la factura.",
+          );
         }
 
         const dteData = await dteRes.json();
@@ -234,13 +247,8 @@ export default function FacturacionPage() {
           entidad: formData.entidad!,
           tipo: formData.tipo!,
           monto: formData.monto ?? 0,
-          fechaEmision:
-            formData.fechaEmision ?? new Date().toISOString().slice(0, 10),
-          fechaVencimiento:
-            formData.fechaVencimiento ??
-            new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-              .toISOString()
-              .slice(0, 10),
+          fechaEmision: formData.fechaEmision ?? fechaISOLocal(),
+          fechaVencimiento: formData.fechaVencimiento ?? fechaISOLocalMasDias(30),
           estado: (formData.estado as FacturaFinanzas["estado"]) ?? "Pendiente",
           ...(formData.tipo === "Recibida (Compra)" && ocId
             ? {
@@ -260,19 +268,19 @@ export default function FacturacionPage() {
         entidad: "",
         tipo: "Emitida (Venta)",
         monto: 0,
-        fechaEmision: new Date().toISOString().slice(0, 10),
-        fechaVencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-          .toISOString()
-          .slice(0, 10),
+        fechaEmision: fechaISOLocal(),
+        fechaVencimiento: fechaISOLocalMasDias(30),
         estado: "Pendiente",
       });
       setEmitirDteAutomatico(false);
       setRutReceptor("");
       setOcId("");
       
-      if (emitirDteAutomatico) {
-        toast.success("¡DTE emitido exitosamente con el SII!");
-      }
+      toast.success(
+        emitirDteAutomatico
+          ? "DTE emitido y factura registrada."
+          : `Factura ${nueva.numeroFactura} registrada.`,
+      );
     } catch (error) {
       // El service valida número, monto > 0 y coherencia de fechas antes de
       // escribir, así que su mensaje es accionable para el usuario — se muestra
@@ -534,11 +542,16 @@ export default function FacturacionPage() {
 
               <div className="flex flex-col md:flex-row justify-between items-center gap-4 pt-6 border-t border-[var(--border-subtle)]">
                 {formData.tipo === "Emitida (Venta)" ? (
-                  <label className="flex items-center gap-3 cursor-pointer group p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] transition-colors">
+                  <label
+                    className={`flex items-center gap-3 p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] transition-colors ${
+                      DTE_EMISION_DISPONIBLE ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]" : "opacity-70 cursor-not-allowed"
+                    }`}
+                  >
                     <div className="relative flex items-center">
                       <input
                         type="checkbox"
                         checked={emitirDteAutomatico}
+                        disabled={!DTE_EMISION_DISPONIBLE}
                         onChange={(e) => setEmitirDteAutomatico(e.target.checked)}
                         className="peer sr-only"
                       />
@@ -551,7 +564,9 @@ export default function FacturacionPage() {
                         Emitir DTE Automáticamente
                       </span>
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        Se generará y enviará el XML timbrado al SII.
+                        {DTE_EMISION_DISPONIBLE
+                          ? "Se generará y enviará el XML timbrado al SII."
+                          : "No disponible: aún no hay proveedor DTE conectado. Emite el documento con tu proveedor y regístralo aquí."}
                       </span>
                     </div>
                   </label>
@@ -622,7 +637,7 @@ export default function FacturacionPage() {
                   {filteredItems.map((item) => {
                     const vencida =
                       item.estado === "Pendiente" &&
-                      new Date(item.fechaVencimiento) < new Date();
+                      esFechaVencida(item.fechaVencimiento);
                     return (
                       <motion.tr
                         key={item.id}
@@ -657,7 +672,7 @@ export default function FacturacionPage() {
                             ${vencida ? "text-[var(--status-error)] font-bold" : "text-[var(--text-secondary)]"}
                           `}>
                             {vencida && <AlertCircle size={14} />}
-                            {new Date(item.fechaVencimiento).toLocaleDateString("es-CL")}
+                            {formatFechaCL(item.fechaVencimiento)}
                           </span>
                         </td>
                         <td className="px-6 py-4">
@@ -694,12 +709,28 @@ export default function FacturacionPage() {
                         </td>
                         <td className="px-6 py-4">
                           {item.estado === "Pendiente" ? (
-                            <button
-                              onClick={() => updateEstado(item, "Pagada")}
-                              className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
-                            >
-                              Liquidar
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => updateEstado(item, "Pagada")}
+                                className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
+                              >
+                                {item.tipo.toLowerCase().startsWith("emitida") ? "Cobrada" : "Pagada"}
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `¿Anular la factura F-${item.numeroFactura}? Es irreversible: una factura anulada no puede volver a Pendiente ni a Pagada.`,
+                                    )
+                                  ) {
+                                    void updateEstado(item, "Anulada");
+                                  }
+                                }}
+                                className="px-3 py-1.5 border border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--status-error)] hover:text-[var(--status-error)] rounded-lg text-[11px] font-bold transition-colors"
+                              >
+                                Anular
+                              </button>
+                            </div>
                           ) : (
                             <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
                               Cerrada

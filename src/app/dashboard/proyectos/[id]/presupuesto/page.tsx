@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { vistaProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { PanelPresupuestoMaestro } from "@/components/dashboard/PanelPresupuestoMaestro";
 
@@ -21,9 +22,12 @@ export default function PresupuestoPage() {
       .getById(proyectoId)
       .then((data) => {
         if (!activo) return;
-        if (data && typeof data.presupuesto === "number") {
-          setPresupuestoBase(data.presupuesto);
-        }
+        if (!data) return;
+        // `presupuesto` solo existía en documentos antiguos; el modelo actual
+        // guarda `presupuestoVenta` y `moneda`. Solo se entrega como base en CLP
+        // (el panel trabaja en pesos).
+        const v = vistaProyecto({ ...(data as unknown as Record<string, unknown>), id: proyectoId });
+        if (v.moneda === "CLP" && v.presupuesto > 0) setPresupuestoBase(v.presupuesto);
       })
       .catch(() => {
         /* silencioso */

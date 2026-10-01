@@ -88,6 +88,32 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
   del design system (`--bg-*`, `--text-*`, `--status-*`). Las páginas públicas
   (landing, auth) conservan su paleta propia a propósito.
 
+**Panel principal — pasada de profundidad (oct-2026)**
+- Proyectos: los documentos existían en tres formas y cada pantalla leía una; un
+  proyecto recién creado salía en $0 o invisible. Normalizador único
+  (`vistaProyecto`), avance real desde partidas, "Nuevo proyecto" por
+  `POST /api/projects` (aplica el límite de plan) y mapa solo con coordenadas reales.
+- Dashboard, Portafolio, Cierre, Estudio, Histórico: KPIs reales (se quitaron los
+  inventados), CLP/UF/fechas con formato chileno, errores visibles.
+- Licitaciones: guardado de seguimiento fallaba en silencio (`undefined` en Admin
+  SDK); proyecto adjudicado nace con el modelo de dominio; intereses de mora corregidos.
+- CRM: sin índice compuesto faltante, IVA del PDF (mostraba "$19"), oportunidad
+  vinculada se actualiza al aceptar/rechazar propuesta, RUT validado.
+- Finanzas: KPIs del hub salían siempre en 0 (comparación de tipo exacta); F29 cuadra
+  con Libros; NC/ND aplicadas en CxC/CxP; flujo de caja sin doble conteo de nómina;
+  conciliación con formato de cartola chileno; API de facturas con sesión real.
+  La emisión DTE simulada se retiró (501 explícito).
+- Abastecimiento: movimientos de bodega transaccionales; KPI "Comprometido" corregido.
+- RRHH: asistencia sin índices inexistentes; hub legible en temas oscuros; fechas sin
+  desfase de un día (`fechaChile`).
+- Equipo/Organización/Mi Cuenta: roles con autoridad server-side (`roles_miembros`),
+  cambio de rol, cupo del plan, perfil con RUT validado, Parámetros de solo lectura
+  con las constantes reales, correo con reautenticación, eliminación de cuenta segura.
+- Reglas: `integraciones` solo ADMIN; `proyectos` no se crea desde el cliente.
+- Diseño: `--text-muted` cumple contraste AA (≥4.5:1) en los 10 temas; hover de
+  bloques invertidos legible en temas oscuros.
+- **Requiere desplegar `firestore.rules` e `firestore.indexes.json`.**
+
 **Pendiente (manual)**
 - Borrar código sin enlaces: `dashboard/construccion`, `proyectos/gantt-demo`,
   `proyectos/[id]/compras`, `components/abastecimiento/PanelAbastecimientoProyecto.tsx`,

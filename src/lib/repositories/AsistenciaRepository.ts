@@ -19,6 +19,7 @@
  */
 
 import { db } from "@/lib/firebase";
+import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
 import {
   collection,
   doc,
@@ -49,7 +50,13 @@ import { HORAS_JORNADA_DIARIA } from "@/types/asistencia";
 // ─── Rutas de colecciones ─────────────────────────────────────────────────────
 
 const orgPath = (orgId: string) => `organizaciones/${orgId}`;
-const marcajesCol = (orgId: string) => `${orgPath(orgId)}/marcajes_asistencia`;
+/** Milisegundos de un Timestamp de Firestore (0 si aún no resuelve). */
+const tsMs = (t: unknown): number => {
+  const v = t as { toMillis?: () => number } | null | undefined;
+  return typeof v?.toMillis === "function" ? v.toMillis() : 0;
+};
+
+const marcajesCol =(orgId: string) => `${orgPath(orgId)}/marcajes_asistencia`;
 const auditCol = (orgId: string) => `${orgPath(orgId)}/audit_log_asistencia`;
 const resumenCol = (orgId: string) => `${orgPath(orgId)}/resumen_jornada`;
 const QR_TOKENS_COL = "qr_tokens"; // top-level: lookup O(1) por token UUID
@@ -196,27 +203,27 @@ export class AsistenciaRepository {
     fechaISO: string,
     proyectoId?: string,
   ): Promise<MarcajeAsistencia[]> {
-    let q = query(
-      collection(db, marcajesCol(orgId)),
-      where("fechaISO", "==", fechaISO),
-      where("estado", "==", "valido"),
-      orderBy("timestamp", "desc"),
-    );
-
-    if (proyectoId) {
-      q = query(
-        collection(db, marcajesCol(orgId)),
-        where("fechaISO", "==", fechaISO),
-        where("proyectoId", "==", proyectoId),
-        where("estado", "==", "valido"),
-        orderBy("timestamp", "desc"),
-      );
-    }
+    // Sin orderBy en Firestore: equality+orderBy sobre otro campo exige un
+    // índice compuesto que no está declarado en firestore.indexes.json (la
+    // consulta fallaba con failed-precondition y el panel mostraba N/D). Las
+    // igualdades se resuelven por index-merge; el orden se aplica acá.
+    const q = proyectoId
+      ? query(
+          collection(db, marcajesCol(orgId)),
+          where("fechaISO", "==", fechaISO),
+          where("proyectoId", "==", proyectoId),
+          where("estado", "==", "valido"),
+        )
+      : query(
+          collection(db, marcajesCol(orgId)),
+          where("fechaISO", "==", fechaISO),
+          where("estado", "==", "valido"),
+        );
 
     const snap = await getDocs(q);
-    return snap.docs.map(
-      (d) => ({ id: d.id, ...d.data() }) as MarcajeAsistencia,
-    );
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as MarcajeAsistencia)
+      .sort((a, b) => tsMs(b.timestamp) - tsMs(a.timestamp));
   }
 
   /** Obtiene el último marcaje de hoy de un trabajador (para saber si marcó entrada o salida) */
@@ -224,18 +231,18 @@ export class AsistenciaRepository {
     orgId: string,
     trabajadorId: string,
   ): Promise<MarcajeAsistencia | null> {
-    const fechaISO = new Date().toISOString().slice(0, 10);
+    const fechaISO = fechaHoyChile();
     const q = query(
       collection(db, marcajesCol(orgId)),
       where("trabajadorId", "==", trabajadorId),
       where("fechaISO", "==", fechaISO),
       where("estado", "==", "valido"),
-      orderBy("timestamp", "desc"),
-      limit(1),
     );
     const snap = await getDocs(q);
     if (snap.empty) return null;
-    return { id: snap.docs[0].id, ...snap.docs[0].data() } as MarcajeAsistencia;
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as MarcajeAsistencia)
+      .sort((a, b) => tsMs(b.timestamp) - tsMs(a.timestamp))[0];
   }
 
   // ── Resumen de Jornada ─────────────────────────────────────────────────────
@@ -257,10 +264,11 @@ export class AsistenciaRepository {
       where("trabajadorId", "==", trabajadorId),
       where("fechaISO", "==", fechaISO),
       where("estado", "==", "valido"),
-      orderBy("timestamp", "asc"),
     );
     const snap = await getDocs(q);
-    const marcajes = snap.docs.map((d) => d.data() as MarcajeAsistencia);
+    const marcajes = snap.docs
+      .map((d) => d.data() as MarcajeAsistencia)
+      .sort((a, b) => tsMs(a.timestamp) - tsMs(b.timestamp));
 
     const entrada =
       marcajes.find((m) => m.tipo === "entrada")?.timestamp ?? null;

@@ -238,12 +238,15 @@ export class HRRepository {
       collection(db, ASISTENCIA_COLLECTION),
       where("organizationId", "==", organizationId),
       where("trabajadorId", "==", trabajadorId),
-      where("fecha", ">=", `${periodo}-01`),
-      where("fecha", "<=", `${periodo}-31`),
-      orderBy("fecha", "asc"),
     );
+    // Periodo filtrado en cliente: equality + rango + orderBy sobre `fecha`
+    // requeriría un índice compuesto no declarado, y el fallo lo tragaba
+    // ComplianceGate (la imputación caía siempre en "mo_general").
     const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as AsistenciaDiaria);
+    return snap.docs
+      .map((d) => d.data() as AsistenciaDiaria)
+      .filter((a) => typeof a.fecha === "string" && a.fecha.startsWith(`${periodo}-`))
+      .sort((a, b) => a.fecha.localeCompare(b.fecha));
   }
 
   /**

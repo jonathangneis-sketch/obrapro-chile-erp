@@ -5,6 +5,10 @@ interface CountdownProps {
 }
 
 export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
+  // Fecha ausente o corrupta: antes mostraba "Faltan NaN días".
+  if (!(fechaCierre instanceof Date) || Number.isNaN(fechaCierre.getTime())) {
+    return <span className="text-[var(--text-muted)] px-2 py-1 text-xs">Sin fecha de cierre</span>;
+  }
   const ahora = new Date();
   const diferenciaMs = fechaCierre.getTime() - ahora.getTime();
   const horasRestantes = Math.floor(diferenciaMs / (1000 * 60 * 60));

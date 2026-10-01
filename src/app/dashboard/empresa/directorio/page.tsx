@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { motion } from "framer-motion";
 import { empresaRepository } from "@/lib/repositories/EmpresaRepository";
 import { FileSignature, Search, Plus, X, Loader2, Users, CheckCircle2 } from "lucide-react";
@@ -44,7 +45,7 @@ interface Acta {
   estado: EstadoActa;
 }
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => fechaISOLocal();
 
 function DirectorioModule() {
   const { sesion, loading: authLoading , isAnonymous } = useAuth();
@@ -112,7 +113,7 @@ function DirectorioModule() {
     try {
       await empresaRepository.updateActaEstado(a.id, estado);
       setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, estado } : x)));
-      toast.success(`Acta del ${new Date(a.fecha).toLocaleDateString("es-CL")} → ${estado}.`);
+      toast.success(`Acta del ${formatFechaCL(a.fecha)} → ${estado}.`);
     } catch (error) {
       console.error("Error actualizando acta:", error);
       toast.error("No se pudo actualizar el estado.");
@@ -263,7 +264,7 @@ function DirectorioModule() {
             <div className="flex items-start justify-between mb-3">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  {a.tipoSesion} · {a.fecha ? new Date(a.fecha).toLocaleDateString("es-CL") : "—"}
+                  {a.tipoSesion} · {formatFechaCL(a.fecha)}
                 </span>
                 {a.asistentes && (
                   <p className="text-[12px] text-[var(--text-secondary)] mt-1">Asistentes: {a.asistentes}</p>
@@ -303,7 +304,6 @@ function DirectorioModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Directorio y Actas</h1>

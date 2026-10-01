@@ -2,11 +2,43 @@
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
-import { Save, Building2, User, MapPin, Phone, Globe, Loader2 } from "lucide-react";
-import { toast, Toaster } from "sonner";
+import {
+  organizacionRepository,
+  CAMPOS_PERFIL_EMPRESA,
+} from "@/lib/repositories/OrganizacionRepository";
+import { Save, Building2, User, MapPin, Phone, Globe, Loader2, Lock } from "lucide-react";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
+import { validarRUT } from "@/lib/security/rut";
+import { formatearRut } from "@/lib/utils";
+import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Solo http(s): el logo/sitio se pintan en PDFs y enlaces, no se acepta javascript: ni data:. */
+function esUrlHttp(valor: string): boolean {
+  try {
+    const u = new URL(valor);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** Devuelve el primer error de validación del perfil, o null si está correcto. */
+function validarPerfil(d: EmpresaPerfil): string | null {
+  if (!d.razonSocial.trim()) return "La razón social es obligatoria.";
+  if (!validarRUT(d.rut)) return "El RUT de la empresa no es válido (revisa el dígito verificador).";
+  // El SII codifica la actividad económica en 6 dígitos (F29 / DTE).
+  if (d.codigoActividadSII.trim() && !/^\d{6}$/.test(d.codigoActividadSII.trim())) {
+    return "El código de actividad económica del SII debe tener 6 dígitos.";
+  }
+  if (d.email.trim() && !EMAIL_REGEX.test(d.email.trim())) return "El correo comercial no es válido.";
+  if (d.website.trim() && !esUrlHttp(d.website.trim())) return "El sitio web debe comenzar con http:// o https://.";
+  if (d.logo.trim() && !esUrlHttp(d.logo.trim())) return "La URL del logo debe comenzar con http:// o https://.";
+  return null;
+}
 
 interface EmpresaPerfil {
   razonSocial: string;
@@ -46,6 +78,16 @@ export default function EmpresaPerfilPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // Las Firestore Rules dejan escribir la organización solo a owner/editor; además
+  // el perfil corporativo es del área de administración (mismo criterio que el
+  // menú "Empresa"). Quien no puede escribir ve el perfil en solo lectura en vez
+  // de un formulario que falla recién al guardar.
+  const rolApp = sesion?.rolAplicacion;
+  const puedeEditar =
+    (sesion?.rolTenancy === "owner" || sesion?.rolTenancy === "editor") &&
+    !!rolApp &&
+    (PERMISSIONS.empresa as string[]).includes(rolApp);
+
   useEffect(() => {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
 
@@ -58,7 +100,14 @@ export default function EmpresaPerfilPage() {
       try {
         const perfil = await organizacionRepository.getPerfil(sesion.organizationId);
         if (perfil) {
-          setData({ ...defaultPerfil, ...perfil } as EmpresaPerfil);
+          // Solo los campos del perfil: el resto del documento (members, plan…)
+          // no es de esta pantalla y no debe viajar de vuelta al guardar.
+          const next: EmpresaPerfil = { ...defaultPerfil };
+          for (const campo of CAMPOS_PERFIL_EMPRESA) {
+            const v = perfil[campo];
+            if (typeof v === "string") next[campo] = v;
+          }
+          setData(next);
         }
       } catch (error) {
         console.error("Error cargando perfil", error);
@@ -77,11 +126,19 @@ export default function EmpresaPerfilPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sesion?.organizationId) return;
+    if (!sesion?.organizationId || !puedeEditar) return;
+
+    const errorValidacion = validarPerfil(data);
+    if (errorValidacion) {
+      toast.error(errorValidacion);
+      return;
+    }
 
     setSaving(true);
     try {
-      await organizacionRepository.updatePerfil(sesion.organizationId, data);
+      const limpio: EmpresaPerfil = { ...data, rut: formatearRut(data.rut) };
+      await organizacionRepository.updatePerfil(sesion.organizationId, limpio);
+      setData(limpio);
       toast.success("Perfil actualizado exitosamente");
     } catch (error) {
       console.error("Error guardando perfil", error);
@@ -103,7 +160,15 @@ export default function EmpresaPerfilPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <Toaster position="top-right" />
+      {!puedeEditar && (
+        <div
+          role="note"
+          className="mb-6 flex items-center gap-2 p-3 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[13px] text-[var(--text-secondary)] rounded-lg"
+        >
+          <Lock size={14} className="shrink-0" />
+          Solo un administrador de la organización puede modificar el perfil de empresa.
+        </div>
+      )}
 
       <div className="mb-8">
         <h1 className="text-3xl font-black tracking-tight text-[var(--text-primary)] mb-2">
@@ -119,8 +184,9 @@ export default function EmpresaPerfilPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
         onSubmit={handleSave}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
       >
+        <fieldset disabled={!puedeEditar || saving} className="contents">
         {/* Identificación Corporativa */}
         <div className="p-8 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3 mb-8">
@@ -151,6 +217,7 @@ export default function EmpresaPerfilPage() {
                 onChange={handleChange}
                 placeholder="ej. 76.123.456-7"
                 required
+                onBlur={() => setData((d) => ({ ...d, rut: d.rut ? formatearRut(d.rut) : d.rut }))}
                 className="h-10 text-[13px] font-medium"
               />
             </div>
@@ -170,6 +237,8 @@ export default function EmpresaPerfilPage() {
                 value={data.codigoActividadSII}
                 onChange={handleChange}
                 placeholder="ej. 410000"
+                inputMode="numeric"
+                maxLength={6}
                 className="h-10 text-[13px] font-medium"
               />
               <p className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
@@ -305,10 +374,12 @@ export default function EmpresaPerfilPage() {
           </div>
         </div>
 
+        </fieldset>
+
         <div className="px-8 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex justify-end">
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || !puedeEditar}
             className="flex items-center gap-2 bg-[var(--text-primary)] hover:bg-[var(--text-secondary)] text-[var(--bg-surface)] px-7 py-3 rounded-xl text-[14px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
           >
             {saving ? (

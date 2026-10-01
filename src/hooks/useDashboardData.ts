@@ -1,77 +1,95 @@
 /**
  * useDashboardData — ObraPro Chile
  * ─────────────────────────────────────────────────────────────────────────────
- * Hook canónico para el dashboard principal. Todas las lecturas de Firestore
+ * Hook canónico para el Centro de Operaciones. Todas las lecturas de Firestore
  * del dashboard pasan POR AQUÍ — los componentes no llaman Firestore directamente.
  *
  * Fuentes de datos:
- *   - proyectos          → conteo por fase + presupuesto + avance
- *   - partes_diarios     → última fecha de parte por proyecto (actividad reciente)
- *   - apus               → suma de costoDirecto como proxy del volumen APU de la org
+ *   - proyectos                              → fase, presupuesto, moneda
+ *   - proyectos/{id}/presupuesto_partidas    → avance físico real (valor ganado)
+ *   - tramites_dom (por proyecto)            → plazos DOM próximos
+ *
+ * Los documentos de `proyectos` vienen en varias formas (estado EN_ESTUDIO/ACTIVO
+ * del modelo de dominio, `estado: "activo"` legado, `fase`, `presupuestoVenta` vs
+ * `presupuestoTotal`…). La interpretación vive en `vistaProyecto`; acá no se lee
+ * ningún campo crudo. Antes este hook leía solo `fase`/`presupuesto`/`avance`, que
+ * el formulario "Nuevo proyecto" nunca escribe: todo proyecto creado desde la UI
+ * aparecía como $0 y 0 % en el tablero.
  *
  * Regla de tenancy: siempre filtra por organizationId de useAuth().sesion.
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { db } from "@/lib/firebase";
 import {
   DashboardRepository,
   type DashboardProyectoDoc,
 } from "@/lib/repositories/DashboardRepository";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  vistaProyecto,
+  presupuestoEnCLP,
+  esCarteraContratada,
+  type FaseProyecto,
+} from "@/lib/domain/proyectos/vistaProyecto";
+import { calcularAvancesFisicos } from "@/lib/services/proyectoAvanceService";
+import { tramitesService } from "@/lib/services/tramitesService";
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { diasHastaFecha } from "@/lib/utils/fechaChile";
 
 // ── Tipos públicos del hook ───────────────────────────────────────────────────
 
 export interface ProyectoResumen {
   id: string;
   nombre: string;
-  /** Campo `presupuesto` del documento (puede ser número o undefined). */
+  /** Presupuesto en pesos (los proyectos en UF se convierten con la UF del día). */
   presupuesto: number;
-  /** Campo `avance` del documento (0–100). */
-  avance: number;
-  /** Fase: "estudio" | "licitacion" | "ejecucion" */
-  fase: string;
-  /** Última fecha de parte diario registrada (YYYY-MM-DD), o null si no hay. */
-  ultimaParte: string | null;
+  /** Avance físico 0–100, o null si el proyecto aún no tiene base para calcularlo. */
+  avance: number | null;
+  fase: FaseProyecto;
 }
 
 export interface AlertaPlazo {
   proyectoId: string;
   nombre: string;
-  /** Días restantes hasta el vencimiento DOM (puede ser negativo = vencido). */
+  /** Nombre del trámite (ej. "Permiso de Edificación (F.15-1)"). */
+  tramite: string;
+  /** Días restantes hasta el vencimiento (negativo = vencido). */
   diasRestantes: number;
-  tipo: "observaciones_dom";
+  tipo: "tramite_dom";
 }
 
 export interface DashboardData {
-  /** Proyectos con fase === "ejecucion" */
+  /** Proyectos en ejecución (ACTIVO / ADJUDICADO). */
   proyectosActivos: number;
-  /** Proyectos con fase === "estudio" | "licitacion" (etapas previas) */
+  /** Proyectos en estudio o licitación. */
   proyectosEnEstudio: number;
-  /** Suma de field `presupuesto` de todos los proyectos de la org (CLP). */
+  /** Cartera contratada en pesos: obras en ejecución, detenidas o en recepción. */
   presupuestoTotal: number;
-  /** Avance promedio de proyectos en ejecución (0–100). */
-  avancePromedio: number;
-  /** Top 5 proyectos por presupuesto (para "Obras Activas" en el panel derecho). */
+  /** Avance físico de la cartera en ejecución, ponderado por presupuesto; null sin datos. */
+  avancePromedio: number | null;
+  /** Hasta 5 proyectos vigentes de mayor presupuesto. */
   topProyectos: ProyectoResumen[];
-  /** Suma de `costoDirecto` de todos los APUs vigentes de la org (CLP). */
-  totalCostoDirectoAPUs: number;
-  /** Alertas de plazos DOM próximos (Ley 21.718). */
+  /** Trámites DOM vencidos o por vencer en ≤ 15 días. */
   alertasPlazos: AlertaPlazo[];
+  /** false si no se pudieron leer los trámites: el panel no debe afirmar "0 plazos". */
+  plazosDisponibles: boolean;
   loading: boolean;
   error: string | null;
 }
 
-// ── Estado inicial ────────────────────────────────────────────────────────────
+/** Umbral de "próximo" para un trámite DOM (mismo de alertasVencimientoService: 15 días). */
+const DIAS_ALERTA_PLAZO = 15;
+/** Tope de proyectos para los que se consultan partidas/trámites (una lectura por proyecto). */
+const MAX_PROYECTOS_DETALLE = 25;
 
 const INITIAL_STATE: DashboardData = {
   proyectosActivos: 0,
   proyectosEnEstudio: 0,
   presupuestoTotal: 0,
-  avancePromedio: 0,
+  avancePromedio: null,
   topProyectos: [],
-  totalCostoDirectoAPUs: 0,
   alertasPlazos: [],
+  plazosDisponibles: false,
   loading: true,
   error: null,
 };
@@ -80,6 +98,9 @@ const EMPTY_STATE: DashboardData = {
   ...INITIAL_STATE,
   loading: false,
 };
+
+/** Las cifras del tablero no cambian por minuto: 5 min evita releer todas las partidas. */
+const REFRESCO_MS = 5 * 60_000;
 
 // ── Hook principal ────────────────────────────────────────────────────────────
 
@@ -110,101 +131,108 @@ export function useDashboardData(): DashboardData {
     }
 
     try {
-      // ── CONSULTA 1: Proyectos de la organización ─────────────────────────
-      const proyectosDocs =
+      const docs =
         await DashboardRepository.getDashboardProyectos<DashboardProyectoDoc>(
           organizationId,
         );
+      const vistas = docs.map((d) => vistaProyecto(d as unknown as Record<string, unknown>));
 
-      let proyectosActivos = 0;
-      let proyectosEnEstudio = 0;
-      let presupuestoTotal = 0;
-      let avanceSum = 0;
-      let avanceCount = 0;
-
-      const todosLosProyectos: ProyectoResumen[] = [];
-
-      for (const p of proyectosDocs) {
-        const fase: string = p.fase ?? "";
-        const presupuesto: number =
-          typeof p.presupuesto === "number" ? p.presupuesto : 0;
-        const avance: number = typeof p.avance === "number" ? p.avance : 0;
-
-        // Conteo por fase (campos canónicos del tipo Project)
-        if (fase === "ejecucion") {
-          proyectosActivos++;
-          avanceSum += avance;
-          avanceCount++;
-        } else if (fase === "estudio" || fase === "licitacion") {
-          proyectosEnEstudio++;
-        }
-
-        presupuestoTotal += presupuesto;
-
-        todosLosProyectos.push({
-          id: p.id,
-          nombre: p.nombre ?? "Sin nombre",
-          presupuesto,
-          avance,
-          fase,
-          ultimaParte: null, // Se rellena en consulta 2
-        });
-      }
-
-      const avancePromedio = avanceCount > 0 ? avanceSum / avanceCount : 0;
-
-      // ── CONSULTA 2: Último parte diario por proyecto ─────────────────────
-      // Obtenemos los últimos 200 partes de la org (ordenados desc por fecha)
-      // y luego localmente resolvemos el máximo por proyecto.
-      const partesData =
-        await DashboardRepository.getUltimosPartesDiarios(organizationId);
-
-      // Map: proyectoId → fechaMáxima
-      const ultimaFechaPorProyecto = new Map<string, string>();
-      for (const pd of partesData) {
-        const pId: string = pd.proyectoId ?? "";
-        const fecha: string = pd.fecha ?? "";
-        if (pId && fecha && !ultimaFechaPorProyecto.has(pId)) {
-          ultimaFechaPorProyecto.set(pId, fecha);
+      // UF del día solo si algún proyecto está pactado en UF.
+      let valorUF = 0;
+      if (vistas.some((v) => v.moneda === "UF")) {
+        try {
+          valorUF = (await obtenerIndicadoresChile()).uf;
+        } catch {
+          valorUF = 0;
         }
       }
 
-      // Enriquecer proyectos con ultimaParte
-      const proyectosEnriquecidos: ProyectoResumen[] = todosLosProyectos.map(
-        (p) => ({
-          ...p,
-          ultimaParte: ultimaFechaPorProyecto.get(p.id) ?? null,
-        }),
+      const vigentes = vistas.filter(
+        (v) => v.fase !== "finalizado" && v.fase !== "historico",
+      );
+      const enEjecucion = vistas.filter((v) => v.fase === "ejecucion");
+      const enVigilancia = vistas.filter(
+        (v) => v.fase === "ejecucion" || v.fase === "recepcion",
       );
 
-      // Top 5 por presupuesto (para "Obras Activas")
-      const topProyectos = proyectosEnriquecidos
+      // Avance físico real desde las partidas (solo obras en ejecución).
+      const avances = await calcularAvancesFisicos(
+        enEjecucion.map((v) => v.id),
+        MAX_PROYECTOS_DETALLE,
+      );
+      const avanceDe = (id: string, avanceDoc: number | null): number | null =>
+        avances.get(id) ?? avanceDoc;
+
+      let presupuestoTotal = 0;
+      for (const v of vistas) {
+        if (esCarteraContratada(v.fase)) {
+          presupuestoTotal += presupuestoEnCLP(v, valorUF);
+        }
+      }
+
+      // Avance de cartera ponderado por presupuesto, solo con los que tienen dato.
+      let pesoAvance = 0;
+      let avancePonderadoSum = 0;
+      for (const v of enEjecucion) {
+        const a = avanceDe(v.id, v.avanceDoc);
+        const peso = presupuestoEnCLP(v, valorUF);
+        if (a === null || peso <= 0) continue;
+        pesoAvance += peso;
+        avancePonderadoSum += a * peso;
+      }
+      const avancePromedio =
+        pesoAvance > 0 ? Math.round((avancePonderadoSum / pesoAvance) * 10) / 10 : null;
+
+      const topProyectos: ProyectoResumen[] = vigentes
+        .map((v) => ({
+          id: v.id,
+          nombre: v.nombre,
+          presupuesto: presupuestoEnCLP(v, valorUF),
+          avance: v.fase === "ejecucion" ? avanceDe(v.id, v.avanceDoc) : v.avanceDoc,
+          fase: v.fase,
+        }))
         .sort((a, b) => b.presupuesto - a.presupuesto)
         .slice(0, 5);
 
-      // ── CONSULTA 3: APUs vigentes — suma costoDirecto ────────────────────
-      const apusData =
-        await DashboardRepository.getApusVigentes(organizationId);
-
-      let totalCostoDirectoAPUs = 0;
-      for (const apu of apusData) {
-        const costo: number =
-          typeof apu.costoDirecto === "number" ? apu.costoDirecto : 0;
-        totalCostoDirectoAPUs += costo;
+      // Plazos DOM: los trámites se leen por proyecto (las reglas resuelven el
+      // tenant desde el proyecto padre, no hay campo organizationId propio).
+      const alertasPlazos: AlertaPlazo[] = [];
+      let plazosDisponibles = true;
+      try {
+        const lotes = await Promise.all(
+          enVigilancia.slice(0, MAX_PROYECTOS_DETALLE).map(async (v) => ({
+            v,
+            tramites: await tramitesService.listByProyecto(v.id),
+          })),
+        );
+        for (const { v, tramites } of lotes) {
+          for (const t of tramites) {
+            if (t.estado === "aprobado" || t.estado === "rechazado") continue;
+            const dias = diasHastaFecha(t.fechaVencimiento);
+            if (dias === null || dias > DIAS_ALERTA_PLAZO) continue;
+            alertasPlazos.push({
+              proyectoId: v.id,
+              nombre: v.nombre,
+              tramite: t.nombre,
+              diasRestantes: dias,
+              tipo: "tramite_dom",
+            });
+          }
+        }
+        alertasPlazos.sort((a, b) => a.diasRestantes - b.diasRestantes);
+      } catch (err) {
+        console.warn("[useDashboardData] No se pudieron leer los trámites DOM:", err);
+        plazosDisponibles = false;
       }
 
-      // ── CONSULTA 4: Alertas DOM (non-fatal) ─────────────────────────────
-      // const alertasPlazos = await fetchAlertasPlazos(organizationId).catch(() => []);
-      const alertasPlazos: AlertaPlazo[] = [];
-
       setData({
-        proyectosActivos,
-        proyectosEnEstudio,
+        proyectosActivos: enEjecucion.length,
+        proyectosEnEstudio: vistas.filter((v) => v.fase === "estudio").length,
         presupuestoTotal,
-        avancePromedio: Math.round(avancePromedio),
+        avancePromedio,
         topProyectos,
-        totalCostoDirectoAPUs,
         alertasPlazos,
+        plazosDisponibles,
         loading: false,
         error: null,
       });
@@ -227,9 +255,8 @@ export function useDashboardData(): DashboardData {
   }, [user, sesion, authLoading]);
 
   useEffect(() => {
-    fetchData();
-    // Refetch automático cada 60 s para mantener KPIs frescos
-    const intervalId = setInterval(fetchData, 60000);
+    void fetchData();
+    const intervalId = setInterval(() => void fetchData(), REFRESCO_MS);
     return () => clearInterval(intervalId);
   }, [fetchData]);
 

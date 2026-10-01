@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Calendar as CalendarIcon, CheckCircle2, XCircle, FileText, RefreshCw, AlertTriangle, InfoIcon } from "lucide-react";
 import { toast } from "sonner";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { rrhhDocumentosApplicationService as RRHHDocumentosService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { motion, AnimatePresence } from "framer-motion";
@@ -222,10 +223,10 @@ export default function VacacionesPage() {
                     </div>
                     <div className="col-span-12 lg:col-span-2 lg:text-center">
                       <p className="text-[10px] font-mono text-[var(--text-primary)] uppercase">
-                        {typeof s.fechaInicio === "string" ? s.fechaInicio : s.fechaInicio?.toDate ? s.fechaInicio.toDate().toLocaleDateString("es-CL") : "-"}
+                        {formatFechaCL(s.fechaInicio, "-")}
                       </p>
-                      <p className="text-[9px] font-mono text-[var(--text-muted)] uppercase">
-                        AL {typeof s.fechaFin === "string" ? s.fechaFin : s.fechaFin?.toDate ? s.fechaFin.toDate().toLocaleDateString("es-CL") : "-"}
+                      <p className="text-[9.5px] font-mono text-[var(--text-muted)] uppercase">
+                        AL {formatFechaCL(s.fechaFin, "-")}
                       </p>
                     </div>
                     <div className="col-span-12 lg:col-span-2">
@@ -234,9 +235,9 @@ export default function VacacionesPage() {
                       </p>
                     </div>
                     <div className="col-span-12 lg:col-span-1 lg:text-center">
-                      {s.estado === "Pendiente" && <span className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--text-primary)] text-[var(--text-primary)] text-[9px] font-mono font-bold uppercase tracking-widest">PENDIENTE</span>}
-                      {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[9px] font-mono font-bold uppercase tracking-widest border border-[var(--text-primary)]">APROBADO</span>}
-                      {s.estado === "Rechazado" && <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-muted)] text-[9px] font-mono font-bold uppercase tracking-widest border border-[var(--border-default)]">RECHAZADO</span>}
+                      {s.estado === "Pendiente" && <span className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--text-primary)] text-[var(--text-primary)] text-[9.5px] font-mono font-bold uppercase tracking-widest">PENDIENTE</span>}
+                      {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--text-primary)]">APROBADO</span>}
+                      {s.estado === "Rechazado" && <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-muted)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--border-default)]">RECHAZADO</span>}
                     </div>
                     <div className="col-span-12 lg:col-span-1 lg:text-right flex items-center justify-end gap-2">
                       {s.estado === "Pendiente" ? (
@@ -249,7 +250,7 @@ export default function VacacionesPage() {
                           </button>
                         </>
                       ) : (
-                        <span className="text-[9px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">PROCESADO</span>
+                        <span className="text-[9.5px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">PROCESADO</span>
                       )}
                     </div>
                   </B2BTableRow>

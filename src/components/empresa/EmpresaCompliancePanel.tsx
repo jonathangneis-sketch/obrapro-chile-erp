@@ -13,21 +13,23 @@ import {
   ArrowRight,
 } from "lucide-react";
 import Link from "next/link";
+import { diasHastaFecha } from "@/lib/utils/fechaChile";
 
-function diasHasta(fechaISO: string): number {
-  if (!fechaISO) return 999;
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  const fecha = new Date(fechaISO);
-  fecha.setHours(0, 0, 0, 0);
-  return Math.round((fecha.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+interface AlertaDoc {
+  id: string;
+  nombre: string;
+  tipo: string;
+  dias: number;
 }
 
 export function EmpresaCompliancePanel() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
   const [kpis, setKpis] = useState({ sucursales: 0, documentos: 0, auditoriasCriticas: 0 });
-  const [alertasDocs, setAlertasDocs] = useState<any[]>([]);
+  const [alertasDocs, setAlertasDocs] = useState<AlertaDoc[]>([]);
   const [loading, setLoading] = useState(true);
+  // Antes un error de carga dejaba los contadores en 0 y el panel decía
+  // "Documentos legales al día": un fallo de permisos parecía cumplimiento.
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     if (authLoading || isAnonymous || !sesion?.organizationId) {
@@ -43,7 +45,9 @@ export function EmpresaCompliancePanel() {
     ])
       .then(([sucursales, documentos, auditorias]) => {
         // Calcular KPIs
-        const auditoriasCriticas = auditorias.filter((a: any) => a.resultado === "No Conforme" || a.resultado === "Crítico").length;
+        const auditoriasCriticas = (auditorias as Array<{ resultado?: string }>).filter(
+          (a) => a.resultado === "No Conforme" || a.resultado === "Crítico",
+        ).length;
         setKpis({
           sucursales: sucursales.length,
           documentos: documentos.length,
@@ -51,21 +55,25 @@ export function EmpresaCompliancePanel() {
         });
 
         // Buscar documentos por vencer o vencidos (fechaVencimiento existe y es pronto)
-        const alertas = documentos
-          .filter((d: any) => d.fechaVencimiento)
-          .map((d: any) => ({
+        // `diasHastaFecha` lee YYYY-MM-DD como fecha local (new Date("2026-09-30")
+        // es UTC y daba un día menos en Chile).
+        const alertas = (documentos as Array<{ id: string; nombre?: string; tipo?: string; fechaVencimiento?: string }>)
+          .map((d) => ({
             id: d.id,
-            nombre: d.nombre,
-            tipo: d.tipo,
-            dias: diasHasta(d.fechaVencimiento),
+            nombre: d.nombre ?? "(sin nombre)",
+            tipo: d.tipo ?? "",
+            dias: diasHastaFecha(d.fechaVencimiento),
           }))
-          .filter((a) => a.dias <= 30) // Avisar con 30 días
+          .filter((a): a is AlertaDoc => a.dias !== null && a.dias <= 30) // Avisar con 30 días
           .sort((a, b) => a.dias - b.dias)
           .slice(0, 4);
 
         setAlertasDocs(alertas);
       })
-      .catch(console.error)
+      .catch((err) => {
+        console.error("EmpresaCompliancePanel:", err);
+        setError(true);
+      })
       .finally(() => setLoading(false));
   }, [sesion?.organizationId, authLoading, isAnonymous]);
 
@@ -97,7 +105,7 @@ export function EmpresaCompliancePanel() {
               </span>
             </div>
             <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
-              {loading ? "--" : kpis.sucursales}
+              {loading || error ? "--" : kpis.sucursales}
             </span>
           </div>
           <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
@@ -108,7 +116,7 @@ export function EmpresaCompliancePanel() {
               </span>
             </div>
             <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
-              {loading ? "--" : kpis.documentos}
+              {loading || error ? "--" : kpis.documentos}
             </span>
           </div>
           <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
@@ -119,7 +127,7 @@ export function EmpresaCompliancePanel() {
               </span>
             </div>
             <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
-              {loading ? "--" : kpis.auditoriasCriticas}
+              {loading || error ? "--" : kpis.auditoriasCriticas}
             </span>
           </div>
         </div>
@@ -139,7 +147,21 @@ export function EmpresaCompliancePanel() {
             </div>
           )}
 
-          {!loading && alertasDocs.length === 0 && (
+          {!loading && error && (
+            <div
+              role="alert"
+              className="text-center py-6 px-4 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
+            >
+              <p className="text-xs font-mono font-bold text-[var(--status-error)] uppercase tracking-widest">
+                No se pudo cargar el estado de cumplimiento
+              </p>
+              <p className="text-[10px] font-mono text-[var(--text-secondary)] mt-2">
+                Recarga la página. Si persiste, revisa tus permisos en la organización.
+              </p>
+            </div>
+          )}
+
+          {!loading && !error && alertasDocs.length === 0 && (
             <div className="text-center py-8 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
               <div className="w-12 h-12 border border-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] flex items-center justify-center mx-auto mb-4 text-[var(--status-success)]">
                 <CheckCircle2 size={24} />
@@ -158,7 +180,7 @@ export function EmpresaCompliancePanel() {
                 <Link
                   key={a.id}
                   href="/dashboard/empresa/documentos"
-                  className="group flex gap-4 p-4 border border-[var(--text-primary)] hover:bg-[var(--ink)] transition-colors duration-300"
+                  className="group flex gap-4 p-4 border border-[var(--text-primary)] hover:bg-[var(--text-primary)] transition-colors duration-300"
                 >
                   <div className="shrink-0 mt-0.5">
                     <AlertTriangle
@@ -177,11 +199,11 @@ export function EmpresaCompliancePanel() {
                       {a.nombre}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-[var(--text-primary)] group-hover:border-[var(--bg-surface)] text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] uppercase tracking-widest">
+                      <span className="text-[10px] font-mono font-black px-2 py-0.5 border border-[var(--text-primary)] group-hover:border-[var(--bg-surface)] text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] uppercase tracking-widest">
                         {a.tipo}
                       </span>
                       <span
-                        className={`text-[9px] font-mono font-black uppercase tracking-widest ${
+                        className={`text-[10px] font-mono font-black uppercase tracking-widest ${
                           vencida
                             ? "text-[var(--status-error)]"
                             : urgente
@@ -229,7 +251,7 @@ export function EmpresaCompliancePanel() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center justify-between p-4 border border-[var(--text-primary)] hover:bg-[var(--ink)] group transition-colors duration-300"
+                className="flex items-center justify-between p-4 border border-[var(--text-primary)] hover:bg-[var(--text-primary)] group transition-colors duration-300"
               >
                 <div className="flex flex-col gap-1">
                   <p className="text-xs font-mono font-bold text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] uppercase tracking-widest">

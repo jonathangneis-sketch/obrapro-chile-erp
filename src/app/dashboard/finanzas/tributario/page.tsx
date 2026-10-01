@@ -8,12 +8,14 @@ import { motion } from "framer-motion";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
 import { Receipt, Loader2, Calculator, TrendingUp, TrendingDown } from "lucide-react";
 
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
-const mesActual = () => new Date().toISOString().slice(0, 7);
+const mesActual = () => fechaISOLocal().slice(0, 7);
 
 function TributarioModule() {
   const { sesion, loading: authLoading , isAnonymous } = useAuth();
@@ -28,6 +30,7 @@ function TributarioModule() {
   const [tasaPPM, setTasaPPM] = useState("");
   const [remanente, setRemanente] = useState("0");
   const [resumen, setResumen] = useState<F29Resumen | null>(null);
+  const [calculando, setCalculando] = useState(false);
 
   // Agrega Gastos y EDPs de TODOS los proyectos de la organización — ambos
   // viven a nivel de proyecto (proyectos/{id}/gastos, .../estados_de_pago),
@@ -59,18 +62,47 @@ function TributarioModule() {
     cargar();
   }, [cargar]);
 
-  const handleCalcular = (e: React.FormEvent) => {
+  const handleCalcular = async (e: React.FormEvent) => {
     e.preventDefault();
     const tasa = Number(tasaPPM);
     if (!tasa || tasa <= 0) {
       toast.error("Ingresa la tasa PPM vigente de tu empresa (varía según ventas de los últimos 12 meses).");
       return;
     }
-    const resultado = F29Calculator.calcular(mesCorte, gastos, edps, {
-      tasaPPM: tasa,
-      remanenteMesAnterior: Number(remanente) || 0,
-    });
-    setResumen(resultado);
+    if (!organizationId) return;
+    setCalculando(true);
+    try {
+      const params = { tasaPPM: tasa, remanenteMesAnterior: Number(remanente) || 0 };
+      // Base: retenciones de honorarios (solo existen en los gastos de proyecto).
+      const base = F29Calculator.calcular(mesCorte, gastos, edps, params);
+      // IVA y ventas netas salen de los MISMOS libros que muestra "Libros de
+      // Compras y Ventas": incluyen además las facturas emitidas/recibidas a
+      // nivel de organización y las notas de crédito/débito. Antes el F29 solo
+      // miraba gastos y EDPs de proyecto, así que IVA y PPM no coincidían con
+      // los libros y omitían toda factura registrada en Facturación.
+      const [libroCompras, libroVentas] = await Promise.all([
+        finanzasApplicationService.generarLibroCompras(organizationId, mesCorte, gastos),
+        finanzasApplicationService.generarLibroVentas(organizationId, mesCorte, edps),
+      ]);
+      const totalIvaDebito = libroVentas.totalIva;
+      const totalIvaCredito = libroCompras.totalIva;
+      const totalPPM = libroVentas.totalNeto * (tasa / 100);
+      const ivaAPagar = totalIvaDebito - totalIvaCredito - params.remanenteMesAnterior;
+      setResumen({
+        ...base,
+        totalIvaDebito,
+        totalIvaCredito,
+        ivaAPagar,
+        totalPPM,
+        impuestoTotalDeterminado:
+          Math.max(0, ivaAPagar) + totalPPM + base.totalRetencionesHonorarios,
+      });
+    } catch (error) {
+      console.error("Error calculando F29:", error);
+      toast.error("No se pudo calcular el F29. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setCalculando(false);
+    }
   };
 
   return (
@@ -83,7 +115,7 @@ function TributarioModule() {
           <div>
             <h2 className="text-[15px] font-bold text-[var(--text-primary)]">Calcular F29</h2>
             <p className="text-[12px] text-[var(--text-secondary)]">
-              {loading ? "Cargando datos de proyectos…" : `Consolidado de ${proyectosCount} proyecto(s) — ${gastos.length} gastos, ${edps.length} estados de pago`}
+              {loading ? "Cargando datos de proyectos…" : `Consolidado de ${proyectosCount} proyecto(s) — ${gastos.length} gastos, ${edps.length} estados de pago, más facturas y notas de la organización`}
             </p>
           </div>
         </div>
@@ -122,10 +154,10 @@ function TributarioModule() {
           <div className="md:col-span-3">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || calculando}
               className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
             >
-              {loading ? <Loader2 size={16} className="animate-spin" /> : <Calculator size={16} />}
+              {loading || calculando ? <Loader2 size={16} className="animate-spin" /> : <Calculator size={16} />}
               Calcular F29
             </button>
           </div>

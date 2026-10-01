@@ -1,25 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { FinanceRepository } from "@/lib/finance/financeRepository";
-import { adminAuth } from "@/lib/firebaseAdmin";
+import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import type { RolObrasPro } from "@/types/core";
 
-// Esquema Zod para creación de facturas
+/**
+ * Roles que pueden crear facturas. Misma nomenclatura que
+ * `/api/v1/finance/invoices`.
+ *
+ * Antes esta ruta solo comprobaba que el header `authorization` empezara por
+ * "Bearer " (sin verificar el token) y aceptaba `organizationId` desde el body:
+ * cualquiera, sin sesión, podía escribir facturas en el tenant que quisiera.
+ * Ahora la identidad y el tenant salen del ID token verificado; el body ya no
+ * puede elegir organización.
+ */
+const ROLES_FACTURACION: readonly RolObrasPro[] = ["SUPER_ADMIN", "ADMIN", "CONTADOR"];
+
 const CreateInvoiceSchema = z.object({
-  organizationId: z.string().uuid("ID de organización inválido"),
   montoNeto: z.number().positive("El monto debe ser positivo"),
   tasaIva: z.number().min(0).max(1),
   retencion: z.number().min(0).max(1),
 });
 
 export async function POST(req: NextRequest) {
-  try {
-    // 1. Autenticación Básica (Simulada para validación Zod por ahora)
-    const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-    }
+  const auth = await verificarSesionStaff(req, ROLES_FACTURACION);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
 
-    // 2. Validación de Entrada (Zod)
+  try {
     const body = await req.json();
     const parseResult = CreateInvoiceSchema.safeParse(body);
 
@@ -30,13 +39,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { organizationId, montoNeto, tasaIva, retencion } = parseResult.data;
+    const { montoNeto, tasaIva, retencion } = parseResult.data;
 
-    // 3. Aislamiento y Persistencia
-    const repo = new FinanceRepository(organizationId);
+    // Tenant desde el token verificado — nunca desde el cliente.
+    const repo = new FinanceRepository(auth.sesion.organizationId);
 
-    // Aquí usamos el motor creado para cálculos si fuese necesario.
-    // Por ahora solo persistimos la data validada
     const newInvoice = await repo.createInvoice({
       montoNeto,
       tasaIva,
@@ -48,7 +55,7 @@ export async function POST(req: NextRequest) {
       { success: true, invoice: newInvoice },
       { status: 201 },
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Finance API Error]:", error);
     return NextResponse.json(
       { error: "Error interno del servidor" },

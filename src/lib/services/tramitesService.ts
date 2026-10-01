@@ -1,15 +1,14 @@
 import { db } from "../firebase";
+import { sinUndefined } from "../utils/firestoreData";
 import {
   collection,
   doc,
-  getDoc,
   getDocs,
   setDoc,
   deleteDoc,
   query,
   where,
   serverTimestamp,
-  updateDoc,
 } from "firebase/firestore";
 
 export type EstadoTramite =
@@ -45,23 +44,26 @@ export class TramitesService {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Tramite);
   }
 
-  /** Crea o actualiza un trámite */
+  /**
+   * Crea o actualiza un trámite.
+   *
+   * Antes hacía `getDoc` para decidir entre create/update, pero las reglas de
+   * `tramites_dom` leen `resource.data.proyectoId`: el `get` de un documento
+   * inexistente se deniega, así que crear un trámite nuevo SIEMPRE fallaba con
+   * permission-denied. `setDoc(merge)` sobre un id inexistente es un `create`
+   * (valida `request.resource`) y sobre uno existente es un `update`.
+   */
   async save(tramite: Tramite): Promise<void> {
     const ref = doc(db, BASE_COLLECTION, tramite.id);
-    const snap = await getDoc(ref);
-
-    if (snap.exists()) {
-      await updateDoc(ref, {
+    await setDoc(
+      ref,
+      sinUndefined({
         ...tramite,
+        ...(tramite.creadoEn ? {} : { creadoEn: serverTimestamp() }),
         actualizadoEn: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        ...tramite,
-        creadoEn: serverTimestamp(),
-        actualizadoEn: serverTimestamp(),
-      });
-    }
+      }),
+      { merge: true },
+    );
   }
 
   /** Elimina un trámite */

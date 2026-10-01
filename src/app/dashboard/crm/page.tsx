@@ -20,22 +20,15 @@ import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import { PropuestaComercial } from "@/lib/domain/crm/models";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-const formatMoney = (amount: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(amount);
+const formatMoney = (amount: number) => formatCLP(amount);
 
-const formatearFecha = (iso: string) =>
-  new Date(iso).toLocaleDateString("es-CL", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+// `creadoEn` puede venir vacío o corrupto: nunca mostrar "Invalid Date".
+const formatearFecha = (iso: string) => formatFechaCL(iso);
 
 // ── Estado config ─────────────────────────────────────────────────────────────
 
@@ -167,7 +160,7 @@ function PipelineStage({
           <span className="text-[10px] font-mono text-[var(--text-muted)]">
             {formatMoney(total)}
           </span>
-          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-[var(--text-primary)] text-[var(--bg-surface)]">
+          <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 bg-[var(--text-primary)] text-[var(--bg-surface)]">
             {propuestas.length}
           </span>
         </div>
@@ -184,7 +177,7 @@ function PipelineStage({
               transition={{ duration: 0.25, delay: i * 0.04 }}
             >
               <Link
-                href={`/dashboard/crm/${p.id}`}
+                href="/dashboard/crm/propuestas"
                 className="block border border-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--text-primary)] transition-colors duration-200 group/card"
               >
                 <div className="p-4">
@@ -265,12 +258,16 @@ type Vista = "tabla" | "pipeline";
 export default function ComercialHubPage() {
   const [propuestas, setPropuestas] = useState<PropuestaComercial[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [vista, setVista] = useState<Vista>("tabla");
 
   useEffect(() => {
     CRMRepository.getAllPropuestas()
       .then(setPropuestas)
-      .catch(console.error)
+      .catch((err) => {
+        console.error("Error cargando propuestas", err);
+        setError(true);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -300,10 +297,10 @@ export default function ComercialHubPage() {
     0,
   );
 
-  const tasaConversion =
-    propuestas.length > 0
-      ? Math.round((aprobadas.length / propuestas.length) * 100)
-      : 0;
+  // Conversión sobre propuestas ya resueltas: los borradores y las enviadas sin
+  // respuesta no son "pérdidas" y no deben diluir la tasa.
+  const resueltas = aprobadas.length + rechazadas.length;
+  const tasaConversion = resueltas > 0 ? Math.round((aprobadas.length / resueltas) * 100) : null;
 
   return (
     <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
@@ -379,7 +376,7 @@ export default function ComercialHubPage() {
             },
             {
               label: "Tasa de Conversión",
-              value: `${tasaConversion}%`,
+              value: tasaConversion === null ? "—" : `${tasaConversion}%`,
               sub: "Aprobadas vs total enviadas",
               accent: false,
               delay: 0.1,
@@ -402,6 +399,13 @@ export default function ComercialHubPage() {
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 size={28} className="animate-spin text-[var(--text-muted)]" />
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="border border-[var(--status-error)] p-8 text-center text-[var(--status-error)] font-mono text-sm"
+          >
+            No se pudieron cargar las propuestas. Recarga la página para reintentar.
           </div>
         ) : propuestas.length === 0 ? (
           /* Empty state */
@@ -458,7 +462,7 @@ export default function ComercialHubPage() {
               <div className="flex items-center gap-1">
                 <TrendingUp size={14} className="text-[var(--status-success)]" />
                 <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase">
-                  {tasaConversion}% conversión
+                  {tasaConversion === null ? "Sin propuestas resueltas" : `${tasaConversion}% conversión`}
                 </span>
               </div>
             </div>
@@ -510,7 +514,7 @@ export default function ComercialHubPage() {
                       </td>
                       <td className="px-5 py-4">
                         <Link
-                          href={`/dashboard/crm/${p.id}`}
+                          href="/dashboard/crm/propuestas"
                           className="flex items-center justify-center w-8 h-8 border border-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] text-[var(--text-primary)] transition-colors opacity-0 group-hover:opacity-100"
                         >
                           <ChevronRight size={14} />

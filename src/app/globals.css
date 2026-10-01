@@ -88,7 +88,7 @@
   /* Texto */
   --text-primary:   #050505;
   --text-secondary: #475569; 
-  --text-muted:     #64748B; 
+  --text-muted:     #606f86; 
   --text-inverse:   #FFFFFF;
   /* Tinta de marca: bloques/botones negros con texto blanco. Se define SOLO
      aquí a propósito: ningún tema la sobreescribe, así que un bloque de tinta
@@ -157,7 +157,7 @@
   /* Texto */
   --text-primary:   #f1f5f9;
   --text-secondary: #94a3b8;
-  --text-muted:     #475569;
+  --text-muted:     #78879c;
   --text-inverse:   #0f1117;
 
   /* Acento primario (Cyan tecnico) */
@@ -219,7 +219,7 @@
 
   --text-primary:   #f0f9ff;
   --text-secondary: #94a3b8;
-  --text-muted:     #475569;
+  --text-muted:     #728195;
 
   --primary:        #00B8D9;
   --primary-hover:  #0284c7;
@@ -259,7 +259,7 @@
 
   --text-primary:   #f0fdf4;
   --text-secondary: #94a3b8;
-  --text-muted:     #475569;
+  --text-muted:     #717f94;
 
   --primary:        #10B981;
   --primary-hover:  #059669;
@@ -299,7 +299,7 @@
 
   --text-primary:   #faf5ff;
   --text-secondary: #94a3b8;
-  --text-muted:     #52525b;
+  --text-muted:     #747b8a;
 
   --primary:        #7C3AED;
   --primary-hover:  #6d28d9;
@@ -339,7 +339,7 @@
 
   --text-primary:   #fafaf9;
   --text-secondary: #a8a29e;
-  --text-muted:     #57534e;
+  --text-muted:     #827d78;
 
   --primary:        #F97316;
   --primary-hover:  #ea6c0a;
@@ -380,7 +380,7 @@
 
   --text-primary:   #0f172a;
   --text-secondary: #475569;
-  --text-muted:     #94a3b8;
+  --text-muted:     #657388;
   --text-inverse:   #ffffff;
 
   --primary:        #1B365D;
@@ -434,7 +434,7 @@
   /* Texto: escala de grises real — nada de colorear el texto */
   --text-primary:   #fafafa;   /* zinc-50 */
   --text-secondary: #a1a1aa;   /* zinc-400 */
-  --text-muted:     #52525b;   /* zinc-600 */
+  --text-muted:     #7d7d86;   /* zinc-600 */
   --text-inverse:   #09090b;
 
   /* Acento: indigo — único color de interacción */
@@ -490,7 +490,7 @@
   /* Texto: monocromático */
   --text-primary:   #f4f4f5;   /* zinc-100 */
   --text-secondary: #a1a1aa;   /* zinc-400 */
-  --text-muted:     #71717a;   /* zinc-500 */
+  --text-muted:     #85858e;   /* zinc-500 */
   --text-inverse:   #09090b;
 
   /* Acento primario: naranja de la marca */
@@ -921,7 +921,7 @@
   /* Texto alto contraste */
   --text-primary:   #f9fafb;
   --text-secondary: #a1a1aa;
-  --text-muted:     #52525b;
+  --text-muted:     #7d7d86;
   --text-inverse:   #050505;
 
   /* Acento primario (Acero / Charcoal) */

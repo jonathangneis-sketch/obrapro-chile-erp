@@ -34,7 +34,12 @@ export async function onRemuneracionLiquidadaForPayables(event: DomainEvent) {
 
   try {
     // CxP Sueldo
-    await FinanzasRepository.crearFactura(organizationId, {
+    // Idempotente por liquidación: guardar/editar la misma liquidación varias
+    // veces (o reintentar un cierre de nómina) ya no multiplica la deuda.
+    await FinanzasRepository.upsertObligacionNomina(
+      organizationId,
+      { liquidacionId, concepto: "sueldo_liquido" },
+      {
       numeroFactura: `LIQ-${periodo}-${liquidacionId.slice(0, 5)}`, // pseudo-documento
       entidad: `${trabajadorNombre} (${trabajadorRut})`,
       tipo: "Recibida (Compra)", // Hack temporal hasta que CxP soporte "Remuneraciones"
@@ -44,17 +49,28 @@ export async function onRemuneracionLiquidadaForPayables(event: DomainEvent) {
       estado: "Pendiente",
       origen: "nomina",
       periodo,
-    });
+      },
+    );
 
     // 2. Crear Cuenta por Pagar para Previred
     const montoPrevired = (previredTrabajador || 0) + (previredEmpleador || 0);
     
-    if (montoPrevired > 0) {
+    // Si el archivo Previred del período ya generó la CxP agregada, la de esta
+    // liquidación sería la misma obligación contada dos veces.
+    const yaAgregada = await FinanzasRepository.existeObligacionPreviredAgregada(
+      organizationId,
+      periodo,
+    );
+
+    if (montoPrevired > 0 && !yaAgregada) {
       // Previred vence el 13 del mes siguiente
       const dPrevired = new Date(parseInt(yyyy), parseInt(mm), 13);
       const vencPreviredISO = dPrevired.toISOString().slice(0, 10);
 
-      await FinanzasRepository.crearFactura(organizationId, {
+      await FinanzasRepository.upsertObligacionNomina(
+        organizationId,
+        { liquidacionId, concepto: "previred_liquidacion" },
+        {
         numeroFactura: `PREV-${periodo}-${liquidacionId.slice(0, 5)}`,
         entidad: "PREVIRED",
         tipo: "Recibida (Compra)",
@@ -64,7 +80,8 @@ export async function onRemuneracionLiquidadaForPayables(event: DomainEvent) {
         estado: "Pendiente",
         origen: "nomina",
         periodo,
-      });
+        },
+      );
     }
 
     console.log(`[AccountsPayableSubscriber] Cuentas por pagar generadas para liq: ${liquidacionId}`);

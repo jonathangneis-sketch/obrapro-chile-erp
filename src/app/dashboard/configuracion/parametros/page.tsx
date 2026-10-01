@@ -1,437 +1,209 @@
 "use client";
-import { toast } from "sonner";
+
+/**
+ * Parámetros Globales (Chile) — panel de SOLO LECTURA.
+ *
+ * ⚠ REESCRITO 2026-09-30. Esta pantalla tenía un formulario (sueldo mínimo, IVA,
+ * mutual, SIS) cuyo botón "Guardar" mostraba "Parámetros actualizados
+ * correctamente. Regirán en los próximos cálculos de liquidaciones", pero nada
+ * en el sistema leía ese documento: el motor de remuneraciones usa las constantes
+ * de `previredIndicadores.ts`. Peor, los valores por omisión del formulario eran
+ * falsos (sueldo mínimo $500.000 cuando el IMM vigente es $553.553; SIS 1,54 %
+ * cuando el motor aplica 1,62 %), así que la gente "confirmaba" números que no
+ * eran los que se usaban.
+ *
+ * Ahora se muestran los valores REALES que aplica el motor, importados de la
+ * misma fuente, y se dice con todas las letras que cambian con el código (tras
+ * verificar contra la fuente oficial), no desde esta pantalla.
+ */
 
 import React, { useEffect, useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { configuracionRepository } from "@/lib/repositories/ConfiguracionRepository";
+import { Settings2, Calculator, RefreshCw, Info } from "lucide-react";
 import {
   indicadoresEconomicosService,
   type IndicadorDiarioChile,
 } from "@/lib/services/indicadoresEconomicosService";
-import { Settings2, Calculator, Save, RefreshCw } from "lucide-react";
+import {
+  IMM_VIGENTE,
+  TOPE_IMPONIBLE_UF,
+  TOPE_IMPONIBLE_CESANTIA_UF,
+  TASA_SALUD_LEGAL,
+  TASA_CESANTIA_TRABAJADOR_INDEFINIDO,
+  TASA_CESANTIA_EMPLEADOR_INDEFINIDO,
+  TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO,
+  TASA_MUTUAL_BASICA,
+  TASA_SIS_EMPLEADOR,
+  GRATIFICACION_TOPE_IMM_MULTIPLICADOR,
+  getTramoReformaPrevisional,
+  periodoActualYYYYMM,
+  periodoPosteriorAUltimaTasaVerificada,
+  REFORMA_VERIFICADA_HASTA_PERIODO,
+} from "@/lib/domain/hr/previredIndicadores";
 
-interface Parametros {
-  id: string;
-  iva: number;
-  sueldoMinimo: number;
-  mutualBase: number;
-  sis: number; // Seguro de Invalidez y Sobrevivencia
-  organizationId: string;
+const pct = (n: number, dec = 2) =>
+  `${(n * 100).toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec })} %`;
+const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
+
+interface Fila {
+  etiqueta: string;
+  valor: string;
+  nota?: string;
+}
+
+function Tarjeta({
+  titulo,
+  icono,
+  filas,
+}: {
+  titulo: string;
+  icono: React.ReactNode;
+  filas: Fila[];
+}) {
+  return (
+    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)] rounded-xl p-5 sm:p-8">
+      <div className="flex items-center gap-2 mb-6">
+        {icono}
+        <h2 className="text-base font-semibold text-[var(--text-primary)] m-0">{titulo}</h2>
+      </div>
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+        {filas.map((f) => (
+          <div key={f.etiqueta}>
+            <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              {f.etiqueta}
+            </dt>
+            <dd className="m-0 px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm font-bold text-[var(--text-primary)]">
+              {f.valor}
+            </dd>
+            {f.nota && <p className="text-[11px] text-[var(--text-muted)] mt-1">{f.nota}</p>}
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }
 
 export default function ParametrosPage() {
-  const { user, sesion } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  // UF y UTM YA NO se escriben a mano acá — auditoría 2026-09-16: nada en el
-  // sistema leía lo que se guardaba en este formulario (getParametros solo lo
-  // llama esta misma página), así que escribir un valor acá no cambiaba
-  // ningún cálculo real. Ahora se muestran de solo lectura, provistas por
-  // /api/cron/indicadores-chile (mindicador.cl / Banco Central), la misma
-  // fuente que usan las liquidaciones y el archivo Previred.
-  const [indicadorHoy, setIndicadorHoy] = useState<IndicadorDiarioChile | null>(
-    null,
-  );
+  const [indicadorHoy, setIndicadorHoy] = useState<IndicadorDiarioChile | null>(null);
   const [cargandoIndicador, setCargandoIndicador] = useState(true);
-
-  const [paramData, setParamData] = useState<Partial<Parametros>>({
-    iva: 19,
-    sueldoMinimo: 500000,
-    mutualBase: 0.93,
-    sis: 1.54,
-  });
-
-  const [docId, setDocId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
-
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
-
-    const fetchData = async () => {
-      try {
-        const orgId = sesion.organizationId;
-        const data =
-          await configuracionRepository.getParametros<Parametros>(orgId);
-        if (data) {
-          setDocId(data.id);
-          setParamData({
-            iva: data.iva ?? 19,
-            sueldoMinimo: data.sueldoMinimo ?? 500000,
-            mutualBase: data.mutualBase ?? 0.93,
-            sis: data.sis ?? 1.54,
-          });
-        }
-      } catch (error) {
-        console.error("Error fetching parametros", error);
-        toast.error("Ocurrió un error en la operación.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    void fetchData();
-  }, [user, sesion]);
 
   useEffect(() => {
     indicadoresEconomicosService
       .getHoy()
       .then(setIndicadorHoy)
-      .catch((e) =>
-        console.warn(
-          "[Parametros] No se pudo obtener el indicador del día:",
-          e,
-        ),
-      )
+      .catch((e) => console.warn("[Parametros] No se pudo obtener el indicador del día:", e))
       .finally(() => setCargandoIndicador(false));
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setParamData((prev) => ({ ...prev, [name]: Number(value) }));
-  };
+  const periodo = periodoActualYYYYMM();
+  const tramo = getTramoReformaPrevisional(periodo);
+  const reformaVencida = periodoPosteriorAUltimaTasaVerificada(periodo);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId) return;
+  const economicos: Fila[] = [
+    {
+      etiqueta: "Valor UF hoy (CLP)",
+      valor: indicadorHoy ? indicadorHoy.uf.toLocaleString("es-CL") : "—",
+      nota: `Automático · tope imponible ${TOPE_IMPONIBLE_UF.toLocaleString("es-CL")} UF (AFP y salud)`,
+    },
+    {
+      etiqueta: "Valor UTM del mes (CLP)",
+      valor: indicadorHoy ? indicadorHoy.utm.toLocaleString("es-CL") : "—",
+      nota: "Automático · usado para el impuesto único (Art. 43 LIR)",
+    },
+    {
+      etiqueta: "Ingreso Mínimo Mensual (CLP)",
+      valor: clp(IMM_VIGENTE),
+      nota: `Ley 21.830 · base del tope de gratificación legal (${GRATIFICACION_TOPE_IMM_MULTIPLICADOR.toLocaleString("es-CL")} IMM al año)`,
+    },
+    {
+      etiqueta: "IVA",
+      valor: "19 %",
+      nota: "Tasa general (DL 825). Fija en los cálculos de facturación y compras.",
+    },
+  ];
 
-    setSaving(true);
-    try {
-      const newDocId = await configuracionRepository.saveParametros(
-        sesion.organizationId,
-        paramData,
-        docId,
-      );
-      if (!docId) {
-        setDocId(newDocId);
-      }
-      toast.success(
-        "Parámetros actualizados correctamente. Regirán en los próximos cálculos de liquidaciones.",
-      );
-    } catch (error) {
-      console.error("Error guardando parametros", error);
-      toast.error("Ocurrió un error en la operación.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const inputStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    background: "var(--bg-base)",
-    border: "1px solid var(--border-default)",
-    borderRadius: "6px",
-    color: "var(--text-primary)",
-    fontSize: "14px",
-    outline: "none",
-    fontWeight: 700,
-  };
-
-  const labelStyle = {
-    display: "block",
-    marginBottom: "6px",
-    fontSize: "11px",
-    fontWeight: 600,
-    color: "var(--text-secondary)",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.05em",
-  };
-
-  if (loading) {
-    return (
-      <div
-        style={{
-          padding: "24px",
-          background: "transparent",
-          minHeight: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
-          Cargando configuración base...
-        </p>
-      </div>
-    );
-  }
+  const tasas: Fila[] = [
+    {
+      etiqueta: "Mutual básica (Ley 16.744)",
+      valor: pct(TASA_MUTUAL_BASICA),
+      nota: "La cotización adicional según siniestralidad es propia de cada empresa.",
+    },
+    { etiqueta: "SIS (cargo empleador)", valor: pct(TASA_SIS_EMPLEADOR) },
+    { etiqueta: "Salud legal (trabajador)", valor: pct(TASA_SALUD_LEGAL) },
+    {
+      etiqueta: "Cesantía contrato indefinido",
+      valor: `Trabajador ${pct(TASA_CESANTIA_TRABAJADOR_INDEFINIDO, 1)} · Empleador ${pct(TASA_CESANTIA_EMPLEADOR_INDEFINIDO, 1)}`,
+      nota: `Tope imponible de cesantía ${TOPE_IMPONIBLE_CESANTIA_UF.toLocaleString("es-CL")} UF`,
+    },
+    {
+      etiqueta: "Cesantía plazo fijo / por obra",
+      valor: `Empleador ${pct(TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO, 1)}`,
+    },
+    {
+      etiqueta: "Reforma previsional (Ley 21.735)",
+      valor: tramo
+        ? `${pct(tramo.capitalizacionIndividual + tramo.rentabilidadProtegida + tramo.seguroSocial, 1)} del empleador`
+        : "Aún no vigente",
+      nota: tramo
+        ? `Desde ${tramo.desdePeriodo}: cuenta individual ${pct(tramo.capitalizacionIndividual, 1)} · rentabilidad protegida ${pct(tramo.rentabilidadProtegida, 1)} · seguro social ${pct(tramo.seguroSocial, 1)}`
+        : undefined,
+    },
+  ];
 
   return (
-    <div
-      style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
-    >
-      <div style={{ marginBottom: "32px" }}>
-        <h1
-          style={{
-            fontFamily: "Sora, sans-serif",
-            fontSize: "24px",
-            fontWeight: 600,
-            color: "var(--text-primary)",
-            margin: 0,
-          }}
-        >
+    <div className="min-h-[100dvh] p-4 sm:p-6 bg-transparent">
+      <div className="mb-8">
+        <h1 className="font-display text-2xl font-semibold text-[var(--text-primary)] m-0">
           Parámetros Globales (Chile)
         </h1>
-        <p
-          style={{
-            color: "var(--text-secondary)",
-            fontSize: "13px",
-            marginTop: "4px",
-          }}
-        >
-          Variables maestras usadas por el motor de RRHH y Finanzas.
+        <p className="text-[13px] text-[var(--text-secondary)] mt-1">
+          Valores que aplica el motor de RRHH y Finanzas. Solo lectura.
         </p>
       </div>
 
-      <div style={{ maxWidth: "800px" }}>
-        <form
-          onSubmit={handleSave}
-          style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "12px",
-            padding: "32px",
-          }}
+      <div className="max-w-[800px] flex flex-col gap-6">
+        <div
+          role="note"
+          className="flex items-start gap-3 p-4 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-lg text-[13px] text-[var(--text-primary)] leading-relaxed"
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              marginBottom: "24px",
-            }}
-          >
-            <Calculator size={20} color="var(--primary)" />
-            <h2
-              style={{
-                fontSize: "16px",
-                fontWeight: 600,
-                color: "var(--text-primary)",
-                margin: 0,
-              }}
-            >
-              Indicadores Económicos
-            </h2>
-          </div>
+          <Info size={16} className="text-[var(--status-info)] shrink-0 mt-0.5" />
+          <p className="m-0">
+            Estos parámetros son normativos y no se editan desde esta pantalla: los fija el sistema
+            tras verificarlos contra la fuente oficial (Previred, Dirección del Trabajo, SII), para
+            que todas las liquidaciones de tu organización usen las mismas cifras. Si detectas un
+            valor desactualizado, avísanos.
+          </p>
+        </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              background: "var(--bg-base)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "8px",
-              padding: "10px 14px",
-              marginBottom: "24px",
-              fontSize: "12px",
-              color: "var(--text-secondary)",
-            }}
-          >
-            <RefreshCw size={14} color="var(--text-muted)" />
-            {cargandoIndicador
-              ? "Actualizando UF y UTM..."
-              : indicadorHoy
-                ? `UF y UTM se actualizan solas todos los días (fuente: ${indicadorHoy.fuente}). Ya no hace falta escribirlas a mano.`
-                : "No se pudo cargar el valor del día — se sigue usando el último valor histórico guardado en los cálculos."}
-          </div>
+        <div
+          className="flex items-center gap-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3.5 py-2.5 text-xs text-[var(--text-secondary)]"
+        >
+          <RefreshCw size={14} className="text-[var(--text-muted)] shrink-0" />
+          {cargandoIndicador
+            ? "Actualizando UF y UTM..."
+            : indicadorHoy
+              ? `UF y UTM se actualizan solas todos los días (fuente: ${indicadorHoy.fuente}).`
+              : "No se pudo cargar el valor del día — los cálculos usan el último valor histórico guardado."}
+        </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "24px",
-              marginBottom: "32px",
-            }}
-          >
-            <div>
-              <label style={labelStyle}>Valor UF hoy (CLP)</label>
-              <div
-                style={{
-                  ...inputStyle,
-                  display: "flex",
-                  alignItems: "center",
-                  opacity: 0.85,
-                }}
-              >
-                {indicadorHoy ? indicadorHoy.uf.toLocaleString("es-CL") : "—"}
-              </div>
-              <p
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  marginTop: "4px",
-                }}
-              >
-                Automático (mindicador.cl / Banco Central) · tope imponible 90
-                UF
-              </p>
-            </div>
-            <div>
-              <label style={labelStyle}>Valor UTM del mes (CLP)</label>
-              <div
-                style={{
-                  ...inputStyle,
-                  display: "flex",
-                  alignItems: "center",
-                  opacity: 0.85,
-                }}
-              >
-                {indicadorHoy ? indicadorHoy.utm.toLocaleString("es-CL") : "—"}
-              </div>
-              <p
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  marginTop: "4px",
-                }}
-              >
-                Automático · usado para el impuesto único (Art. 43 LIR)
-              </p>
-            </div>
-            <div>
-              <label style={labelStyle}>Sueldo Mínimo Nacional (CLP)</label>
-              <input
-                type="number"
-                name="sueldoMinimo"
-                value={paramData.sueldoMinimo}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              />
-              <p
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  marginTop: "4px",
-                }}
-              >
-                Determina gratificación legal (4.75)
-              </p>
-            </div>
-            <div>
-              <label style={labelStyle}>IVA (%)</label>
-              <input
-                type="number"
-                name="iva"
-                value={paramData.iva}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                step="0.1"
-              />
-            </div>
-          </div>
+        <Tarjeta
+          titulo="Indicadores Económicos"
+          icono={<Calculator size={20} className="text-[var(--primary)]" />}
+          filas={economicos}
+        />
 
-          <hr
-            style={{
-              border: 0,
-              borderTop: "1px solid var(--border-subtle)",
-              margin: "32px 0",
-            }}
-          />
+        <Tarjeta
+          titulo="Tasas Legales (RRHH)"
+          icono={<Settings2 size={20} className="text-[var(--status-error)]" />}
+          filas={tasas}
+        />
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              marginBottom: "24px",
-            }}
-          >
-            <Settings2 size={20} color="#e74c3c" />
-            <h2
-              style={{
-                fontSize: "16px",
-                fontWeight: 600,
-                color: "var(--text-primary)",
-                margin: 0,
-              }}
-            >
-              Tasas Legales (RRHH)
-            </h2>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "24px",
-              marginBottom: "32px",
-            }}
-          >
-            <div>
-              <label style={labelStyle}>Tasa Mutual Básica (%)</label>
-              <input
-                type="number"
-                name="mutualBase"
-                value={paramData.mutualBase}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                step="0.01"
-              />
-              <p
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  marginTop: "4px",
-                }}
-              >
-                Ley 16.744
-              </p>
-            </div>
-            <div>
-              <label style={labelStyle}>Tasa SIS (%)</label>
-              <input
-                type="number"
-                name="sis"
-                value={paramData.sis}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                step="0.01"
-              />
-              <p
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  marginTop: "4px",
-                }}
-              >
-                Cargo Empleador
-              </p>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
-            <button
-              type="submit"
-              disabled={saving}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                background: "var(--primary)",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: "6px",
-                padding: "10px 20px",
-                fontSize: "13px",
-                fontWeight: 600,
-                cursor: saving ? "not-allowed" : "pointer",
-                opacity: saving ? 0.7 : 1,
-              }}
-            >
-              <Save size={16} />
-              {saving ? "Guardando cambios..." : "Guardar Parámetros"}
-            </button>
-          </div>
-        </form>
+        {reformaVencida && (
+          <p role="alert" className="text-[12px] text-[var(--status-warning)] font-medium">
+            Las tasas de la reforma previsional se verificaron por última vez para el periodo{" "}
+            {REFORMA_VERIFICADA_HASTA_PERIODO}. Confirma que sigan vigentes antes de cerrar
+            liquidaciones de este mes.
+          </p>
+        )}
       </div>
     </div>
   );

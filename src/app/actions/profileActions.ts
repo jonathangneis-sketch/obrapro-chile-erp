@@ -9,6 +9,18 @@ interface ProfilePayload {
   photoURL?: string;
 }
 
+/** Quita caracteres de control y recorta al largo permitido. */
+function limpiar(valor: unknown, max: number): string {
+  if (typeof valor !== "string") return "";
+  return valor.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").trim().slice(0, max);
+}
+
+/**
+ * Actualiza el perfil del PROPIO usuario (el uid sale del ID token verificado,
+ * nunca del payload). Los campos se acotan: el server action es invocable con
+ * cualquier payload desde la consola, así que no se confía en los límites del
+ * formulario. `photoURL` solo admite https.
+ */
 export async function updateUserProfileAction(
   idToken: string,
   payload: ProfilePayload
@@ -19,24 +31,33 @@ export async function updateUserProfileAction(
     const decodedToken = await adminAuth().verifyIdToken(idToken);
     const uid = decodedToken.uid;
 
-    const authUpdates: any = {};
+    const authUpdates: { displayName?: string; photoURL?: string } = {};
     if (payload.displayName !== undefined) {
-      authUpdates.displayName = payload.displayName;
+      authUpdates.displayName = limpiar(payload.displayName, 100);
     }
     if (payload.photoURL !== undefined) {
-      authUpdates.photoURL = payload.photoURL;
+      const url = limpiar(payload.photoURL, 2048);
+      if (!/^https:\/\//i.test(url)) {
+        throw new Error("La URL de la foto debe ser https.");
+      }
+      authUpdates.photoURL = url;
     }
 
     if (Object.keys(authUpdates).length > 0) {
       await adminAuth().updateUser(uid, authUpdates);
     }
 
-    const dbUpdates: any = {};
+    const dbUpdates: { jobTitle?: string; biography?: string; displayName?: string } = {};
     if (payload.jobTitle !== undefined) {
-      dbUpdates.jobTitle = payload.jobTitle;
+      dbUpdates.jobTitle = limpiar(payload.jobTitle, 100);
     }
     if (payload.biography !== undefined) {
-      dbUpdates.biography = payload.biography;
+      dbUpdates.biography = limpiar(payload.biography, 500);
+    }
+    // El nombre también se guarda en el perfil: es lo que lee la UI cuando no
+    // hay sesión de Firebase Auth a mano (p. ej. listados del equipo).
+    if (authUpdates.displayName !== undefined) {
+      dbUpdates.displayName = authUpdates.displayName;
     }
 
     if (Object.keys(dbUpdates).length > 0) {

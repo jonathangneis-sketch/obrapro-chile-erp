@@ -265,6 +265,7 @@ const MAIN_NAV: NavItem[] = [
     id: "empresa-hub",
     name: "Organización",
     icon: Building2,
+    permission: "empresa",
     href: "/dashboard/empresa",
   },
   {

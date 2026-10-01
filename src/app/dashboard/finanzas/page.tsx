@@ -19,6 +19,7 @@ import { FinanzasAlertsPanel } from "@/components/finanzas/FinanzasAlertsPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
+import { esFechaVencida } from "@/lib/utils/fechaChile";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", {
@@ -49,9 +50,7 @@ function calcularResumen(facturas: FacturaFinanzas[]): ResumenHub {
     if (f.estado !== "Pendiente") continue;
     if (f.tipo.toLowerCase().startsWith("emitida")) r.pendientesCobro += 1;
     else r.pendientesPago += 1;
-    const venc = new Date(f.fechaVencimiento);
-    venc.setHours(0, 0, 0, 0);
-    if (!isNaN(venc.getTime()) && venc < hoy) {
+    if (esFechaVencida(f.fechaVencimiento, hoy)) {
       r.vencidas += 1;
       r.montoVencido += f.monto;
     }
@@ -63,6 +62,7 @@ export default function FinanzasHubPage() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
   const [resumen, setResumen] = useState<ResumenHub>(RESUMEN_VACIO);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -76,7 +76,10 @@ export default function FinanzasHubPage() {
       .then((docs) => {
         if (!cancelado) setResumen(calcularResumen(docs));
       })
-      .catch((e: unknown) => console.error("[FinanzasHub]", e))
+      .catch((e: unknown) => {
+        console.error("[FinanzasHub]", e);
+        if (!cancelado) setErrorCarga(true);
+      })
       .finally(() => {
         if (!cancelado) setLoading(false);
       });
@@ -85,7 +88,7 @@ export default function FinanzasHubPage() {
     };
   }, [sesion?.organizationId, authLoading, isAnonymous]);
 
-  const val = (n: number) => (loading ? "--" : String(n));
+  const val = (n: number) => (loading || errorCarga ? "--" : String(n));
 
   return (
     <div
@@ -133,6 +136,19 @@ export default function FinanzasHubPage() {
         </div>
 
         {/* ── ROW 2: Métricas (datos reales de facturación) ── */}
+        {errorCarga && (
+          <p
+            role="alert"
+            className="text-[11px] font-mono px-4 py-2"
+            style={{
+              color: "var(--status-error)",
+              border: "1px solid var(--status-error)",
+              background: "var(--bg-elevated)",
+            }}
+          >
+            No se pudo cargar el resumen de facturación. Recarga la página o revisa tu conexión.
+          </p>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div
             className="p-6 flex items-center justify-between"
@@ -215,7 +231,7 @@ export default function FinanzasHubPage() {
                 <AlertOctagon size={12} /> Vencidas
               </span>
               <span className="text-[11px] font-mono uppercase tracking-wider opacity-70">
-                {loading ? "--" : fmt(resumen.montoVencido)}
+                {loading || errorCarga ? "--" : fmt(resumen.montoVencido)}
               </span>
             </div>
           </div>

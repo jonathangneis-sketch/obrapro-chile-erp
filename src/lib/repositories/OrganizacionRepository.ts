@@ -11,6 +11,37 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
+/**
+ * Campos del perfil de empresa que la pantalla "Perfil de Empresa" puede escribir.
+ *
+ * ⚠ CORREGIDO 2026-09-30 — `updatePerfil` escribía TODO lo que recibía, y la
+ * página le pasaba el documento completo de la organización (`{...perfil}`),
+ * incluidos `members`, `plan` y demás campos de gobierno. Consecuencias: (1) si
+ * entre la carga y el guardado alguien se unía a la organización, el `members`
+ * viejo no coincidía con el actual y las Firestore Rules rechazaban el guardado
+ * con "Missing or insufficient permissions"; (2) cualquier campo extra que
+ * alguien inyectara por consola viajaba al documento de la organización. Ahora
+ * solo se persiste esta lista. Son los campos que lee el resto del sistema
+ * (DTE/facturación, Previred, contratos y finiquitos, portada de PDFs).
+ */
+export const CAMPOS_PERFIL_EMPRESA = [
+  "razonSocial",
+  "rut",
+  "giro",
+  "codigoActividadSII",
+  "direccion",
+  "comuna",
+  "region",
+  "telefono",
+  "email",
+  "website",
+  "logo",
+  "representanteLegal",
+  "cargoRL",
+] as const;
+
+export type CampoPerfilEmpresa = (typeof CAMPOS_PERFIL_EMPRESA)[number];
+
 export class OrganizacionRepository {
   // --- Perfil de la Organización ---
   async getPerfil(orgId: string) {
@@ -22,12 +53,17 @@ export class OrganizacionRepository {
     return null;
   }
 
-  async updatePerfil<T extends object>(orgId: string, data: T) {
+  async updatePerfil(orgId: string, data: Partial<Record<CampoPerfilEmpresa, string>>) {
     const docRef = doc(db, "organizaciones", orgId);
+    const limpio: Record<string, string> = {};
+    for (const campo of CAMPOS_PERFIL_EMPRESA) {
+      const valor = data[campo];
+      if (typeof valor === "string") limpio[campo] = valor.trim();
+    }
     await setDoc(
       docRef,
       {
-        ...data,
+        ...limpio,
         actualizadoEn: serverTimestamp(),
       },
       { merge: true },

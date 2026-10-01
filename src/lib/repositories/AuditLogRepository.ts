@@ -151,6 +151,55 @@ export class AuditLogRepository {
       return b.fecha.getTime() - a.fecha.getTime();
     });
   }
+
+  /**
+   * Últimas acciones realizadas POR una persona dentro de la organización
+   * (p. ej. el "Registro de actividad" de Mi Cuenta), más reciente primero.
+   *
+   * Un solo filtro de igualdad (`realizadoPor`) → no requiere índice compuesto;
+   * el orden se resuelve en memoria, igual que `listByEntity`. Se leen a lo más
+   * `maxLeidos` documentos: suficiente para el historial reciente de una persona.
+   * Antes esta pantalla consultaba la subcolección desde el navegador, donde las
+   * reglas (`audit_log`: solo owner/editor) la dejaban vacía para cualquier
+   * lector — y el error se tragaba con un console.error.
+   */
+  async listByActor(
+    organizationId: string,
+    uid: string,
+    limite = 30,
+    maxLeidos = 300,
+  ): Promise<AuditLogRecord[]> {
+    const snap = await this.coleccion(organizationId)
+      .where("realizadoPor", "==", uid)
+      .limit(maxLeidos)
+      .get();
+
+    const registros: AuditLogRecord[] = snap.docs.map((documento) => {
+      const data: Record<string, unknown> = documento.data();
+      return {
+        id: documento.id,
+        organizationId,
+        entidad: comoString(data.entidad, "desconocida"),
+        entidadId: comoString(data.entidadId, ""),
+        accion: comoString(data.accion, "desconocida"),
+        realizadoPor: comoString(data.realizadoPor, uid),
+        rolUsuario: comoStringONull(data.rolUsuario),
+        valorAnterior: null,
+        valorNuevo: null,
+        motivo: comoStringONull(data.motivo) ?? undefined,
+        ipCliente: null,
+        fecha: comoFecha(data.timestamp),
+      };
+    });
+
+    return registros
+      .sort((a, b) => {
+        if (a.fecha === null) return 1;
+        if (b.fecha === null) return -1;
+        return b.fecha.getTime() - a.fecha.getTime();
+      })
+      .slice(0, limite);
+  }
 }
 
 export const auditLogRepository = new AuditLogRepository();

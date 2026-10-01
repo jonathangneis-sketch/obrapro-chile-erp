@@ -12,6 +12,7 @@ interface FacturaFinanzasResumen {
   fechaVencimiento?: string;
 }
 import { useAuth } from "@/contexts/AuthContext";
+import { aFechaLocal, esFechaVencida } from "@/lib/utils/fechaChile";
 
 export interface FinanzasDashboard {
   ingresosRealesMes: number;
@@ -85,7 +86,6 @@ export function useFinanzasDashboard(): FinanzasDashboard {
         const hoy = new Date();
         const mesActual = hoy.getMonth();
         const anioActual = hoy.getFullYear();
-        const hoyMs = hoy.getTime();
 
         let ingresosRealesMes = 0;
         let pendienteCobro = 0;
@@ -102,12 +102,12 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           const tipo: string = f.tipo ?? "";
           const estado: string = f.estado ?? "";
 
-          if (tipo === "Emitida") {
+          if (tipo.toLowerCase().startsWith("emitida")) {
             if (estado === "Pagada") {
               ingresosTotales += monto;
               // Filtrar por mes actual
               if (f.fechaEmision) {
-                const fecha = new Date(f.fechaEmision);
+                const fecha = aFechaLocal(f.fechaEmision) ?? new Date(NaN);
                 if (
                   fecha.getMonth() === mesActual &&
                   fecha.getFullYear() === anioActual
@@ -121,18 +121,17 @@ export function useFinanzasDashboard(): FinanzasDashboard {
               facturasPendientesCount++;
               // Verificar si está vencida
               if (f.fechaVencimiento) {
-                const vencimiento = new Date(f.fechaVencimiento);
-                if (vencimiento.getTime() < hoyMs) {
+                if (esFechaVencida(f.fechaVencimiento, hoy)) {
                   facturasVencidasCount++;
                 }
               }
             }
-          } else if (tipo === "Recibida") {
+          } else if (tipo.toLowerCase().startsWith("recibida")) {
             if (estado === "Pagada") {
               gastosTotales += monto;
               // Filtrar por mes actual
               if (f.fechaEmision) {
-                const fecha = new Date(f.fechaEmision);
+                const fecha = aFechaLocal(f.fechaEmision) ?? new Date(NaN);
                 if (
                   fecha.getMonth() === mesActual &&
                   fecha.getFullYear() === anioActual

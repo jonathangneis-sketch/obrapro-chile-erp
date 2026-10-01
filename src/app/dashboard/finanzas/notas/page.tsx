@@ -17,10 +17,11 @@ import type {
 } from "@/types/finanzas";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { validarRUT } from "@/lib/security/rut";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
-const hoyISO = () => new Date().toISOString().slice(0, 10);
+const hoyISO = () => fechaISOLocal();
 
 const MOTIVOS_NC: { v: MotivoNotaCredito; l: string }[] = [
   { v: "anulacion_total", l: "Anulación total de la factura" },
@@ -69,7 +70,17 @@ function NotasModule() {
         finanzasApplicationService.listarFacturas(organizationId),
       ]);
       setNotas(n);
-      setFacturas(f.filter((x) => x.estado !== "Anulada" && !/^(LIQ|PREV|REC)-/.test(x.numeroFactura)));
+      // Solo facturas reales: las CxP de nómina o provisorias de recepción no son
+      // documentos tributarios y no admiten notas.
+      setFacturas(
+        f.filter(
+          (x) =>
+            x.estado !== "Anulada" &&
+            x.origen !== "nomina" &&
+            x.origen !== "recepcion_oc" &&
+            !/^(LIQ|PREV|REC)-/.test(x.numeroFactura),
+        ),
+      );
     } catch (e) {
       console.error("Error cargando notas DTE:", e);
       toast.error("No se pudieron cargar las notas de crédito y débito.");
@@ -166,6 +177,13 @@ function NotasModule() {
   };
 
   const anular = async (n: NotaDTE) => {
+    if (
+      !window.confirm(
+        `¿Anular la nota ${n.folio}? Es irreversible: el monto vuelve a contar en el saldo de la factura.`,
+      )
+    ) {
+      return;
+    }
     try {
       await finanzasApplicationService.anularNotaDTE(n.id);
       setNotas((prev) => prev.map((x) => (x.id === n.id ? { ...x, estado: "anulada" } : x)));
@@ -310,7 +328,7 @@ function NotasModule() {
                   <td className="px-4 py-3 text-[12px] font-mono font-bold">
                     <span style={{ color: nc ? "var(--status-error)" : "var(--status-warning)" }}>{nc ? "NC" : "ND"}</span> {n.folio}
                   </td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">{n.fechaEmision}</td>
+                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">{formatFechaCL(n.fechaEmision)}</td>
                   <td className="px-4 py-3 text-[12px]">
                     F-{n.facturaReferenciaFolio}
                     <span className="block text-[10px] text-[var(--text-muted)]">{n.razonSocial}</span>

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { motion } from "framer-motion";
 import { empresaRepository } from "@/lib/repositories/EmpresaRepository";
 import { ShieldAlert, Search, Plus, X, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
@@ -45,7 +46,7 @@ interface AuditoriaInterna {
   resultado: Resultado;
 }
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => fechaISOLocal();
 
 function AuditoriaModule() {
   const { sesion, loading: authLoading , isAnonymous } = useAuth();
@@ -264,7 +265,7 @@ function AuditoriaModule() {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left">
@@ -291,7 +292,7 @@ function AuditoriaModule() {
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{a.area}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{a.tipoAuditoria}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                    {a.fecha ? new Date(a.fecha).toLocaleDateString("es-CL") : "—"}
+                    {formatFechaCL(a.fecha)}
                   </td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{a.responsable || "—"}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] max-w-xs truncate">{a.hallazgos}</td>
@@ -332,7 +333,6 @@ function AuditoriaModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Auditoría Interna</h1>

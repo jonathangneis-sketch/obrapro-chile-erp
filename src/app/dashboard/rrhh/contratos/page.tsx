@@ -5,6 +5,7 @@ import { BackLink } from "@/components/kernel/BackLink";
 import { AlertCircle, Clock, FileSignature, FileWarning, PenTool, RefreshCw, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { useRouter } from "next/navigation";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { Trabajador } from "@/types/rrhh";
@@ -54,6 +55,7 @@ export default function ContratosPage() {
   };
 
   const getFormatDate = (t: any) => {
+    if (typeof t === "string") return formatFechaCL(t, "N/A");
     const ms = getMillis(t);
     if (!ms) return "N/A";
     return new Date(ms).toLocaleDateString("es-CL");

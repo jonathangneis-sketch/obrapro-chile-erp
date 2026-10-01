@@ -21,8 +21,9 @@ export interface Proyecto {
   comuna: string;
   region: string;
   estado: string;
-  lat?: number;
-  lng?: number;
+  /** Solo se dibujan obras con coordenadas reales (propias o geocodificadas). */
+  lat: number;
+  lng: number;
 }
 
 export default function MapComponent({ proyectos }: { proyectos: Proyecto[] }) {
@@ -38,32 +39,19 @@ export default function MapComponent({ proyectos }: { proyectos: Proyecto[] }) {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {proyectos.map((p) => {
-        let lat = p.lat || defaultCenter[0];
-        let lng = p.lng || defaultCenter[1];
-
-        // Give a little offset based on id to prevent exact overlapping for demo
-        if (!p.lat && !p.lng) {
-          let hash = 0;
-          for (let i = 0; i < p.id.length; i++) {
-            hash = p.id.charCodeAt(i) + ((hash << 5) - hash);
-          }
-          lat += (hash % 100) / 1000;
-          lng += ((hash >> 2) % 100) / 1000;
-        }
-
-        return (
-          <Marker key={p.id} position={[lat, lng]}>
+      {proyectos
+        .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
+        .map((p) => (
+          <Marker key={p.id} position={[p.lat, p.lng]}>
             <Popup>
               <strong>{p.nombre}</strong>
               <br />
-              {p.comuna}, {p.region}
+              {[p.comuna, p.region].filter(Boolean).join(", ")}
               <br />
-              <span style={{ textTransform: "capitalize", color: "var(--primary)", fontWeight: 600 }}>{p.estado}</span>
+              <span style={{ color: "var(--primary)", fontWeight: 600 }}>{p.estado}</span>
             </Popup>
           </Marker>
-        );
-      })}
+        ))}
     </MapContainer>
   );
 }

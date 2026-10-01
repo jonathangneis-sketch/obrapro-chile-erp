@@ -1,5 +1,5 @@
 "use client";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -64,6 +64,11 @@ export default function SucursalesPage() {
     e.preventDefault();
     if (!sesion?.organizationId) return;
 
+    if (!formData.nombre.trim()) {
+      toast.error("Ingresa el nombre de la sucursal.");
+      return;
+    }
+
     setSaving(true);
     try {
       const newDoc = await organizacionRepository.saveSucursal(
@@ -72,6 +77,7 @@ export default function SucursalesPage() {
       );
       setItems([newDoc as Sucursal, ...items]);
       setShowForm(false);
+      toast.success("Sucursal agregada.");
       setFormData({
         nombre: "",
         direccion: "",
@@ -132,7 +138,6 @@ export default function SucursalesPage() {
     <div
       style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
     >
-      <Toaster theme="light" richColors position="top-center" />
       <div
         style={{
           marginBottom: "24px",
@@ -170,7 +175,7 @@ export default function SucursalesPage() {
             alignItems: "center",
             gap: "8px",
             background: "var(--primary)",
-            color: "#ffffff",
+            color: "var(--bg-surface)",
             border: "none",
             borderRadius: "6px",
             padding: "8px 16px",
@@ -314,7 +319,7 @@ export default function SucursalesPage() {
               disabled={saving}
               style={{
                 background: "var(--primary)",
-                color: "#ffffff",
+                color: "var(--bg-surface)",
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
@@ -373,7 +378,7 @@ export default function SucursalesPage() {
             <div className="overflow-x-auto">
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
-                  <tr style={{ background: "#0F172A" }}>
+                  <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
                       "Nombre",
                       "Dirección",
@@ -388,7 +393,7 @@ export default function SucursalesPage() {
                           textAlign: "left",
                           fontSize: "9.5px",
                           fontWeight: 900,
-                          color: "#64748B",
+                          color: "var(--text-secondary)",
                           textTransform: "uppercase",
                           letterSpacing: "0.08em",
                         }}
@@ -404,7 +409,7 @@ export default function SucursalesPage() {
                       key={item.id}
                       style={{
                         borderTop: "1px solid var(--border-subtle)",
-                        background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
+                        background: i % 2 === 0 ? "var(--bg-base)" : "var(--bg-surface)",
                       }}
                     >
                       <td

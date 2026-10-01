@@ -1,16 +1,16 @@
 'use client';
 
 import React, { useState, useEffect } from "react";
-import { 
-  Clock, ShieldCheck, Globe, Palette, Lock, ShieldAlert, KeyRound, Save, LogOut, CheckSquare,
-  User, Mail, Calendar, Briefcase, Bell, LayoutDashboard, Download, Trash2, CheckCircle2
+import {
+  Clock, ShieldCheck, Globe, Palette, Lock, KeyRound, Save, LogOut,
+  User, Bell, LayoutDashboard, Download, CheckCircle2
 } from "lucide-react";
 import { ProfileUserCard } from "@/components/perfil/ProfileUserCard";
-import { ProfileActivityFeed } from "@/components/perfil/ProfileActivityFeed";
+import { ProfileActivityFeed, type ActividadItem } from "@/components/perfil/ProfileActivityFeed";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { ActiveSessionsPanel } from "@/components/perfil/ActiveSessionsPanel";
 import { useAuth } from "@/contexts/AuthContext";
-import { doc, getDoc, updateDoc, collection, query, where, getDocs, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { toast } from "sonner";
 import { useTheme } from "@/lib/theme/ThemeProvider";
@@ -18,8 +18,17 @@ import { updateUserProfileAction } from "@/app/actions/profileActions";
 import type { ThemeId } from "@/lib/theme/_definitions";
 import { PasswordFormModal } from "@/components/perfil/PasswordFormModal";
 import { EmailChangeModal } from "@/components/perfil/EmailChangeModal";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { formatFechaCL, fechaISOLocal } from "@/lib/utils/fechaChile";
+import { ROL_APLICACION_LABEL, esRolAplicacion } from "@/lib/auth/rolesOrg";
+
+// Valores por omisión: el idioma es solo Español (no hay otro catálogo de
+// textos) y la zona horaria es la de Chile.
+const PREFS_DEFAULT = {
+  idioma: "Español",
+  notificaciones: true,
+  zonaHoraria: "GMT-4 (Santiago)",
+};
 
 export default function PerfilPage() {
   const { user, sesion, signOut } = useAuth();
@@ -28,21 +37,21 @@ export default function PerfilPage() {
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   
-  const [prefs, setPrefs] = useState({
-    idioma: "Español",
-    notificaciones: true,
-    zonaHoraria: "GMT-4 (Santiago)"
-  });
-  
+  const [prefs, setPrefs] = useState(PREFS_DEFAULT);
+
+  // Sin datos inventados: antes el cargo arrancaba como "Jefe de Operaciones" y la
+  // fecha de ingreso como "15 de Marzo, 2020" para TODA cuenta nueva, y al
+  // guardar quedaban escritos en el perfil como si fueran reales.
   const [personal, setPersonal] = useState({
     displayName: user?.displayName || "",
-    cargo: "Jefe de Operaciones",
-    fechaIngreso: "15 de Marzo, 2020",
+    cargo: "",
     biography: "",
   });
-  
-  const [actividades, setActividades] = useState<any[]>([]);
-  
+
+  const [actividades, setActividades] = useState<ActividadItem[]>([]);
+  const [cargandoActividad, setCargandoActividad] = useState(true);
+  const [errorActividad, setErrorActividad] = useState<string | null>(null);
+
   const [isSaving, setIsSaving] = useState(false);
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -53,54 +62,85 @@ export default function PerfilPage() {
     if (!user) return;
     
     // Cargar datos personales y preferencias
+    // El nombre viene de Firebase Auth; puede llegar después del primer render.
+    setPersonal(prev => ({ ...prev, displayName: prev.displayName || user.displayName || "" }));
+
     getDoc(doc(db, "usuarios", user.uid)).then((snap) => {
       if (snap.exists()) {
         const data = snap.data();
-        if (data.preferencias) setPrefs(data.preferencias);
-        if (data.cargo || data.jobTitle) setPersonal(prev => ({ ...prev, cargo: data.cargo || data.jobTitle }));
-        if (data.biography) setPersonal(prev => ({ ...prev, biography: data.biography }));
-        if (data.fechaIngreso) setPersonal(prev => ({ ...prev, fechaIngreso: data.fechaIngreso }));
+        // Se fusiona con los valores por omisión: un documento con solo parte de
+        // las preferencias dejaba `prefs.idioma` en undefined y el <select> roto.
+        if (data.preferencias && typeof data.preferencias === "object") {
+          setPrefs(prev => ({ ...PREFS_DEFAULT, ...prev, ...data.preferencias }));
+        }
+        const cargo = data.cargo || data.jobTitle;
+        if (typeof cargo === "string") setPersonal(prev => ({ ...prev, cargo }));
+        if (typeof data.biography === "string") setPersonal(prev => ({ ...prev, biography: data.biography }));
       }
+    }).catch((err) => {
+      console.error("Error cargando perfil:", err);
+      toast.error("No se pudieron cargar tus datos de perfil.");
     });
 
-    // Cargar historial de actividad real desde audit_log
-    if (sesion?.organizationId) {
-      const q = query(
-        collection(db, `organizaciones/${sesion.organizationId}/audit_log`),
-        where("realizadoPor", "==", user.uid)
-      );
-      
-      getDocs(q).then((snap) => {
-        const logs = snap.docs.map(doc => {
-          const d = doc.data();
-          return {
-            id: doc.id,
-            timestamp: d.timestamp?.toDate() || new Date(),
-            action: d.accion || "Desconocida",
-            detail: d.entidad ? `${d.entidad} ${d.entidadId ? `(${d.entidadId})` : ""}` : "",
-            icon: d.entidad === "sesion" ? "Clock" : "ShieldCheck",
-            color: "blue"
-          };
+    // Historial de actividad propio, vía API (las reglas de Firestore restringen
+    // audit_log a owner/editor: para un lector la consulta directa salía vacía).
+    let cancelado = false;
+    setCargandoActividad(true);
+    setErrorActividad(null);
+    (async () => {
+      try {
+        const token = await user.getIdToken();
+        const res = await fetch("/api/auth/actividad", {
+          headers: { Authorization: `Bearer ${token}` },
         });
-
-        // Ordenar en memoria (más reciente primero) para evitar requerir un composite index en Firestore
-        logs.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-
-        const mappedActividades = logs.slice(0, 10).map((log, idx) => ({
-          id: idx,
-          action: log.action.replace(/_/g, " ").toUpperCase(),
-          detail: log.detail,
-          date: log.timestamp.toLocaleString("es-CL", { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
-          icon: log.icon,
-          color: log.color
-        }));
-
-        if (mappedActividades.length > 0) {
-          setActividades(mappedActividades);
+        const data: {
+          actividades?: Array<{
+            id: string;
+            accion?: string;
+            entidad?: string;
+            entidadId?: string;
+            fecha?: string | null;
+          }>;
+          error?: string;
+        } = await res.json().catch(() => ({}));
+        if (cancelado) return;
+        if (!res.ok) {
+          // Una cuenta sin organización activa (403) no tiene bitácora: no es un error.
+          if (res.status === 403) {
+            setActividades([]);
+            return;
+          }
+          setErrorActividad(data.error ?? "No se pudo cargar la actividad.");
+          return;
         }
-      }).catch(console.error);
-    }
-  }, [user, sesion?.organizationId]);
+        setActividades(
+          (data.actividades ?? []).map((a) => ({
+            id: a.id,
+            action: (a.accion || "Desconocida").replace(/_/g, " ").toUpperCase(),
+            detail: a.entidad ? `${a.entidad}${a.entidadId ? ` (${a.entidadId})` : ""}` : "",
+            date: a.fecha
+              ? new Date(a.fecha).toLocaleString("es-CL", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : "—",
+            icon: a.entidad === "sesion" ? "Clock" : "ShieldCheck",
+            color: "info" as const,
+          })),
+        );
+      } catch (err) {
+        console.error("Error cargando actividad:", err);
+        if (!cancelado) setErrorActividad("No se pudo cargar la actividad. Revisa tu conexión.");
+      } finally {
+        if (!cancelado) setCargandoActividad(false);
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [user]);
 
   const handleDownloadCSV = () => {
     if (actividades.length === 0) {
@@ -117,14 +157,15 @@ export default function PerfilPage() {
     
     const csvContent = [
       headers.join(","),
-      ...rows.map(e => e.map(f => `"${f}"`).join(","))
+      ...rows.map(e => e.map(f => `"${String(f).replace(/"/g, '""')}"`).join(","))
     ].join("\n");
-    
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+    // BOM para que Excel abra las tildes en UTF-8.
+    const blob = new Blob([String.fromCharCode(0xfeff) + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", `actividad_perfil_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", `actividad_perfil_${fechaISOLocal()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -152,7 +193,6 @@ export default function PerfilPage() {
         cargo: personal.cargo,
         jobTitle: personal.cargo,
         biography: personal.biography,
-        fechaIngreso: personal.fechaIngreso,
       }, { merge: true });
       toast.success("Perfil guardado con éxito");
     } catch (error) {
@@ -173,10 +213,12 @@ export default function PerfilPage() {
       const res = await fetch("/api/auth/delete-account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
+        // El servidor exige la palabra de confirmación (no basta el botón del modal).
+        body: JSON.stringify({ idToken, confirmacion: "ELIMINAR" }),
       });
-      const responseData = await res.json();
+      const responseData = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // Incluye el 409 "eres el único propietario": el mensaje del servidor dice qué hacer.
         throw new Error(responseData.error || "No se pudo eliminar la cuenta.");
       }
 
@@ -202,14 +244,19 @@ export default function PerfilPage() {
   };
   
   const formatLastLogin = () => {
-    if (!user?.metadata?.lastSignInTime) return "Hoy, 10:24 AM";
-    try {
-      const date = new Date(user.metadata.lastSignInTime);
-      return date.toLocaleDateString("es-CL", { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return "Hoy, 10:24 AM";
-    }
+    // Sin dato no se inventa uno: antes caía en "Hoy, 10:24 AM".
+    if (!user?.metadata?.lastSignInTime) return "—";
+    const date = new Date(user.metadata.lastSignInTime);
+    if (isNaN(date.getTime())) return "—";
+    return date.toLocaleString("es-CL", { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
+
+  const miembroDesde = formatFechaCL(user?.metadata?.creationTime);
+  const nivelAcceso =
+    sesion?.rolAplicacion && esRolAplicacion(sesion.rolAplicacion)
+      ? ROL_APLICACION_LABEL[sesion.rolAplicacion]
+      : "Sin rol asignado";
+  const tieneContrasena = user?.providerData.some((p) => p.providerId === "password") ?? false;
   
   return (
     <div className="flex flex-col p-4 md:p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
@@ -259,10 +306,14 @@ export default function PerfilPage() {
               icon={<Lock size={20} />}
               themeColor="indigo"
               links={[
-                { 
-                  label: "Cambiar Contraseña", 
+                {
+                  label: "Cambiar Contraseña",
                   icon: <KeyRound size={16} />,
-                  onClick: () => setIsPasswordModalOpen(true)
+                  onClick: () => setIsPasswordModalOpen(true),
+                  // Una cuenta de Google no tiene contraseña propia que cambiar:
+                  // el modal fallaba con un error confuso al reautenticar.
+                  disabled: !tieneContrasena,
+                  disabledReason: "Tu cuenta inicia sesión con Google: la contraseña se administra en tu cuenta de Google.",
                 },
                 {
                   // El asistente de 2FA aceptaba cualquier código de 6 dígitos y
@@ -275,7 +326,8 @@ export default function PerfilPage() {
                   disabledReason:
                     "Todavía no está disponible. El asistente anterior no activaba nada, así que se retiró.",
                 },
-                { label: `Nivel: ${sesion?.rolAplicacion === "SUPER_ADMIN" ? "Administrador Global" : sesion?.rolAplicacion === "ADMIN" ? "Administrador" : "Cliente"}`, href: "#", badge: "Activo", icon: <ShieldCheck size={16} /> },
+                // Antes: cualquier rol que no fuese SUPER_ADMIN/ADMIN se mostraba como "Cliente".
+                { label: `Nivel: ${nivelAcceso}`, href: "#", badge: "Activo", icon: <ShieldCheck size={16} /> },
               ]}
             />
           </div>
@@ -340,13 +392,8 @@ export default function PerfilPage() {
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Fecha Ingreso</label>
-                      <input 
-                        type="text" 
-                        value={personal.fechaIngreso} 
-                        onChange={(e) => setPersonal({...personal, fechaIngreso: e.target.value})}
-                        className="text-sm font-mono font-bold text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full" 
-                      />
+                      <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Miembro desde</span>
+                      <span className="text-sm font-mono font-bold text-[var(--text-primary)] py-2">{miembroDesde}</span>
                     </div>
                   </div>
                 </div>
@@ -370,17 +417,11 @@ export default function PerfilPage() {
                           <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Interfaz global</div>
                         </div>
                       </div>
-                      <select 
-                        value={prefs.idioma} 
-                        onChange={(e) => {
-                          setPrefs({...prefs, idioma: e.target.value});
-                          toast.info("Por el momento solo la interfaz en Español está disponible.");
-                        }}
-                        className="bg-[var(--bg-surface)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] px-4 py-2 outline-none cursor-pointer max-w-[140px] uppercase"
-                      >
-                        <option>Español</option>
-                        <option>Inglés</option>
-                      </select>
+                      {/* Solo hay catálogo en español: la opción "Inglés" guardaba una
+                          preferencia que nada leía y avisaba que no estaba disponible. */}
+                      <span className="border border-[var(--text-primary)] bg-[var(--bg-base)] text-xs font-mono font-bold text-[var(--text-primary)] px-4 py-2 uppercase">
+                        Español
+                      </span>
                     </div>
 
                     <div className="flex items-center justify-between">
@@ -411,7 +452,7 @@ export default function PerfilPage() {
                         </div>
                         <div>
                           <div className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">Notificaciones</div>
-                          <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Alertas del sistema</div>
+                          <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Se guarda tu preferencia</div>
                         </div>
                       </div>
                       <button 
@@ -449,7 +490,11 @@ export default function PerfilPage() {
                     </button>
                   </div>
                   <div className="overflow-hidden flex-1">
-                    <ProfileActivityFeed actividades={actividades} />
+                    <ProfileActivityFeed
+                      actividades={actividades}
+                      cargando={cargandoActividad}
+                      error={errorActividad}
+                    />
                   </div>
                 </div>
               </div>
@@ -514,8 +559,11 @@ export default function PerfilPage() {
               ¿Estás completamente seguro?
             </h3>
             <p className="text-xs font-mono text-[var(--text-secondary)] mb-5 leading-relaxed">
-              Esta acción borrará tu acceso al sistema. Para confirmar que
-              entiendes, escribe la palabra <strong className="text-[var(--status-error)]">ELIMINAR</strong> a continuación:
+              Se eliminará tu cuenta de forma permanente. Si eres la única persona de tu
+              organización, también se borrarán todos los datos de la organización
+              (proyectos, finanzas, RRHH). Si hay más miembros, sus datos se conservan; y si
+              eres el único propietario, primero debes traspasar la propiedad. Para
+              confirmar, escribe la palabra <strong className="text-[var(--status-error)]">ELIMINAR</strong>:
             </p>
             <input
               type="text"

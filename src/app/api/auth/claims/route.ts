@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
+import { resolverRolAplicacion } from "@/lib/auth/rolesOrg";
+import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
 
 /**
  * POST /api/auth/claims
@@ -136,51 +138,28 @@ export async function POST(request: NextRequest) {
     // Un `lector` nunca puede obtener un rol de aplicación con permisos de
     // escritura, aunque manipule su propio documento.
 
-    /** Roles válidos — debe coincidir con `RolObrasPro` en `src/types/core.ts`. */
-    const ROLES_APLICACION_VALIDOS = [
-      "SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "JEFE_TERRENO",
-      "PRESUPUESTADOR", "RRHH", "CONTADOR", "BODEGUERO", "ITO",
-      "CLIENTE", "SUBCONTRATISTA",
-    ] as const;
-
-    /**
-     * Techo de privilegio por rol de tenancy. El rol solicitado debe estar en
-     * esta lista para ser aceptado; si no, se degrada al default del tenancy.
-     * SUPER_ADMIN queda reservado a `owner` — no es auto-asignable.
-     */
-    const ROLES_PERMITIDOS_POR_TENANCY: Record<string, readonly string[]> = {
-      owner: ROLES_APLICACION_VALIDOS,
-      editor: [
-        "ADMIN", "GERENTE_PROYECTO", "JEFE_TERRENO", "PRESUPUESTADOR",
-        "RRHH", "CONTADOR", "BODEGUERO",
-      ],
-      lector: ["ITO", "CLIENTE", "SUBCONTRATISTA"],
-    };
-
-    const DEFAULT_POR_TENANCY: Record<string, string> = {
-      owner: "SUPER_ADMIN",
-      editor: "JEFE_TERRENO",
-      lector: "CLIENTE",
-    };
-
-    const permitidos =
-      ROLES_PERMITIDOS_POR_TENANCY[rolMiembro] ??
-      ROLES_PERMITIDOS_POR_TENANCY.lector;
-    const porDefecto = DEFAULT_POR_TENANCY[rolMiembro] ?? "CLIENTE";
-
-    let rolAplicacion: string = porDefecto;
+    // Techo de privilegio por tenancy y rol por defecto: fuente única en
+    // `@/lib/auth/rolesOrg` (la comparten /api/org/join, /api/org/members/role
+    // y la matriz de la UI). SUPER_ADMIN queda reservado a `owner`.
+    //
+    // Fuente del rol: primero el registro SERVER-SIDE (`roles_miembros`, que solo
+    // escriben /api/org/join y /api/org/members/role: el afectado no puede
+    // deshacer un cambio de rol editando su propio documento). Solo si no existe
+    // (miembros anteriores a ese registro) se cae a `usuarios/{uid}`.
+    let solicitado: string | undefined;
     try {
-      const userSnap = await adminDb().collection("usuarios").doc(uid).get();
-      const solicitado = userSnap.data()?.rolAplicacion as string | undefined;
-      // Solo se honra si es un rol real Y está dentro del techo del tenancy.
-      if (solicitado && permitidos.includes(solicitado)) {
-        rolAplicacion = solicitado;
+      solicitado = await getRolAplicacionMiembro(organizationId, uid);
+      if (!solicitado) {
+        const userSnap = await adminDb().collection("usuarios").doc(uid).get();
+        solicitado = userSnap.data()?.rolAplicacion as string | undefined;
       }
     } catch {
       // No-fatal: si Firestore falla se usa el default del tenancy, que es el
       // de MENOR privilegio compatible con la membresía.
-      rolAplicacion = porDefecto;
+      solicitado = undefined;
     }
+    // Solo se honra si es un rol real Y está dentro del techo del tenancy.
+    const rolAplicacion: string = resolverRolAplicacion(rolMiembro, solicitado);
 
     // 4. Resolver el PLAN activo de la organización.
     //
