@@ -19,15 +19,16 @@ import {
   doc,
   getDoc,
   getDocs,
-  addDoc,
   updateDoc,
   query,
   where,
   serverTimestamp,
   runTransaction,
+  deleteField,
   Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import type {
   SolicitudMaterial,
   SolicitudMaterialInput,
@@ -36,6 +37,8 @@ import type {
   CotizacionInput,
   EstadoCotizacion,
   OfertaProveedor,
+  OrdenCompraInput,
+  TotalesOC,
   PrioridadSolicitud,
 } from "@/types/abastecimiento";
 
@@ -57,28 +60,38 @@ function toDateOrNull(v: unknown): Date | null {
 }
 
 /**
- * Genera un correlativo `PREFIJO-YYYY-NNNN` de forma atómica.
- *
- * Reinicia la numeración cada año calendario, igual que la de OC: es lo que
- * espera contabilidad y lo que hace legible un número de documento.
+ * Crea un documento con correlativo `PREFIJO-YYYY-NNNN` en UNA transacción
+ * (contador + documento). Reinicia la numeración cada año calendario, igual
+ * que la de OC. Si la escritura del documento falla, el contador no avanza:
+ * antes el número se consumía en una transacción aparte y un addDoc fallido
+ * dejaba huecos en la serie.
  */
-async function generarCorrelativo(
+async function crearConCorrelativo(
+  coleccion: string,
   orgId: string,
   contador: string,
   prefijo: string,
+  construir: (numero: string) => Record<string, unknown>,
 ): Promise<string> {
   const contadorRef = doc(db, "empresas", orgId, "counters", contador);
+  const docRef = doc(collection(db, coleccion));
   const year = new Date().getFullYear();
-  let numero = 1;
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(contadorRef);
+    let numero = 1;
     if (snap.exists()) {
       const data = snap.data() as { ultimo: number; year?: number };
       numero = data.year === year ? data.ultimo + 1 : 1;
     }
     tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
+    tx.set(
+      docRef,
+      sinUndefined(
+        construir(`${prefijo}-${year}-${String(numero).padStart(4, "0")}`),
+      ),
+    );
   });
-  return `${prefijo}-${year}-${String(numero).padStart(4, "0")}`;
+  return docRef.id;
 }
 
 // ── Solicitudes de Materiales ────────────────────────────────────────────────
@@ -148,8 +161,7 @@ export async function createSolicitud(
   nombreSolicitante: string,
   data: SolicitudMaterialInput,
 ): Promise<string> {
-  const numero = await generarCorrelativo(orgId, "solicitud", "SM");
-  const ref = await addDoc(collection(db, COL_SOLICITUDES), {
+  return crearConCorrelativo(COL_SOLICITUDES, orgId, "solicitud", "SM", (numero) => ({
     ...data,
     organizationId: orgId,
     numero,
@@ -158,8 +170,7 @@ export async function createSolicitud(
     aprobadoPor: null,
     creadoEn: serverTimestamp(),
     actualizadoEn: serverTimestamp(),
-  });
-  return ref.id;
+  }));
 }
 
 /**
@@ -184,10 +195,10 @@ export async function updateSolicitud(
   void _n;
   void _sp;
   void _c;
-  await updateDoc(doc(db, COL_SOLICITUDES, solicitudId), {
-    ...rest,
-    actualizadoEn: serverTimestamp(),
-  });
+  await updateDoc(
+    doc(db, COL_SOLICITUDES, solicitudId),
+    sinUndefined({ ...rest, actualizadoEn: serverTimestamp() }),
+  );
 }
 
 // ── Cotizaciones ─────────────────────────────────────────────────────────────
@@ -259,16 +270,14 @@ export async function createCotizacion(
   uid: string,
   data: CotizacionInput,
 ): Promise<string> {
-  const numero = await generarCorrelativo(orgId, "cotizacion", "COT");
-  const ref = await addDoc(collection(db, COL_COTIZACIONES), {
+  return crearConCorrelativo(COL_COTIZACIONES, orgId, "cotizacion", "COT", (numero) => ({
     ...data,
     organizationId: orgId,
     numero,
     creadoPor: uid,
     creadoEn: serverTimestamp(),
     actualizadoEn: serverTimestamp(),
-  });
-  return ref.id;
+  }));
 }
 
 export async function updateCotizacion(
@@ -288,8 +297,168 @@ export async function updateCotizacion(
   void _n;
   void _cp;
   void _c;
-  await updateDoc(doc(db, COL_COTIZACIONES, cotizacionId), {
-    ...rest,
-    actualizadoEn: serverTimestamp(),
+  await updateDoc(
+    doc(db, COL_COTIZACIONES, cotizacionId),
+    sinUndefined({ ...rest, actualizadoEn: serverTimestamp() }),
+  );
+}
+
+// ── Adjudicación atómica ─────────────────────────────────────────────────────
+
+export interface AdjudicacionAtomicaInput {
+  orgId: string;
+  uid: string;
+  cotizacionId: string;
+  /** Solicitud que origina la compra; en compra directa no hay cotización. */
+  solicitudId: string;
+  ocInput: OrdenCompraInput;
+  totales: TotalesOC;
+  /** Campos a escribir en la cotización (omitir en compra directa). */
+  patchCotizacion?: Partial<Cotizacion>;
+  /** Campos extra de la solicitud (el `estado` ADJUDICADA y `ocGeneradaId` se agregan solos). */
+  patchSolicitud?: Partial<SolicitudMaterial>;
+  /** Estados desde los que la cotización puede adjudicarse. */
+  estadosCotizacionPermitidos?: EstadoCotizacion[];
+  /** Estados desde los que la solicitud puede pasar a ADJUDICADA. */
+  estadosSolicitudPermitidos: EstadoSolicitud[];
+}
+
+/**
+ * Crea la OC, marca la cotización ADJUDICADA y la solicitud ADJUDICADA en UNA
+ * transacción, revalidando los estados dentro de ella.
+ *
+ * Antes eran tres escrituras independientes (createOrdenCompra →
+ * updateCotizacion → transicionarSolicitud). Si la segunda o la tercera
+ * fallaban, la cotización seguía "abierta" y el usuario reintentaba: se creaba
+ * una SEGUNDA OC por la misma compra. Además dos usuarios adjudicando a la vez
+ * generaban dos OC. Con la transacción, el segundo intento ve la cotización ya
+ * adjudicada y falla sin escribir nada.
+ */
+export async function adjudicarAtomico(
+  input: AdjudicacionAtomicaInput,
+): Promise<string> {
+  const {
+    orgId,
+    uid,
+    cotizacionId,
+    solicitudId,
+    ocInput,
+    totales,
+    patchCotizacion,
+    patchSolicitud,
+    estadosCotizacionPermitidos,
+    estadosSolicitudPermitidos,
+  } = input;
+
+  const cotRef = cotizacionId ? doc(db, COL_COTIZACIONES, cotizacionId) : null;
+  const solRef = doc(db, COL_SOLICITUDES, solicitudId);
+  const contadorRef = doc(db, "empresas", orgId, "counters", "oc");
+  const ocRef = doc(collection(db, "ordenes_compra"));
+  const year = new Date().getFullYear();
+
+  await runTransaction(db, async (tx) => {
+    // Lecturas primero (regla de Firestore: todas las lecturas antes de escribir).
+    const [cotSnap, solSnap, contSnap] = await Promise.all([
+      cotRef ? tx.get(cotRef) : Promise.resolve(null),
+      tx.get(solRef),
+      tx.get(contadorRef),
+    ]);
+
+    if (cotRef && estadosCotizacionPermitidos) {
+      if (!cotSnap?.exists()) throw new Error("La cotización ya no existe.");
+      const est = (cotSnap.data() as { estado?: EstadoCotizacion }).estado;
+      const oc = (cotSnap.data() as { ocGeneradaId?: string }).ocGeneradaId;
+      if (!est || !estadosCotizacionPermitidos.includes(est)) {
+        throw new Error(
+          est === "ADJUDICADA"
+            ? `La cotización ya fue adjudicada${oc ? ` (OC ${oc})` : ""}. Recarga la página.`
+            : `La cotización está "${est}" y no puede adjudicarse.`,
+        );
+      }
+    }
+    if (!solSnap.exists()) throw new Error("La solicitud ya no existe.");
+    const estSol = (solSnap.data() as { estado?: EstadoSolicitud }).estado;
+    if (!estSol || !estadosSolicitudPermitidos.includes(estSol)) {
+      throw new Error(
+        `La solicitud está "${estSol}" y no puede pasar a ADJUDICADA (¿ya se generó la OC?). Recarga la página.`,
+      );
+    }
+
+    let numero = 1;
+    if (contSnap.exists()) {
+      const c = contSnap.data() as { ultimo: number; year?: number };
+      numero = c.year === year ? c.ultimo + 1 : 1;
+    }
+
+    tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
+    tx.set(
+      ocRef,
+      sinUndefined({
+        ...ocInput,
+        ...totales,
+        organizationId: orgId,
+        numero: `OC-${year}-${String(numero).padStart(4, "0")}`,
+        aprobadoPor: null,
+        creadoPor: uid,
+        creadoEn: serverTimestamp(),
+        actualizadoEn: serverTimestamp(),
+      }),
+    );
+    if (cotRef) {
+      tx.update(
+        cotRef,
+        sinUndefined({
+          ...patchCotizacion,
+          estado: "ADJUDICADA",
+          ocGeneradaId: ocRef.id,
+          actualizadoEn: serverTimestamp(),
+        }),
+      );
+    }
+    tx.update(
+      solRef,
+      sinUndefined({
+        ...patchSolicitud,
+        estado: "ADJUDICADA",
+        ocGeneradaId: ocRef.id,
+        actualizadoEn: serverTimestamp(),
+      }),
+    );
+  });
+
+  return ocRef.id;
+}
+
+/**
+ * Declara desierta una cotización y devuelve la solicitud a APROBADA (para que
+ * pueda cotizarse de nuevo o comprarse directo), en una sola transacción.
+ * Sin esto una cotización sin ofertas válidas dejaba la solicitud atascada en
+ * EN_COTIZACION sin salida desde la interfaz.
+ */
+export async function declararDesiertaAtomico(
+  cotizacionId: string,
+  solicitudId: string | null,
+): Promise<void> {
+  const cotRef = doc(db, COL_COTIZACIONES, cotizacionId);
+  const solRef = solicitudId ? doc(db, COL_SOLICITUDES, solicitudId) : null;
+  await runTransaction(db, async (tx) => {
+    const cotSnap = await tx.get(cotRef);
+    const solSnap = solRef ? await tx.get(solRef) : null;
+    if (!cotSnap.exists()) throw new Error("La cotización ya no existe.");
+    const est = (cotSnap.data() as { estado?: EstadoCotizacion }).estado;
+    if (est !== "ABIERTA" && est !== "EN_EVALUACION") {
+      throw new Error(`La cotización está "${est}" y no puede declararse desierta.`);
+    }
+    tx.update(cotRef, { estado: "DESIERTA", actualizadoEn: serverTimestamp() });
+    if (solRef && solSnap?.exists()) {
+      const estSol = (solSnap.data() as { estado?: EstadoSolicitud }).estado;
+      if (estSol === "EN_COTIZACION") {
+        tx.update(solRef, {
+          estado: "APROBADA",
+          cotizacionId: deleteField(),
+          actualizadoEn: serverTimestamp(),
+        });
+      }
+    }
   });
 }

@@ -77,6 +77,8 @@ export interface Maquinaria {
   /** Fecha ISO (YYYY-MM-DD) de la próxima mantención programada. */
   proximaMantencion: string;
   estado: EstadoMaquinaria;
+  /** Tarifa de arriendo/costo interno por hora (CLP neto). Opcional. */
+  precioHora?: number;
 }
 
 export type MaquinariaInput = Omit<Maquinaria, "id" | "organizationId">;

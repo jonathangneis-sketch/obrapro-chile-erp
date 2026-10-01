@@ -14,7 +14,8 @@ import {
   registrarEntradaAction,
   registrarSalidaAction,
   registrarAjusteAction,
-  procesarRecepcionOCAction
+  procesarRecepcionOCAction,
+  type ResultadoRecepcionOC,
 } from "@/app/actions/bodegaActions";
 import type {
   ItemBodega,
@@ -56,7 +57,9 @@ interface UseBodegaReturn {
     obs?: string,
   ) => Promise<void>;
   ajustar: (itemId: string, nuevoStock: number, obs?: string) => Promise<void>;
-  recibirOC: (recepcion: Omit<RecepcionOC, "fechaRecepcion">) => Promise<void>;
+  recibirOC: (
+    recepcion: Omit<RecepcionOC, "fechaRecepcion">,
+  ) => Promise<ResultadoRecepcionOC>;
 }
 
 export function useBodega(proyectoId: string): UseBodegaReturn {
@@ -73,12 +76,26 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
     if (!proyectoId) return;
     setLoading(true);
 
-    const unsubItems = svc.subscribeItemsBodega(proyectoId, (data) => {
-      setItems(data);
-      setLoading(false);
-    });
+    setError(null);
+    // Los callbacks de error evitan el loader infinito si falla el permiso/red.
+    const unsubItems = svc.subscribeItemsBodega(
+      proyectoId,
+      (data) => {
+        setItems(data);
+        setLoading(false);
+      },
+      (e) => {
+        setError(e.message || "No se pudo cargar la bodega");
+        setLoading(false);
+      },
+    );
 
-    const unsubMovs = svc.subscribeMovimientos(proyectoId, setMovimientos);
+    const unsubMovs = svc.subscribeMovimientos(
+      proyectoId,
+      setMovimientos,
+      100,
+      (e) => setError(e.message || "No se pudieron cargar los movimientos"),
+    );
 
     return () => {
       unsubItems();
@@ -115,7 +132,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
   const editarItem = useCallback(
     async (
       itemId: string,
-      patch: any,
+      patch: Parameters<typeof actualizarItemBodegaAction>[3],
     ) => {
       try {
         const idToken = await user?.getIdToken();
@@ -208,7 +225,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       try {
         const idToken = await user?.getIdToken();
         if (!idToken) throw new Error("No autenticado");
-        await procesarRecepcionOCAction(idToken, proyectoId, recepcion);
+        return await procesarRecepcionOCAction(idToken, proyectoId, recepcion);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Error al recepcionar OC");
         throw e;

@@ -6,21 +6,16 @@
 import * as repo from "@/lib/repositories/bodegaRepository";
 import type {
   ItemBodega,
-  ItemBodegaInput,
   MovimientoBodega,
   AlertaBodega,
-  RecepcionOC,
 } from "@/types/bodega";
 
 // ── Re-exports directos ───────────────────────────────────────────────────────
 
+// Solo lectura/suscripción. Las escrituras de bodega viven en
+// `@/app/actions/bodegaActions` (Admin SDK, transaccional).
 export const subscribeItemsBodega = repo.subscribeItemsBodega;
 export const subscribeMovimientos = repo.subscribeMovimientos;
-export const crearItemBodega = repo.crearItemBodega;
-export const actualizarItemBodega = repo.actualizarItemBodega;
-export const registrarEntrada = repo.registrarEntrada;
-export const registrarSalida = repo.registrarSalida;
-export const registrarAjuste = repo.registrarAjuste;
 
 // ── Lógica de negocio ─────────────────────────────────────────────────────────
 
@@ -39,16 +34,14 @@ export function calcularAlertas(items: ItemBodega[]): AlertaBodega[] {
     .sort((a, b) => b.deficit - a.deficit);
 }
 
-/** Valor total del inventario al precio de referencia. */
+/**
+ * Valor total del inventario. Usa el costo promedio ponderado cuando existe y
+ * cae al precio de la última compra en fichas antiguas (misma regla que la
+ * pantalla de Inventario Valorizado).
+ */
 export function calcularValorInventario(items: ItemBodega[]): number {
-  return items.reduce((acc, i) => acc + i.stockActual * i.precioUnitarioRef, 0);
-}
-
-/** Recepción de OC: delega al repo con organizationId del proyecto actual. */
-export async function recibirOC(
-  proyectoId: string,
-  recepcion: Omit<RecepcionOC, "fechaRecepcion">,
-  organizationId: string,
-): Promise<void> {
-  await repo.procesarRecepcionOC(proyectoId, recepcion, { organizationId });
+  return items.reduce((acc, i) => {
+    const costo = i.costoPromedio && i.costoPromedio > 0 ? i.costoPromedio : i.precioUnitarioRef;
+    return acc + Math.max(0, i.stockActual) * (costo || 0);
+  }, 0);
 }

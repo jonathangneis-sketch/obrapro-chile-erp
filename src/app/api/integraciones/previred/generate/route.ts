@@ -3,38 +3,40 @@ import { PreviredService } from "@/lib/services/PreviredService";
 import { nominaAdminRepository } from "@/lib/repositories/NominaAdminRepository";
 import { financeAdminRepository } from "@/lib/repositories/FinanzasAdminRepository";
 import { fechaVencimientoPrevired } from "@/lib/domain/hr/obligacionPrevisional";
-import { adminAuth } from "@/lib/firebaseAdmin";
+import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { indicadoresEconomicosAdminService } from "@/lib/services/indicadoresEconomicosAdminService";
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    // Mismo control que el resto de las rutas de nómina: token verificado
+    // (con revocación), rol con acceso a nómina y módulo contratado. Antes solo
+    // se verificaba el token: cualquier rol de la organización (p. ej. un
+    // capataz) podía bajar el archivo con RUT y cotizaciones de toda la nómina.
+    const auth = await verificarSesionStaff(req, ROLES_NOMINA);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    // SEGURIDAD: el orgId NUNCA se toma del body (fuga cross-tenant corregida
+    // 2026-07-17); sale exclusivamente de la sesión verificada.
+    const orgId = auth.sesion.organizationId;
+
+    const acceso = await verificarModuloDelPlan(orgId, "rrhh");
+    if (!acceso.ok) {
+      return NextResponse.json({ error: acceso.error }, { status: acceso.status });
     }
 
-    const idToken = authHeader.split("Bearer ")[1];
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
-
-    const body = await req.json();
-    const { periodo } = body;
-
-    if (!periodo) {
+    let periodo: unknown;
+    try {
+      ({ periodo } = (await req.json()) as { periodo?: unknown });
+    } catch {
+      return NextResponse.json({ error: "Cuerpo de la solicitud inválido." }, { status: 400 });
+    }
+    if (typeof periodo !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
       return NextResponse.json(
-        { error: "periodo es requerido" },
+        { error: 'periodo es requerido con formato "AAAA-MM".' },
         { status: 400 },
-      );
-    }
-
-    // SEGURIDAD: el orgId NUNCA se toma del body (el cliente podía pedir el
-    // archivo Previred de CUALQUIER organización pasando su id — fuga de
-    // datos de nómina cross-tenant, corregido 2026-07-17). Se usa
-    // exclusivamente el organizationId verificado en el JWT del Admin SDK.
-    const orgId = decodedToken.organizationId as string | undefined;
-    if (!orgId) {
-      return NextResponse.json(
-        { error: "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión." },
-        { status: 403 },
       );
     }
 
@@ -65,7 +67,7 @@ export async function POST(req: NextRequest) {
         periodo,
         monto: resultado.totalCotizacionesPrevisionales,
         cantidadTrabajadores: resultado.cantidadTrabajadores,
-        fechaEmision: new Date().toISOString().slice(0, 10),
+        fechaEmision: fechaISOChile(),
         fechaVencimiento: fechaVencimientoPrevired(periodo),
       });
     } catch (errorFinanzas) {

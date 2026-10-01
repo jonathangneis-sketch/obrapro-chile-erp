@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { subscribeOrdenesCompraPendientes } from "@/lib/repositories/abastecimientoRepository";
 import { abastecimientoApplicationService } from "@/lib/services/abastecimientoApplicationService";
+import { formatearMonto } from "@/lib/services/abastecimientoService";
 
 export default function BandejaAprobacionesPage({
   params,
@@ -39,6 +40,7 @@ export default function BandejaAprobacionesPage({
 
   const [ordenes, setOrdenes] = useState<OrdenCompra[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
 
   const [ocSeleccionada, setOcSeleccionada] = useState<OrdenCompra | null>(
     null,
@@ -57,11 +59,17 @@ export default function BandejaAprobacionesPage({
   useEffect(() => {
     if (!empresaId) return;
 
+    setErrorCarga(null);
     const unsub = subscribeOrdenesCompraPendientes(
       empresaId,
       proyectoId,
       (data) => {
         setOrdenes(data);
+        setLoading(false);
+      },
+      // Sin este callback un error de permisos/red dejaba "Cargando bandeja..." para siempre.
+      (e) => {
+        setErrorCarga(e.message || "No se pudo cargar la bandeja de aprobaciones");
         setLoading(false);
       },
     );
@@ -120,12 +128,18 @@ export default function BandejaAprobacionesPage({
     );
   }
 
+  // Solo OC en CLP: sumar UF/USD como pesos falsea el KPI.
   const montoEnAlerta = ordenes
-    .filter((o) => o.tieneDesviacion)
+    .filter((o) => o.tieneDesviacion && (o.moneda ?? "CLP") === "CLP")
     .reduce((acc, curr) => acc + curr.total, 0);
 
   return (
     <div className="p-6 space-y-6">
+      {errorCarga && (
+        <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-sm text-[var(--status-error)]">
+          {errorCarga}
+        </div>
+      )}
       {/* Header & KPI */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -150,7 +164,7 @@ export default function BandejaAprobacionesPage({
               Monto en Alerta
             </div>
             <div className="text-xl font-bold text-[var(--status-error)]">
-              ${montoEnAlerta.toLocaleString("es-CL")}
+              {formatearMonto(montoEnAlerta)}
             </div>
           </Card>
         </div>
@@ -206,8 +220,7 @@ export default function BandejaAprobacionesPage({
                     </Badge>
                   </div>
                   <div className="text-xs text-[var(--text-secondary)] mb-2">
-                    {oc.items.length} ítems • {oc.moneda} $
-                    {oc.total.toLocaleString("es-CL")}
+                    {oc.items.length} ítems • {formatearMonto(oc.total, oc.moneda)}
                   </div>
                   {oc.tieneDesviacion && (
                     <div className="text-xs text-[var(--status-error)] font-medium truncate">
@@ -224,7 +237,7 @@ export default function BandejaAprobacionesPage({
 
       {/* Modal de Auditoría */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-2xl bg-[var(--bg-card)] border-[var(--border-subtle)]">
+        <DialogContent className="max-w-2xl bg-[var(--bg-surface)] border-[var(--border-subtle)]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
               Auditoría de Orden de Compra {ocSeleccionada?.numero}
@@ -274,10 +287,10 @@ export default function BandejaAprobacionesPage({
                             {item.cantidad} {item.unidad}
                           </td>
                           <td className="px-4 py-2 text-[var(--text-secondary)]">
-                            ${item.precioUnitario.toLocaleString("es-CL")}
+                            {formatearMonto(item.precioUnitario, ocSeleccionada.moneda)}
                           </td>
                           <td className="px-4 py-2 text-right font-medium text-[var(--text-primary)]">
-                            ${item.total.toLocaleString("es-CL")}
+                            {formatearMonto(item.total, ocSeleccionada.moneda)}
                           </td>
                         </tr>
                       ))}
@@ -287,8 +300,7 @@ export default function BandejaAprobacionesPage({
               </div>
 
               <div className="flex justify-end text-lg font-bold">
-                Total OC: {ocSeleccionada.moneda} $
-                {ocSeleccionada.total.toLocaleString("es-CL")}
+                Total OC: {formatearMonto(ocSeleccionada.total, ocSeleccionada.moneda)}
               </div>
             </div>
           )}
@@ -311,7 +323,7 @@ export default function BandejaAprobacionesPage({
                 <Button
                   onClick={() => procesarAccion("APROBADA")}
                   disabled={mutando}
-                  className={`flex items-center gap-2 ${ocSeleccionada?.tieneDesviacion ? "bg-[var(--status-success)] hover:brightness-110 text-[var(--text-primary)]" : ""}`}
+                  className={`flex items-center gap-2 ${ocSeleccionada?.tieneDesviacion ? "bg-[var(--status-success)] hover:brightness-110 text-[var(--text-inverse)]" : ""}`}
                 >
                   <CheckCircle className="w-4 h-4" />{" "}
                   {ocSeleccionada?.tieneDesviacion

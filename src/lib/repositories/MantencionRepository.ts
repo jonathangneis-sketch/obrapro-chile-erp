@@ -5,8 +5,11 @@ import {
   getDocs,
   query,
   serverTimestamp,
+  updateDoc,
+  doc,
   where,
 } from "firebase/firestore";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 
 /**
  * Repositorio de Mantenciones (Activos → Maquinaria → Mantenciones).
@@ -74,12 +77,31 @@ export class MantencionRepository {
 
   /** Crea una mantención. El organizationId SIEMPRE viene del llamador autenticado, nunca del form. */
   async create(organizationId: string, data: NuevaMantencion): Promise<string> {
-    const ref = await addDoc(collection(db, MANTENCIONES_COLLECTION), {
-      ...data,
-      organizationId,
-      _ts: serverTimestamp(),
-    });
+    const ref = await addDoc(
+      collection(db, MANTENCIONES_COLLECTION),
+      sinUndefined({
+        ...data,
+        organizationId,
+        _ts: serverTimestamp(),
+      }),
+    );
     return ref.id;
+  }
+
+  /**
+   * Cambia el estado de una mantención (Programada → En Curso → Completada).
+   * Antes solo existía alta y listado: una mantención no se podía cerrar ni
+   * registrar su costo real, así que el historial quedaba siempre "Programada".
+   */
+  async actualizarEstado(
+    id: string,
+    estado: EstadoMantencion,
+    extra?: { fechaEjecucion?: string; costoReal?: number },
+  ): Promise<void> {
+    await updateDoc(
+      doc(db, MANTENCIONES_COLLECTION, id),
+      sinUndefined({ estado, ...extra, _ts: serverTimestamp() }),
+    );
   }
 
   /** Maquinaria de la organización, para poblar el selector de equipos del formulario. */

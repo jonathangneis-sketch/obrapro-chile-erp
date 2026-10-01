@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { HRRepository } from "@/lib/repositories/HRRepository";
@@ -8,20 +8,24 @@ import { projectService } from "@/lib/services/projectService";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
 import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
-import { getTasaCesantiaEmpleador, TASA_MUTUAL_BASICA, TASA_SIS_EMPLEADOR, aplicarTopeImponible, TOPE_IMPONIBLE_UF, TOPE_IMPONIBLE_CESANTIA_UF } from "@/lib/domain/hr/previredIndicadores";
+import {
+  resumenPrevisionalPorObra,
+  type ResumenPrevisionalObra,
+} from "@/lib/domain/hr/resumenPrevisional";
 import {
   indicadoresEconomicosService,
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
-import { Building2, Search, Filter, Loader2, ArrowDownCircle, Info, Download } from "lucide-react";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { Building2, Search, Filter, Loader2, Info, Download, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
 const hrRepo = new HRRepository();
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => formatCLP(n);
 
 interface CostoObra {
   proyectoId: string;
@@ -29,134 +33,117 @@ interface CostoObra {
   totalTrabajadores: number;
   totalAFP: number;
   totalSalud: number;
-  totalCesantiaTrabajador: number;
-  totalCesantiaEmpleador: number;
+  /** AFC trabajador + empleador. */
+  totalCesantia: number;
   totalMutualSIS: number;
   totalGeneral: number;
 }
 
 export default function CostosPorObraPage() {
   const { user, sesion } = useAuth();
-  
+  const organizationId = sesion?.organizationId;
+
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   /** true si la UF del período vino del respaldo local y no del cron. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
-  const [filtroPeriodo, setFiltroPeriodo] = useState(() => new Date().toISOString().slice(0, 7));
+  const [filtroPeriodo, setFiltroPeriodo] = useState(() => fechaISOLocal().slice(0, 7));
   const [search, setSearch] = useState("");
-  
+
   const [liquidaciones, setLiquidaciones] = useState<LiquidacionSueldo[]>([]);
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [proyectos, setProyectos] = useState<ProjectRecord[]>([]);
   const [valorUF, setValorUF] = useState<number | null>(null);
 
   // UF del período que se está costeando (`filtroPeriodo`), no la de "hoy"
-  // — auditoría 2026-09-16, mismo criterio que liquidaciones y finiquitos.
+  // — mismo criterio que liquidaciones, finiquitos y Previred.
   useEffect(() => {
     let cancelado = false;
-    indicadoresEconomicosService.getDelPeriodoOFallback(filtroPeriodo).then((ind) => {
-      if (cancelado) return;
-      setValorUF(ind.uf || null);
-      setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
-    });
+    setValorUF(null);
+    indicadoresEconomicosService
+      .getDelPeriodoOFallback(filtroPeriodo)
+      .then((ind) => {
+        if (cancelado) return;
+        setValorUF(ind.uf || null);
+        setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+      })
+      .catch(() => {
+        if (!cancelado) setValorUF(null);
+      });
     return () => {
       cancelado = true;
     };
   }, [filtroPeriodo]);
 
-  useEffect(() => {
-    async function loadData() {
-      if (!user || user.isAnonymous || !sesion?.organizationId) {
-        setLoading(false);
-        return;
-      }
-      try {
-        setLoading(true);
-        const [liq, trab, projs] = await Promise.all([
-          hrRepo.listLiquidaciones(sesion.organizationId),
-          rrhhDocumentosApplicationService.listTrabajadores(sesion.organizationId),
-          projectService.listByOrganization(sesion.organizationId)
-        ]);
-        setLiquidaciones(liq);
-        setTrabajadores(trab);
-        setProyectos(projs);
-      } catch (err) {
-        toast.error("Error al cargar los datos de costos por obra.");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
+  const cargar = useCallback(async () => {
+    if (!user || user.isAnonymous || !organizationId) {
+      setLoading(false);
+      return;
     }
-    loadData();
-  }, [user, sesion]);
+    if (!/^\d{4}-\d{2}$/.test(filtroPeriodo)) {
+      setLiquidaciones([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setErrorCarga(null);
+    try {
+      // Solo el período elegido: `listLiquidaciones` trae un máximo de 500
+      // docs de TODA la organización y dejaba fuera períodos recientes.
+      const [liq, trab, projs] = await Promise.all([
+        hrRepo.listLiquidacionesPorPeriodo(organizationId, filtroPeriodo),
+        rrhhDocumentosApplicationService.listTrabajadores(organizationId),
+        projectService.listByOrganization(organizationId),
+      ]);
+      setLiquidaciones(liq);
+      setTrabajadores(trab);
+      setProyectos(projs);
+    } catch (err) {
+      console.error(err);
+      setErrorCarga("No se pudieron cargar los datos de costos por obra.");
+      toast.error("Error al cargar los datos de costos por obra.");
+    } finally {
+      setLoading(false);
+    }
+  }, [user, organizationId, filtroPeriodo]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
 
   const costos: CostoObra[] = useMemo(() => {
-    if (!liquidaciones.length || !trabajadores.length) return [];
-    
-    // Filtrar liquidaciones por el periodo seleccionado
-    const liqPeriodo = liquidaciones.filter(l => l.periodo === filtroPeriodo && l.estado !== "borrador");
-    
-    // Crear mapa de trabajador -> proyecto
-    const mapTrab = new Map<string, Trabajador>();
-    trabajadores.forEach(t => mapTrab.set(t.id, t));
-    
-    const projMap = new Map<string, ProjectRecord>();
-    proyectos.forEach(p => projMap.set(p.id, p));
+    if (!liquidaciones.length) return [];
 
-    const agrupados = new Map<string, CostoObra>();
+    const obraActual = new Map<string, string | undefined>();
+    trabajadores.forEach((t) => obraActual.set(t.id, t.proyectoId));
+    const nombreProyecto = new Map(proyectos.map((p) => [p.id, p.nombre]));
 
-    liqPeriodo.forEach(liq => {
-      const trab = mapTrab.get(liq.trabajadorId);
-      // Si el trabajador no tiene proyecto o ya fue borrado, lo agrupamos en "Sin Proyecto"
-      const pid = trab?.proyectoId || "sin-proyecto";
-      const pName = projMap.get(pid)?.nombre || (pid === "sin-proyecto" ? "Trabajadores Central / Sin Proyecto" : "Proyecto Desconocido");
+    const grupos: ResumenPrevisionalObra[] = resumenPrevisionalPorObra(
+      liquidaciones,
+      valorUF,
+      (trabajadorId) => obraActual.get(trabajadorId),
+    );
 
-      if (!agrupados.has(pid)) {
-        agrupados.set(pid, {
-          proyectoId: pid,
-          proyectoNombre: pName,
-          totalTrabajadores: 0,
-          totalAFP: 0,
-          totalSalud: 0,
-          totalCesantiaTrabajador: 0,
-          totalCesantiaEmpleador: 0,
-          totalMutualSIS: 0,
-          totalGeneral: 0
-        });
-      }
-
-      const c = agrupados.get(pid)!;
-      c.totalTrabajadores++;
-      c.totalAFP += liq.descuentoAFP.monto || 0;
-      c.totalSalud += liq.descuentoSalud.monto || 0;
-      c.totalCesantiaTrabajador += liq.descuentoSeguroCesantia || 0;
-
-      // Calcular aportes del empleador (Mutual, SIS, Cesantía Empleador)
-      const ufValue = valorUF ?? 0;
-      const baseCotizable = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_UF, ufValue);
-      const baseCotizableCesantia = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_CESANTIA_UF, ufValue);
-      
-      const cesantiaEmp = Math.round(baseCotizableCesantia * getTasaCesantiaEmpleador(liq.tipoContrato));
-      const mutual = Math.round(baseCotizable * TASA_MUTUAL_BASICA);
-      const sis = Math.round(baseCotizable * TASA_SIS_EMPLEADOR);
-
-      c.totalCesantiaEmpleador += cesantiaEmp;
-      c.totalMutualSIS += mutual + sis;
-      
-      c.totalGeneral += (liq.descuentoAFP.monto || 0) + (liq.descuentoSalud.monto || 0) + 
-                        (liq.descuentoSeguroCesantia || 0) + cesantiaEmp + mutual + sis;
+    return grupos.map((g) => {
+      const pid = g.proyectoId ?? "sin-proyecto";
+      return {
+        proyectoId: pid,
+        proyectoNombre: g.proyectoId
+          ? nombreProyecto.get(g.proyectoId) ?? "Obra no encontrada"
+          : "Trabajadores Central / Sin Proyecto",
+        totalTrabajadores: g.totalTrabajadores,
+        totalAFP: g.totalAFP,
+        totalSalud: g.totalSalud,
+        totalCesantia: g.totalCesantia,
+        totalMutualSIS: g.totalMutual + g.totalSIS,
+        totalGeneral: g.totalAPagar,
+      };
     });
-
-    return Array.from(agrupados.values());
-  }, [liquidaciones, trabajadores, proyectos, filtroPeriodo, valorUF]);
+  }, [liquidaciones, trabajadores, proyectos, valorUF]);
 
   const filtered = costos.filter(c => c.proyectoNombre.toLowerCase().includes(search.toLowerCase()));
 
   const handleExportarPDF = async () => {
-    if (!valorUF) {
-      toast.error("Imposible calcular topes imponibles: el valor de la UF no está disponible.");
-      return;
-    }
-    
     try {
       const { default: JsPDF } = await import("jspdf");
       // 
@@ -181,11 +168,11 @@ export default function CostosPorObraPage() {
         const tableData = filtered.map(c => [
           c.proyectoNombre,
           c.totalTrabajadores.toString(),
-          new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(c.totalAFP),
-          new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(c.totalSalud),
-          new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(c.totalCesantiaTrabajador + c.totalCesantiaEmpleador),
-          new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(c.totalMutualSIS),
-          new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(c.totalGeneral)
+          fmt(c.totalAFP),
+          fmt(c.totalSalud),
+          fmt(c.totalCesantia),
+          fmt(c.totalMutualSIS),
+          fmt(c.totalGeneral)
         ]);
 
         autoTable(doc, {
@@ -207,15 +194,6 @@ export default function CostosPorObraPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-[var(--text-secondary)]">
-        <Loader2 className="animate-spin mb-4" size={32} />
-        <p>Calculando costos por obra...</p>
-      </div>
-    );
-  }
-
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 font-sans pb-24">
       {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
@@ -228,7 +206,7 @@ export default function CostosPorObraPage() {
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
             Desglose de aportes patronales y retenciones a trabajadores por centro de costo
             <span className="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] text-xs font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
-              UF del Día: {valorUF ? new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(valorUF) : "No disponible"}
+              UF del período: {valorUF ? fmt(valorUF) : "No disponible"}
             </span>
           </p>
         </div>
@@ -273,21 +251,35 @@ export default function CostosPorObraPage() {
         <div className="text-sm text-[var(--status-info)]">
           <p className="font-bold mb-1">Sobre el cálculo de costos</p>
           <p>
-            Este reporte consolida las liquidaciones emitidas o pagadas. Incluye los descuentos efectuados al trabajador (AFP, Salud, AFC) y 
-            los aportes de cargo exclusivo del empleador (Mutual {TASA_MUTUAL_BASICA * 100}%, SIS {TASA_SIS_EMPLEADOR * 100}%, AFC Empleador). 
-            Los topes imponibles (90 UF / 135.2 UF) se calculan usando el valor de la UF al día de hoy ({valorUF ? fmt(valorUF) : "No disponible"}).
+            Este reporte consolida las liquidaciones emitidas o pagadas del período, agrupadas por la obra registrada en cada
+            liquidación. Incluye los descuentos al trabajador (AFP, Salud, AFC) y los aportes de cargo del empleador (Mutual,
+            SIS y AFC empleador), con el mismo criterio que el archivo Previred. Se usa el costo empleador guardado al emitir;
+            si una liquidación antigua no lo trae, se recalcula con las tasas vigentes y los topes imponibles según la UF
+            del período ({valorUF ? fmt(valorUF) : "no disponible"}).
           </p>
         </div>
       </div>
 
       {/* TABLE */}
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="min-h-[30vh] flex flex-col items-center justify-center text-[var(--text-secondary)]">
+          <Loader2 className="animate-spin mb-4" size={32} />
+          <p>Calculando costos por obra...</p>
+        </div>
+      ) : errorCarga ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
+          <AlertTriangle size={18} /> {errorCarga}
+          <button onClick={() => void cargar()} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
+            Reintentar
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none">
-          <Building2 size={48} className="text-[var(--text-muted)]/50 mx-auto mb-4" />
+          <Building2 size={48} className="text-[var(--text-muted)] opacity-50 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">No hay datos para {filtroPeriodo}</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
-            Asegúrate de que haya liquidaciones en estado "Emitida" o "Pagada" para este período. 
-            Las liquidaciones en estado "Borrador" no se contabilizan en este reporte.
+            Asegúrate de que haya liquidaciones en estado &quot;Emitida&quot; o &quot;Pagada&quot; para este período.
+            Las liquidaciones en estado &quot;Borrador&quot; no se contabilizan en este reporte.
           </p>
         </motion.div>
       ) : (
@@ -302,7 +294,7 @@ export default function CostosPorObraPage() {
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total Salud</th>
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total AFC<br/><span className="text-[9.5px] font-normal lowercase tracking-normal">(Trab + Emp)</span></th>
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Mutual + SIS<br/><span className="text-[9.5px] font-normal lowercase tracking-normal">(Cargo Empleador)</span></th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-primary)] text-right bg-[var(--primary)]/5">Total Cotizaciones</th>
+                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-primary)] text-right bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]">Total Cotizaciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -319,7 +311,7 @@ export default function CostosPorObraPage() {
                     <td className="px-6 py-4 text-[13px] font-medium text-center">{item.totalTrabajadores}</td>
                     <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalAFP)}</td>
                     <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalSalud)}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalCesantiaTrabajador + item.totalCesantiaEmpleador)}</td>
+                    <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalCesantia)}</td>
                     <td className="px-6 py-4 text-[13px] font-mono text-right text-[var(--text-secondary)]">{fmt(item.totalMutualSIS)}</td>
                     <td className="px-6 py-4 text-[14px] font-bold font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
                       {fmt(item.totalGeneral)}
@@ -333,7 +325,7 @@ export default function CostosPorObraPage() {
                   <td className="px-6 py-4 text-[13px] text-center">{filtered.reduce((s, c) => s + c.totalTrabajadores, 0)}</td>
                   <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalAFP, 0))}</td>
                   <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalSalud, 0))}</td>
-                  <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalCesantiaTrabajador + c.totalCesantiaEmpleador, 0))}</td>
+                  <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalCesantia, 0))}</td>
                   <td className="px-6 py-4 text-[13px] font-mono text-right text-[var(--text-secondary)]">{fmt(filtered.reduce((s, c) => s + c.totalMutualSIS, 0))}</td>
                   <td className="px-6 py-4 text-[15px] font-black font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)]">
                     {fmt(filtered.reduce((s, c) => s + c.totalGeneral, 0))}

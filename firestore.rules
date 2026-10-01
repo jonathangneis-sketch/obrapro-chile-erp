@@ -603,6 +603,31 @@ service cloud.firestore {
       ];
     }
 
+    /**
+     * Campos de integridad del DTE (folio, estado, PDF, claves de idempotencia).
+     * Solo los escribe el servidor (Admin SDK, que salta estas reglas) al
+     * emitir vía el proveedor certificado. Un editor con rol financiero NO
+     * puede fabricarlos ni alterarlos desde el navegador: falsearía un
+     * documento tributario.
+     */
+    function camposDTE() {
+      return ['folioDTE', 'urlPdfDTE', 'estadoDTE', 'trackIdDTE', 'tipoDTE',
+              'proveedorDTE', 'ambienteDTE', 'rutEmisorDTE', 'receptorDTE',
+              'descripcionDTE', 'dteIdempotencyKey', 'dteReclamadoEn',
+              'dteEmitidoEn', 'dteError', 'dteEstadoProveedor',
+              'dteAjusteRedondeo', 'dteActualizadoEn'];
+    }
+
+    function sinTocarCamposDTECreate(collectionId) {
+      return !(collectionId in ['finanzas_facturacion', 'finanzas_notas_dte'])
+        || !request.resource.data.keys().hasAny(camposDTE());
+    }
+
+    function sinTocarCamposDTEUpdate(collectionId) {
+      return !(collectionId in ['finanzas_facturacion', 'finanzas_notas_dte'])
+        || !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposDTE());
+    }
+
     function rolesPermitidos(collectionId) {
       return collectionId in ['liquidaciones_sueldo', 'rrhh_periodos_cerrados']
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
@@ -637,6 +662,7 @@ service cloud.firestore {
       allow create: if esColeccionSensibleConRol(collectionId)
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
+        && sinTocarCamposDTECreate(collectionId)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
           ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
@@ -644,6 +670,7 @@ service cloud.firestore {
       allow update: if esColeccionSensibleConRol(collectionId)
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
+        && sinTocarCamposDTEUpdate(collectionId)
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -919,6 +946,18 @@ service cloud.firestore {
     }
 
     // ── Fallback: denegar todo lo demás ──────────────────────────────────────
+
+    /**
+     * denuncias_karin y roles_miembros: solo Admin SDK (acciones de servidor y
+     * /api/rrhh/ley-karin, /api/org/*). Las reglas de cliente las deniegan a
+     * propósito: son datos de denuncia (Ley Karin) y la autoridad del rol.
+     */
+    match /denuncias_karin/{denunciaId} {
+      allow read, write: if false;
+    }
+    match /roles_miembros/{id} {
+      allow read, write: if false;
+    }
 
     match /{document=**} {
       allow read, write: if false;

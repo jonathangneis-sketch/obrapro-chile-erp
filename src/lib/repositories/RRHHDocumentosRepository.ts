@@ -9,9 +9,11 @@ import {
   query,
   where,
   serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { LreExport, SeguridadRRHH } from "@/types/rrhh";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
 
 /**
  * RRHHDocumentosRepository — capa de acceso a datos para los documentos
@@ -248,6 +250,18 @@ export class RRHHDocumentosRepository {
     return docRef.id;
   }
 
+  /** Actualiza campos de un curso (p. ej. su estado). `organizationId` no se puede cambiar desde aquí. */
+  static async actualizarCursoSence(
+    cursoId: string,
+    data: Record<string, unknown>,
+  ): Promise<void> {
+    const { organizationId: _ignorado, id: _id, ...permitido } = data;
+    await updateDoc(doc(db, "sence_capacitaciones", cursoId), {
+      ...permitido,
+      actualizadoEn: serverTimestamp(),
+    });
+  }
+
   // ── Vacaciones ───────────────────────────────────────────────────────────
 
   static async listVacaciones<T>(orgId: string): Promise<T[]> {
@@ -312,19 +326,37 @@ export class RRHHDocumentosRepository {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
   }
 
-  /** Crea el finiquito y marca al trabajador como inactivo en una sola llamada. */
+  /**
+   * Crea el finiquito y marca al trabajador como inactivo en UNA escritura
+   * atómica. Antes eran un `addDoc` y un `updateDoc` separados: si el segundo
+   * fallaba quedaba un finiquito sin baja del trabajador (y un doble clic
+   * creaba dos finiquitos). El id es determinístico `trabajadorId_YYYY-MM-DD`
+   * (fecha de término) para que reintentar no duplique el documento.
+   */
   static async crearFiniquito<T extends object>(
     orgId: string,
     trabajadorId: string,
     data: T,
   ): Promise<string> {
-    const docRef = await addDoc(collection(db, "finiquitos"), {
+    const fecha = (data as { fechaTermino?: { toDate?: () => Date } }).fechaTermino?.toDate?.();
+    const ref = fecha
+      ? doc(db, "finiquitos", `${trabajadorId}_${fechaISOLocal(fecha)}`)
+      : doc(collection(db, "finiquitos"));
+    if (fecha) {
+      const existente = await getDoc(ref);
+      if (existente.exists()) {
+        throw new Error("Ya existe un finiquito de este trabajador con esa fecha de término.");
+      }
+    }
+    const batch = writeBatch(db);
+    batch.set(ref, {
       ...data,
       organizationId: orgId,
       creadoEn: serverTimestamp(),
     });
-    await this.marcarTrabajadorInactivo(trabajadorId);
-    return docRef.id;
+    batch.update(doc(db, "trabajadores", trabajadorId), { estado: "inactivo" });
+    await batch.commit();
+    return ref.id;
   }
 
   // ── Liquidaciones ────────────────────────────────────────────────────────

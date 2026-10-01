@@ -103,6 +103,10 @@ export class RRHHDocumentosApplicationService {
     return await RRHHDocumentosRepository.listCursosSence<T>(orgId);
   }
 
+  async actualizarCursoSence(cursoId: string, data: Record<string, unknown>): Promise<void> {
+    await RRHHDocumentosRepository.actualizarCursoSence(cursoId, data);
+  }
+
   async crearCursoSence<T extends object>(orgId: string, data: T): Promise<string> {
     return await RRHHDocumentosRepository.crearCursoSence<T>(orgId, data);
   }

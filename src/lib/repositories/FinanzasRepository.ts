@@ -15,11 +15,11 @@ import {
   DocumentData,
   onSnapshot,
 } from "firebase/firestore";
-import { Gasto, EstadoDePago, NotaDTE, NotaDTEInput } from "@/types/finanzas";
+import { Gasto, EstadoDePago, NotaDTE, NotaDTEInput, CamposDTE } from "@/types/finanzas";
 
 // ─── Tipos locales de facturación ─────────────────────────────────────────────
 
-export interface FacturaFinanzas {
+export interface FacturaFinanzas extends CamposDTE {
   id: string;
   organizationId: string;
   numeroFactura: string;
@@ -70,6 +70,20 @@ export interface FacturaFinanzas {
    * URL del DTE (PDF o XML) adjunto
    */
   archivoURL?: string;
+  /**
+   * Snapshot del receptor con que se emitió el DTE (solo facturas emitidas por
+   * el proveedor externo). Las notas NC/ND lo reutilizan: el SII exige los
+   * mismos datos del receptor del documento que corrigen.
+   */
+  receptorDTE?: {
+    rut: string;
+    razonSocial: string;
+    giro: string;
+    direccion: string;
+    comuna: string;
+    ciudad?: string;
+    email?: string;
+  };
 }
 
 export interface FacturaCxC extends FacturaFinanzas {

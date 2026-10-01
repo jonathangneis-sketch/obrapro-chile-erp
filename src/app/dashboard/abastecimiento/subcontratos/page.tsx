@@ -17,6 +17,7 @@ import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { Subcontrato } from "@/types/subcontratos";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { validarRUT } from "@/lib/security/rut";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
 import {
   EngineeringCard,
   StatusBadge,
@@ -45,7 +46,7 @@ const getEstadoVariant = (estado: string) => {
   return "neutral" as const;
 };
 
-const fmt = (n: number) => "$" + n.toLocaleString("es-CL");
+const fmt = formatCLP;
 
 export default function SubcontratosPage() {
   const { sesion, user } = useAuth();
@@ -131,6 +132,21 @@ export default function SubcontratosPage() {
       toast.error("Selecciona el proyecto de este subcontrato.");
       return;
     }
+    const monto = Number(form.monto);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      toast.error("El monto del contrato debe ser mayor a 0.");
+      return;
+    }
+    // `Number("0") || 5` convertía una retención de 0% en 5%.
+    const retencion = form.retencion.trim() === "" ? 5 : Number(form.retencion);
+    if (!Number.isFinite(retencion) || retencion < 0 || retencion > 100) {
+      toast.error("La retención de garantía debe estar entre 0 y 100%.");
+      return;
+    }
+    if (!form.proveedor.trim() || !form.especialidad) {
+      toast.error("Indica la razón social y la especialidad del subcontratista.");
+      return;
+    }
     if (!form.tieneF30AlDia || !form.tieneF30_1AlDia) {
       const continuar = window.confirm(
         "Este subcontratista NO tiene F30 y/o F30-1 al día. Por responsabilidad solidaria " +
@@ -146,10 +162,10 @@ export default function SubcontratosPage() {
       await repo.addSubcontrato(form.proyectoId, rutLimpio, {
         organizationId: orgId,
         projectId: form.proyectoId,
-        razonSocial: form.proveedor,
+        razonSocial: form.proveedor.trim(),
         especialidad: form.especialidad as Subcontrato["especialidad"],
-        montoContratoNeto: Number(form.monto),
-        porcentajeRetencionGarantia: Number(form.retencion) || 5,
+        montoContratoNeto: monto,
+        porcentajeRetencionGarantia: retencion,
         tieneF30AlDia: form.tieneF30AlDia,
         tieneF30_1AlDia: form.tieneF30_1AlDia,
         vencimientoF30: form.vencimientoF30 || undefined,
@@ -161,7 +177,11 @@ export default function SubcontratosPage() {
       cargar();
     } catch (error) {
       console.error("Error creando subcontrato:", error);
-      toast.error("No se pudo guardar el subcontrato.");
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : "No se pudo guardar el subcontrato.",
+      );
     } finally {
       setSaving(false);
     }
@@ -174,10 +194,11 @@ export default function SubcontratosPage() {
     () =>
       subcontratos.map((s) => ({
         id: s.id,
+        rut: s.rut ?? s.id.split("__")[1] ?? s.id,
+        proyecto: proyectos.find((p) => p.id === s.projectId)?.nombre ?? "",
         proveedor: s.razonSocial,
         especialidad: s.especialidad,
         monto: s.montoContratoNeto,
-        avance: 0, // sin avance registrado en el dominio (honesto, no inventado)
         retencion: Math.round(
           s.montoContratoNeto * (s.porcentajeRetencionGarantia / 100),
         ),
@@ -185,14 +206,16 @@ export default function SubcontratosPage() {
         estado:
           s.tieneF30AlDia && s.tieneF30_1AlDia ? "Vigente" : "Firma Pendiente",
       })),
-    [subcontratos],
+    [subcontratos, proyectos],
   );
 
+  const [estadoFiltro, setEstadoFiltro] = useState("");
   const filtered = rows.filter(
     (s) =>
-      s.proveedor.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.especialidad.toLowerCase().includes(searchTerm.toLowerCase()),
+      (!estadoFiltro || s.estado === estadoFiltro) &&
+      (s.proveedor.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.rut.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.especialidad.toLowerCase().includes(searchTerm.toLowerCase())),
   );
 
   // KPIs reales computadas desde los subcontratos cargados.
@@ -244,14 +267,14 @@ export default function SubcontratosPage() {
                 width: "40px",
                 height: "40px",
                 borderRadius: "12px",
-                background: "rgba(139,92,246,0.1)",
-                border: "1px solid rgba(139,92,246,0.2)",
+                background: "color-mix(in srgb, var(--accent) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--accent) 20%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <FileText size={20} color="#8B5CF6" />
+              <FileText size={20} color="var(--accent)" />
             </div>
             <h1
               style={{
@@ -284,13 +307,13 @@ export default function SubcontratosPage() {
             alignItems: "center",
             gap: "8px",
             padding: "8px 20px",
-            background: "#8B5CF6",
+            background: "var(--accent)",
             color: "var(--text-inverse)",
             fontSize: "13px",
             fontWeight: 700,
             borderRadius: "12px",
             cursor: "pointer",
-            boxShadow: "0 4px 16px rgba(139,92,246,0.25)",
+            boxShadow: "0 4px 16px color-mix(in srgb, var(--accent) 25%, transparent)",
           }}
         >
           <Plus size={16} /> Crear Subcontrato
@@ -361,23 +384,35 @@ export default function SubcontratosPage() {
               />
             </InputGroup>
           </div>
-          <button
+          <label
             style={{
               display: "flex",
               alignItems: "center",
               gap: "8px",
-              padding: "8px 16px",
-              background: "var(--bg-elevated)",
-              border: "1px solid var(--border-default)",
               color: "var(--text-secondary)",
               fontSize: "13px",
               fontWeight: 700,
-              borderRadius: "8px",
-              cursor: "pointer",
             }}
           >
-            <Filter size={16} /> Estado
-          </button>
+            <Filter size={16} />
+            <select
+              aria-label="Filtrar por estado"
+              value={estadoFiltro}
+              onChange={(e) => setEstadoFiltro(e.target.value)}
+              style={{
+                padding: "8px 12px",
+                background: "var(--bg-elevated)",
+                border: "1px solid var(--border-default)",
+                color: "var(--text-primary)",
+                fontSize: "13px",
+                borderRadius: "8px",
+              }}
+            >
+              <option value="">Todos los estados</option>
+              <option value="Vigente">Vigente</option>
+              <option value="Firma Pendiente">Firma Pendiente</option>
+            </select>
+          </label>
         </div>
 
         <div style={{ overflowX: "auto" }}>
@@ -397,12 +432,12 @@ export default function SubcontratosPage() {
                   }}
                 >
                   {[
-                    "ID Contrato",
+                    "RUT",
                     "Proveedor",
                     "Especialidad",
                     "Monto Total",
                     "Avance",
-                    "Retenciones (5%)",
+                    "Retención garantía",
                     "Estado F30",
                     "Estado",
                   ].map((h) => (
@@ -470,7 +505,12 @@ export default function SubcontratosPage() {
                         fontSize: "12px",
                       }}
                     >
-                      {sub.id}
+                      {sub.rut}
+                      {sub.proyecto && (
+                        <div style={{ fontFamily: "inherit", fontWeight: 500, color: "var(--text-muted)", fontSize: "11px" }}>
+                          {sub.proyecto}
+                        </div>
+                      )}
                     </td>
                     <td
                       style={{
@@ -502,43 +542,15 @@ export default function SubcontratosPage() {
                     >
                       {fmt(sub.monto)}
                     </td>
-                    <td style={{ padding: "16px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: "64px",
-                            height: "6px",
-                            background: "var(--border-subtle)",
-                            borderRadius: "999px",
-                            overflow: "hidden",
-                          }}
-                        >
-                          <div
-                            style={{
-                              height: "100%",
-                              borderRadius: "999px",
-                              background:
-                                sub.avance === 100 ? "#10b981" : "#8B5CF6",
-                              width: `${sub.avance}%`,
-                            }}
-                          />
-                        </div>
-                        <span
-                          style={{
-                            fontSize: "10px",
-                            fontFamily: "monospace",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          {sub.avance}%
-                        </span>
-                      </div>
+                    <td
+                      style={{
+                        padding: "16px",
+                        fontSize: "12px",
+                        color: "var(--text-muted)",
+                      }}
+                      title="El avance físico del subcontrato aún no se registra en el sistema"
+                    >
+                      Sin registro
                     </td>
                     <td
                       style={{
@@ -776,8 +788,8 @@ export default function SubcontratosPage() {
                 gap: 10,
                 padding: 14,
                 borderRadius: 10,
-                border: "1px solid rgba(139,92,246,0.25)",
-                background: "rgba(139,92,246,0.06)",
+                border: "1px solid color-mix(in srgb, var(--accent) 25%, transparent)",
+                background: "color-mix(in srgb, var(--accent) 6%, transparent)",
               }}
             >
               <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
@@ -846,7 +858,7 @@ export default function SubcontratosPage() {
                 disabled={saving}
                 style={{
                   padding: "8px 16px",
-                  background: "#8B5CF6",
+                  background: "var(--accent)",
                   border: "none",
                   borderRadius: 8,
                   color: "var(--text-inverse)",

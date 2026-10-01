@@ -4,34 +4,32 @@
  * useCotizacionesPorObra — comprobante de cotizaciones previsionales pagadas,
  * agregado por obra y periodo (gap 3 de la fase "cotizaciones pagadas").
  *
- * `resumenCotizacionesPorObra` (`cotizacionesPagadas.ts`) existe desde que se
- * construyó el motor de cotizaciones pero no tenía NINGÚN consumidor en la
- * UI. Este hook es ese consumidor: compone `ProjectRepository` (nombres y RUT
- * de obra) + `HRRepository.listLiquidaciones` (liquidaciones reales de la
- * organización) para poder mostrar cuánto se enteró en leyes sociales por
- * obra y periodo.
+ * Compone `ProjectRepository` (nombres y RUT de obra) + `HRRepository`
+ * (liquidaciones reales de la organización) + la función pura de dominio
+ * `resumenCotizacionesPorObra`.
  *
- * Patrón: repository (`ProjectRepository`, `HRRepository`) → función pura de
- * dominio (`resumenCotizacionesPorObra`) → hook (este) → página.
- *
- * Nota de cobertura: `HRRepository.listLiquidaciones` trae hasta 500
- * liquidaciones de la organización (tope actual del repositorio) — para una
- * organización con más de 500 liquidaciones históricas el resumen puede no
- * cubrir el archivo completo. El hook no lo oculta: expone `totalLiquidaciones`
- * para que la página pueda avisar si se alcanzó el tope.
+ * Cobertura: antes leía `listLiquidaciones` (un único `limit(500)` sobre TODA la
+ * organización, sin orden): con más de 500 liquidaciones históricas el rango
+ * pedido podía quedar fuera sin que nada lo indicara. Ahora consulta mes a mes
+ * con igualdad por período (`listLiquidacionesPorPeriodo`, sin índice
+ * compuesto) y expone `topeAlcanzado` solo si UN mes llega al tope por consulta.
  */
 
 import { useCallback, useState } from "react";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 import { ProjectRepository, type ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import {
+  periodosEnRango,
   resumenCotizacionesPorObra,
   type FilaCotizacionObra,
 } from "@/lib/domain/hr/cotizacionesPagadas";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 
 const hrRepo = new HRRepository();
-const LIMITE_LISTADO = 500; // mismo tope que HRRepository.listLiquidaciones
+/** Tope por consulta de `HRRepository.listLiquidacionesPorPeriodo`. */
+const LIMITE_POR_PERIODO = 500;
+/** Máximo de meses por consulta (5 años). */
+const MAX_PERIODOS = 60;
 
 export interface FilaCotizacionObraConNombre extends FilaCotizacionObra {
   obraNombre: string;
@@ -43,22 +41,30 @@ export function useCotizacionesPorObra() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalLiquidaciones, setTotalLiquidaciones] = useState(0);
+  const [topeAlcanzado, setTopeAlcanzado] = useState(false);
 
   const cargar = useCallback(
     async (organizationId: string, periodoDesde: string, periodoHasta: string) => {
       setLoading(true);
       setError(null);
       try {
-        const [liquidaciones, proyectos]: [LiquidacionSueldo[], ProjectRecord[]] = await Promise.all([
-          hrRepo.listLiquidaciones(organizationId),
+        const periodos = periodosEnRango(periodoDesde, periodoHasta, MAX_PERIODOS);
+        if (periodos.length === 0) {
+          setFilas([]);
+          setTotalLiquidaciones(0);
+          setTopeAlcanzado(false);
+          setError("El rango de periodos no es válido: revisa que «Desde» no sea posterior a «Hasta».");
+          return;
+        }
+
+        const [porPeriodo, proyectos]: [LiquidacionSueldo[][], ProjectRecord[]] = await Promise.all([
+          Promise.all(periodos.map((p) => hrRepo.listLiquidacionesPorPeriodo(organizationId, p))),
           new ProjectRepository().listByOrganization(organizationId),
         ]);
 
-        setTotalLiquidaciones(liquidaciones.length);
-
-        const enRango = liquidaciones.filter(
-          (l) => l.periodo >= periodoDesde && l.periodo <= periodoHasta,
-        );
+        const enRango = porPeriodo.flat();
+        setTotalLiquidaciones(enRango.length);
+        setTopeAlcanzado(porPeriodo.some((l) => l.length >= LIMITE_POR_PERIODO));
 
         const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
 
@@ -75,6 +81,7 @@ export function useCotizacionesPorObra() {
         setFilas(resumen);
       } catch (err) {
         console.error("[useCotizacionesPorObra] Error cargando cotizaciones por obra:", err);
+        setFilas([]);
         setError("No se pudieron cargar las cotizaciones por obra. Inténtalo de nuevo.");
       } finally {
         setLoading(false);
@@ -83,5 +90,5 @@ export function useCotizacionesPorObra() {
     [],
   );
 
-  return { filas, loading, error, totalLiquidaciones, limiteListado: LIMITE_LISTADO, cargar };
+  return { filas, loading, error, totalLiquidaciones, topeAlcanzado, limiteListado: LIMITE_POR_PERIODO, cargar };
 }

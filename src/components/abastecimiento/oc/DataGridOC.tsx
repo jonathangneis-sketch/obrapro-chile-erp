@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { Eye, Clock } from "lucide-react";
+import { formatearMonto } from "@/lib/services/abastecimientoService";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { OCStatusBadge } from "./OCStatusBadge";
 import type { OrdenCompra } from "@/types/abastecimiento";
 
@@ -11,9 +11,11 @@ interface Props {
   ordenes: OrdenCompra[];
   loading: boolean;
   onSelectOC: (oc: OrdenCompra) => void;
+  /** id de proyecto → nombre, para no mostrar el id crudo de Firestore. */
+  nombresProyecto?: Record<string, string>;
 }
 
-export function DataGridOC({ ordenes, loading, onSelectOC }: Props) {
+export function DataGridOC({ ordenes, loading, onSelectOC, nombresProyecto }: Props) {
   if (loading) {
     return (
       <div className="space-y-3">
@@ -66,20 +68,21 @@ export function DataGridOC({ ordenes, loading, onSelectOC }: Props) {
                 <OCStatusBadge estado={oc.estado} />
               </td>
               <td className="p-3 text-sm text-[var(--text-secondary)] hidden md:table-cell truncate max-w-[150px]">
-                {oc.proyectoId} {/* Aquí iría el nombre resuelto */}
+                {nombresProyecto?.[oc.proyectoId] ?? (oc.proyectoId || "—")}
               </td>
               <td className="p-3 text-sm text-[var(--text-secondary)] hidden lg:table-cell truncate max-w-[200px]">
-                {oc.proveedorId} {/* Aquí iría el nombre resuelto */}
+                {oc.proveedorNombre || "—"}
               </td>
               <td className="p-3 text-sm text-[var(--text-secondary)]">
-                {oc.creadoEn ? format(new Date(oc.creadoEn), "dd MMM yyyy", { locale: es }) : "N/A"}
+                {formatFechaCL(oc.creadoEn, "N/A")}
               </td>
               <td className="p-3 text-sm font-bold text-[var(--text-primary)] text-right">
-                ${oc.total?.toLocaleString("es-CL")}
+                {formatearMonto(oc.total ?? 0, oc.moneda ?? "CLP")}
               </td>
               <td className="p-3 text-right">
                 <button
-                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-muted)] rounded-md transition-colors opacity-0 group-hover:opacity-100"
+                  aria-label={`Ver detalle de ${oc.numero || "la OC"}`}
+                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-muted)] rounded-md transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
                   onClick={(e) => {
                     e.stopPropagation();
                     onSelectOC(oc);

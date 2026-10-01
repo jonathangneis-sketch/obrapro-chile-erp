@@ -11,6 +11,7 @@ import type {
   OrdenCompraInput,
   EstadoOC,
   ItemOC,
+  MonedaOC,
   TotalesOC,
 } from "@/types/abastecimiento";
 import { TRANSICIONES_OC } from "@/types/abastecimiento";
@@ -27,8 +28,13 @@ interface UseOrdenesCompraReturn {
   error: string | null;
   crear: (data: OrdenCompraInput) => Promise<string>;
   actualizarEstado: (id: string, estado: EstadoOC) => Promise<void>;
-  calcularTotales: (items: ItemOC[]) => TotalesOC;
-  calcularItem: (cantidad: number, precio: number, descuento: number) => number;
+  calcularTotales: (items: ItemOC[], moneda?: MonedaOC) => TotalesOC;
+  calcularItem: (
+    cantidad: number,
+    precio: number,
+    descuento: number,
+    moneda?: MonedaOC,
+  ) => number;
   transicionesDisponibles: (oc: OrdenCompra) => EstadoOC[];
   recargar: () => void;
   filtrar: (f: FiltrosOC) => void;

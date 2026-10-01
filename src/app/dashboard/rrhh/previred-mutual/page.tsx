@@ -4,6 +4,14 @@ import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
+import { HRRepository } from "@/lib/repositories/HRRepository";
+import {
+  filasPrevisionalesDesdeLiquidaciones,
+  totalizarFilasPrevisionales,
+} from "@/lib/domain/hr/resumenPrevisional";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { authFetch } from "@/lib/utils/authFetch";
 import {
   Download,
   ShieldAlert,
@@ -72,9 +80,12 @@ export default function PreviredMutualPage() {
   const [loading, setLoading] = useState(true);
   /** true si la UF/UTM del período vinieron del respaldo local y no del cron. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
-  const [periodo, setPeriodo] = useState(() =>
-    new Date().toISOString().slice(0, 7),
-  ); // AAAA-MM
+  // AAAA-MM en hora local (toISOString da el mes siguiente desde las ~20:00 del último día).
+  const [periodo, setPeriodo] = useState(() => fechaISOLocal().slice(0, 7));
+  /** "liquidaciones": cifras reales del período (las del archivo). "estimacion": sueldo base de la ficha. */
+  const [fuente, setFuente] = useState<"liquidaciones" | "estimacion">("estimacion");
+  /** Activos del período sin liquidación emitida: no entran al archivo Previred. */
+  const [sinLiquidar, setSinLiquidar] = useState<string[]>([]);
   const [detalles, setDetalles] = useState<TrabajadorDetalle[]>([]);
   const [summary, setSummary] = useState<PreviredSummary | null>(null);
   const [valorUF, setValorUF] = useState<number | null>(null);
@@ -110,11 +121,21 @@ export default function PreviredMutualPage() {
   // vez de la del período seleccionado.
   useEffect(() => {
     let cancelado = false;
-    indicadoresEconomicosService.getDelPeriodoOFallback(periodo).then((ind) => {
-      if (cancelado) return;
-      setValorUF(ind.uf || null);
-      setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
-    });
+    setValorUF(null);
+    indicadoresEconomicosService
+      .getDelPeriodoOFallback(periodo)
+      .then((ind) => {
+        if (cancelado) return;
+        setValorUF(ind.uf || null);
+        setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+      })
+      .catch((err) => {
+        console.error("[Previred] No se pudo leer la UF del período:", err);
+        if (!cancelado) {
+          setValorUF(null);
+          toast.error("No se pudo obtener la UF del período: los topes imponibles no se aplicaron.");
+        }
+      });
     return () => {
       cancelado = true;
     };
@@ -128,14 +149,39 @@ export default function PreviredMutualPage() {
       return;
     }
 
+    let cancelado = false;
     const fetchData = async () => {
       try {
         setLoading(true);
         const orgId = sesion.organizationId;
 
-        const activos =
-          await rrhhDocumentosApplicationService.listTrabajadoresActivos(orgId);
+        const [activos, liquidacionesPeriodo] = await Promise.all([
+          rrhhDocumentosApplicationService.listTrabajadoresActivos(orgId),
+          new HRRepository().listLiquidacionesPorPeriodo(orgId, periodo),
+        ]);
+        if (cancelado) return;
 
+        // Fuente real: las liquidaciones emitidas del período, la misma que usa
+        // el archivo Previred. Sin ninguna, se estima desde la ficha y el
+        // archivo no se puede generar (el servidor lo rechaza igual).
+        const filasReales = filasPrevisionalesDesdeLiquidaciones(liquidacionesPeriodo, valorUF);
+        if (filasReales.length > 0) {
+          const declarados = new Set(
+            liquidacionesPeriodo.filter((l) => l.estado !== "borrador").map((l) => l.trabajadorId),
+          );
+          setSinLiquidar(
+            activos
+              .filter((t) => !declarados.has(t.id))
+              .map((t) => `${t.nombres} ${t.apellidos}`.trim()),
+          );
+          setFuente("liquidaciones");
+          setDetalles(filasReales.map((f) => ({ ...f, apellidoPat: "", apellidoMat: "" })));
+          setSummary(totalizarFilasPrevisionales(filasReales));
+          return;
+        }
+
+        setFuente("estimacion");
+        setSinLiquidar([]);
         let tImponible = 0;
         let tAFP = 0;
         let tSalud = 0;
@@ -178,7 +224,7 @@ export default function PreviredMutualPage() {
             nombre: trab.nombres || "",
             apellidoPat: partesApellido[0] || "",
             apellidoMat: partesApellido[1] || "",
-            dias: 30, // asumiendo mes completo por defecto
+            dias: 30, // estimación: mes completo
             rentaImponible: base,
             afp,
             salud,
@@ -212,43 +258,44 @@ export default function PreviredMutualPage() {
           totalAPagar: tAFP + tSalud + tCesantia + tMutual + tSIS,
         });
       } catch (error) {
+        if (cancelado) return;
         console.error("Error fetching previred data", error);
+        setDetalles([]);
+        setSummary(null);
         toast.error(
           "No se pudieron calcular las cotizaciones Previred/Mutual. Revisa tu conexión y recarga.",
         );
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     };
     void fetchData();
+    return () => {
+      cancelado = true;
+    };
   }, [user, sesion, periodo, valorUF, tasaMutualAdicional]);
 
-  const formatCLP = (val: number) =>
-    Math.round(val).toLocaleString("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    });
-
   const handleDownloadTXT = async () => {
-    if (detalles.length === 0 || !sesion?.organizationId) return;
+    if (fuente !== "liquidaciones" || detalles.length === 0 || !sesion?.organizationId) return;
 
     try {
-      const userToken = await user?.getIdToken();
-      const res = await fetch(`/api/integraciones/previred/generate`, {
+      // La organización sale del token verificado en el servidor; no se envía en el body.
+      const res = await authFetch(`/api/integraciones/previred/generate`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${userToken}`,
-        },
-        body: JSON.stringify({
-          orgId: sesion.organizationId,
-          periodo: periodo,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ periodo }),
       });
 
       if (!res.ok) {
-        throw new Error("Error al generar archivo Previred");
+        // El servidor explica el motivo (p. ej. "No hay liquidaciones cerradas
+        // para el período…"): se muestra en vez de un error genérico.
+        let motivo = "";
+        try {
+          motivo = ((await res.json()) as { error?: string }).error ?? "";
+        } catch {
+          /* respuesta sin JSON */
+        }
+        throw new Error(motivo || "Error al generar archivo Previred");
       }
 
       const txtContent = await res.text();
@@ -275,12 +322,14 @@ export default function PreviredMutualPage() {
     } catch (err) {
       console.error(err);
       toast.error(
-        "No se pudo generar el archivo Previred. Inténtalo de nuevo.",
+        err instanceof Error && err.message
+          ? err.message
+          : "No se pudo generar el archivo Previred. Inténtalo de nuevo.",
       );
     }
   };
 
-  if (loading) {
+  if (loading && !summary) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <p className="text-[var(--text-muted)] text-[14px] animate-pulse">
@@ -320,8 +369,13 @@ export default function PreviredMutualPage() {
           </div>
           <button
             onClick={handleDownloadTXT}
-            disabled={detalles.length === 0}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={fuente !== "liquidaciones" || detalles.length === 0}
+            title={
+              fuente !== "liquidaciones"
+                ? "Emite las liquidaciones del período para poder generar el archivo"
+                : undefined
+            }
+            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-6 py-3 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download size={18} strokeWidth={2.5} />
             Descargar TXT (105)
@@ -344,13 +398,23 @@ export default function PreviredMutualPage() {
           style={{ color: "var(--primary)", marginTop: 1, flexShrink: 0 }}
         />
         <span>
-          <strong style={{ color: "var(--text-primary)" }}>
-            Montos calculados desde sueldo base de la ficha del trabajador.
-          </strong>{" "}
-          Para valores exactos y legalmente vinculantes, emita las liquidaciones del período en
-          el módulo de{" "}
-          <strong style={{ color: "var(--primary)" }}>Liquidaciones</strong>{" "}
-          y el sistema usará esos importes confirmados.
+          {fuente === "liquidaciones" ? (
+            <>
+              <strong style={{ color: "var(--text-primary)" }}>
+                Montos tomados de las liquidaciones emitidas del período.
+              </strong>{" "}
+              Son las mismas cifras que declara el archivo Previred (los borradores no se incluyen).
+            </>
+          ) : (
+            <>
+              <strong style={{ color: "var(--text-primary)" }}>
+                Estimación desde el sueldo base de la ficha: este período aún no tiene liquidaciones emitidas.
+              </strong>{" "}
+              Emite las liquidaciones en el módulo de{" "}
+              <strong style={{ color: "var(--primary)" }}>Liquidaciones</strong>{" "}
+              para obtener los importes definitivos y poder descargar el archivo.
+            </>
+          )}
         </span>
       </div>
 
@@ -360,7 +424,7 @@ export default function PreviredMutualPage() {
             <ShieldAlert size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
           </div>
           <p className="text-[var(--text-muted)] text-[14px] font-bold">
-            No hay trabajadores activos registrados en este periodo.
+            No hay trabajadores activos ni liquidaciones emitidas en este período.
           </p>
         </div>
       ) : (
@@ -369,6 +433,17 @@ export default function PreviredMutualPage() {
             <div className="flex items-center gap-3 p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-2xl text-[var(--status-error)] text-[13px] font-bold shadow-sm">
               <AlertCircle size={18} strokeWidth={2.5} />
               {summary.trabajadoresAfpNoReconocida} trabajador(es) con AFP no reconocida — su cotización AFP se calculó en $0 en este resumen. Corrige el nombre de la AFP en su ficha.
+            </div>
+          )}
+
+          {fuente === "liquidaciones" && sinLiquidar.length > 0 && (
+            <div className="flex items-start gap-3 p-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-2xl text-[var(--status-warning)] text-[13px] font-bold shadow-sm">
+              <AlertCircle size={18} strokeWidth={2.5} className="shrink-0 mt-0.5" />
+              <span>
+                {sinLiquidar.length} trabajador(es) activo(s) sin liquidación emitida en {periodo} no entran al archivo:{" "}
+                {sinLiquidar.slice(0, 6).join(", ")}
+                {sinLiquidar.length > 6 ? "…" : ""}.
+              </span>
             </div>
           )}
 
@@ -381,7 +456,7 @@ export default function PreviredMutualPage() {
                     <TrendingUp size={20} strokeWidth={2.5} /> Resumen Periodo
                   </h2>
                   <span className="px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-xl text-[11px] font-extrabold uppercase tracking-[0.1em]">
-                    Cálculo Exitoso
+                    {fuente === "liquidaciones" ? "Según liquidaciones" : "Estimación"}
                   </span>
                 </div>
 
@@ -410,7 +485,7 @@ export default function PreviredMutualPage() {
                     { label: "Instituciones de Salud (Salud 7%)", value: summary.totalSalud },
                     { label: "Seguro Cesantía (AFC Trab. + Emp.)", value: summary.totalCesantia },
                     { label: `Seguro Accidentes (Mutual ${(calcularTasaMutualTotal(tasaMutualAdicional) * 100).toFixed(2)}%)`, value: summary.totalMutual },
-                    { label: "Seguro Invalidez y Sobrevivencia (1.62%)", value: summary.totalSIS },
+                    { label: `Seguro Invalidez y Sobrevivencia (${(TASA_SIS_EMPLEADOR * 100).toFixed(2).replace(".", ",")}%)`, value: summary.totalSIS },
                   ].map((item, i) => (
                     <div key={i} className="flex justify-between items-center p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                       <span className="text-[13px] font-medium text-[var(--text-secondary)]">{item.label}</span>
@@ -449,6 +524,9 @@ export default function PreviredMutualPage() {
                   />
                   <span className="text-[10px] text-[var(--text-muted)] block">
                     Referencial construcción: {(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — NO es un valor legal fijo, es solo un supuesto de partida.
+                    {fuente === "liquidaciones" && (
+                      <> Con liquidaciones emitidas se usa la tasa registrada en cada una; este campo solo afecta la estimación.</>
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center gap-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)] text-[12px] font-bold">

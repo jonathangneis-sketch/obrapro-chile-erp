@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { createDenunciaAction } from "@/app/actions/leyKarinActions";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { BandejaDenunciasKarin } from "@/components/rrhh/BandejaDenunciasKarin";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
 
 const TIPOS: { valor: DenunciaKarin["tipo"]; etiqueta: string }[] = [
@@ -57,6 +58,9 @@ export default function LeyKarinPage() {
   const { user, sesion } = useAuth();
   const organizacionId = sesion?.organizationId;
 
+  // Misma lista que la API (`/api/rrhh/ley-karin`): la API es quien realmente protege el dato.
+  const puedeInstruir = ["SUPER_ADMIN", "ADMIN", "RRHH"].includes(sesion?.rolAplicacion ?? "");
+  const [vista, setVista] = useState<"denunciar" | "bandeja">("denunciar");
   const [anonima, setAnonima] = useState(false);
   const [form, setForm] = useState(ESTADO_INICIAL);
   const [enviando, setEnviando] = useState(false);
@@ -194,6 +198,28 @@ export default function LeyKarinPage() {
           </p>
         </div>
 
+        {puedeInstruir && (
+          <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1 rounded-xl w-fit">
+            {([
+              ["denunciar", "Registrar denuncia"],
+              ["bandeja", "Bandeja de denuncias"],
+            ] as const).map(([clave, etiqueta]) => (
+              <button
+                key={clave}
+                type="button"
+                onClick={() => setVista(clave)}
+                className={"px-4 py-2 text-sm font-bold rounded-lg transition-all " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+              >
+                {etiqueta}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {vista === "bandeja" && puedeInstruir ? (
+          <BandejaDenunciasKarin />
+        ) : (
+        <>
         <div className="flex items-start gap-3 p-4 rounded-2xl bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
           <AlertTriangle size={18} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
           <p className="text-[13px] leading-relaxed text-[var(--status-warning)]">
@@ -319,6 +345,8 @@ export default function LeyKarinPage() {
             </div>
           </form>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

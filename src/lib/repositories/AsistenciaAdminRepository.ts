@@ -47,7 +47,33 @@ const TOPE_RESUMENES = 200;
 
 export type EstadoHorasExtra = "aprobado" | "rechazado";
 
+/** Tope de lectura del libro mensual (≈ 650 trabajadores × 31 días). Si se alcanza, el llamador debe avisar en vez de entregar un libro truncado. */
+export const TOPE_LIBRO_ASISTENCIA = 20_000;
+
 class AsistenciaAdminRepositoryImpl {
+  /**
+   * Todas las jornadas de un mes (`YYYY-MM`), ordenadas por fecha y trabajador.
+   *
+   * Rango sobre UN solo campo (`fecha`): usa el índice automático, sin índice
+   * compuesto. El aislamiento por organización lo da la ruta del documento.
+   */
+  async listResumenesPorMes(organizationId: string, mes: string): Promise<ResumenJornada[]> {
+    const snap = await adminDb()
+      .collection(resumenCol(organizationId))
+      .where("fecha", ">=", `${mes}-01`)
+      .where("fecha", "<=", `${mes}-31`)
+      .limit(TOPE_LIBRO_ASISTENCIA)
+      .get();
+
+    return snap.docs
+      .map((d) => ({ ...(d.data() as ResumenJornada), id: d.id }))
+      .sort(
+        (a, b) =>
+          (a.fecha ?? "").localeCompare(b.fecha ?? "") ||
+          (a.trabajadorNombre ?? "").localeCompare(b.trabajadorNombre ?? "", "es"),
+      );
+  }
+
   /**
    * Jornadas con horas extra registradas, más recientes primero.
    *

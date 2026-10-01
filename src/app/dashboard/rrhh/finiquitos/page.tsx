@@ -2,13 +2,16 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Finiquito } from "@/types/rrhh";
 import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2, Mail } from "lucide-react";
 import { motion } from "framer-motion";
 import FiniquitoFormModal from "@/components/rrhh/FiniquitoFormModal";
 import FiniquitoMasivoModal from "@/components/rrhh/FiniquitoMasivoModal";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 
 /**
  * Descarga el PDF oficial del finiquito desde el servidor.
@@ -18,11 +21,8 @@ import FiniquitoMasivoModal from "@/components/rrhh/FiniquitoMasivoModal";
  * via streaming autenticado. Nunca se genera nada en el navegador.
  */
 async function descargarFiniquitoPDF(finiquitoId: string, rut: string): Promise<void> {
-  const res = await fetch(`/api/rrhh/finiquitos/${encodeURIComponent(finiquitoId)}/pdf`);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error((body as any).error ?? `Error ${res.status}`);
-  }
+  const res = await authFetch(`/api/rrhh/finiquitos/${encodeURIComponent(finiquitoId)}/pdf`);
+  if (!res.ok) throw new Error(await mensajeDeError(res, `Error ${res.status}`));
   const blob = await res.blob();
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement("a");
@@ -37,7 +37,7 @@ async function descargarFiniquitoPDF(finiquitoId: string, rut: string): Promise<
  * y firma (Art. 177 CT). Devuelve el mensaje del servidor.
  */
 async function notificarFiniquitoAlTrabajador(finiquitoId: string): Promise<string> {
-  const res = await fetch(`/api/rrhh/finiquitos/${encodeURIComponent(finiquitoId)}/notificar`, { method: "POST" });
+  const res = await authFetch(`/api/rrhh/finiquitos/${encodeURIComponent(finiquitoId)}/notificar`, { method: "POST" });
   const body = (await res.json().catch(() => ({}))) as { error?: string; mensaje?: string };
   if (!res.ok) throw new Error(body.error ?? `Error ${res.status}`);
   return body.mensaje ?? "Aviso enviado al trabajador.";
@@ -57,7 +57,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 bg-[var(--status-error)] text-[var(--status-error)] rounded-md border border-[var(--status-error)]">
+        <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] rounded-md border border-[var(--status-error)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
           <p className="text-sm">{this.state.error?.message}</p>
         </div>
@@ -76,7 +76,7 @@ const CAUSAL_LABEL: Record<Finiquito["causal"], string> = {
   "161": "Art. 161 (Necesidades empresa)",
 };
 
-const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = formatCLP;
 
 // jsPDF eliminado — generación de PDFs centralizada en el servidor.
 // Ver: /api/rrhh/finiquitos/[id]/pdf → finiquitoPdfService.ts
@@ -101,7 +101,12 @@ function FiniquitosModule() {
         rrhhDocumentosApplicationService.listFiniquitos<Finiquito>(organizationId),
         rrhhDocumentosApplicationService.listTrabajadores(organizationId),
       ]);
-      setFiniquitos(data);
+      // Más recientes primero (el repositorio no ordena para no exigir índice compuesto).
+      setFiniquitos(
+        [...data].sort(
+          (a, b) => (b.fechaTermino?.toMillis?.() ?? 0) - (a.fechaTermino?.toMillis?.() ?? 0),
+        ),
+      );
       const tMap: Record<string, { nombres: string; apellidos: string; rut: string }> = {};
       for (const t of trabs) tMap[t.id] = { nombres: t.nombres, apellidos: t.apellidos, rut: t.rut };
       setTrabajadoresMap(tMap);
@@ -129,9 +134,15 @@ function FiniquitosModule() {
   }, [finiquitos]);
 
   const filtered = finiquitos.filter((f) => {
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return f.trabajadorId.toLowerCase().includes(q);
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const t = trabajadoresMap[f.trabajadorId];
+    const rut = t?.rut ?? f.trabajadorRut ?? "";
+    const nombre = t ? `${t.nombres} ${t.apellidos}` : (f.trabajadorNombre ?? "");
+    const texto = `${nombre} ${rut} ${CAUSAL_LABEL[f.causal] ?? ""}`.toLowerCase();
+    // El RUT se busca también sin puntos ni guion.
+    const soloRut = rut.replace(/[.\-\s]/g, "").toLowerCase();
+    return texto.includes(q) || (soloRut !== "" && soloRut.includes(q.replace(/[.\-\s]/g, "")));
   });
 
   return (
@@ -181,7 +192,7 @@ function FiniquitosModule() {
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
-            placeholder="Buscar por trabajador…"
+            placeholder="Buscar por nombre, RUT o causal…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
@@ -214,10 +225,10 @@ function FiniquitosModule() {
         className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[720px] text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
-                {["Trabajador ID", "Causal Término", "Fecha", "Total a Pagar", "Estado", ""].map((h) => (
+                {["Trabajador", "Causal Término", "Fecha", "Total a Pagar", "Estado", ""].map((h) => (
                   <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
@@ -235,7 +246,7 @@ function FiniquitosModule() {
               )}
               {!loading && filtered.map((f) => {
                 const trabajador = trabajadoresMap[f.trabajadorId];
-                const nombreMostrar = trabajador ? `${trabajador.nombres} ${trabajador.apellidos}` : f.trabajadorId;
+                const nombreMostrar = trabajador ? `${trabajador.nombres} ${trabajador.apellidos}` : (f.trabajadorNombre ?? f.trabajadorId);
                 
                 return (
                   <tr key={f.id} className="group border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
@@ -244,9 +255,9 @@ function FiniquitosModule() {
                         {nombreMostrar}
                       </p>
                     </td>
-                    <td className="px-6 py-4 text-[12px] font-semibold text-[var(--text-primary)]">{CAUSAL_LABEL[f.causal]}</td>
+                    <td className="px-6 py-4 text-[12px] font-semibold text-[var(--text-primary)]">{CAUSAL_LABEL[f.causal] ?? f.causal}</td>
                     <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                      {f.fechaTermino?.toDate().toLocaleDateString("es-CL")}
+                      {formatFechaCL(f.fechaTermino)}
                     </td>
                     <td className="px-6 py-4 text-[12px] text-[var(--status-success)] font-bold font-mono">{fmt(f.total)}</td>
                     <td className="px-6 py-4">
@@ -265,16 +276,16 @@ function FiniquitosModule() {
                           onClick={async () => {
                             const t = trabajadoresMap[f.trabajadorId];
                             setDescargando(f.id);
-                            const p = descargarFiniquitoPDF(f.id, t?.rut ?? f.trabajadorId);
+                            const p = descargarFiniquitoPDF(f.id, t?.rut ?? f.trabajadorRut ?? f.trabajadorId);
                             toast.promise(p, {
                               loading: "Generando documento oficial...",
                               success: "PDF descargado y archivado",
                               error: (e: Error) => e.message ?? "Error al generar",
                             });
-                            p.finally(() => setDescargando(null));
+                            p.catch(() => undefined).finally(() => setDescargando(null));
                           }}
                           title="Descargar PDF oficial (generado en el servidor)"
-                          className="p-1.5 rounded-md hover:bg-[var(--status-info)] text-[var(--status-info)] transition-colors disabled:opacity-50 disabled:cursor-wait"
+                          className="p-1.5 rounded-md hover:bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] transition-colors disabled:opacity-50 disabled:cursor-wait"
                         >
                           {descargando === f.id
                             ? <Loader2 size={16} className="animate-spin" />
@@ -292,7 +303,7 @@ function FiniquitosModule() {
                                 success: (m: string) => m,
                                 error: (e: Error) => e.message ?? "No se pudo enviar el aviso",
                               });
-                              p.finally(() => setNotificando(null)).catch(() => undefined);
+                              p.catch(() => undefined).finally(() => setNotificando(null));
                             }}
                             title="Avisar al trabajador por correo que su finiquito está listo para revisión y firma"
                             className="p-1.5 rounded-md hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition-colors disabled:opacity-50 disabled:cursor-wait"
@@ -302,7 +313,7 @@ function FiniquitosModule() {
                         )}
 
                         {(f.firmado || f.firmadaEn) && (
-                          <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString("es-CL") : 'N/A'}`} className="p-1.5 text-[var(--status-success)]">
+                          <span title={`Firmado el ${formatFechaCL(f.firmadaEn, "—")}`} className="p-1.5 text-[var(--status-success)]">
                             <CheckCircle2 size={16}/>
                           </span>
                         )}
@@ -342,7 +353,6 @@ function FiniquitosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <FiniquitosModule />
       </div>

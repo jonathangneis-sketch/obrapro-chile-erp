@@ -3,6 +3,7 @@ import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
+import { randomBytes } from "crypto";
 
 export const runtime = "nodejs";
 
@@ -12,7 +13,9 @@ const TIPOS_VALIDOS = ["acoso_laboral", "acoso_sexual", "violencia_trabajo"] as 
 
 function generarTokenSeguimiento(): string {
   const anio = new Date().getFullYear();
-  const azar = Math.random().toString(36).slice(2, 7).toUpperCase();
+  // Criptográficamente aleatorio (mismo formato que el canal público): el
+  // código es la única llave de consulta del denunciante, no debe ser adivinable.
+  const azar = randomBytes(5).toString("hex").toUpperCase();
   return `KARIN-${anio}-${azar}`;
 }
 
@@ -69,6 +72,7 @@ export async function POST(request: NextRequest) {
 
     const docRef = await db.collection("denuncias_karin").add({
       organizacionId: sesion.organizationId,
+      organizationId: sesion.organizationId,
       tipo,
       anonima: esAnonima,
       tokenSeguimiento,

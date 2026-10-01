@@ -203,6 +203,8 @@ export default function RrhhHubPage() {
               links={[
                 { label: "Liquidaciones", href: "/dashboard/rrhh/liquidaciones", icon: <FileText size={18} /> },
                 { label: "Costos por Obra (Cotizaciones)", href: "/dashboard/rrhh/costos-por-obra", icon: <Building2 size={18} /> },
+                { label: "Cotizaciones Pagadas por Obra", href: "/dashboard/rrhh/cotizaciones-por-obra", icon: <Building2 size={18} /> },
+                { label: "Certificados Laborales", href: "/dashboard/rrhh/certificados", icon: <Award size={18} /> },
                 { label: "Trabajo a Trato", href: "/dashboard/rrhh/tratos", icon: <Briefcase size={18} />, badge: "Art. 44 CT" },
                 { label: "Previred y Mutuales", href: "/dashboard/rrhh/previred-mutual", icon: <Building2 size={18} />, badge: "Ley 16.744" },
                 { label: "Finiquitos", href: "/dashboard/rrhh/finiquitos", icon: <FileText size={18} /> },
@@ -217,6 +219,9 @@ export default function RrhhHubPage() {
               links={[
                 { label: "Vencimientos y Alertas", href: "/dashboard/rrhh/vencimientos", icon: <Clock size={18} /> },
                 { label: "Derechos ARCOP", href: "/dashboard/rrhh/derechos-arcop", icon: <FileEdit size={18} />, badge: "Ley 21.719" },
+                { label: "Ley Karin (Denuncias)", href: "/dashboard/rrhh/ley-karin", icon: <ShieldCheck size={18} />, badge: "Ley 21.643" },
+                { label: "Documentos de Empresa", href: "/dashboard/rrhh/documentos-empresa", icon: <FolderOpen size={18} /> },
+                { label: "Fiscalización DT", href: "/dashboard/rrhh/fiscalizacion-dt", icon: <FileText size={18} /> },
                 { label: "Comité Paritario", href: "/dashboard/rrhh/cphs", icon: <Users size={18} />, badge: "DS N°54" },
                 { label: "Capacitación SENCE", href: "/dashboard/rrhh/sence", icon: <GraduationCap size={18} /> },
               ]}

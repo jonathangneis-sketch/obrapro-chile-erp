@@ -115,7 +115,7 @@ function MetricaRow({
   muestras: number;
 }) {
   const color =
-    valor >= 80 ? "#16a34a" : valor >= 50 ? "#d97706" : "#dc2626";
+    valor >= 80 ? "var(--status-success)" : valor >= 50 ? "var(--status-warning)" : "var(--status-error)";
 
   return (
     <div>

@@ -267,6 +267,8 @@ export interface LiquidacionSueldo {
   contenidoHash?: string;
   /** ISO-8601 — cuándo se emitió el PDF oficial (transición borrador → emitida). */
   emitidaEn?: string;
+  /** ISO-8601 — cuándo RRHH marcó la liquidación como pagada (transición emitida → pagada). */
+  pagadaEn?: string;
 
   /**
    * Días de feriado legal (Art. 71 CT) que el trabajador tomó en este período.

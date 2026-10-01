@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { ShieldCheck, HardHat, Check, Save } from "lucide-react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import type { Trabajador } from "@/types/rrhh";
 
 interface TabEPPProps {
@@ -38,7 +39,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
       if (epp.chaleco) otros.push("chaleco");
       if (epp.tapon) otros.push("tapon");
 
-      const res = await fetch(`/api/rrhh/trabajadores/${trabajador.id}/epp`, {
+      const res = await authFetch(`/api/rrhh/trabajadores/${trabajador.id}/epp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -52,11 +53,11 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
         }),
       });
 
-      if (!res.ok) throw new Error("Error en servidor");
+      if (!res.ok) throw new Error(await mensajeDeError(res, "Error en servidor"));
       toast.success("Registro de EPP actualizado correctamente", { id: loadingToast });
       onUpdate();
     } catch (e) {
-      toast.error("Error al guardar EPP", { id: loadingToast });
+      toast.error(e instanceof Error ? e.message : "Error al guardar EPP", { id: loadingToast });
     } finally {
       setIsSaving(false);
     }

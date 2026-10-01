@@ -21,6 +21,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   ChevronRight, ShieldCheck, Loader2, Search, CheckCircle2, XCircle,
   Clock, FileEdit, Ban, Send, X,
@@ -59,7 +61,7 @@ const DERECHO_ICON: Record<SolicitudDTO["derecho"], React.ElementType> = {
 type FiltroEstado = "abiertas" | "cerradas" | "todas";
 
 export default function DerechosArcopRRHHPage() {
-  const { user, sesion } = useAuth();
+  const { user, sesion, loading: authLoading } = useAuth();
 
   const [solicitudes, setSolicitudes] = useState<SolicitudDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,27 +71,35 @@ export default function DerechosArcopRRHHPage() {
   const [respuesta, setRespuesta] = useState("");
   const [procesando, setProcesando] = useState(false);
 
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+
   const cargar = useCallback(async () => {
     if (!user) return;
     setLoading(true);
+    setErrorCarga(null);
     try {
-      const idToken = await user.getIdToken();
-      const res = await fetch("/api/rrhh/derechos-arcop", {
-        headers: { Authorization: `Bearer ${idToken}` },
-      });
-      if (!res.ok) throw new Error("No se pudieron cargar las solicitudes.");
+      const res = await authFetch("/api/rrhh/derechos-arcop");
+      if (!res.ok) throw new Error(await mensajeDeError(res, "No se pudieron cargar las solicitudes."));
       const json = await res.json();
       setSolicitudes(json.solicitudes ?? []);
     } catch (err) {
       console.error(err);
-      toast.error("No se pudieron cargar las solicitudes.");
+      setErrorCarga(err instanceof Error ? err.message : "No se pudieron cargar las solicitudes.");
       setSolicitudes([]);
     } finally {
       setLoading(false);
     }
   }, [user]);
 
-  useEffect(() => { if (sesion?.organizationId) void cargar(); }, [sesion, cargar]);
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user || !sesion?.organizationId) {
+      // Sin sesión u organización no hay nada que cargar: no dejar el loader girando.
+      setLoading(false);
+      return;
+    }
+    void cargar();
+  }, [authLoading, user, sesion, cargar]);
 
   const filtradas = useMemo(() => {
     const q = search.toLowerCase();
@@ -124,21 +134,24 @@ export default function DerechosArcopRRHHPage() {
     }
     setProcesando(true);
     try {
-      const idToken = await user.getIdToken();
-      const res = await fetch(`/api/rrhh/derechos-arcop/${id}`, {
+      const res = await authFetch(`/api/rrhh/derechos-arcop/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           accion === "prorrogar" ? { accion } : { accion, respuesta: respuesta.trim() },
         ),
       });
-      const cuerpo = await res.json().catch(() => ({}));
+      const cuerpo: { error?: string; notificado?: boolean } = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo actualizar la solicitud.");
-      toast.success(
-        accion === "prorrogar"
-          ? "Solicitud prorrogada por 30 días corridos más."
-          : "Respuesta enviada al trabajador.",
-      );
+      if (accion === "prorrogar") {
+        toast.success("Solicitud prorrogada por 30 días corridos más.");
+      } else if (cuerpo.notificado) {
+        toast.success("Respuesta registrada y enviada al trabajador por correo.");
+      } else {
+        toast.warning(
+          "Respuesta registrada, pero NO se pudo avisar por correo al trabajador (sin correo registrado o falló el envío). Ya puede verla en su portal.",
+        );
+      }
       setExpandidaId(null);
       setRespuesta("");
       await cargar();
@@ -225,6 +238,13 @@ export default function DerechosArcopRRHHPage() {
 
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-[var(--text-muted)]" /></div>
+        ) : errorCarga ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
+            {errorCarga}
+            <button onClick={() => void cargar()} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
+              Reintentar
+            </button>
+          </div>
         ) : filtradas.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-[var(--border-default)] rounded-xl text-center">
             <CheckCircle2 size={32} className="text-[var(--status-success)] mb-3" />
@@ -268,6 +288,7 @@ export default function DerechosArcopRRHHPage() {
                         {cerrado ? (s.estado === "respondida" ? <CheckCircle2 size={11} /> : <XCircle size={11} />) : <Clock size={11} />}
                         {cerrado ? (s.estado === "respondida" ? "Acogida" : "Rechazada") : cfg.label}
                       </span>
+                      <span className="text-[10px] text-[var(--text-muted)] font-mono">Presentada el {formatFechaCL(s.fechaSolicitud)}</span>
                       <span className="text-[10px] text-[var(--text-muted)] font-mono">{s.plazoTexto}</span>
                       {!cerrado && (
                         <button
@@ -316,7 +337,7 @@ export default function DerechosArcopRRHHPage() {
                       </div>
                       {s.derecho === "rectificacion" && (
                         <p className="text-[10.5px] text-[var(--text-muted)]">
-                          "Acoger" no corrige el dato solo: hazlo en{" "}
+                          &quot;Acoger&quot; no corrige el dato solo: hazlo en{" "}
                           <Link href={`/dashboard/rrhh/trabajadores/${s.trabajadorId}`} className="underline">
                             la ficha del trabajador
                           </Link>{" "}

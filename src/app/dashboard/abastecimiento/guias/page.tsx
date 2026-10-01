@@ -17,6 +17,7 @@
  * confíe en un control que nadie está ejerciendo.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -180,7 +181,7 @@ export default function GuiasDespachoPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `recepciones_${proyectoId}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `recepciones_${proyectoId}_${fechaISOChile()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -232,8 +233,8 @@ export default function GuiasDespachoPage() {
                 width: "40px",
                 height: "40px",
                 borderRadius: "12px",
-                background: "rgba(255,107,43,0.1)",
-                border: "1px solid rgba(255,107,43,0.2)",
+                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -357,8 +358,8 @@ export default function GuiasDespachoPage() {
             gap: "12px",
             padding: "16px 18px",
             borderRadius: "14px",
-            background: "rgba(255,107,43,0.08)",
-            border: "1px solid rgba(255,107,43,0.28)",
+            background: "color-mix(in srgb, var(--primary) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--primary) 28%, transparent)",
           }}
         >
           <AlertTriangle
@@ -570,7 +571,7 @@ export default function GuiasDespachoPage() {
                           // entradas sin OC llevan además una barra lateral y su
                           // propio badge, para que se distingan en impresión y
                           // para quien no percibe bien el contraste de tinte.
-                          background: tieneOC ? "transparent" : "rgba(255,107,43,0.05)",
+                          background: tieneOC ? "transparent" : "color-mix(in srgb, var(--primary) 5%, transparent)",
                           borderLeft: tieneOC
                             ? "3px solid transparent"
                             : "3px solid var(--accent)",

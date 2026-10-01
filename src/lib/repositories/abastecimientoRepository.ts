@@ -23,6 +23,7 @@ import {
   type QueryConstraint,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import type {
   Proveedor,
   ProveedorInput,
@@ -116,6 +117,10 @@ function ocFromDoc(id: string, data: Record<string, unknown>): OrdenCompra {
     // dependía del mismo campo). Mapearlo cierra los dos lados.
     compromisoAplicado: (data.compromisoAplicado as boolean | undefined) ?? false,
     montoComprometido: (data.montoComprometido as number | undefined) ?? 0,
+    // Escudo financiero: sin este mapeo la bandeja de aprobaciones nunca
+    // veía la advertencia aunque estuviera guardada.
+    tieneDesviacion: (data.tieneDesviacion as boolean | undefined) ?? false,
+    mensajeDesviacion: data.mensajeDesviacion as string | undefined,
   };
 }
 
@@ -172,13 +177,38 @@ export async function getProveedor(
     : null;
 }
 
+function normalizarRutProveedor(rut: string | undefined | null): string {
+  return (rut ?? "").replace(/[.\-\s]/g, "").toUpperCase();
+}
+
 export async function createProveedor(
   orgId: string,
   data: ProveedorInput,
 ): Promise<string> {
+  // RUT único por organización: dos fichas del mismo proveedor parten su
+  // historial de compras y su scorecard en dos y permiten emitir OC contra
+  // una ficha bloqueada usando la "otra".
+  const rutNuevo = normalizarRutProveedor(data.rut);
+  if (rutNuevo) {
+    const existentes = await getDocs(
+      collection(db, "organizaciones", orgId, "proveedores"),
+    );
+    const duplicado = existentes.docs.find(
+      (d) =>
+        normalizarRutProveedor((d.data() as { rut?: string }).rut) === rutNuevo,
+    );
+    if (duplicado) {
+      const nombre =
+        (duplicado.data() as { razonSocial?: string }).razonSocial ??
+        "otro proveedor";
+      throw new Error(
+        `Ya existe un proveedor con el RUT ${data.rut} (${nombre}).`,
+      );
+    }
+  }
   const ref = await addDoc(
     collection(db, "organizaciones", orgId, "proveedores"),
-    {
+    sinUndefined({
       ...data,
       organizationId: orgId,
       evaluacion: 0,
@@ -186,7 +216,7 @@ export async function createProveedor(
       estado: data.estado ?? "activo",
       creadoEn: serverTimestamp(),
       actualizadoEn: serverTimestamp(),
-    },
+    }),
   );
   return ref.id;
 }
@@ -200,12 +230,27 @@ export async function updateProveedor(
   void _id;
   void _org;
   void _c;
+  // Mismo control de RUT único que en la creación (excluyendo la propia ficha).
+  const rutNuevo = normalizarRutProveedor(rest.rut);
+  if (rutNuevo) {
+    const existentes = await getDocs(
+      collection(db, "organizaciones", orgId, "proveedores"),
+    );
+    const duplicado = existentes.docs.find(
+      (d) =>
+        d.id !== proveedorId &&
+        normalizarRutProveedor((d.data() as { rut?: string }).rut) === rutNuevo,
+    );
+    if (duplicado) {
+      throw new Error(`Ya existe otro proveedor con el RUT ${rest.rut}.`);
+    }
+  }
   await updateDoc(
     doc(db, "organizaciones", orgId, "proveedores", proveedorId),
-    {
+    sinUndefined({
       ...rest,
       actualizadoEn: serverTimestamp(),
-    },
+    }),
   );
 }
 
@@ -279,6 +324,7 @@ export function subscribeOrdenesCompraPendientes(
   orgId: string,
   proyectoId: string,
   callback: (ocs: OrdenCompra[]) => void,
+  onError?: (error: Error) => void,
 ): () => void {
   const q = query(
     collection(db, "ordenes_compra"),
@@ -286,12 +332,18 @@ export function subscribeOrdenesCompraPendientes(
     where("proyectoId", "==", proyectoId),
     where("estado", "==", "PENDIENTE_APROBACION"),
   );
-  return onSnapshot(q, (snap) => {
-    const data = snap.docs.map((doc) =>
-      ocFromDoc(doc.id, doc.data() as Record<string, unknown>),
-    );
-    callback(data);
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const data = snap.docs.map((doc) =>
+        ocFromDoc(doc.id, doc.data() as Record<string, unknown>),
+      );
+      callback(data);
+    },
+    // Sin este callback un error de permisos/red dejaba al llamador con el
+    // spinner de carga para siempre.
+    (err) => onError?.(err),
+  );
 }
 
 export async function getOrdenCompra(
@@ -304,33 +356,17 @@ export async function getOrdenCompra(
     : null;
 }
 
-/** Genera número correlativo OC-YYYY-NNNN usando transacción atómica */
-async function generarNumeroOC(orgId: string): Promise<string> {
-  const contadorRef = doc(db, "empresas", orgId, "counters", "oc");
-  const year = new Date().getFullYear();
-  let numero = 1;
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(contadorRef);
-    if (snap.exists()) {
-      const data = snap.data() as { ultimo: number; year?: number };
-      // Reset correlativo si cambió el año
-      numero = data.year === year ? data.ultimo + 1 : 1;
-    }
-    tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
-  });
-  return `OC-${year}-${String(numero).padStart(4, "0")}`;
-}
-
 /**
- * Crea una Orden de Compra en una sola escritura atómica.
+ * Crea una Orden de Compra en UNA sola transacción: incrementa el correlativo
+ * `OC-YYYY-NNNN` (empresas/{org}/counters/oc) y escribe la OC. Antes eran dos
+ * pasos (transacción del contador + addDoc): si el addDoc fallaba (p. ej. un
+ * campo `undefined` o un corte de red) el número quedaba consumido y la serie
+ * de OC con un hueco; un reintento del usuario no lo reutilizaba.
  *
  * `OrdenCompraInput` omite a propósito `subtotal`/`iva`/`total` (nunca se
  * aceptan calculados por el cliente) — por eso `totales` es un parámetro
  * aparte: el llamador (típicamente `AbastecimientoApplicationService`) los
- * calcula del lado del servidor con `calcularTotalesOC` y los pasa ya
- * resueltos. Antes esto se hacía en dos escrituras (`createOrdenCompra` +
- * `updateOrdenCompra`); si la app se caía entre ambas, el documento quedaba
- * sin totales — corregido 2026-08-13.
+ * calcula con `calcularTotalesOC` y los pasa ya resueltos.
  */
 export async function createOrdenCompra(
   orgId: string,
@@ -338,18 +374,34 @@ export async function createOrdenCompra(
   data: OrdenCompraInput,
   totales: TotalesOC,
 ): Promise<string> {
-  const numero = await generarNumeroOC(orgId);
-  const ref = await addDoc(collection(db, "ordenes_compra"), {
-    ...data,
-    ...totales,
-    organizationId: orgId,
-    numero,
-    aprobadoPor: null,
-    creadoPor: uid,
-    creadoEn: serverTimestamp(),
-    actualizadoEn: serverTimestamp(),
+  const contadorRef = doc(db, "empresas", orgId, "counters", "oc");
+  const ocRef = doc(collection(db, "ordenes_compra"));
+  const year = new Date().getFullYear();
+
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(contadorRef);
+    let numero = 1;
+    if (snap.exists()) {
+      const c = snap.data() as { ultimo: number; year?: number };
+      // Reset correlativo si cambió el año
+      numero = c.year === year ? c.ultimo + 1 : 1;
+    }
+    tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
+    tx.set(
+      ocRef,
+      sinUndefined({
+        ...data,
+        ...totales,
+        organizationId: orgId,
+        numero: `OC-${year}-${String(numero).padStart(4, "0")}`,
+        aprobadoPor: null,
+        creadoPor: uid,
+        creadoEn: serverTimestamp(),
+        actualizadoEn: serverTimestamp(),
+      }),
+    );
   });
-  return ref.id;
+  return ocRef.id;
 }
 
 export async function updateOrdenCompra(
@@ -370,8 +422,11 @@ export async function updateOrdenCompra(
   void _n;
   void _c;
   void _cp;
-  await updateDoc(doc(db, "ordenes_compra", ocId), {
-    ...rest,
-    actualizadoEn: serverTimestamp(),
-  });
+  await updateDoc(
+    doc(db, "ordenes_compra", ocId),
+    sinUndefined({
+      ...rest,
+      actualizadoEn: serverTimestamp(),
+    }),
+  );
 }

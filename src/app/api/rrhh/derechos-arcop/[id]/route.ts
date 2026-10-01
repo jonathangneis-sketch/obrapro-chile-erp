@@ -16,6 +16,9 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { getClientIp } from "@/lib/infrastructure/rateLimiter";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import {
@@ -51,6 +54,11 @@ export async function PATCH(
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
 
+  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
+
   try {
     const body = await request.json();
     const accion = body.accion as string;
@@ -85,7 +93,32 @@ export async function PATCH(
           { status: 400 },
         );
       }
-      await ref.update({ estado: "prorrogada", prorrogadaEn: FieldValue.serverTimestamp() });
+      // Transacción: dos clics simultáneos no deben prorrogar dos veces, ni
+      // prorrogar una solicitud que otro usuario acaba de cerrar.
+      const prorrogada = await db.runTransaction(async (tx) => {
+        const fresca = await tx.get(ref);
+        const estadoFresco = fresca.data()?.estado as EstadoSolicitudArcop | undefined;
+        if (estadoFresco !== "pendiente") return false;
+        tx.update(ref, { estado: "prorrogada", prorrogadaEn: FieldValue.serverTimestamp() });
+        return true;
+      });
+      if (!prorrogada) {
+        return NextResponse.json(
+          { error: "La solicitud cambió de estado mientras la editabas. Recarga la lista." },
+          { status: 409 },
+        );
+      }
+      await registrarAuditoria({
+        organizationId: sesion.organizationId,
+        entidad: "solicitud_arcop",
+        entidadId: id,
+        accion: "prorrogada",
+        realizadoPor: sesion.uid,
+        rolUsuario: sesion.rolAplicacion,
+        valorNuevo: { estado: "prorrogada" },
+        motivo: "Solicitud ARCOP prorrogada por 30 días corridos",
+        ipCliente: getClientIp(request),
+      });
       return NextResponse.json({ ok: true, estado: "prorrogada" });
     }
 
@@ -103,16 +136,38 @@ export async function PATCH(
     }
 
     const nuevoEstado: EstadoSolicitudArcop = accion === "responder" ? "respondida" : "rechazada";
-    await ref.update({
-      estado: nuevoEstado,
-      respuesta,
-      respondidoPorEmail: sesion.email ?? null,
-      respondidoEn: FieldValue.serverTimestamp(),
+    const resuelta = await db.runTransaction(async (tx) => {
+      const fresca = await tx.get(ref);
+      const estadoFresco = fresca.data()?.estado as EstadoSolicitudArcop | undefined;
+      if (estadoFresco === "respondida" || estadoFresco === "rechazada") return false;
+      tx.update(ref, {
+        estado: nuevoEstado,
+        respuesta,
+        respondidoPorEmail: sesion.email ?? null,
+        respondidoEn: FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (!resuelta) {
+      return NextResponse.json({ error: "Esta solicitud ya fue resuelta." }, { status: 409 });
+    }
+
+    await registrarAuditoria({
+      organizationId: sesion.organizationId,
+      entidad: "solicitud_arcop",
+      entidadId: id,
+      accion: nuevoEstado,
+      realizadoPor: sesion.uid,
+      rolUsuario: sesion.rolAplicacion,
+      valorNuevo: { estado: nuevoEstado, respuesta },
+      motivo: accion === "responder" ? "Solicitud ARCOP acogida" : "Solicitud ARCOP rechazada",
+      ipCliente: getClientIp(request),
     });
 
     // Aviso al trabajador — best-effort: el registro YA quedó guardado, así
     // que un correo que falla no debe dar a entender que la respuesta no se
     // guardó. Mismo orden de fallback que `/api/rrhh/vacaciones/[id]/aprobar`.
+    let notificado = false;
     try {
       const trabajadorSnap = await db.collection("trabajadores").doc(data.trabajadorId as string).get();
       const trabajadorData = trabajadorSnap.data();
@@ -121,7 +176,7 @@ export async function PATCH(
 
       if (correo) {
         const appOrigin = resolverAppOrigin(request);
-        await notificarSolicitudArcopResuelta({
+        const envio = await notificarSolicitudArcopResuelta({
           destinatario: correo,
           nombreTrabajador: (data.trabajadorNombre as string) ?? "trabajador/a",
           derechoLabel: LABEL_DERECHO[derecho],
@@ -129,6 +184,10 @@ export async function PATCH(
           respuesta,
           portalUrl: `${appOrigin}/portal/derechos-arcop`,
         });
+        notificado = envio.ok;
+        if (!envio.ok) {
+          console.error(`[api/rrhh/derechos-arcop/${id}] Falló el envío del correo:`, envio.error);
+        }
       } else {
         console.warn(
           `[api/rrhh/derechos-arcop/${id}] trabajador ${data.trabajadorId} sin correo registrado — no se notificó.`,
@@ -138,7 +197,7 @@ export async function PATCH(
       console.error(`[api/rrhh/derechos-arcop/${id}] Error notificando al trabajador:`, err);
     }
 
-    return NextResponse.json({ ok: true, estado: nuevoEstado });
+    return NextResponse.json({ ok: true, estado: nuevoEstado, notificado });
   } catch (error) {
     console.error(`[api/rrhh/derechos-arcop/${id} PATCH] Error:`, error);
     return NextResponse.json({ error: "No se pudo actualizar la solicitud." }, { status: 500 });

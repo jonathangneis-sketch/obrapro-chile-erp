@@ -16,6 +16,8 @@
  * pantalla en un informe que se ve exacto y no lo es.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -43,9 +45,7 @@ import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import { BackLink } from "@/components/kernel/BackLink";
 
 /** Pesos chilenos: sin decimales y con separador de miles local ($1.234.567). */
-function fmtCLP(n: number): string {
-  return `$${Math.round(n).toLocaleString("es-CL")}`;
-}
+const fmtCLP = formatCLP;
 
 /** Costo unitario: sí admite decimales (el motor redondea a 2). */
 function fmtCosto(n: number): string {
@@ -166,7 +166,7 @@ export default function InventarioValorizadoPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `inventario_valorizado_${proyectoId}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `inventario_valorizado_${proyectoId}_${fechaISOChile()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -209,8 +209,8 @@ export default function InventarioValorizadoPage() {
                 width: "40px",
                 height: "40px",
                 borderRadius: "12px",
-                background: "rgba(255,107,43,0.1)",
-                border: "1px solid rgba(255,107,43,0.2)",
+                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -302,8 +302,8 @@ export default function InventarioValorizadoPage() {
             gap: "12px",
             padding: "16px 18px",
             borderRadius: "14px",
-            background: "rgba(255,107,43,0.08)",
-            border: "1px solid rgba(255,107,43,0.28)",
+            background: "color-mix(in srgb, var(--primary) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--primary) 28%, transparent)",
           }}
         >
           <AlertTriangle

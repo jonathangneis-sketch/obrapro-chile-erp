@@ -12,6 +12,7 @@ import {
   type TipoVencimiento,
 } from "@/lib/services/vencimientosRRHHService";
 import type { Trabajador } from "@/types/rrhh";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   AlertTriangle, ChevronRight, Loader2, Search, ShieldAlert, FileText,
   Plane, Award, Stethoscope, HardHat, CalendarClock, CheckCircle2, Filter,
@@ -93,6 +94,8 @@ export default function VencimientosPage() {
   const [diasUsadosPorTrabajador, setDiasUsadosPorTrabajador] = useState<Map<string, number>>(new Map());
   const [contratosPreviosPorTrabajador, setContratosPreviosPorTrabajador] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [recarga, setRecarga] = useState(0);
   const [search, setSearch] = useState("");
   const [filtroNivel, setFiltroNivel] = useState<NivelVencimiento | "todos">("todos");
   const [filtroTipo, setFiltroTipo] = useState<TipoVencimiento | "todos">("todos");
@@ -103,6 +106,8 @@ export default function VencimientosPage() {
       return;
     }
     const orgId = sesion.organizationId;
+    setLoading(true);
+    setErrorCarga(null);
     Promise.all([
       rrhhDocumentosApplicationService.listTrabajadores(orgId),
       // Alimenta la alerta de feriado acumulado (Art. 70) con lo realmente
@@ -136,13 +141,18 @@ export default function VencimientosPage() {
         }
         setContratosPreviosPorTrabajador(contratosPorTrabajador);
       })
-      .catch(() => {
+      .catch((err) => {
+        // Antes se tragaba el error y la pantalla decía "Toda la nómina activa
+        // está al día": una falsa tranquilidad justo en el panel que vigila
+        // incumplimientos legales.
+        console.error("[vencimientos] Error cargando la nómina:", err);
+        setErrorCarga("No se pudieron cargar los datos de la nómina. No se puede afirmar que no haya vencimientos.");
         setTrabajadores([]);
         setDiasUsadosPorTrabajador(new Map());
         setContratosPreviosPorTrabajador(new Map());
       })
       .finally(() => setLoading(false));
-  }, [sesion]);
+  }, [sesion, recarga]);
 
   const alertas = useMemo(
     () => calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador, contratosPreviosPorTrabajador),
@@ -257,6 +267,13 @@ export default function VencimientosPage() {
         {/* Listado */}
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-[var(--text-muted)]" /></div>
+        ) : errorCarga ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
+            <AlertTriangle size={16} /> {errorCarga}
+            <button onClick={() => setRecarga((n) => n + 1)} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
+              Reintentar
+            </button>
+          </div>
         ) : alertas.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-[var(--border-default)] rounded-xl text-center">
             <CheckCircle2 size={32} className="text-[var(--status-success)] mb-3" />
@@ -268,7 +285,8 @@ export default function VencimientosPage() {
             </p>
           </div>
         ) : (
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-x-auto">
+            <div className="min-w-[860px]">
             <div className="grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <div className="col-span-3">Trabajador</div>
               <div className="col-span-2">Tipo</div>
@@ -319,7 +337,7 @@ export default function VencimientosPage() {
                           {textoPlazo(a.diasRestantes)}
                         </span>
                         {a.fechaVencimiento && (
-                          <p className="text-[9.5px] text-[var(--text-muted)] mt-0.5 font-mono">{a.fechaVencimiento}</p>
+                          <p className="text-[9.5px] text-[var(--text-muted)] mt-0.5 font-mono">{formatFechaCL(a.fechaVencimiento)}</p>
                         )}
                       </div>
 
@@ -331,6 +349,7 @@ export default function VencimientosPage() {
                 })}
               </div>
             )}
+            </div>
           </div>
         )}
 

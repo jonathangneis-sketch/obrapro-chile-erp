@@ -37,18 +37,18 @@ import { ESTADO_OC_LABELS, ESPECIALIDAD_LABELS, type EstadoOC, type Especialidad
 // Paleta fija por estado de OC — coherente con ESTADO_OC_COLOR pero segura
 // para usar como `fill` de recharts (no necesita ser clase Tailwind).
 const COLOR_ESTADO: Record<EstadoOC, string> = {
-  BORRADOR: "#a1a1aa",
-  PENDIENTE_APROBACION: "#d97706",
-  APROBADA: "#3b82f6",
-  ENVIADA: "#0891b2",
-  RECEPCIONADA_PARCIAL: "#0d9488",
-  RECEPCIONADA: "#16a34a",
-  ANULADA: "#dc2626",
+  BORRADOR: "var(--text-muted)",
+  PENDIENTE_APROBACION: "var(--status-warning)",
+  APROBADA: "var(--status-info)",
+  ENVIADA: "var(--status-info)",
+  RECEPCIONADA_PARCIAL: "var(--accent)",
+  RECEPCIONADA: "var(--status-success)",
+  ANULADA: "var(--status-error)",
 };
 
 const COLOR_ESPECIALIDAD = [
-  "#F59E0B", "#3B82F6", "#10B981", "#8B5CF6", "#EC4899",
-  "#06B6D4", "#F97316", "#84CC16", "#6366F1", "#71717A",
+  "var(--status-warning)", "var(--status-info)", "var(--status-success)", "var(--accent)", "var(--status-error)",
+  "var(--status-info)", "var(--primary)", "var(--status-success)", "var(--accent)", "var(--text-muted)",
 ];
 
 // Las 8 tarjetas de este hub apuntaban a 5 rutas que no existían (404 real al
@@ -58,7 +58,7 @@ const COLOR_ESPECIALIDAD = [
 // redirigió a Proveedores, donde la evaluación ya vivía de verdad.
 
 export default function AbastecimientoHubPage() {
-  const { ordenes, loading: loadingOC } = useOrdenesCompra();
+  const { ordenes, loading: loadingOC, error: errorOC } = useOrdenesCompra();
   const { proveedores, loading: loadingProv } = useProveedores();
 
   const proveedoresActivos = useMemo(
@@ -73,8 +73,16 @@ export default function AbastecimientoHubPage() {
     () => ordenes.filter((o) => o.estado === "ENVIADA" || o.estado === "RECEPCIONADA_PARCIAL").length,
     [ordenes],
   );
+  // Solo cuentan las OC aún vivas: una OC anulada o ya recepcionada con
+  // sobrecosto ya no es una alerta accionable.
   const ocConDesviacion = useMemo(
-    () => ordenes.filter((o) => o.tieneDesviacion).length,
+    () =>
+      ordenes.filter(
+        (o) =>
+          o.tieneDesviacion &&
+          o.estado !== "ANULADA" &&
+          o.estado !== "RECEPCIONADA",
+      ).length,
     [ordenes],
   );
 
@@ -128,6 +136,12 @@ export default function AbastecimientoHubPage() {
             </p>
           </div>
         </div>
+
+        {errorOC && (
+          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm font-mono">
+            No se pudieron cargar las órdenes de compra: {errorOC}. Los indicadores de esta página pueden estar incompletos.
+          </div>
+        )}
 
         {/* ── ROW 2: Métricas (KPIs) ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -244,10 +258,10 @@ export default function AbastecimientoHubPage() {
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ocPorEstado} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#71717a', fontFamily: 'monospace' }} dy={10} interval={0} angle={-20} textAnchor="end" height={50} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#71717a', fontFamily: 'monospace' }} allowDecimals={false} />
-                    <Tooltip contentStyle={{ borderRadius: '0px', border: '1px solid #050505', boxShadow: '4px 4px 0px rgba(5,5,5,1)', fontFamily: 'monospace' }} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--text-muted)', fontFamily: 'monospace' }} dy={10} interval={0} angle={-20} textAnchor="end" height={50} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--text-muted)', fontFamily: 'monospace' }} allowDecimals={false} />
+                    <Tooltip contentStyle={{ borderRadius: '0px', border: '1px solid var(--ink)', boxShadow: 'var(--shadow-modal)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontFamily: 'monospace' }} />
                     <Bar dataKey="cantidad" radius={[0, 0, 0, 0]}>
                       {ocPorEstado.map((d) => (
                         <Cell key={d.estado} fill={d.color} />
@@ -295,14 +309,14 @@ export default function AbastecimientoHubPage() {
                       outerRadius={100}
                       paddingAngle={2}
                       dataKey="value"
-                      stroke="#050505"
+                      stroke="var(--ink)"
                       strokeWidth={1}
                     >
                       {proveedoresPorEspecialidad.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip contentStyle={{ borderRadius: '0px', border: '1px solid #050505', boxShadow: '4px 4px 0px rgba(5,5,5,1)', fontFamily: 'monospace' }} />
+                    <Tooltip contentStyle={{ borderRadius: '0px', border: '1px solid var(--ink)', boxShadow: 'var(--shadow-modal)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontFamily: 'monospace' }} />
                   </PieChart>
                 </ResponsiveContainer>
               )}

@@ -1,4 +1,5 @@
 "use client";
+import { diasHastaFecha, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } from "@/lib/utils/fechaChile";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
@@ -25,15 +26,14 @@ export default function MaquinariaPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [precioHoraTxt, setPrecioHoraTxt] = useState("");
 
   const [formData, setFormData] = useState<MaquinariaInput>({
     patente: "",
     marcaModelo: "",
     tipo: "Vehículo Liviano",
-    ultimaMantencion: new Date().toISOString().slice(0, 10),
-    proximaMantencion: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10), // 6 meses
+    ultimaMantencion: fechaISOLocal(),
+    proximaMantencion: fechaISOLocalMasDias(180), // 6 meses
     estado: "Operativo",
   });
 
@@ -76,23 +76,40 @@ export default function MaquinariaPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sesion?.organizationId) return;
+    const patente = formData.patente.trim().toUpperCase();
+    if (!patente) {
+      toast.error("Indica la patente del equipo.");
+      return;
+    }
+    // Patente única por organización: dos fichas del mismo equipo duplican su
+    // historial de mantenciones y su disponibilidad.
+    if (items.some((m) => (m.patente ?? "").trim().toUpperCase() === patente)) {
+      toast.error(`Ya existe un equipo con la patente ${patente}.`);
+      return;
+    }
+
+    const precioHora =
+      precioHoraTxt.trim() === "" ? undefined : Number(precioHoraTxt.replace(",", "."));
+    if (precioHora !== undefined && (!Number.isFinite(precioHora) || precioHora < 0)) {
+      toast.error("La tarifa por hora no es válida.");
+      return;
+    }
 
     setSaving(true);
     try {
       const newDoc = await activosRepository.saveMaquinaria(
         sesion.organizationId,
-        formData,
+        { ...formData, patente, precioHora: precioHora !== undefined ? Math.round(precioHora) : undefined },
       );
+      setPrecioHoraTxt("");
       setItems([{ ...newDoc } as Maquinaria, ...items]);
       setShowForm(false);
       setFormData({
         patente: "",
         marcaModelo: "",
         tipo: "Vehículo Liviano",
-        ultimaMantencion: new Date().toISOString().slice(0, 10),
-        proximaMantencion: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000)
-          .toISOString()
-          .slice(0, 10),
+        ultimaMantencion: fechaISOLocal(),
+        proximaMantencion: fechaISOLocalMasDias(180),
         estado: "Operativo",
       });
     } catch (error) {
@@ -224,7 +241,7 @@ export default function MaquinariaPage() {
             alignItems: "center",
             gap: "8px",
             background: "var(--primary)",
-            color: "#ffffff",
+            color: "var(--text-inverse)",
             border: "none",
             borderRadius: "6px",
             padding: "8px 16px",
@@ -343,6 +360,18 @@ export default function MaquinariaPage() {
               />
             </div>
             <div>
+              <label style={labelStyle}>Tarifa por hora, neto CLP (opcional)</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={precioHoraTxt}
+                onChange={(e) => setPrecioHoraTxt(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+            <div>
               <label style={labelStyle}>Estado Operativo</label>
               <select
                 name="estado"
@@ -384,7 +413,7 @@ export default function MaquinariaPage() {
               disabled={saving}
               style={{
                 background: "var(--primary)",
-                color: "#ffffff",
+                color: "var(--text-inverse)",
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
@@ -434,7 +463,7 @@ export default function MaquinariaPage() {
             <div className="overflow-x-auto">
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
-                  <tr style={{ background: "#0F172A" }}>
+                  <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
                       "Patente",
                       "Vehículo / Marca",
@@ -450,7 +479,7 @@ export default function MaquinariaPage() {
                           textAlign: "left",
                           fontSize: "9.5px",
                           fontWeight: 900,
-                          color: "#64748B",
+                          color: "var(--text-muted)",
                           textTransform: "uppercase",
                           letterSpacing: "0.08em",
                         }}
@@ -462,10 +491,7 @@ export default function MaquinariaPage() {
                 </thead>
                 <tbody>
                   {filteredItems.map((item, i) => {
-                    const diasFaltantes = Math.ceil(
-                      (new Date(item.proximaMantencion).getTime() - Date.now()) /
-                        (1000 * 60 * 60 * 24),
-                    );
+                    const diasFaltantes = diasHastaFecha(item.proximaMantencion) ?? 0;
                     const alertaMantencion = diasFaltantes <= 15;
   
                     return (
@@ -475,10 +501,10 @@ export default function MaquinariaPage() {
                           borderTop: "1px solid var(--border-subtle)",
                           background:
                             alertaMantencion && item.estado === "Operativo"
-                              ? "rgba(243, 156, 18, 0.05)"
+                              ? "color-mix(in srgb, var(--status-warning) 5%, transparent)"
                               : i % 2 === 0
-                                ? "#FAFBFC"
-                                : "#ffffff",
+                                ? "var(--bg-elevated)"
+                                : "var(--bg-surface)",
                           opacity: item.estado === "Dado de Baja" ? 0.5 : 1,
                         }}
                       >
@@ -537,15 +563,13 @@ export default function MaquinariaPage() {
                                 fontWeight: alertaMantencion ? 700 : 400,
                               }}
                             >
-                              {new Date(
-                                item.proximaMantencion,
-                              ).toLocaleDateString("es-CL")}
+                              {formatFechaCL(item.proximaMantencion)}
                             </span>
                             {alertaMantencion && item.estado === "Operativo" && (
                               <span
                                 style={{
                                   fontSize: "10px",
-                                  color: "#e74c3c",
+                                  color: "var(--status-error)",
                                   fontWeight: 700,
                                   display: "flex",
                                   alignItems: "center",
@@ -562,8 +586,8 @@ export default function MaquinariaPage() {
                             <span
                               style={{
                                 padding: "4px 8px",
-                                background: "rgba(46, 204, 113, 0.1)",
-                                color: "#2ecc71",
+                                background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                                color: "var(--status-success)",
                                 borderRadius: "4px",
                                 fontSize: "10px",
                                 fontWeight: 700,
@@ -584,8 +608,8 @@ export default function MaquinariaPage() {
                             <span
                               style={{
                                 padding: "4px 8px",
-                                background: "rgba(243, 156, 18, 0.1)",
-                                color: "#f39c12",
+                                background: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
+                                color: "var(--status-warning)",
                                 borderRadius: "4px",
                                 fontSize: "10px",
                                 fontWeight: 700,
@@ -625,8 +649,8 @@ export default function MaquinariaPage() {
                               onClick={() => updateEstado(item.id, "En Taller")}
                               style={{
                                 background: "transparent",
-                                border: "1px solid #f39c12",
-                                color: "#f39c12",
+                                border: "1px solid var(--status-warning)",
+                                color: "var(--status-warning)",
                                 borderRadius: "4px",
                                 padding: "4px 8px",
                                 fontSize: "11px",
@@ -642,8 +666,8 @@ export default function MaquinariaPage() {
                               onClick={() => updateEstado(item.id, "Operativo")}
                               style={{
                                 background: "transparent",
-                                border: "1px solid #2ecc71",
-                                color: "#2ecc71",
+                                border: "1px solid var(--status-success)",
+                                color: "var(--status-success)",
                                 borderRadius: "4px",
                                 padding: "4px 8px",
                                 fontSize: "11px",

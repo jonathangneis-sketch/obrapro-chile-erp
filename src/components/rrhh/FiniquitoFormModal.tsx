@@ -17,6 +17,8 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
 
 const CAUSALES: { value: Finiquito["causal"]; label: string }[] = [
   { value: "159_1", label: "Art. 159 N°1 — Mutuo acuerdo de las partes" },
@@ -53,12 +55,15 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
   // Si el usuario elige la causal a mano, dejamos de sugerírsela automáticamente.
   const [causalElegidaManualmente, setCausalElegidaManualmente] = useState(false);
   const [fechaTermino, setFechaTermino] = useState("");
+  /** Última remuneración mensual del Art. 172 (opcional). Vacío = se usa el sueldo base y se avisa. */
+  const [remuneracionArt172, setRemuneracionArt172] = useState("");
 
   // Montos SUGERIDOS por el motor de cálculo, editables — un finiquito real
   // puede incluir negociación u otros ajustes que la fórmula no cubre.
   const [indemnizacion, setIndemnizacion] = useState(0);
   const [aviso, setAviso] = useState(0);
   const [feriado, setFeriado] = useState(0);
+  const [baseSugerida, setBaseSugerida] = useState<"art172" | "solo_sueldo_base">("solo_sueldo_base");
 
   useEffect(() => {
     if (!isOpen || !organizationId) return;
@@ -133,18 +138,31 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
       fechaTermino: new Date(`${fechaTermino}T00:00:00`),
       causal: causalEfectiva,
       valorUF,
+      remuneracionMensualArt172: Number(remuneracionArt172) > 0 ? Number(remuneracionArt172) : undefined,
     });
+    setBaseSugerida(sugerido.baseUsada);
     setIndemnizacion(sugerido.indemnizacion);
     setAviso(sugerido.aviso);
     setFeriado(sugerido.feriado);
-  }, [trabajador, causalEfectiva, fechaTermino, valorUF]);
+  }, [trabajador, causalEfectiva, fechaTermino, valorUF, remuneracionArt172]);
 
   const total = indemnizacion + aviso + feriado;
+
+  const fechaIngresoISO = trabajador ? fechaISOLocal(trabajador.fechaIngreso.toDate()) : null;
+  const terminoAntesDeIngreso = Boolean(fechaIngresoISO && fechaTermino && fechaTermino < fechaIngresoISO);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!organizationId || !trabajadorId || !fechaTermino) {
       toast.error("Selecciona el trabajador y la fecha de término.");
+      return;
+    }
+    if (terminoAntesDeIngreso) {
+      toast.error("La fecha de término no puede ser anterior a la fecha de ingreso del trabajador.");
+      return;
+    }
+    if ([indemnizacion, aviso, feriado].some((n) => !Number.isFinite(n) || n < 0)) {
+      toast.error("Los montos no pueden ser negativos.");
       return;
     }
     setSaving(true);
@@ -158,17 +176,32 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
         feriado,
         total,
         firmado: false,
+        // Snapshot del cálculo (DATA_MODEL: documento legal inmutable).
+        ...(trabajador
+          ? {
+              trabajadorNombre: `${trabajador.nombres} ${trabajador.apellidos}`.trim(),
+              trabajadorRut: trabajador.rut,
+              sueldoBaseSnapshot: trabajador.sueldoBase,
+              fechaIngresoSnapshot: fechaIngresoISO ?? undefined,
+              valorUFSnapshot: valorUF,
+            }
+          : {}),
       };
       await RRHHDocumentosRepository.crearFiniquito(organizationId, trabajadorId, data);
       toast.success(`Finiquito de ${trabajador?.nombres} ${trabajador?.apellidos} calculado. El trabajador quedó marcado como inactivo.`);
       setTrabajadorId("");
       setFechaTermino("");
       setCausalElegidaManualmente(false);
+      setRemuneracionArt172("");
       onSaved();
       onClose();
     } catch (error) {
       console.error("Error guardando finiquito:", error);
-      toast.error("No se pudo guardar el finiquito. Revisa los datos e inténtalo de nuevo.");
+      toast.error(
+        error instanceof Error && error.message.startsWith("Ya existe")
+          ? error.message
+          : "No se pudo guardar el finiquito. Revisa los datos e inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }
@@ -231,7 +264,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                       </option>
                       {trabajadores.map((t) => (
                         <option key={t.id} value={t.id}>
-                          {t.rut} — {t.nombres} {t.apellidos} ({t.cargoId})
+                          {t.rut} — {t.nombres} {t.apellidos}
                         </option>
                       ))}
                     </select>
@@ -270,6 +303,11 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                       onChange={(e) => setFechaTermino(e.target.value)}
                       className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                     />
+                    {terminoAntesDeIngreso && (
+                      <p className="text-[11px] text-[var(--status-error)] mt-1">
+                        Es anterior a la fecha de ingreso del trabajador.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -281,14 +319,35 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4">
+                  {tieneDerechoIndemnizacion && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                        Última remuneración mensual, Art. 172 (opcional)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={remuneracionArt172}
+                        placeholder={trabajador ? `Sueldo base: ${formatCLP(trabajador.sueldoBase)}` : "Incluye gratificación y bonos mensuales"}
+                        onChange={(e) => setRemuneracionArt172(e.target.value)}
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                      />
+                      {baseSugerida === "solo_sueldo_base" && trabajador && fechaTermino && (
+                        <p className="text-[11px] text-[var(--status-warning)]">
+                          Las indemnizaciones se calcularon solo sobre el sueldo base y pueden quedar subestimadas: el Art. 172 incluye gratificación y demás pagos mensuales (excluye horas extra y beneficios esporádicos). Ingresa esa remuneración para recalcular.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-1.5">
                       <label className="text-[11px] font-bold text-[var(--text-secondary)]">Indemnización años servicio</label>
                       <input
                         type="number"
                         value={indemnizacion}
                         disabled={!tieneDerechoIndemnizacion}
-                        onChange={(e) => setIndemnizacion(Number(e.target.value))}
+                        onChange={(e) => setIndemnizacion(Math.max(0, Math.round(Number(e.target.value) || 0)))}
                         className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
                       />
                     </div>
@@ -298,7 +357,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                         type="number"
                         value={aviso}
                         disabled={!tieneDerechoIndemnizacion}
-                        onChange={(e) => setAviso(Number(e.target.value))}
+                        onChange={(e) => setAviso(Math.max(0, Math.round(Number(e.target.value) || 0)))}
                         className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
                       />
                     </div>
@@ -307,7 +366,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                       <input
                         type="number"
                         value={feriado}
-                        onChange={(e) => setFeriado(Number(e.target.value))}
+                        onChange={(e) => setFeriado(Math.max(0, Math.round(Number(e.target.value) || 0)))}
                         className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
                       />
                     </div>
@@ -316,7 +375,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                   <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
                     <span className="text-[13px] font-bold text-[var(--text-primary)]">Total a pagar</span>
                     <span className="text-[20px] font-black font-mono text-[var(--status-success)]">
-                      {new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(total)}
+                      {formatCLP(total)}
                     </span>
                   </div>
                 </div>
@@ -335,8 +394,8 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                 </button>
                 <button
                   type="submit"
-                  disabled={saving || !trabajadorId}
-                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 min-w-[160px]"
+                  disabled={saving || !trabajadorId || terminoAntesDeIngreso}
+                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-lg transition-all disabled:opacity-50 min-w-[160px]"
                 >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {saving ? "Guardando…" : "Guardar Finiquito"}

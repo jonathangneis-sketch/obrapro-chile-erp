@@ -9,12 +9,15 @@ import {
   procesarAprobacionCascade,
   reversarCompromiso,
 } from "@/lib/services/abastecimientoService";
+import { evaluarDesviacionOC } from "@/lib/domain/abastecimiento/desviacionOC";
+import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { TRANSICIONES_OC } from "@/types/abastecimiento";
 import type {
   OrdenCompra,
   OrdenCompraInput,
   EstadoOC,
   ItemOC,
+  MonedaOC,
   TotalesOC,
 } from "@/types/abastecimiento";
 
@@ -143,18 +146,60 @@ export class AbastecimientoApplicationService {
           `Ítem ${i + 1} ("${item.descripcion}"): el precio unitario no puede ser negativo.`,
         );
       }
+      if (!item.descripcion || !item.descripcion.trim()) {
+        throw new Error(`Ítem ${i + 1}: falta la descripción.`);
+      }
+      if (item.descuento < 0 || item.descuento > 100) {
+        throw new Error(
+          `Ítem ${i + 1} ("${item.descripcion}"): el descuento debe estar entre 0 y 100%.`,
+        );
+      }
     });
+    if (!input.proveedorId) {
+      throw new Error("Selecciona un proveedor para la orden de compra.");
+    }
+    if (!input.proyectoId) {
+      throw new Error(
+        "Selecciona el proyecto de la orden de compra: sin proyecto no se puede imputar el costo.",
+      );
+    }
 
     const itemsRecalculados: ItemOC[] = input.items.map((item) => ({
       ...item,
-      total: calcularItemOC(item.cantidad, item.precioUnitario, item.descuento),
+      total: calcularItemOC(
+        item.cantidad,
+        item.precioUnitario,
+        item.descuento,
+        input.moneda,
+      ),
     }));
-    const totales = this.recalcularTotales(itemsRecalculados);
+    const totales = this.recalcularTotales(itemsRecalculados, input.moneda);
+
+    // Escudo financiero: marca la OC si sobrepasa el presupuesto de alguna
+    // partida referenciada. Es una advertencia para el aprobador, no un
+    // bloqueo: si no se pueden leer las partidas, la OC se crea igual.
+    let desviacion: { tieneDesviacion: boolean; mensajeDesviacion?: string } = {
+      tieneDesviacion: false,
+    };
+    if (itemsRecalculados.some((i) => i.partidaId)) {
+      try {
+        const partidas = await presupuestoMaestroService.listPartidas(
+          input.proyectoId,
+        );
+        const r = evaluarDesviacionOC(itemsRecalculados, partidas, input.moneda);
+        desviacion = {
+          tieneDesviacion: r.tieneDesviacion,
+          mensajeDesviacion: r.mensajeDesviacion,
+        };
+      } catch (e) {
+        console.warn("[abastecimiento] no se pudo evaluar la desviación de la OC", e);
+      }
+    }
 
     const ocId = await createOrdenCompra(
       organizationId,
       creadoPorUid,
-      { ...input, items: itemsRecalculados },
+      { ...input, ...desviacion, items: itemsRecalculados },
       totales,
     );
 
@@ -172,8 +217,8 @@ export class AbastecimientoApplicationService {
    * `calcularTotalesOC` (sin side effects), para que la capa de UI no tenga
    * que importar directamente el servicio de cálculo.
    */
-  recalcularTotales(items: ItemOC[]): TotalesOC {
-    return calcularTotalesOC(items);
+  recalcularTotales(items: ItemOC[], moneda: MonedaOC = "CLP"): TotalesOC {
+    return calcularTotalesOC(items, moneda);
   }
 }
 

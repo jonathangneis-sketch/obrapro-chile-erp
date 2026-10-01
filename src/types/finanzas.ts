@@ -131,6 +131,37 @@ export interface EstadoDePago {
 // Ambas DEBEN referenciar la factura original por folio y fecha. Sin esa
 // referencia, el SII rechaza la declaración del F29.
 
+/**
+ * Estado de un DTE emitido por el proveedor externo (ver `DATA_MODEL.md`,
+ * integración de facturación electrónica).
+ *  emitiendo → reclamado/enviado, sin folio confirmado (o resultado incierto)
+ *  pendiente → emitido y enviado al SII, sin respuesta final
+ *  aceptado / rechazado → respuesta del SII
+ *  error     → el proveedor lo rechazó antes de emitirlo (sin folio)
+ */
+export type EstadoDTEDocumento = "emitiendo" | "pendiente" | "aceptado" | "rechazado" | "error";
+
+/** Campos que agrega la emisión electrónica a facturas (`finanzas_facturacion`) y notas (`finanzas_notas_dte`). Todos opcionales: ausentes en documentos manuales. */
+export interface CamposDTE {
+  /** Folio asignado por el proveedor (CAF del emisor). */
+  folioDTE?: number;
+  /** Ruta autenticada de ObraPro para abrir el PDF (`/api/integraciones/sii-dte/pdf?...`). */
+  urlPdfDTE?: string;
+  estadoDTE?: EstadoDTEDocumento;
+  /** Identificador de seguimiento (token) del proveedor. */
+  trackIdDTE?: string;
+  /** Tipo SII con que se emitió: 33, 34, 56 o 61. */
+  tipoDTE?: 33 | 34 | 56 | 61;
+  proveedorDTE?: string;
+  ambienteDTE?: "sandbox" | "produccion";
+  /** Estado crudo que informó el proveedor/SII en la última consulta. */
+  dteEstadoProveedor?: string;
+  /** Último error del proveedor (texto seguro, sin credenciales). */
+  dteError?: string | null;
+  /** Diferencia (±1 CLP) entre el monto registrado y el total del DTE por redondeo del IVA. */
+  dteAjusteRedondeo?: number;
+}
+
 export type TipoNotaDTE = "nota_credito" | "nota_debito";
 
 /**
@@ -155,7 +186,7 @@ export type MotivoNotaDebito =
   /** Corrección de monto previamente rebajado de más */
   | "correccion_rebaja";
 
-export interface NotaDTE {
+export interface NotaDTE extends CamposDTE {
   id: string;
   organizationId: string;
 

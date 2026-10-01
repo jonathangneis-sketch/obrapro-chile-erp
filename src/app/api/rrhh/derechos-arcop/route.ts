@@ -12,6 +12,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { adminDb } from "@/lib/firebaseAdmin";
 import {
   calcularPlazoArcop,
@@ -52,6 +53,11 @@ export async function GET(request: NextRequest) {
   const auth = await verificarSesionStaff(request, ROLES_ARCOP);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
+
+  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
 
   try {
     const snap = await adminDb()

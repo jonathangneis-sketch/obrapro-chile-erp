@@ -114,6 +114,26 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
   bloques invertidos legible en temas oscuros.
 - **Requiere desplegar `firestore.rules` e `firestore.indexes.json`.**
 
+**Segunda pasada: RRHH, Abastecimiento, E2E y facturación electrónica (oct-2026)**
+- **Facturación electrónica (SII) vía proveedor externo**: capa `ProveedorDTE` con
+  adaptador OpenFactura (Haulmer), emisión idempotente de facturas afectas/exentas y
+  notas de crédito/débito, estado y PDF, API key por organización cifrada y solo
+  server-side. Se activa únicamente si la organización configura su proveedor en
+  Configuración → Integraciones; sin él responde 409 con instrucciones. Requiere la
+  variable `INTEGRACIONES_SECRET_KEY` (32 bytes). **Debe probarse en sandbox con una
+  API key real antes de usar en producción** (ver DATA_MODEL.md y el informe).
+- Abastecimiento: recepción de OC transaccional con asientos en el Cost Ledger,
+  correlativos de OC/solicitud/cotización sin huecos, adjudicación atómica, Escudo
+  Financiero (desviación vs presupuesto), compra directa, "declarar desierta",
+  selector de partida, neto/IVA por moneda, activos con imputación de costo real.
+- RRHH: bandeja de denuncias Ley Karin (antes nadie las veía), derechos ARCOP con
+  respuesta real, pago de liquidaciones, finiquito atómico, libro de asistencia DT
+  con datos reales, Previred y costos por obra desde liquidaciones reales,
+  autenticación en las pantallas que llaman a `/api/rrhh/**`.
+- Pruebas de punta a punta con Playwright (`npm run test:e2e`, ver `e2e/README.md`).
+- Reglas: campos de integridad del DTE solo escribibles por el servidor;
+  `denuncias_karin` y `roles_miembros` solo Admin SDK.
+
 **Pendiente (manual)**
 - Borrar código sin enlaces: `dashboard/construccion`, `proyectos/gantt-demo`,
   `proyectos/[id]/compras`, `components/abastecimiento/PanelAbastecimientoProyecto.tsx`,

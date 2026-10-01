@@ -49,6 +49,9 @@ import {
 import { TelemetryCard } from "@/components/kernel/BaseElements";
 import { BackLink } from "@/components/kernel/BackLink";
 import { useProject } from "@/contexts/ProjectContext";
+import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
+import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
+import { aFechaLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { useSolicitudes } from "@/hooks/useSolicitudes";
 import { useBodega } from "@/hooks/useBodega";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -106,8 +109,8 @@ const btnSecSt: React.CSSProperties = {
 
 const PRIORIDAD_COLOR: Record<PrioridadSolicitud, string> = {
   normal: "var(--text-muted)",
-  urgente: "#d97706",
-  critica: "#dc2626",
+  urgente: "var(--status-warning)",
+  critica: "var(--status-error)",
 };
 
 const ESTADOS = Object.keys(ESTADO_SOLICITUD_LABELS) as EstadoSolicitud[];
@@ -130,19 +133,14 @@ const ACCIONES_UI: Partial<
     icon: Send,
     color: "var(--primary)",
   },
-  APROBADA: { label: "Aprobar", icon: CheckCircle2, color: "#16a34a" },
-  RECHAZADA: { label: "Rechazar", icon: XCircle, color: "#dc2626" },
+  APROBADA: { label: "Aprobar", icon: CheckCircle2, color: "var(--status-success)" },
+  RECHAZADA: { label: "Rechazar", icon: XCircle, color: "var(--status-error)" },
 };
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function fmtFecha(d: Date | null): string {
-  if (!d) return "—";
-  return d.toLocaleDateString("es-CL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return formatFechaCL(d);
 }
 
 interface CoincidenciaBodega {
@@ -180,7 +178,7 @@ function buscarEnBodega(
 
 /**
  * El color viene de `ESTADO_SOLICITUD_COLOR`, que guarda valores CSS reales
- * (#dc2626, var(--primary)…), NO nombres de la escala de Tailwind. Se aplica
+ * (var(--status-error), var(--primary)…), NO nombres de la escala de Tailwind. Se aplica
  * como estilo inline por la misma razón documentada en OCStatusBadge:
  * interpolarlo en un className genera clases que el JIT de Tailwind nunca
  * compila, y el badge termina sin color.
@@ -235,6 +233,8 @@ interface FilaItem {
   unidad: string;
   cantidad: string; // string para no pelear con el input mientras se escribe
   observacion: string;
+  /** Partida del presupuesto que consumirá el material (id de documento). */
+  partidaId?: string;
 }
 
 const filaVacia = (): FilaItem => ({
@@ -255,6 +255,7 @@ export default function SolicitudesMaterialesPage() {
   const { solicitudes, loading, error, crear, transicionar, filtrar } =
     useSolicitudes();
   const { items: itemsBodega } = useBodega(proyectoId);
+  const { partidas, loading: cargandoPartidas } = usePartidasProyecto(proyectoId);
   const { canWrite } = usePermissions();
   const puedeEscribir = canWrite("abastecimiento");
 
@@ -365,6 +366,13 @@ export default function SolicitudesMaterialesPage() {
       // opcionales se añaden solo cuando tienen valor en vez de asignar
       // `undefined` y confiar en que se ignore.
       if (f.observacion.trim()) item.observacion = f.observacion.trim();
+      // Sin partida el costo no llega al presupuesto (ni comprometido ni
+      // incurrido) cuando esta solicitud se convierta en OC.
+      if (f.partidaId) {
+        item.partidaId = f.partidaId;
+        const p = partidas.find((x) => x.id === f.partidaId);
+        if (p?.codigo) item.partidaCodigo = p.codigo;
+      }
       if (match) item.stockDisponibleAlSolicitar = match.stockActual;
       return item;
     });
@@ -377,10 +385,8 @@ export default function SolicitudesMaterialesPage() {
         prioridad,
         items,
         // `new Date("2026-08-19")` se interpreta como UTC y en Chile retrocede
-        // al día anterior; con la hora explícita queda en zona local.
-        fechaNecesidad: fechaNecesidad
-          ? new Date(`${fechaNecesidad}T00:00:00`)
-          : null,
+        // al día anterior; `aFechaLocal` ancla la fecha a mediodía local.
+        fechaNecesidad: aFechaLocal(fechaNecesidad),
         justificacion: justificacion.trim(),
         // El repositorio lo sobrescribe con el nombre real de la sesión; el
         // tipo lo exige igual, así que se manda vacío en vez de inventar uno.
@@ -611,10 +617,10 @@ export default function SolicitudesMaterialesPage() {
                 alignItems: "center",
                 gap: 8,
                 padding: 12,
-                background: "color-mix(in srgb, #dc2626 8%, transparent)",
-                border: "1px solid color-mix(in srgb, #dc2626 30%, transparent)",
+                background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
                 borderRadius: 8,
-                color: "#dc2626",
+                color: "var(--status-error)",
                 fontSize: 13,
               }}
             >
@@ -684,7 +690,7 @@ export default function SolicitudesMaterialesPage() {
                         borderRadius: 16,
                         cursor: "pointer",
                         padding: "14px 18px",
-                        boxShadow: "0 1px 4px rgba(27,54,93,0.06)",
+                        boxShadow: "var(--shadow-card)",
                       }}
                     >
                       <div
@@ -1010,7 +1016,7 @@ export default function SolicitudesMaterialesPage() {
                             borderRadius: 7,
                             border: "1px solid var(--border-default)",
                             background: "var(--bg-elevated)",
-                            color: "#dc2626",
+                            color: "var(--status-error)",
                             cursor: "pointer",
                           }}
                         >
@@ -1027,6 +1033,20 @@ export default function SolicitudesMaterialesPage() {
                         style={{ ...inputSt, marginTop: 8, fontSize: 12 }}
                       />
 
+                      <div style={{ marginTop: 8 }}>
+                        <label style={{ ...labelSt, fontSize: 10 }}>
+                          Partida que consumirá este material
+                        </label>
+                        <div style={{ marginTop: 3 }}>
+                          <SelectorPartida
+                            partidas={partidas}
+                            loading={cargandoPartidas}
+                            value={fila.partidaId}
+                            onChange={(partidaId) => setFila(fila.key, { partidaId })}
+                          />
+                        </div>
+                      </div>
+
                       {/* Aviso de stock: la razón de ser del módulo. */}
                       {match && match.stockActual > 0 && (
                         <div
@@ -1039,11 +1059,11 @@ export default function SolicitudesMaterialesPage() {
                             borderRadius: 7,
                             fontSize: 11,
                             fontWeight: 600,
-                            color: "#d97706",
+                            color: "var(--status-warning)",
                             background:
-                              "color-mix(in srgb, #d97706 10%, transparent)",
+                              "color-mix(in srgb, var(--status-warning) 10%, transparent)",
                             border:
-                              "1px solid color-mix(in srgb, #d97706 30%, transparent)",
+                              "1px solid color-mix(in srgb, var(--status-warning) 30%, transparent)",
                           }}
                         >
                           <Info size={12} />
@@ -1081,7 +1101,7 @@ export default function SolicitudesMaterialesPage() {
             </div>
 
             {saveError && (
-              <p style={{ color: "#dc2626", fontSize: 12, margin: 0 }}>
+              <p style={{ color: "var(--status-error)", fontSize: 12, margin: 0 }}>
                 {saveError}
               </p>
             )}
@@ -1150,7 +1170,7 @@ export default function SolicitudesMaterialesPage() {
             <button
               type="button"
               onClick={confirmarRechazo}
-              style={{ ...btnPrimSt, background: "#dc2626" }}
+              style={{ ...btnPrimSt, background: "var(--status-error)" }}
             >
               <XCircle size={14} /> Rechazar
             </button>
@@ -1266,16 +1286,16 @@ export default function SolicitudesMaterialesPage() {
                     style={{
                       padding: 10,
                       borderRadius: 8,
-                      background: "color-mix(in srgb, #dc2626 8%, transparent)",
+                      background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
                       border:
-                        "1px solid color-mix(in srgb, #dc2626 30%, transparent)",
+                        "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
                     }}
                   >
                     <p
                       style={{
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#dc2626",
+                        color: "var(--status-error)",
                         margin: 0,
                       }}
                     >
@@ -1375,7 +1395,7 @@ export default function SolicitudesMaterialesPage() {
                               margin: "3px 0 0",
                               color:
                                 it.stockDisponibleAlSolicitar > 0
-                                  ? "#d97706"
+                                  ? "var(--status-warning)"
                                   : "var(--text-muted)",
                             }}
                           >

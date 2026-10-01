@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Loader2, Download, Search, FileText, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { fechaCL } from "@/lib/shared/trabajador";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 
 interface ExpedienteDocumento {
   id: string;
@@ -31,15 +32,15 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
     if (!sesion?.organizationId || !trabajadorId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/rrhh/trabajadores/${trabajadorId}/documentos`);
-      if (!res.ok) throw new Error("No se pudo cargar el expediente digital.");
+      const res = await authFetch(`/api/rrhh/trabajadores/${trabajadorId}/documentos`);
+      if (!res.ok) throw new Error(await mensajeDeError(res, "No se pudo cargar el expediente digital."));
       const json = await res.json();
       if (json.ok && Array.isArray(json.documentos)) {
         setDocumentos(json.documentos);
       }
     } catch (err) {
       console.error(err);
-      toast.error("Error al cargar la carpeta digital.");
+      toast.error(err instanceof Error ? err.message : "Error al cargar la carpeta digital.");
     } finally {
       setLoading(false);
     }

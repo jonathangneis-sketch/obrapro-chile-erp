@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Save, Calculator, User, DollarSign, CalendarDays, TrendingDown, Loader2, Plus, Trash2, Building2, Satellite, ShieldAlert, Umbrella } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   getTasaAFP,
@@ -10,6 +10,8 @@ import {
   getTasaCesantiaTrabajador,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   TASA_CCAF_ADMINISTRACION_REFERENCIAL,
+  TOPE_IMPONIBLE_UF,
+  TOPE_IMPONIBLE_CESANTIA_UF,
   type TipoContratoCesantia,
   type TasaAFP,
 } from "@/lib/domain/hr/previredIndicadores";
@@ -24,13 +26,15 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { diasFeriadoEnPeriodo, type SolicitudFeriado } from "@/lib/domain/hr/vacacionesPeriodo";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { toast } from "sonner";
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmt = formatCLP;
+
+/** Tope en UF con coma decimal chilena ("135,2"), tomado de las constantes y no escrito a mano. */
+const fmtTopeUF = (n: number) => n.toLocaleString("es-CL", { maximumFractionDigits: 2 });
 
 let contadorItemId = 0;
 /** Id local para una fila de ítem — solo necesita ser único dentro del formulario, no persistente. */
@@ -49,6 +53,10 @@ export interface TrabajadorOption {
   tipoContrato: TipoContratoCesantia;
   /** Obra/proyecto actual del trabajador (Trabajador.proyectoId) — se snapshotea en la liquidación al emitir. */
   proyectoId?: string;
+  /** `Trabajador.estado === "activo"`. El cierre masivo solo liquida activos. */
+  activo?: boolean;
+  /** Fecha de ingreso `YYYY-MM-DD`: el cierre masivo no liquida a quien ingresa después del período. */
+  fechaIngresoISO?: string;
 }
 
 export interface LiquidacionFormState {
@@ -188,6 +196,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
   /** Vacaciones del trabajador en el período, cargadas desde Firestore al seleccionar trabajador+período. */
   const [loadingVacaciones, setLoadingVacaciones] = useState(false);
+  const vacacionesClaveRef = useRef("");
 
   useEffect(() => setMounted(true), []);
 
@@ -212,42 +221,28 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     }
   }, [isOpen, initialForm]);
 
-  /** Busca en la colección `vacaciones` las solicitudes aprobadas del trabajador en el período. */
+  /**
+   * Busca en la colección `vacaciones` las solicitudes aprobadas del trabajador
+   * y calcula cuántos días caen DENTRO del período (ver `diasFeriadoEnPeriodo`).
+   * Si el trabajador/período cambia mientras la consulta vuela, descarta la
+   * respuesta vieja para no pisar el valor del par vigente.
+   */
   const cargarVacacionesPeriodo = async (trabajadorId: string, periodo: string, orgId: string) => {
     if (!trabajadorId || !periodo || !orgId) return;
+    const clave = `${trabajadorId}|${periodo}`;
+    vacacionesClaveRef.current = clave;
     setLoadingVacaciones(true);
     try {
-      type VacRaw = { trabajadorId?: string; estado?: string; fechaInicio?: string; fechaFin?: string; diasSolicitados?: number; organizationId?: string };
-      const todas = await rrhhDocumentosApplicationService.listVacaciones<VacRaw>(orgId);
-      const [anio, mes] = periodo.split('-').map(Number);
-      const inicioMes = new Date(anio, mes - 1, 1);
-      const finMes = new Date(anio, mes, 0);
-
-      const aprobadas = todas.filter((v) => {
-        if (v.trabajadorId !== trabajadorId) return false;
-        if ((v.estado ?? '').toLowerCase() !== 'aprobado') return false;
-        // Verifica que la solicitud de vacaciones se traslape con el mes de la liquidación
-        if (!v.fechaInicio || !v.fechaFin) return false;
-        const inicio = new Date(v.fechaInicio);
-        const fin = new Date(v.fechaFin);
-        return inicio <= finMes && fin >= inicioMes;
-      });
-
-      const totalDias = aprobadas.reduce((acc, v) => {
-        // Si tiene `diasSolicitados` úsalo; si no, calcularlo por solapamiento real
-        if (v.diasSolicitados && v.diasSolicitados > 0) return acc + v.diasSolicitados;
-        const inicio = new Date(Math.max(new Date(v.fechaInicio!).getTime(), inicioMes.getTime()));
-        const fin = new Date(Math.min(new Date(v.fechaFin!).getTime(), finMes.getTime()));
-        const dias = Math.round((fin.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-        return acc + Math.max(0, dias);
-      }, 0);
-
-      setForm((p) => ({ ...p, diasVacacionesPeriodo: totalDias }));
+      const todas = await rrhhDocumentosApplicationService.listVacaciones<SolicitudFeriado>(orgId);
+      if (vacacionesClaveRef.current !== clave) return;
+      setForm((p) => ({ ...p, diasVacacionesPeriodo: diasFeriadoEnPeriodo(todas, trabajadorId, periodo) }));
     } catch (err) {
       console.error('[LiquidacionFormModal] Error cargando vacaciones:', err);
-      // No bloquear el flujo — el usuario puede ingresar los días manualmente
+      if (vacacionesClaveRef.current === clave) {
+        toast.warning("No se pudieron cargar las vacaciones del período: ingresa los días a mano si corresponde.");
+      }
     } finally {
-      setLoadingVacaciones(false);
+      if (vacacionesClaveRef.current === clave) setLoadingVacaciones(false);
     }
   };
 
@@ -326,7 +321,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     setForm((p) => ({ ...p, [grupo]: p[grupo].filter((_, i) => i !== idx) }));
   };
   const registrarAnticipo = () => {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = fechaISOChile().split("-").reverse().join("-");
     setForm((p) => ({
       ...p,
       itemsDescuentosAdicionales: [
@@ -363,9 +358,14 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     tasaCCAF: form.tasaCCAF,
   });
 
+  const puedeGuardar = !saving && Boolean(valorUFEfectivo) && Boolean(form.trabajadorId) && Boolean(tasaAFPInfo) && Boolean(form.periodo);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(form, calc, tasaAFPInfo, tasaCesantiaTrabajador);
+    // Enter dentro de un campo envía el <form> sin pasar por el `disabled` del
+    // botón: sin esta guarda se podía guardar dos veces o sin UF/AFP.
+    if (!puedeGuardar) return;
+    void onSave(form, calc, tasaAFPInfo, tasaCesantiaTrabajador);
   };
 
   if (!mounted) return null;
@@ -386,8 +386,8 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                   <Calculator size={22} strokeWidth={2.5} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold font-sora tracking-tight text-[var(--text-primary)]">Emitir Liquidación (Art 41-68 CT)</h2>
-                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Topes Imponibles 2026: AFP 90 UF / Seguro Cesantía 135.2 UF</p>
+                  <h2 className="text-xl font-bold font-sora tracking-tight text-[var(--text-primary)]">Nueva Liquidación (Art. 41-68 CT)</h2>
+                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Topes imponibles: AFP {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF / Seguro de Cesantía {fmtTopeUF(TOPE_IMPONIBLE_CESANTIA_UF)} UF</p>
                 </div>
               </div>
               <button type="button" onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
@@ -424,11 +424,12 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         </div>
                         <div className="space-y-2">
                           <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Estado</label>
-                          <select name="estado" value={form.estado} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
-                            <option value="borrador">Borrador</option>
-                            <option value="emitida">Emitida</option>
-                            <option value="pagada">Pagada</option>
-                          </select>
+                          <div
+                            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)]"
+                            title="Se guarda como borrador. Emitir y marcar como pagada se hace desde la tabla de liquidaciones, para que el PDF oficial y su hash queden archivados."
+                          >
+                            Borrador
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -467,7 +468,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] text-[var(--status-success)]"
                         />
                         {form.diasVacacionesPeriodo > 0 && (
-                          <p className="text-[10px] text-[var(--status-success)] font-semibold">{fmt(Math.round(form.sueldoBase / 30 * form.diasVacacionesPeriodo))} como haber no imponible</p>
+                          <p className="text-[10px] text-[var(--status-success)] font-semibold">Informativo: el feriado se paga como sueldo normal (Art. 71 CT), ya incluido en los días trabajados. No suma un haber aparte.</p>
                         )}
                       </div>
                       <div className="flex items-center">
@@ -602,7 +603,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         onAdd={() => agregarItem("itemsHaberesImponibles", "haber_imponible")}
                         onChange={(idx, n) => cambiarItem("itemsHaberesImponibles", idx, n)}
                         onRemove={(idx) => quitarItem("itemsHaberesImponibles", idx)}
-                        colorAcento="#059669"
+                        colorAcento="var(--status-success)"
                         etiquetaBoton="Agregar haber imponible"
                       />
                     </div>
@@ -614,7 +615,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         onAdd={() => agregarItem("itemsHaberesNoImponibles", "haber_no_imponible")}
                         onChange={(idx, n) => cambiarItem("itemsHaberesNoImponibles", idx, n)}
                         onRemove={(idx) => quitarItem("itemsHaberesNoImponibles", idx)}
-                        colorAcento="#2563eb"
+                        colorAcento="var(--status-info)"
                         etiquetaBoton="Agregar haber no imponible"
                       />
                     </div>
@@ -632,7 +633,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                         <div>
                           <div className="text-sm font-bold text-[var(--text-primary)]">AFP {tasaAFPInfo ? `${tasaAFPInfo.nombre} ${(tasaAFPInfo.tasaTotal * 100).toFixed(2)}%` : '(No definida)'}</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope 90 UF)</div>
+                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
                         </div>
                         <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoAFP.monto)}</div>
                       </div>
@@ -640,7 +641,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                         <div>
                           <div className="text-sm font-bold text-[var(--text-primary)]">Salud {(TASA_SALUD_LEGAL * 100).toFixed(0)}%</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope 90 UF)</div>
+                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
                         </div>
                         <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSalud.monto)}</div>
                       </div>
@@ -648,7 +649,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                         <div>
                           <div className="text-sm font-bold text-[var(--text-primary)]">Seg. Cesantía AFC Trabajador {(tasaCesantiaTrabajador * 100).toFixed(1)}%</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFC)} (Tope 135.2 UF)</div>
+                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFC)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_CESANTIA_UF)} UF)</div>
                         </div>
                         <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSeguroCesantia)}</div>
                       </div>
@@ -656,7 +657,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <div className="flex items-center justify-between p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
                         <div>
                           <div className="text-sm font-bold text-[var(--status-error)]">Impuesto Único (2da Cat.)</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base Trib: {fmt(calc.baseTributable)} (Tabla SII Agosto 2026)</div>
+                          <div className="text-[11px] text-[var(--text-muted)]">Base Trib: {fmt(calc.baseTributable)} (Tabla SII del período)</div>
                         </div>
                         <div className="text-base font-mono font-black text-[var(--status-error)]">-{fmt(calc.impuestoUnico)}</div>
                       </div>
@@ -669,7 +670,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         onAdd={() => agregarItem("itemsDescuentosAdicionales", "descuento")}
                         onChange={(idx, n) => cambiarItem("itemsDescuentosAdicionales", idx, n)}
                         onRemove={(idx) => quitarItem("itemsDescuentosAdicionales", idx)}
-                        colorAcento="#e11d48"
+                        colorAcento="var(--status-error)"
                         etiquetaBoton="Agregar descuento"
                       />
                       <button type="button" onClick={registrarAnticipo} className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--status-warning)] hover:underline">
@@ -773,11 +774,11 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={saving || !valorUFEfectivo || !form.trabajadorId || !tasaAFPInfo}
-                  className="px-8 py-2.5 bg-[var(--primary)] hover:brightness-110 disabled:opacity-50 text-[var(--bg-surface)] text-sm font-bold rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all flex items-center gap-2"
+                  disabled={!puedeGuardar}
+                  className="px-8 py-2.5 bg-[var(--primary)] hover:brightness-110 disabled:opacity-50 text-[var(--bg-surface)] text-sm font-bold rounded-xl shadow-lg transition-all flex items-center gap-2"
                 >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                  {saving ? "Emitiendo..." : "Emitir Liquidación"}
+                  {saving ? "Guardando…" : "Guardar Liquidación"}
                 </button>
               </div>
             </div>

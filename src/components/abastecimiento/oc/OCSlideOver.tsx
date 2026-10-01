@@ -1,10 +1,11 @@
 "use client";
 
 import React from "react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, FileText, CheckCircle, XCircle, Download, PackageCheck } from "lucide-react";
+import { toast } from "sonner";
+import { X, FileText, CheckCircle, XCircle, Download, PackageCheck, AlertTriangle, Send } from "lucide-react";
+import { formatearMonto } from "@/lib/services/abastecimientoService";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { OCStatusBadge } from "./OCStatusBadge";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -25,11 +26,37 @@ interface Props {
   onRechazar?: (id: string) => void;
   /** Abre el flujo de recepción de mercadería (RecepcionOCModal) para esta OC. */
   onRecepcionar?: (oc: OrdenCompra) => void;
+  /** BORRADOR → PENDIENTE_APROBACION (las OC generadas desde una cotización nacen en borrador). */
+  onEnviarAprobacion?: (id: string) => void;
+  /** APROBADA → ENVIADA (la OC ya se despachó al proveedor). */
+  onMarcarEnviada?: (id: string) => void;
+  /** Anula una OC que aún no recibió material (BORRADOR/APROBADA/ENVIADA). */
+  onAnular?: (id: string) => void;
+  /** Nombre del proyecto de la OC (si no se entrega se muestra el id). */
+  nombreProyecto?: string;
 }
 
-export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRecepcionar }: Props) {
+export function OCSlideOver({
+  oc,
+  isOpen,
+  onClose,
+  onAprobar,
+  onRechazar,
+  onRecepcionar,
+  onEnviarAprobacion,
+  onMarcarEnviada,
+  onAnular,
+  nombreProyecto,
+}: Props) {
   const { canWrite } = usePermissions();
   const puedeAprobarOC = canWrite("abastecimiento");
+  // Anular con material ya recibido deja el costo incurrido sin respaldo (el
+  // compromiso se revierte completo): solo se ofrece mientras no se ha recibido nada.
+  const sinRecepciones = !oc?.items?.some((i) => (i.cantidadRecibidaAcumulada ?? 0) > 0);
+  const puedeAnularOC =
+    puedeAprobarOC &&
+    sinRecepciones &&
+    (oc?.estado === "BORRADOR" || oc?.estado === "APROBADA" || oc?.estado === "ENVIADA");
 
   return (
     <AnimatePresence>
@@ -60,11 +87,13 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
                   <OCStatusBadge estado={oc.estado} />
                 </h2>
                 <p className="text-sm text-[var(--text-secondary)] mt-1">
-                  Emitida el {oc.creadoEn ? format(new Date(oc.creadoEn), "dd 'de' MMMM, yyyy", { locale: es }) : "N/A"}
+                  Emitida el {formatFechaCL(oc.creadoEn, "N/A")}
+                  {oc.proveedorNombre ? ` · ${oc.proveedorNombre}` : ""}
                 </p>
               </div>
               <button
                 onClick={onClose}
+                aria-label="Cerrar detalle"
                 className="p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-full transition-colors"
               >
                 <X size={20} />
@@ -73,18 +102,36 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+              {oc.tieneDesviacion && (
+                <div className="flex gap-2 p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]">
+                  <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs font-bold text-[var(--status-warning)] uppercase tracking-wider">Desviación presupuestaria</div>
+                    <div className="text-sm text-[var(--text-primary)] mt-1">
+                      {oc.mensajeDesviacion || "La OC supera el presupuesto de al menos una partida."}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Resumen */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-subtle)]">
-                  <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Monto Total</div>
+                  <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Monto Total (con IVA)</div>
                   <div className="text-lg font-bold text-[var(--text-primary)] mt-1">
-                    ${oc.total?.toLocaleString("es-CL")}
+                    {formatearMonto(oc.total ?? 0, oc.moneda ?? "CLP")}
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] mt-1">
+                    Neto {formatearMonto(oc.subtotal ?? 0, oc.moneda ?? "CLP")} · IVA {formatearMonto(oc.iva ?? 0, oc.moneda ?? "CLP")}
                   </div>
                 </div>
                 <div className="bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-subtle)]">
                   <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Proyecto</div>
                   <div className="text-sm text-[var(--text-primary)] mt-1 truncate">
-                    {oc.proyectoId}
+                    {nombreProyecto || oc.proyectoId || "—"}
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] mt-1">
+                    Pago: {oc.condicionesPago || "—"} · Entrega: {formatFechaCL(oc.fechaEntregaEsperada)}
                   </div>
                 </div>
               </div>
@@ -102,6 +149,7 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
                         <tr>
                           <th className="p-2 font-semibold text-[var(--text-secondary)]">Descripción</th>
                           <th className="p-2 font-semibold text-[var(--text-secondary)] text-right">Cant.</th>
+                          <th className="p-2 font-semibold text-[var(--text-secondary)] text-right">Recibido</th>
                           <th className="p-2 font-semibold text-[var(--text-secondary)] text-right">Subtotal</th>
                         </tr>
                       </thead>
@@ -110,7 +158,8 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
                           <tr key={idx}>
                             <td className="p-2 text-[var(--text-primary)] truncate max-w-[200px]">{item.descripcion}</td>
                             <td className="p-2 text-[var(--text-secondary)] text-right">{item.cantidad} {item.unidad}</td>
-                            <td className="p-2 font-medium text-[var(--text-primary)] text-right">${item.total?.toLocaleString("es-CL")}</td>
+                            <td className="p-2 text-[var(--text-secondary)] text-right">{item.cantidadRecibidaAcumulada ?? 0}</td>
+                            <td className="p-2 font-medium text-[var(--text-primary)] text-right">{formatearMonto(item.total ?? 0, oc.moneda ?? "CLP")}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -123,14 +172,45 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
             {/* Footer Actions */}
             <div className="p-4 sm:p-6 border-t border-[var(--border-default)] bg-[var(--bg-surface)] flex items-center justify-between gap-3">
               <button
-                onClick={() => printOC(oc)}
+                onClick={() => {
+                  if (!printOC(oc, nombreProyecto)) {
+                    toast.error("El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes e inténtalo de nuevo.");
+                  }
+                }}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg hover:bg-[var(--bg-subtle)] transition-colors"
               >
                 <Download size={16} />
                 <span className="hidden sm:inline">Descargar PDF</span>
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                {puedeAnularOC && onAnular && (
+                  <button
+                    onClick={() => onAnular(oc.id)}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg transition-colors"
+                  >
+                    <XCircle size={16} />
+                    Anular
+                  </button>
+                )}
+                {oc.estado === "BORRADOR" && puedeAprobarOC && onEnviarAprobacion && (
+                  <button
+                    onClick={() => onEnviarAprobacion(oc.id)}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-[var(--text-inverse)] bg-[var(--primary)] hover:brightness-110 rounded-lg transition-colors"
+                  >
+                    <Send size={16} />
+                    Enviar a aprobación
+                  </button>
+                )}
+                {oc.estado === "APROBADA" && puedeAprobarOC && onMarcarEnviada && (
+                  <button
+                    onClick={() => onMarcarEnviada(oc.id)}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg hover:bg-[var(--bg-subtle)] transition-colors"
+                  >
+                    <Send size={16} />
+                    Marcar enviada al proveedor
+                  </button>
+                )}
                 {ESTADOS_RECEPCIONABLES.includes(oc.estado) && puedeAprobarOC && (
                   <button
                     onClick={() => onRecepcionar?.(oc)}
@@ -151,7 +231,7 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
                     </button>
                     <button
                       onClick={() => onAprobar?.(oc.id)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-[var(--bg-surface)] bg-[var(--status-success)] hover:brightness-110 rounded-lg transition-colors shadow-sm"
+                      className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-[var(--text-inverse)] bg-[var(--status-success)] hover:brightness-110 rounded-lg transition-colors shadow-sm"
                     >
                       <CheckCircle size={16} />
                       Aprobar

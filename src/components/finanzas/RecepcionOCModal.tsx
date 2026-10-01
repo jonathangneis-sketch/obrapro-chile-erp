@@ -3,36 +3,29 @@
 /**
  * RecepcionOCModal — Recepción conforme de una Orden de Compra
  *
- * ── Por qué existe (07-ago-2026) ──────────────────────────────────────────────
- * El último eslabón del circuito del dinero estaba abierto. Todo el motor de
- * recepción ya existía y era correcto (`bodegaRepository.procesarRecepcionOC`:
- * writeBatch atómico que sube stock, registra movimientos de auditoría y marca
- * la OC como RECEPCIONADA), con su servicio y su hook — pero NINGUNA pantalla
- * lo llamaba.
+ * Llama a `procesarRecepcionOCAction` (Server Action, Admin SDK, una sola
+ * transacción): sube el stock, registra el movimiento de auditoría, libera el
+ * COMPROMETIDO e imputa el INCURRIDO en el Cost Ledger, acumula lo recibido
+ * por ítem, cierra la OC solo si quedó completa y genera la cuenta por pagar
+ * provisoria.
  *
- * Lo que sí hacía la UI era peor que no hacer nada: el botón "Recepcionada" de
- * la lista de OC llamaba a `actualizarEstado(oc.id, "RECEPCIONADA")`, que
- * cambia únicamente el string del estado. Es decir, la OC quedaba marcada como
- * recibida, pero el material NUNCA entraba a bodega y el costo nunca se
- * imputaba. Stock y contabilidad quedaban desincronizados en silencio, y la OC
- * ya no permitía reintentarlo (RECEPCIONADA es un estado terminal).
+ * Historial: hasta oct-2026 este modal usaba una copia legada del repositorio
+ * de bodega (writeBatch desde el cliente) que marcaba la OC RECEPCIONADA
+ * incondicionalmente y NO escribía en el Cost Ledger. Además proponía como
+ * cantidad la TOTAL pedida en vez de la PENDIENTE, así que la segunda
+ * recepción parcial de una OC siempre fallaba.
  *
- * ── Por qué importa más de lo que parece ──────────────────────────────────────
- * La recepción conforme no es un trámite interno: es el hecho que en Chile
- * dispara el plazo legal de pago a proveedores (Ley 21.131 y su modificación
- * por la Ley 21.217 — el plazo corre desde la recepción de la factura habiendo
- * recepción conforme). Sin registrarla, la constructora no puede sostener ni
- * sus plazos ni sus reclamos.
- *
- * Permite recepción PARCIAL: en obra rara vez llega el 100 % del pedido en un
- * solo camión.
+ * La recepción conforme es el hecho que dispara el plazo legal de pago a
+ * proveedores (Ley 21.131 / 21.217). Permite recepción PARCIAL.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PackageCheck, X, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { recibirOC } from "@/lib/services/bodegaService";
+import { procesarRecepcionOCAction } from "@/app/actions/bodegaActions";
+import { useAuth } from "@/contexts/AuthContext";
+import { pendienteDeItem } from "@/lib/domain/abastecimiento/recepcionOC";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import type { ItemRecepcion } from "@/types/bodega";
 
@@ -48,31 +41,45 @@ interface Props {
 
 export default function RecepcionOCModal({
   oc,
-  organizationId,
-  responsableUid,
   responsableNombre,
   onClose,
   onRecibida,
 }: Props) {
-  // Cantidades recibidas por id de ítem. Se inicializan al abrir con lo pedido,
-  // que es el caso más frecuente: llegó todo.
+  const { user } = useAuth();
+  // Cantidades recibidas por id de ítem. Se inicializan al abrir con lo
+  // PENDIENTE (pedido − ya recibido), que es el caso más frecuente: llega el
+  // saldo completo.
   const [cantidades, setCantidades] = useState<Record<string, number>>({});
   const [observacion, setObservacion] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [tocado, setTocado] = useState(false);
 
-  const items = useMemo(() => oc?.items ?? [], [oc]);
+  // Cada vez que se abre otra OC se parte de cero (el componente queda
+  // montado y arrastraba cantidades de la OC anterior).
+  const ocId = oc?.id;
+  useEffect(() => {
+    setCantidades({});
+    setObservacion("");
+    setTocado(false);
+    setGuardando(false);
+  }, [ocId]);
 
-  // Valor efectivo: si el usuario no tocó nada, se asume el pedido completo.
-  const cantidadDe = (itemId: string, pedida: number) =>
-    tocado ? (cantidades[itemId] ?? 0) : pedida;
+  // Solo se listan las líneas que aún tienen saldo por recibir.
+  const items = useMemo(
+    () => (oc?.items ?? []).filter((it) => pendienteDeItem(it) > 0),
+    [oc],
+  );
+
+  // Valor efectivo: si el usuario no tocó nada, se asume el saldo completo.
+  const cantidadDe = (itemId: string, pendiente: number) =>
+    tocado ? (cantidades[itemId] ?? 0) : pendiente;
 
   const totalRecibido = items.reduce(
-    (s, it) => s + cantidadDe(it.id, it.cantidad),
+    (s, it) => s + cantidadDe(it.id, pendienteDeItem(it)),
     0,
   );
   const hayExceso = items.some(
-    (it) => cantidadDe(it.id, it.cantidad) > it.cantidad,
+    (it) => cantidadDe(it.id, pendienteDeItem(it)) > pendienteDeItem(it),
   );
   const puedeGuardar = totalRecibido > 0 && !hayExceso && !guardando;
 
@@ -81,7 +88,7 @@ export default function RecepcionOCModal({
       // Primer toque: materializar todas las cantidades por defecto para no
       // perder las de los ítems que el usuario no editó.
       const base: Record<string, number> = {};
-      for (const it of items) base[it.id] = it.cantidad;
+      for (const it of items) base[it.id] = pendienteDeItem(it);
       base[itemId] = valor;
       setCantidades(base);
       setTocado(true);
@@ -94,6 +101,9 @@ export default function RecepcionOCModal({
     if (!oc || !puedeGuardar) return;
     setGuardando(true);
     try {
+      const idToken = await user?.getIdToken();
+      if (!idToken) throw new Error("Sesión expirada: vuelve a iniciar sesión.");
+
       const itemsRecepcion: ItemRecepcion[] = items
         .map((it) => ({
           itemOCId: it.id,
@@ -102,33 +112,37 @@ export default function RecepcionOCModal({
           descripcion: it.descripcion,
           unidad: it.unidad,
           cantidadPedida: it.cantidad,
-          cantidadRecibida: cantidadDe(it.id, it.cantidad),
+          cantidadRecibida: cantidadDe(it.id, pendienteDeItem(it)),
         }))
         .filter((it) => it.cantidadRecibida > 0);
 
-      await recibirOC(
-        oc.proyectoId,
-        {
-          ocId: oc.id,
-          ocNumero: oc.numero,
-          proyectoId: oc.proyectoId,
-          items: itemsRecepcion,
-          observacion: observacion.trim() || undefined,
-          responsableUid,
-          responsableNombre,
-        },
-        organizationId,
-      );
+      // El responsable real lo toma la action del token verificado; el nombre
+      // es solo la etiqueta legible del movimiento.
+      const resultado = await procesarRecepcionOCAction(idToken, oc.proyectoId, {
+        ocId: oc.id,
+        ocNumero: oc.numero,
+        proyectoId: oc.proyectoId,
+        items: itemsRecepcion,
+        observacion: observacion.trim() || undefined,
+        responsableUid: user?.uid ?? "",
+        responsableNombre,
+      });
 
       toast.success(
         `Recepción registrada: ${itemsRecepcion.length} ítem(s) ingresaron a bodega.`,
       );
+      // Lo que NO se imputó al presupuesto se informa: antes era silencioso.
+      for (const aviso of resultado.advertencias.slice(0, 3)) {
+        toast.warning(aviso);
+      }
       onRecibida();
       onClose();
     } catch (e) {
       console.error("[RecepcionOCModal] error al recibir OC:", e);
       toast.error(
-        "No se pudo registrar la recepción. El stock no fue modificado.",
+        e instanceof Error && e.message
+          ? `No se pudo registrar la recepción: ${e.message}`
+          : "No se pudo registrar la recepción. El stock no fue modificado.",
       );
     } finally {
       setGuardando(false);
@@ -159,7 +173,7 @@ export default function RecepcionOCModal({
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(0,0,0,0.5)",
+            background: "color-mix(in srgb, var(--ink) 50%, transparent)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -206,7 +220,7 @@ export default function RecepcionOCModal({
                 >
                   Recepción conforme · {oc.numero}
                 </div>
-                <div style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
+                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
                   {oc.proveedorNombre} · el material ingresa a bodega y el costo
                   se imputa a las partidas
                 </div>
@@ -244,14 +258,27 @@ export default function RecepcionOCModal({
                 }}
               >
                 <div>Descripción</div>
-                <div style={{ textAlign: "right" }}>Pedido</div>
+                <div style={{ textAlign: "right" }}>Pendiente</div>
                 <div style={{ textAlign: "right" }}>Recibido</div>
               </div>
 
+              {items.length === 0 && (
+                <div
+                  style={{
+                    padding: "18px 0",
+                    fontSize: 12,
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  Todas las líneas de esta OC ya fueron recibidas.
+                </div>
+              )}
+
               {items.map((it) => {
-                const recibido = cantidadDe(it.id, it.cantidad);
-                const excede = recibido > it.cantidad;
-                const parcial = recibido > 0 && recibido < it.cantidad;
+                const pendiente = pendienteDeItem(it);
+                const recibido = cantidadDe(it.id, pendiente);
+                const excede = recibido > pendiente;
+                const parcial = recibido > 0 && recibido < pendiente;
                 return (
                   <div
                     key={it.id}
@@ -277,7 +304,10 @@ export default function RecepcionOCModal({
                       <div
                         style={{ fontSize: 9.5, color: "var(--text-muted)" }}
                       >
-                        {it.unidad}
+                        {it.unidad} · pedido {it.cantidad}
+                        {it.cantidadRecibidaAcumulada
+                          ? ` · ya recibido ${it.cantidadRecibidaAcumulada}`
+                          : ""}
                         {it.partidaId ? " · imputa a partida" : " · sin partida"}
                         {parcial ? " · recepción parcial" : ""}
                       </div>
@@ -290,12 +320,12 @@ export default function RecepcionOCModal({
                         color: "var(--text-secondary)",
                       }}
                     >
-                      {it.cantidad}
+                      {pendiente}
                     </div>
                     <input
                       type="number"
                       min={0}
-                      max={it.cantidad}
+                      max={pendiente}
                       value={recibido}
                       onChange={(e) =>
                         setCantidad(it.id, Math.max(0, Number(e.target.value)))
@@ -303,7 +333,7 @@ export default function RecepcionOCModal({
                       style={{
                         ...inputStyle,
                         borderColor: excede
-                          ? "var(--danger, #D64545)"
+                          ? "var(--status-error)"
                           : "var(--border-default)",
                       }}
                     />
@@ -359,15 +389,15 @@ export default function RecepcionOCModal({
                   <AlertTriangle
                     size={13}
                     style={{
-                      color: "var(--danger, #D64545)",
+                      color: "var(--status-error)",
                       flexShrink: 0,
                       marginTop: 1,
                     }}
                   />
                   <span
-                    style={{ fontSize: 10.5, color: "var(--text-secondary)" }}
+                    style={{ fontSize: 11, color: "var(--text-secondary)" }}
                   >
-                    No se puede recibir más de lo pedido. Si llegó material
+                    No se puede recibir más de lo pendiente. Si llegó material
                     adicional, emite una orden de compra nueva — así el costo
                     extra queda con respaldo.
                   </span>

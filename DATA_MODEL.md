@@ -43,6 +43,48 @@ admin/Cloud Functions.
   anulan), `cuentas_por_cobrar`, `finanzas_cuentas_bancarias`,
   `finanzas_movimientos_bancarios`. Los Libros de Compras y Ventas NO son colección:
   se calculan al vuelo (`@/lib/domain/finanzas/libroComprasVentas`).
+- **Facturación electrónica (DTE) vía proveedor externo certificado** (oct-2026).
+  ObraPro NO firma ni envía al SII: delega en un proveedor (hoy OpenFactura/Haulmer;
+  código en `src/lib/services/sii/proveedores/`, orquestación idempotente en
+  `src/lib/services/sii/emisionDte.ts`). Cada organización conecta SU cuenta:
+  - **Integración**: `organizaciones/{orgId}/integraciones/{proveedor}` (id
+    `openfactura`). Campos: `tipo: "proveedor_dte"`, `proveedor`, `ambiente`
+    (`sandbox|produccion`), `apiKeyCifrada` (AES-256-GCM, clave de servidor
+    `INTEGRACIONES_SECRET_KEY`, atada a `orgId|proveedor`), `apiKeyHint`
+    (`••••abcd`), `codigoSucursalSII?`, `updatedAt`, `actualizadoPor`. Solo ADMIN
+    (las reglas ya la restringen). Se escribe y descifra SOLO en el servidor
+    (Admin SDK, rutas `/api/integraciones/proveedor-dte`); la API key jamás viaja
+    al cliente ni a logs, y nunca se guarda en texto plano — por eso el listado que
+    hace la pantalla de Integraciones con el SDK de cliente solo ve texto cifrado.
+  - **Campos nuevos en `finanzas_facturacion` y `finanzas_notas_dte`** (todos
+    opcionales; ausentes en documentos registrados a mano). Tipo: `CamposDTE` en
+    `@/types/finanzas`.
+
+    | Campo | Significado |
+    |---|---|
+    | `folioDTE` | Folio asignado por el proveedor (CAF del emisor). Solo existe si el DTE se emitió. |
+    | `urlPdfDTE` | Ruta autenticada de ObraPro (`/api/integraciones/sii-dte/pdf?documento=…&id=…`); el PDF se sirve con el token del usuario. |
+    | `estadoDTE` | `emitiendo` (reclamado / resultado incierto, sin folio confirmado) · `pendiente` (emitido y enviado al SII) · `aceptado` · `rechazado` · `error` (rechazo del proveedor antes de emitir; sin folio). |
+    | `trackIdDTE` | Token de seguimiento del proveedor. |
+    | `tipoDTE` | 33, 34, 56 o 61. |
+    | `proveedorDTE`, `ambienteDTE` | Proveedor y ambiente con que se emitió (`sandbox` = sin validez tributaria). |
+    | `rutEmisorDTE`, `dteEmitidoEn`, `dteEstadoProveedor`, `dteError`, `dteAjusteRedondeo` | Auditoría de la emisión. `dteAjusteRedondeo` = ±1 CLP cuando el total pedido no es alcanzable con IVA 19% redondeado. |
+    | `dteIdempotencyKey`, `dteReclamadoEn` | Clave enviada al proveedor (`Idempotency-Key`) y reclamo (lease 90 s) que impide emitir dos veces. |
+    | `receptorDTE` (solo facturas) | Snapshot inmutable del receptor (rut, razón social, giro, dirección, comuna): las NC/ND lo reutilizan. |
+    | `descripcionDTE` | Descripción de la línea emitida (para reintentos). |
+
+  - **Archivos del DTE**: subcolección `{coleccion}/{id}/dte_archivos/emision`
+    (`pdfBase64`, `xmlBase64`). Sin `match` en las reglas → ningún cliente la lee;
+    solo el servidor (ruta `…/sii-dte/pdf`).
+  - **Reglas de negocio**: la factura emitida desde ObraPro se crea en el servidor
+    con id `dte_{hash}` (clave de idempotencia del formulario); `numeroFactura`
+    pasa a ser el folio real. Un DTE `emitiendo`/`error`/`rechazado` no entra al
+    Libro de Ventas. El total del DTE manda sobre el monto tecleado. Una nota NC/ND
+    solo se emite electrónicamente sobre una factura de VENTA emitida desde
+    ObraPro (con `folioDTE`); las notas de compra las emite el proveedor del
+    tercero. Anular en ObraPro NO anula el DTE ante el SII: se hace con una nota
+    de crédito. Si la emisión es incierta (timeout) el documento queda `emitiendo`
+    y se reintenta con la MISMA clave.
 - `crm_*`, `legal_*`, `activos_maquinaria`, `configuracion_*`, …
 - CRM comercial: `crm_clientes`, `crm_oportunidades` (pipeline) y `crm_propuestas`
   (cotizaciones). Estados de propuesta en el vocabulario del dominio

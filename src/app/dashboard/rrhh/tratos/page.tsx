@@ -30,21 +30,22 @@
  * dice explícitamente en vez de aparentar integración.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
-import { ProjectRepository as CubicacionRepository } from "@/lib/repositories/ProjectRepository"; // DUMMY for now
+import { presupuestoMaestroService, type Partida } from "@/lib/services/presupuestoMaestroService";
+import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import {
   calcularProduccionTrato,
   estadoSegunAvance,
   tratoEsCalculable,
 } from "@/lib/domain/hr/tratoProduccion";
 import type { Subcontrato } from "@/types/subcontratos";
-import type { Partida } from "@/types/core";
 import {
   Pickaxe,
   Search,
@@ -120,17 +121,12 @@ interface Trato {
   observaciones: string;
 }
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmt = formatCLP;
 
 const fmtCant = (n: number) =>
   new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 }).format(n);
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => fechaISOLocal();
 
 /**
  * Monto de referencia de un trato: el pactado si es calculable, y si no el
@@ -177,6 +173,8 @@ function TratosModule() {
     observaciones: "",
   };
   const [form, setForm] = useState<Partial<Trato>>(formInicial);
+  /** Descarta respuestas de partidas de un proyecto que ya no es el elegido. */
+  const proyectoPartidasRef = useRef("");
 
   const cargar = async () => {
     if (authLoading || !organizationId || isAnonymous) {
@@ -225,15 +223,22 @@ function TratosModule() {
       precioUnitarioPactado: undefined,
     }));
     setPartidas([]);
+    proyectoPartidasRef.current = proyectoId;
     if (!proyectoId) return;
     setCargandoPartidas(true);
     try {
-      setPartidas([]);
+      const lista = await presupuestoMaestroService.listPartidas(proyectoId);
+      if (proyectoPartidasRef.current !== proyectoId) return;
+      setPartidas(
+        [...lista].sort((a, b) => (a.codigo ?? "").localeCompare(b.codigo ?? "", "es", { numeric: true })),
+      );
     } catch (error) {
       console.error("Error cargando partidas:", error);
-      toast.error("No se pudieron cargar las partidas del proyecto.");
+      if (proyectoPartidasRef.current === proyectoId) {
+        toast.error("No se pudieron cargar las partidas del proyecto.");
+      }
     } finally {
-      setCargandoPartidas(false);
+      if (proyectoPartidasRef.current === proyectoId) setCargandoPartidas(false);
     }
   };
 
@@ -249,7 +254,8 @@ function TratosModule() {
       partidaId,
       partidaCodigo: p?.codigo ?? "",
       partidaDescripcion: p?.descripcion ?? "",
-      unidad: p?.unidad?.codigo ?? "",
+      // `presupuesto_partidas` guarda la unidad como texto ("m2", "ml"…).
+      unidad: typeof p?.unidad === "string" ? p.unidad : "",
       cantidadPactada: p?.cantidad ?? f.cantidadPactada,
       precioUnitarioPactado: p?.precioUnitario ?? f.precioUnitarioPactado,
     }));
@@ -299,6 +305,7 @@ function TratosModule() {
       setShowForm(false);
       setForm(formInicial);
       setPartidas([]);
+      proyectoPartidasRef.current = "";
       cargar();
     } catch (error) {
       console.error("Error guardando trato:", error);
@@ -705,6 +712,10 @@ function TratosModule() {
                             disabled={guardandoAvance === t.id}
                             onBlur={(e) => {
                               const val = Math.max(0, Number(e.target.value));
+                              if (!Number.isFinite(val)) {
+                                e.target.value = String(t.cantidadEjecutada ?? 0);
+                                return;
+                              }
                               if (val !== (t.cantidadEjecutada ?? 0)) void registrarProduccion(t, val);
                             }}
                             className="w-24 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)] disabled:opacity-50"
@@ -783,7 +794,6 @@ function TratosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Tratos y Producción</h1>

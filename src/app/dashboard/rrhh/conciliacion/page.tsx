@@ -4,47 +4,41 @@ import React, { useState, useEffect, useCallback } from "react";
 import { AlertTriangle, CheckCircle2, XCircle, Clock, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
 import type { ResumenJornada } from "@/types/asistencia";
 import { motion } from "framer-motion";
+
+/** Art. 31 inc. 1 Código del Trabajo: las horas extraordinarias no pueden exceder de 2 por día. */
+const LIMITE_HORAS_EXTRA_DIA = 2;
 
 export default function ConciliacionPage() {
   const { user, loading: authLoading } = useAuth();
   const [registros, setRegistros] = useState<ResumenJornada[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const authFetch = useCallback(
-    async (url: string, init?: RequestInit) => {
-      if (!user) throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.");
-      const idToken = await user.getIdToken();
-      return fetch(url, {
-        ...init,
-        headers: {
-          ...(init?.headers ?? {}),
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
-    },
-    [user],
-  );
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
 
   const fetchRegistros = useCallback(async () => {
     if (!user) return;
     setLoading(true);
+    setErrorCarga(null);
     try {
       const res = await authFetch("/api/rrhh/conciliacion");
       if (!res.ok) {
-        const data: { error?: string } = await res.json().catch(() => ({}));
-        toast.error(data.error ?? "No se pudieron cargar las jornadas.");
+        setErrorCarga(await mensajeDeError(res, "No se pudieron cargar las jornadas."));
         setRegistros([]);
         return;
       }
-      setRegistros(await res.json());
+      const data: unknown = await res.json();
+      setRegistros(Array.isArray(data) ? (data as ResumenJornada[]) : []);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Error al cargar conciliaciones");
+      setErrorCarga(error instanceof Error ? error.message : "Error al cargar conciliaciones");
+      setRegistros([]);
     } finally {
       setLoading(false);
     }
-  }, [user, authFetch]);
+  }, [user]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -94,21 +88,21 @@ export default function ConciliacionPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: "rechazado", horasAprobadas: 0 }),
       });
-      if (res.ok) {
-        setRegistros(prev => prev.map(r => r.id === id ? { ...r, estadoHorasExtra: "rechazado", horasExtraAprobadas: 0 } : r));
-        toast.success("Horas extras rechazadas.", { id: toastId });
-      } else {
-        throw new Error();
+      if (!res.ok) {
+        toast.error(await mensajeDeError(res, "No se pudo rechazar el registro."), { id: toastId });
+        return;
       }
+      setRegistros(prev => prev.map(r => r.id === id ? { ...r, estadoHorasExtra: "rechazado", horasExtraAprobadas: 0 } : r));
+      toast.success("Horas extras rechazadas.", { id: toastId });
     } catch (error) {
-      toast.error("Error al rechazar", { id: toastId });
+      toast.error(error instanceof Error ? error.message : "Error al rechazar", { id: toastId });
     }
   };
 
   // Cálculos agregados
   const totalHorasExtras = registros.reduce((acc, curr) => acc + (curr.horasExtra || 0), 0);
   const totalPendientes = registros.filter(r => r.estadoHorasExtra === "pendiente" || !r.estadoHorasExtra).length;
-  const totalInfracciones = registros.filter(r => r.horasExtra > 12).length; 
+  const totalInfracciones = registros.filter(r => r.horasExtra > LIMITE_HORAS_EXTRA_DIA).length; 
 
   return (
     <div 
@@ -143,19 +137,19 @@ export default function ConciliacionPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div 
             className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
-            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
             <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] flex items-center justify-center text-[var(--status-info)]">
               <Clock size={24} />
             </div>
             <div>
               <p className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Total Horas Extras</p>
-              <p className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{totalHorasExtras.toFixed(1)} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>hrs</span></p>
+              <p className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{totalHorasExtras.toLocaleString('es-CL', { maximumFractionDigits: 1 })} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>hrs</span></p>
             </div>
           </div>
           <div 
             className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
-            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
             <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] flex items-center justify-center text-[var(--status-warning)]">
               <AlertTriangle size={24} />
@@ -171,7 +165,7 @@ export default function ConciliacionPage() {
             </div>
             <div>
               <p className="text-sm font-bold text-[var(--status-error)] uppercase tracking-wider">Alertas Legales (DT)</p>
-              <p className="text-2xl font-black text-[var(--status-error)]">{totalInfracciones} <span className="text-sm font-medium text-[var(--status-error)]">infracción</span></p>
+              <p className="text-2xl font-black text-[var(--status-error)]">{totalInfracciones} <span className="text-sm font-medium text-[var(--status-error)]">{totalInfracciones === 1 ? 'día sobre el límite' : 'días sobre el límite'}</span></p>
             </div>
           </div>
         </div>
@@ -179,17 +173,28 @@ export default function ConciliacionPage() {
         {/* Tabla Conciliación */}
         <div 
           className="border rounded-2xl shadow-sm overflow-hidden"
-          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
         >
           <div className="overflow-x-auto">
             {loading ? (
               <div className="p-12 text-center" style={{ color: 'var(--text-secondary)' }}>Cargando marcajes...</div>
+            ) : errorCarga ? (
+              <div className="p-12 text-center space-y-3" role="alert">
+                <p style={{ color: 'var(--status-error)' }}>{errorCarga}</p>
+                <button
+                  onClick={() => void fetchRegistros()}
+                  className="px-4 py-2 rounded-xl text-sm font-bold border"
+                  style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+                >
+                  Reintentar
+                </button>
+              </div>
             ) : registros.length === 0 ? (
               <div className="p-12 text-center" style={{ color: 'var(--text-secondary)' }}>No hay horas extras registradas en este periodo.</div>
             ) : (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
+                <tr className="border-b" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}>
                   <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Trabajador / Fecha</th>
                   <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Jornada Ordinaria</th>
                   <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Horas Extras</th>
@@ -197,21 +202,21 @@ export default function ConciliacionPage() {
                   <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-right" style={{ color: 'var(--text-secondary)' }}>Aprobación</th>
                 </tr>
               </thead>
-              <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
+              <tbody className="divide-y" style={{ borderColor: 'var(--border-default)' }}>
                 {registros.map((r) => (
-                  <tr key={r.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                  <tr key={r.id} className="hover:bg-[var(--bg-surface)] transition-colors">
                     <td className="px-6 py-4">
                       <p className="font-bold" style={{ color: 'var(--text-primary)' }}>{r.trabajadorNombre}</p>
-                      <p className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{r.fecha}</p>
-                      {r.horasExtra > 12 && (
+                      <p className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{formatFechaCL(r.fecha)}</p>
+                      {r.horasExtra > LIMITE_HORAS_EXTRA_DIA && (
                         <span className="inline-flex mt-2 items-center gap-1 text-[10px] font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-                          <ShieldAlert size={12} /> Excede máximo legal
+                          <ShieldAlert size={12} /> Excede 2 hrs/día (Art. 31)
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center font-mono" style={{ color: 'var(--text-secondary)' }}>{r.horasOrdinarias.toFixed(2)} hrs</td>
+                    <td className="px-6 py-4 text-center font-mono" style={{ color: 'var(--text-secondary)' }}>{(r.horasOrdinarias ?? 0).toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} hrs</td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`font-mono font-bold ${r.horasExtra > 12 ? 'text-[var(--status-error)]' : 'text-[var(--status-info)] '}`}>{r.horasExtra.toFixed(2)} hrs</span>
+                      <span className={`font-mono font-bold ${r.horasExtra > LIMITE_HORAS_EXTRA_DIA ? 'text-[var(--status-error)]' : 'text-[var(--status-info)]'}`}>{(r.horasExtra ?? 0).toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} hrs</span>
                     </td>
                     <td className="px-6 py-4 text-center">
                       {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") && <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] text-xs font-bold rounded-full">Pendiente</span>}
@@ -221,10 +226,10 @@ export default function ConciliacionPage() {
                     <td className="px-6 py-4 text-right">
                       {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") ? (
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => handleRechazar(r.id)} className="p-2 text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-xl transition-colors" title="Rechazar">
+                          <button onClick={() => handleRechazar(r.id)} className="p-2 text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-xl transition-colors" title="Rechazar" aria-label="Rechazar horas extras">
                             <XCircle size={20} />
                           </button>
-                          <button onClick={() => handleAprobar(r.id, r.horasExtra)} className="p-2 text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] rounded-xl transition-colors" title="Aprobar para pago">
+                          <button onClick={() => handleAprobar(r.id, r.horasExtra)} className="p-2 text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] rounded-xl transition-colors" title="Aprobar para pago" aria-label="Aprobar horas extras para pago">
                             <CheckCircle2 size={20} />
                           </button>
                         </div>
