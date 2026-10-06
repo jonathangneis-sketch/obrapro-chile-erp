@@ -22,11 +22,11 @@ perdió la trazabilidad.
 
 ---
 
-## [Sin publicar]
+## [0.12.0] — 2026-10-01
 
-Control financiero automatizado y pasada de diseño sobre todo el módulo de
-Finanzas. Pendiente de `npm run build` + `npm run test` en `C:\Estudios MVP`
-antes de fijar versión (corresponde `0.12.0`).
+Control financiero automatizado, pasada de diseño sobre todo el módulo de
+Finanzas y auditoría en profundidad de los 11 módulos del panel principal.
+Desplegado en producción el 2026-10-01 (commit `3689ef9`).
 
 **Control financiero**
 - La recepción de una OC en bodega imputa el costo INCURRIDO en el CostLedger y
@@ -114,7 +114,13 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
   bloques invertidos legible en temas oscuros.
 - **Requiere desplegar `firestore.rules` e `firestore.indexes.json`.**
 
-**Segunda pasada: RRHH, Abastecimiento, E2E y facturación electrónica (oct-2026)**
+---
+
+## [0.13.0] — 2026-10-01
+
+Segunda pasada: RRHH, Abastecimiento, pruebas de punta a punta y facturación
+electrónica por proveedor certificado.
+
 - **Facturación electrónica (SII) vía proveedor externo**: capa `ProveedorDTE` con
   adaptador OpenFactura (Haulmer), emisión idempotente de facturas afectas/exentas y
   notas de crédito/débito, estado y PDF, API key por organización cifrada y solo
