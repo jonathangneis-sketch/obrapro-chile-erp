@@ -51,4 +51,52 @@ export const PERMISSIONS: Record<string, RolObrasPro[]> = {
   ],
   ia: ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "PRESUPUESTADOR"],
   licitaciones: ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "PRESUPUESTADOR"],
+  reportes: [
+    "SUPER_ADMIN",
+    "ADMIN",
+    "GERENTE_PROYECTO",
+    "CONTADOR",
+    "PRESUPUESTADOR",
+  ],
 };
+
+/**
+ * Módulos del panel abiertos a cualquier miembro autenticado: son de la cuenta
+ * propia o de consulta general, no de un área de negocio.
+ */
+export const MODULOS_PUBLICOS: readonly string[] = [
+  "perfil",
+  "empresa",
+  "catalogo",
+  "billing",
+];
+
+/**
+ * Carpetas de `src/app/dashboard/` cuyo nombre no coincide con una clave de
+ * `PERMISSIONS`. Sin esta tabla, `canAccess("licitaciones-estudios")` devolvía
+ * `false` para todos los roles —SUPER_ADMIN incluido— y el RouteGuard
+ * expulsaba al inicio a cualquiera que entrara a Licitaciones y Estudios,
+ * Reportes, APU o Presupuestos.
+ */
+export const ALIAS_MODULO_RUTA: Readonly<Record<string, string>> = {
+  "licitaciones-estudios": "licitaciones",
+  licitacion: "licitaciones",
+  apu: "proyectos",
+  apus: "proyectos",
+  presupuestos: "proyectos",
+  construccion: "control_obra",
+};
+
+/**
+ * Traduce una ruta del panel al módulo de permisos que la protege.
+ *  - `null`      → no es una ruta de módulo (`/dashboard` a secas u otra raíz).
+ *  - `"publico"` → módulo abierto a cualquier miembro autenticado.
+ *  - otro texto  → clave de `PERMISSIONS`.
+ */
+export function moduloDeRuta(pathname: string): string | null {
+  const partes = pathname.split("/").filter(Boolean);
+  if (partes.length < 2 || partes[0] !== "dashboard") return null;
+  const segmento = partes[1];
+  if (MODULOS_PUBLICOS.includes(segmento)) return "publico";
+  return ALIAS_MODULO_RUTA[segmento] ?? segmento;
+}

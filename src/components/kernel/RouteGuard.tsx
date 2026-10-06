@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/contexts/AuthContext";
+import { moduloDeRuta } from "@/lib/domain/rbac/permissions";
 import { toast } from "sonner";
 import { ShieldAlert } from "lucide-react";
 
@@ -25,20 +26,10 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Extraemos el módulo principal del pathname. 
-    // Ej: "/dashboard/rrhh/liquidaciones" -> "rrhh"
-    const partes = pathname.split("/").filter(Boolean);
-    // Si estamos en /dashboard a secas o en un módulo público (ej. perfil, empresa), permitimos
-    if (partes.length < 2 || partes[0] !== "dashboard") {
-      setIsAuthorized(true);
-      return;
-    }
-
-    const modulo = partes[1]; // "rrhh", "finanzas", "crm", etc.
-
-    // Excepciones: módulos de configuración general que no están estrictamente en PERMISSIONS
-    const modulosPublicos = ["perfil", "empresa", "catalogo", "billing"];
-    if (modulosPublicos.includes(modulo)) {
+    // Módulo de permisos que protege la ruta. Ej: "/dashboard/rrhh/liquidaciones"
+    // -> "rrhh"; "/dashboard/licitaciones-estudios" -> "licitaciones" (alias).
+    const modulo = moduloDeRuta(pathname);
+    if (modulo === null || modulo === "publico") {
       setIsAuthorized(true);
       return;
     }
