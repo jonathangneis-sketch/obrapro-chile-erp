@@ -1,488 +1,172 @@
 "use client";
-import { toast } from "sonner";
 
-import React, { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+/**
+ * Ficha de obra — la portada de cada proyecto.
+ *
+ * Una sola vista con lo que importa hoy en ESTA obra: avance contra plazo,
+ * costo real contra presupuesto, quién está en terreno y qué requiere acción,
+ * más los accesos que el jefe de obra usa a diario. Pensada primero para el
+ * celular (una columna, botones grandes) y en escritorio ancho pasa a dos
+ * columnas con las alertas a la derecha.
+ *
+ * Reemplaza al «Centro de Mando» anterior (2026-10-07), que mostraba los
+ * mismos KPI sueltos pero no el costo real, la asistencia del día ni las
+ * alertas, y listaba 18 módulos como enlaces de texto.
+ */
+
+import React from "react";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
-import { ProjectRepository, type ProjectRecord as Proyecto } from "@/lib/repositories/ProjectRepository";
-import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
-import { cn } from "@/lib/utils";
-import { parsearFechaLocal } from "@/lib/domain/permisos/plazos";
-import { vistaProyecto, type FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
-import { calcularAvanceFisico } from "@/lib/services/proyectoAvanceService";
-import { formatMoneda, formatPorcentaje } from "@/lib/utils/formatoMoneda";
+import { useParams } from "next/navigation";
+import { ArrowRight, Building2, CalendarDays, MapPin, ShieldAlert, TrendingUp, Users, Wallet } from "lucide-react";
+import { useFichaObra } from "@/hooks/useFichaObra";
+import { FranjaKpi, type CeldaKpi } from "@/components/rrhh/hub/HubRrhh";
+import { AccesosObra, AlertasObra, CostoObra, FichaTecnica } from "@/components/proyectos/ficha/FichaObraPartes";
+import { ACCESOS_MAS_OBRA, ACCESOS_PRINCIPALES_OBRA } from "@/lib/proyectos/accesosObra";
+import { B2BBadge } from "@/components/b2b";
+import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
-import {
-  Calendar,
-  DollarSign,
-  TrendingUp,
-  Users,
-  FileText,
-  AlertTriangle,
-  MapPin,
-  Phone,
-  Mail,
-  Building2,
-  Clock,
-  CheckCircle,
-  Activity,
-  Briefcase,
-  Layers,
-  ShieldAlert,
-  ChevronRight,
-  Kanban,
-  ShoppingCart,
-  Wallet,
-  Package,
-  Sparkles,
-  HardHat,
-  Ruler,
-  ShieldCheck,
-  ArrowRight,
-  CalendarDays,
-  Calculator,
-  CalendarRange,
-  Receipt,
-  Stamp,
-  FolderOpen,
-  Box
-} from "lucide-react";
-import { motion } from "framer-motion";
-import { B2BPanel, B2BSectionTitle, B2BBadge, B2BKpi } from "@/components/b2b";
+import { formatMoneda } from "@/lib/utils/formatoMoneda";
 
-interface ProyectoView {
-  id: string;
-  nombre: string;
-  descripcion?: string;
-  estado: string;
-  tipo?: string;
-  comuna?: string;
-  region?: string;
-  presupuesto: number;
-  presupuestoTotal?: number;
-  avance: number;
-  /** false si no hay presupuesto por partidas ni avance guardado: se muestra "—", no 0 %. */
-  avanceConocido: boolean;
-  fase: FaseProyecto;
-  moneda: "CLP" | "UF";
-  fechaInicio?: string;
-  fechaTermino?: string;
-  encargado?: string;
-  contacto?: { email?: string; telefono?: string };
-  rol?: string;
-  ito?: string;
-  mandante?: string;
-  rutObra?: string;
-  codigoActividadSII?: string;
-  organizationId: string;
-}
+const tonoFase = (fase: FaseProyecto) =>
+  fase === "ejecucion" || fase === "recepcion" ? "plan" : fase === "estudio" ? "pro" : fase === "pausado" ? "alerta" : "neutro";
 
-interface ResumenStats {
-  rdiAbiertas: number;
-  ncrAbiertas: number;
-  trabajadores: number;
-}
-
-const getStatusTono = (fase: FaseProyecto) => {
-  if (fase === "ejecucion" || fase === "recepcion") return "plan";
-  if (fase === "estudio") return "pro";
-  if (fase === "pausado") return "alerta";
-  return "neutro";
-};
-
-/**
- * Fechas "YYYY-MM-DD" a mediodía local. `new Date("2026-09-24")` se interpreta
- * como medianoche UTC y en Chile se muestra como el día anterior — mismo bug
- * de fechas ya documentado en el repo (ver lib/domain/permisos/plazos.ts).
- */
-function fechaLocal(f: string): Date {
-  return parsearFechaLocal(f.slice(0, 10));
-}
-
-/**
- * Plazo transcurrido de la obra: "Día X de Y" y % del plazo consumido, para
- * poder compararlo con el avance físico (auditoría 24-sep-2026: el sistema
- * mostraba las fechas pero nunca cuánto plazo se había consumido).
- */
-function calcularPlazoObra(fechaInicio?: string, fechaTermino?: string) {
-  if (!fechaInicio) return null;
-  const hoy = new Date();
-  const hoyLocal = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 12, 0, 0);
-  const msPorDia = 86_400_000;
-  const inicio = fechaLocal(fechaInicio);
-  const transcurridos = Math.floor((hoyLocal.getTime() - inicio.getTime()) / msPorDia);
-  if (transcurridos < 0) return { dia: `Parte en ${Math.abs(transcurridos)} día(s)`, pct: null as number | null };
-  if (!fechaTermino) return { dia: `Día ${transcurridos + 1}`, pct: null as number | null };
-  const totales = Math.round((fechaLocal(fechaTermino).getTime() - inicio.getTime()) / msPorDia);
-  if (totales <= 0) return { dia: `Día ${transcurridos + 1}`, pct: null as number | null };
-  return {
-    dia: `Día ${transcurridos + 1} de ${totales}`,
-    pct: Math.min(100, Math.round(((transcurridos + 1) / totales) * 100)),
-  };
-}
-
-export default function ProyectoResumenPage() {
+export default function FichaObraPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const { user, sesion, isAnonymous } = useAuth();
-  const [proyecto, setProyecto] = useState<ProyectoView | null>(null);
-  const [stats, setStats] = useState<ResumenStats>({
-    rdiAbiertas: 0,
-    ncrAbiertas: 0,
-    trabajadores: 0,
-  });
-  const [loading, setLoading] = useState(true);
+  const f = useFichaObra(id);
 
-  useEffect(() => {
-    if (!id || !sesion?.organizationId || isAnonymous) {
-      setLoading(false);
-      return;
-    }
-    const load = async () => {
-      try {
-        const projectRepo = new ProjectRepository();
-        const p = await projectRepo.getById(id as string);
-        if (p) {
-          // Normaliza las tres formas de documento (ver vistaProyecto): el
-          // presupuesto, las fechas y el estado se leían de campos que los
-          // proyectos creados desde "Nuevo proyecto" no tienen.
-          const raw = { ...(p as unknown as Record<string, unknown>), id: id as string };
-          const v = vistaProyecto(raw);
-          const avanceReal = await calcularAvanceFisico(id as string).catch(() => null);
-          const avance = avanceReal ?? v.avanceDoc;
-          setProyecto({
-            ...(raw as unknown as ProyectoView),
-            estado: v.etiquetaFase,
-            fase: v.fase,
-            moneda: v.moneda,
-            presupuesto: v.presupuesto,
-            presupuestoTotal: undefined,
-            avance: avance ?? 0,
-            avanceConocido: avance !== null,
-            fechaInicio: v.fechaInicio || undefined,
-            fechaTermino: v.fechaTermino || undefined,
-            comuna: v.comuna || undefined,
-            region: v.region || undefined,
-            mandante: v.cliente || undefined,
-          });
-        }
-
-        const [rdisData, ncrsData, trabsData] = await Promise.all([
-          DashboardRepository.getRdis<{ proyectoId?: string; estado?: string }>(
-            sesion.organizationId,
-          ),
-          DashboardRepository.getNoConformidades<{
-            proyectoId?: string;
-            estado?: string;
-          }>(sesion.organizationId),
-          FinanzasRepository.getTrabajadoresActivos(sesion.organizationId),
-        ]);
-
-        const rdiProyecto = rdisData.filter(
-          (r) => r.proyectoId === id && r.estado === "Abierta",
-        );
-        const ncrProyecto = ncrsData.filter(
-          (n) => n.proyectoId === id && n.estado === "Abierta",
-        );
-        const trabajadoresDeLaObra = trabsData.filter(
-          (t) => t.proyectoId === id,
-        );
-
-        setStats({
-          rdiAbiertas: rdiProyecto.length,
-          ncrAbiertas: ncrProyecto.length,
-          trabajadores: trabajadoresDeLaObra.length,
-        });
-      } catch (err) {
-        console.error(err);
-        toast.error("Ocurrió un error en la operación.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
-  }, [id, sesion, user, isAnonymous]);
-
-  if (loading) {
+  if (f.cargando && !f.proyecto) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center p-6">
-        <div className="w-8 h-8 border-2 border-[var(--text-primary)] border-t-transparent animate-spin" />
+      <div className="flex min-h-[60vh] items-center justify-center p-6" aria-busy="true">
+        <div className="h-8 w-8 animate-spin border-2 border-[var(--text-primary)] border-t-transparent" />
       </div>
     );
   }
 
-  if (!proyecto) {
+  if (!f.proyecto) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center p-6">
-        <div className="flex w-full max-w-[420px] flex-col items-center border border-[var(--primary)] bg-[var(--bg-surface)] p-6 @md:p-12 text-center">
-          <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--primary)] bg-[var(--primary)]/5">
-            <ShieldAlert size={28} className="text-[var(--primary)]" />
-          </div>
-          <h1 className="mb-3 font-mono text-2xl font-black uppercase tracking-tight text-[var(--text-primary)]">
-            Proyecto no disponible
-          </h1>
-          <p className="mb-8 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-            El proyecto no existe o no tienes credenciales suficientes para visualizar este centro de costo.
+      <div className="flex min-h-[60vh] items-center justify-center p-4">
+        <div className="w-full max-w-[420px] border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 text-center">
+          <ShieldAlert size={28} className="mx-auto mb-4 text-[var(--primary)]" />
+          <h1 className="mb-3 text-2xl">Obra no disponible</h1>
+          <p className="mb-6 text-[13px] text-[var(--text-secondary)]">
+            La obra no existe o tu cuenta no tiene acceso a ella.
           </p>
           <Link
             href="/dashboard/proyectos"
-            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-[var(--bg-surface)]"
+            className="inline-flex min-h-11 items-center gap-2 border border-[var(--text-primary)] px-5 font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)]"
           >
-            Volver al Portafolio <ArrowRight size={16} />
+            Ver todas las obras <ArrowRight size={14} />
           </Link>
         </div>
       </div>
     );
   }
 
-  const hoyMediodia = new Date();
-  hoyMediodia.setHours(12, 0, 0, 0);
-  const diasRestantes = proyecto.fechaTermino
-    ? Math.round((fechaLocal(proyecto.fechaTermino).getTime() - hoyMediodia.getTime()) / 86_400_000)
-    : null;
-  const plazo = calcularPlazoObra(proyecto.fechaInicio, proyecto.fechaTermino);
+  const p = f.proyecto;
+  const plazo = f.plazo;
+  const atraso = p.avance !== null && plazo?.pct != null && plazo.pct - p.avance >= 10;
+  const sobrecosto = f.costo?.usadoPct != null && (f.costo.usadoPct > 100 || (p.avance !== null && f.costo.usadoPct - p.avance >= 10));
+  const faltan = f.presentesHoy !== null && f.dotacion > 0 && f.presentesHoy < f.dotacion;
+  const base = `/dashboard/proyectos/${id}`;
+
+  const kpis: CeldaKpi[] = [
+    {
+      href: `${base}/programacion`,
+      icono: TrendingUp,
+      valor: p.avance !== null ? `${Math.round(p.avance)}%` : "—",
+      etiqueta: "Avance",
+      detalle: plazo?.pct != null ? `Plazo ${plazo.pct}% · ${plazo.texto}` : plazo?.texto ?? "Sin fechas",
+      alerta: atraso,
+    },
+    {
+      href: `${base}/finanzas`,
+      icono: Wallet,
+      valor: f.costo?.usadoPct != null ? `${Math.round(f.costo.usadoPct)}%` : "—",
+      etiqueta: "Costo",
+      detalle: f.costo ? `${formatMoneda(f.costo.usado, p.moneda)} usado` : "Sin acceso",
+      alerta: sobrecosto,
+    },
+    {
+      href: `${base}/ejecucion/rrhh/asistencia`,
+      icono: Users,
+      valor: f.presentesHoy !== null ? `${f.presentesHoy}/${f.dotacion}` : `—/${f.dotacion}`,
+      etiqueta: "En obra hoy",
+      detalle: f.dotacion === 0 ? "Sin personal asignado" : faltan ? `${f.dotacion - (f.presentesHoy ?? 0)} sin marca` : "Todos marcaron",
+      alerta: faltan,
+    },
+  ];
+
+  const lugar = [p.comuna, p.region].filter(Boolean).join(", ");
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 @xl:px-6 @3xl:px-12 @3xl:py-10">
-      
-      {/* ══ Encabezado Hero ══ */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.35 }}
-        className="flex flex-col items-stretch border border-[var(--text-primary)] bg-[var(--bg-surface)] lg:flex-row"
-      >
-        <div className="flex min-w-0 flex-1 flex-col justify-center p-5 @xl:p-6 @4xl:p-8">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center border border-[var(--border-default)] bg-[var(--bg-elevated)]">
-              <Box size={15} className="text-[var(--text-muted)]" />
-            </div>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
-              Centro de Mando
-            </span>
-            <div className="ml-1 sm:ml-4">
-              <B2BBadge tono={getStatusTono(proyecto.fase)}>
-                {proyecto.estado || "Sin estado"}
-              </B2BBadge>
-            </div>
-            {proyecto.tipo && (
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] border border-[var(--text-muted)] px-2 py-0.5 ml-1 sm:ml-2">
-                {proyecto.tipo}
+    <div className="flex min-h-full flex-col p-4 @md:p-6 @4xl:p-8">
+      <div className="mx-auto w-full max-w-[1400px] space-y-4 @md:space-y-6">
+        {/* Encabezado compacto */}
+        <header className="border-b border-[var(--text-primary)] pb-4">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Ficha de obra</span>
+            <B2BBadge tono={tonoFase(p.fase)}>{p.etiquetaFase || "Sin estado"}</B2BBadge>
+            {p.tipo && <B2BBadge>{p.tipo}</B2BBadge>}
+          </div>
+          <h1 className="text-3xl break-words">{p.nombre}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-[var(--text-secondary)]">
+            {lugar && (
+              <span className="inline-flex items-center gap-1.5"><MapPin size={13} className="shrink-0" />{lugar}</span>
+            )}
+            {plazo && (
+              <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="shrink-0" />{plazo.texto}</span>
+            )}
+            {plazo?.diasRestantes != null && (
+              <span className={plazo.diasRestantes < 0 ? "font-bold text-[var(--status-error)]" : ""}>
+                {plazo.diasRestantes >= 0
+                  ? `Término ${formatFechaCL(p.fechaTermino)} · faltan ${plazo.diasRestantes} días`
+                  : `Venció el ${formatFechaCL(p.fechaTermino)}`}
               </span>
             )}
-          </div>
-          <h1 className="mb-2 font-sans text-3xl font-black tracking-tighter text-[var(--text-primary)] @3xl:text-5xl max-w-5xl leading-[1.1] break-words">
-            {proyecto.nombre}
-          </h1>
-          {(proyecto.comuna || proyecto.region) && (
-            <p className="flex items-center gap-2 text-[13px] text-[var(--text-muted)] mt-4 min-w-0">
-              <MapPin size={14} className="shrink-0" />
-              {[proyecto.comuna, proyecto.region].filter(Boolean).join(", ")}
-            </p>
-          )}
-        </div>
-      </motion.div>
+          </p>
+        </header>
 
-      {/* ══ KPIs Globales ══ */}
-      <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2 @7xl:grid-cols-4">
-        <B2BKpi
-          etiqueta="Avance físico global"
-          valor={proyecto.avanceConocido ? formatPorcentaje(proyecto.avance).replace(/\s*%$/, "") : "—"}
-          unidad={proyecto.avanceConocido ? "%" : undefined}
-          nota={`Inicio: ${formatFechaCL(proyecto.fechaInicio)}${plazo?.pct != null ? ` · Plazo consumido: ${plazo.pct}%` : ""}`}
-          icono={TrendingUp}
-        />
-        <B2BKpi
-          etiqueta="Presupuesto asignado"
-          valor={proyecto.presupuesto > 0 ? formatMoneda(proyecto.presupuesto, proyecto.moneda) : "Sin presupuesto"}
-          nota="Monto total del contrato"
-          icono={DollarSign}
-        />
-        <B2BKpi
-          etiqueta="Dotación en terreno"
-          valor={stats.trabajadores}
-          unidad="personas"
-          nota="Personal activo en obra"
-          icono={Users}
-        />
-        <B2BKpi
-          etiqueta={diasRestantes !== null ? (diasRestantes >= 0 ? "Días restantes" : "Días vencido") : "Plazo de término"}
-          valor={diasRestantes !== null ? Math.abs(diasRestantes) : "—"}
-          nota={`Término: ${formatFechaCL(proyecto.fechaTermino)}${plazo ? ` · ${plazo.dia}` : ""}`}
-          alerta={diasRestantes !== null && diasRestantes < 0}
-          icono={CalendarDays}
-        />
-      </div>
-
-      {/* ══ Centro de Riesgos y Ficha Técnica ══ */}
-      <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2">
-        
-        {/* Riesgos */}
-        <B2BPanel marcas>
-          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
-            <B2BSectionTitle numero="01" titulo="Centro de Riesgos" />
+        {/* Celular/tablet: KPI → alertas → accesos → costo → ficha.
+            Escritorio ancho: columna principal + columna lateral (alertas y ficha). */}
+        <div className="grid gap-4 @md:gap-6 @5xl:grid-cols-[minmax(0,1fr)_380px] @5xl:items-start">
+          <div className="order-1 min-w-0 @5xl:col-start-1 @5xl:row-start-1">
+            <FranjaKpi celdas={kpis} />
           </div>
-          <div className="p-5">
-            <div className="grid grid-cols-2 gap-4">
-              <div className={cn("border p-5", stats.rdiAbiertas > 0 ? "border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]" : "border-[var(--text-primary)]")}>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2">RDI Abiertos</div>
-                <div className={cn("font-mono text-3xl font-black", stats.rdiAbiertas > 0 ? "text-[var(--status-warning)]" : "text-[var(--text-primary)]")}>
-                  {stats.rdiAbiertas}
-                </div>
-              </div>
-              <div className={cn("border p-5", stats.ncrAbiertas > 0 ? "border-[var(--primary)] bg-[var(--primary)]/5" : "border-[var(--text-primary)]")}>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2">NCR Activas</div>
-                <div className={cn("font-mono text-3xl font-black", stats.ncrAbiertas > 0 ? "text-[var(--primary)]" : "text-[var(--text-primary)]")}>
-                  {stats.ncrAbiertas}
-                </div>
-              </div>
+
+          <div className="contents @5xl:col-start-2 @5xl:row-span-3 @5xl:row-start-1 @5xl:block @5xl:space-y-6">
+            <div className="order-2 min-w-0">
+              <AlertasObra proyectoId={id} alertas={f.alertas} cargando={f.cargando} />
             </div>
-            {stats.rdiAbiertas === 0 && stats.ncrAbiertas === 0 && (
-              <div className="mt-4 flex items-center gap-2 border border-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] p-3">
-                <CheckCircle size={16} className="text-[var(--status-success)]" />
-                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--status-success)]">Operación fluida. Cero hallazgos críticos.</span>
-              </div>
-            )}
-          </div>
-        </B2BPanel>
-
-        {/* Ficha */}
-        <B2BPanel marcas>
-          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
-            <B2BSectionTitle numero="02" titulo="Ficha Técnica" />
-          </div>
-          <div className="p-5">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4 [&_dd]:break-words [&>div]:min-w-0">
-              <div>
-                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Director de Obra</dt>
-                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.encargado || "No Asignado"}</dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Mandante</dt>
-                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.mandante || "No Especificado"}</dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">I.T.O.</dt>
-                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.ito || "No Definido"}</dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Contacto</dt>
-                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.contacto?.telefono || "—"}</dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">RUT de la Obra</dt>
-                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.rutObra || "Sin RUT propio"}</dd>
-              </div>
-            </div>
-            {proyecto.descripcion && (
-              <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
-                <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
-                  {proyecto.descripcion}
+            <div className="order-5 min-w-0">
+              <FichaTecnica
+                filas={[
+                  ["Mandante", p.mandante],
+                  ["Director de obra", p.encargado],
+                  ["I.T.O.", p.ito],
+                  ["Contacto", p.telefono],
+                  ["Presupuesto", p.presupuesto > 0 ? formatMoneda(p.presupuesto, p.moneda) : undefined],
+                  ["RUT de la obra", p.rutObra],
+                  ["Inicio", p.fechaInicio ? formatFechaCL(p.fechaInicio) : undefined],
+                  ["Término", p.fechaTermino ? formatFechaCL(p.fechaTermino) : undefined],
+                ]}
+              />
+              {p.descripcion && (
+                <p className="mt-3 flex gap-2 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                  <Building2 size={14} className="mt-0.5 shrink-0" /> {p.descripcion}
                 </p>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </B2BPanel>
+
+          <div className="order-3 min-w-0 @5xl:col-start-1 @5xl:row-start-2">
+            <AccesosObra proyectoId={id} principales={ACCESOS_PRINCIPALES_OBRA} mas={ACCESOS_MAS_OBRA} />
+          </div>
+
+          <div className="order-4 min-w-0 @5xl:col-start-1 @5xl:row-start-3">
+            <CostoObra proyectoId={id} costo={f.costo} moneda={p.moneda} avance={p.avance} cargando={f.cargando} />
+          </div>
+        </div>
       </div>
-
-      {/* ══ Navegación de Módulos (Acceso a Módulos) ══ */}
-      <B2BPanel marcas>
-        <div className="border-b border-[var(--border-default)] px-5 py-4">
-          <B2BSectionTitle numero="03" titulo="Módulos del Proyecto" />
-        </div>
-        <div className="grid grid-cols-1 @3xl:grid-cols-3 divide-y @3xl:divide-y-0 @3xl:divide-x divide-[var(--border-default)]">
-          
-          {/* Estudio y Propuesta */}
-          <div className="p-6 bg-[var(--bg-surface)]">
-            <div className="flex items-center gap-3 mb-5">
-              <Layers size={18} className="text-[var(--primary)]" strokeWidth={1.5} />
-              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)]">Estudio y propuesta</h4>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Link href={`/dashboard/proyectos/${id}/cubicacion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Ruler size={16} strokeWidth={1.5} /> Cubicación</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/presupuesto`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Calculator size={16} strokeWidth={1.5} /> Presupuesto</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/programacion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><CalendarDays size={16} strokeWidth={1.5} /> Programación</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Layers size={16} strokeWidth={1.5} /> Ingeniería</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Obra */}
-          <div className="p-6 bg-[var(--bg-surface)]">
-            <div className="flex items-center gap-3 mb-5">
-              <HardHat size={18} className="text-[var(--primary)]" strokeWidth={1.5} />
-              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)]">Obra</h4>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Link href={`/dashboard/proyectos/${id}/ejecucion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><HardHat size={16} strokeWidth={1.5} /> Ejecución</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/plan-semanal`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><CalendarRange size={16} strokeWidth={1.5} /> Plan semanal</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/calidad`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><ShieldCheck size={16} strokeWidth={1.5} /> Calidad</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/sso`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><ShieldAlert size={16} strokeWidth={1.5} /> Prevención SSO</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/bodega`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Package size={16} strokeWidth={1.5} /> Bodega y pañol</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Administración */}
-          <div className="p-6 bg-[var(--bg-surface)]">
-            <div className="flex items-center gap-3 mb-5">
-              <Receipt size={18} className="text-[var(--primary)]" strokeWidth={1.5} />
-              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)]">Administración</h4>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Link href={`/dashboard/proyectos/${id}/finanzas`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Receipt size={16} strokeWidth={1.5} /> Finanzas</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/abastecimiento/aprobaciones`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><ShoppingCart size={16} strokeWidth={1.5} /> Aprobaciones OC</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/permisos`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><Stamp size={16} strokeWidth={1.5} /> Permisos</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/documentacion`} className="group flex items-center justify-between border border-transparent hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[var(--bg-elevated)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]"><FolderOpen size={16} strokeWidth={1.5} /> Documentación</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-              <Link href={`/dashboard/proyectos/${id}/ia`} className="group flex items-center justify-between border border-[var(--primary)] bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] p-3 transition-colors hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]">
-                <div className="flex items-center gap-2 text-[13px] font-bold text-[var(--primary)]"><Sparkles size={16} strokeWidth={2} /> Copiloto IA</div>
-                <ArrowRight size={14} className="text-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-            </div>
-          </div>
-          
-        </div>
-      </B2BPanel>
-
     </div>
   );
 }

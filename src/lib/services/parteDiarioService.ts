@@ -1,5 +1,10 @@
 import {
+  collection,
   doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
   writeBatch,
   increment,
   serverTimestamp,
@@ -112,4 +117,24 @@ export async function guardarParteDiario(
 
   // Ejecución atómica (Offline-First compatible)
   await batch.commit();
+}
+
+/**
+ * Fecha ("YYYY-MM-DD") del parte diario más reciente de la obra, o null si no
+ * hay ninguno. Lo usa la ficha de obra para avisar cuando el libro de obra se
+ * dejó de llenar. Un solo campo ordenado: no requiere índice compuesto.
+ */
+export async function obtenerFechaUltimoParteDiario(
+  proyectoId: string,
+): Promise<string | null> {
+  const snap = await getDocs(
+    query(
+      collection(db, "proyectos", proyectoId, "partes_diarios"),
+      orderBy("fecha", "desc"),
+      limit(1),
+    ),
+  );
+  if (snap.empty) return null;
+  const fecha = snap.docs[0].data()?.fecha;
+  return typeof fecha === "string" ? fecha.slice(0, 10) : snap.docs[0].id.slice(0, 10);
 }

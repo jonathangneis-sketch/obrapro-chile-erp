@@ -96,7 +96,9 @@ export default function ProjectLayout({ children, params }: Props) {
       SELF_MANAGED_SUFFIXES.some((s) => pathname.endsWith(s)));
 
   if (pathname && !gestionaPropio) {
-    if (pathname === base) {
+    // La portada del proyecto es /resumen (/[id] redirige ahí): su "Volver"
+    // tiene que salir a la lista de obras, no a sí misma.
+    if (pathname === base || pathname === `${base}/resumen`) {
       backHref = "/dashboard/proyectos";
       backLabel = "Volver a Proyectos";
     } else {

@@ -51,7 +51,7 @@ const NAV_SECTIONS: ProjectNavSection[] = [
     id: "general",
     label: "General",
     items: [
-      { suffix: "/resumen", label: "Resumen", icon: LayoutDashboard },
+      { suffix: "/resumen", label: "Ficha de obra", icon: LayoutDashboard },
     ],
   },
   {
@@ -118,7 +118,7 @@ function NavLink({
         "group flex items-center gap-3 transition-colors outline-none",
         colapsado ? "justify-center px-0 py-3 mx-1" : "px-4 py-2 mx-2",
         active
-          ? "bg-[color-mix(in_srgb,var(--status-warning)_80%,transparent)] text-[var(--primary)] font-bold border-l-[3px] border-[var(--primary)]"
+          ? "bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold border-l-[3px] border-[var(--primary)]"
           : "text-[var(--text-muted)] border-l-[3px] border-transparent hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]",
       )}
     >

@@ -116,6 +116,29 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.18.0] — 2026-10-07
+
+Ficha de obra: una sola vista por proyecto, pensada para el celular del jefe de obra.
+
+- `/dashboard/proyectos/{id}/resumen` (la portada de cada obra) se rehízo:
+  - **3 indicadores**: avance físico (y plazo consumido), % del presupuesto usado según el Cost
+    Ledger, y personal en obra hoy (marcas de asistencia de ESA obra contra trabajadores asignados).
+  - **Requieren acción**, calculado (`lib/domain/proyectos/fichaObra.ts`, con pruebas): documentos
+    laborales vencidos del personal de la obra, plazo vencido, sobre presupuesto o costo adelantado al
+    avance, atraso contra el plazo, NCR y RDI abiertas, OC por aprobar, trabajadores sin marca hoy y
+    días sin parte diario. Lo crítico primero; cada alerta lleva a la pantalla donde se resuelve.
+  - **En terreno**: 8 botones grandes (parte diario, asistencia, plan semanal, bodega, prevención,
+    calidad, aprobar OC, presupuesto) + «Más» con oficina técnica y administración (13 módulos).
+  - **Costo real vs presupuesto**: gastado, comprometido y pagado, con barra contra el avance físico y
+    desglose por categoría (mano de obra, materiales, subcontratos, equipos, indirectos).
+  - Ficha técnica plegable. Si una fuente no se puede leer (p. ej. el rol no ve costos) se dice; no se
+    muestra un cero falso.
+- Menú del proyecto: «Resumen» pasa a «Ficha de obra», y el ítem activo era naranja sobre naranja
+  (ilegible): ahora es negro con texto blanco, como el resto del sistema.
+- El «Volver» de la ficha llevaba a la misma ficha (el proyecto redirige a /resumen): ahora vuelve a
+  la lista de obras.
+- `obtenerFechaUltimoParteDiario()` en `parteDiarioService`.
+
 ## [0.17.1] — 2026-10-07
 
 Cobro de suscripciones reparado (y las pruebas de nuevo en verde, 1545/1545).

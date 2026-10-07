@@ -1,0 +1,290 @@
+/**
+ * Ficha de obra — lógica pura (sin React ni Firestore) para poder probarla.
+ *
+ * Junta en un solo lugar lo que el jefe de obra y la gerencia necesitan ver de
+ * UNA obra: avance contra plazo, costo real contra presupuesto, dotación del
+ * día y lo que requiere acción. Los datos ya existían repartidos en módulos
+ * separados (Cost Ledger, asistencia, OC, partes diarios, calidad); aquí solo
+ * se resumen y se decide qué es alerta.
+ */
+
+/* ───────────────────── Costo contra presupuesto ───────────────────── */
+
+/** Lo mínimo que se necesita de una entrada del Cost Ledger. */
+export interface EntradaCostoObra {
+  tipo: string; // COMPROMETIDO | INCURRIDO | PAGADO | FORECAST_AJUSTE
+  categoria: string; // MATERIALES | MANO_OBRA | SUBCONTRATO | EQUIPOS | INDIRECTO
+  montoNeto: number;
+}
+
+export const ETIQUETA_CATEGORIA_COSTO: Record<string, string> = {
+  MANO_OBRA: "Mano de obra",
+  MATERIALES: "Materiales",
+  SUBCONTRATO: "Subcontratos",
+  EQUIPOS: "Equipos",
+  INDIRECTO: "Indirectos",
+};
+
+const ORDEN_CATEGORIAS = ["MANO_OBRA", "MATERIALES", "SUBCONTRATO", "EQUIPOS", "INDIRECTO"];
+
+export interface CostoCategoria {
+  categoria: string;
+  etiqueta: string;
+  incurrido: number;
+  comprometido: number;
+  /** incurrido + comprometido: lo que ya se gastó o ya está comprometido. */
+  usado: number;
+}
+
+export interface ResumenCostoObra {
+  presupuesto: number;
+  incurrido: number;
+  comprometido: number;
+  pagado: number;
+  /** incurrido + comprometido (mismo criterio que `getObraCostSummary`). */
+  usado: number;
+  /** % del presupuesto usado; null si la obra no tiene presupuesto. */
+  usadoPct: number | null;
+  /** Solo categorías con movimiento, en orden fijo. */
+  porCategoria: CostoCategoria[];
+}
+
+export function resumirCostoObra(
+  entradas: readonly EntradaCostoObra[],
+  presupuesto: number,
+): ResumenCostoObra {
+  let incurrido = 0;
+  let comprometido = 0;
+  let pagado = 0;
+  const cat = new Map<string, { incurrido: number; comprometido: number }>();
+
+  for (const e of entradas) {
+    const monto = Number.isFinite(e.montoNeto) ? e.montoNeto : 0;
+    const fila = cat.get(e.categoria) ?? { incurrido: 0, comprometido: 0 };
+    if (e.tipo === "INCURRIDO") {
+      incurrido += monto;
+      fila.incurrido += monto;
+    } else if (e.tipo === "COMPROMETIDO") {
+      comprometido += monto;
+      fila.comprometido += monto;
+    } else if (e.tipo === "PAGADO") {
+      pagado += monto;
+    }
+    cat.set(e.categoria, fila);
+  }
+
+  const usado = incurrido + comprometido;
+  const presupuestoValido = Number.isFinite(presupuesto) && presupuesto > 0 ? presupuesto : 0;
+
+  const porCategoria = [...cat.entries()]
+    .map(([categoria, v]) => ({
+      categoria,
+      etiqueta: ETIQUETA_CATEGORIA_COSTO[categoria] ?? categoria,
+      incurrido: v.incurrido,
+      comprometido: v.comprometido,
+      usado: v.incurrido + v.comprometido,
+    }))
+    .filter((c) => c.usado !== 0)
+    .sort((a, b) => {
+      const ia = ORDEN_CATEGORIAS.indexOf(a.categoria);
+      const ib = ORDEN_CATEGORIAS.indexOf(b.categoria);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+  return {
+    presupuesto: presupuestoValido,
+    incurrido,
+    comprometido,
+    pagado,
+    usado,
+    usadoPct: presupuestoValido > 0 ? Math.round((usado / presupuestoValido) * 1000) / 10 : null,
+    porCategoria,
+  };
+}
+
+/* ───────────────────────── Requieren acción ───────────────────────── */
+
+export interface DatosAlertasObra {
+  /** La obra está en ejecución (no en estudio, pausada ni cerrada). */
+  enEjecucion: boolean;
+  diasRestantes: number | null;
+  avancePct: number | null;
+  plazoPct: number | null;
+  costoPct: number | null;
+  rdiAbiertas: number;
+  ncrAbiertas: number;
+  /** Trabajadores activos asignados a la obra. */
+  dotacion: number;
+  /** Presentes hoy; null si no se pudo leer la asistencia. */
+  presentesHoy: number | null;
+  esDiaHabil: boolean;
+  ocPorAprobar: number;
+  /** Días desde el último parte diario; null si nunca hubo uno. */
+  diasSinParte: number | null;
+  /** Vencimientos de RRHH vencidos/críticos de trabajadores de esta obra. */
+  vencimientosCriticos: number;
+}
+
+export type NivelAlertaObra = "critico" | "atencion";
+
+export interface AlertaObra {
+  id: string;
+  nivel: NivelAlertaObra;
+  titulo: string;
+  detalle: string;
+  /** Ruta absoluta o relativa a la obra (empieza sin "/"). */
+  destino: string;
+}
+
+const UMBRAL_ATRASO = 10; // puntos de % entre plazo consumido y avance
+const UMBRAL_ATRASO_CRITICO = 20;
+const UMBRAL_COSTO_ADELANTADO = 10;
+
+export function alertasDeObra(d: DatosAlertasObra): AlertaObra[] {
+  const a: AlertaObra[] = [];
+
+  if (d.vencimientosCriticos > 0) {
+    a.push({
+      id: "rrhh",
+      nivel: "critico",
+      titulo: `${d.vencimientosCriticos} documento${d.vencimientosCriticos === 1 ? "" : "s"} laboral${d.vencimientosCriticos === 1 ? "" : "es"} vencido${d.vencimientosCriticos === 1 ? "" : "s"}`,
+      detalle: "Contratos, exámenes o acreditaciones del personal de esta obra",
+      destino: "/dashboard/rrhh/vencimientos",
+    });
+  }
+
+  if (d.enEjecucion && d.diasRestantes !== null && d.diasRestantes < 0) {
+    const n = Math.abs(d.diasRestantes);
+    a.push({
+      id: "plazo",
+      nivel: "critico",
+      titulo: `Plazo vencido hace ${n} día${n === 1 ? "" : "s"}`,
+      detalle: "La fecha de término ya pasó y la obra sigue en ejecución",
+      destino: "programacion",
+    });
+  }
+
+  if (d.costoPct !== null && d.costoPct > 100) {
+    a.push({
+      id: "sobrecosto",
+      nivel: "critico",
+      titulo: `Sobre presupuesto: ${formatoPct(d.costoPct)} usado`,
+      detalle: "Lo gastado y comprometido ya supera el presupuesto de la obra",
+      destino: "finanzas",
+    });
+  } else if (
+    d.costoPct !== null &&
+    d.avancePct !== null &&
+    d.costoPct - d.avancePct >= UMBRAL_COSTO_ADELANTADO
+  ) {
+    a.push({
+      id: "costo-adelantado",
+      nivel: "atencion",
+      titulo: `Costo adelantado al avance`,
+      detalle: `${formatoPct(d.costoPct)} del presupuesto usado con ${formatoPct(d.avancePct)} de avance`,
+      destino: "finanzas",
+    });
+  }
+
+  if (d.enEjecucion && d.avancePct !== null && d.plazoPct !== null) {
+    const atraso = d.plazoPct - d.avancePct;
+    if (atraso >= UMBRAL_ATRASO) {
+      a.push({
+        id: "atraso",
+        nivel: atraso >= UMBRAL_ATRASO_CRITICO ? "critico" : "atencion",
+        titulo: `Avance atrasado ${Math.round(atraso)} puntos`,
+        detalle: `${formatoPct(d.avancePct)} de avance con ${formatoPct(d.plazoPct)} del plazo consumido`,
+        destino: "programacion",
+      });
+    }
+  }
+
+  if (d.ncrAbiertas > 0) {
+    a.push({
+      id: "ncr",
+      nivel: "atencion",
+      titulo: `${d.ncrAbiertas} no conformidad${d.ncrAbiertas === 1 ? "" : "es"} abierta${d.ncrAbiertas === 1 ? "" : "s"}`,
+      detalle: "Calidad",
+      destino: "calidad",
+    });
+  }
+
+  if (d.rdiAbiertas > 0) {
+    a.push({
+      id: "rdi",
+      nivel: "atencion",
+      titulo: `${d.rdiAbiertas} RDI sin responder`,
+      detalle: "Consultas al proyectista o mandante",
+      destino: "calidad",
+    });
+  }
+
+  if (d.ocPorAprobar > 0) {
+    a.push({
+      id: "oc",
+      nivel: "atencion",
+      titulo: `${d.ocPorAprobar} orden${d.ocPorAprobar === 1 ? "" : "es"} de compra por aprobar`,
+      detalle: "Materiales detenidos hasta su aprobación",
+      destino: "abastecimiento/aprobaciones",
+    });
+  }
+
+  if (d.enEjecucion && d.esDiaHabil && d.dotacion > 0 && d.presentesHoy !== null) {
+    const faltan = d.dotacion - d.presentesHoy;
+    if (faltan > 0) {
+      a.push({
+        id: "asistencia",
+        nivel: "atencion",
+        titulo: `${faltan} trabajador${faltan === 1 ? "" : "es"} sin marca hoy`,
+        detalle: `${d.presentesHoy} de ${d.dotacion} marcaron asistencia`,
+        destino: "ejecucion/rrhh/asistencia",
+      });
+    }
+  }
+
+  if (d.enEjecucion && d.esDiaHabil && (d.diasSinParte === null || d.diasSinParte >= 2)) {
+    a.push({
+      id: "parte",
+      nivel: "atencion",
+      titulo:
+        d.diasSinParte === null
+          ? "Sin partes diarios registrados"
+          : `Sin parte diario hace ${d.diasSinParte} días`,
+      detalle: "El libro de obra respalda avances, clima y personal ante el mandante",
+      destino: "ejecucion/parte-diario",
+    });
+  }
+
+  // Lo crítico primero; dentro de cada nivel se respeta el orden de arriba.
+  return [...a.filter((x) => x.nivel === "critico"), ...a.filter((x) => x.nivel === "atencion")];
+}
+
+/* ───────────────────────────── Utilidades ───────────────────────────── */
+
+export function formatoPct(n: number): string {
+  const r = Math.round(n * 10) / 10;
+  return `${Number.isInteger(r) ? r : r.toFixed(1).replace(".", ",")} %`;
+}
+
+/** Lunes a viernes, en la fecha de Chile dada como "YYYY-MM-DD". */
+export function esDiaHabilChile(fechaISO: string): boolean {
+  const [y, m, d] = fechaISO.split("-").map(Number);
+  const dia = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay();
+  return dia >= 1 && dia <= 5;
+}
+
+/** Días completos entre dos fechas "YYYY-MM-DD" (b − a). */
+export function diasEntre(a: string, b: string): number {
+  const f = (s: string) => {
+    const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((f(b) - f(a)) / 86_400_000);
+}
+
+/** Resuelve el destino de una alerta a una URL completa. */
+export function rutaAlerta(alerta: AlertaObra, proyectoId: string): string {
+  return alerta.destino.startsWith("/")
+    ? alerta.destino
+    : `/dashboard/proyectos/${proyectoId}/${alerta.destino}`;
+}
