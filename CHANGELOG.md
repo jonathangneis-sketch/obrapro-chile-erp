@@ -116,6 +116,16 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.15.0] — 2026-10-07
+
+### Cambiado
+- **Centro de Operaciones de RRHH rediseñado, una sola pantalla para celular, tablet y escritorio.** Franja de 3 indicadores (Activos, Sin marcaje, Alertas), panel «Requieren acción» con las 3 alertas más urgentes, grilla de accesos directos (3 por fila en celular, 4 en tablet, 6 en escritorio ancho), botón «Más» que abre el resto de los módulos y «Próximos vencimientos». En escritorio las alertas pasan a una columna lateral. Estilo cuadrado de ObraPro.
+- Si la lectura de vencimientos o asistencia falla, se dice «N/D» o «no se pudo verificar» (nunca un cero ni un «sin alertas» falso).
+
+### Interno
+- Los accesos viven en `src/lib/rrhh/accesos.ts`, con pruebas que verifican que ninguna página de RRHH queda sin acceso desde el hub.
+- El panel `HrAlertsPanel` y las tarjetas `PremiumModuleCard` dejan de usarse en el hub de RRHH (siguen en el repositorio; borrarlos queda a criterio del equipo).
+
 ## [0.14.0] — 2026-10-07
 
 ### Agregado
