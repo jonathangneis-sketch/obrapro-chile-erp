@@ -195,7 +195,7 @@ export default function CatalogoPicker({
           boxShadow: "0 24px 64px rgba(30,58,95,0.18)",
           width: "100%",
           maxWidth: 600,
-          maxHeight: "82vh",
+          maxHeight: "min(82vh, 90dvh)",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
@@ -257,6 +257,11 @@ export default function CatalogoPicker({
               cursor: "pointer",
               borderRadius: 8,
               flexShrink: 0,
+              minWidth: 36,
+              minHeight: 36,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
             title="Cerrar"
           >
@@ -587,7 +592,8 @@ export default function CatalogoPicker({
                         <div
                           style={{
                             display: "flex",
-                            gap: 8,
+                            flexWrap: "wrap",
+                            columnGap: 8,
                             marginTop: 2,
                             alignItems: "center",
                           }}
@@ -658,6 +664,8 @@ export default function CatalogoPicker({
             padding: "10px 24px",
             borderTop: "1px solid rgba(226,232,240,0.6)",
             display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
             alignItems: "center",
             justifyContent: "space-between",
             background: "#FAFAFA",

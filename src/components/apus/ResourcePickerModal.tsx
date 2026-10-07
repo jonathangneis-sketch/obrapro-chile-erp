@@ -75,14 +75,14 @@ export default function ResourcePickerModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] backdrop-blur-sm p-4">
       <div
-        className="rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        className="rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] max-h-[90dvh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
         }}
       >
         <div
-          className="flex justify-between items-center p-4"
+          className="flex justify-between items-center gap-3 p-4"
           style={{
             borderBottom: "1px solid var(--border-subtle)",
             background: "var(--bg-elevated)",
@@ -96,7 +96,7 @@ export default function ResourcePickerModal({
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-full transition-colors"
+            className="p-2 shrink-0 rounded-full transition-colors"
             style={{ color: "var(--text-muted)" }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.background = "var(--bg-base)")
@@ -163,7 +163,7 @@ export default function ResourcePickerModal({
               {filtered.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between p-3 rounded-lg transition-colors group"
+                  className="flex items-center justify-between gap-3 p-3 rounded-lg transition-colors group"
                   onMouseEnter={(e) =>
                     (e.currentTarget.style.background = "rgba(45,107,228,0.06)")
                   }
@@ -171,8 +171,8 @@ export default function ResourcePickerModal({
                     (e.currentTarget.style.background = "transparent")
                   }
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
                         className="font-mono text-xs px-1.5 py-0.5 rounded"
                         style={{
@@ -190,7 +190,7 @@ export default function ResourcePickerModal({
                       </span>
                     </div>
                     <div
-                      className="text-sm flex gap-4 mt-0.5"
+                      className="text-sm flex flex-wrap gap-x-4 mt-0.5"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       <span>{r.categoria.replace("_", " ")}</span>
@@ -200,7 +200,7 @@ export default function ResourcePickerModal({
                   </div>
                   <button
                     onClick={() => handleAdd(r)}
-                    className="opacity-0 group-hover:opacity-100 p-2 rounded-lg transition-all"
+                    className="shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-2 rounded-lg transition-all"
                     style={{ background: "var(--primary)", color: "#fff" }}
                     title="Añadir al APU"
                   >

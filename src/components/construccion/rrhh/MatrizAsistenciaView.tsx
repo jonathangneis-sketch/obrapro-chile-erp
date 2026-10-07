@@ -125,7 +125,7 @@ const sty = {
   },
   tableScroll: {
     overflowX: "auto" as const,
-    maxHeight: "calc(100vh - 320px)",
+    maxHeight: "max(320px, calc(100dvh - 320px))",
     overflowY: "auto" as const,
   },
   table: {

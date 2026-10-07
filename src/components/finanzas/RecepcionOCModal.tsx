@@ -190,7 +190,7 @@ export default function RecepcionOCModal({
             style={{
               width: "100%",
               maxWidth: 660,
-              maxHeight: "88vh",
+              maxHeight: "88dvh",
               display: "flex",
               flexDirection: "column",
               background: "var(--bg-surface)",
@@ -209,8 +209,8 @@ export default function RecepcionOCModal({
                 borderBottom: "1px solid var(--border-subtle)",
               }}
             >
-              <PackageCheck size={16} style={{ color: "var(--primary)" }} />
-              <div style={{ flex: 1 }}>
+              <PackageCheck size={16} style={{ color: "var(--primary)", flexShrink: 0 }} />
+              <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
                 <div
                   style={{
                     fontSize: 13,
@@ -228,8 +228,8 @@ export default function RecepcionOCModal({
               <button
                 onClick={onClose}
                 aria-label="Cerrar"
+                className="h-9 w-9 shrink-0 flex items-center justify-center"
                 style={{
-                  padding: 5,
                   borderRadius: 6,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-elevated)",
@@ -246,7 +246,7 @@ export default function RecepcionOCModal({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 70px 90px",
+                  gridTemplateColumns: "minmax(0, 1fr) 70px 90px",
                   gap: 10,
                   padding: "6px 0",
                   fontSize: 9.5,
@@ -284,14 +284,14 @@ export default function RecepcionOCModal({
                     key={it.id}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr 70px 90px",
+                      gridTemplateColumns: "minmax(0, 1fr) 70px 90px",
                       gap: 10,
                       alignItems: "center",
                       padding: "9px 0",
                       borderBottom: "1px solid var(--border-subtle)",
                     }}
                   >
-                    <div>
+                    <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       <div
                         style={{
                           fontSize: 12,
@@ -404,7 +404,7 @@ export default function RecepcionOCModal({
                 </div>
               )}
               <div
-                style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}
+                style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}
               >
                 <button
                   onClick={onClose}

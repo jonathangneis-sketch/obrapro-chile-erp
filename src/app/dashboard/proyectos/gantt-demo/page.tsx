@@ -98,11 +98,11 @@ export default function GanttDemoPage() {
   };
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-[var(--bg-elevated)] overflow-hidden">
+    <div className="flex flex-col h-[calc(100dvh-4rem)] min-h-[560px] bg-[var(--bg-elevated)] overflow-hidden">
       
       {/* HEADER NAVBAR */}
-      <div className="flex-none bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-4 py-3 flex justify-between items-center z-10 shadow-sm">
-        <div className="flex items-center gap-4">
+      <div className="flex-none bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-4 py-3 flex flex-wrap justify-between items-center gap-3 z-10 shadow-sm">
+        <div className="flex items-center gap-4 min-w-0">
           <Link href="/dashboard" className="p-2 bg-[var(--bg-base)] rounded-lg hover:bg-[var(--border-subtle)] transition-colors">
             <ChevronLeft size={20} />
           </Link>
@@ -127,11 +127,11 @@ export default function GanttDemoPage() {
       </div>
 
       {/* SPLIT SCREEN CONTAINER */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col @3xl:flex-row flex-1 min-h-0 overflow-hidden">
         
         {/* PANEL IZQUIERDO: DATAGRID (35%) */}
-        <div className="w-[35%] flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-          <div className="p-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between">
+        <div className="w-full @3xl:w-[35%] h-1/2 @3xl:h-auto shrink-0 flex flex-col border-b @3xl:border-b-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+          <div className="p-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Editor de Partidas</h2>
             <div className="flex gap-2">
               <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-2 py-1 rounded border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
@@ -143,8 +143,8 @@ export default function GanttDemoPage() {
             </div>
           </div>
           
-          <div className="flex-1 overflow-y-auto">
-            <table className="w-full text-sm text-left">
+          <div className="flex-1 overflow-auto">
+            <table className="w-full min-w-[360px] text-sm text-left">
               <thead className="sticky top-0 bg-[var(--bg-elevated)] shadow-sm z-10 text-[10px] uppercase font-bold text-[var(--text-muted)]">
                 <tr>
                   <th className="px-4 py-3 border-b border-[var(--border-subtle)]">Partida</th>
@@ -191,7 +191,7 @@ export default function GanttDemoPage() {
         </div>
 
         {/* PANEL DERECHO: TIMELINE GANTT (65%) */}
-        <div className="flex-1 bg-[var(--bg-elevated)] overflow-auto relative">
+        <div className="flex-1 min-h-0 bg-[var(--bg-elevated)] overflow-auto relative">
           
           {/* HEADER DEL TIMELINE (Días) */}
           <div className="sticky top-0 z-20 flex bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] backdrop-blur-md border-b border-[var(--border-subtle)] shadow-sm" style={{ width: Math.max(800, duracionTotalDias * DAY_WIDTH + 100) }}>

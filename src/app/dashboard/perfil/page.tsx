@@ -259,26 +259,26 @@ export default function PerfilPage() {
   const tieneContrasena = user?.providerData.some((p) => p.providerId === "password") ?? false;
   
   return (
-    <div className="flex flex-col p-4 md:p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         
         {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
-          <div>
+        <div className="flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
               <span className="w-2 h-2 bg-[var(--primary)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Configuración de Cuenta
               </p>
             </div>
-            <h1 className="text-4xl md:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
+            <h1 className="break-words text-3xl @md:text-4xl @3xl:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
               Mi Perfil
             </h1>
           </div>
 
-          <div className="flex flex-wrap gap-4 md:justify-end shrink-0 max-w-lg mb-2">
-            <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--text-primary)] px-4 py-2">
-              <Clock size={14} className="text-[var(--text-primary)]" />
+          <div className="flex flex-wrap gap-4 @3xl:justify-end shrink-0 max-w-lg mb-2">
+            <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--text-primary)] px-4 py-2 max-w-full">
+              <Clock size={14} className="shrink-0 text-[var(--text-primary)]" />
               <div className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">
                 Último acceso: <span className="text-[var(--text-primary)]">{formatLastLogin()}</span>
               </div>
@@ -287,12 +287,12 @@ export default function PerfilPage() {
         </div>
 
         {/* ── ROW 2: Grid Principal ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="grid grid-cols-1 @6xl:grid-cols-3 gap-6 @xl:gap-8 items-start">
 
           {/* ── Columna Izquierda (Identidad y Seguridad) ── */}
-          <div className="lg:col-span-1 flex flex-col gap-8">
+          <div className="min-w-0 @6xl:col-span-1 flex flex-col gap-8">
             <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)]">
-              <div className="p-8 flex flex-col items-center text-center justify-center">
+              <div className="p-5 @md:p-8 flex flex-col items-center text-center justify-center">
                 <ProfileUserCard 
                   name={user?.displayName || ""} 
                   email={user?.email || ""} 
@@ -333,12 +333,12 @@ export default function PerfilPage() {
           </div>
 
           {/* ── Columna Derecha (Datos, Entorno, Actividad) ── */}
-          <div className="lg:col-span-2 flex flex-col gap-8">
+          <div className="min-w-0 @6xl:col-span-2 flex flex-col gap-6 @xl:gap-8">
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+            <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6 @xl:gap-8 items-start">
               {/* Datos Personales */}
-              <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
-                <div className="p-6 md:p-8 flex flex-col h-full">
+              <div className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
+                <div className="p-5 @md:p-8 flex flex-col h-full">
                   <div className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest mb-6 flex items-center gap-2 border-b border-[var(--text-primary)] pb-4">
                     <User size={16} /> Información Personal
                   </div>
@@ -400,19 +400,19 @@ export default function PerfilPage() {
               </div>
 
               {/* Preferencias de Entorno */}
-              <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
-                <div className="p-6 md:p-8 flex flex-col h-full">
+              <div className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
+                <div className="p-5 @md:p-8 flex flex-col h-full">
                   <div className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest mb-6 flex items-center gap-2 border-b border-[var(--text-primary)] pb-4">
                     <LayoutDashboard size={16} /> Entorno de Trabajo
                   </div>
                   
                   <div className="space-y-6 flex-1">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-4 min-w-0">
                         <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
                           <Globe size={18} />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">Idioma</div>
                           <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Interfaz global</div>
                         </div>
@@ -424,12 +424,12 @@ export default function PerfilPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-4 min-w-0">
                         <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
                           <Palette size={18} />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">Tema Visual</div>
                           <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Paleta de colores</div>
                         </div>
@@ -445,12 +445,12 @@ export default function PerfilPage() {
                       </select>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-4 min-w-0">
                         <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
                           <Bell size={18} />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">Notificaciones</div>
                           <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Se guarda tu preferencia</div>
                         </div>
@@ -477,11 +477,11 @@ export default function PerfilPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+            <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6 @xl:gap-8 items-start">
               {/* Registro de Actividad */}
-              <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
-                <div className="p-6 md:p-8 flex flex-col h-full">
-                  <div className="flex items-center justify-between mb-6 border-b border-[var(--text-primary)] pb-4">
+              <div className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
+                <div className="p-5 @md:p-8 flex flex-col h-full">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-6 border-b border-[var(--text-primary)] pb-4">
                     <div className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
                       <Clock size={16} /> Registro de Actividad
                     </div>
@@ -500,7 +500,7 @@ export default function PerfilPage() {
               </div>
 
               {/* Sesiones Activas */}
-              <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
+              <div className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
                 <ActiveSessionsPanel />
               </div>
             </div>
@@ -509,24 +509,24 @@ export default function PerfilPage() {
         </div>
 
         {/* Action Footer */}
-        <div className="flex flex-col md:flex-row justify-between items-center mt-8 pt-8 border-t border-[var(--text-primary)] gap-4">
-          <div className="flex gap-4 w-full md:w-auto flex-col md:flex-row">
+        <div className="flex flex-col @5xl:flex-row justify-between items-center mt-8 pt-8 border-t border-[var(--text-primary)] gap-4">
+          <div className="flex gap-4 w-full @5xl:w-auto flex-col @xl:flex-row">
             <button 
               onClick={() => signOut()}
-              className="flex items-center gap-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-base)] text-[var(--text-primary)] px-6 py-3 font-mono font-bold text-sm transition-colors w-full md:w-auto justify-center border border-[var(--text-primary)] uppercase"
+              className="flex items-center gap-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-base)] text-[var(--text-primary)] px-6 py-3 font-mono font-bold text-sm transition-colors w-full @xl:w-auto justify-center border border-[var(--text-primary)] uppercase"
             >
               <LogOut size={16} /> Cerrar Sesión
             </button>
             <button
               disabled
               title="Todavía no está disponible. Escríbenos y preparamos tu exportación a mano."
-              className="flex items-center gap-2 bg-[var(--bg-base)] text-[var(--text-muted)] px-6 py-3 font-mono font-bold text-sm w-full md:w-auto justify-center border border-[var(--text-primary)] cursor-not-allowed uppercase"
+              className="flex items-center gap-2 bg-[var(--bg-base)] text-[var(--text-muted)] px-6 py-3 font-mono font-bold text-sm w-full @xl:w-auto justify-center border border-[var(--text-primary)] cursor-not-allowed uppercase"
             >
               <Download size={16} /> Exportar mis datos
             </button>
           </div>
           
-          <div className="flex gap-4 w-full md:w-auto flex-col md:flex-row items-center">
+          <div className="flex gap-4 w-full @5xl:w-auto flex-col @xl:flex-row items-center @xl:justify-end">
             <button 
               onClick={() => {
                 setDeleteConfirmText("");
@@ -539,7 +539,7 @@ export default function PerfilPage() {
             <button 
               onClick={handleSave}
               disabled={isSaving}
-              className="flex items-center gap-3 bg-[var(--ink)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-8 py-3 font-mono font-bold text-sm transition-all disabled:opacity-50 w-full md:w-auto justify-center border border-[var(--text-primary)] uppercase"
+              className="flex items-center gap-3 bg-[var(--ink)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-8 py-3 font-mono font-bold text-sm transition-all disabled:opacity-50 w-full @xl:w-auto justify-center border border-[var(--text-primary)] uppercase"
             >
               <Save size={18} /> {isSaving ? "Guardando..." : "Guardar Cambios"}
             </button>
@@ -572,7 +572,7 @@ export default function PerfilPage() {
               placeholder="ELIMINAR"
               className="w-full px-3 py-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-sm font-mono font-bold outline-none mb-6 focus:ring-1 focus:ring-[var(--text-primary)]"
             />
-            <div className="flex gap-3 justify-end">
+            <div className="flex flex-wrap gap-3 justify-end">
               <button
                 onClick={() => setShowDeleteModal(false)}
                 className="px-4 py-2 border border-[var(--text-primary)] bg-[var(--bg-base)] text-[var(--text-primary)] text-xs font-mono font-bold uppercase hover:bg-[var(--border-subtle)] transition-colors"

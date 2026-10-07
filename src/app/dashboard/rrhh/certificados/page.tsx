@@ -289,22 +289,22 @@ export default function CertificadosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
+    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+        <div className="max-w-6xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
           <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
           <ChevronRight size={14} />
           <span className="text-[var(--text-primary)] font-semibold">Certificados</span>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 pt-8">
+      <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8">
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <Award size={18} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl font-bold text-[var(--text-primary)]">Certificados</h1>
               <p className="text-xs text-[var(--text-secondary)]">Emisión de certificados laborales y previsionales para trabajadores activos.</p>
             </div>
@@ -312,7 +312,7 @@ export default function CertificadosPage() {
         </div>
 
         {/* Selector de tipo de certificado */}
-        <div className="flex items-center gap-2 mb-5">
+        <div className="flex flex-wrap items-center gap-2 mb-5">
           <button
             onClick={() => { setTipo("antiguedad"); setTrabajadorExpandidoId(null); }}
             className={`flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg border transition-colors ${
@@ -357,7 +357,7 @@ export default function CertificadosPage() {
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-[var(--text-muted)]" /></div>
         ) : errorCarga ? (
-          <div className="flex items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm font-semibold">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm font-semibold">
             {errorCarga}
             <button
               onClick={() => { setLoading(true); setReintento((n) => n + 1); }}
@@ -383,12 +383,12 @@ export default function CertificadosPage() {
                 {filtered.map((t) => (
                   <div key={t.id}>
                     <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-[var(--bg-elevated)] transition-colors">
-                      <div className="col-span-4 flex items-center gap-3">
+                      <div className="col-span-4 flex items-center gap-3 min-w-0">
                         <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center text-xs font-black shrink-0">
                           {inicial(t)}
                         </div>
-                        <div>
-                          <p className="text-sm font-semibold text-[var(--text-primary)]">{nombreCompleto(t)}</p>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[var(--text-primary)] break-words">{nombreCompleto(t)}</p>
                           <p className="text-[10px] text-[var(--text-muted)]">Ingreso: {fechaCL(t.fechaIngreso)}</p>
                         </div>
                       </div>

@@ -235,9 +235,8 @@ export default function SubcontratosPage() {
 
   return (
     <div
+      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
       style={{
-        padding: "32px 32px 96px",
-        minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
         gap: "32px",
@@ -253,7 +252,7 @@ export default function SubcontratosPage() {
           gap: "16px",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div
             style={{
               display: "flex",
@@ -272,6 +271,7 @@ export default function SubcontratosPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <FileText size={20} color="var(--accent)" />
@@ -321,7 +321,7 @@ export default function SubcontratosPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-4">
         <TelemetryCard
           label="Subcontratos Activos"
           value={loading ? "…" : String(kpiActivos)}
@@ -406,6 +406,8 @@ export default function SubcontratosPage() {
                 color: "var(--text-primary)",
                 fontSize: "13px",
                 borderRadius: "8px",
+                maxWidth: "100%",
+                minWidth: 0,
               }}
             >
               <option value="">Todos los estados</option>
@@ -420,6 +422,7 @@ export default function SubcontratosPage() {
             <table
               style={{
                 width: "100%",
+                minWidth: 960,
                 borderCollapse: "collapse",
                 textAlign: "left",
               }}
@@ -503,6 +506,7 @@ export default function SubcontratosPage() {
                         fontWeight: 700,
                         color: "var(--text-primary)",
                         fontSize: "12px",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       {sub.rut}
@@ -538,6 +542,8 @@ export default function SubcontratosPage() {
                         fontWeight: 700,
                         color: "var(--text-primary)",
                         fontSize: "13px",
+                        whiteSpace: "nowrap",
+                        fontVariantNumeric: "tabular-nums",
                       }}
                     >
                       {fmt(sub.monto)}
@@ -558,6 +564,8 @@ export default function SubcontratosPage() {
                         fontFamily: "monospace",
                         color: "var(--text-secondary)",
                         fontSize: "13px",
+                        whiteSpace: "nowrap",
+                        fontVariantNumeric: "tabular-nums",
                       }}
                     >
                       {fmt(sub.retencion)}
@@ -585,7 +593,7 @@ export default function SubcontratosPage() {
       {/* Modal Crear Subcontrato */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent
-          style={{ background: "var(--bg-surface)", maxWidth: 480 }}
+          style={{ background: "var(--bg-surface)", maxWidth: "min(480px, calc(100vw - 2rem))", maxHeight: "90dvh", overflowY: "auto" }}
         >
           <DialogHeader>
             <DialogTitle style={{ color: "var(--text-primary)" }}>
@@ -832,6 +840,7 @@ export default function SubcontratosPage() {
             <div
               style={{
                 display: "flex",
+                flexWrap: "wrap",
                 justifyContent: "flex-end",
                 gap: 12,
                 marginTop: 16,

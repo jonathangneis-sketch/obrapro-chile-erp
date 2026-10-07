@@ -242,7 +242,7 @@ export default function PermisosPage() {
 
   return (
     <div
-      className="min-h-screen p-4 md:p-8 pb-24"
+      className="min-h-full p-4 @3xl:p-8 pb-24"
       style={{ background: "transparent" }}
     >
       {/* Header */}
@@ -262,8 +262,8 @@ export default function PermisosPage() {
           className="h-4 w-px"
           style={{ background: "var(--border-default)" }}
         />
-        <div className="flex items-center gap-2">
-          <ShieldCheck size={16} style={{ color: "var(--status-success)" }} />
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <ShieldCheck size={16} className="shrink-0" style={{ color: "var(--status-success)" }} />
           <span
             className="text-[10px] font-black uppercase tracking-widest"
             style={{ color: "var(--text-tertiary)" }}
@@ -297,7 +297,7 @@ export default function PermisosPage() {
       </div>
 
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div>
+        <div className="min-w-0">
           <h1
             className="text-2xl font-black tracking-tight"
             style={{ color: "var(--text-primary)" }}
@@ -321,10 +321,10 @@ export default function PermisosPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3 mb-6">
         {kpis.map((k, i) => (
           <div key={k.label} style={{ animationDelay: `${i * 50}ms` }}>
-            <TechnicalGlass className="p-4 h-full">
+            <TechnicalGlass className="p-4 h-full min-w-0 break-words">
               <p
                 className="text-[9.5px] font-black uppercase tracking-widest mb-2"
                 style={{ color: "var(--text-tertiary)" }}
@@ -483,10 +483,10 @@ export default function PermisosPage() {
                       className="overflow-hidden"
                     >
                       <div
-                        className="px-4 pb-4 pt-2 border-t grid grid-cols-2 md:grid-cols-3 gap-4"
+                        className="px-4 pb-4 pt-2 border-t grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3 gap-4 [&>div]:min-w-0"
                         style={{ borderColor: "var(--border-default)" }}
                       >
-                        <div className="col-span-2 md:col-span-2 flex flex-col gap-1.5">
+                        <div className="@md:col-span-2 flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
@@ -620,7 +620,7 @@ export default function PermisosPage() {
                           />
                         </div>
 
-                        <div className="col-span-2 md:col-span-3 flex flex-col gap-1.5">
+                        <div className="@md:col-span-2 @3xl:col-span-3 flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
                             style={{ color: "var(--text-tertiary)" }}
@@ -643,7 +643,7 @@ export default function PermisosPage() {
                           />
                         </div>
 
-                        <div className="col-span-2 md:col-span-3 flex justify-end">
+                        <div className="@md:col-span-2 @3xl:col-span-3 flex justify-end">
                           <button
                             onClick={() => eliminar(t.id)}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-all hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]"

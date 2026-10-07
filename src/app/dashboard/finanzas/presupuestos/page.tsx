@@ -99,37 +99,37 @@ function PresupuestosModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
               <PieChart size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Presupuestado Total</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalPresupuestado)}</p>
+              <p className="text-2xl font-black tracking-tight mt-1 whitespace-nowrap tabular-nums truncate" title={loading ? undefined : fmt(kpis.totalPresupuestado)}>{loading ? "—" : fmt(kpis.totalPresupuestado)}</p>
             </div>
           </div>
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
               <TrendingUp size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Incurrido Total</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalIncurrido)}</p>
+              <p className="text-2xl font-black tracking-tight mt-1 whitespace-nowrap tabular-nums truncate" title={loading ? undefined : fmt(kpis.totalIncurrido)}>{loading ? "—" : fmt(kpis.totalIncurrido)}</p>
             </div>
           </div>
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
               <AlertTriangle size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Proyectos Sobrepasados</p>
-              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.sobrepasados}</p>
+              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums">{loading ? "—" : kpis.sobrepasados}</p>
             </div>
           </div>
         </div>
@@ -147,11 +147,11 @@ function PresupuestosModule() {
         className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full text-left min-w-[860px]">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Proyecto", "Presupuestado", "Incurrido", "Comprometido (OC)", "Desviación", ""].map((h) => (
-                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -172,25 +172,25 @@ function PresupuestosModule() {
                 return (
                   <tr key={f.proyectoId} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                     <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.proyecto}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono text-[var(--text-secondary)]">{fmt(f.presupuestado)}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">{fmt(f.incurrido)}</td>
+                    <td className="px-6 py-4 text-[13px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">{fmt(f.presupuestado)}</td>
+                    <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">{fmt(f.incurrido)}</td>
                     <td className="px-6 py-4">
-                      <div className="text-[13px] font-mono text-[var(--text-secondary)]">
+                      <div className="text-[13px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                         {fmt(f.comprometido)}
                       </div>
                       {f.comprometidoSinImputar > 0 && (
-                        <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
+                        <div className="mt-1 inline-flex items-center whitespace-nowrap tabular-nums px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
                           {fmt(f.comprometidoSinImputar)} sin imputar
                         </div>
                       )}
                     </td>
-                    <td className={`px-6 py-4 text-[13px] font-mono font-bold ${sobrepasado ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}`}>
+                    <td className={`px-6 py-4 text-[13px] font-mono font-bold whitespace-nowrap tabular-nums ${sobrepasado ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}`}>
                       {sobrepasado ? "−" : "+"}{fmt(Math.abs(desviacion))}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <Link
                         href={`/dashboard/proyectos/${f.proyectoId}/presupuesto/general`}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--primary)] hover:underline"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--primary)] hover:underline"
                       >
                         Ver detalle <ArrowRight size={12} />
                       </Link>
@@ -215,9 +215,9 @@ export default function Page() {
   return (
     <ModuleErrorBoundary>
       <Toaster position="top-right" />
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+      <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Control Presupuestario</h1>
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Control Presupuestario</h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Presupuestado vs. incurrido real por proyecto, consolidado automáticamente — sin datos manuales.</p>
         </div>
         <PresupuestosModule />

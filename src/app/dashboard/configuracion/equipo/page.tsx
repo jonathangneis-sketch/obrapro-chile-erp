@@ -476,8 +476,8 @@ export default function EquipoPage() {
     <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div>
-          <h1 className="font-sora text-2xl font-bold text-[var(--text-primary)]">
+        <div className="min-w-0">
+          <h1 className="break-words font-sora text-2xl font-bold text-[var(--text-primary)]">
             Equipo
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -489,7 +489,7 @@ export default function EquipoPage() {
         {puedeGestionar && (
           <button
             onClick={openModal}
-            className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
+            className="flex shrink-0 items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
           >
             <UserPlus size={16} /> Invitar Miembro
           </button>
@@ -678,8 +678,8 @@ export default function EquipoPage() {
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
-                          <Mail size={13} className="text-[var(--text-muted)]" />
-                          {p.email || "(Enlace genérico)"}
+                          <Mail size={13} className="shrink-0 text-[var(--text-muted)]" />
+                          <span className="min-w-0 break-all">{p.email || "(Enlace genérico)"}</span>
                         </div>
                       </td>
                       <td className="px-5 py-4">
@@ -721,8 +721,8 @@ export default function EquipoPage() {
         >
           <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92dvh] overflow-y-auto">
             {/* Modal header */}
-            <div className="flex items-center justify-between px-5 sm:px-7 pt-6 sm:pt-7 pb-5 border-b border-[var(--border-subtle)]">
-              <div>
+            <div className="flex items-center justify-between gap-3 px-5 sm:px-7 pt-6 sm:pt-7 pb-5 border-b border-[var(--border-subtle)]">
+              <div className="min-w-0">
                 <h2 className="font-sora text-lg font-bold text-[var(--text-primary)]">
                   Invitar Miembro
                 </h2>
@@ -733,7 +733,7 @@ export default function EquipoPage() {
               <button
                 onClick={() => setShowModal(false)}
                 aria-label="Cerrar"
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <X size={20} />
               </button>
@@ -903,7 +903,7 @@ export default function EquipoPage() {
                     />
                     <button
                       onClick={() => void copyToClipboard()}
-                      className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] rounded-xl text-xs font-semibold transition-all"
+                      className="flex shrink-0 items-center gap-1.5 px-4 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] rounded-xl text-xs font-semibold transition-all"
                     >
                       {copied ? <Check size={14} /> : <Copy size={14} />}
                       {copied ? "¡Copiado!" : "Copiar"}

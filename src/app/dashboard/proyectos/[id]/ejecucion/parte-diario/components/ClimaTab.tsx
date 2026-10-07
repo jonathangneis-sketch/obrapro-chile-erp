@@ -204,7 +204,7 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
           border: "1px solid var(--border-default)",
         }}
       >
-        <div className="flex justify-between items-center mb-3">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
           <p
             style={{
               fontSize: "11px",
@@ -238,7 +238,7 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
             {loadingClima ? "Cargando..." : "Autocompletar (OpenWeather)"}
           </button>
         </div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 @md:grid-cols-4 gap-2">
           {CLIMAS.map((c) => {
             const activo = climaSeleccionado === c.id;
             return (
@@ -522,7 +522,7 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
           Novedades / Observaciones
         </p>
 
-        <div className="flex gap-2 mb-3">
+        <div className="flex flex-wrap gap-2 mb-3">
           {(Object.keys(TIPO_NOVEDAD) as NovedadItem["tipo"][]).map((tipo) => {
             const conf = TIPO_NOVEDAD[tipo];
             const activo = novTipo === tipo;
@@ -561,6 +561,7 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
             rows={3}
             style={{
               flex: 1,
+              minWidth: 0,
               borderRadius: "12px",
               border: "1px solid var(--border-default)",
               background: "var(--bg-elevated)",
@@ -629,7 +630,7 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
                     >
                       {conf.label}
                     </span>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0 break-words">
                       <p
                         style={{
                           fontSize: "12px",

@@ -133,15 +133,15 @@ function TabAuditor({ op }: { op: Oportunidad }) {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
       {/* Resumen IA */}
-      <div className="bg-gradient-to-br from-[var(--text-primary)] to-[var(--text-primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] p-6 rounded-2xl shadow-2xl relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[var(--text-primary)] to-[var(--text-primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] p-4 sm:p-6 rounded-2xl shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-full blur-3xl" />
         <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-full blur-3xl" />
 
-        <div className="flex items-center gap-3 mb-5 relative z-10">
-          <div className="p-2 bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]">
+        <div className="flex flex-wrap items-center gap-3 mb-5 relative z-10">
+          <div className="shrink-0 p-2 bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]">
             <Zap size={20} />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <h3 className="text-[var(--bg-surface)] font-black text-base">Análisis IA de Bases</h3>
             <p className="text-[color-mix(in_srgb,var(--primary)_60%,transparent)] text-[11px] font-mono">
               {tieneAnalisis
@@ -149,7 +149,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
                 : "Aún no se han analizado las bases de esta licitación"}
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] px-3 py-1.5 rounded-full border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
+          <div className="ml-auto shrink-0 flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] px-3 py-1.5 rounded-full border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
             <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
             <span className="text-[var(--status-success)] text-[10px] font-black uppercase tracking-widest">
               Match {op.matchScore}%
@@ -170,7 +170,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
             type="button"
             disabled={analizando}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center gap-2 border border-dashed border-[color-mix(in_srgb,var(--primary)_40%,transparent)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl py-3 text-xs font-bold text-[var(--primary)] transition-colors disabled:opacity-60"
+            className="w-full flex items-center justify-center gap-2 border border-dashed border-[color-mix(in_srgb,var(--primary)_40%,transparent)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl py-3 px-3 text-center text-xs font-bold text-[var(--primary)] transition-colors disabled:opacity-60"
           >
             {analizando ? (
               <>
@@ -209,8 +209,8 @@ function TabAuditor({ op }: { op: Oportunidad }) {
           </div>
 
           {/* Grid habilitantes vs alertas */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="min-w-0 bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4">
               <h4 className="text-[10px] font-bold text-[var(--status-success)] uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                 <CheckCircle size={11} /> Habilitantes
               </h4>
@@ -240,7 +240,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
                 <p className="text-xs text-[var(--text-muted)] italic">Sin bases analizadas aún.</p>
               )}
             </div>
-            <div className="bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4">
+            <div className="min-w-0 bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4">
               <h4 className="text-[10px] font-bold text-[var(--status-error)] uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                 <ShieldAlert size={11} /> Red Flags
               </h4>
@@ -267,8 +267,8 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               <div className="space-y-2">
                 {op.criteriosEvaluacion.map((c) => (
                   <div key={c.id} className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-[var(--text-muted)]">{c.nombre}</span>
-                    <div className="flex items-center gap-2">
+                    <span className="min-w-0 break-words text-xs text-[var(--text-muted)]">{c.nombre}</span>
+                    <div className="flex shrink-0 items-center gap-2">
                       <div className="w-20 h-1.5 bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-full overflow-hidden">
                         <div
                           className="h-full bg-[var(--primary)] rounded-full"
@@ -284,8 +284,8 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               </div>
             </div>
           ) : (
-            <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4 flex items-center justify-between">
-              <div>
+            <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
                 <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-0.5">
                   Ponderación Típica
                 </p>
@@ -318,7 +318,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
       )}
 
       {/* Tipo de licitación y plazos */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           {
             label: "Tipo",
@@ -359,10 +359,10 @@ function TabAuditor({ op }: { op: Oportunidad }) {
         ].map((f) => (
           <div
             key={f.label}
-            className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 text-center"
+            className="min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 text-center"
           >
             <p className="text-[9px] font-black text-[var(--text-muted)] uppercase mb-1">{f.label}</p>
-            <p className="text-base font-black text-[var(--text-primary)]">{f.value}</p>
+            <p className="break-words text-base font-black text-[var(--text-primary)]">{f.value}</p>
             <p className="text-[10px] text-[var(--text-muted)] mt-1">{f.badge}</p>
           </div>
         ))}
@@ -572,16 +572,16 @@ export default function CopilotoDrawer({
             className="fixed top-0 right-0 h-full w-full xl:w-[1150px] bg-[var(--bg-elevated)] shadow-2xl z-50 flex flex-col border-l border-[var(--border-subtle)]"
           >
             {/* ── HEADER ── */}
-            <div className="flex-none p-5 lg:p-6 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] shadow-sm relative">
+            <div className="flex-none max-h-[45dvh] overflow-y-auto lg:max-h-none lg:overflow-visible p-4 sm:p-5 lg:p-6 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] shadow-sm relative">
               <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                <div className="flex-1 pr-12">
+                <div className="flex-1 min-w-0 pr-12">
                   {/* Badges de estado */}
                   <div className="flex items-center gap-2 flex-wrap mb-2">
-                    <span className="font-mono text-[11px] font-black px-2.5 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] rounded-lg">
+                    <span className="max-w-full break-all font-mono text-[11px] font-black px-2.5 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] rounded-lg">
                       {oportunidad.id}
                     </span>
-                    <span className="text-[11px] font-bold text-[var(--text-muted)] flex items-center gap-1">
-                      <Map size={12} className="text-[var(--primary)]" /> {oportunidad.organismo}
+                    <span className="min-w-0 break-words text-[11px] font-bold text-[var(--text-muted)] flex items-center gap-1">
+                      <Map size={12} className="shrink-0 text-[var(--primary)]" /> {oportunidad.organismo}
                     </span>
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                       {oportunidad.tipo}
@@ -598,11 +598,11 @@ export default function CopilotoDrawer({
                     )}
                   </div>
 
-                  <h2 className="text-lg lg:text-xl font-black text-[var(--text-primary)] leading-tight">
+                  <h2 className="break-words text-lg lg:text-xl font-black text-[var(--text-primary)] leading-tight">
                     {oportunidad.objeto}
                   </h2>
 
-                  <div className="flex items-center gap-4 mt-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
                     <div>
                       <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
                         Presupuesto Oficial
@@ -641,7 +641,7 @@ export default function CopilotoDrawer({
                 </div>
 
                 {/* Estado + adjudicar */}
-                <div className="flex flex-col items-end gap-3 shrink-0">
+                <div className="flex flex-wrap items-center lg:flex-col lg:items-end gap-3 shrink-0">
                   <select
                     value={oportunidad.etapaLocal}
                     onChange={handleChangeEtapa}
@@ -691,23 +691,23 @@ export default function CopilotoDrawer({
               {/* Botón cerrar */}
               <button
                 onClick={onClose}
-                className="p-2 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] rounded-full transition-colors absolute top-5 right-5"
+                className="p-2 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] rounded-full transition-colors absolute top-4 right-4 sm:top-5 sm:right-5"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* ── SPLIT LAYOUT ── */}
-            <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
               {/* COLUMNA IZQUIERDA — ÁREA DE TRABAJO */}
-              <div className="flex-1 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col overflow-hidden">
+              <div className="lg:flex-1 min-w-0 lg:min-h-0 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col lg:overflow-hidden">
                 {/* Tabs */}
-                <div className="flex-none px-6 border-b border-[var(--border-subtle)] flex gap-1 overflow-x-auto custom-scrollbar bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
+                <div className="flex-none px-4 sm:px-6 border-b border-[var(--border-subtle)] flex gap-1 overflow-x-auto custom-scrollbar bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
                   {TABS.map((tab) => (
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`flex items-center gap-1.5 py-4 px-2 text-[13px] font-bold border-b-2 transition-colors whitespace-nowrap relative ${
+                      className={`flex shrink-0 items-center gap-1.5 py-4 px-2 text-[13px] font-bold border-b-2 transition-colors whitespace-nowrap relative ${
                         activeTab === tab.id
                           ? "border-[var(--primary)] text-[var(--primary)] "
                           : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] "
@@ -724,7 +724,7 @@ export default function CopilotoDrawer({
                 </div>
 
                 {/* Contenido tabs */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+                <div className="lg:flex-1 lg:overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar">
                   {activeTab === "auditor" && <TabAuditor op={oportunidad} />}
 
                   {activeTab === "criterios" && (
@@ -746,9 +746,9 @@ export default function CopilotoDrawer({
                           key={c.id}
                           className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-2xl p-5"
                         >
-                          <div className="flex items-start justify-between mb-3">
-                            <div>
-                              <p className="font-black text-[var(--text-primary)]">{c.nombre}</p>
+                          <div className="flex items-start justify-between gap-3 mb-3">
+                            <div className="min-w-0">
+                              <p className="break-words font-black text-[var(--text-primary)]">{c.nombre}</p>
                               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                                 {c.formula === "precio_minimo"
                                   ? "Puntaje = (Precio mínimo / Tu precio) × 100"
@@ -757,7 +757,7 @@ export default function CopilotoDrawer({
                                   : "Menor valor → Mayor puntaje"}
                               </p>
                             </div>
-                            <span className="text-2xl font-black text-[var(--text-primary)] font-mono">
+                            <span className="shrink-0 text-2xl font-black text-[var(--text-primary)] font-mono">
                               {c.ponderacion}%
                             </span>
                           </div>
@@ -780,7 +780,7 @@ export default function CopilotoDrawer({
                         <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-3">
                           Fórmula Económica (Estándar ChileCompra)
                         </p>
-                        <code className="text-sm font-mono text-[var(--primary)] leading-relaxed block">
+                        <code className="break-words text-sm font-mono text-[var(--primary)] leading-relaxed block">
                           Puntaje_Econ_i = (Precio_más_bajo / Tu_precio_i) × 100
                           {"\n"}
                           Puntaje_Total = Σ (Puntaje_i × Ponderación_i / 100)
@@ -843,7 +843,7 @@ export default function CopilotoDrawer({
               </div>
 
               {/* COLUMNA DERECHA — PANEL DE CONTROL */}
-              <div className="w-full lg:w-[340px] shrink-0 bg-[var(--bg-elevated)] p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
+              <div className="w-full lg:w-[340px] shrink-0 bg-[var(--bg-elevated)] p-4 sm:p-6 lg:overflow-y-auto custom-scrollbar flex flex-col gap-6">
 
                 {/* Timeline de fechas */}
                 <div>
@@ -946,8 +946,8 @@ export default function CopilotoDrawer({
                         >
                           {m.initials}
                         </div>
-                        <div>
-                          <p className="text-xs font-bold text-[var(--text-primary)]">
+                        <div className="min-w-0">
+                          <p className="break-words text-xs font-bold text-[var(--text-primary)]">
                             {m.nombre}
                           </p>
                           <p className="text-[10px] text-[var(--text-muted)]">{m.rol}</p>

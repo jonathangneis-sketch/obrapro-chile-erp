@@ -21,7 +21,7 @@ export function PanelRespaldoTecnico({ linea, onClose, onAction }: PanelRespaldo
   ];
 
   return (
-    <div className="w-80 border-l flex flex-col h-full bg-[var(--bg-elevated)]" style={{ borderColor: "var(--border-subtle)" }}>
+    <div className="w-80 max-w-full border-l flex flex-col h-full bg-[var(--bg-elevated)]" style={{ borderColor: "var(--border-subtle)" }}>
       {/* Header */}
       <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
         <div>
@@ -75,7 +75,7 @@ export function PanelRespaldoTecnico({ linea, onClose, onAction }: PanelRespaldo
 
             <div className="p-3 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
               <span className="text-[10px] uppercase font-bold text-[var(--status-success)]">Cálculo (NCh353)</span>
-              <p className="font-mono mt-1 text-[var(--status-success)]">{linea.formulaSnapshot}</p>
+              <p className="font-mono mt-1 text-[var(--status-success)] break-all">{linea.formulaSnapshot}</p>
               <div className="mt-2 flex items-end justify-between">
                 <span className="text-[var(--text-secondary)]">Resultado Neto</span>
                 <span className="text-lg font-bold font-mono text-[var(--status-success)]">

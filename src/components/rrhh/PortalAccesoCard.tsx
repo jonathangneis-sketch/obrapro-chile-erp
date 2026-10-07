@@ -81,7 +81,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
 
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-      <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex items-center justify-between gap-3">
+      <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
           Portal del Trabajador
         </h3>

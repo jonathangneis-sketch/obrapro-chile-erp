@@ -158,9 +158,8 @@ export default function InventarioPage() {
     return (
       <div
         style={{
-          padding: "24px",
+          padding: "96px 24px",
           background: "transparent",
-          minHeight: "100vh",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -174,18 +173,18 @@ export default function InventarioPage() {
   }
 
   return (
-    <div
-      style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
-    >
+    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
       <div
         style={{
           marginBottom: "24px",
           display: "flex",
+          flexWrap: "wrap",
+          gap: "12px",
           justifyContent: "space-between",
           alignItems: "flex-end",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h1
             style={{
               fontFamily: "Sora, sans-serif",
@@ -208,7 +207,7 @@ export default function InventarioPage() {
             Control de stock de materiales, herramientas e insumos por recintos.
           </p>
 
-          <div style={{ position: "relative", width: "300px" }}>
+          <div style={{ position: "relative", width: "min(300px, 100%)" }}>
             <Search
               size={14}
               color="var(--text-muted)"
@@ -271,7 +270,7 @@ export default function InventarioPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
               gap: "20px",
               marginBottom: "20px",
             }}
@@ -288,7 +287,7 @@ export default function InventarioPage() {
                 placeholder="Ej. MAT-001"
               />
             </div>
-            <div style={{ gridColumn: "span 2" }}>
+            <div className="@xl:col-span-2">
               <label style={labelStyle}>Descripción del Artículo</label>
               <input
                 type="text"
@@ -318,7 +317,7 @@ export default function InventarioPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
               gap: "20px",
               marginBottom: "20px",
             }}
@@ -366,7 +365,7 @@ export default function InventarioPage() {
           </div>
 
           <div
-            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
           >
             <button
               type="button"
@@ -437,7 +436,7 @@ export default function InventarioPage() {
             }}
           >
             <div className="overflow-x-auto">
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table style={{ width: "100%", minWidth: 820, borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
@@ -487,6 +486,7 @@ export default function InventarioPage() {
                             fontSize: "12px",
                             color: "var(--text-secondary)",
                             fontFamily: "monospace",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {item.codigo}
@@ -516,6 +516,8 @@ export default function InventarioPage() {
                             fontSize: "14px",
                             color: quiebre ? "var(--status-error)" : "var(--text-primary)",
                             fontWeight: 800,
+                            whiteSpace: "nowrap",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {item.stockActual}

@@ -216,44 +216,44 @@ function PropuestasModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+      <div className="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-4 @xl:gap-6">
+        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <FileSpreadsheet size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Propuestas</p>
               <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
+        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Clock3 size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">En Espera de Respuesta</p>
               <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.pendientes}</p>
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
               <CheckCircle2 size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto en Espera</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.montoEnviado)}</p>
+              <p className="break-words text-2xl font-black tracking-tight tabular-nums mt-1">{loading ? "—" : fmt(kpis.montoEnviado)}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div className="relative w-full sm:w-96">
+      <div className="flex flex-col @2xl:flex-row gap-4 items-start @2xl:items-center justify-between">
+        <div className="relative w-full @2xl:w-96 @2xl:max-w-[60%]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -277,11 +277,11 @@ function PropuestasModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           {form.oportunidadId && (
-            <div className="md:col-span-3 flex items-center gap-2 text-[12px] font-bold text-[var(--primary)] bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-xl px-4 py-2.5">
-              <Link2 size={14} /> Generada desde una oportunidad del Pipeline Comercial — se guardará el enlace.
+            <div className="@xl:col-span-2 @4xl:col-span-3 flex items-center gap-2 text-[12px] font-bold text-[var(--primary)] bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-xl px-4 py-2.5">
+              <Link2 size={14} className="shrink-0" /> Generada desde una oportunidad del Pipeline Comercial — se guardará el enlace.
             </div>
           )}
           <div>
@@ -335,7 +335,7 @@ function PropuestasModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="@xl:col-span-2 @4xl:col-span-3">
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
             <textarea
               value={form.descripcion}
@@ -344,7 +344,7 @@ function PropuestasModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="@xl:col-span-2 @4xl:col-span-3">
             <button
               type="submit"
               disabled={saving}
@@ -363,11 +363,11 @@ function PropuestasModule() {
         className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[760px] text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Cliente", "Proyecto", "Envío", "Válida Hasta", "Monto", "Estado"].map((h) => (
-                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="whitespace-nowrap px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -386,13 +386,13 @@ function PropuestasModule() {
                 <tr key={p.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{p.clienteNombre}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{p.proyecto || "—"}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                  <td className="whitespace-nowrap px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
                     {formatFechaCL(p.fechaEnvio)}
                   </td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                  <td className="whitespace-nowrap px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
                     {formatFechaCL(p.fechaValidez)}
                   </td>
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] font-mono">{fmt(p.montoTotal)}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] font-mono tabular-nums">{fmt(p.montoTotal)}</td>
                   <td className="px-6 py-4">
                     <select
                       value={p.estado}
@@ -432,9 +432,9 @@ function PropuestasModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Cotizaciones y Propuestas</h1>
+      <div className="p-4 @xl:p-6 @3xl:p-8 max-w-7xl mx-auto">
+        <div className="mb-6 @xl:mb-8">
+          <h1 className="break-words text-2xl @md:text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Cotizaciones y Propuestas</h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Generador de propuestas comerciales y seguimiento de aceptación.</p>
         </div>
         <Suspense fallback={null}>

@@ -449,7 +449,7 @@ export default function TabConciliacion() {
   // ── Sin organización resuelta ──────────────────────────────────────────────
   if (!orgId) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-8">
+      <div className="flex items-center justify-center py-24 px-4">
         <div
           className="rounded-2xl p-10 max-w-md text-center"
           style={{
@@ -481,11 +481,11 @@ export default function TabConciliacion() {
     !cargando && data !== null && !data.huboMarcajes && data.jornadas.length > 0;
 
   return (
-    <div className="min-h-screen" style={{ background: "transparent" }}>
-      <div className="max-w-[1400px] mx-auto px-6 py-8">
+    <div style={{ background: "transparent" }}>
+      <div className="max-w-[1400px] mx-auto px-0 @md:px-6 py-8">
         {/* ── Cabecera ─────────────────────────────────────────────────────── */}
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-          <div>
+          <div className="min-w-0">
             <p
               className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5"
               style={{ color: "var(--text-muted)" }}
@@ -504,8 +504,8 @@ export default function TabConciliacion() {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-end gap-3 min-w-0">
+            <label className="flex flex-col gap-1.5 min-w-0 max-w-full">
               <span
                 className="text-[9.5px] font-bold uppercase tracking-wider flex items-center gap-1.5"
                 style={{ color: "var(--text-muted)" }}
@@ -513,8 +513,8 @@ export default function TabConciliacion() {
                 <FolderOpen size={11} /> Proyecto
               </span>
               <select
-                className="input-enterprise"
-                style={{ minWidth: 220 }}
+                className="input-enterprise max-w-full"
+                style={{ minWidth: "min(220px, 100%)" }}
                 value={proyectoId}
                 onChange={(e) => setProyectoId(e.target.value)}
               >
@@ -586,7 +586,7 @@ export default function TabConciliacion() {
         )}
 
         {/* ── KPIs ─────────────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+        <div className="grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-5 gap-3 mb-6">
           {kpis.map((k, i) => (
             <KpiCard
               key={k.label}
@@ -649,7 +649,7 @@ export default function TabConciliacion() {
           }}
         >
           <div
-            className="flex items-center justify-between px-5 py-3.5"
+            className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5"
             style={{ borderBottom: "1px solid var(--border-subtle)" }}
           >
             <h2
@@ -714,7 +714,7 @@ export default function TabConciliacion() {
             </div>
           ) : (
             <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[960px] text-left border-collapse">
                 <thead>
                   <tr>
                     {[

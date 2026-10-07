@@ -84,14 +84,14 @@ export function KPIDashboardHeader({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-sm md:text-base font-black text-[var(--text-primary)] dark:text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-3">
+        <h3 className="min-w-0 break-words text-sm md:text-base font-black text-[var(--text-primary)] dark:text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-3">
           <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_10px_rgba(59,130,246,0.5)]" />
           {title}
         </h3>
       </div>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-4 mb-8">
         {kpis.map((kpi, idx) => (
           <KPIGlassCard key={idx} {...kpi} />
         ))}

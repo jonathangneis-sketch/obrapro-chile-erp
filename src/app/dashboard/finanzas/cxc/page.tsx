@@ -190,35 +190,35 @@ function CxcModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center shrink-0">
               <Wallet size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total por Cobrar</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalPorCobrar)}</p>
+              <p className="text-2xl font-black tracking-tight mt-1 whitespace-nowrap tabular-nums truncate" title={loading ? undefined : fmt(kpis.totalPorCobrar)}>{loading ? "—" : fmt(kpis.totalPorCobrar)}</p>
             </div>
           </div>
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
               <ArrowUpRight size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Documentos Pendientes</p>
-              <p className="text-3xl font-black tracking-tight mt-1">{loading ? "—" : kpis.cantidadPendiente}</p>
+              <p className="text-3xl font-black tracking-tight mt-1 tabular-nums">{loading ? "—" : kpis.cantidadPendiente}</p>
             </div>
           </div>
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center shrink-0">
               <Clock3 size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">
                 Vencidos <span className="font-medium normal-case tracking-normal opacity-70">· plazo legal 30 días</span>
               </p>
@@ -230,7 +230,7 @@ function CxcModule() {
                 atrasos de pago a constructoras como uno de los principales
                 riesgos del sector — este es el número que hay que mirar.
               */}
-              <p className="text-3xl font-black text-[var(--status-error)] tracking-tight mt-1">
+              <p className="text-3xl font-black text-[var(--status-error)] tracking-tight mt-1 whitespace-nowrap tabular-nums truncate" title={loading ? undefined : fmt(kpis.montoVencido)}>
                 {loading ? "—" : fmt(kpis.montoVencido)}
               </p>
               {!loading && kpis.vencidas > 0 && (
@@ -266,11 +266,11 @@ function CxcModule() {
         className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full text-left min-w-[880px]">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Origen", "Referencia", "Cliente / Proyecto", "Fecha", "Monto", "Estado", ""].map((h) => (
-                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -288,18 +288,18 @@ function CxcModule() {
               {!loading && filtered.map((f) => (
                 <tr key={`${f.origen}-${f.id}`} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                   <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
                       f.origen === "EDP Proyecto" ? "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)]" : "bg-[var(--primary)]/10 text-[var(--primary)]"
                     }`}>
                       {f.origen}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">{f.referencia}</td>
+                  <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">{f.referencia}</td>
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.entidad}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
                     {formatFechaCL(f.fecha)}
                   </td>
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono">{fmt(f.monto)}</td>
+                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono whitespace-nowrap tabular-nums">{fmt(f.monto)}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
                       f.cobrado
@@ -314,7 +314,7 @@ function CxcModule() {
                       <button
                         onClick={() => marcarCobrado(f)}
                         disabled={marcando === f.id}
-                        className="flex items-center gap-1.5 ml-auto px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1.5 ml-auto whitespace-nowrap px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
                       >
                         {marcando === f.id ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
                         Marcar Cobrado
@@ -342,9 +342,9 @@ export default function Page() {
   return (
     <ModuleErrorBoundary>
       <Toaster position="top-right" />
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+      <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Cuentas por Cobrar</h1>
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Cuentas por Cobrar</h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Estados de pago emitidos y facturas por cobrar, en un solo lugar.</p>
         </div>
         <CxcModule />

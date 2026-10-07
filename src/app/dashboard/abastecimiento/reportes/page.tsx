@@ -97,6 +97,7 @@ const inputSt: React.CSSProperties = {
   color: "var(--text-primary)",
   fontSize: "13px",
   fontWeight: 600,
+  maxWidth: "100%",
 };
 
 export default function ReportesAbastecimientoPage() {
@@ -199,9 +200,8 @@ export default function ReportesAbastecimientoPage() {
 
   return (
     <div
+      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
       style={{
-        padding: "32px 32px 96px",
-        minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
         gap: "32px",
@@ -219,7 +219,7 @@ export default function ReportesAbastecimientoPage() {
           gap: "16px",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
             <div
               style={{
@@ -231,6 +231,7 @@ export default function ReportesAbastecimientoPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <BarChart3 size={20} color="var(--accent)" />
@@ -287,7 +288,7 @@ export default function ReportesAbastecimientoPage() {
       <EngineeringCard title="Filtros" subtitle="Rango de fecha y estados de OC a incluir" variant="navy">
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
               <Calendar size={14} color="var(--text-muted)" />
               <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>
                 Desde
@@ -401,7 +402,7 @@ export default function ReportesAbastecimientoPage() {
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-4">
         <TelemetryCard
           label="Gasto Total (CLP)"
           value={loading ? "…" : fmtCLP(reporte.montoTotal)}
@@ -475,7 +476,7 @@ export default function ReportesAbastecimientoPage() {
             </div>
           </EngineeringCard>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 @5xl:grid-cols-2 gap-6 [&>*]:min-w-0">
             {/* Gasto por categoría */}
             <EngineeringCard
               title="Gasto por Categoría de Material"
@@ -546,7 +547,7 @@ export default function ReportesAbastecimientoPage() {
               ) : (
                 <div style={{ overflowX: "auto" }}>
                   <div className="overflow-x-auto">
-                    <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                    <table style={{ width: "100%", minWidth: 480, borderCollapse: "collapse", textAlign: "left" }}>
                       <thead>
                         <tr style={{ borderBottom: "1px solid var(--border-default)" }}>
                           {["Proveedor", "OC", "Monto", "Ticket Prom."].map((h) => (
@@ -573,13 +574,13 @@ export default function ReportesAbastecimientoPage() {
                             <td style={{ padding: "10px 12px", fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                               {p.proveedorNombre}
                             </td>
-                            <td style={{ padding: "10px 12px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)" }}>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                               {p.cantidadOC}
                             </td>
-                            <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", fontWeight: 700, textAlign: "right", color: "var(--text-primary)" }}>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", fontWeight: 700, textAlign: "right", color: "var(--text-primary)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                               {fmtCLP(p.monto)}
                             </td>
-                            <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", textAlign: "right", color: "var(--text-muted)" }}>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", textAlign: "right", color: "var(--text-muted)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                               {fmtCLP(p.ticketPromedio)}
                             </td>
                           </tr>

@@ -106,7 +106,7 @@ function KpiCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 flex items-start gap-4 shadow-sm hover:shadow-xl transition-all group cursor-default"
+      className="relative min-w-0 overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 flex items-start gap-4 shadow-sm hover:shadow-xl transition-all group cursor-default"
     >
       {/* Glow background */}
       <div
@@ -190,7 +190,7 @@ function KanbanCard({
 
       {/* Header */}
       <div className="flex justify-between items-start mb-3 gap-2">
-        <span className="text-[10px] font-black px-2 py-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-mono truncate max-w-[120px]">
+        <span title={op.id} className="min-w-0 text-[10px] font-black px-2 py-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-mono truncate max-w-[120px]">
           {op.id}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -242,7 +242,7 @@ function KanbanCard({
       )}
 
       {/* Footer */}
-      <div className="flex items-end justify-between pt-3 border-t border-[var(--border-subtle)] gap-2">
+      <div className="flex flex-wrap items-end justify-between pt-3 border-t border-[var(--border-subtle)] gap-2">
         <div className="min-w-0">
           <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold tracking-[0.1em] mb-0.5">
             Monto (CLP)
@@ -594,23 +594,23 @@ export default function LicitacionesEstudiosPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-6 md:p-8 min-h-screen bg-[var(--bg-base)]">
+    <div className="flex flex-col gap-6 p-4 @xl:p-6 @3xl:p-8 min-h-full bg-[var(--bg-base)]">
       {/* ── HEADER ── */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 text-[var(--primary)] mb-2">
             <Layers size={16} />
             <span className="text-[11px] font-black uppercase tracking-[0.2em]">
               Departamento de Estudios
             </span>
           </div>
-          <h1 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] tracking-tight font-sora">
+          <h1 className="break-words text-2xl @md:text-3xl @3xl:text-4xl font-black text-[var(--text-primary)] tracking-tight font-sora">
             Ingeniería &{" "}
             <span className="text-[var(--text-muted)]">Licitaciones</span>
           </h1>
           {urgentes > 0 && (
-            <div className="flex items-center gap-2 mt-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-full w-fit">
-              <AlertOctagon size={13} className="animate-pulse" />
+            <div className="flex items-center gap-2 mt-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-full w-fit max-w-full">
+              <AlertOctagon size={13} className="shrink-0 animate-pulse" />
               <span className="text-xs font-black">
                 {urgentes} licitación{urgentes > 1 ? "es" : ""} cierra{urgentes > 1 ? "n" : ""} en ≤3 días
               </span>
@@ -618,7 +618,7 @@ export default function LicitacionesEstudiosPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleSyncAPI}
             disabled={isSyncing}
@@ -632,7 +632,7 @@ export default function LicitacionesEstudiosPage() {
       </div>
 
       {/* ── KPIs ── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 @min-[1500px]:grid-cols-6 gap-4">
         <KpiCard
           title="En Estudio"
           value={enEstudio}
@@ -686,14 +686,14 @@ export default function LicitacionesEstudiosPage() {
       </div>
 
       {/* ── BARRA DE NAVEGACIÓN Y BÚSQUEDA ── */}
-      <div className="bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-md border border-[var(--border-subtle)] rounded-2xl p-3 flex flex-col md:flex-row items-center justify-between gap-3 shadow-sm">
+      <div className="bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-md border border-[var(--border-subtle)] rounded-2xl p-3 flex flex-col @5xl:flex-row items-center justify-between gap-3 shadow-sm">
         {/* View tabs */}
-        <div className="flex gap-1 w-full md:w-auto overflow-x-auto custom-scrollbar">
+        <div className="flex gap-1 w-full min-w-0 @5xl:w-auto overflow-x-auto custom-scrollbar">
           {viewTabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setViewMode(tab.id)}
-              className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shrink-0 relative ${
+              className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shrink-0 whitespace-nowrap relative ${
                 viewMode === tab.id
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-md"
                   : "text-[var(--text-muted)] hover:bg-[var(--bg-base)] "
@@ -719,8 +719,8 @@ export default function LicitacionesEstudiosPage() {
         </div>
 
         {/* Search + filtros */}
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <div className="relative flex-1 md:w-72">
+        <div className="flex items-center gap-2 w-full @5xl:w-auto shrink-0">
+          <div className="relative flex-1 min-w-0 @5xl:w-72">
             <Search
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               size={16}
@@ -735,7 +735,7 @@ export default function LicitacionesEstudiosPage() {
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm font-bold transition-all ${
+            className={`flex shrink-0 items-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm font-bold transition-all ${
               showFilters
                 ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--primary)]"
                 : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
@@ -756,7 +756,7 @@ export default function LicitacionesEstudiosPage() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-5 gap-3">
               <div>
                 <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Tipo
@@ -899,10 +899,10 @@ export default function LicitacionesEstudiosPage() {
                     {/* Header grupo */}
                     <button
                       onClick={toggleColapso}
-                      className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--bg-elevated)] transition-colors group"
+                      className="w-full flex items-center justify-between gap-3 px-4 @md:px-5 py-3.5 hover:bg-[var(--bg-elevated)] transition-colors group"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-2.5 h-2.5 rounded-full ${config.dot}`} />
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                        <div className={`w-2.5 h-2.5 shrink-0 rounded-full ${config.dot}`} />
                         <span className={`font-black text-[11px] uppercase tracking-[0.15em] ${config.color}`}>
                           {etapa}
                         </span>
@@ -910,14 +910,14 @@ export default function LicitacionesEstudiosPage() {
                           {ops.length}
                         </span>
                         {montoEtapa > 0 && (
-                          <span className="text-[10px] font-mono text-[var(--text-muted)] hidden md:block">
+                          <span className="text-[10px] font-mono text-[var(--text-muted)] hidden @2xl:block">
                             {fmtMillones(montoEtapa)} en pipeline
                           </span>
                         )}
                       </div>
                       <ChevronRight
                         size={15}
-                        className={`text-[var(--text-muted)] transition-transform duration-200 ${
+                        className={`shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
                           colapsada ? "" : "rotate-90"
                         }`}
                       />
@@ -957,7 +957,7 @@ export default function LicitacionesEstudiosPage() {
                                 return (
                                   <div
                                     key={op.id}
-                                    className="flex items-start gap-4 px-5 py-4 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer group"
+                                    className="flex items-start gap-3 @md:gap-4 px-4 @md:px-5 py-4 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer group"
                                     onClick={() => setSelectedOp(op)}
                                   >
                                     {/* Score pill */}
@@ -978,7 +978,7 @@ export default function LicitacionesEstudiosPage() {
                                     {/* Info principal */}
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-start gap-2 flex-wrap mb-1">
-                                        <span className="font-mono text-[10px] font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-1.5 py-0.5 rounded border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] shrink-0">
+                                        <span className="font-mono text-[10px] font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-1.5 py-0.5 rounded border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] max-w-full break-all">
                                           {op.id}
                                         </span>
                                         <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
@@ -996,18 +996,18 @@ export default function LicitacionesEstudiosPage() {
                                         )}
                                       </div>
 
-                                      <h4 className="font-bold text-sm text-[var(--text-primary)] leading-snug mb-1 group-hover:text-[var(--primary)] transition-colors">
+                                      <h4 className="break-words font-bold text-sm text-[var(--text-primary)] leading-snug mb-1 group-hover:text-[var(--primary)] transition-colors">
                                         {op.objeto}
                                       </h4>
 
-                                      <div className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] mb-2">
+                                      <div className="flex items-center gap-1 min-w-0 text-[11px] text-[var(--text-muted)] mb-2">
                                         <Building2 size={11} className="text-[var(--text-muted)] shrink-0" />
                                         <span className="truncate">{op.organismo}</span>
                                         {op.region && (
                                           <>
                                             <span className="text-[var(--text-muted)]">·</span>
                                             <Map size={10} className="text-[var(--text-muted)] shrink-0" />
-                                            <span>{op.region}</span>
+                                            <span className="shrink-0">{op.region}</span>
                                           </>
                                         )}
                                       </div>
@@ -1031,15 +1031,15 @@ export default function LicitacionesEstudiosPage() {
                                     </div>
 
                                     {/* Col: Monto */}
-                                    <div className="shrink-0 text-right hidden sm:block">
+                                    <div className="shrink-0 text-right hidden @md:block">
                                       <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Presupuesto</p>
-                                      <p className="font-black font-mono text-sm text-[var(--text-primary)]">
+                                      <p className="font-black font-mono text-sm text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                                         {fmtMillones(op.monto)}
                                       </p>
                                     </div>
 
                                     {/* Col: Cierre */}
-                                    <div className="shrink-0 text-right hidden md:block">
+                                    <div className="shrink-0 text-right hidden @xl:block">
                                       <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">Cierre</p>
                                       <CountdownBadge fechaCierre={new Date(op.fechaCierre)} />
                                       <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
@@ -1049,7 +1049,7 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Col: Garantías */}
                                     {garantiasActivas > 0 && (
-                                      <div className="shrink-0 hidden lg:flex flex-col items-center gap-1">
+                                      <div className="shrink-0 hidden @3xl:flex flex-col items-center gap-1">
                                         <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-2 py-1 rounded-lg">
                                           <ShieldCheck size={11} />
                                           <span className="text-[10px] font-bold">{garantiasActivas} gar.</span>
@@ -1059,7 +1059,7 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Col: Cambiar etapa */}
                                     <div
-                                      className="shrink-0 hidden xl:block"
+                                      className="shrink-0 hidden @5xl:block"
                                       onClick={(e) => e.stopPropagation()}
                                     >
                                       <select
@@ -1093,7 +1093,7 @@ export default function LicitacionesEstudiosPage() {
 
           {/* ── KANBAN CLÁSICO ── */}
           {layoutMode === "kanban" && (
-            <div className="overflow-x-auto pb-6 custom-scrollbar">
+            <div className="overflow-x-auto snap-x pb-6 custom-scrollbar">
           <DragDropContext
             onDragEnd={(res) =>
               res.destination &&
@@ -1114,20 +1114,20 @@ export default function LicitacionesEstudiosPage() {
                 return (
                   <div
                     key={etapa}
-                    className="w-[340px] shrink-0 bg-[color-mix(in_srgb,var(--bg-surface)_40%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--border-subtle)_80%,transparent)] rounded-none flex flex-col max-h-[76vh] shadow-sm"
+                    className="w-[85%] @md:w-72 @5xl:w-80 shrink-0 snap-start bg-[color-mix(in_srgb,var(--bg-surface)_40%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--border-subtle)_80%,transparent)] rounded-none flex flex-col max-h-[76dvh] shadow-sm"
                   >
                     {/* Header columna */}
                     <div className="p-4 flex flex-col border-b border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)]">
-                      <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${config.dot}`} />
+                      <div className="flex justify-between items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className={`w-2 h-2 shrink-0 rounded-full ${config.dot}`} />
                           <h3
                             className={`font-black text-[11px] uppercase tracking-widest ${config.color}`}
                           >
                             {etapa}
                           </h3>
                         </div>
-                        <span className="text-[10px] font-black bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
+                        <span className="shrink-0 text-[10px] font-black bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
                           {ops.length}
                         </span>
                       </div>
@@ -1210,7 +1210,7 @@ export default function LicitacionesEstudiosPage() {
         <div className="bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-xl">
           {/* Toolbar radar */}
           <div className="p-4 border-b border-[var(--border-subtle)] flex items-center gap-3 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
-            <div className="flex gap-2 overflow-x-auto custom-scrollbar">
+            <div className="flex min-w-0 gap-2 overflow-x-auto custom-scrollbar">
               {["MOP", "MINVU", "SERVIU", "Municipalidades", "> 100M", "> 500M"].map(
                 (tag) => (
                   <button
@@ -1228,7 +1228,7 @@ export default function LicitacionesEstudiosPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
+            <table className="w-full min-w-[900px] text-left text-sm whitespace-nowrap">
               <thead className="bg-[color-mix(in_srgb,var(--bg-elevated)_80%,transparent)] border-b border-[var(--border-subtle)]">
                 <tr>
                   {["ID Licitación", "Proyecto y Organismo", "Tipo", "Presupuesto", "Días / Cierre", "Match IA", "Status"].map(
@@ -1269,18 +1269,18 @@ export default function LicitacionesEstudiosPage() {
           VISTA 3: CARPETA ADMINISTRATIVA
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "documentos" && (
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 md:p-8 max-w-4xl">
-          <div className="mb-8 flex justify-between items-end">
-            <div>
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 @3xl:p-8 max-w-4xl">
+          <div className="mb-6 @xl:mb-8 flex flex-col @xl:flex-row @xl:items-end justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-xl font-black text-[var(--text-primary)] flex items-center gap-2 mb-1">
-                <FileSignature className="text-[var(--primary)]" size={20} />
+                <FileSignature className="shrink-0 text-[var(--primary)]" size={20} />
                 Carpeta Administrativa Legal
               </h2>
               <p className="text-sm text-[var(--text-muted)]">
                 Documentación de empresa obligatoria para no quedar fuera de bases.
               </p>
             </div>
-            <button className="bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-2 transition-colors">
+            <button className="shrink-0 self-start @xl:self-auto bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-2 transition-colors">
               <Upload size={15} /> Subir Documento
             </button>
           </div>
@@ -1300,11 +1300,11 @@ export default function LicitacionesEstudiosPage() {
               documentosEmpresa.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]"
+                  className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-3 p-4 border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]"
                 >
-                  <div className="flex items-start gap-4">
+                  <div className="flex items-start gap-4 min-w-0">
                     <div
-                      className={`p-2 rounded-lg ${
+                      className={`shrink-0 p-2 rounded-lg ${
                         doc.estado === "verde"
                           ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]"
                           : doc.estado === "amarillo"
@@ -1320,8 +1320,8 @@ export default function LicitacionesEstudiosPage() {
                         <ShieldAlert size={18} />
                       )}
                     </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-sm text-[var(--text-primary)] flex flex-wrap items-center gap-2 break-words">
                         {doc.nombre}
                         {doc.req && (
                           <span className="text-[9.5px] bg-[var(--border-subtle)] px-1.5 py-0.5 rounded uppercase tracking-wider text-[var(--text-secondary)]">
@@ -1341,7 +1341,7 @@ export default function LicitacionesEstudiosPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="mt-3 md:mt-0 flex gap-2">
+                  <div className="flex flex-wrap gap-2 shrink-0">
                     <button className="text-xs font-bold text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] px-3 py-1.5 rounded-lg border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors">
                       Ver Archivo
                     </button>
@@ -1402,9 +1402,9 @@ export default function LicitacionesEstudiosPage() {
                       : "border-[var(--border-subtle)] "
                   }`}
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span className="font-mono text-xs font-black text-[var(--primary)]">
                           {op.id}
                         </span>
@@ -1417,9 +1417,9 @@ export default function LicitacionesEstudiosPage() {
                       <p className="font-bold text-sm text-[var(--text-primary)] line-clamp-1">
                         {op.objeto}
                       </p>
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5">{op.organismo}</p>
+                      <p className="break-words text-xs text-[var(--text-muted)] mt-0.5">{op.organismo}</p>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">
                         Monto Contrato
                       </p>
@@ -1463,7 +1463,7 @@ export default function LicitacionesEstudiosPage() {
 
           {oportunidades.filter((o) => o.etapaLocal === "Adjudicadas")
             .length === 0 && (
-            <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-2xl p-12 text-center">
+            <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-2xl p-6 @xl:p-12 text-center">
               <CreditCard
                 size={36}
                 className="text-[var(--text-muted)] mx-auto mb-4"

@@ -282,8 +282,8 @@ function ModalNuevaCotizacion({
       <DialogContent
         style={{
           background: "var(--bg-surface)",
-          maxWidth: 560,
-          maxHeight: "90vh",
+          maxWidth: "min(560px, calc(100vw - 2rem))",
+          maxHeight: "90dvh",
           overflowY: "auto",
         }}
       >
@@ -382,8 +382,8 @@ function ModalNuevaCotizacion({
                       checked={invitados.includes(p.id)}
                       onChange={() => toggle(p.id)}
                     />
-                    <span style={{ flex: 1 }}>{p.razonSocial}</span>
-                    <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                    <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{p.razonSocial}</span>
+                    <span style={{ fontSize: 11, color: "var(--text-muted)", flexShrink: 0 }}>
                       {p.evaluacion > 0 ? `${p.evaluacion}/5` : "sin calificar"}
                     </span>
                   </label>
@@ -597,8 +597,8 @@ function ModalRegistrarOferta({
       <DialogContent
         style={{
           background: "var(--bg-surface)",
-          maxWidth: 720,
-          maxHeight: "90vh",
+          maxWidth: "min(720px, calc(100vw - 2rem))",
+          maxHeight: "90dvh",
           overflowY: "auto",
         }}
       >
@@ -637,7 +637,7 @@ function ModalRegistrarOferta({
             </p>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 12 }}>
             <Field label="Plazo de entrega (días) *">
               <input
                 type="number"
@@ -679,7 +679,7 @@ function ModalRegistrarOferta({
               }}
             >
               <div className="overflow-x-auto">
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
                   <thead>
                     <tr style={{ background: "var(--bg-subtle)" }}>
                       {["Material", "Cant.", "Precio unitario", "No disp."].map((h) => (
@@ -758,17 +758,19 @@ function ModalRegistrarOferta({
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: 8,
               padding: "10px 12px",
               borderRadius: 8,
               background: "var(--bg-subtle)",
               border: "1px solid var(--border-subtle)",
             }}
           >
-            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)", minWidth: 0 }}>
               Total estimado (neto) — el definitivo lo recalcula el sistema
             </span>
             <span
-              style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)" }}
+              style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}
             >
               {formatCLP(totalEstimado)}
             </span>
@@ -809,6 +811,8 @@ function ModalRegistrarOferta({
                   display: "flex",
                   alignItems: "center",
                   gap: 4,
+                  minWidth: 0,
+                  overflowWrap: "anywhere",
                 }}
               >
                 {archivo ? archivo.name : "Sin documento adjunto (opcional)"}
@@ -892,7 +896,7 @@ function ModalAdjudicar({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent style={{ background: "var(--bg-surface)", maxWidth: 520 }}>
+      <DialogContent style={{ background: "var(--bg-surface)", maxWidth: "min(520px, calc(100vw - 2rem))", maxHeight: "90dvh", overflowY: "auto" }}>
         <DialogHeader>
           <DialogTitle style={{ color: "var(--text-primary)" }}>
             Adjudicar a {oferta.proveedorNombre}
@@ -1013,7 +1017,7 @@ function KPI({
     <div
       style={{
         flex: 1,
-        minWidth: 180,
+        minWidth: "min(180px, 100%)",
         padding: 12,
         borderRadius: 10,
         background: "var(--bg-elevated)",
@@ -1029,6 +1033,8 @@ function KPI({
           fontWeight: 700,
           color: color ?? "var(--text-primary)",
           marginTop: 2,
+          overflowWrap: "anywhere",
+          fontVariantNumeric: "tabular-nums",
         }}
       >
         {valor}
@@ -1149,7 +1155,7 @@ function CuadroComparativo({
         <select
           value={criterio}
           onChange={(e) => onCambiarCriterio(e.target.value as CriterioAdjudicacion)}
-          style={{ ...inputSt, width: "auto", minWidth: 280 }}
+          style={{ ...inputSt, width: "auto", minWidth: "min(280px, 100%)", maxWidth: "100%" }}
         >
           {CRITERIOS.map((c) => (
             <option key={c} value={c}>
@@ -1762,9 +1768,8 @@ export default function CotizacionesPage() {
 
   return (
     <div
+      className="p-4 @xl:p-6"
       style={{
-        padding: 24,
-        minHeight: "100vh",
         background: "transparent",
         display: "flex",
         flexDirection: "column",
@@ -1783,9 +1788,9 @@ export default function CotizacionesPage() {
           flexWrap: "wrap",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Scale size={22} style={{ color: "var(--primary)" }} />
-          <div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          <Scale size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
+          <div style={{ minWidth: 0 }}>
             <h1
               style={{
                 fontSize: 18,
@@ -1809,7 +1814,7 @@ export default function CotizacionesPage() {
           <select
             value={filtroEstado}
             onChange={(e) => cambiarFiltro(e.target.value as EstadoCotizacion | "")}
-            style={{ ...inputSt, width: "auto" }}
+            style={{ ...inputSt, width: "auto", maxWidth: "100%" }}
           >
             <option value="">Todos los estados</option>
             {ESTADOS.map((e) => (
@@ -1891,6 +1896,7 @@ export default function CotizacionesPage() {
                   style={{
                     display: "flex",
                     alignItems: "center",
+                    flexWrap: "wrap",
                     gap: 14,
                     padding: "14px 18px",
                     cursor: "pointer",
@@ -1900,13 +1906,14 @@ export default function CotizacionesPage() {
                     {expandida ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </span>
 
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ flex: "1 1 160px", minWidth: 0 }}>
                     <div
                       style={{
                         fontSize: 13,
                         fontWeight: 600,
                         color: "var(--text-primary)",
                         fontFamily: "var(--font-mono)",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {cot.numero}

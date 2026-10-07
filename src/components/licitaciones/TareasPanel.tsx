@@ -229,7 +229,7 @@ export default function TareasPanel({
               onChange={(e) => setNuevaTarea({ ...nuevaTarea, titulo: e.target.value })}
               className="w-full px-3 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select
                 value={nuevaTarea.area}
                 onChange={(e) =>
@@ -238,7 +238,7 @@ export default function TareasPanel({
                     area: e.target.value as TareaLicitacion["area"],
                   })
                 }
-                className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
+                className="w-full min-w-0 px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
               >
                 <option value="tecnica">Técnica</option>
                 <option value="economica">Económica</option>
@@ -253,7 +253,7 @@ export default function TareasPanel({
                     prioridad: e.target.value as TareaLicitacion["prioridad"],
                   })
                 }
-                className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
+                className="w-full min-w-0 px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
               >
                 <option value="alta">🔴 Alta</option>
                 <option value="media">🟡 Media</option>
@@ -265,7 +265,7 @@ export default function TareasPanel({
                 onChange={(e) =>
                   setNuevaTarea({ ...nuevaTarea, vencimiento: e.target.value })
                 }
-                className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs focus:outline-none"
+                className="w-full min-w-0 px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs focus:outline-none"
               />
             </div>
             <div className="flex gap-2">

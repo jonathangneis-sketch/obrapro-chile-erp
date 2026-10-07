@@ -42,13 +42,15 @@ export default function DashboardLayout({
               className="flex h-[100dvh] w-full overflow-hidden"
               style={BLUEPRINT_BG}
             >
-            {/* Padding: 0 en móvil, 16px en md, 32px en lg */}
-            <div className="w-full h-full p-0 md:p-4 lg:p-8 flex items-center justify-center relative">
+            {/* Padding: 0 en móvil, 16px en md, 32px desde xl. Entre 1024 y 1279 px el
+                marco de 32px le quitaba 32px más a un área de contenido que ya
+                pierde 270px por el menú lateral. */}
+            <div className="w-full h-full p-0 md:p-4 xl:p-8 flex items-center justify-center relative">
               {/* Corchetes naranjos — solo en md+ */}
-              <div className="hidden md:block absolute top-4 lg:top-8 left-4 lg:left-8 w-4 h-4 border-t-2 border-l-2 border-[var(--primary)] pointer-events-none z-50" />
-              <div className="hidden md:block absolute top-4 lg:top-8 right-4 lg:right-8 w-4 h-4 border-t-2 border-r-2 border-[var(--primary)] pointer-events-none z-50" />
-              <div className="hidden md:block absolute bottom-4 lg:bottom-8 left-4 lg:left-8 w-4 h-4 border-b-2 border-l-2 border-[var(--primary)] pointer-events-none z-50" />
-              <div className="hidden md:block absolute bottom-4 lg:bottom-8 right-4 lg:right-8 w-4 h-4 border-b-2 border-r-2 border-[var(--primary)] pointer-events-none z-50" />
+              <div className="hidden md:block absolute top-4 xl:top-8 left-4 xl:left-8 w-4 h-4 border-t-2 border-l-2 border-[var(--primary)] pointer-events-none z-50" />
+              <div className="hidden md:block absolute top-4 xl:top-8 right-4 xl:right-8 w-4 h-4 border-t-2 border-r-2 border-[var(--primary)] pointer-events-none z-50" />
+              <div className="hidden md:block absolute bottom-4 xl:bottom-8 left-4 xl:left-8 w-4 h-4 border-b-2 border-l-2 border-[var(--primary)] pointer-events-none z-50" />
+              <div className="hidden md:block absolute bottom-4 xl:bottom-8 right-4 xl:right-8 w-4 h-4 border-b-2 border-r-2 border-[var(--primary)] pointer-events-none z-50" />
 
               {/* Marco principal */}
               <div className="w-full h-full flex flex-col bg-[var(--bg-surface)] border-0 md:border border-[var(--text-primary)] shadow-none md:shadow-2xl overflow-hidden relative">
@@ -83,8 +85,17 @@ export default function DashboardLayout({
                   {/* El Sidebar mismo tiene lógica para mobile (fixed) y desktop (static, w-270px) */}
                   <Sidebar />
 
-                  {/* Contenido principal */}
-                  <div className="flex-1 bg-[var(--bg-base)] h-full overflow-y-auto overflow-x-hidden relative min-w-0 pb-[70px] lg:pb-0">
+                  {/* Contenido principal.
+                      `@container/main`: las páginas responden al ANCHO REAL del
+                      contenido (variantes @md:, @3xl:…), no al de la ventana. A
+                      1024 px de ventana el menú lateral deja ~690 px útiles —
+                      menos que una tablet vertical— y los breakpoints de ventana
+                      (lg:) armaban 4 columnas en ese espacio. container-type
+                      no atrapa a los hijos position:fixed (verificado en
+                      Chromium 141), así que modales y drawers no se afectan.
+                      El padding inferior deja libre la barra de navegación
+                      móvil más el área segura del iPhone. */}
+                  <div className="@container/main flex-1 bg-[var(--bg-base)] h-full overflow-y-auto overflow-x-hidden relative min-w-0 pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0">
                     <DashboardShell>
                       <GlobalBreadcrumbs />
                       {children}

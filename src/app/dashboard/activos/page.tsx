@@ -110,12 +110,12 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
           {mod.description}
         </p>
 
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3.5">
+          <div className="flex min-w-0 items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
             <Tractor size={10} className="text-[var(--text-muted)]" />
             {mod.normativa}
           </div>
-          <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+          <div className="w-7 h-7 shrink-0 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
             <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-[var(--bg-surface)] transition-colors" />
           </div>
         </div>
@@ -159,10 +159,10 @@ export default function ActivosHubPage() {
   }, [authLoading, organizationId, isAnonymous]);
 
   return (
-    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
-      <div className="mb-16 md:mb-20">
+    <div className="max-w-[1400px] mx-auto px-4 @xl:px-6 @3xl:px-12 pb-24 pt-6 @3xl:pt-12">
+      <div className="mb-12 @3xl:mb-20">
         <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]">
+          <div className="relative flex shrink-0 items-center justify-center w-8 h-8 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]">
             <div className="absolute inset-0 bg-[var(--status-warning)] rounded-xl blur-md opacity-20" />
             <Tractor size={16} className="text-[var(--status-warning)] relative z-10" />
           </div>
@@ -171,29 +171,29 @@ export default function ActivosHubPage() {
           </span>
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
+        <div className="flex flex-col @5xl:flex-row @5xl:items-end justify-between gap-8">
+          <div className="max-w-3xl min-w-0">
+            <h1 className="text-4xl @md:text-5xl @3xl:text-6xl @6xl:text-7xl break-words font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
               Activos y{" "}
               <span className="italic font-serif font-normal text-[var(--status-warning)] relative">
                 Maquinaria
                 <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-[var(--status-warning)] to-transparent rounded-full" />
               </span>
             </h1>
-            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
+            <p className="text-base @3xl:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
               Control de flota, herramientas pesadas y equipos. Planificación de mantenciones, asignaciones en faena y trazabilidad completa de activos.
             </p>
           </div>
 
-          <div className="flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-            <div className="text-right">
+          <div className="flex items-center gap-4 self-start @5xl:self-auto shrink-0 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm max-w-full">
+            <div className="text-right min-w-0">
               <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Equipos en flota</div>
               <div className="text-2xl font-black text-[var(--text-primary)]">
                 {flotaError ? "—" : flota ? flota.total : "…"}
               </div>
             </div>
-            <div className="w-px h-12 bg-[var(--border-subtle)]" />
-            <div className="text-left">
+            <div className="w-px h-12 shrink-0 bg-[var(--border-subtle)]" />
+            <div className="text-left min-w-0">
               <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Operativos / En taller</div>
               <div className="text-sm font-bold text-[var(--text-primary)]">
                 {flotaError
@@ -207,24 +207,24 @@ export default function ActivosHubPage() {
         </div>
       </div>
 
-      <div className="space-y-16 md:space-y-24">
+      <div className="space-y-16 @3xl:space-y-24">
         {GROUPS.map((group, gIdx) => {
           const groupModules = MODULES.filter((m) => m.group === group.id);
           const groupNumber = String(gIdx + 1).padStart(2, "0");
 
           return (
             <div key={group.id} className="relative">
-              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+              <div className="hidden @5xl:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
 
-              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+              <div className="flex flex-col @5xl:flex-row gap-8 @5xl:gap-16">
 
-                <div className="lg:w-1/4 shrink-0 relative z-10">
+                <div className="@5xl:w-1/4 shrink-0 relative z-10">
                   <div className="sticky top-24">
                     <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-[var(--status-warning)]">
+                      <div className="w-16 h-16 shrink-0 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-[var(--status-warning)]">
                         {groupNumber}
                       </div>
-                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
+                      <div className="h-px flex-1 bg-[var(--border-subtle)] @5xl:hidden" />
                     </div>
                     <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
                       {group.label}
@@ -235,8 +235,8 @@ export default function ActivosHubPage() {
                   </div>
                 </div>
 
-                <div className="lg:w-3/4">
-                  <div className={`grid gap-6 ${groupModules.length >= 2 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-2"}`}>
+                <div className="@5xl:w-3/4 min-w-0">
+                  <div className={`grid gap-6 ${groupModules.length >= 2 ? "grid-cols-1 @xl:grid-cols-2" : "grid-cols-1 @xl:grid-cols-2"}`}>
                     {groupModules.map((mod) => (
                       <ModuleCard
                         key={mod.href}

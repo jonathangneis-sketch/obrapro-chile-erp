@@ -88,15 +88,15 @@ export function PasswordFormModal({ isOpen, onClose, userId }: PasswordFormModal
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] backdrop-blur-sm p-4" data-testid="password-modal">
-      <div className="bg-[var(--bg-surface)] rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-[var(--border-subtle)]">
-        <div className="flex justify-between items-center p-6 border-b border-[var(--border-subtle)]">
+      <div className="bg-[var(--bg-surface)] rounded-2xl shadow-xl w-full max-w-md max-h-[90dvh] overflow-y-auto border border-[var(--border-subtle)]">
+        <div className="flex justify-between items-center gap-3 p-4 sm:p-6 border-b border-[var(--border-subtle)]">
           <h2 className="text-xl font-bold text-[var(--text-primary)]">Cambiar Contraseña</h2>
-          <button onClick={onClose} className="text-[var(--text-muted)] hover:text-[var(--text-secondary)]">
+          <button onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-secondary)]">
             <X size={20} />
           </button>
         </div>
         
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           <div>
             <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Contraseña Actual</label>
             <input 
@@ -154,7 +154,7 @@ export function PasswordFormModal({ isOpen, onClose, userId }: PasswordFormModal
             )}
           </div>
 
-          <div className="pt-4 flex gap-3">
+          <div className="pt-4 flex flex-wrap gap-3">
             <button 
               type="button" 
               onClick={onClose}

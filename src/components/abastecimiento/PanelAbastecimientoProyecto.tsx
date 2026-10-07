@@ -127,10 +127,10 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3">
-            <ShoppingCart className="text-[var(--status-info)]" />
+      <div className="flex flex-col @2xl:flex-row justify-between items-start @2xl:items-center gap-4">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3 break-words">
+            <ShoppingCart className="text-[var(--status-info)] shrink-0" />
             Centro de Abastecimiento de Obra
           </h2>
           <p className="text-[var(--text-muted)] mt-1">
@@ -139,15 +139,15 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
         </div>
         <Link
           href="/dashboard/abastecimiento/solicitudes"
-          className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--text-inverse)] rounded-xl text-sm font-bold hover:brightness-110 transition-all"
+          className="flex shrink-0 items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--text-inverse)] rounded-xl text-sm font-bold hover:brightness-110 transition-all"
         >
           <Plus size={16} /> Nueva Solicitud de Compra
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-6">
         {/* LÍNEA BASE (CUBICACIÓN) */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="@4xl:col-span-2 space-y-4 min-w-0">
           {cubicacion && cubicacion.insumosTotales.length > 0 && (
             <div className="flex items-center gap-2 p-4 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)]">
               <CheckCircle size={18} />
@@ -182,18 +182,18 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
               ) : (
                 <div className="divide-y divide-[var(--border-subtle)] max-h-[500px] overflow-y-auto">
                   {cubicacion.insumosTotales.map((ins, i) => (
-                    <div key={i} className="p-4 flex items-center justify-between hover:bg-[var(--bg-subtle)] transition-colors group">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-muted)]">
+                    <div key={i} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[var(--bg-subtle)] transition-colors group">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="w-10 h-10 shrink-0 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-muted)]">
                           <Box size={16} />
                         </div>
-                        <div>
-                          <p className="font-bold text-[var(--text-primary)] text-sm">{ins.material}</p>
+                        <div className="min-w-0">
+                          <p className="font-bold text-[var(--text-primary)] text-sm break-words">{ins.material}</p>
                           <p className="text-xs text-[var(--text-muted)] mt-0.5">Unidad de medida: {ins.unidad}</p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <div className="font-mono text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                      <div className="text-right shrink-0 ml-auto">
+                        <div className="font-mono text-lg font-bold text-[var(--text-primary)] tracking-tight whitespace-nowrap tabular-nums">
                           {ins.cantidad.toLocaleString("es-CL")} <span className="text-xs text-[var(--text-muted)] font-sans">{ins.unidad}</span>
                         </div>
                         <div className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-muted)] mt-1">
@@ -209,7 +209,7 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
         </div>
 
         {/* STATUS PANEL */}
-        <div className="space-y-6">
+        <div className="space-y-6 min-w-0">
           <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-default)] p-5">
             <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest mb-4">
               Estado de Compras
@@ -224,12 +224,12 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
                 <Link
                   key={f.label}
                   href={f.href ?? "#"}
-                  className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between hover:border-[var(--border-strong)] transition-colors"
+                  className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-colors"
                 >
-                  <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
+                  <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)] min-w-0">
                     {f.icono} {f.label}
                   </div>
-                  <div className="font-mono font-bold text-[var(--text-primary)]">
+                  <div className="font-mono font-bold text-[var(--text-primary)] shrink-0 tabular-nums">
                     {f.valor === undefined ? "…" : f.valor}
                   </div>
                 </Link>

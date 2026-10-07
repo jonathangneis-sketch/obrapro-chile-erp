@@ -355,7 +355,7 @@ export default function TabCargaDiaria() {
   if (!proyectoId) {
     return (
       <div
-        className="min-h-screen flex items-center justify-center p-8"
+        className="flex items-center justify-center py-24 px-4"
         style={{ background: "transparent" }}
       >
         <div
@@ -392,8 +392,8 @@ export default function TabCargaDiaria() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "transparent" }}>
-      <div className="max-w-[1100px] mx-auto px-6 py-8">
+    <div style={{ background: "transparent" }}>
+      <div className="max-w-[1100px] mx-auto px-0 @md:px-6 py-8">
         {/* ── Panel QR del Proyecto ──────────────────────────────────────── */}
         <div
           style={{
@@ -412,18 +412,20 @@ export default function TabCargaDiaria() {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              gap: 12,
               padding: "14px 20px",
               background: "transparent",
               border: "none",
               cursor: "pointer",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
               <div
                 style={{
                   width: 32,
                   height: 32,
                   borderRadius: 10,
+                  flexShrink: 0,
                   background: "rgba(45,107,228,0.1)",
                   border: "1px solid rgba(45,107,228,0.2)",
                   display: "flex",
@@ -433,9 +435,10 @@ export default function TabCargaDiaria() {
               >
                 <QrCode size={15} color="var(--primary)" />
               </div>
-              <div style={{ textAlign: "left" }}>
+              <div style={{ textAlign: "left", minWidth: 0 }}>
                 <div
                   style={{
+                    overflowWrap: "anywhere",
                     fontSize: 13,
                     fontWeight: 700,
                     color: "var(--text-primary)",
@@ -450,7 +453,7 @@ export default function TabCargaDiaria() {
                 </div>
               </div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
               {qrToken && (
                 <span
                   style={{
@@ -486,19 +489,21 @@ export default function TabCargaDiaria() {
                 }}
               >
                 <div
+                  className={
+                    qrToken
+                      ? "grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_260px]"
+                      : "grid grid-cols-1"
+                  }
                   style={{
                     padding: "20px",
-                    display: "grid",
-                    gridTemplateColumns: qrToken ? "1fr 260px" : "1fr",
                     gap: 20,
                   }}
                 >
                   {/* Config */}
                   <div>
                     <div
+                      className="grid grid-cols-1 @md:grid-cols-3"
                       style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(3, 1fr)",
                         gap: 12,
                         marginBottom: 14,
                       }}
@@ -746,7 +751,7 @@ export default function TabCargaDiaria() {
 
         {/* ── Header ────────────────────────────────────────────────────── */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
-          <div>
+          <div className="min-w-0">
             <p
               className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5"
               style={{ color: "var(--text-muted)" }}
@@ -754,7 +759,7 @@ export default function TabCargaDiaria() {
               Capital Humano — Asistencia Diaria
             </p>
             <h1
-              className="text-xl font-bold"
+              className="text-xl font-bold break-words"
               style={{
                 color: "var(--text-primary)",
                 fontFamily: "var(--font-sora)",
@@ -822,7 +827,7 @@ export default function TabCargaDiaria() {
         ) : (
           <>
             {/* ── Resumen del día ─────────────────────────────────────────── */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+            <div className="grid grid-cols-2 @xl:grid-cols-5 gap-3 mb-6">
               {[
                 {
                   label: "Presentes",
@@ -880,7 +885,7 @@ export default function TabCargaDiaria() {
               style={{ backdropFilter: "blur(12px)" }}
             >
               <div
-                className="flex items-center justify-between px-5 py-3.5"
+                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5"
                 style={{ borderBottom: "1px solid var(--border-subtle)" }}
               >
                 <h2
@@ -901,7 +906,7 @@ export default function TabCargaDiaria() {
               </div>
 
               <div className="overflow-x-auto custom-scrollbar">
-                <table className="table-enterprise w-full">
+                <table className="table-enterprise w-full min-w-[860px]">
                   <thead>
                     <tr>
                       <th>Trabajador</th>
@@ -1042,12 +1047,12 @@ export default function TabCargaDiaria() {
             </div>
 
             {/* ── Acciones ──────────────────────────────────────────────────── */}
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <p
                 className="text-[11px] flex items-center gap-1.5"
                 style={{ color: "var(--text-muted)" }}
               >
-                <Clock size={12} /> Jornada ordinaria pre-cargada según Ley
+                <Clock size={12} className="shrink-0" /> Jornada ordinaria pre-cargada según Ley
                 21.561 (42h/semana vigente) — ajustable por trabajador.
               </p>
               <button

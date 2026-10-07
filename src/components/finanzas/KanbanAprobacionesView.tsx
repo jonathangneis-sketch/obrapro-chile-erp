@@ -32,12 +32,10 @@ const COLUMNAS: { id: EstadoAprobacion; title: string; accent: string }[] = [
 
 const sty = {
   page: {
-    padding: "1.5rem",
-    maxWidth: "100vw",
+    maxWidth: "100%",
     overflow: "hidden",
     display: "flex",
     flexDirection: "column" as const,
-    height: "calc(100vh - 80px)",
     gap: "1.5rem",
   },
   header: {
@@ -69,14 +67,13 @@ const sty = {
     paddingBottom: "1rem",
   },
   col: {
-    width: 300,
     flexShrink: 0,
     background: "var(--bg-surface)",
     borderRadius: "0.75rem",
     border: "1px solid var(--border-default)",
     display: "flex",
     flexDirection: "column" as const,
-    maxHeight: "100%",
+    maxHeight: "75dvh",
   },
   colHead: {
     padding: "0.75rem 1rem",
@@ -139,6 +136,8 @@ const sty = {
     borderRadius: "0.375rem",
     padding: "0.5rem",
     display: "flex",
+    flexWrap: "wrap" as const,
+    gap: "0.25rem 0.5rem",
     justifyContent: "space-between",
     alignItems: "center",
     margin: "0.75rem 0",
@@ -193,6 +192,7 @@ const sty = {
     fontSize: "0.875rem",
     border: "none",
     cursor: "pointer",
+    whiteSpace: "nowrap" as const,
   },
   modal: {
     position: "fixed" as const,
@@ -201,6 +201,7 @@ const sty = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    padding: "1rem",
     zIndex: 50,
   },
   modalBox: {
@@ -208,7 +209,9 @@ const sty = {
     borderRadius: "0.75rem",
     border: "1px solid var(--border-default)",
     padding: "1.5rem",
-    width: "min(480px, 90vw)",
+    width: "min(480px, 100%)",
+    maxHeight: "90dvh",
+    overflowY: "auto" as const,
     display: "flex",
     flexDirection: "column" as const,
     gap: "1rem",
@@ -217,6 +220,7 @@ const sty = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: "0.75rem",
     color: "var(--text-primary)",
     fontWeight: 700,
     fontSize: "1rem",
@@ -405,7 +409,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       <div
         style={{
           display: "flex",
-          height: "50vh",
+          height: "50dvh",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -419,10 +423,10 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div style={sty.page}>
+    <div className="p-4 @md:p-6" style={sty.page}>
       {/* Header */}
       <div style={sty.header}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={sty.titleRow}>
             <CheckCircle size={22} style={{ color: "var(--primary)" }} />
             <span>Kanban de Aprobaciones</span>
@@ -451,11 +455,12 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
               size={18}
               style={{ color: "var(--status-warning)", flexShrink: 0 }}
             />
-            <div style={{ flex: 1, fontSize: "0.8rem", color: "var(--text-primary)" }}>
+            <div style={{ flex: 1, minWidth: 0, fontSize: "0.8rem", color: "var(--text-primary)" }}>
               <strong>Bloqueo de Compliance —</strong> {blockAlert}
             </div>
             <button
               onClick={() => setBlockAlert(null)}
+              className="h-9 w-9 shrink-0 flex items-center justify-center"
               style={{
                 background: "none",
                 border: "none",
@@ -470,11 +475,11 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       </AnimatePresence>
 
       {/* Tablero Kanban */}
-      <div style={sty.board}>
+      <div className="snap-x" style={sty.board}>
         {COLUMNAS.map((col) => {
           const cards = aprobaciones.filter((a) => a.estadoActual === col.id);
           return (
-            <div key={col.id} style={sty.col}>
+            <div key={col.id} className="w-[85%] @md:w-[300px] snap-start" style={sty.col}>
               <div
                 style={{ ...sty.colHead, borderTop: `3px solid ${col.accent}` }}
               >
@@ -546,6 +551,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                               color: "var(--text-primary)",
                               fontSize: "0.875rem",
                               margin: "0.5rem 0 0.25rem",
+                              overflowWrap: "anywhere",
                             }}
                           >
                             {sub?.razonSocial ?? "Subcontrato Desconocido"}
@@ -577,6 +583,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                                 fontWeight: 700,
                                 color: "var(--primary)",
                                 fontSize: "0.875rem",
+                                whiteSpace: "nowrap",
+                                fontVariantNumeric: "tabular-nums",
                               }}
                             >
                               {formatCLP(card.montoLiquido)}
@@ -657,9 +665,10 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
               style={sty.modalBox}
             >
               <div style={sty.modalTitle}>
-                <span>Ingresar Factura / EDP Subcontrato</span>
+                <span style={{ minWidth: 0 }}>Ingresar Factura / EDP Subcontrato</span>
                 <button
                   onClick={() => setShowModal(false)}
+                  className="h-9 w-9 shrink-0 flex items-center justify-center"
                   style={{
                     background: "none",
                     border: "none",
@@ -736,6 +745,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                   <div
                     style={{
                       display: "flex",
+                      flexWrap: "wrap",
                       justifyContent: "flex-end",
                       gap: "0.75rem",
                     }}

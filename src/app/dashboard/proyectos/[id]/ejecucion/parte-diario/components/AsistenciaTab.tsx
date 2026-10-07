@@ -70,7 +70,7 @@ export function AsistenciaTab() {
         {ESTADOS.map((e) => (
           <div
             key={e.id}
-            className="rounded-2xl p-3 flex flex-col items-center"
+            className="rounded-2xl p-3 flex flex-col items-center min-w-0 text-center break-words"
             style={{ background: e.bg, border: `1px solid ${e.border}` }}
           >
             <span
@@ -103,7 +103,7 @@ export function AsistenciaTab() {
       {/* ── Acciones rápidas ── */}
       <div className="flex gap-2">
         <div
-          className="flex-1 flex items-center gap-2 rounded-xl px-3"
+          className="flex-1 min-w-0 flex items-center gap-2 rounded-xl px-3"
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
@@ -121,6 +121,7 @@ export function AsistenciaTab() {
             onChange={(e) => setBusqueda(e.target.value)}
             style={{
               flex: 1,
+              minWidth: 0,
               background: "transparent",
               border: "none",
               outline: "none",
@@ -166,7 +167,7 @@ export function AsistenciaTab() {
               }}
             >
               <div
-                className="flex items-center gap-3 px-4"
+                className="flex flex-wrap items-center gap-3 px-4 py-2"
                 style={{ minHeight: "60px" }}
               >
                 <div
@@ -188,7 +189,7 @@ export function AsistenciaTab() {
                     .slice(0, 2)}
                 </div>
 
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-[120px]">
                   <p
                     style={{
                       fontSize: "14px",
@@ -206,7 +207,7 @@ export function AsistenciaTab() {
                   </p>
                 </div>
 
-                <div className="flex gap-1.5 items-center">
+                <div className="flex gap-1.5 items-center ml-auto">
                   {ESTADOS.map((e) => (
                     <motion.button
                       key={e.id}

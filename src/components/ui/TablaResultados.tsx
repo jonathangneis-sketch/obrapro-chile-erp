@@ -35,6 +35,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
 
   return (
     <div
+      className="@container"
       style={{
         width: "100%",
         marginBottom: 28,
@@ -50,14 +51,15 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
           style={{
             background: DS.colors.surfaceAlt,
             borderBottom: `1px solid ${DS.colors.border}`,
-            padding: "14px 20px",
+            padding: "14px clamp(12px, 4cqi, 20px)",
             display: "flex",
+            flexWrap: "wrap",
             justifyContent: "space-between",
             alignItems: "flex-start",
             gap: 12,
           }}
         >
-          <div>
+          <div style={{ minWidth: 0, flex: "1 1 200px" }}>
             {titulo && (
               <h3
                 style={{
@@ -85,7 +87,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
             )}
           </div>
           {/* Resumen rápido */}
-          <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <StatusChip label={`${totalOk} OK`} variant="success" />
             {totalFail > 0 && (
               <StatusChip label={`${totalFail} ✗`} variant="danger" />
@@ -98,7 +100,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
       <div style={{ overflowX: "auto" }}>
         <div className="overflow-x-auto">
           <table
-            style={{ width: "100%", borderCollapse: "collapse", fontSize: fs }}
+            style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: fs }}
           >
             <thead>
               <tr

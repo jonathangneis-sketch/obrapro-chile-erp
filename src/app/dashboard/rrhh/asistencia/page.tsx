@@ -140,7 +140,7 @@ export default function AsistenciaPage() {
 
   return (
     <div 
-      className="min-h-screen p-4 md:p-8 font-sans transition-colors duration-200"
+      className="p-4 md:p-8 font-sans transition-colors duration-200"
       style={{ backgroundColor: 'var(--bg-surface)' }}
     >
       <motion.div 
@@ -151,9 +151,9 @@ export default function AsistenciaPage() {
       >
         
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
+        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] text-xs font-bold rounded-full border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
                 Libro Digital (Solo Lectura)
               </span>
@@ -161,7 +161,7 @@ export default function AsistenciaPage() {
                 Cumplimiento DT Res. 38
               </span>
             </div>
-            <h1 className="text-3xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            <h1 className="text-3xl font-black tracking-tight break-words" style={{ color: 'var(--text-primary)' }}>
               Libro de Asistencia Oficial
             </h1>
             <p className="mt-1 max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
@@ -169,7 +169,7 @@ export default function AsistenciaPage() {
             </p>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button 
               onClick={() => router.push("/dashboard/rrhh/fiscalizacion-dt")}
               className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl shadow-sm transition-all"
@@ -240,7 +240,7 @@ export default function AsistenciaPage() {
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
           >
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-6">
+            <div className="grid grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5 gap-3 md:gap-4 mb-6">
               <div 
                 className="p-4 rounded-2xl border flex flex-col items-center justify-center text-center shadow-sm"
                 style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
@@ -272,7 +272,7 @@ export default function AsistenciaPage() {
               style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
             >
               <div 
-                className="p-4 border-b flex items-center justify-between"
+                className="p-4 border-b flex flex-wrap items-center justify-between gap-2"
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}
               >
                 <h2 className="font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
@@ -288,10 +288,10 @@ export default function AsistenciaPage() {
               
               <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
                 {asistenciaDisplay.map((trabajador) => (
-                  <div key={trabajador.id} className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
+                  <div key={trabajador.id} className="p-4 sm:p-5 flex flex-col @4xl:flex-row @4xl:items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
                     
                     {/* Info Trabajador */}
-                    <div className="flex items-start gap-4 flex-1">
+                    <div className="flex items-start gap-4 flex-1 min-w-0">
                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 border ${
                           trabajador.estadoJornada === "completa" || trabajador.estadoJornada === "parcial" 
                           ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] "
@@ -303,12 +303,12 @@ export default function AsistenciaPage() {
                         }`}>
                         {trabajador.nombres.charAt(0)}{trabajador.apellidos.charAt(0)}
                       </div>
-                      <div>
-                        <h3 className="font-bold text-base leading-tight" style={{ color: 'var(--text-primary)' }}>
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-base leading-tight break-words" style={{ color: 'var(--text-primary)' }}>
                           {trabajador.nombres} {trabajador.apellidos}
                         </h3>
                         <p className="text-sm font-medium mt-0.5" style={{ color: 'var(--text-secondary)' }}>{trabajador.cargoId}</p>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{trabajador.rut}</span>
                           {trabajador.anomalias?.includes("fuera_geocerca") && (
                             <span className="text-[10px] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] flex items-center gap-1">
@@ -342,7 +342,7 @@ export default function AsistenciaPage() {
                     </div>
 
                     {/* Acciones de Estado (Sólo Lectura en ERP) */}
-                    <div className="flex flex-wrap items-center gap-2 lg:justify-center">
+                    <div className="flex flex-wrap items-center gap-2 @4xl:justify-center">
                       <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border ${trabajador.estadoJornada === "completa" || trabajador.estadoJornada === "parcial" ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] text-[var(--status-success)] " : "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)] "}`}>
                         <CheckCircle2 size={16} /> {trabajador.estadoJornada === "parcial" ? "Parcial" : "Presente"}
                       </div>
@@ -355,7 +355,7 @@ export default function AsistenciaPage() {
                     </div>
 
                     {/* Tiempos de Marcaje */}
-                    <div className="flex items-center gap-4 lg:w-48 lg:justify-end">
+                    <div className="flex items-center gap-4 @4xl:w-48 @4xl:justify-end shrink-0">
                       <div className="flex flex-col items-center">
                         <span className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>Entrada</span>
                         <div 

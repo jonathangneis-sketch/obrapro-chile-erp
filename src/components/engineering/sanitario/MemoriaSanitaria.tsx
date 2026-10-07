@@ -659,11 +659,11 @@ export default function MemoriaSanitaria({
     );
 
   return (
-    <div className="max-w-7xl mx-auto px-6 md:px-10 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 @3xl:px-10 py-8 space-y-8">
       {/* ── HEADER BRUTALISTA ─────────────────────────────────────────────── */}
-      <div className="border-4 border-[var(--text-primary)] p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] box-shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
+      <div className="border-4 border-[var(--text-primary)] p-4 @xl:p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] box-shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-start gap-4 min-w-0">
             {!isToolMode && (
               <button
                 onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
@@ -672,23 +672,23 @@ export default function MemoriaSanitaria({
                 <ChevronLeft size={16} /> Volver
               </button>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-10 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                <div className="w-10 h-10 shrink-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
                   <Droplets size={20} className="text-[var(--text-primary)]" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-[0.2em] bg-[var(--bg-surface)] px-2 border-2 border-[var(--text-primary)]">
                     RIDAA — Instalaciones Sanitarias
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs text-[var(--text-primary)] font-mono font-bold">
+                    <span className="text-xs text-[var(--text-primary)] font-mono font-bold min-w-0 break-words">
                       {projectName}
                     </span>
                   </div>
                 </div>
               </div>
-              <h1 className="text-3xl font-black uppercase tracking-tighter mt-2 text-[var(--text-primary)]">
+              <h1 className="text-2xl @md:text-3xl font-black uppercase tracking-tighter mt-2 text-[var(--text-primary)] break-words">
                 Memoria de Cálculo Sanitaria
               </h1>
               <p className="text-sm font-mono font-bold uppercase mt-1 text-[var(--text-primary)]">
@@ -740,27 +740,27 @@ export default function MemoriaSanitaria({
       </div>
 
       {/* METADATA BLOCK BRUTALIST */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+      <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
+        <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
           <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">Presión Matriz / Red</span>
-          <span className="text-2xl font-black">15.00 m.c.a.</span>
+          <span className="block text-2xl font-black break-words">15.00 m.c.a.</span>
         </div>
-        <div className="border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
           <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">Ecuación Fricción Activa</span>
-          <span className="text-2xl font-black text-[var(--status-info)]">FAIR-WHIPPLE</span>
+          <span className="block text-2xl font-black break-words text-[var(--status-info)]">FAIR-WHIPPLE</span>
         </div>
-        <div className="border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
           <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">Cálculo Caudales</span>
-          <span className="text-2xl font-black text-[var(--status-success)]">NCh 2485 + RIDAA</span>
+          <span className="block text-2xl font-black break-words text-[var(--status-success)]">NCh 2485 + RIDAA</span>
         </div>
       </div>
 
       {/* DESIGN PARAMS PANEL BRUTALIST */}
-      <div className="bg-[var(--bg-surface)] border-4 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+      <div className="bg-[var(--bg-surface)] border-4 border-[var(--text-primary)] p-4 @xl:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
         <h3 className="text-sm font-black uppercase text-[var(--text-primary)] mb-4 flex items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2">
           <Layout size={18} /> Parámetros de Diseño RIDAA
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase text-muted">
               Tipo de Edificación
@@ -809,11 +809,11 @@ export default function MemoriaSanitaria({
               }
             />
           </div>
-          <div className="p-4 bg-[var(--text-primary)] border-2 border-[var(--text-primary)] flex flex-col justify-center">
+          <div className="min-w-0 p-4 bg-[var(--text-primary)] border-2 border-[var(--text-primary)] flex flex-col justify-center">
             <p className="text-[10px] font-mono font-black uppercase text-[var(--status-warning)]">
               Consumo Diario Total
             </p>
-            <p className="text-3xl font-black text-[var(--bg-surface)]">
+            <p className="text-3xl font-black text-[var(--bg-surface)] break-all">
               {consumoDiarioTotal} <span className="text-sm font-mono text-[var(--text-muted)]">L/día</span>
             </p>
           </div>
@@ -821,7 +821,7 @@ export default function MemoriaSanitaria({
       </div>
 
       {/* TABS BRUTALISTAS */}
-      <div className="flex gap-0 mb-6 border-4 border-[var(--text-primary)] w-fit box-shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] bg-[var(--bg-base)] font-mono">
+      <div className="flex gap-0 mb-6 border-4 border-[var(--text-primary)] w-fit max-w-full overflow-x-auto box-shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] bg-[var(--bg-base)] font-mono">
         {(
           [
             "AGUA_FRIA",
@@ -833,7 +833,7 @@ export default function MemoriaSanitaria({
             key={t}
             onClick={() => setActiveNetwork(t)}
             className={cn(
-              "px-6 py-3 text-[11px] font-black uppercase transition-all",
+              "shrink-0 whitespace-nowrap px-4 @md:px-6 py-3 text-[11px] font-black uppercase transition-all",
               index !== 2 && "border-r-4 border-[var(--text-primary)]",
               t === activeNetwork
                 ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
@@ -850,7 +850,7 @@ export default function MemoriaSanitaria({
         {activeNetwork !== "ALCANTARILLADO" ? (
           <div className="lg:col-span-12 space-y-6">
             <div className="bg-[var(--bg-surface)] border-4 border-[var(--text-primary)] p-4 md:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] overflow-x-auto">
-              <div className="flex items-center justify-between mb-5 pb-4 border-b-2 border-[var(--text-primary)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[var(--text-primary)]">
                 <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-wide">
                   Tramos — {activeNetwork.replace("_", " ")}
                 </h3>
@@ -861,7 +861,8 @@ export default function MemoriaSanitaria({
                   <Plus size={14} /> Agregar Tramo
                 </button>
               </div>
-              <div className="border-2 border-[var(--text-primary)]">
+              <div className="border-2 border-[var(--text-primary)] overflow-x-auto">
+                <div className="min-w-[1100px]">
                 <EnterpriseDataGrid
                   columns={apColumns}
                   data={apData}
@@ -876,13 +877,14 @@ export default function MemoriaSanitaria({
                     row.status === "FALLA" ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]" : ""
                   }
                 />
+                </div>
               </div>
             </div>
           </div>
         ) : (
           <div className="lg:col-span-12 space-y-6">
             <div className="bg-surface border border-default rounded-xl p-2 md:p-3 shadow-card overflow-x-auto">
-              <div className="flex items-center justify-between mb-5 pb-4 border-b border-subtle">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-subtle">
                 <h3 className="text-xs font-black text-primary uppercase tracking-wide">
                   Cámaras de Inspección — Alcantarillado
                 </h3>
@@ -895,6 +897,8 @@ export default function MemoriaSanitaria({
                   <Plus size={12} /> Agregar Cámara
                 </button>
               </div>
+              <div className="overflow-x-auto">
+              <div className="min-w-[640px]">
               <EnterpriseDataGrid
                 columns={sewerCamarasColumns}
                 data={sewerCamarasData}
@@ -905,6 +909,8 @@ export default function MemoriaSanitaria({
                 }}
                 emptyMessage="No hay cámaras registradas."
               />
+              </div>
+              </div>
             </div>
           </div>
         )}

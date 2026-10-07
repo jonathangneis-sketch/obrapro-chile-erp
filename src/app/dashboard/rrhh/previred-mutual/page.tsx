@@ -331,7 +331,7 @@ export default function PreviredMutualPage() {
 
   if (loading && !summary) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center py-24">
         <p className="text-[var(--text-muted)] text-[14px] animate-pulse">
           Calculando obligaciones previsionales...
         </p>
@@ -340,10 +340,10 @@ export default function PreviredMutualPage() {
   }
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={periodo} />}
       <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-5 min-w-0">
           <div className="w-14 h-14 rounded-2xl bg-[var(--primary)]/10 flex items-center justify-center border border-[var(--primary)]/20 shadow-inner shrink-0">
             <Shield size={26} className="text-[var(--primary)]" strokeWidth={2} />
           </div>
@@ -357,7 +357,7 @@ export default function PreviredMutualPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 shadow-sm">
             <Calendar size={18} className="text-[var(--text-secondary)]" />
             <input
@@ -419,7 +419,7 @@ export default function PreviredMutualPage() {
       </div>
 
       {!summary || summary.totalTrabajadores === 0 ? (
-        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none flex flex-col items-center">
+        <div className="p-8 @md:p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none flex flex-col items-center">
           <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
             <ShieldAlert size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
           </div>
@@ -447,11 +447,11 @@ export default function PreviredMutualPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
+          <div className="grid grid-cols-1 @5xl:grid-cols-3 gap-6">
+            <div className="@5xl:col-span-2 space-y-6 min-w-0">
               {/* Panel Principal */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-8 shadow-sm">
-                <div className="flex justify-between items-center mb-8">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-4 @md:p-8 shadow-sm">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-8">
                   <h2 className="text-[16px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-3">
                     <TrendingUp size={20} strokeWidth={2.5} /> Resumen Periodo
                   </h2>
@@ -460,8 +460,8 @@ export default function PreviredMutualPage() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 mb-8">
-                  <div className="bg-[var(--bg-elevated)] p-6 rounded-2xl border border-[var(--border-subtle)]">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4 mb-8">
+                  <div className="bg-[var(--bg-elevated)] p-4 @md:p-6 rounded-2xl border border-[var(--border-subtle)] min-w-0">
                     <div className="text-[11px] font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                       Trabajadores
                     </div>
@@ -469,11 +469,11 @@ export default function PreviredMutualPage() {
                       {summary.totalTrabajadores}
                     </div>
                   </div>
-                  <div className="bg-[var(--bg-elevated)] p-6 rounded-2xl border border-[var(--border-subtle)]">
+                  <div className="bg-[var(--bg-elevated)] p-4 @md:p-6 rounded-2xl border border-[var(--border-subtle)] min-w-0">
                     <div className="text-[11px] font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                       Renta Imponible
                     </div>
-                    <div className="text-4xl font-black font-sora text-[var(--text-primary)] tracking-tight">
+                    <div className="text-3xl @7xl:text-4xl font-black font-sora text-[var(--text-primary)] tracking-tight tabular-nums break-words">
                       {formatCLP(summary.totalImponible)}
                     </div>
                   </div>
@@ -487,14 +487,14 @@ export default function PreviredMutualPage() {
                     { label: `Seguro Accidentes (Mutual ${(calcularTasaMutualTotal(tasaMutualAdicional) * 100).toFixed(2)}%)`, value: summary.totalMutual },
                     { label: `Seguro Invalidez y Sobrevivencia (${(TASA_SIS_EMPLEADOR * 100).toFixed(2).replace(".", ",")}%)`, value: summary.totalSIS },
                   ].map((item, i) => (
-                    <div key={i} className="flex justify-between items-center p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                    <div key={i} className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                       <span className="text-[13px] font-medium text-[var(--text-secondary)]">{item.label}</span>
-                      <span className="text-[14px] font-bold font-mono text-[var(--text-primary)]">{formatCLP(item.value)}</span>
+                      <span className="text-[14px] font-bold font-mono text-[var(--text-primary)] whitespace-nowrap tabular-nums">{formatCLP(item.value)}</span>
                     </div>
                   ))}
-                  <div className="p-5 bg-[var(--primary)] flex justify-between items-center text-[var(--bg-surface)]">
+                  <div className="p-5 bg-[var(--primary)] flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-[var(--bg-surface)]">
                     <span className="text-[13px] font-extrabold uppercase tracking-[0.1em]">Total a Pagar en Previred</span>
-                    <span className="text-[22px] font-black font-sora tracking-tight">{formatCLP(summary.totalAPagar)}</span>
+                    <span className="text-[22px] font-black font-sora tracking-tight whitespace-nowrap tabular-nums">{formatCLP(summary.totalAPagar)}</span>
                   </div>
                 </div>
               </div>
@@ -586,7 +586,7 @@ export default function PreviredMutualPage() {
 
           {/* Tabla de Detalle de Trabajadores */}
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mt-8">
-            <div className="px-8 py-6 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
+            <div className="px-4 @md:px-8 py-6 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[var(--bg-elevated)]">
               <h3 className="text-[15px] font-black tracking-tight text-[var(--text-primary)] font-sora">
                 Detalle por Trabajador
               </h3>
@@ -595,7 +595,7 @@ export default function PreviredMutualPage() {
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[1000px] text-left border-collapse [&_td]:whitespace-nowrap">
                 <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                   <tr>
                     {["Nombre", "RUT", "Días", "Imponible", "AFP", "Salud", "Cesantía", "Mutual", "Líquido"].map((h) => (

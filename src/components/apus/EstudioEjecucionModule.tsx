@@ -51,11 +51,11 @@ export default function EstudioEjecucionModule() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#f4ecda] text-[#2b2318] font-mono pb-24">
+    <div className="flex flex-col min-h-full bg-[#f4ecda] text-[#2b2318] font-mono">
       {/* ── Top Nav ─────────────────────────────────────────────────── */}
       <div className="sticky top-0 z-50 bg-[#1f1c18] border-b-[3px] border-[var(--primary)] px-4 pt-3">
         <div className="max-w-[1100px] mx-auto flex justify-between items-center mb-2 flex-wrap gap-2">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[#f4ecda] font-oswald text-xl uppercase tracking-wider">OBRA PRO</h1>
             <p className="text-[#cabb96] text-xs mt-1 font-oswald tracking-widest uppercase">
               Estudio + Ejecución · APU · EP
@@ -95,7 +95,7 @@ export default function EstudioEjecucionModule() {
       </div>
 
       {/* ── Bottom Tray ──────────────────────────────────────────────── */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#1f1c18] border-t-[3px] border-[var(--primary)] p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] flex gap-2 justify-center flex-wrap">
+      <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-0 mt-auto z-40 bg-[#1f1c18] border-t-[3px] border-[var(--primary)] p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] flex gap-2 justify-center flex-wrap">
 
         {/* Imprimir / PDF */}
         <button

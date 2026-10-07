@@ -11,7 +11,7 @@ export function EstadosPagoTab() {
           E.Pago
         </div>
         
-        <div className="flex justify-between items-center px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)] mt-4">
+        <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)] mt-4">
           <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">Estado de pago · ejecución</h2>
           <button onClick={() => store.syncEpFromPpto()} className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]">
             Sincronizar desde presupuesto

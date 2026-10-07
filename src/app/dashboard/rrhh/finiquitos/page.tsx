@@ -149,46 +149,46 @@ function FiniquitosModule() {
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
 
       {/* HEADER BENTO KPIs — reales, sobre finiquitos cargados */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 @5xl:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
               <UserMinus size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Finiquitos Este Mes</p>
-              <p className="text-3xl font-black tracking-tight mt-1 text-[var(--text-primary)]">{loading ? "—" : kpis.esteMes}</p>
+              <p className="text-2xl @6xl:text-3xl font-black tracking-tight mt-1 text-[var(--text-primary)] tabular-nums truncate">{loading ? "—" : kpis.esteMes}</p>
             </div>
           </div>
         </div>
 
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <HandCoins size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Indemnizaciones Totales</p>
-              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
+              <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-2xl @6xl:text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
             </div>
           </div>
         </div>
 
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <FileWarning size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">Pendientes de Firma</p>
-              <p className="text-3xl font-black text-[var(--status-error)] tracking-tight mt-1">{loading ? "—" : kpis.pendientesFirma}</p>
+              <p className="text-2xl @6xl:text-3xl font-black text-[var(--status-error)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : kpis.pendientesFirma}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="relative w-full sm:w-96">
+      <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">
+        <div className="relative w-full @5xl:w-96">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -198,7 +198,7 @@ function FiniquitosModule() {
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
           />
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setShowMasivo(true)}
             disabled={!organizationId}
@@ -353,7 +353,7 @@ function FiniquitosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+      <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
         <FiniquitosModule />
       </div>
     </LocalErrorBoundary>

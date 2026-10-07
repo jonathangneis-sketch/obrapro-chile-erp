@@ -125,45 +125,45 @@ export function PropuestaForm() {
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+    <div className="grid grid-cols-1 @6xl:grid-cols-12 gap-6 @6xl:gap-8">
       {/* COLUMNA IZQUIERDA: Captura y APU */}
-      <div className="xl:col-span-8 space-y-6">
+      <div className="min-w-0 @6xl:col-span-8 space-y-6">
         
         {/* BLOQUE 1: Cliente y Requerimiento */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-sm">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm">
           <h3 className="text-sm font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <User size={16} className="text-[var(--primary)]" />
             Datos del Cliente y Solicitud
           </h3>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-5 mb-6">
             <div>
               <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Razón Social / Nombre</label>
-              <input type="text" name="nombreCliente" value={formData.nombreCliente} onChange={handleInputChange} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: Inmobiliaria Aconcagua" required />
+              <input type="text" name="nombreCliente" value={formData.nombreCliente} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: Inmobiliaria Aconcagua" required />
             </div>
             <div>
               <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">RUT</label>
-              <input type="text" name="rutCliente" value={formData.rutCliente} onChange={handleInputChange} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: 76.123.456-7" />
+              <input type="text" name="rutCliente" value={formData.rutCliente} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: 76.123.456-7" />
             </div>
             <div>
               <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Nombre Contacto</label>
-              <input type="text" name="contacto" value={formData.contacto} onChange={handleInputChange} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: Juan Pérez" />
+              <input type="text" name="contacto" value={formData.contacto} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: Juan Pérez" />
             </div>
             <div>
               <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Email</label>
-              <input type="email" name="email" value={formData.email} onChange={handleInputChange} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="juan@empresa.com" required />
+              <input type="email" name="email" value={formData.email} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="juan@empresa.com" required />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Descripción del Requerimiento</label>
-            <textarea name="descripcion" value={formData.descripcion} onChange={handleInputChange} rows={3} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm resize-none" placeholder="Describe lo que el cliente necesita. Ej: Construcción de un galpón metálico de 300m2 con piso de hormigón." required />
+            <textarea name="descripcion" value={formData.descripcion} onChange={handleInputChange} rows={3} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm resize-none" placeholder="Describe lo que el cliente necesita. Ej: Construcción de un galpón metálico de 300m2 con piso de hormigón." required />
           </div>
         </div>
 
         {/* BLOQUE 2: Partidas del presupuesto */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-6 pb-4 border-b border-[var(--border-subtle)]">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <h3 className="text-sm font-bold flex items-center gap-2">
               <Calculator size={16} className="text-[var(--status-info)]" />
               Presupuesto Detallado (APU)
@@ -185,7 +185,7 @@ export function PropuestaForm() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="text-left text-xs text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
                     <th className="pb-3 font-medium">Ítem</th>
@@ -215,9 +215,9 @@ export function PropuestaForm() {
                       <td className="py-2 pr-2 text-right">
                         <input type="number" min={0} step="any" value={item.precioUnitario} onChange={(e) => actualizarItem(item.id, { precioUnitario: Math.max(0, Number(e.target.value) || 0) })} aria-label="Precio unitario" className="w-28 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
                       </td>
-                      <td className="py-2 text-right font-bold">{formatearMonto(item.subtotal)}</td>
+                      <td className="py-2 text-right font-bold whitespace-nowrap tabular-nums">{formatearMonto(item.subtotal)}</td>
                       <td className="py-2 pl-2 text-right">
-                        <button type="button" onClick={() => quitarItem(item.id)} aria-label="Quitar partida" className="p-1 text-[var(--text-muted)] hover:text-[var(--status-error)] transition-colors">
+                        <button type="button" onClick={() => quitarItem(item.id)} aria-label="Quitar partida" className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)] transition-colors">
                           <Trash2 size={14} />
                         </button>
                       </td>
@@ -231,24 +231,24 @@ export function PropuestaForm() {
       </div>
 
       {/* COLUMNA DERECHA: Cotizador y Acciones */}
-      <div className="xl:col-span-4 space-y-6">
+      <div className="min-w-0 @6xl:col-span-4 space-y-6">
         
         {/* BLOQUE 3: Cotizador Financiero */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-sm sticky top-24">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm @6xl:sticky @6xl:top-24">
           <h3 className="text-sm font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <FileText size={16} className="text-[var(--status-success)]" />
             Resumen Comercial
           </h3>
           
           <div className="space-y-5 mb-8">
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-3 text-sm">
               <span className="text-[var(--text-muted)]">Costo Directo Total</span>
               <span className="font-medium">{formatearMonto(costoDirecto)}</span>
             </div>
 
             {/* Sliders GG y Utilidad */}
             <div className="space-y-3">
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between gap-3 text-sm">
                 <span className="text-[var(--text-muted)] flex items-center gap-2">Gastos Generales ({gastosGenerales}%)</span>
                 <span>{formatearMonto(montoGG)}</span>
               </div>
@@ -256,26 +256,26 @@ export function PropuestaForm() {
             </div>
 
             <div className="space-y-3">
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between gap-3 text-sm">
                 <span className="text-[var(--text-muted)] flex items-center gap-2">Utilidad ({utilidad}%)</span>
                 <span>{formatearMonto(montoUtilidad)}</span>
               </div>
               <input type="range" min="5" max="30" value={utilidad} onChange={(e) => setUtilidad(Number(e.target.value))} className="w-full accent-[var(--status-success)]" />
             </div>
 
-            <div className="flex justify-between text-sm pt-4 border-t border-[var(--border-subtle)]">
+            <div className="flex justify-between gap-3 text-sm pt-4 border-t border-[var(--border-subtle)]">
               <span className="text-[var(--text-muted)]">Subtotal Neto</span>
               <span className="font-medium">{formatearMonto(neto)}</span>
             </div>
-            <div className="flex justify-between text-sm text-[var(--text-muted)]">
+            <div className="flex justify-between gap-3 text-sm text-[var(--text-muted)]">
               <span>IVA (19%)</span>
               <span>{formatearMonto(impuestos)}</span>
             </div>
           </div>
 
-          <div className="bg-[var(--bg-elevated)] rounded-xl p-4 mb-8 border border-[var(--border-subtle)] flex justify-between items-center">
+          <div className="bg-[var(--bg-elevated)] rounded-xl p-4 mb-8 border border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
             <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Precio Venta</span>
-            <span className="text-2xl font-black text-[var(--status-success)]">{formatearMonto(precioVenta)}</span>
+            <span className="min-w-0 break-words text-2xl font-black tabular-nums text-[var(--status-success)]">{formatearMonto(precioVenta)}</span>
           </div>
 
           <div className="space-y-3">

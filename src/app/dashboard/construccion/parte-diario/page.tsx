@@ -41,11 +41,11 @@ export default function ParteDiarioMobilePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg-base)] font-sans pb-20">
+    <div className="min-h-full bg-[var(--bg-base)] font-sans pb-20">
       
       {/* HEADER MOBILE-FIRST */}
-      <div className="bg-[var(--status-success)] px-6 py-8 rounded-b-3xl shadow-lg sticky top-0 z-20">
-        <div className="flex justify-between items-start text-[var(--bg-surface)] mb-6">
+      <div className="bg-[var(--status-success)] px-4 @md:px-6 py-8 rounded-b-3xl shadow-lg sticky top-0 z-20">
+        <div className="flex justify-between items-start gap-3 text-[var(--bg-surface)] mb-6">
           <div>
             <p className="text-[color-mix(in_srgb,var(--bg-surface)_85%,transparent)] font-bold text-sm uppercase tracking-widest mb-1 flex items-center gap-2">
               <Calendar size={14}/> {new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' })}
@@ -59,7 +59,7 @@ export default function ParteDiarioMobilePage() {
         
         <div className="flex items-center gap-3 bg-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-3 rounded-2xl backdrop-blur-sm border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)]">
           <div className="w-8 h-8 rounded-full bg-[var(--status-success)] flex items-center justify-center font-bold text-xs shrink-0 border border-[color-mix(in_srgb,var(--status-success)_50%,transparent)]">RC</div>
-          <div className="text-[var(--bg-surface)] text-sm">
+          <div className="text-[var(--bg-surface)] text-sm min-w-0 break-words">
             <p className="font-bold leading-none">Raúl Contardo</p>
             <p className="text-[color-mix(in_srgb,var(--bg-surface)_75%,transparent)] text-xs">Jefe de Obra • Edificio Los Leones</p>
           </div>
@@ -67,7 +67,7 @@ export default function ParteDiarioMobilePage() {
       </div>
 
       {/* TABS DE PROGRESO */}
-      <div className="flex justify-center -mt-5 relative z-30 px-6">
+      <div className="flex justify-center -mt-5 relative z-30 px-4 @md:px-6">
         <div className="bg-[var(--bg-surface)] rounded-2xl shadow-xl flex p-1 border border-[var(--border-subtle)] w-full max-w-md">
           {[1, 2, 3].map((step) => (
             <button
@@ -86,7 +86,7 @@ export default function ParteDiarioMobilePage() {
       </div>
 
       {/* CONTENIDO PRINCIPAL */}
-      <div className="p-6 max-w-md mx-auto space-y-6 mt-4">
+      <div className="p-4 @md:p-6 max-w-md mx-auto space-y-6 mt-4">
 
         {/* STEP 1: CONDICIONES */}
         {activeStep === 1 && (
@@ -155,7 +155,7 @@ export default function ParteDiarioMobilePage() {
                   </div>
 
                   {/* CONTROLADOR DE CANTIDAD (TÁCTIL) */}
-                  <div className="bg-[var(--bg-elevated)] rounded-2xl p-4 flex items-center justify-between border border-[var(--border-subtle)]">
+                  <div className="bg-[var(--bg-elevated)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)]">
                     <div>
                       <p className="text-xs font-bold text-[var(--text-muted)] uppercase">Ejecutado Hoy</p>
                       <div className="flex items-baseline gap-1">
@@ -200,8 +200,8 @@ export default function ParteDiarioMobilePage() {
                 {avances.filter(a => a.cantidadHoy > 0).map(a => {
                   const t = TAREAS_ACTIVAS.find(x => x.id === a.tareaId);
                   return (
-                    <li key={a.tareaId} className="flex justify-between items-center text-sm">
-                      <span className="text-[var(--status-success)] font-medium">{t?.nombre}</span>
+                    <li key={a.tareaId} className="flex justify-between items-center gap-3 text-sm">
+                      <span className="text-[var(--status-success)] font-medium min-w-0 break-words">{t?.nombre}</span>
                       <span className="font-black bg-[var(--bg-surface)] px-2 py-1 rounded text-[var(--status-success)]">
                         +{a.cantidadHoy} {t?.unidad}
                       </span>

@@ -180,7 +180,7 @@ export default function NuevoTrabajadorPage() {
 
   const SectionTitle = ({ icon: Icon, title }: { icon: any, title: string }) => (
     <div className="flex items-center gap-2 mb-4">
-      <div className="w-8 h-8 flex items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)]">
+      <div className="w-8 h-8 shrink-0 flex items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)]">
         <Icon size={14} className="text-[var(--bg-surface)]" />
       </div>
       <h2 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{title}</h2>
@@ -192,8 +192,8 @@ export default function NuevoTrabajadorPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
-      <div className="max-w-6xl mx-auto px-6 pt-8 space-y-8">
+    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
+      <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8 space-y-8">
         <B2BHeader 
           title="REGISTRAR NUEVO TRABAJADOR" 
           subtitle="Completa todos los campos solicitados para dar de alta al colaborador con su ficha integral." 
@@ -209,12 +209,12 @@ export default function NuevoTrabajadorPage() {
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={UserPlus} title="1. IDENTIFICACIÓN BÁSICA" />
             
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
               <div>
                 <Label>RUT (con guión)*</Label>
                 <B2BInput name="rut" placeholder="12.345.678-9" value={formData.rut} onChange={handleChange} required />
               </div>
-              <div className="md:col-span-2">
+              <div className="@5xl:col-span-2">
                 <Label>Nombres*</Label>
                 <B2BInput name="nombres" placeholder="JUAN ANTONIO" value={formData.nombres} onChange={handleChange} required />
               </div>
@@ -255,12 +255,12 @@ export default function NuevoTrabajadorPage() {
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={Phone} title="2. INFORMACIÓN DE CONTACTO" />
             
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
               <div>
                 <Label>Teléfono Empresa</Label>
                 <B2BInput name="telefonoEmpresa" value={formData.telefonoEmpresa} onChange={handleChange} />
               </div>
-              <div className="md:col-span-2">
+              <div className="@5xl:col-span-2">
                 <Label>Email Empresa</Label>
                 <B2BInput type="email" name="emailEmpresa" value={formData.emailEmpresa} onChange={handleChange} />
               </div>
@@ -273,7 +273,7 @@ export default function NuevoTrabajadorPage() {
                 <Label>Teléfono Personal</Label>
                 <B2BInput name="telefonoPersonal" value={formData.telefonoPersonal} onChange={handleChange} />
               </div>
-              <div className="md:col-span-3">
+              <div className="@xl:col-span-2 @5xl:col-span-3">
                 <Label>Dirección Completa</Label>
                 <B2BInput name="direccion" placeholder="CALLE, NÚMERO, DEPTO" value={formData.direccion} onChange={handleChange} />
               </div>
@@ -301,7 +301,7 @@ export default function NuevoTrabajadorPage() {
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={Briefcase} title="3. DATOS CONTRACTUALES" />
             
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
               <div>
                 <Label>Profesión</Label>
                 <B2BInput name="profesion" placeholder="SIN PROFESIÓN" value={formData.profesion} onChange={handleChange} />
@@ -337,7 +337,7 @@ export default function NuevoTrabajadorPage() {
                 <B2BInput type="number" name="movilizacion" placeholder="0" value={formData.movilizacion} onChange={handleChange} />
               </div>
 
-              <div className="md:col-span-4">
+              <div className="@xl:col-span-2 @5xl:col-span-4">
                 <Label>OBRA / PROYECTO ASIGNADO (OPCIONAL)</Label>
                 <B2BSelect name="proyectoId" value={formData.proyectoId} onChange={handleChange}>
                   <option value="">SIN ASIGNACIÓN A OBRA ESPECÍFICA</option>
@@ -349,7 +349,7 @@ export default function NuevoTrabajadorPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
             {/* BANCARIO */}
             <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
               <SectionTitle icon={CreditCard} title="4. INFO BANCARIA" />
@@ -380,8 +380,8 @@ export default function NuevoTrabajadorPage() {
             {/* PREVISIÓN */}
             <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
               <SectionTitle icon={HeartPulse} title="5. PREVISIÓN Y SALUD" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
+              <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
+                <div className="min-w-0">
                   <Label>AFP</Label>
                   <B2BSelect name="afp" value={formData.afp} onChange={handleChange}>
                     {AFPS.map((a) => (
@@ -402,7 +402,7 @@ export default function NuevoTrabajadorPage() {
                 </div>
 
                 {formData.prevision === "isapre" && (
-                  <div className="col-span-2">
+                  <div className="@xl:col-span-2">
                     <Label>Isapre</Label>
                     <B2BSelect name="nombreIsapre" value={formData.nombreIsapre} onChange={handleChange}>
                       <option value="">SELECCIONAR ISAPRE…</option>
@@ -429,7 +429,7 @@ export default function NuevoTrabajadorPage() {
           {/* ADICIONAL */}
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
             <SectionTitle icon={FileText} title="6. INFO ADICIONAL" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-6">
               <div>
                 <Label>Acerca del Empleado</Label>
                 <textarea 
@@ -453,7 +453,7 @@ export default function NuevoTrabajadorPage() {
             </div>
           </div>
           
-          <div className="flex justify-end gap-4 pt-4">
+          <div className="flex flex-wrap justify-end gap-4 pt-4">
             <Link href="/dashboard/rrhh/trabajadores">
               <B2BButton variant="outline" type="button">CANCELAR</B2BButton>
             </Link>

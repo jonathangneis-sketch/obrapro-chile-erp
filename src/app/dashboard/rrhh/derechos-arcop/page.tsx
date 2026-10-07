@@ -163,21 +163,21 @@ export default function DerechosArcopRRHHPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
+    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+        <div className="max-w-7xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
           <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
           <ChevronRight size={14} />
           <span className="text-[var(--text-primary)] font-semibold">Derechos ARCOP</span>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 pt-8">
+      <div className="max-w-7xl mx-auto px-4 @md:px-6 pt-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
+          <div className="w-9 h-9 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
             <ShieldCheck size={18} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-xl font-bold">Solicitudes de Rectificación y Oposición</h1>
             <p className="text-xs text-[var(--text-secondary)]">
               Ley 21.719 — 30 días corridos para responder, prorrogables una vez. La empresa es
@@ -209,7 +209,7 @@ export default function DerechosArcopRRHHPage() {
 
         {/* Filtros */}
         <div className="flex flex-wrap gap-3 mb-4">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative flex-1 min-w-[min(220px,100%)] max-w-sm">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -219,7 +219,7 @@ export default function DerechosArcopRRHHPage() {
               className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg py-2 pl-9 pr-4 text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(["abiertas", "cerradas", "todas"] as FiltroEstado[]).map((f) => (
               <button
                 key={f}
@@ -264,8 +264,8 @@ export default function DerechosArcopRRHHPage() {
               const expandida = expandidaId === s.id;
               return (
                 <div key={s.id} className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden">
-                  <div className="p-4 flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3 min-w-0">
+                  <div className="p-4 flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex items-start gap-3 min-w-[min(100%,16rem)] flex-1">
                       <div className="w-9 h-9 rounded-lg bg-[var(--bg-base)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
                         <Icon size={16} className="text-[var(--text-secondary)]" />
                       </div>
@@ -277,9 +277,9 @@ export default function DerechosArcopRRHHPage() {
                             {s.derechoLabel}{s.campoObjetado ? ` · ${s.campoObjetado}` : ""}
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2">{s.detalle}</p>
+                        <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2 break-words">{s.detalle}</p>
                         {s.respuesta && (
-                          <p className="text-xs text-[var(--text-muted)] mt-1.5 italic">Respuesta: {s.respuesta}</p>
+                          <p className="text-xs text-[var(--text-muted)] mt-1.5 italic break-words">Respuesta: {s.respuesta}</p>
                         )}
                       </div>
                     </div>

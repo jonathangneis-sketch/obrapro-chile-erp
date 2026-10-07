@@ -446,7 +446,7 @@ export default function APUPage() {
 
   return (
     <div
-      className="min-h-screen pb-40"
+      className="pb-40"
       style={{ background: "#EDF1F6", fontFamily: "'DM Sans', sans-serif" }}
     >
       {/* ══ TOPBAR — sticky Blueprint Glass ══════════════════════════════════ */}
@@ -460,7 +460,7 @@ export default function APUPage() {
         }}
       >
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <Link
             href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
             className="flex items-center gap-1 text-[10.5px] font-black uppercase tracking-widest opacity-50 hover:opacity-100 transition-opacity"
@@ -469,10 +469,10 @@ export default function APUPage() {
             <ChevronLeft size={11} /> Presupuesto
           </Link>
           <span style={{ color: "#94A3B8", fontSize: "10.5px" }}>/</span>
-          <div className="flex items-center gap-1.5">
-            <Calculator size={11} style={{ color: "#16A34A" }} />
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Calculator size={11} style={{ color: "#16A34A", flexShrink: 0 }} />
             <span
-              className="text-[12.5px] font-black"
+              className="text-[12.5px] font-black truncate"
               style={{ color: "#1E3A5F" }}
             >
               APU Detallado
@@ -684,7 +684,7 @@ export default function APUPage() {
         ))}
 
         {/* ══ BOTONES ACCIÓN ═══════════════════════════════════════════════════ */}
-        <div className="flex gap-3">
+        <div className="flex flex-col @md:flex-row gap-3">
           <button
             onClick={addPartida}
             className="flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl transition-all hover:scale-[1.01] text-[12.5px] font-black uppercase tracking-wider"
@@ -724,7 +724,7 @@ export default function APUPage() {
         >
           {/* Barra título */}
           <div
-            className="flex items-center justify-between px-5 py-3"
+            className="flex flex-wrap items-center justify-between gap-2 px-4 @xl:px-5 py-3"
             style={{ background: "#0F172A" }}
           >
             <div className="flex items-center gap-2">
@@ -786,6 +786,7 @@ export default function APUPage() {
                         fontFamily: MONO,
                         fontSize: "12.5px",
                         fontWeight: 700,
+                        whiteSpace: "nowrap",
                         color,
                       }}
                     >
@@ -808,7 +809,7 @@ export default function APUPage() {
 
           {/* Bottom-line hero */}
           <div
-            className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-6 py-5"
+            className="flex flex-col @3xl:flex-row items-start @3xl:items-center justify-between gap-4 px-4 @xl:px-6 py-5"
             style={{
               background: "linear-gradient(135deg, #1E3A5F 0%, #0F172A 100%)",
             }}
@@ -831,7 +832,7 @@ export default function APUPage() {
             </div>
 
             {/* Centro: barras % visuales */}
-            <div className="flex flex-col gap-2 w-52">
+            <div className="flex flex-col gap-2 w-full max-w-52 @3xl:w-52">
               {[
                 { label: "MAT", pct: totales.pctMat, color: "#0EA5E9" },
                 { label: "MO+LS", pct: totales.pctMO, color: "#F97316" },
@@ -881,7 +882,7 @@ export default function APUPage() {
             </div>
 
             {/* Derecha: Costo Directo Total — HERO METRIC */}
-            <div className="text-right">
+            <div className="text-left @3xl:text-right min-w-0">
               <p
                 className="text-[10.5px] font-black uppercase tracking-widest mb-0.5"
                 style={{ color: "#94A3B8" }}

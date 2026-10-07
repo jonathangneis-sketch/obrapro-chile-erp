@@ -30,13 +30,13 @@ export function AvanceTab() {
     <div className="space-y-3">
       {/* ── Resumen del día ── */}
       <div
-        className="rounded-2xl p-4 flex items-center justify-between"
+        className="rounded-2xl p-4 flex items-center justify-between gap-3"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
         }}
       >
-        <div>
+        <div className="min-w-0">
           <p
             style={{
               fontSize: "11px",
@@ -63,7 +63,7 @@ export function AvanceTab() {
             </span>
           </p>
         </div>
-        <svg width="52" height="52" viewBox="0 0 52 52">
+        <svg width="52" height="52" viewBox="0 0 52 52" className="shrink-0">
           <circle
             cx="26"
             cy="26"
@@ -239,10 +239,10 @@ export function AvanceTab() {
               </div>
 
               <div
-                className="px-4 pb-4 pt-2 flex items-center justify-between gap-3"
+                className="px-4 pb-4 pt-2 flex flex-wrap items-center justify-between gap-3"
                 style={{ borderTop: "1px solid var(--border-subtle)" }}
               >
-                <div>
+                <div className="min-w-0">
                   <p
                     style={{
                       fontSize: "10px",
@@ -265,7 +265,7 @@ export function AvanceTab() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 ml-auto">
                   <motion.button
                     whileTap={{ scale: 0.85 }}
                     onClick={() => setCantidadHoy(p.id, p.cantidadHoy - 1)}

@@ -82,21 +82,21 @@ export function AvatarCropModal({ imageSrc, onClose, onCropComplete }: AvatarCro
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="relative w-full max-w-md bg-[var(--bg-surface)] rounded-3xl shadow-2xl overflow-hidden border border-[var(--border-subtle)]"
+        className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] rounded-3xl shadow-2xl border border-[var(--border-subtle)]"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] z-10 relative bg-[var(--bg-surface)]">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--border-subtle)] z-10 relative bg-[var(--bg-surface)]">
           <h2 className="text-[14px] font-black uppercase tracking-widest text-[var(--text-primary)]">
             Ajustar Fotografía
           </h2>
           <button 
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-secondary)] transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--bg-base)] text-[var(--text-secondary)] transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="relative w-full h-[300px] bg-[var(--text-primary)]">
+        <div className="relative w-full h-[min(300px,45dvh)] bg-[var(--text-primary)]">
           <Cropper
             image={imageSrc}
             crop={crop}
@@ -110,7 +110,7 @@ export function AvatarCropModal({ imageSrc, onClose, onCropComplete }: AvatarCro
           />
         </div>
 
-        <div className="p-6 bg-[var(--bg-surface)] relative z-10">
+        <div className="p-4 sm:p-6 bg-[var(--bg-surface)] relative z-10">
           <div className="flex items-center gap-4 mb-6">
             <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Zoom</span>
             <input
@@ -125,7 +125,7 @@ export function AvatarCropModal({ imageSrc, onClose, onCropComplete }: AvatarCro
             />
           </div>
 
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-wrap justify-end gap-3">
             <button 
               onClick={onClose}
               className="px-6 py-3 rounded-xl font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"

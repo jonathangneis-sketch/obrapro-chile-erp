@@ -375,6 +375,7 @@ function FlujoCajaModule() {
         transition={{ duration: 0.2 }}
       >
         <h1
+          className="break-words"
           style={{
             fontFamily: "var(--font-display, 'Sora', sans-serif)",
             fontSize: "22px",
@@ -398,8 +399,8 @@ function FlujoCajaModule() {
 
         {sinSueldoCount > 0 && (
           <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-3">
-            <AlertTriangle size={16} className="text-[var(--status-warning)]" />
-            <p className="text-xs font-semibold text-[var(--status-warning)] m-0">
+            <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0" />
+            <p className="text-xs font-semibold text-[var(--status-warning)] m-0 min-w-0">
               {sinSueldoCount} trabajador{sinSueldoCount === 1 ? "" : "es"} sin sueldo registrado — la proyección de nómina no {sinSueldoCount === 1 ? "lo" : "los"} incluye.
             </p>
           </div>
@@ -408,9 +409,8 @@ function FlujoCajaModule() {
 
       {/* ── Resumen proyectado (2 cards) ─────────────────────────────────── */}
       <div
+        className="grid grid-cols-1 @2xl:grid-cols-2"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(2, 1fr)",
           gap: "16px",
         }}
       >
@@ -419,11 +419,11 @@ function FlujoCajaModule() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.04 }}
+          className="min-w-0 p-4 @md:p-6"
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border-subtle)",
             borderRadius: "12px",
-            padding: "24px",
             boxShadow: "var(--shadow-card)",
           }}
         >
@@ -444,6 +444,7 @@ function FlujoCajaModule() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
                 color: "var(--status-success, #16A34A)",
               }}
             >
@@ -468,7 +469,12 @@ function FlujoCajaModule() {
               fontWeight: 700,
               color: "var(--status-success, #16A34A)",
               margin: 0,
+              whiteSpace: "nowrap",
+              fontVariantNumeric: "tabular-nums",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
+            title={formatCLP(porCobrar30d)}
           >
             {formatCLP(porCobrar30d)}
           </p>
@@ -492,11 +498,11 @@ function FlujoCajaModule() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.08 }}
+          className="min-w-0 p-4 @md:p-6"
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border-subtle)",
             borderRadius: "12px",
-            padding: "24px",
             boxShadow: "var(--shadow-card)",
           }}
         >
@@ -517,6 +523,7 @@ function FlujoCajaModule() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
                 color: "var(--status-error, var(--status-error))",
               }}
             >
@@ -541,7 +548,12 @@ function FlujoCajaModule() {
               fontWeight: 700,
               color: "var(--status-error, var(--status-error))",
               margin: 0,
+              whiteSpace: "nowrap",
+              fontVariantNumeric: "tabular-nums",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
+            title={formatCLP(porPagar30d)}
           >
             {formatCLP(porPagar30d)}
           </p>
@@ -572,8 +584,10 @@ function FlujoCajaModule() {
         }}
       >
         <div
+          className="flex-wrap gap-x-4 gap-y-1 px-4 @md:px-6"
           style={{
-            padding: "18px 24px",
+            paddingTop: "18px",
+            paddingBottom: "18px",
             borderBottom: "1px solid var(--border-subtle)",
             display: "flex",
             alignItems: "center",
@@ -625,7 +639,7 @@ function FlujoCajaModule() {
         ) : (
           <div style={{ overflowX: "auto" }}>
             <div className="overflow-x-auto">
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table className="min-w-[640px]" style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
@@ -705,6 +719,7 @@ function FlujoCajaModule() {
                               borderRadius: "4px",
                               fontSize: "10.5px",
                               fontWeight: 800,
+                              whiteSpace: "nowrap",
                               background: vencida
                                 ? "color-mix(in srgb, var(--status-error) 12%, transparent)"
                                 : urgente
@@ -765,6 +780,7 @@ function FlujoCajaModule() {
                             fontSize: "11px",
                             color: "var(--text-muted)",
                             fontFamily: "var(--font-mono, monospace)",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {f.numeroFactura || "—"}
@@ -781,6 +797,7 @@ function FlujoCajaModule() {
                               ? "var(--status-success, #16A34A)"
                               : "var(--status-error, var(--status-error))",
                             whiteSpace: "nowrap",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {esIngreso ? "+" : "-"}
@@ -801,11 +818,11 @@ function FlujoCajaModule() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.2 }}
+        className="min-w-0 p-4 @md:p-6"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-subtle)",
           borderRadius: "12px",
-          padding: "24px",
           boxShadow: "var(--shadow-card)",
         }}
       >
@@ -936,7 +953,7 @@ function FlujoCajaModule() {
 
 export default function FlujoCajaPage() {
   return (
-    <div style={{ padding: "24px 32px", maxWidth: "1280px", margin: "0 auto" }}>
+    <div className="px-4 py-6 @md:px-8" style={{ maxWidth: "1280px", margin: "0 auto" }}>
       <FlujoCajaModule />
     </div>
   );

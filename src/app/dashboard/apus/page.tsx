@@ -72,11 +72,11 @@ export default function APUsListPage() {
   const avgCosto = totalPartidas > 0 ? totalCostoDirecto / totalPartidas : 0;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[var(--accent)]/30">
+    <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[var(--accent)]/30">
       <header className="sticky top-0 z-40 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 shadow-inner">
+        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 shadow-inner">
               <GitMerge size={16} strokeWidth={2.5} />
             </div>
             <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2 uppercase">
@@ -95,25 +95,25 @@ export default function APUsListPage() {
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 @xl:px-6 py-8 space-y-8">
         
         {/* KPIs Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-br from-[var(--primary)]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">Total Partidas Maestras</p>
-            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter">
+            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter break-all">
               {loading ? "..." : totalPartidas}
             </p>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-br from-[color-mix(in_srgb,var(--status-success)_5%,transparent)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">Costo Directo Promedio</p>
-            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter">
+            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter break-all">
               {loading ? "..." : `$${avgCosto.toLocaleString("es-CL", { maximumFractionDigits: 0 })}`}
             </p>
           </motion.div>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group flex flex-col justify-center">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group flex flex-col justify-center @xl:col-span-2 @4xl:col-span-1">
             <div className="relative w-full">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
@@ -145,7 +145,7 @@ export default function APUsListPage() {
             </div>
           ) : (
             <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[720px] text-left border-collapse">
                 <thead>
                   <tr className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)]">
                     <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">Código</th>
@@ -180,7 +180,7 @@ export default function APUsListPage() {
                           {apu.rendimientoDiario}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-right whitespace-nowrap tabular-nums">
                         <span className="text-[14px] font-black tracking-tight text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
                           ${(apu.costoDirecto || 0).toLocaleString("es-CL")}
                         </span>

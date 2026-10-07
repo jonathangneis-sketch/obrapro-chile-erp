@@ -91,11 +91,11 @@ export default function RrhhHubPage() {
         : `pendientes · ${vencimientos.trabajadoresAfectados} trabajador(es)`;
 
   return (
-    <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
+    <div className="flex flex-col p-4 @md:p-6 @4xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
               <span className="w-2 h-2 bg-[var(--primary)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
@@ -103,7 +103,7 @@ export default function RrhhHubPage() {
               </p>
             </div>
             
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
+            <h1 className="text-4xl @2xl:text-5xl @5xl:text-6xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight break-words">
               Recursos Humanos
             </h1>
             <p className="text-sm md:text-base font-mono text-[var(--text-primary)] mt-4 max-w-2xl leading-relaxed">
@@ -113,11 +113,11 @@ export default function RrhhHubPage() {
         </div>
 
         {/* ── ROW 2: Métricas (KPIs) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
           
           {/* Dotación Activa */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--text-primary)] transition-colors duration-300">
-            <div className="flex flex-col gap-2">
+          <div className="min-w-0 bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-wrap items-center justify-between gap-4 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+            <div className="flex flex-col gap-2 min-w-0">
               <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--bg-surface)]">
                 <Users size={14} /> Dotación Activa
               </span>
@@ -138,21 +138,21 @@ export default function RrhhHubPage() {
           {/* Asistencia de hoy */}
           <Link
             href="/dashboard/rrhh/asistencia"
-            className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300"
+            className="min-w-0 bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300"
           >
             <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--bg-surface)]">Asistencia Hoy</span>
-            <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">{asistenciaTexto}</div>
+            <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] break-words">{asistenciaTexto}</div>
             <span className="text-xs font-mono font-bold text-[var(--text-secondary)] group-hover:text-[var(--bg-surface)]">{asistenciaDetalle}</span>
           </Link>
 
           {/* Cumplimiento legal */}
           <Link
             href="/dashboard/rrhh/vencimientos"
-            className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300"
+            className="min-w-0 bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300"
           >
             <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--bg-surface)]">Cumplimiento Legal</span>
             <div
-              className={`text-4xl font-mono font-black group-hover:text-[var(--bg-surface)] ${
+              className={`text-4xl font-mono font-black break-words group-hover:text-[var(--bg-surface)] ${
                 !vencimientos.loading && !vencimientos.error && vencimientos.pendientes > 0
                   ? "text-[var(--status-error)]"
                   : "text-[var(--text-primary)]"
@@ -165,10 +165,10 @@ export default function RrhhHubPage() {
         </div>
 
         {/* ── ROW 3: Módulos del Sistema ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 @6xl:grid-cols-4 gap-6">
           
           {/* Main Modules (Left Column) */}
-          <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="@6xl:col-span-3 grid grid-cols-1 @2xl:grid-cols-2 gap-6">
             
             {/* 1. Personas y Expedientes */}
             <PremiumModuleCard
@@ -229,7 +229,7 @@ export default function RrhhHubPage() {
           </div>
 
           {/* Alerts Panel (Right Column) */}
-          <div className="lg:col-span-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] overflow-hidden">
+          <div className="@6xl:col-span-1 min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] overflow-hidden">
             <HrAlertsPanel datos={vencimientos} />
           </div>
         </div>

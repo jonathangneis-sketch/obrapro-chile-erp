@@ -67,11 +67,11 @@ function Tarjeta({
       </div>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
         {filas.map((f) => (
-          <div key={f.etiqueta}>
+          <div key={f.etiqueta} className="min-w-0">
             <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
               {f.etiqueta}
             </dt>
-            <dd className="m-0 px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm font-bold text-[var(--text-primary)]">
+            <dd className="m-0 break-words px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm font-bold text-[var(--text-primary)]">
               {f.valor}
             </dd>
             {f.nota && <p className="text-[11px] text-[var(--text-muted)] mt-1">{f.nota}</p>}
@@ -150,9 +150,9 @@ export default function ParametrosPage() {
   ];
 
   return (
-    <div className="min-h-[100dvh] p-4 sm:p-6 bg-transparent">
+    <div className="min-h-full p-4 sm:p-6 bg-transparent">
       <div className="mb-8">
-        <h1 className="font-display text-2xl font-semibold text-[var(--text-primary)] m-0">
+        <h1 className="break-words font-display text-2xl font-semibold text-[var(--text-primary)] m-0">
           Parámetros Globales (Chile)
         </h1>
         <p className="text-[13px] text-[var(--text-secondary)] mt-1">

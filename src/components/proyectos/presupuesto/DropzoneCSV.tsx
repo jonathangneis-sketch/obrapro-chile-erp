@@ -55,7 +55,7 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
             <FileSpreadsheet className="text-[var(--status-success)] w-10 h-10" />
           </div>
           <div>
-            <p className="text-sm font-bold text-[var(--text-primary)]">{file.name}</p>
+            <p className="text-sm font-bold text-[var(--text-primary)] break-all text-center">{file.name}</p>
             <p className="text-xs text-[var(--text-secondary)]">
               {(file.size / 1024).toFixed(1)} KB
             </p>

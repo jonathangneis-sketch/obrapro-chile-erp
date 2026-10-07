@@ -297,9 +297,8 @@ export default function BodegaCentralPage() {
 
   return (
     <div
+      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
       style={{
-        padding: "32px 32px 96px",
-        minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
         gap: "32px",
@@ -316,7 +315,7 @@ export default function BodegaCentralPage() {
           gap: "16px",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div
             style={{
               display: "flex",
@@ -335,6 +334,7 @@ export default function BodegaCentralPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <Package size={20} color="var(--accent)" />
@@ -363,7 +363,7 @@ export default function BodegaCentralPage() {
             Despacho y egresos de consumo.
           </p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
           <button
             onClick={handleExportarKardex}
             disabled={sinProyecto}
@@ -444,7 +444,7 @@ export default function BodegaCentralPage() {
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4 gap-4">
         <TelemetryCard
           label="Total Ítems"
           value={sinProyecto ? "—" : loading ? "…" : inventario.length.toString()}
@@ -477,13 +477,14 @@ export default function BodegaCentralPage() {
           borderBottom: "1px solid var(--border-default)",
           display: "flex",
           gap: "0",
+          overflowX: "auto",
         }}
       >
         {(["inventario", "ingresos", "egresos"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            style={tab === t ? TAB_STYLE.active : TAB_STYLE.inactive}
+            style={{ ...(tab === t ? TAB_STYLE.active : TAB_STYLE.inactive), flexShrink: 0, whiteSpace: "nowrap" }}
           >
             {t === "inventario"
               ? "Inventario Actual"
@@ -539,9 +540,11 @@ export default function BodegaCentralPage() {
                 color: "var(--text-secondary)",
                 fontSize: "13px",
                 fontWeight: 700,
+                maxWidth: "100%",
+                minWidth: 0,
               }}
             >
-              <Filter size={16} />
+              <Filter size={16} style={{ flexShrink: 0 }} />
               <select
                 aria-label="Filtrar por familia"
                 value={familiaFiltro}
@@ -553,6 +556,8 @@ export default function BodegaCentralPage() {
                   color: "var(--text-primary)",
                   fontSize: "13px",
                   borderRadius: "8px",
+                  maxWidth: "100%",
+                  minWidth: 0,
                 }}
               >
                 <option value="">Todas las familias</option>
@@ -570,6 +575,7 @@ export default function BodegaCentralPage() {
               <table
                 style={{
                   width: "100%",
+                  minWidth: 760,
                   borderCollapse: "collapse",
                   textAlign: "left",
                 }}
@@ -666,6 +672,7 @@ export default function BodegaCentralPage() {
                             fontWeight: 700,
                             color: "var(--text-muted)",
                             fontSize: "13px",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {item.codigo}
@@ -708,6 +715,8 @@ export default function BodegaCentralPage() {
                               ? "var(--accent)"
                               : "var(--text-primary)",
                             fontSize: "13px",
+                            whiteSpace: "nowrap",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {item.stock.toLocaleString("es-CL")}
@@ -719,6 +728,8 @@ export default function BodegaCentralPage() {
                             textAlign: "right",
                             color: "var(--text-muted)",
                             fontSize: "13px",
+                            whiteSpace: "nowrap",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {item.minimo.toLocaleString("es-CL")}
@@ -747,7 +758,7 @@ export default function BodegaCentralPage() {
           <div style={{ overflowX: "auto" }}>
             <div className="overflow-x-auto">
               <table
-                style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
+                style={{ width: "100%", minWidth: 720, borderCollapse: "collapse", textAlign: "left" }}
               >
                 <thead>
                   <tr
@@ -824,7 +835,7 @@ export default function BodegaCentralPage() {
                           {tab === "ingresos" ? "+" : "−"}
                           {m.cantidad}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)" }}>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                           {m.stockResultante}
                         </td>
                         <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
@@ -847,7 +858,7 @@ export default function BodegaCentralPage() {
       {/* Modal Registrar Movimiento */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent
-          style={{ background: "var(--bg-surface)", maxWidth: 480 }}
+          style={{ background: "var(--bg-surface)", maxWidth: "min(480px, calc(100vw - 2rem))", maxHeight: "90dvh", overflowY: "auto" }}
         >
           <DialogHeader>
             <DialogTitle style={{ color: "var(--text-primary)" }}>
@@ -894,7 +905,7 @@ export default function BodegaCentralPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
                 gap: 16,
               }}
             >
@@ -1018,6 +1029,7 @@ export default function BodegaCentralPage() {
             <div
               style={{
                 display: "flex",
+                flexWrap: "wrap",
                 justifyContent: "flex-end",
                 gap: 12,
                 marginTop: 16,
@@ -1063,7 +1075,7 @@ export default function BodegaCentralPage() {
 
       {/* Modal Nuevo Material: sin ficha no hay a qué registrar ingresos ni consumos */}
       <Dialog open={modalMaterial} onOpenChange={setModalMaterial}>
-        <DialogContent style={{ background: "var(--bg-surface)", maxWidth: 480 }}>
+        <DialogContent style={{ background: "var(--bg-surface)", maxWidth: "min(480px, calc(100vw - 2rem))", maxHeight: "90dvh", overflowY: "auto" }}>
           <DialogHeader>
             <DialogTitle style={{ color: "var(--text-primary)" }}>Nuevo material</DialogTitle>
           </DialogHeader>
@@ -1107,7 +1119,7 @@ export default function BodegaCentralPage() {
               El stock parte en 0: se mueve solo con ingresos (recepción de OC o ingreso manual) y
               queda auditado en el kardex.
             </p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12 }}>
               <button
                 type="button"
                 onClick={() => setModalMaterial(false)}

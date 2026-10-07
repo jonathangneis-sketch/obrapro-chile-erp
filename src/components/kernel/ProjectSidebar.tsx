@@ -209,7 +209,11 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
       initial={false}
       animate={{ width: colapsado ? ANCHO_CERRADO : ANCHO_ABIERTO }}
       transition={hidratado ? { duration: DUR_NORMAL, ease: "circOut" } : { duration: 0 }}
-      className="sticky top-0 z-20 hidden shrink-0 self-start overflow-hidden md:block h-screen bg-[var(--bg-surface)] border-r border-[var(--border-default)]"
+      // Alto = el del área de contenido que lo contiene (no 100vh): ventana −
+      // barra superior (4.5rem) − marco del layout (md:p-4 / xl:p-8 + borde).
+      // Con h-screen el riel era más alto que su contenedor y, al ser sticky,
+      // sus últimos módulos y el botón de colapsar quedaban fuera de alcance.
+      className="sticky top-0 z-20 hidden shrink-0 self-start overflow-hidden md:block md:h-[calc(100dvh-6.5rem-2px)] xl:h-[calc(100dvh-8.5rem-2px)] bg-[var(--bg-surface)] border-r border-[var(--border-default)]"
       aria-label="Navegación del proyecto"
     >
       <div className="flex h-full flex-col">

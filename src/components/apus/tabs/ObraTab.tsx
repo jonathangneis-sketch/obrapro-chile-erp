@@ -28,7 +28,7 @@ export function ObraTab() {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-x-4 gap-y-4">
           <Field label="Dirección" value={dir} onChange={(v) => setField("dir", v)} placeholder="Dirección de la obra" />
           <Field label="Comuna" value={comuna} onChange={(v) => setField("comuna", v)} placeholder="Comuna — Región" />
           <Field label="Mandante" value={mandante} onChange={(v) => setField("mandante", v)} placeholder="Mandante / cliente" />

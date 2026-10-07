@@ -55,12 +55,18 @@ const jetbrains = localFont({
   preload: true,
 });
 
+/**
+ * Zoom con pellizco habilitado (WCAG 1.4.4). Antes `maximumScale: 1` +
+ * `userScalable: false` lo bloqueaban para evitar el zoom automático de iOS al
+ * enfocar un campo; eso se resuelve en globals.css subiendo los campos a 16 px
+ * solo en iOS, sin quitarle el zoom a quien lo necesita.
+ * `viewportFit: "cover"` activa env(safe-area-inset-*) para la barra inferior.
+ */
 export const viewport: Viewport = {
   themeColor: "#001f3f",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover",
 };
 
 /**

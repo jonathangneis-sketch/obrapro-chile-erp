@@ -195,12 +195,12 @@ export default function CostosPorObraPage() {
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 font-sans pb-24">
+    <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8 font-sans pb-24">
       {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
       {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2">
-        <div>
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">
+      <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 mb-2">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">
             Costos de Cotizaciones por Obra
           </h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
@@ -210,7 +210,7 @@ export default function CostosPorObraPage() {
             </span>
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button 
             onClick={handleExportarPDF}
             className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all"
@@ -274,7 +274,7 @@ export default function CostosPorObraPage() {
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none">
           <Building2 size={48} className="text-[var(--text-muted)] opacity-50 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">No hay datos para {filtroPeriodo}</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
@@ -285,7 +285,7 @@ export default function CostosPorObraPage() {
       ) : (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[960px] text-left border-collapse tabular-nums [&_.font-mono]:whitespace-nowrap">
               <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                 <tr>
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)]">Proyecto / Obra</th>
@@ -302,7 +302,7 @@ export default function CostosPorObraPage() {
                   <tr key={item.proyectoId} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner">
+                        <div className="w-9 h-9 shrink-0 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner">
                           <Building2 size={16} className="text-[var(--text-secondary)]" />
                         </div>
                         <p className="text-[13px] font-bold text-[var(--text-primary)]">{item.proyectoNombre}</p>

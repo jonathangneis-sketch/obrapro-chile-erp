@@ -43,7 +43,7 @@ function SemaforoPago({ dias }: { dias: number }) {
 
   return (
     <div className="space-y-2">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
         <span className={`text-xs font-black ${textColor}`}>{label}</span>
         <span className="text-xs font-mono text-[var(--text-muted)]">
           Día {dias} / 30
@@ -151,13 +151,13 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
       )}
 
       {/* Fechas */}
-      <div className="px-5 pb-4 grid grid-cols-3 gap-4">
+      <div className="px-5 pb-4 grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: "Emisión", value: pago.fechaEmision },
           { label: "Recepción Conforme", value: pago.fechaRecepcionConforme },
           { label: "Límite Pago (30d)", value: pago.fechaLimitePago },
         ].map((f) => (
-          <div key={f.label}>
+          <div key={f.label} className="min-w-0">
             <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase mb-0.5">{f.label}</p>
             <p className="text-xs font-bold text-[var(--text-secondary)] font-mono">
               {formatFechaCL(f.value)}
@@ -173,19 +173,19 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
             <p className="text-xs font-black text-[var(--status-error)] uppercase flex items-center gap-2">
               <AlertTriangle size={14} /> Pago Vencido — Ley 21.634 Art. 27
             </p>
-            <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 text-center">
               {[
                 { label: "Mora", value: `${diasInfo.dias - 30} días`, color: "text-[var(--status-error)]" },
                 { label: "Intereses CMF", value: fmtM(interesesCalc), color: "text-[var(--status-error)]" },
                 { label: "Comisión 1 UF", value: fmtM(comisionUF), color: "text-[var(--status-error)]" },
               ].map((f) => (
-                <div key={f.label}>
+                <div key={f.label} className="min-w-0">
                   <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">{f.label}</p>
-                  <p className={`text-sm font-black font-mono ${f.color}`}>{f.value}</p>
+                  <p className={`break-words text-sm font-black font-mono ${f.color}`}>{f.value}</p>
                 </div>
               ))}
             </div>
-            <div className="pt-2 border-t border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] flex justify-between items-center">
+            <div className="pt-2 border-t border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] flex flex-wrap justify-between items-center gap-2">
               <p className="text-xs font-black text-[var(--status-error)]">
                 Total a Reclamar: {fmtM(totalReclamar)}
               </p>
@@ -208,7 +208,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
                 className="overflow-hidden"
               >
                 <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4">
-                  <div className="flex justify-between items-center mb-3">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
                     <p className="text-xs font-black text-[var(--text-muted)] uppercase">
                       Texto de Reclamo (Copiable)
                     </p>
@@ -308,12 +308,12 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
   return (
     <div className="space-y-6">
       {/* Resumen */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4">
           <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
             Monto Contrato
           </p>
-          <p className="text-xl font-black text-[var(--text-primary)] font-mono">
+          <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
             {fmtM(montoContrato)}
           </p>
         </div>
@@ -375,7 +375,7 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
             exit={{ opacity: 0, y: -8 }}
             className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 space-y-3"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   N° Factura

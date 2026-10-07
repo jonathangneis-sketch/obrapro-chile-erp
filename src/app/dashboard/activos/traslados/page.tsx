@@ -206,13 +206,13 @@ function TrasladosModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 @2xl:grid-cols-3 gap-4 @xl:gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center">
               <MapPin size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Traslados</p>
               <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
             </div>
@@ -220,10 +220,10 @@ function TrasladosModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <PackageCheck size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">En Faena</p>
               <p className="text-3xl font-black tracking-tight mt-1">{loading ? "—" : kpis.enFaena}</p>
             </div>
@@ -231,10 +231,10 @@ function TrasladosModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Truck size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">En Tránsito</p>
               <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.enTransito}</p>
             </div>
@@ -242,8 +242,8 @@ function TrasladosModule() {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div className="relative w-full sm:w-96">
+      <div className="flex flex-col @xl:flex-row gap-4 items-start @xl:items-center justify-between">
+        <div className="relative w-full @xl:w-96">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -267,7 +267,7 @@ function TrasladosModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div>
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Máquina / Equipo</label>
@@ -317,7 +317,7 @@ function TrasladosModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
-          <div className="md:col-span-2">
+          <div className="@xl:col-span-2">
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
             <input
               type="text"
@@ -367,7 +367,7 @@ function TrasladosModule() {
               style={{ padding: "10px 12px", fontSize: 13, borderRadius: 12 }}
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="@xl:col-span-2 @4xl:col-span-3">
             <button
               type="submit"
               disabled={saving}
@@ -386,7 +386,7 @@ function TrasladosModule() {
         className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden "
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[720px] text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Máquina", "Proyecto", "Fecha", "Responsable", "Estado"].map((h) => (
@@ -407,9 +407,9 @@ function TrasladosModule() {
               )}
               {!loading && filtered.map((t) => (
                 <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{t.maquinariaLabel}</td>
+                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] min-w-[160px]">{t.maquinariaLabel}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.proyectoNombre}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap">
                     {formatFechaCL(t.fechaTraslado)}
                   </td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.responsable || "—"}</td>
@@ -450,9 +450,9 @@ function TrasladosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+      <div className="p-4 @xl:p-6 @3xl:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Traslados y Asignaciones</h1>
+          <h1 className="text-2xl @md:text-3xl break-words font-black font-sora text-[var(--text-primary)] tracking-tight">Traslados y Asignaciones</h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Control de qué máquina está operando en qué proyecto o faena.</p>
         </div>
         <TrasladosModule />

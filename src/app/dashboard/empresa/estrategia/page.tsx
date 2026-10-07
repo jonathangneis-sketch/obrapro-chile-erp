@@ -150,44 +150,44 @@ function EstrategiaModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+      <div className="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-4 @xl:gap-6">
+        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
               <Target size={24} />
             </div>
-            <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Objetivos Activos</p>
+            <div className="min-w-0">
+              <p className="break-words text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Objetivos Activos</p>
               <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <CheckCircle2 size={24} />
             </div>
-            <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Cumplidos</p>
+            <div className="min-w-0">
+              <p className="break-words text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Cumplidos</p>
               <p className="text-3xl font-black tracking-tight mt-1">{loading ? "—" : kpis.cumplidos}</p>
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
+        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <TrendingUp size={24} />
             </div>
-            <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Atrasados</p>
+            <div className="min-w-0">
+              <p className="break-words text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Atrasados</p>
               <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.atrasados}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div className="relative w-full sm:w-96">
+      <div className="flex flex-col @2xl:flex-row gap-4 items-start @2xl:items-center justify-between">
+        <div className="relative w-full @2xl:w-96 @2xl:max-w-[60%]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -211,9 +211,9 @@ function EstrategiaModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
-          <div className="md:col-span-2">
+          <div className="@xl:col-span-2">
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Título del Objetivo</label>
             <input
               type="text"
@@ -266,7 +266,7 @@ function EstrategiaModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="@xl:col-span-2 @4xl:col-span-3">
             <button
               type="submit"
               disabled={saving}
@@ -279,9 +279,9 @@ function EstrategiaModule() {
         </motion.form>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-5">
         {loading && (
-          <div className="col-span-2 py-10 text-center text-[var(--text-muted)]">
+          <div className="@3xl:col-span-2 py-10 text-center text-[var(--text-muted)]">
             <Loader2 size={18} className="animate-spin inline-block mr-2" />
             Cargando objetivos...
           </div>
@@ -293,14 +293,14 @@ function EstrategiaModule() {
               key={o.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6"
+              className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 @md:p-6"
             >
-              <div className="flex items-start justify-between mb-3">
-                <div>
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{o.categoria}</span>
-                  <h3 className="text-[15px] font-bold text-[var(--text-primary)] mt-0.5">{o.titulo}</h3>
+                  <h3 className="break-words text-[15px] font-bold text-[var(--text-primary)] mt-0.5">{o.titulo}</h3>
                 </div>
-                <span className={`px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md border ${
+                <span className={`shrink-0 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md border ${
                   o.estado === "Cumplido"
                     ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                     : o.estado === "Atrasado"
@@ -345,9 +345,9 @@ function EstrategiaModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Estrategia y Metas</h1>
+      <div className="p-4 @xl:p-6 @3xl:p-8 max-w-7xl mx-auto">
+        <div className="mb-6 @xl:mb-8">
+          <h1 className="break-words text-2xl @md:text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Estrategia y Metas</h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">OKRs, KPIs de la compañía y planificación estratégica.</p>
         </div>
         <EstrategiaModule />

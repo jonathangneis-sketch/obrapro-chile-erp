@@ -225,25 +225,25 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-2xl max-h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-2xl max-h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between px-8 py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
+            <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
                   <ScrollText size={22} strokeWidth={2.5} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)]">Calcular Finiquito</h2>
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Código del Trabajo Arts. 159–163, 172, 73</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all">
+              <button type="button" onClick={onClose} className="shrink-0 p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all">
                 <X size={20} />
               </button>
             </div>
 
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto flex flex-col">
-              <div className="p-8 space-y-6">
+              <div className="p-4 sm:p-8 space-y-6">
                 {indicadoresEnRespaldo && (
                   <AvisoIndicadoresRespaldo
                     periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
@@ -312,7 +312,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                 </div>
 
                 <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-secondary)]">Montos sugeridos (editables)</p>
                     {valorUF === null && (
                       <span className="text-[10px] text-[var(--status-warning)] flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Obteniendo UF…</span>
@@ -372,9 +372,9 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
                     <span className="text-[13px] font-bold text-[var(--text-primary)]">Total a pagar</span>
-                    <span className="text-[20px] font-black font-mono text-[var(--status-success)]">
+                    <span className="text-[20px] font-black font-mono text-[var(--status-success)] whitespace-nowrap tabular-nums">
                       {formatCLP(total)}
                     </span>
                   </div>
@@ -388,7 +388,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                 </div>
               </div>
 
-              <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-6 sticky bottom-0 flex items-center justify-end gap-3 mt-auto">
+              <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-4 sm:p-6 sticky bottom-0 flex flex-wrap items-center justify-end gap-3 mt-auto">
                 <button type="button" onClick={onClose} className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all">
                   Cancelar
                 </button>

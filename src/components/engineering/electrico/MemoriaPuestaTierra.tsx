@@ -22,17 +22,17 @@ export default function MemoriaPuestaTierra({ projectId, licencia = "D" }: { pro
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="w-full max-w-7xl mx-auto px-4 @3xl:px-10 py-8 flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
-        <div className="flex-1">
+      <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-3 h-3 bg-[var(--primary)]" />
             <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
               RIC N°06 / Eléctrica
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none">
+          <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
             Malla de Puesta a Tierra
           </h1>
           <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
@@ -41,7 +41,7 @@ export default function MemoriaPuestaTierra({ projectId, licencia = "D" }: { pro
         </div>
         
         {/* Status Box */}
-        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
+        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
           <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
             {result.resistenciaOhm > 0 ? (
               <CheckCircle2 size={32} className="text-[var(--status-success)] shrink-0" />
@@ -69,9 +69,9 @@ export default function MemoriaPuestaTierra({ projectId, licencia = "D" }: { pro
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
         {/* Panel de Inputs */}
-        <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_#111827]">
+        <div className="bg-[var(--bg-surface)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_#111827]">
           <h3 className="text-sm font-black font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 mb-2 flex items-center justify-between">
             <span>Parámetros de Diseño</span>
             <span className="text-[10px] text-[var(--text-muted)]">INPUTS</span>
@@ -151,22 +151,22 @@ export default function MemoriaPuestaTierra({ projectId, licencia = "D" }: { pro
         </div>
 
         {/* Panel de Resultados */}
-        <div className="bg-[var(--bg-elevated)] border-2 border-[var(--text-primary)] p-6 flex flex-col gap-4 relative shadow-[4px_4px_0_0_#111827]">
+        <div className="bg-[var(--bg-elevated)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 relative shadow-[4px_4px_0_0_#111827]">
           <h3 className="text-sm font-bold font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 mb-2 flex items-center justify-between">
             <span>Resultados Malla</span>
             <span className="text-[10px] text-[var(--text-muted)]">OUTPUTS</span>
           </h3>
 
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4 mb-4">
+            <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
               <span className="text-[10px] text-[var(--text-muted)] font-bold uppercase font-mono block">Área Malla</span>
-              <div className="text-xl font-black text-[var(--text-primary)] font-mono">
+              <div className="text-xl font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.areaM2)} <span className="text-xs text-[var(--text-muted)] font-normal">m²</span>
               </div>
             </div>
-            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+            <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
               <span className="text-[10px] text-[var(--text-muted)] font-bold uppercase font-mono block">Largo Conductor</span>
-              <div className="text-xl font-black text-[var(--text-primary)] font-mono">
+              <div className="text-xl font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.longitudTotalConductorM)} <span className="text-xs text-[var(--text-muted)] font-normal">m</span>
               </div>
             </div>
@@ -174,7 +174,7 @@ export default function MemoriaPuestaTierra({ projectId, licencia = "D" }: { pro
 
           <div className={`p-4 border-2 border-[var(--text-primary)] flex flex-col items-center justify-center py-8 ${result.cumpleNorma ? 'bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]' : 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]'}`}>
             <span className="text-xs font-bold uppercase font-mono text-[var(--text-secondary)] mb-2">Resistencia Calculada (Laurent)</span>
-            <div className="text-5xl font-black font-mono tracking-tighter text-[var(--text-primary)] flex items-baseline gap-2">
+            <div className="text-4xl @md:text-5xl font-black font-mono tracking-tighter text-[var(--text-primary)] flex flex-wrap justify-center items-baseline gap-2 max-w-full break-all">
               {formatNumber(result.resistenciaOhm)}
               <span className="text-2xl text-[var(--text-muted)]">Ω</span>
             </div>
@@ -182,12 +182,12 @@ export default function MemoriaPuestaTierra({ projectId, licencia = "D" }: { pro
             <div className="mt-6">
               {result.cumpleNorma ? (
                 <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-success)] font-mono font-bold text-sm uppercase">
-                  <CheckCircle2 size={18} />
+                  <CheckCircle2 size={18} className="shrink-0" />
                   Cumple Norma (≤ {result.limiteNormativoOhm}Ω)
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-error)] font-mono font-bold text-sm uppercase">
-                  <AlertTriangle size={18} />
+                  <AlertTriangle size={18} className="shrink-0" />
                   No Cumple (Excede {result.limiteNormativoOhm}Ω)
                 </div>
               )}
@@ -201,7 +201,7 @@ export default function MemoriaPuestaTierra({ projectId, licencia = "D" }: { pro
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-bold text-[var(--status-error)] uppercase font-mono">Recomendaciones:</span>
                   {result.recomendaciones.map((r, i) => (
-                    <span key={i} className="text-xs text-[var(--status-error)] font-mono block">• {r}</span>
+                    <span key={i} className="text-xs text-[var(--status-error)] font-mono block break-words">• {r}</span>
                   ))}
                 </div>
               </div>

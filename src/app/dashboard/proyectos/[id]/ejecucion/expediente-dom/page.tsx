@@ -100,7 +100,7 @@ export default function ExpedienteDOMPage({
 
   if (cargando) {
     return (
-      <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
+      <div className="p-4 @3xl:p-8 max-w-4xl mx-auto space-y-6">
         <Breadcrumbs items={getBreadcrumbs()} />
         <div className="animate-pulse space-y-6">
           <div className="h-8 bg-[var(--bg-base)] dark:bg-[var(--bg-elevated)] rounded-md w-1/3"></div>
@@ -113,7 +113,7 @@ export default function ExpedienteDOMPage({
 
   if (!expediente) {
     return (
-      <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
+      <div className="p-4 @3xl:p-8 max-w-4xl mx-auto space-y-6">
         <Breadcrumbs items={getBreadcrumbs()} />
         <div className="text-center py-12 border-2 border-dashed border-[var(--border-default)] dark:border-[var(--border-default)] rounded-md bg-[var(--bg-base)]/50">
           <FolderKanban className="w-12 h-12 text-[var(--text-primary)] mx-auto mb-3" />
@@ -153,15 +153,15 @@ export default function ExpedienteDOMPage({
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-8 text-[var(--text-primary)] dark:text-[var(--text-primary)]">
+    <div className="p-4 @3xl:p-8 max-w-4xl mx-auto space-y-8 text-[var(--text-primary)] dark:text-[var(--text-primary)]">
       <Breadcrumbs items={getBreadcrumbs()} />
 
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
+      <div className="flex flex-col @2xl:flex-row justify-between items-start @2xl:items-center gap-4">
+        <div className="min-w-0">
           <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] dark:text-[var(--text-primary)] mb-2">
             Expediente DOM
           </h1>
-          <div className="flex gap-3 text-sm">
+          <div className="flex flex-wrap gap-3 text-sm">
             <StatusBadge
               status={getStatusMap(expediente.estado)}
               label={expediente.estado.replace("_", " ")}
@@ -172,7 +172,7 @@ export default function ExpedienteDOMPage({
           </div>
         </div>
 
-        <div className="w-full md:w-64 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] border border-[var(--border-default)] dark:border-[var(--border-default)] p-4 rounded-md">
+        <div className="w-full @2xl:w-64 shrink-0 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] border border-[var(--border-default)] dark:border-[var(--border-default)] p-4 rounded-md">
           <div className="flex justify-between text-sm mb-2">
             <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)]">
               Progreso
@@ -215,7 +215,7 @@ export default function ExpedienteDOMPage({
               automáticamente.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
                 Municipalidad
@@ -254,7 +254,7 @@ export default function ExpedienteDOMPage({
           <h2 className="font-semibold text-lg text-[var(--text-primary)] dark:text-[var(--text-primary)]">
             Seguimiento Ley 21.718
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6 text-sm">
             <div className="space-y-1">
               <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)] block">
                 Fecha de Ingreso

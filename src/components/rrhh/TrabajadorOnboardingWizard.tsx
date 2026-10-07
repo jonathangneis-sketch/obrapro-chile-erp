@@ -300,7 +300,7 @@ export default function TrabajadorOnboardingWizard({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-5xl h-[85vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-5xl h-[85dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-8 py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
@@ -663,7 +663,7 @@ export default function TrabajadorOnboardingWizard({
                       <div className="space-y-4">
                         {form.acreditaciones.map((ac, index) => (
                           <div key={index} className="flex flex-wrap md:flex-nowrap gap-4 items-end bg-[var(--bg-muted)] p-4 rounded-xl border border-[var(--border-subtle)]">
-                            <div className="flex-1 min-w-[200px]">
+                            <div className="flex-1 min-w-[min(200px,100%)]">
                               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">Tipo de Acreditación</label>
                               <select
                                 value={ac.tipo}

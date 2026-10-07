@@ -93,11 +93,11 @@ export default function SimuladorPrecio({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="shrink-0 p-2 bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
           <Calculator size={20} className="text-[var(--primary)]" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h3 className="font-black text-[var(--text-primary)] text-base">
             Simulador de Precio Óptimo
           </h3>
@@ -105,7 +105,7 @@ export default function SimuladorPrecio({
             Fórmula estándar ChileCompra — Ley 19.886
           </p>
         </div>
-        <div className="ml-auto text-right">
+        <div className="ml-auto shrink-0 text-right">
           <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">Ppto. Oficial</p>
           <p className="font-black text-[var(--text-primary)] font-mono text-sm">
             {fmtM(presupuestoOficial)}
@@ -178,7 +178,7 @@ export default function SimuladorPrecio({
         </div>
 
         {/* Puntajes técnicos */}
-        <div className="grid grid-cols-2 gap-4 pt-2 border-t border-[var(--border-subtle)]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--border-subtle)]">
           <div>
             <label className="text-xs font-bold text-[var(--text-muted)] uppercase mb-2 flex justify-between">
               <span>Exp. Empresa</span>
@@ -208,7 +208,7 @@ export default function SimuladorPrecio({
 
       {/* Desglose económico */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden">
-        <div className="p-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex justify-between items-center">
+        <div className="p-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2">
           <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">
             Estructura de Precio
           </span>
@@ -224,12 +224,12 @@ export default function SimuladorPrecio({
             { label: "Imprevistos (3%)", value: imp, color: "text-[var(--text-secondary)]" },
             { label: "Utilidad Neta Esperada", value: utilidadValor, color: "text-[var(--primary)] font-bold" },
           ].map((row) => (
-            <div key={row.label} className="flex justify-between items-center">
-              <span className="text-[var(--text-muted)] text-xs">{row.label}</span>
-              <span className={row.color}>{fmtM(row.value)}</span>
+            <div key={row.label} className="flex justify-between items-center gap-3">
+              <span className="min-w-0 text-[var(--text-muted)] text-xs">{row.label}</span>
+              <span className={`shrink-0 whitespace-nowrap ${row.color}`}>{fmtM(row.value)}</span>
             </div>
           ))}
-          <div className="pt-3 mt-2 border-t border-[var(--border-subtle)] flex justify-between items-end">
+          <div className="pt-3 mt-2 border-t border-[var(--border-subtle)] flex flex-wrap justify-between items-end gap-x-3 gap-y-1">
             <span className="text-xs font-black uppercase text-[var(--text-muted)] tracking-widest">
               Oferta Final c/IVA
             </span>
@@ -243,7 +243,7 @@ export default function SimuladorPrecio({
       {/* Simulación de puntaje */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden">
         <div className="p-4 bg-[var(--text-primary)] border-b border-[var(--border-strong)]">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap justify-between items-center gap-2">
             <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
               <Target size={14} className="text-[var(--primary)]" /> Simulación de Puntaje
             </span>
@@ -285,8 +285,8 @@ export default function SimuladorPrecio({
           </div>
 
           {/* Puntaje total */}
-          <div className="bg-gradient-to-r from-[var(--primary)] to-[var(--primary)] rounded-xl p-4 flex items-center justify-between">
-            <div>
+          <div className="bg-gradient-to-r from-[var(--primary)] to-[var(--primary)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] text-xs font-bold uppercase">Puntaje Total Estimado</p>
               <p className="text-4xl font-black text-[var(--bg-surface)] mt-1">
                 {fmtPct(puntajeTotal)}
@@ -342,7 +342,7 @@ export default function SimuladorPrecio({
               {sensibilidad.map((s) => (
                 <div
                   key={s.pct}
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+                  className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
                 >
                   <div className="flex items-center gap-2">
                     {s.pct < 0 ? (

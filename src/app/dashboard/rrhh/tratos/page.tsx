@@ -391,13 +391,13 @@ function TratosModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 @7xl:grid-cols-4 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Pickaxe size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Tratos en Ejecución</p>
               <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.activos}</p>
             </div>
@@ -405,32 +405,32 @@ function TratosModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <ShieldCheck size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Pactado</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.montoEjecucion)}</p>
+              <p className="text-2xl font-black tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoEjecucion)}</p>
             </div>
           </div>
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
               <TrendingUp size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Ganado</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.montoGanado)}</p>
+              <p className="text-2xl font-black tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoGanado)}</p>
             </div>
           </div>
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Clock size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Con F30-1 Pendiente</p>
               <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.sinF30}</p>
             </div>
@@ -475,7 +475,7 @@ function TratosModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div>
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto</label>
@@ -492,7 +492,7 @@ function TratosModule() {
             </select>
           </div>
 
-          <div className="md:col-span-2">
+          <div className="@xl:col-span-2">
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Partida del presupuesto
             </label>
@@ -611,7 +611,7 @@ function TratosModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
-          <div className="md:col-span-2">
+          <div className="@xl:col-span-2">
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
             <textarea
               value={form.observaciones}
@@ -620,7 +620,7 @@ function TratosModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="@xl:col-span-2 @4xl:col-span-3">
             <button
               type="submit"
               disabled={saving || sinPartidas}
@@ -639,7 +639,7 @@ function TratosModule() {
         className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[980px] text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Proyecto / Contratista", "Partida", "Pactado", "Ejecutado", "Monto Ganado", "Avance", "Estado"].map((h) => (
@@ -794,9 +794,9 @@ function TratosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+      <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Tratos y Producción</h1>
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Tratos y Producción</h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
             Trabajo a trato por partida (Art. 42 a) y 44 CT): cantidad ejecutada, monto ganado y saldo.
           </p>

@@ -55,7 +55,7 @@ interface KpiTileProps {
 function KpiTile({ label, value, color, icon }: KpiTileProps) {
   return (
     <div
-      className="flex flex-col gap-1 p-3"
+      className="flex flex-col gap-1 p-3 min-w-0"
       style={{
         background: `color-mix(in srgb, ${color} 8%, var(--bg-surface))`,
         border: `1px solid color-mix(in srgb, ${color} 25%, transparent)`,
@@ -68,8 +68,9 @@ function KpiTile({ label, value, color, icon }: KpiTileProps) {
         </span>
       </div>
       <span
-        className="text-[12px] font-mono font-black leading-tight"
+        className="text-[12px] font-mono font-black leading-tight whitespace-nowrap tabular-nums truncate"
         style={{ color: "var(--text-primary)" }}
+        title={value}
       >
         {value}
       </span>
@@ -182,7 +183,7 @@ export function FinanzasAlertsPanel() {
         >
           <BellRing size={16} strokeWidth={2.5} />
         </div>
-        <div>
+        <div className="min-w-0">
           <h2
             className="text-[15px] font-mono font-black tracking-tight"
             style={{ color: "var(--text-primary)" }}
@@ -200,7 +201,7 @@ export function FinanzasAlertsPanel() {
 
       <div className="p-5 flex flex-col gap-6 overflow-y-auto flex-1">
         {/* KPIs rápidos */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(132px,1fr))] gap-3">
           <KpiTile
             label="Por Cobrar"
             value={loading ? "--" : fmt(kpis.porCobrar)}
@@ -318,7 +319,7 @@ export function FinanzasAlertsPanel() {
                   </div>
                   <div className="text-right shrink-0">
                     <p
-                      className="text-[12px] font-black font-mono"
+                      className="text-[12px] font-black font-mono whitespace-nowrap tabular-nums"
                       style={{ color: "var(--text-primary)" }}
                     >
                       {fmt(a.monto)}
@@ -355,10 +356,10 @@ export function FinanzasAlertsPanel() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center justify-between p-3 hover:bg-[var(--bg-elevated)]"
+                className="flex items-center justify-between gap-2 p-3 hover:bg-[var(--bg-elevated)]"
                 style={{ border: "1px solid var(--border-subtle)" }}
               >
-                <div>
+                <div className="min-w-0">
                   <p
                     className="text-[12px] font-bold"
                     style={{ color: "var(--text-primary)" }}

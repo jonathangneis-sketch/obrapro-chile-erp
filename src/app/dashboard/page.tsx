@@ -99,14 +99,14 @@ function KPI({
   return (
     <div
       className={cn(
-        "flex flex-col justify-between gap-4 border bg-[var(--bg-surface)] p-5",
+        "flex min-w-0 flex-col justify-between gap-4 border bg-[var(--bg-surface)] p-5",
         alerta ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)]" : "border-[var(--border-default)]",
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <div
           className={cn(
-            "flex h-7 w-7 items-center justify-center border",
+            "flex h-7 w-7 shrink-0 items-center justify-center border",
             alerta
               ? "border-[var(--primary)] text-[var(--primary)]"
               : "border-[var(--border-default)] text-[var(--text-muted)]",
@@ -114,15 +114,15 @@ function KPI({
         >
           <Icono size={14} strokeWidth={1.5} />
         </div>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <span className="min-w-0 break-words font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
           {etiqueta}
         </span>
       </div>
-      <div className="mt-2">
-        <div className="flex items-baseline gap-2">
+      <div className="mt-2 min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span
             className={cn(
-              "font-mono text-[28px] font-bold leading-none tracking-tighter",
+              "min-w-0 break-words font-mono text-[28px] font-bold leading-none tracking-tighter tabular-nums",
               alerta ? "text-[var(--primary)]" : "text-[var(--text-primary)]",
             )}
           >
@@ -163,21 +163,21 @@ function FilaAccion({
   return (
     <Link
       href={href}
-      className="group flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--bg-elevated)]"
+      className="group flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--bg-elevated)]"
     >
-      <span className="flex items-center gap-3">
+      <span className="flex min-w-0 items-center gap-3">
         <Icono
           size={16}
           strokeWidth={1.5}
-          className={pendiente ? "text-[var(--primary)]" : "text-[var(--text-muted)]"}
+          className={cn("shrink-0", pendiente ? "text-[var(--primary)]" : "text-[var(--text-muted)]")}
         />
-        <span className="text-[13px] text-[var(--text-secondary)] group-hover:underline">
+        <span className="min-w-0 break-words text-[13px] text-[var(--text-secondary)] group-hover:underline">
           {etiqueta}
         </span>
       </span>
       <span
         className={cn(
-          "flex h-6 min-w-[28px] items-center justify-center border px-1.5 font-mono text-[11px] font-bold",
+          "flex h-6 min-w-[28px] shrink-0 items-center justify-center border px-1.5 font-mono text-[11px] font-bold tabular-nums",
           pendiente
             ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]"
             : "border-[var(--border-subtle)] text-[var(--text-muted)]",
@@ -204,14 +204,14 @@ function AccesoRapido({
     <Link
       href={href}
       className={cn(
-        "flex flex-col items-center justify-center gap-3 border p-4 text-center transition-colors",
+        "flex min-w-0 flex-col items-center justify-center gap-3 border px-2 py-4 text-center transition-colors",
         destacado
           ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]"
           : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--primary)_40%,transparent)]",
       )}
     >
       <Icono size={20} strokeWidth={1.5} />
-      <span className="font-mono text-[9.5px] font-bold uppercase leading-tight tracking-widest">
+      <span className="max-w-full break-words font-mono text-[9.5px] font-bold uppercase leading-tight tracking-widest">
         {etiqueta}
       </span>
     </Link>
@@ -248,7 +248,7 @@ export default function DashboardPage() {
 
   if (loading || authLoading || loadingFinanzas) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex min-h-[50dvh] items-center justify-center py-24">
         <Loader2 size={28} className="animate-spin text-[var(--text-muted)]" />
       </div>
     );
@@ -257,8 +257,8 @@ export default function DashboardPage() {
   if (!sesion?.organizationId) {
     const esInvitado = user?.isAnonymous || user?.uid?.startsWith("demo-");
     return (
-      <div className="flex min-h-[70vh] items-center justify-center p-6">
-        <div className="flex max-w-[420px] flex-col items-center border border-[var(--text-primary)] bg-[var(--bg-surface)] p-12 text-center">
+      <div className="flex min-h-[50dvh] items-center justify-center p-4 @md:p-6">
+        <div className="flex w-full max-w-[420px] flex-col items-center border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 text-center @md:p-12">
           <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <Building2 size={28} className="text-[var(--primary)]" />
           </div>
@@ -309,30 +309,30 @@ export default function DashboardPage() {
   const flujoDelMes = (ingresosRealesMes || 0) - (totalGastosMes || 0);
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 sm:px-6 md:px-12 md:py-10">
+    <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 @xl:px-6 @4xl:px-12 @4xl:py-10">
       {/* ══ Encabezado ══ */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.35 }}
-        className="flex flex-col items-stretch border border-[var(--border-default)] bg-[var(--bg-surface)] lg:flex-row"
+        className="flex flex-col items-stretch border border-[var(--border-default)] bg-[var(--bg-surface)] @4xl:flex-row"
       >
-        <div className="flex flex-1 flex-col justify-center p-6 lg:p-8">
-          <div className="flex items-start gap-5">
+        <div className="flex min-w-0 flex-1 flex-col justify-center p-5 @xl:p-6 @5xl:p-8">
+          <div className="flex items-start gap-4 @xl:gap-5">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]">
               <Box size={24} className="text-[var(--primary)]" strokeWidth={1.5} />
             </div>
-            <div className="flex flex-col">
-              <h1 className="mb-2 font-mono text-2xl font-bold uppercase tracking-tight text-[var(--text-primary)] lg:text-3xl">
+            <div className="flex min-w-0 flex-col">
+              <h1 className="mb-2 break-words font-mono text-xl font-bold uppercase tracking-tight text-[var(--text-primary)] @md:text-2xl @5xl:text-3xl">
                 Centro de Operaciones
               </h1>
-              <p className="text-[13px] text-[var(--text-muted)]">
+              <p className="break-words text-[13px] text-[var(--text-muted)]">
                 {saludo()}, {nombreUsuario}. <span className="text-[var(--text-secondary)]">{lineaOperativa}</span>
               </p>
             </div>
           </div>
         </div>
-        <div className="flex flex-col justify-center border-t border-[var(--border-default)] p-6 lg:w-[320px] lg:border-l lg:border-t-0 lg:p-8">
+        <div className="flex shrink-0 flex-col justify-center border-t border-[var(--border-default)] p-5 @xl:p-6 @4xl:w-[280px] @4xl:border-l @4xl:border-t-0 @5xl:w-[320px] @5xl:p-8">
           <Link
             href="/dashboard/proyectos/nuevo"
             className="flex w-full items-center justify-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] py-4 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]"
@@ -348,7 +348,7 @@ export default function DashboardPage() {
           className="flex items-start gap-3 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-5 py-3"
         >
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[var(--status-error)]" />
-          <p className="text-[12.5px] text-[var(--text-primary)]">
+          <p className="min-w-0 break-words text-[12.5px] text-[var(--text-primary)]">
             No se pudieron cargar los proyectos ({errorDatos}). Las cifras de cartera y avance
             pueden estar incompletas; recarga la página para reintentar.
           </p>
@@ -356,7 +356,7 @@ export default function DashboardPage() {
       )}
 
       {/* ══ KPIs ══ */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4 @5xl:gap-6">
         <KPI
           etiqueta="Cartera contratada"
           valor={fmtM(presupuestoTotal || 0)}
@@ -406,11 +406,11 @@ export default function DashboardPage() {
       </div>
 
       {/* ══ 01 Capital Humano · 02 Portafolio ══ */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-3">
         {/* El panel entero se omite si el agregado no está disponible: ver la
             regla del encabezado del archivo. */}
         {asistencia.disponible && (
-          <B2BPanel marcas className="xl:col-span-1">
+          <B2BPanel marcas className="min-w-0 @5xl:col-span-1">
             <div className="border-b border-[var(--border-subtle)] px-5 py-4">
               <B2BSectionTitle
                 numero="01"
@@ -467,13 +467,13 @@ export default function DashboardPage() {
                     ].map((f) => (
                       <div
                         key={f.etiqueta}
-                        className="flex items-center justify-between"
+                        className="flex items-center justify-between gap-3"
                       >
-                        <dt className="flex items-center gap-2.5 text-[12.5px] text-[var(--text-primary)]">
+                        <dt className="flex min-w-0 items-center gap-2.5 text-[12.5px] text-[var(--text-primary)]">
                           <span className={cn("h-2 w-2 shrink-0", f.color)} />
                           {f.etiqueta}
                         </dt>
-                        <dd className="font-mono text-[13px] font-bold text-[var(--text-primary)]">
+                        <dd className="shrink-0 font-mono text-[13px] font-bold tabular-nums text-[var(--text-primary)]">
                           {f.valor}
                         </dd>
                       </div>
@@ -498,7 +498,7 @@ export default function DashboardPage() {
 
         <B2BPanel
           marcas
-          className={asistencia.disponible ? "xl:col-span-2" : "xl:col-span-3"}
+          className={cn("min-w-0", asistencia.disponible ? "@5xl:col-span-2" : "@5xl:col-span-3")}
         >
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle
@@ -513,15 +513,15 @@ export default function DashboardPage() {
           </div>
 
           {topProyectos.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)]">
                     {["Proyecto", "Estado", "Avance", "Contratado"].map((h, i) => (
                       <th
                         key={h}
                         className={cn(
-                          "px-5 py-3 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]",
+                          "whitespace-nowrap px-5 py-3 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]",
                           i > 1 && "text-right",
                         )}
                       >
@@ -551,7 +551,7 @@ export default function DashboardPage() {
                           </Link>
                         </td>
                         <td className="px-5 py-3">
-                          <span className="flex items-center gap-2 text-[12px] text-[var(--text-secondary)]">
+                          <span className="flex items-center gap-2 whitespace-nowrap text-[12px] text-[var(--text-secondary)]">
                             <span className={cn("h-2 w-2 shrink-0", estado.color)} />
                             {estado.texto}
                           </span>
@@ -562,7 +562,7 @@ export default function DashboardPage() {
                               <span className="font-mono text-[12px] text-[var(--text-muted)]">—</span>
                             ) : (
                               <>
-                                <div className="h-1.5 w-24 bg-[var(--border-subtle)]">
+                                <div className="h-1.5 w-16 shrink-0 bg-[var(--border-subtle)] @5xl:w-24">
                                   <div
                                     className="h-full bg-[var(--primary)]"
                                     style={{
@@ -570,14 +570,14 @@ export default function DashboardPage() {
                                     }}
                                   />
                                 </div>
-                                <span className="w-12 text-right font-mono text-[12px] font-bold text-[var(--text-primary)]">
+                                <span className="w-12 shrink-0 whitespace-nowrap text-right font-mono text-[12px] font-bold tabular-nums text-[var(--text-primary)]">
                                   {formatPorcentaje(p.avance, 0)}
                                 </span>
                               </>
                             )}
                           </div>
                         </td>
-                        <td className="px-5 py-3 text-right font-mono text-[12.5px] text-[var(--text-primary)]">
+                        <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-[12.5px] tabular-nums text-[var(--text-primary)]">
                           {fmt(p.presupuesto || 0)}
                         </td>
                       </tr>
@@ -600,8 +600,8 @@ export default function DashboardPage() {
       </div>
 
       {/* ══ 03 Finanzas · 04 Requieren acción ══ */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <B2BPanel className="xl:col-span-2">
+      <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-3">
+        <B2BPanel className="min-w-0 @5xl:col-span-2">
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle
               numero="03"
@@ -613,7 +613,7 @@ export default function DashboardPage() {
               }
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 p-5 @2xl:grid-cols-3">
             {[
               {
                 etiqueta: "Por cobrar",
@@ -634,13 +634,13 @@ export default function DashboardPage() {
                 clase: flujoDelMes >= 0 ? "text-[var(--text-primary)]" : "text-[var(--status-error)]",
               },
             ].map((c) => (
-              <div key={c.etiqueta} className="border border-[var(--border-subtle)] p-4">
+              <div key={c.etiqueta} className="min-w-0 border border-[var(--border-subtle)] p-4">
                 <div className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
                   {c.etiqueta}
                 </div>
                 <div
                   className={cn(
-                    "mt-3 font-mono text-xl font-black tracking-tight",
+                    "mt-3 break-words font-mono text-xl font-black tracking-tight tabular-nums",
                     c.clase,
                   )}
                 >
@@ -652,7 +652,7 @@ export default function DashboardPage() {
           </div>
         </B2BPanel>
 
-        <B2BPanel marcas className="xl:col-span-1">
+        <B2BPanel marcas className="min-w-0 @5xl:col-span-1">
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle numero="04" titulo="Requieren acción" />
           </div>
@@ -703,7 +703,7 @@ export default function DashboardPage() {
       {/* ══ 05 Accesos rápidos ══ */}
       <div className="space-y-3">
         <B2BSectionTitle numero="05" titulo="Accesos rápidos" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
+        <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @3xl:grid-cols-5 @7xl:grid-cols-9">
           <AccesoRapido
             destacado
             icono={QrCode}

@@ -259,13 +259,13 @@ function ModuleCard({
             {mod.description}
           </p>
           {/* Tag de normativa (chip técnico) */}
-          <span className="self-start mt-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 py-1">
+          <span className="self-start max-w-full break-words mt-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 py-1">
             {mod.normativa}
           </span>
         </div>
 
         {/* Footer: estado (indicador LED) */}
-        <div className="flex items-center justify-between mt-5 pt-4 border-t border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
             <span
               className={`w-2 h-2 ${cfg.dot}`}
@@ -323,7 +323,7 @@ export default function IngenieriaHubPage() {
   const progressPct = Math.round((totalCalculados / MODULES.length) * 100);
 
   return (
-    <div className="min-h-screen max-w-7xl mx-auto px-6 md:px-10 pb-20 pt-8">
+    <div className="max-w-7xl mx-auto px-4 @2xl:px-10 pb-20 pt-8">
 
       {/* ── Breadcrumb ──────────────────────────────────────────────────────── */}
       <motion.div
@@ -349,7 +349,7 @@ export default function IngenieriaHubPage() {
         className="mb-12"
       >
         {/* Label */}
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex flex-wrap items-center gap-3 mb-4">
           <div className="w-2 h-2 bg-[var(--primary)]" />
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
             Ingeniería y Especialidades
@@ -363,9 +363,9 @@ export default function IngenieriaHubPage() {
         </div>
 
         {/* Título + progress */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-b border-[var(--border-subtle)] pb-8">
-          <div>
-            <h1 className="text-4xl md:text-5xl font-mono tracking-tighter text-[var(--text-primary)] mb-4 uppercase">
+        <div className="flex flex-col @4xl:flex-row @4xl:items-end justify-between gap-8 border-b border-[var(--border-subtle)] pb-8">
+          <div className="min-w-0">
+            <h1 className="text-3xl @md:text-4xl @3xl:text-5xl font-mono tracking-tighter text-[var(--text-primary)] mb-4 uppercase break-words">
               {proyecto?.nombre ?? "Proyecto"}
             </h1>
             <p className="font-mono text-[12px] text-[var(--text-muted)] leading-relaxed max-w-xl">
@@ -374,7 +374,7 @@ export default function IngenieriaHubPage() {
           </div>
 
           {/* Progress block */}
-          <div className="shrink-0 flex flex-col gap-3 lg:items-end">
+          <div className="shrink-0 flex flex-col gap-3 @4xl:items-end">
             {/* Big fraction */}
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-5xl font-bold text-[var(--text-primary)] leading-none">
@@ -384,7 +384,7 @@ export default function IngenieriaHubPage() {
             </div>
 
             {/* Progress bar */}
-            <div className="w-64 h-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] overflow-hidden">
+            <div className="w-64 max-w-full h-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] overflow-hidden">
               <motion.div
                 className="h-full bg-[var(--primary)]"
                 initial={{ width: 0 }}
@@ -451,10 +451,10 @@ export default function IngenieriaHubPage() {
               {/* Cards Grid */}
               <div className={`grid gap-4 ${
                 groupModules.length === 4
-                  ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+                  ? "grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4"
                   : groupModules.length === 3
-                  ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-                  : "grid-cols-1 sm:grid-cols-2"
+                  ? "grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3"
+                  : "grid-cols-1 @xl:grid-cols-2"
               }`}>
                 {groupModules.map((m, idx) => (
                   <ModuleCard

@@ -36,6 +36,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import ThemeSelector from "@/components/kernel/ThemeSelector";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useSubscription } from "@/hooks/useSubscription";
+import { planConfig } from "@/types/billing";
 
 const projectRepo = new ProjectRepository();
 
@@ -132,6 +134,7 @@ const STATIC_ITEMS: SearchItem[] = [
 export default function CommandCenter() {
   const { user, signOut } = useAuth();
   const { getRole } = usePermissions();
+  const { plan, loading: cargandoPlan } = useSubscription();
   const rolAplicacion = getRole();
   const { workspaceActivo } = useWorkspace();
   const router = useRouter();
@@ -270,8 +273,9 @@ export default function CommandCenter() {
           </button>
         </div>
 
-        {/* Celda 2: Organización (Movida a la derecha) */}
-        <div className="hidden lg:flex min-w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
+        {/* Celda 2: Organización. Desde xl: entre 1024 y 1279 px, con el logo
+            de 270 px, la barra sumaba más que la ventana y se cortaba el usuario. */}
+        <div className="hidden xl:flex min-w-[180px] max-w-[240px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
           <span className="text-[9.5px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
             Organización
           </span>
@@ -281,17 +285,24 @@ export default function CommandCenter() {
         </div>
 
         {/* Celda 3: Plan */}
-        <div className="hidden md:flex w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
+        <div className="hidden md:flex w-[150px] xl:w-[180px] shrink-0 border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
           <span className="text-[9.5px] font-mono tracking-[0.2em] text-[var(--text-muted)] uppercase">
             Suscripción
           </span>
-          <div className="flex items-center gap-2 mt-1">
-            <span className="px-1.5 py-0.5 border border-[var(--status-info)] text-[var(--status-info)] text-[9.5px] font-bold tracking-widest uppercase bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]">
-              PRO
+          {/* Plan real de la organización (/api/billing/status). Antes decía
+              "PRO · Activa" a fuego para todos, también al plan gratuito. */}
+          <div className="flex items-center gap-2 mt-1 min-w-0">
+            <span className="px-1.5 py-0.5 border border-[var(--status-info)] text-[var(--status-info)] text-[9.5px] font-bold tracking-widest uppercase bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] shrink-0">
+              {cargandoPlan ? "…" : planConfig(plan).nombre}
             </span>
-            <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase">
-              Activa
-            </span>
+            {!cargandoPlan && plan === "free" && (
+              <Link
+                href="/dashboard/billing"
+                className="text-xs font-mono font-bold tracking-widest text-[var(--primary)] uppercase truncate hover:underline"
+              >
+                Mejorar
+              </Link>
+            )}
           </div>
         </div>
 
@@ -319,7 +330,7 @@ export default function CommandCenter() {
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              className="w-[340px] p-0 rounded-none overflow-hidden"
+              className="w-[min(340px,calc(100vw-16px))] p-0 rounded-none overflow-hidden"
               style={{
                 background: "var(--bg-surface)",
                 border: "1px solid var(--border-default)",

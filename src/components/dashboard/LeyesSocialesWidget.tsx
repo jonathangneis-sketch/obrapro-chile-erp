@@ -281,11 +281,11 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
       {/* Desglose de componentes */}
       {mostrarDesglose && (
         <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-3">
-          <div className="flex justify-between items-center border-b-2 border-[var(--text-primary)] pb-2 mb-2">
-            <p className="text-[10px] font-black uppercase tracking-widest font-mono">
+          <div className="flex justify-between items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2 mb-2">
+            <p className="min-w-0 break-words text-[10px] font-black uppercase tracking-widest font-mono">
               Desglose · {categoriaActual.label}
             </p>
-            <span className="font-mono font-black text-[var(--primary)] text-[11px]">
+            <span className="shrink-0 font-mono font-black text-[var(--primary)] text-[11px]">
               Σ {totalDesglose.toFixed(1)}%
             </span>
           </div>
@@ -293,7 +293,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
           <div className="space-y-1.5">
             {desglose.map(c => (
               <div key={c.id} className="flex justify-between items-start gap-2 text-[9px] font-mono">
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <p className="font-bold uppercase tracking-wider text-[var(--text-primary)] leading-tight">
                     {c.nombre}
                   </p>

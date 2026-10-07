@@ -250,27 +250,27 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md" />
 
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-5xl h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-5xl h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-8 py-5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shadow-inner border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 sm:py-5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-11 h-11 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shadow-inner border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
                   <FileSignature size={22} strokeWidth={2.5} />
                 </div>
-                <div>
-                  <h2 className="text-xl font-bold font-sora tracking-tight text-[var(--text-primary)]">Generar Contrato de Trabajo</h2>
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold font-sora tracking-tight text-[var(--text-primary)] break-words">Generar Contrato de Trabajo</h2>
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Formulario normativo según Artículo 10 (Código del Trabajo)</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
+              <button type="button" onClick={onClose} className="shrink-0 p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
                 <X size={20} />
               </button>
             </div>
 
             {/* Formulario Interno Scrollable */}
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-base)]">
-              <div className="p-8 max-w-4xl mx-auto space-y-12 pb-16">
+              <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-12 pb-16">
 
                 {/* 1. DATOS EMPLEADOR */}
                 <section className="space-y-4">
@@ -311,7 +311,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     </select>
 
                     {trabajador && (
-                      <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 animate-in fade-in zoom-in-95 duration-200">
+                      <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 wrap-anywhere animate-in fade-in zoom-in-95 duration-200">
                         <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">RUT</label><div className="text-sm font-medium">{trabajador.rut}</div></div>
                         <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Nacionalidad</label><div className="text-sm font-medium">{trabajador.nacionalidad || "Chilena"}</div></div>
                         <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Fec. Nacimiento</label><div className="text-sm font-medium">{toDateString(trabajador.fechaNacimiento) || "No definida"}</div></div>
@@ -429,7 +429,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     <Clock size={16} className="text-[var(--text-primary)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">5. Jornada de Trabajo</h3>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Duración Semanal</label>
                       <select value={jornadaHoras} onChange={e => setJornadaHoras(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
@@ -465,7 +465,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     <DollarSign size={16} className="text-[var(--status-success)]" />
                     <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">6. Condiciones Económicas</h3>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Sueldo Base Legal <span className="text-[var(--status-error)]">*</span></label>
                       <div className="relative">
@@ -567,9 +567,9 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
             </form>
 
             {/* Footer Fijo */}
-            <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] px-8 py-5 flex items-center justify-between shrink-0">
+            <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] px-4 sm:px-8 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <p className="text-xs font-semibold text-[var(--text-muted)]">Revisa todos los datos antes de emitir.</p>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={onClose} className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all border border-transparent hover:border-[var(--border-default)]">
                   Cancelar
                 </button>

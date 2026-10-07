@@ -1,19 +1,22 @@
 export default function ProyectosLoading() {
   return (
-    <div style={{ padding: "2rem", maxWidth: 1200, margin: "0 auto" }}>
+    <div style={{ padding: "clamp(1rem, 4vw, 2rem)", maxWidth: 1200, margin: "0 auto" }}>
       {/* Header skeleton */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          flexWrap: "wrap",
+          gap: "1rem",
           marginBottom: "2rem",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0, maxWidth: "100%" }}>
           <div
             style={{
               width: 200,
+              maxWidth: "100%",
               height: 28,
               borderRadius: 6,
               background: "rgba(30,58,95,0.08)",
@@ -23,6 +26,7 @@ export default function ProyectosLoading() {
           <div
             style={{
               width: 280,
+              maxWidth: "100%",
               height: 16,
               borderRadius: 4,
               background: "rgba(30,58,95,0.06)",
@@ -43,7 +47,7 @@ export default function ProyectosLoading() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
           gap: "1.25rem",
         }}
       >

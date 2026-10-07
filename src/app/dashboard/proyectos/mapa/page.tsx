@@ -125,7 +125,7 @@ export default function MapaProyectosPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[100dvh] w-full items-center justify-center bg-[var(--bg-elevated)]">
+      <div className="flex min-h-[50dvh] py-24 w-full items-center justify-center bg-[var(--bg-elevated)]">
         <div className="flex flex-col items-center gap-4">
           <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[var(--status-info)]" />
           <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
@@ -137,7 +137,7 @@ export default function MapaProyectosPage() {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-[var(--bg-elevated)] p-6 md:p-12">
+    <div className="relative flex min-h-full flex-col overflow-hidden bg-[var(--bg-elevated)] p-4 @xl:p-6 @3xl:p-12">
       {/* Ethereal Background glow */}
       <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-full max-w-[1000px] -translate-x-1/2 opacity-20">
         <div className="absolute inset-0 rounded-full bg-gradient-to-b from-[color-mix(in_srgb,var(--status-info)_20%,transparent)] via-transparent to-transparent blur-3xl" />
@@ -151,7 +151,7 @@ export default function MapaProyectosPage() {
 
         {/* HEADER */}
         <div className="flex flex-col gap-6">
-          <div>
+          <div className="min-w-0">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ink)_5%,transparent)] bg-[color-mix(in_srgb,var(--ink)_3%,transparent)] px-3 py-1">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--status-info)]" />
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
@@ -159,7 +159,7 @@ export default function MapaProyectosPage() {
               </p>
             </div>
 
-            <h1 className="m-0 text-5xl font-black tracking-tighter text-[var(--text-primary)] md:text-6xl">
+            <h1 className="m-0 text-4xl @xl:text-5xl font-black tracking-tighter text-[var(--text-primary)] @3xl:text-6xl break-words">
               Mapa de <span className="font-serif font-normal italic text-[var(--status-info)]">Obras</span>
             </h1>
             <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[var(--text-muted)]">
@@ -176,7 +176,7 @@ export default function MapaProyectosPage() {
 
         {/* MAP CONTAINER */}
         <div className="mt-4 flex flex-grow flex-col rounded-none border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] p-2">
-          <div className="relative h-full min-h-[600px] w-full overflow-hidden rounded-none border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] bg-[var(--bg-surface)] shadow-sm">
+          <div className="relative h-full min-h-[420px] @3xl:min-h-[600px] w-full overflow-hidden rounded-none border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] bg-[var(--bg-surface)] shadow-sm">
             <MapComponent proyectos={items} />
           </div>
         </div>
@@ -186,7 +186,7 @@ export default function MapaProyectosPage() {
             <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Obras sin ubicación en el mapa ({sinUbicacion.length})
             </p>
-            <ul className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
+            <ul className="flex flex-col gap-1 text-sm text-[var(--text-secondary)] break-words">
               {sinUbicacion.map((p) => (
                 <li key={p.id}>
                   <Link href={`/dashboard/proyectos/${p.id}/resumen`} className="font-semibold text-[var(--primary)]">

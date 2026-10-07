@@ -108,7 +108,7 @@ export default function ResourceTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm text-left">
+      <table className="w-full min-w-[720px] text-sm text-left">
         <thead
           className="font-medium"
           style={{
@@ -185,7 +185,7 @@ export default function ResourceTable({
                   </span>
                 </td>
                 <td
-                  className="px-4 py-3 text-right font-medium"
+                  className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums"
                   style={{ color: "var(--text-primary)" }}
                 >
                   {res.moneda === "CLP" ? "$" : ""}
@@ -198,7 +198,7 @@ export default function ResourceTable({
                 >
                   {res.unidad}
                 </td>
-                <td className="px-4 py-3 text-right space-x-2">
+                <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                   <button
                     onClick={() => onEdit(res)}
                     className="p-1.5 rounded transition-colors"
@@ -288,7 +288,7 @@ export default function ResourceTable({
                     style={{ color: pending.activo ? "#ef4444" : "#10b981" }}
                   />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0 break-words">
                   <h3
                     className="font-semibold text-sm"
                     style={{ color: "var(--text-primary)" }}
@@ -318,14 +318,14 @@ export default function ResourceTable({
                 </div>
                 <button
                   onClick={() => setPending(null)}
-                  className="p-1 rounded-full shrink-0"
+                  className="p-2 rounded-full shrink-0"
                   style={{ color: "var(--text-muted)" }}
                 >
                   <X size={16} />
                 </button>
               </div>
               <div
-                className="p-4 flex gap-2.5 justify-end"
+                className="p-4 flex flex-wrap gap-2.5 justify-end"
                 style={{
                   borderTop: "1px solid var(--border-subtle)",
                   background: "var(--bg-elevated)",

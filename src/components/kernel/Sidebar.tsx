@@ -886,6 +886,79 @@ function guardarPreferenciaColapso(colapsado: boolean): void {
   } catch {}
 }
 
+/**
+ * Barra inferior fija bajo `lg`. Respeta los permisos del rol (antes mostraba
+ * RRHH y Finanzas a todos, y el RouteGuard expulsaba al que tocaba) y marca la
+ * sección activa. Etiquetas a 10 px: el mínimo del sistema es 9.5 px.
+ */
+const ACCESOS_BARRA_MOVIL: {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  permission?: string;
+}[] = [
+  { href: "/dashboard", label: "Inicio", icon: Home },
+  { href: "/dashboard/proyectos", label: "Obras", icon: LayoutGrid, permission: "proyectos" },
+  { href: "/dashboard/rrhh", label: "RRHH", icon: Users, permission: "rrhh" },
+  { href: "/dashboard/finanzas", label: "Finanzas", icon: DollarSign, permission: "finanzas" },
+];
+
+function BarraNavegacionMovil({ onAbrirMenu }: { onAbrirMenu: () => void }) {
+  const pathname = usePathname();
+  const { canAccess, ready } = usePermissions();
+  const visibles = ACCESOS_BARRA_MOVIL.filter(
+    (a) => !a.permission || (ready && canAccess(a.permission)),
+  );
+  const claseItem =
+    "flex flex-col items-center justify-center gap-1 min-w-[56px] flex-1 max-w-[88px] py-1 transition-colors";
+
+  return (
+    <nav
+      aria-label="Navegación principal"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] flex items-stretch justify-around border-t"
+      style={{
+        background: "var(--bg-surface)",
+        borderColor: "var(--border-default)",
+        paddingBottom: "max(8px, env(safe-area-inset-bottom))",
+        paddingTop: "8px",
+        backdropFilter: "blur(12px)",
+      }}
+    >
+      {visibles.map(({ href, label, icon: Icono }) => {
+        const activo =
+          href === "/dashboard"
+            ? pathname === "/dashboard"
+            : pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={activo ? "page" : undefined}
+            className={cn(
+              claseItem,
+              activo
+                ? "text-[var(--primary)]"
+                : "text-[var(--text-muted)] hover:text-[var(--primary)]",
+            )}
+          >
+            <Icono size={20} />
+            <span className="text-[10px] font-bold tracking-wide">{label}</span>
+          </Link>
+        );
+      })}
+      <button
+        type="button"
+        onClick={onAbrirMenu}
+        aria-label="Abrir menú completo"
+        className={cn(claseItem, "text-[var(--text-muted)] hover:text-[var(--primary)]")}
+      >
+        <Menu size={20} />
+        <span className="text-[10px] font-bold tracking-wide">Menú</span>
+      </button>
+    </nav>
+  );
+}
+
 export default function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isCollapsedState, setIsCollapsedState] = useState(false);
@@ -993,61 +1066,18 @@ export default function Sidebar() {
         <SidebarContent onClose={() => setMobileOpen(false)} />
       </aside>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] flex items-center justify-around border-t"
-        style={{
-          background: "var(--bg-surface)",
-          borderColor: "var(--border-default)",
-          paddingBottom: "env(safe-area-inset-bottom, 8px)",
-          paddingTop: "8px",
-          backdropFilter: "blur(12px)",
+      {/* Barra de navegación inferior (móvil y tablet) */}
+      <BarraNavegacionMovil
+        onAbrirMenu={() => {
+          setMobileOpen(true);
+          if (document.body.classList.contains("sidebar-collapsed")) {
+            document.body.classList.remove("sidebar-collapsed");
+            try {
+              guardarPreferenciaColapso(false);
+            } catch {}
+          }
         }}
-      >
-        <Link
-          href="/dashboard"
-          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
-        >
-          <Home size={20} />
-          <span className="text-[9px] font-bold tracking-wide">Inicio</span>
-        </Link>
-        <Link
-          href="/dashboard/proyectos"
-          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
-        >
-          <LayoutGrid size={20} />
-          <span className="text-[9px] font-bold tracking-wide">Obras</span>
-        </Link>
-        <Link
-          href="/dashboard/rrhh"
-          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
-        >
-          <Users size={20} />
-          <span className="text-[9px] font-bold tracking-wide">RRHH</span>
-        </Link>
-        <Link
-          href="/dashboard/finanzas"
-          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
-        >
-          <DollarSign size={20} />
-          <span className="text-[9px] font-bold tracking-wide">Pagos</span>
-        </Link>
-        <button
-          onClick={() => {
-            setMobileOpen(true);
-            if (document.body.classList.contains("sidebar-collapsed")) {
-              document.body.classList.remove("sidebar-collapsed");
-              try {
-                guardarPreferenciaColapso(false);
-              } catch {}
-            }
-          }}
-          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
-        >
-          <Menu size={20} />
-          <span className="text-[9px] font-bold tracking-wide">Menú</span>
-        </button>
-      </nav>
+      />
     </>
   );
 }

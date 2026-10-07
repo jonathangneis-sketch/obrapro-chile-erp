@@ -28,6 +28,8 @@ interface EnterpriseDataGridProps {
   emptyMessage?: string;
   groupBy?: string;
   rowClassName?: (row: Record<string, unknown>) => string;
+  /** Ancho mínimo (px) de la tabla; por debajo se desplaza en horizontal. Por defecto ~96 px por columna. */
+  minWidth?: number | string;
 }
 
 export default function EnterpriseDataGrid({
@@ -40,6 +42,7 @@ export default function EnterpriseDataGrid({
   emptyMessage = "No hay registros disponibles.",
   groupBy,
   rowClassName,
+  minWidth,
 }: EnterpriseDataGridProps) {
   const [editingCell, setEditingCell] = useState<{
     rowIndex: number;
@@ -268,6 +271,9 @@ export default function EnterpriseDataGrid({
     </tr>
   );
 
+  const tableMinWidth =
+    minWidth ?? columns.length * 96 + 32 + (onDeleteRow ? 32 : 0);
+
   // ── Empty state ──────────────────────────────────────────────────────────
   if (data.length === 0) {
     return (
@@ -334,7 +340,10 @@ export default function EnterpriseDataGrid({
       >
         {/* Scroll shadow indicator — mobile */}
         <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
-        <table className="table-enterprise w-full border-collapse text-left table-fixed">
+        <table
+          className="table-enterprise w-full border-collapse text-left table-fixed"
+          style={{ minWidth: tableMinWidth }}
+        >
           {headerRow}
           <tbody>
             {Object.entries(groupedData).map(
@@ -391,7 +400,10 @@ export default function EnterpriseDataGrid({
     >
       {/* Scroll shadow indicator — mobile */}
       <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
-      <table className="table-enterprise w-full border-collapse text-left table-fixed">
+      <table
+          className="table-enterprise w-full border-collapse text-left table-fixed"
+          style={{ minWidth: tableMinWidth }}
+        >
         {headerRow}
         <tbody>{data.map((row, idx) => renderRow(row, idx))}</tbody>
       </table>

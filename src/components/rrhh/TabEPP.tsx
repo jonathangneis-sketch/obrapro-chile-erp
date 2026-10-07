@@ -69,8 +69,8 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
     <div className="space-y-6">
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
         <div className="px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded-xl">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded-xl shrink-0">
               <HardHat size={20} />
             </div>
             <div>
@@ -92,7 +92,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
             Este registro sirve de respaldo ante fiscalizaciones de la Dirección del Trabajo y Mutual.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-3 gap-4">
             <ItemEPP active={epp.casco} onClick={() => toggle("casco")} label="Casco de Seguridad" />
             <ItemEPP active={epp.botas} onClick={() => toggle("botas")} label="Calzado de Seguridad" />
             <ItemEPP active={epp.chaleco} onClick={() => toggle("chaleco")} label="Chaleco Reflectante" />

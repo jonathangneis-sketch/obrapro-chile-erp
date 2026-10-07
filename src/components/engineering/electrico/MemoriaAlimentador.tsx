@@ -26,17 +26,17 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="w-full max-w-7xl mx-auto px-4 @3xl:px-10 py-8 flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
-        <div className="flex-1">
+      <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-3 h-3 bg-[var(--status-info)]" />
             <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
               RIC N°03 / Eléctrica
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none">
+          <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
             Diseño de Alimentadores
           </h1>
           <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
@@ -45,7 +45,7 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
         </div>
         
         {/* Status Box */}
-        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
+        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
           <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
             {result.cumpleVDrop && result.warnings.length === 0 ? (
               <CheckCircle2 size={32} className="text-[var(--status-success)] shrink-0" />
@@ -78,9 +78,9 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-6">
         {/* Panel de Inputs */}
-        <div className="lg:col-span-4 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_#111827]">
+        <div className="@4xl:col-span-4 bg-[var(--bg-surface)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_#111827]">
           <h3 className="text-sm font-black font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 mb-2 flex items-center justify-between">
             <span>Parámetros</span>
             <span className="text-[10px] text-[var(--text-muted)]">INPUTS</span>
@@ -172,42 +172,42 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
         </div>
 
         {/* Panel de Resultados */}
-        <div className="lg:col-span-8 bg-[var(--bg-elevated)] border-2 border-[var(--text-primary)] p-6 flex flex-col gap-6 relative shadow-[4px_4px_0_0_#111827]">
+        <div className="@4xl:col-span-8 bg-[var(--bg-elevated)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-6 relative shadow-[4px_4px_0_0_#111827]">
           <h3 className="text-sm font-bold font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 flex items-center justify-between">
             <span>Resultados Diseño (Regla de Oro)</span>
             <span className="text-[10px] text-[var(--text-muted)]">OUTPUTS</span>
           </h3>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @6xl:grid-cols-4 gap-4">
+            <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
               <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Potencia Demandada</span>
-              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.potenciaDemandadaW)} <span className="text-xs text-[var(--text-muted)] font-normal">W</span>
               </div>
               <span className="text-[9px] text-[var(--status-info)] block mt-1">F.D. = {formatNumber(result.factorDemanda)}</span>
             </div>
-            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+            <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
               <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Corriente Diseño (Id)</span>
-              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.corrienteA)} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>
             </div>
-            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+            <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
               <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Disyuntor Gral. (In)</span>
-              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {result.disyuntorAmp} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>
             </div>
-            <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
+            <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
               <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Ampacidad Cond. (Iz)</span>
-              <div className="text-lg font-black text-[var(--text-primary)] font-mono">
+              <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.izCorregidaA)} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] flex flex-col justify-center">
+            <div className="min-w-0 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] flex flex-col justify-center">
               <span className="text-xs font-bold uppercase font-mono text-[var(--text-secondary)] mb-1">Sección Conductor Req.</span>
               <div className="text-3xl font-black font-mono text-[var(--text-primary)] flex items-baseline gap-2">
                 {result.seccionMm2}
@@ -236,7 +236,7 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
             
             {result.warnings.length === 0 ? (
               <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-success)] font-mono text-xs uppercase font-bold">
-                <CheckCircle2 size={16} />
+                <CheckCircle2 size={16} className="shrink-0" />
                 Regla de Oro y Caída de Tensión cumplen exitosamente.
               </div>
             ) : (
@@ -244,7 +244,7 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
                 {result.warnings.map((w, i) => (
                   <div key={i} className="flex items-start gap-2 text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-error)] font-mono text-xs uppercase font-bold">
                     <ShieldAlert size={16} className="shrink-0 mt-0.5" />
-                    <span>{w}</span>
+                    <span className="min-w-0 break-words">{w}</span>
                   </div>
                 ))}
               </div>

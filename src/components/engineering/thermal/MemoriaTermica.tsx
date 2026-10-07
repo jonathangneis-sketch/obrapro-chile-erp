@@ -128,7 +128,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         style={{
           background: "var(--bg-base)",
           color: "var(--text-secondary)",
-          minHeight: "100vh",
+          minHeight: "50dvh",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -144,7 +144,6 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
       style={{
         background: "var(--bg-base)",
         color: "var(--text-primary)",
-        minHeight: "100vh",
         padding: "20px",
       }}
     >
@@ -152,13 +151,14 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: 12,
           marginBottom: 20,
         }}
       >
-        <Thermometer size={22} style={{ color: "var(--primary)" }} />
-        <div>
+        <Thermometer size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
             Memoria Térmica
           </h1>
@@ -168,7 +168,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             NCh 853 · Res. Exenta MINVU N°1636/2019
           </p>
         </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+        <div style={{ marginLeft: "auto", display: "flex", flexWrap: "wrap", gap: 8 }}>
           {projectId && (
             <span
               style={{
@@ -222,6 +222,8 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
               borderRadius: 6,
               padding: "7px 10px",
               cursor: "pointer",
+              minWidth: 36,
+              minHeight: 36,
             }}
           >
             <RotateCcw size={13} />
@@ -319,7 +321,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                 style={{ color: "#dc2626", flexShrink: 0 }}
               />
             )}
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 700 }}>
                 {resultado.isValid
                   ? "CUMPLE Res. 1636"
@@ -583,6 +585,7 @@ function ElementoCard({
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: 10,
           padding: "10px 14px",
@@ -599,7 +602,8 @@ function ElementoCard({
           value={el.nombre}
           onChange={(e) => onUpdate({ nombre: e.target.value })}
           style={{
-            flex: 1,
+            flex: "1 1 160px",
+            minWidth: 0,
             background: "transparent",
             border: "none",
             outline: "none",
@@ -612,7 +616,7 @@ function ElementoCard({
 
         {/* Métricas inline cuando hay resultado */}
         {resultado && resultado.uCalculadoWm2K > 0 && (
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
             <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
               U ={" "}
               <strong style={{ fontFamily: "monospace" }}>
@@ -642,7 +646,7 @@ function ElementoCard({
         )}
 
         {/* Controles */}
-        <div style={{ display: "flex", gap: 4 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
           <select
             value={el.tipo}
             onChange={(e) => onUpdate({ tipo: e.target.value as TipoElemento })}
@@ -711,6 +715,8 @@ function ElementoCard({
               borderRadius: 4,
               padding: "3px 7px",
               cursor: "pointer",
+              minWidth: 32,
+              minHeight: 28,
             }}
           >
             <Trash2 size={12} />
@@ -724,6 +730,7 @@ function ElementoCard({
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             gap: 16,
             marginBottom: 10,
             alignItems: "center",
@@ -902,7 +909,7 @@ function CapasTable({
       </div>
       <div className="overflow-x-auto">
         <table
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+          style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: 11 }}
         >
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>
@@ -1151,6 +1158,7 @@ function SeccionesTable({
           textTransform: "uppercase",
           letterSpacing: "0.05em",
           display: "flex",
+          flexWrap: "wrap",
           gap: 8,
         }}
       >
@@ -1167,7 +1175,7 @@ function SeccionesTable({
       </div>
       <div className="overflow-x-auto">
         <table
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+          style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: 11 }}
         >
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>
@@ -1477,7 +1485,7 @@ function TablaVidriazo({
       </div>
       <div className="overflow-x-auto">
         <table
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+          style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: 11 }}
         >
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>

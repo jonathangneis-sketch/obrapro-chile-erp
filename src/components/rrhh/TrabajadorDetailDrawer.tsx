@@ -58,7 +58,7 @@ export default function TrabajadorDetailDrawer({ trabajador, onClose }: Props) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-2xl max-h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden mx-2 sm:mx-0"
+            className="relative w-full max-w-2xl max-h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden mx-2 sm:mx-0"
           >
             {/* HEADER */}
             <div className="p-5 sm:p-8 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-0 bg-[var(--bg-elevated)] relative overflow-hidden">
@@ -144,7 +144,7 @@ export default function TrabajadorDetailDrawer({ trabajador, onClose }: Props) {
                   Previsión y Seguridad Social
                 </h3>
                 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="bg-[var(--bg-base)] p-4 rounded-2xl border border-[var(--border-subtle)] text-center">
                     <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">AFP</p>
                     <p className="text-[14px] font-bold text-[var(--text-primary)] mt-1.5">{trabajador.afp}</p>

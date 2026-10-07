@@ -150,14 +150,14 @@ export default function ContratosPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8 min-h-screen bg-[var(--bg-base)]">
+    <div className="flex flex-col gap-6 p-4 md:p-8 bg-[var(--bg-base)]">
       <div className="max-w-[1200px] mx-auto w-full flex flex-col gap-5">
         <BackLink href="/dashboard/rrhh" label="Centro de Operaciones RRHH" />
         
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
+        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3">
-              <FileSignature className="text-[var(--status-info)]" size={28} />
+              <FileSignature className="text-[var(--status-info)] shrink-0" size={28} />
               Contratos y Anexos
             </h1>
             <p className="text-[var(--text-muted)] mt-1 text-sm max-w-2xl">
@@ -169,7 +169,7 @@ export default function ContratosPage() {
               setSelectedTrabajadorId(undefined);
               setModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
+            className="inline-flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
           >
             <FileSignature size={18} />
             Crear Contrato
@@ -179,11 +179,11 @@ export default function ContratosPage() {
         {isLoading ? (
           <div className="py-20 text-center text-[var(--text-muted)] font-medium">Cargando nómina de trabajadores...</div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
             
             {/* PANEL 1: ONBOARDING Y FIRMAS PENDIENTES */}
             <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
-              <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
+              <div className="p-4 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
                 <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <PenTool size={18} className="text-[var(--status-warning)]" /> Escrituración Pendiente
                 </h3>
@@ -195,8 +195,8 @@ export default function ContratosPage() {
                   <div className="text-center p-6 text-[var(--text-muted)]">Todos los trabajadores tienen contrato digitalizado.</div>
                 )}
                 {onboardingPendientes.map((req) => (
-                  <div key={req.id} className={`p-3 border rounded-xl flex flex-col xl:flex-row xl:items-center justify-between gap-3 transition-colors ${req.diasRestantes < 0 ? 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] ' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]'}`}>
-                    <div>
+                  <div key={req.id} className={`p-3 border rounded-xl flex flex-col justify-between gap-3 transition-colors ${req.diasRestantes < 0 ? 'bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] ' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]'}`}>
+                    <div className="min-w-0 break-words">
                       <h4 className="font-bold text-[var(--text-primary)]">{req.name}</h4>
                       <p className="text-xs text-[var(--text-muted)] mt-0.5">{req.rut} • {req.tipo}</p>
                       <p className="text-xs font-mono mt-2 flex items-center gap-1 opacity-80">
@@ -230,7 +230,7 @@ export default function ContratosPage() {
 
             {/* PANEL 2: VENCIMIENTOS PLAZO FIJO */}
             <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
-              <div className="p-4 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
+              <div className="p-4 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
                 <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <FileWarning size={18} className="text-[var(--status-error)]" /> Próximos Vencimientos
                 </h3>
@@ -243,8 +243,8 @@ export default function ContratosPage() {
                 )}
                 {contratosVencimiento.map((contrato) => (
                   <div key={contrato.id} className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] transition-colors">
-                    <div className="flex justify-between items-start mb-3">
-                      <div>
+                    <div className="flex flex-wrap justify-between items-start gap-2 mb-3">
+                      <div className="min-w-0 break-words">
                         <h4 className="font-bold text-[var(--text-primary)]">{contrato.name}</h4>
                         <p className="text-xs text-[var(--text-muted)] mt-0.5">{contrato.cargo}</p>
                       </div>
@@ -273,7 +273,7 @@ export default function ContratosPage() {
 
             {/* PANEL 3: ALERTA LEGAL — CONVERSIÓN A INDEFINIDO (Art. 159 N°4) */}
             <div className="bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
-              <div className="p-4 border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] flex justify-between items-center bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] shrink-0">
+              <div className="p-4 border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] flex flex-wrap justify-between items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] shrink-0">
                 <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <ShieldAlert size={18} className="text-[var(--status-warning)]" /> Riesgo Legal: Indefinido
                 </h3>
@@ -299,8 +299,8 @@ export default function ContratosPage() {
                         : 'bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] '
                     }`}
                   >
-                    <div className="flex justify-between items-start">
-                      <div>
+                    <div className="flex flex-wrap justify-between items-start gap-2">
+                      <div className="min-w-0 break-words">
                         <h4 className="font-bold text-[var(--text-primary)] text-sm">{item.name}</h4>
                         <p className="text-xs text-[var(--text-muted)]">{item.rut} • {item.cargo}</p>
                       </div>

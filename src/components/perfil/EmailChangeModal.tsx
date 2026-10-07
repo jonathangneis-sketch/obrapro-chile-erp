@@ -99,14 +99,14 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
         animate={{ opacity: 1, scale: 1, y: 0 }}
         className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[var(--bg-surface)] rounded-3xl shadow-2xl border border-[var(--border-subtle)]"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--border-subtle)]">
           <h2 className="text-[14px] font-black uppercase tracking-widest text-[var(--text-primary)]">
             Cambiar Correo
           </h2>
           <button
             onClick={onClose}
             aria-label="Cerrar"
-            className="p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-secondary)] transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--bg-base)] text-[var(--text-secondary)] transition-colors"
           >
             <X size={18} />
           </button>
@@ -201,7 +201,7 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
               </div>
             </div>
 
-            <div className="mt-8 flex justify-end gap-3">
+            <div className="mt-8 flex flex-wrap justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}

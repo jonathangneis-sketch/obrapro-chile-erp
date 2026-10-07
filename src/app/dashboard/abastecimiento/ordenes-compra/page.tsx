@@ -131,13 +131,14 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       style={{
         display: "flex",
         justifyContent: "space-between",
+        gap: 12,
         padding: "4px 0",
         borderBottom: "1px solid var(--border-subtle)",
       }}
     >
-      <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{label}</span>
+      <span style={{ fontSize: 12, color: "var(--text-muted)", flexShrink: 0 }}>{label}</span>
       <span
-        style={{ fontSize: 12, color: "var(--text-primary)", fontWeight: 500 }}
+        style={{ fontSize: 12, color: "var(--text-primary)", fontWeight: 500, minWidth: 0, textAlign: "right", overflowWrap: "anywhere" }}
       >
         {value}
       </span>
@@ -366,7 +367,7 @@ export default function OrdenesCompraPage() {
   };
 
   return (
-    <div style={{ padding: 24, minHeight: "100vh", background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div className="p-4 @xl:p-6" style={{ background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
       {/* Header */}
       <div
@@ -374,10 +375,12 @@ export default function OrdenesCompraPage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 12,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <ShoppingCart size={22} style={{ color: "var(--primary)" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          <ShoppingCart size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
           <h1
             style={{
               fontSize: 18,
@@ -399,7 +402,7 @@ export default function OrdenesCompraPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
           gap: 12,
           marginBottom: 24,
         }}
@@ -429,6 +432,7 @@ export default function OrdenesCompraPage() {
               border: "1px solid var(--border-default)",
               borderRadius: 12,
               padding: "16px 18px",
+              minWidth: 0,
             }}
           >
             <p
@@ -448,6 +452,8 @@ export default function OrdenesCompraPage() {
                 color: "var(--text-primary)",
                 fontFamily: "var(--font-mono)",
                 margin: 0,
+                overflowWrap: "anywhere",
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {kpi.value}
@@ -596,8 +602,8 @@ export default function OrdenesCompraPage() {
         <DialogContent
           style={{
             background: "var(--bg-surface)",
-            maxWidth: "min(900px, 96vw)",
-            maxHeight: "92vh",
+            maxWidth: "min(900px, calc(100vw - 2rem))",
+            maxHeight: "90dvh",
             overflowY: "auto",
           }}
         >
@@ -680,6 +686,7 @@ export default function OrdenesCompraPage() {
                   <table
                     style={{
                       width: "100%",
+                      minWidth: 760,
                       borderCollapse: "collapse",
                       fontSize: 12,
                     }}

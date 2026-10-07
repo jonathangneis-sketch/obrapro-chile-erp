@@ -440,9 +440,8 @@ export default function SolicitudesMaterialesPage() {
 
   return (
     <div
+      className="p-4 @xl:p-6"
       style={{
-        padding: 24,
-        minHeight: "100vh",
         background: "transparent",
         display: "flex",
         flexDirection: "column",
@@ -464,9 +463,9 @@ export default function SolicitudesMaterialesPage() {
           flexWrap: "wrap",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <ClipboardList size={22} style={{ color: "var(--primary)" }} />
-          <div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          <ClipboardList size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
+          <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
             <h1
               style={{
                 fontSize: 18,
@@ -556,7 +555,7 @@ export default function SolicitudesMaterialesPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
               gap: 12,
             }}
           >
@@ -716,13 +715,14 @@ export default function SolicitudesMaterialesPage() {
                           <FileText size={16} style={{ color: "var(--primary)" }} />
                         </div>
 
-                        <div style={{ minWidth: 150 }}>
+                        <div style={{ minWidth: 150, maxWidth: "100%" }}>
                           <div
                             style={{
                               fontSize: 13,
                               fontWeight: 700,
                               color: "var(--text-primary)",
                               fontFamily: "var(--font-mono)",
+                              overflowWrap: "anywhere",
                             }}
                           >
                             {s.numero || "SM sin número"}
@@ -778,7 +778,7 @@ export default function SolicitudesMaterialesPage() {
                             actual y solo si el rol puede escribir. */}
                         {puedeEscribir && acciones.length > 0 && (
                           <div
-                            style={{ display: "flex", gap: 6, flexShrink: 0 }}
+                            style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
                             onClick={(e) => e.stopPropagation()}
                           >
                             {acciones.map((destino) => {
@@ -839,8 +839,8 @@ export default function SolicitudesMaterialesPage() {
         <DialogContent
           style={{
             background: "var(--bg-surface)",
-            maxWidth: 720,
-            maxHeight: "90vh",
+            maxWidth: "min(720px, calc(100vw - 2rem))",
+            maxHeight: "90dvh",
             overflowY: "auto",
           }}
         >
@@ -857,7 +857,7 @@ export default function SolicitudesMaterialesPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
                 gap: 12,
               }}
             >
@@ -920,6 +920,8 @@ export default function SolicitudesMaterialesPage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 8,
                   marginBottom: 8,
                 }}
               >
@@ -950,14 +952,13 @@ export default function SolicitudesMaterialesPage() {
                       }}
                     >
                       <div
+                        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_36px] sm:grid-cols-[minmax(0,2fr)_80px_90px_32px]"
                         style={{
-                          display: "grid",
-                          gridTemplateColumns: "2fr 80px 90px 32px",
                           gap: 8,
                           alignItems: "end",
                         }}
                       >
-                        <div>
+                        <div className="col-span-3 sm:col-span-1">
                           <label style={{ ...labelSt, fontSize: 10 }}>
                             Descripción
                           </label>
@@ -1136,7 +1137,7 @@ export default function SolicitudesMaterialesPage() {
           }
         }}
       >
-        <DialogContent style={{ background: "var(--bg-surface)", maxWidth: 460 }}>
+        <DialogContent style={{ background: "var(--bg-surface)", maxWidth: "min(460px, calc(100vw - 2rem))", maxHeight: "90dvh", overflowY: "auto" }}>
           <DialogHeader>
             <DialogTitle style={{ color: "var(--text-primary)" }}>
               Rechazar {rechazando?.numero}
@@ -1186,17 +1187,19 @@ export default function SolicitudesMaterialesPage() {
         <SheetContent
           style={{
             background: "var(--bg-surface)",
-            width: 440,
+            width: "min(440px, 100vw)",
             maxWidth: "100vw",
             borderLeft: "1px solid var(--border-default)",
             overflowY: "auto",
+            // Encima de la barra de navegación móvil (z-60, fija abajo).
+            zIndex: 60,
           }}
         >
           {detalle && (
             <>
               <SheetHeader>
                 <SheetTitle
-                  style={{ color: "var(--text-primary)", fontSize: 15 }}
+                  style={{ color: "var(--text-primary)", fontSize: 15, paddingRight: 32, overflowWrap: "anywhere" }}
                 >
                   {detalle.numero || "Solicitud"}
                 </SheetTitle>
@@ -1205,6 +1208,7 @@ export default function SolicitudesMaterialesPage() {
               <div
                 style={{
                   marginTop: 18,
+                  padding: "0 16px 16px",
                   display: "flex",
                   flexDirection: "column",
                   gap: 16,
@@ -1220,8 +1224,9 @@ export default function SolicitudesMaterialesPage() {
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
+                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
                     gap: 12,
+                    overflowWrap: "anywhere",
                   }}
                 >
                   <div>
@@ -1360,6 +1365,8 @@ export default function SolicitudesMaterialesPage() {
                               fontSize: 12,
                               fontWeight: 600,
                               color: "var(--text-primary)",
+                              minWidth: 0,
+                              overflowWrap: "anywhere",
                             }}
                           >
                             {it.descripcion}

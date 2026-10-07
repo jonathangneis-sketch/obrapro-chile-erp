@@ -66,7 +66,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
 
   return (
     <div
-      className="planilla-container w-full max-w-5xl mx-auto print:max-w-full"
+      className="planilla-container @container w-full max-w-5xl mx-auto print:max-w-full"
       style={{
         fontFamily: DS.fonts.body,
         borderRadius: DS.radius.lg,
@@ -77,12 +77,13 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
       }}
     >
       {/* ── CABECERA PREMIUM ── */}
-      <div style={{ background: meta.gradient, padding: "28px 36px 24px" }}>
-        <div className="flex items-start justify-between gap-6">
+      <div style={{ background: meta.gradient, padding: "clamp(16px, 4cqi, 28px) clamp(16px, 5cqi, 36px) clamp(16px, 3.5cqi, 24px)" }}>
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           {/* Logo / Ícono especialidad */}
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-4">
             <div
               style={{
+                flexShrink: 0,
                 width: 52,
                 height: 52,
                 borderRadius: 12,
@@ -95,7 +96,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
             >
               <Icon size={28} color="white" strokeWidth={1.5} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <p
                 style={{
                   fontSize: 10,
@@ -115,6 +116,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                   color: "#ffffff",
                   lineHeight: 1.2,
                   letterSpacing: "-0.02em",
+                  overflowWrap: "anywhere",
                 }}
               >
                 {titulo}
@@ -123,7 +125,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
           </div>
 
           {/* Metadata */}
-          <div style={{ textAlign: "right", flexShrink: 0 }}>
+          <div style={{ textAlign: "right", minWidth: 0, maxWidth: "100%" }}>
             <div
               style={{
                 background: "rgba(255,255,255,0.12)",
@@ -131,6 +133,8 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 borderRadius: 8,
                 padding: "10px 16px",
                 display: "inline-block",
+                maxWidth: "100%",
+                overflowWrap: "anywhere",
               }}
             >
               <div
@@ -196,8 +200,9 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
       <div
         style={{
           background: "#ffffff",
-          padding: "32px 36px",
+          padding: "clamp(16px, 5cqi, 32px) clamp(16px, 5cqi, 36px)",
           color: DS.colors.text,
+          overflowX: "auto",
         }}
       >
         {children}
@@ -208,8 +213,10 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
         style={{
           background: DS.colors.surfaceMuted,
           borderTop: `1px solid ${DS.colors.border}`,
-          padding: "12px 36px",
+          padding: "12px clamp(16px, 5cqi, 36px)",
           display: "flex",
+          flexWrap: "wrap",
+          gap: "4px 16px",
           justifyContent: "space-between",
           alignItems: "center",
         }}
@@ -257,7 +264,7 @@ const MetaItem = ({
   label: string;
   value: string;
 }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+  <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flexWrap: "wrap" }}>
     <span style={{ color: "rgba(255,255,255,0.5)" }}>{icon}</span>
     <span
       style={{
@@ -271,7 +278,7 @@ const MetaItem = ({
       {label}:
     </span>
     <span
-      style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.9)" }}
+      style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.9)", minWidth: 0, overflowWrap: "anywhere" }}
     >
       {value}
     </span>

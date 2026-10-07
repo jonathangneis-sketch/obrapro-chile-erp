@@ -217,7 +217,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     return (
       <div className="mb-6">
         <div
-          className="flex justify-between items-center px-6 py-4 rounded-t-2xl relative overflow-hidden"
+          className="flex flex-wrap justify-between items-center gap-2 px-4 @xl:px-6 py-4 rounded-t-2xl relative overflow-hidden"
           style={{
             background: "var(--bg-elevated)",
             border: "1px solid var(--border-subtle)",
@@ -248,7 +248,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="w-full min-w-[760px] text-left">
                 <thead
                   className="bg-[var(--bg-base)] text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]"
                 >
@@ -316,16 +316,16 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                           className="w-20 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
                         />
                       </td>
-                      <td className="px-6 py-4 text-right text-[13px] font-medium text-[var(--text-secondary)]">
+                      <td className="px-6 py-4 text-right text-[13px] font-medium text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                         ${detail.recurso.precioSnapshot.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
-                      <td className="px-6 py-4 text-right text-[14px] font-black tracking-tight text-[var(--text-primary)]">
+                      <td className="px-6 py-4 text-right text-[14px] font-black tracking-tight text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                         ${detail.subtotal.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="px-4 py-2 text-center">
                         <button
                           onClick={() => handleDeleteDetail(detail.id)}
-                          className="p-1 transition-colors rounded"
+                          className="p-1 min-h-9 min-w-9 @3xl:min-h-0 @3xl:min-w-0 inline-flex items-center justify-center transition-colors rounded"
                           style={{ color: "var(--text-muted)" }}
                           onMouseEnter={(e) =>
                             (e.currentTarget.style.color = "#ef4444")
@@ -351,9 +351,9 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   return (
     <div className="flex flex-col h-full bg-[var(--bg-base)]">
       {/* HEADER */}
-      <div className="p-6 shrink-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] shadow-sm">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="col-span-2 md:col-span-1">
+      <div className="p-4 @xl:p-6 shrink-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] shadow-sm">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-6">
+          <div className="@xl:col-span-2 @4xl:col-span-1">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               Descripción de la Partida
             </label>
@@ -403,8 +403,8 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           </div>
         </div>
 
-        <div className="flex justify-between items-center mt-6 pt-6 border-t border-[var(--border-subtle)]/50">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap justify-between items-center gap-3 mt-6 pt-6 border-t border-[var(--border-subtle)]/50">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => setIsModalOpen(true)}
               className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
@@ -422,8 +422,8 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             </button>
           </div>
 
-          <div className="flex items-center gap-4 bg-[var(--bg-elevated)] px-4 py-2 rounded-full border border-[var(--border-subtle)] shadow-inner">
-            <div className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 min-w-[150px] justify-end text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-[var(--bg-elevated)] px-4 py-2 rounded-full border border-[var(--border-subtle)] shadow-inner">
+            <div className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 @md:min-w-[150px] justify-end text-[var(--text-muted)]">
               {savingState === "SAVING" && <span className="animate-pulse text-[var(--primary)]">Guardando...</span>}
               {savingState === "SAVED" && (
                 <>
@@ -452,7 +452,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
 
       {/* CANVAS BODY */}
       <div
-        className="flex-1 overflow-y-auto p-6"
+        className="flex-1 overflow-y-auto p-4 @xl:p-6"
         style={{ background: "var(--bg-surface)" }}
       >
         <div className="max-w-6xl mx-auto">
@@ -464,7 +464,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       </div>
 
       {/* FOOTER */}
-      <div className="p-6 shrink-0 flex justify-between items-center z-20 bg-[var(--bg-surface)]/90 backdrop-blur-md border-t border-[var(--border-subtle)] shadow-[0_-4px_24px_rgba(0,0,0,0.05)]">
+      <div className="p-4 @xl:p-6 shrink-0 flex flex-wrap justify-between items-center gap-3 z-20 bg-[var(--bg-surface)]/90 backdrop-blur-md border-t border-[var(--border-subtle)] shadow-[0_-4px_24px_rgba(0,0,0,0.05)]">
         <div>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-1">
             Resumen de Costo Directo
@@ -473,11 +473,11 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             Leyes Sociales: <span className="text-[var(--text-primary)]">{Math.round(apu.leyesSocialesPct * 100)}%</span> s/Mano de Obra
           </p>
         </div>
-        <div className="text-right flex items-center gap-6">
+        <div className="text-right flex flex-wrap items-center justify-end gap-x-6 gap-y-1 min-w-0">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
             Total Partida
           </p>
-          <p className="text-4xl font-black font-mono tracking-tighter text-[var(--status-success)] drop-shadow-sm">
+          <p className="text-3xl @md:text-4xl font-black font-mono tracking-tighter text-[var(--status-success)] drop-shadow-sm break-all">
             ${apu.costoDirecto.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>

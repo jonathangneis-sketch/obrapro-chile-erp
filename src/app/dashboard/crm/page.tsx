@@ -90,13 +90,13 @@ function KPICard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay }}
       className={cn(
-        "p-6 border flex items-center justify-between group transition-colors duration-300",
+        "h-full min-w-0 p-5 @md:p-6 border flex items-center justify-between gap-3 group transition-colors duration-300",
         accent
           ? "bg-[var(--text-primary)] border-[var(--text-primary)]"
           : "bg-[var(--bg-surface)] border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:border-[var(--text-primary)]",
       )}
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <span
           className={cn(
             "text-[10px] font-mono font-black uppercase tracking-widest transition-colors",
@@ -107,7 +107,7 @@ function KPICard({
         </span>
         <div
           className={cn(
-            "text-3xl font-mono font-black tracking-tighter transition-colors",
+            "break-words text-2xl @3xl:text-3xl font-mono font-black tracking-tighter tabular-nums transition-colors",
             accent ? "text-[var(--bg-surface)]" : "text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]",
           )}
         >
@@ -147,17 +147,17 @@ function PipelineStage({
   const total = propuestas.reduce((s, p) => s + (p.precioVenta || 0), 0);
 
   return (
-    <div className="flex flex-col gap-0">
+    <div className="flex flex-col gap-0 shrink-0 w-[85%] @md:w-72 @6xl:grow snap-start min-w-0">
       {/* Header de columna */}
-      <div className="flex items-center justify-between px-4 py-3 border border-[var(--text-primary)] bg-[var(--bg-elevated)] mb-3">
-        <div className="flex items-center gap-2">
-          <span className={cn("w-2 h-2 rounded-full", cfg.dot)} />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border border-[var(--text-primary)] bg-[var(--bg-elevated)] mb-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={cn("w-2 h-2 shrink-0 rounded-full", cfg.dot)} />
           <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-primary)]">
             {cfg.label}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums whitespace-nowrap">
             {formatMoney(total)}
           </span>
           <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 bg-[var(--text-primary)] text-[var(--bg-surface)]">
@@ -182,8 +182,8 @@ function PipelineStage({
               >
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2 mb-3">
-                    <div>
-                      <p className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover/card:text-[var(--bg-surface)] transition-colors leading-tight">
+                    <div className="min-w-0">
+                      <p className="break-words text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover/card:text-[var(--bg-surface)] transition-colors leading-tight">
                         {p.cliente.nombre}
                       </p>
                       <p className="text-[10px] font-mono text-[var(--text-muted)] group-hover/card:text-[var(--text-muted)] transition-colors mt-0.5 uppercase">
@@ -204,8 +204,8 @@ function PipelineStage({
                       {p.descripcion}
                     </p>
                   )}
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-mono font-black text-[var(--text-primary)] group-hover/card:text-[var(--bg-surface)] transition-colors">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="tabular-nums whitespace-nowrap text-[13px] font-mono font-black text-[var(--text-primary)] group-hover/card:text-[var(--bg-surface)] transition-colors">
                       {formatMoney(p.precioVenta)}
                     </span>
                     <span className="text-[10px] font-mono text-[var(--text-muted)] group-hover/card:text-[var(--text-muted)] transition-colors">
@@ -303,23 +303,23 @@ export default function ComercialHubPage() {
   const tasaConversion = resueltas > 0 ? Math.round((aprobadas.length / resueltas) * 100) : null;
 
   return (
-    <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── Header ── */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6"
+          className="flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6"
         >
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
               <span className="w-2 h-2 bg-[var(--primary)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Centro Comercial
               </p>
             </div>
-            <h1 className="text-4xl md:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
+            <h1 className="break-words text-3xl @md:text-4xl @4xl:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
               Cotizador Inteligente
             </h1>
             <p className="text-sm font-mono text-[var(--text-muted)] mt-3 max-w-xl leading-relaxed">
@@ -328,7 +328,7 @@ export default function ComercialHubPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             {/* Vista toggle */}
             <div className="hidden md:flex border border-[var(--text-primary)]">
               {(["tabla", "pipeline"] as Vista[]).map((v) => (
@@ -358,7 +358,7 @@ export default function ComercialHubPage() {
         </motion.div>
 
         {/* ── KPIs ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[1px] bg-[var(--text-primary)] border border-[var(--text-primary)]">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @7xl:grid-cols-4 gap-[1px] bg-[var(--text-primary)] border border-[var(--text-primary)]">
           {[
             {
               label: "Total Propuestas",
@@ -389,7 +389,7 @@ export default function ComercialHubPage() {
               delay: 0.15,
             },
           ].map((kpi) => (
-            <div key={kpi.label} className="w-full h-full bg-[var(--bg-surface)]">
+            <div key={kpi.label} className="w-full h-full min-w-0 bg-[var(--bg-surface)]">
               <KPICard {...kpi} />
             </div>
           ))}
@@ -412,7 +412,7 @@ export default function ComercialHubPage() {
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            className="border border-[var(--text-primary)] p-16 text-center flex flex-col items-center bg-[var(--bg-elevated)]"
+            className="border border-[var(--text-primary)] p-8 @xl:p-16 text-center flex flex-col items-center bg-[var(--bg-elevated)]"
           >
             <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-surface)] flex items-center justify-center mb-6">
               <Target size={28} className="text-[var(--text-primary)]" />
@@ -437,7 +437,7 @@ export default function ComercialHubPage() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"
+            className="flex overflow-x-auto snap-x gap-4 pb-2"
           >
             <PipelineStage estado="EN_PREPARACION" propuestas={borradores} />
             <PipelineStage estado="ENVIADA" propuestas={enviadas} />
@@ -451,7 +451,7 @@ export default function ComercialHubPage() {
             animate={{ opacity: 1 }}
             className="border border-[var(--text-primary)] bg-[var(--bg-surface)]"
           >
-            <div className="p-4 md:p-5 border-b border-[var(--text-primary)] flex justify-between items-center bg-[var(--bg-elevated)]">
+            <div className="p-4 md:p-5 border-b border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2 bg-[var(--bg-elevated)]">
               <h2 className="text-sm font-mono font-black flex items-center gap-2 text-[var(--text-primary)] uppercase tracking-tight">
                 <FileText size={14} />
                 Historial de Cotizaciones
@@ -468,7 +468,7 @@ export default function ComercialHubPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
+              <table className="w-full min-w-[560px] text-sm text-left">
                 <thead className="text-[10px] font-mono font-black text-[var(--text-muted)] bg-[var(--bg-elevated)] border-b border-[var(--text-primary)] uppercase tracking-widest">
                   <tr>
                     <th className="px-5 py-3.5">Cliente</th>
@@ -491,7 +491,7 @@ export default function ComercialHubPage() {
                       className="border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-elevated)] transition-colors group"
                     >
                       <td className="px-5 py-4">
-                        <p className="font-mono font-bold text-[var(--text-primary)] text-[13px]">
+                        <p className="break-words font-mono font-bold text-[var(--text-primary)] text-[13px]">
                           {p.cliente.nombre}
                         </p>
                         <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase mt-0.5">
@@ -515,7 +515,7 @@ export default function ComercialHubPage() {
                       <td className="px-5 py-4">
                         <Link
                           href="/dashboard/crm/propuestas"
-                          className="flex items-center justify-center w-8 h-8 border border-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] text-[var(--text-primary)] transition-colors opacity-0 group-hover:opacity-100"
+                          className="flex items-center justify-center w-9 h-9 border border-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] text-[var(--text-primary)] transition-colors opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           <ChevronRight size={14} />
                         </Link>
@@ -526,7 +526,7 @@ export default function ComercialHubPage() {
               </table>
             </div>
 
-            <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
+            <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
               <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
                 {propuestas.length} registros totales
               </span>

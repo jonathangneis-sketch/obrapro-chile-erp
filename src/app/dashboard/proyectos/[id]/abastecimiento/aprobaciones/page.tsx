@@ -134,15 +134,15 @@ export default function BandejaAprobacionesPage({
     .reduce((acc, curr) => acc + curr.total, 0);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 @xl:p-6 space-y-6">
       {errorCarga && (
         <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-sm text-[var(--status-error)]">
           {errorCarga}
         </div>
       )}
       {/* Header & KPI */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             Bandeja de Aprobaciones
           </h1>
@@ -151,7 +151,7 @@ export default function BandejaAprobacionesPage({
             Financiero.
           </p>
         </div>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4">
           <Card className="px-4 py-2 bg-[var(--bg-elevated)] border-[var(--border-subtle)]">
             <div className="text-xs text-[var(--text-muted)] uppercase font-semibold">
               Pendientes
@@ -182,7 +182,7 @@ export default function BandejaAprobacionesPage({
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
           {ordenes.map((oc) => (
             <Card
               key={oc.id}
@@ -204,7 +204,7 @@ export default function BandejaAprobacionesPage({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-sm font-semibold truncate">
                       {oc.proveedorNombre}
                     </span>
@@ -237,7 +237,7 @@ export default function BandejaAprobacionesPage({
 
       {/* Modal de Auditoría */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-2xl bg-[var(--bg-surface)] border-[var(--border-subtle)]">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-2xl sm:max-w-2xl max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border-[var(--border-subtle)]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
               Auditoría de Orden de Compra {ocSeleccionada?.numero}
@@ -263,7 +263,7 @@ export default function BandejaAprobacionesPage({
 
               <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
+                  <table className="w-full min-w-[520px] text-sm text-left">
                     <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
                       <tr>
                         <th className="px-4 py-2 font-medium">Descripción</th>
@@ -283,13 +283,13 @@ export default function BandejaAprobacionesPage({
                           <td className="px-4 py-2 text-[var(--text-primary)]">
                             {item.descripcion}
                           </td>
-                          <td className="px-4 py-2 text-[var(--text-secondary)]">
+                          <td className="px-4 py-2 text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                             {item.cantidad} {item.unidad}
                           </td>
-                          <td className="px-4 py-2 text-[var(--text-secondary)]">
+                          <td className="px-4 py-2 text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                             {formatearMonto(item.precioUnitario, ocSeleccionada.moneda)}
                           </td>
-                          <td className="px-4 py-2 text-right font-medium text-[var(--text-primary)]">
+                          <td className="px-4 py-2 text-right font-medium text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                             {formatearMonto(item.total, ocSeleccionada.moneda)}
                           </td>
                         </tr>
@@ -299,7 +299,7 @@ export default function BandejaAprobacionesPage({
                 </div>
               </div>
 
-              <div className="flex justify-end text-lg font-bold">
+              <div className="flex flex-wrap justify-end gap-x-2 text-lg font-bold">
                 Total OC: {formatearMonto(ocSeleccionada.total, ocSeleccionada.moneda)}
               </div>
             </div>
@@ -311,7 +311,7 @@ export default function BandejaAprobacionesPage({
                 Requiere permisos de administrador para aprobar.
               </p>
             ) : (
-              <div className="flex w-full justify-between items-center gap-2">
+              <div className="flex flex-wrap w-full justify-between items-center gap-2">
                 <Button
                   variant="destructive"
                   onClick={() => procesarAccion("ANULADA")}

@@ -79,8 +79,8 @@ function KpiCard({
   accent: string;
 }) {
   return (
-    <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+    <div className="min-w-0 border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 @xl:p-5 flex flex-col gap-2">
+      <div className="flex items-center gap-2 min-w-0">
         <div className="flex items-center justify-center">
           <Icon size={16} className="text-[var(--primary)]" />
         </div>
@@ -88,8 +88,8 @@ function KpiCard({
           {label}
         </span>
       </div>
-      <div className="flex items-baseline gap-1.5 mt-2">
-        <span className="font-mono text-2xl font-bold text-[var(--text-primary)]">
+      <div className="flex flex-wrap items-baseline gap-x-1.5 mt-2 min-w-0">
+        <span className="font-mono text-2xl font-bold text-[var(--text-primary)] break-all">
           {value}
         </span>
         {unit && (
@@ -371,15 +371,15 @@ export default function MemoriaElectrica({
   return (
     <div className="w-full max-w-7xl mx-auto px-4 md:px-10 py-8 space-y-8 overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
-        <div className="flex-1">
+      <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-3 h-3 bg-[var(--primary)]" />
             <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
               Ingeniería / Eléctrica
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none">
+          <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
             Cuadro de Cargas y Empalme
           </h1>
           <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
@@ -389,7 +389,7 @@ export default function MemoriaElectrica({
         </div>
 
         {/* Status Box */}
-        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
+        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
           <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
             {overall === ComplianceStatus.OK ? (
               <CheckCircle2 size={32} className="text-[var(--status-success)] shrink-0" />
@@ -442,7 +442,7 @@ export default function MemoriaElectrica({
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-4">
         <KpiCard
           label="Potencia Instalada"
           value={fmt(summary.totalInstalledW)}
@@ -476,12 +476,12 @@ export default function MemoriaElectrica({
       {rawAudit.complianceSummary.ricRules &&
         rawAudit.complianceSummary.ricRules.length > 0 && (
           <section className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)]">
+            <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)]">
               <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
                 Evaluación Normativa (Auditoría RIC)
               </h2>
             </div>
-            <div className="p-6 grid grid-cols-1 gap-4">
+            <div className="p-4 @xl:p-6 grid grid-cols-1 gap-4">
               {rawAudit.complianceSummary.ricRules.map((rule: any) => {
                 if (rule.estado === "conforme") return null;
 
@@ -496,11 +496,11 @@ export default function MemoriaElectrica({
                     >
                       {isError ? "✗" : "!"}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1 break-words">
                       <div className="text-[var(--text-primary)] font-medium mb-1">
                         {rule.res.msg}
                       </div>
-                      <div className="flex items-center gap-2 mt-2">
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
                         <span className="font-mono text-[10px] bg-[var(--border-subtle)] text-[var(--text-secondary)] px-2 py-1 rounded">
                           {rule.ref}
                         </span>
@@ -522,7 +522,7 @@ export default function MemoriaElectrica({
         )}
 
       {/* Inputs Obligatorios RIC 18 y RIC 06 */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 shadow-[4px_4px_0_0_#111827]">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#111827]">
         <div>
           <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
             Latitud WGS84 (Art 6.3.5)
@@ -570,7 +570,7 @@ export default function MemoriaElectrica({
 
       {/* Unified Excel-like Table */}
       <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
+        <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
           <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
             Cuadro de Cargas Interactivo (RIC 04 / 18)
           </h2>
@@ -1166,9 +1166,9 @@ export default function MemoriaElectrica({
 
       {/* Resumen de cumplimiento normativo */}
       {rawAudit.complianceSummary.infractions.length > 0 && (
-        <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-6 shadow-[4px_4px_0_0_#ef4444]">
+        <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#ef4444]">
           <div className="flex items-center gap-3 mb-4">
-            <ShieldAlert size={20} className="text-[var(--status-error)]" />
+            <ShieldAlert size={20} className="text-[var(--status-error)] shrink-0" />
             <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--status-error)]">
               Infracciones normativas detectadas (
               {rawAudit.complianceSummary.infractions.length})
@@ -1178,10 +1178,10 @@ export default function MemoriaElectrica({
             {rawAudit.complianceSummary.infractions.map((inf, i) => (
               <li
                 key={i}
-                className="flex items-start gap-2 font-mono text-[12px] text-[var(--status-error)] border-b border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] pb-2"
+                className="flex flex-wrap items-start gap-2 font-mono text-[12px] text-[var(--status-error)] border-b border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] pb-2"
               >
                 <span className="font-bold">{inf.circuitName}:</span>
-                <span>{inf.infraction}</span>
+                <span className="min-w-0 break-words">{inf.infraction}</span>
                 <span className="ml-auto font-mono text-[10px] font-bold px-2 py-0.5 border-2 border-[var(--status-error)] text-[var(--bg-surface)] bg-[var(--status-error)]">
                   {inf.ref}
                 </span>

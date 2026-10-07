@@ -11,7 +11,7 @@ export default function ProyectoAbastecimientoPage() {
   const proyectoId = params.id as string;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans p-6 md:p-12">
+    <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-sans p-4 @xl:p-6 @3xl:p-12">
       <div className="max-w-7xl mx-auto space-y-6">
         <Link
           href={`/dashboard/proyectos/${proyectoId}`}

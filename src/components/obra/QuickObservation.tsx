@@ -95,12 +95,12 @@ export function QuickObservation() {
   return (
     <div className="w-full max-w-lg mx-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
       <div className="bg-[var(--primary)] text-[var(--bg-surface)] p-4 flex items-center justify-between border-b border-[var(--text-primary)]">
-        <h2 className="font-mono font-black text-xl uppercase tracking-tighter flex items-center gap-2">
-          <Camera size={20} /> Levantar Observación
+        <h2 className="font-mono font-black text-xl uppercase tracking-tighter flex items-center gap-2 min-w-0 break-words">
+          <Camera size={20} className="shrink-0" /> Levantar Observación
         </h2>
       </div>
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 @md:p-6 space-y-6">
 
         {/* Photo Area */}
         <div>
@@ -123,7 +123,7 @@ export function QuickObservation() {
               />
               <button
                 onClick={clearPhoto}
-                className="absolute top-2 right-2 w-8 h-8 bg-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="absolute top-2 right-2 w-9 h-9 bg-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
               >
                 <X size={16} />
               </button>

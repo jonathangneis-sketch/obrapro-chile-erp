@@ -5,20 +5,20 @@ import { PropuestaForm } from "@/components/crm/PropuestaForm";
 
 export default function NuevaPropuestaPage() {
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-inter">
+    <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter">
       {/* ── TOP NAV ── */}
       <header className="sticky top-0 z-40 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-default)]">
-        <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="max-w-[1400px] mx-auto px-4 @xl:px-6 min-h-16 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 @md:gap-4 min-w-0">
             <Link 
               href="/dashboard/crm"
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
+              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
             >
               <ChevronLeft size={18} strokeWidth={2.5} />
             </Link>
-            <div className="h-4 w-px bg-[var(--border-default)]" />
-            <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-              <Target size={16} className="text-[var(--primary)]" />
+            <div className="h-4 w-px shrink-0 bg-[var(--border-default)]" />
+            <h1 className="min-w-0 text-[14px] font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <Target size={16} className="shrink-0 text-[var(--primary)]" />
               Nueva Propuesta Comercial
             </h1>
           </div>
@@ -30,9 +30,9 @@ export default function NuevaPropuestaPage() {
         </div>
       </header>
 
-      <div className="max-w-[1400px] mx-auto px-6 py-10">
+      <div className="max-w-[1400px] mx-auto px-4 @xl:px-6 py-6 @3xl:py-10">
         <div className="mb-8">
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          <h2 className="break-words text-xl @md:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             Generador de Cotizaciones Rápidas
           </h2>
           <p className="text-sm text-[var(--text-muted)] mt-2 max-w-3xl">

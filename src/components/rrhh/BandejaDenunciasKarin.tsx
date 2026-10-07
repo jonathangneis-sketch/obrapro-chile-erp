@@ -213,7 +213,7 @@ export function BandejaDenunciasKarin() {
               <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-1">Relato</p>
-                  <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap">{d.descripcion}</p>
+                  <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap break-words">{d.descripcion}</p>
                 </div>
                 {d.testigos.length > 0 && (
                   <p className="text-xs text-[var(--text-secondary)]">Testigos: {d.testigos.join(", ")}</p>

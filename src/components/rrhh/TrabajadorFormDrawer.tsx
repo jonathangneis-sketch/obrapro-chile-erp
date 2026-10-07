@@ -323,16 +323,16 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-4xl max-h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-4xl max-h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
             {/* Header del Modal */}
-            <div className="flex items-center justify-between px-8 py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shadow-inner border border-[var(--primary)]/20">
+            <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shadow-inner border border-[var(--primary)]/20">
                   <UserPlus size={22} strokeWidth={2.5} />
                 </div>
-                <div>
-                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)]">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)] break-words">
                     {modoEdicion ? "Editar Trabajador" : "Registrar Trabajador"}
                   </h2>
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">
@@ -343,7 +343,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all"
+                className="shrink-0 p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all"
               >
                 <X size={20} />
               </button>
@@ -351,7 +351,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
             {/* Formulario Scrolleable Interno */}
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto flex flex-col">
-              <div className="p-8 space-y-10">
+              <div className="p-4 sm:p-8 space-y-10">
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                   
@@ -365,7 +365,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                     </div>
 
                     <div className="space-y-5">
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className="text-[12px] font-bold text-[var(--text-secondary)]">Nombres</label>
                           <input
@@ -405,7 +405,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className="text-[12px] font-bold text-[var(--text-secondary)]">Nacionalidad</label>
                           <input
@@ -443,7 +443,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         </select>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className="text-[12px] font-bold text-[var(--text-secondary)]">Sexo</label>
                           <select
@@ -491,7 +491,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                     </div>
 
                     <div className="space-y-5">
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className="text-[12px] font-bold text-[var(--text-secondary)]">Cargo / Especialidad</label>
                           <input
@@ -518,7 +518,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className="text-[12px] font-bold text-[var(--text-secondary)]">Sueldo Base ($)</label>
                           <input
@@ -723,7 +723,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                 {/* FILA INFERIOR: DATOS BANCARIOS + CONTACTO DE EMERGENCIA + ASIGNACIÓN FAMILIAR (Art. 10) */}
                 <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
-                  <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+                  <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
                     <Landmark size={16} className="text-[var(--primary)]" />
                     <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
                       Pago, Contacto de Emergencia y Asignación Familiar
@@ -864,7 +864,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
               </div>
 
               {/* FOOTER DEL MODAL */}
-              <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-6 sticky bottom-0 flex items-center justify-end gap-3 mt-auto">
+              <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-4 sm:p-6 sticky bottom-0 flex flex-wrap items-center justify-end gap-3 mt-auto">
                 <button
                   type="button"
                   onClick={onClose}

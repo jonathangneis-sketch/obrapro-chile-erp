@@ -142,10 +142,10 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
         className="hidden" 
       />
 
-      <h2 className="text-[22px] font-black text-[var(--text-primary)] mb-1 tracking-tight text-center">
+      <h2 className="max-w-full break-words text-[22px] font-black text-[var(--text-primary)] mb-1 tracking-tight text-center">
         {name || "Usuario"}
       </h2>
-      <p className="text-[14px] text-[var(--text-secondary)] font-medium mb-4 text-center">
+      <p className="max-w-full break-all text-[14px] text-[var(--text-secondary)] font-medium mb-4 text-center">
         {email || "Sin correo"}
       </p>
 

@@ -103,7 +103,7 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
   return (
     <div className="w-full bg-[var(--bg-surface)] border-2 md:border-4 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] md:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-4 md:p-6 font-mono max-w-4xl mx-auto my-8">
       <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-4">
-        <h2 className="text-2xl font-black uppercase tracking-tighter">
+        <h2 className="text-xl @md:text-2xl font-black uppercase tracking-tighter break-words">
           Informe de Imágenes (RIC 18 - Art 6.4.2)
         </h2>
         <p className="text-sm font-bold text-[var(--text-secondary)] mt-2">
@@ -135,7 +135,7 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
         </div>
 
         {/* ACTIVE STEP CONTENT */}
-        <div className="col-span-2 pl-2">
+        <div className="col-span-1 md:col-span-2 min-w-0 md:pl-2">
           {steps.map((step) => {
             if (step.id !== activeStepId) return null;
             return (
@@ -165,11 +165,11 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
                 {step.files.length > 0 && (
                   <div className="mt-6">
                     <h4 className="text-xs font-bold uppercase mb-3">Archivos adjuntos:</h4>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">
                       {step.files.map((file, idx) => (
-                        <div key={idx} className="border-2 border-[var(--text-primary)] p-2 flex items-center gap-3 bg-[var(--bg-surface)]">
-                          <ImageIcon size={16} className="text-[var(--text-muted)]" />
-                          <span className="text-xs truncate font-bold">{file.name}</span>
+                        <div key={idx} className="min-w-0 border-2 border-[var(--text-primary)] p-2 flex items-center gap-3 bg-[var(--bg-surface)]">
+                          <ImageIcon size={16} className="text-[var(--text-muted)] shrink-0" />
+                          <span className="min-w-0 text-xs truncate font-bold" title={file.name}>{file.name}</span>
                         </div>
                       ))}
                     </div>

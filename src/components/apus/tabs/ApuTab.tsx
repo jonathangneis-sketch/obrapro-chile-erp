@@ -82,7 +82,7 @@ export function ApuTab() {
         store={store} 
         isMo={false}
         footerNode={
-          <div className="mt-4 bg-[#1f1c18] text-[#f4ecda] p-3 flex justify-between items-center font-mono">
+          <div className="mt-4 bg-[#1f1c18] text-[#f4ecda] p-3 flex flex-wrap justify-between items-center gap-2 font-mono">
             <span className="text-xs uppercase font-oswald tracking-widest text-[#cabb96]">Costo Directo Unitario (APU Ajustado)</span>
             <span className="text-xl font-bold text-[var(--primary)]">${Math.round(store.apuCD).toLocaleString("es-CL")}</span>
           </div>
@@ -95,7 +95,7 @@ export function ApuTab() {
 function ResourceTable({ title, type, items, subtotal, store, isMo, leyes, leyesPct, footerNode }: any) {
   return (
     <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)]">
-      <div className="flex justify-between items-center px-3 py-2 border-b-2 border-[#2b2318] bg-[var(--bg-surface)]">
+      <div className="flex flex-wrap justify-between items-center gap-2 px-3 py-2 border-b-2 border-[#2b2318] bg-[var(--bg-surface)]">
         <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">{title}</h2>
         <button 
           onClick={() => store.addApuResource(type)}

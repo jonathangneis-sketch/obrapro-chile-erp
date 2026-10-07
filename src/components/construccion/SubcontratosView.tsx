@@ -67,7 +67,7 @@ const sty = {
     gap: "0.75rem",
     alignItems: "center",
   },
-  searchInner: { flex: 1, position: "relative" as const },
+  searchInner: { flex: 1, minWidth: 0, position: "relative" as const },
   searchInput: {
     width: "100%",
     background: "var(--bg-base)",
@@ -119,6 +119,7 @@ const sty = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: "0.5rem",
     fontSize: "0.8rem",
   },
   divider: { borderTop: "1px solid var(--border-subtle)", margin: "0.5rem 0" },
@@ -173,6 +174,8 @@ const sty = {
     border: "1px solid var(--border-default)",
     padding: "1.5rem",
     width: "min(520px, 90vw)",
+    maxHeight: "90dvh",
+    overflowY: "auto" as const,
     display: "flex",
     flexDirection: "column" as const,
     gap: "1rem",
@@ -203,7 +206,12 @@ const sty = {
     outline: "none",
     boxSizing: "border-box" as const,
   },
-  formGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" },
+  // 2 columnas cuando caben (~2×200 px); en móvil, 1 sola.
+  formGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
+    gap: "0.75rem",
+  },
   checkRow: {
     display: "flex",
     alignItems: "center",
@@ -330,7 +338,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
     <div style={sty.page}>
       {/* Header */}
       <div style={sty.header}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={sty.titleRow}>
             <ShieldCheck size={22} style={{ color: "var(--primary)" }} />
             <span>Control de Subcontratos</span>
@@ -424,7 +432,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                 />
                 <div style={sty.cardBody}>
                   <div style={sty.row}>
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <h3
                         style={{
                           fontWeight: 700,
@@ -435,7 +443,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       >
                         {s.razonSocial}
                       </h3>
-                      <span style={sty.mono}>{s.id}</span>
+                      <span style={{ ...sty.mono, wordBreak: "break-all" }}>{s.id}</span>
                     </div>
                     <span style={sty.tag}>
                       {s.especialidad.replace("_", " ")}
@@ -591,7 +599,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
               </div>
 
               <div style={sty.formGrid}>
-                <div style={{ gridColumn: "span 2" }}>
+                <div style={{ gridColumn: "1 / -1" }}>
                   <label style={sty.label}>Razón Social</label>
                   <input
                     value={form.razonSocial}
@@ -680,7 +688,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                     display: "flex",
                     flexDirection: "column",
                     gap: "0.5rem",
-                    gridColumn: "span 2",
+                    gridColumn: "1 / -1",
                   }}
                 >
                   <label style={{ ...sty.label, marginBottom: 0 }}>
@@ -729,6 +737,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
+                  flexWrap: "wrap",
                   gap: "0.75rem",
                 }}
               >

@@ -93,7 +93,7 @@ export default function RecursoPicker({
           boxShadow: "0 24px 64px rgba(30,58,95,0.18)",
           width: "100%",
           maxWidth: 600,
-          maxHeight: "82vh",
+          maxHeight: "min(82vh, 90dvh)",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
@@ -153,6 +153,11 @@ export default function RecursoPicker({
               cursor: "pointer",
               borderRadius: 8,
               flexShrink: 0,
+              minWidth: 36,
+              minHeight: 36,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
             title="Cerrar"
           >

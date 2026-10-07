@@ -106,7 +106,7 @@ export default function ConciliacionPage() {
 
   return (
     <div 
-      className="min-h-screen p-4 md:p-8 font-sans transition-colors duration-200"
+      className="p-4 md:p-8 font-sans transition-colors duration-200"
       style={{ backgroundColor: 'var(--bg-surface)' }}
     >
       <motion.div 
@@ -124,7 +124,7 @@ export default function ConciliacionPage() {
                 Art. 31 y 33 (Código del Trabajo)
               </span>
             </div>
-            <h1 className="text-3xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            <h1 className="text-3xl font-black tracking-tight break-words" style={{ color: 'var(--text-primary)' }}>
               Conciliador de Jornada
             </h1>
             <p className="mt-1" style={{ color: 'var(--text-secondary)' }}>
@@ -134,15 +134,15 @@ export default function ConciliacionPage() {
         </div>
 
         {/* Resumen */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-4">
           <div 
             className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
-            <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] flex items-center justify-center text-[var(--status-info)]">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] flex items-center justify-center text-[var(--status-info)]">
               <Clock size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Total Horas Extras</p>
               <p className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{totalHorasExtras.toLocaleString('es-CL', { maximumFractionDigits: 1 })} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>hrs</span></p>
             </div>
@@ -151,19 +151,19 @@ export default function ConciliacionPage() {
             className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
-            <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] flex items-center justify-center text-[var(--status-warning)]">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] flex items-center justify-center text-[var(--status-warning)]">
               <AlertTriangle size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Por Aprobar</p>
               <p className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{totalPendientes} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>registros</span></p>
             </div>
           </div>
           <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-5 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] shadow-sm flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] flex items-center justify-center text-[var(--status-error)]">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] flex items-center justify-center text-[var(--status-error)]">
               <ShieldAlert size={24} />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-bold text-[var(--status-error)] uppercase tracking-wider">Alertas Legales (DT)</p>
               <p className="text-2xl font-black text-[var(--status-error)]">{totalInfracciones} <span className="text-sm font-medium text-[var(--status-error)]">{totalInfracciones === 1 ? 'día sobre el límite' : 'días sobre el límite'}</span></p>
             </div>
@@ -192,7 +192,7 @@ export default function ConciliacionPage() {
             ) : registros.length === 0 ? (
               <div className="p-12 text-center" style={{ color: 'var(--text-secondary)' }}>No hay horas extras registradas en este periodo.</div>
             ) : (
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[760px] text-left border-collapse">
               <thead>
                 <tr className="border-b" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}>
                   <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Trabajador / Fecha</th>

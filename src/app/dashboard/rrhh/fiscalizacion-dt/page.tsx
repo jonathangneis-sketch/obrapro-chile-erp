@@ -95,11 +95,11 @@ function SectionCard({
       animate={{ opacity: 1, y: 0 }}
       className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm"
     >
-      <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3">
+      <div className="px-4 @md:px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className={`p-2 rounded-xl ${iconColor} shrink-0`}>{icon}</div>
           <div className="min-w-0">
-            <h2 className="font-black text-[15px] text-[var(--text-primary)] leading-tight truncate">
+            <h2 className="font-black text-[15px] text-[var(--text-primary)] leading-tight break-words">
               {title}
             </h2>
             {referencia && (
@@ -121,7 +121,7 @@ function SectionCard({
           </span>
         )}
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-4 @md:p-6">{children}</div>
     </motion.div>
   );
 }
@@ -359,10 +359,10 @@ export default function FiscalizacionDTPage() {
   const diasParaVencimiento = diaVencimientoLRE() - new Date().getDate();
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {errorCarga && (
-        <div className="flex items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-[13px] font-bold">
-          <span className="flex items-center gap-2"><AlertTriangle size={16} /> {errorCarga}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-[13px] font-bold">
+          <span className="flex items-center gap-2"><AlertTriangle size={16} className="shrink-0" /> {errorCarga}</span>
           <button onClick={() => void cargar()} className="px-3 py-1.5 rounded-lg border border-[var(--status-error)] text-[12px] font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]">
             Reintentar
           </button>
@@ -371,15 +371,15 @@ export default function FiscalizacionDTPage() {
 
       {empresaSinRut && (
         <div className="flex items-center gap-2 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] text-[13px] font-bold">
-          <AlertTriangle size={16} />
+          <AlertTriangle size={16} className="shrink-0" />
           Tu empresa no tiene RUT registrado: los XML no se generarán hasta que lo completes en Mi Empresa → Perfil.
         </div>
       )}
 
       {/* Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight text-[var(--text-primary)]">
+      <div className="flex flex-col @3xl:flex-row @3xl:items-end @3xl:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-black tracking-tight text-[var(--text-primary)] break-words">
             Portal Dirección del Trabajo
           </h1>
           <p className="text-[13px] text-[var(--text-secondary)] font-medium mt-1">
@@ -399,7 +399,7 @@ export default function FiscalizacionDTPage() {
         {/* Alerta vencimiento LRE */}
         {diasParaVencimiento >= 0 && diasParaVencimiento <= 5 && (
           <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-4 py-2.5 rounded-xl text-[12px] font-bold shrink-0">
-            <AlertTriangle size={16} />
+            <AlertTriangle size={16} className="shrink-0" />
             LRE vence en {diasParaVencimiento === 0 ? "HOY" : `${diasParaVencimiento} días`} — día {diaVencimientoLRE()} del mes
           </div>
         )}
@@ -497,14 +497,14 @@ export default function FiscalizacionDTPage() {
           href: "https://dt.gob.cl/portal/1626/w3-article-100393.html",
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col @4xl:flex-row @4xl:items-end justify-between gap-4">
           <p className="text-[13px] text-[var(--text-secondary)] max-w-xl">
             Exporta un XML con el resumen diario de cada trabajador del mes (entrada, salida,
             colación, horas ordinarias y extra, anomalías) y un hash SHA-256 del contenido.
             Se arma con las jornadas registradas por marcaje; los meses sin marcajes salen con 0
             jornadas. Presentar ante Inspección del Trabajo cuando sea requerido.
           </p>
-          <div className="flex items-end gap-3 shrink-0">
+          <div className="flex flex-wrap items-end gap-3 shrink-0">
             <div>
               <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
                 Mes
@@ -533,7 +533,7 @@ export default function FiscalizacionDTPage() {
       </SectionCard>
 
       {/* ── 3 & 4. Contratos y Finiquitos ─────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
 
         {/* Contratos */}
         <SectionCard
@@ -545,7 +545,7 @@ export default function FiscalizacionDTPage() {
             href: "https://dt.gob.cl/portal/1626/w3-article-121013.html",
           }}
         >
-          <div className="overflow-y-auto max-h-[400px] -mx-6 px-6">
+          <div className="overflow-y-auto max-h-[400px] -mx-4 px-4 @md:-mx-6 @md:px-6">
             {contratos.length === 0 ? (
               <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay contratos registrados.</p>
             ) : (
@@ -597,7 +597,7 @@ export default function FiscalizacionDTPage() {
             href: "https://dt.gob.cl/portal/1626/w3-article-117245.html",
           }}
         >
-          <div className="overflow-y-auto max-h-[400px] -mx-6 px-6">
+          <div className="overflow-y-auto max-h-[400px] -mx-4 px-4 @md:-mx-6 @md:px-6">
             {finiquitos.length === 0 ? (
               <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay finiquitos registrados.</p>
             ) : (

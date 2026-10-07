@@ -29,13 +29,13 @@ export default function TopografiaPanel() {
       className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden flex flex-col h-full"
     >
       {/* HEADER */}
-      <div className="bg-[var(--bg-elevated)] p-6 border-b border-[var(--border-subtle)] relative overflow-hidden">
+      <div className="bg-[var(--bg-elevated)] p-4 @xl:p-6 border-b border-[var(--border-subtle)] relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-[color-mix(in_srgb,var(--status-info)_5%,transparent)] to-transparent pointer-events-none" />
-        <div className="flex items-center gap-4 relative z-10">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] shadow-inner">
+        <div className="flex items-center gap-4 relative z-10 min-w-0">
+          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0 border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] shadow-inner">
             <Compass size={24} strokeWidth={2} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-[16px] font-bold text-[var(--text-primary)] tracking-tight">Levantamiento Topográfico</h2>
             <p className="text-[12px] text-[var(--text-secondary)]">Sincronización de Superficies (Corte y Terraplén)</p>
           </div>
@@ -43,7 +43,7 @@ export default function TopografiaPanel() {
       </div>
 
       {/* BODY */}
-      <div className="flex-1 p-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-[var(--bg-base)]">
+      <div className="flex-1 p-4 @xl:p-6 grid grid-cols-1 @3xl:grid-cols-2 gap-6 bg-[var(--bg-base)]">
         
         {/* PARÁMETROS DE TOPOGRAFÍA */}
         <div className="space-y-5">
@@ -87,23 +87,23 @@ export default function TopografiaPanel() {
         </div>
 
         {/* IMPACTO WEDGE */}
-        <div className="space-y-5 bg-[var(--bg-elevated)]/50 p-5 rounded-xl border border-[var(--border-subtle)]">
+        <div className="space-y-5 min-w-0 bg-[var(--bg-elevated)]/50 p-4 @xl:p-5 rounded-xl border border-[var(--border-subtle)]">
           <h3 className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-2 flex items-center gap-2">
             <Beaker size={14} /> Impacto WEDGE (APUs)
           </h3>
           
           <div className="space-y-4">
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-center bg-[var(--bg-base)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
+              <div className="flex flex-wrap justify-between items-center gap-x-2 bg-[var(--bg-base)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-medium text-[var(--text-secondary)]">Inyección a Excavación:</span>
                 <span className="text-[13px] font-black text-[var(--status-error)]">{corte.toLocaleString()} m³</span>
               </div>
-              <div className="flex justify-between items-center bg-[var(--bg-base)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
+              <div className="flex flex-wrap justify-between items-center gap-x-2 bg-[var(--bg-base)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-medium text-[var(--text-secondary)]">Relleno Compactado:</span>
                 <span className="text-[13px] font-black text-[var(--status-success)]">{terraplen.toLocaleString()} m³</span>
               </div>
               <div
-                className="flex justify-between items-center px-3 py-2 rounded-lg border"
+                className="flex flex-wrap justify-between items-center gap-x-2 px-3 py-2 rounded-lg border"
                 style={{
                   background: excedente ? "rgba(245,158,11,0.08)" : "rgba(59,130,246,0.08)",
                   borderColor: excedente ? "rgba(245,158,11,0.25)" : "rgba(59,130,246,0.25)",
@@ -129,7 +129,7 @@ export default function TopografiaPanel() {
       </div>
 
       {/* FOOTER */}
-      <div className="bg-[var(--bg-surface)] p-5 border-t border-[var(--border-subtle)] flex items-center justify-between mt-auto">
+      <div className="bg-[var(--bg-surface)] p-4 @xl:p-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 mt-auto">
         <span className="text-[11px] font-mono text-[var(--text-muted)]">Movimiento de tierras · Corte / Terraplén</span>
         <button
           onClick={handleCopiar}

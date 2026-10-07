@@ -309,7 +309,7 @@ export default function SSOPage() {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        minHeight: "100%",
         background: "var(--bg-base)",
         color: "var(--text-primary)",
         fontFamily: "var(--font-sans, Inter, sans-serif)",
@@ -323,6 +323,7 @@ export default function SSOPage() {
           padding: "14px 24px",
           display: "flex",
           alignItems: "center",
+          flexWrap: "wrap",
           gap: 16,
         }}
       >
@@ -344,7 +345,7 @@ export default function SSOPage() {
           style={{ width: 1, height: 20, background: "var(--border-default)" }}
         />
         <ShieldAlert size={18} color="#EF4444" />
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: "15px", fontWeight: 700 }}>
             SSO — Prevención de Riesgos
           </div>
@@ -384,6 +385,7 @@ export default function SSOPage() {
           padding: "0 24px",
           display: "flex",
           gap: 0,
+          overflowX: "auto",
         }}
       >
         {(
@@ -417,6 +419,8 @@ export default function SSOPage() {
               alignItems: "center",
               gap: 6,
               marginBottom: -1,
+              flexShrink: 0,
+              whiteSpace: "nowrap",
             }}
           >
             {tab.label}
@@ -764,6 +768,7 @@ export default function SSOPage() {
                     marginBottom: 20,
                     display: "flex",
                     alignItems: "center",
+                    flexWrap: "wrap",
                     gap: 10,
                   }}
                 >
@@ -833,7 +838,8 @@ export default function SSOPage() {
                         padding: "12px 16px",
                         marginTop: 8,
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr 1fr",
+                        gridTemplateColumns:
+                          "repeat(auto-fit, minmax(min(110px, 100%), 1fr))",
                         gap: 12,
                       }}
                     >

@@ -639,11 +639,11 @@ function ConfigModal({
         style={{
           background: "var(--bg-surface)",
           borderRadius: 14,
-          padding: 28,
+          padding: "clamp(18px, 5vw, 28px)",
           width: "100%",
           maxWidth: 520,
           border: "1px solid var(--border-default)",
-          maxHeight: "90vh",
+          maxHeight: "90dvh",
           overflowY: "auto",
         }}
       >
@@ -665,11 +665,12 @@ function ConfigModal({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              flexShrink: 0,
             }}
           >
             <integ.icon size={20} style={{ color: integ.color }} />
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <h3
               style={{
                 color: "var(--text-primary)",
@@ -840,6 +841,7 @@ function ConfigModal({
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             gap: 8,
             marginTop: 20,
             justifyContent: "flex-end",
@@ -946,12 +948,14 @@ function IntegCard({
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: 8,
             marginBottom: 4,
           }}
         >
           <span
             style={{
+              minWidth: 0,
               color: "var(--text-primary)",
               fontSize: 13,
               fontWeight: 600,
@@ -1126,9 +1130,7 @@ export default function IntegracionesPage() {
   ).length;
 
   return (
-    <div
-      style={{ background: "transparent", minHeight: "100vh", padding: "24px" }}
-    >
+    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
         <h1
@@ -1159,7 +1161,7 @@ export default function IntegracionesPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
           gap: 12,
           marginBottom: 24,
         }}
@@ -1184,7 +1186,8 @@ export default function IntegracionesPage() {
             style={{
               background: "var(--bg-surface)",
               borderRadius: 10,
-              padding: "14px 18px",
+              padding: "14px clamp(10px, 3vw, 18px)",
+              minWidth: 0,
               border: "1px solid var(--border-subtle)",
             }}
           >
@@ -1270,7 +1273,7 @@ export default function IntegracionesPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(380px, 100%), 1fr))",
                 gap: 12,
               }}
             >

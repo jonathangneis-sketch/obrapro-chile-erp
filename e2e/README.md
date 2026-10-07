@@ -62,6 +62,15 @@ Cada ruta adjunta al reporte una captura de pantalla completa en tema claro
 (`captura-<ruta>.png`) y, si los hubo, el listado de errores de consola
 (`consola-errores.txt`).
 
+### Responsividad (`e2e/panel/responsive.spec.ts`)
+
+Recorre 41 rutas del panel en 7 anchos (360, 390, 768, 1024, 1366, 1920 y 2560 px) y
+falla si la página se desborda horizontalmente o si algo queda cortado fuera del área de
+contenido (que tiene `overflow-x-hidden`, así que lo cortado no avisa). Los contenedores
+con scroll propio (tablas, kanban, lienzos técnicos) se aceptan. No crea datos. Para
+correr solo esto: `npx playwright test --project=panel responsive`. Una ruta nueva bajo
+`src/app/dashboard` debe sumarse a la lista `RUTAS`.
+
 ### Flujos críticos (`e2e/panel/flujos.spec.ts`)
 
 Cada uno crea un registro por la interfaz y comprueba que aparece en su lista:

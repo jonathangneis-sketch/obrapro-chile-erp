@@ -109,13 +109,13 @@ export default function AsistenteCrearEDP() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-center gap-4">
+    <div className="space-y-6 max-w-6xl mx-auto px-4 @3xl:px-8 py-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-wrap items-center gap-4">
         <Button variant="outline" onClick={() => router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`)}>
           Volver
         </Button>
-        <div>
-          <h1 className="text-2xl font-black uppercase text-[var(--text-primary)]">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-black uppercase text-[var(--text-primary)] break-words">
             Generador de Estado de Pago{" "}
             {borrador ? `#${borrador.numeroEdp}` : ""}
           </h1>
@@ -125,8 +125,8 @@ export default function AsistenteCrearEDP() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="md:col-span-2">
+      <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-6">
+        <Card className="@4xl:col-span-2 min-w-0">
           <CardHeader>
             <CardTitle>Partidas con Avance No Cobrado</CardTitle>
             <CardDescription>
@@ -141,7 +141,7 @@ export default function AsistenteCrearEDP() {
               </div>
             ) : (
               <div className="rounded-md border overflow-hidden">
-                <Table>
+                <Table className="min-w-[560px]">
                   <TableHeader>
                     <TableRow className="bg-[var(--bg-base)] /50">
                       <TableHead>Partida</TableHead>
@@ -165,14 +165,14 @@ export default function AsistenteCrearEDP() {
                             {linea.descripcionPartida}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-bold text-[var(--status-info)]">
+                        <TableCell className="text-right font-bold text-[var(--status-info)] whitespace-nowrap tabular-nums">
                           {linea.cantidadEjecutadaPeriodo.toFixed(2)}{" "}
                           {linea.unidad}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right whitespace-nowrap tabular-nums">
                           {formatCurrency(linea.precioUnitario)}
                         </TableCell>
-                        <TableCell className="text-right font-bold text-[var(--status-success)]">
+                        <TableCell className="text-right font-bold text-[var(--status-success)] whitespace-nowrap tabular-nums">
                           {formatCurrency(linea.montoCobrarPeriodo)}
                         </TableCell>
                       </TableRow>
@@ -223,17 +223,17 @@ export default function AsistenteCrearEDP() {
               <CardTitle className="text-[var(--text-primary)]">Resumen de Pago</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="flex justify-between text-sm">
+              <div className="flex flex-wrap justify-between gap-x-2 text-sm">
                 <span className="text-[var(--text-muted)]">
                   Total Bruto del Mes:
                 </span>
                 <span>{formatCurrency(borrador?.montoTotalBruto || 0)}</span>
               </div>
-              <div className="flex justify-between text-sm text-[var(--status-error)]">
+              <div className="flex flex-wrap justify-between gap-x-2 text-sm text-[var(--status-error)]">
                 <span>Retenciones ({porcentajeRetencion}%):</span>
                 <span>-{formatCurrency(borrador?.montoRetencionGarantia || 0)}</span>
               </div>
-              <div className="border-t border-[var(--border-default)] my-2 pt-2 flex justify-between font-bold text-lg text-[var(--status-success)]">
+              <div className="border-t border-[var(--border-default)] my-2 pt-2 flex flex-wrap justify-between gap-x-2 font-bold text-lg text-[var(--status-success)]">
                 <span>Neto a Pagar:</span>
                 <span>{formatCurrency(borrador?.montoLiquidoAPagar || 0)}</span>
               </div>

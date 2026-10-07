@@ -37,12 +37,12 @@ export function IntegrationCard({ id, name, description, status, lastSync, icon 
 
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5 flex flex-col h-full shadow-sm" data-testid={`integration-card-${id}`}>
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[var(--bg-base)] flex items-center justify-center text-[var(--text-secondary)]">
+      <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-[var(--bg-base)] flex items-center justify-center text-[var(--text-secondary)]">
             {icon || <Activity size={20} />}
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="font-bold text-[var(--text-primary)] leading-tight">{name}</h3>
             <p className="text-xs text-[var(--text-muted)] font-medium">{description}</p>
           </div>
@@ -68,12 +68,12 @@ export function IntegrationCard({ id, name, description, status, lastSync, icon 
       </div>
 
       <div className="mt-auto pt-4 border-t border-[var(--border-subtle)]">
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
           <span className="text-xs text-[var(--text-muted)] font-medium">Última sincronización</span>
           <span className="text-xs font-bold text-[var(--text-primary)]">{lastSync}</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
           <button 
             onClick={handleTestConnection}
             disabled={isTesting}

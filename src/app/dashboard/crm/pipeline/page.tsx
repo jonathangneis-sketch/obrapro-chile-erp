@@ -106,7 +106,7 @@ const emptyForm = (): FormState => ({
   fechaEstimadaCierre: "",
 });
 
-const inputClasses = "w-full px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+const inputClasses = "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
 const labelClasses = "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
 const formatCLP = (val: number) =>
@@ -254,7 +254,7 @@ export default function CRMPipelinePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen p-10 bg-transparent">
+      <div className="flex items-center justify-center min-h-[50dvh] py-24 px-4 bg-transparent">
         <div className="flex flex-col items-center gap-4">
           <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
           <p className="text-[14px] text-[var(--text-muted)] font-medium">Cargando pipeline...</p>
@@ -264,15 +264,15 @@ export default function CRMPipelinePage() {
   }
 
   return (
-    <div className="p-8 md:p-10 lg:p-12 min-h-screen flex flex-col">
+    <div className="p-4 @xl:p-8 @5xl:p-10 min-h-full flex flex-col">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-10 gap-4">
-        <div>
+      <div className="flex flex-col @2xl:flex-row justify-between items-start @2xl:items-center mb-6 @xl:mb-10 gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
               <Target size={20} className="text-[var(--primary)]" />
             </div>
-            <h1 className="font-sora text-3xl font-black text-[var(--text-primary)] tracking-tight">
+            <h1 className="min-w-0 break-words font-sora text-2xl @md:text-3xl font-black text-[var(--text-primary)] tracking-tight">
               Pipeline Comercial
             </h1>
           </div>
@@ -284,7 +284,7 @@ export default function CRMPipelinePage() {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
+          className="flex shrink-0 items-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
         >
           <Plus size={16} />
           Nueva Oportunidad
@@ -298,7 +298,7 @@ export default function CRMPipelinePage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mb-10 relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-5 @xl:p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mb-10 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
             
@@ -307,18 +307,18 @@ export default function CRMPipelinePage() {
                 setShowForm(false);
                 setFormData(emptyForm());
               }}
-              className="absolute top-6 right-6 p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="absolute top-4 right-4 @xl:top-6 @xl:right-6 p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
               <X size={20} />
             </button>
 
-            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-8 flex items-center gap-2">
+            <h2 className="pr-10 text-xl font-bold text-[var(--text-primary)] mb-6 @xl:mb-8 flex items-center gap-2">
               Registrar Oportunidad Comercial
             </h2>
 
             <form onSubmit={handleSave}>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                <div className="md:col-span-2 lg:col-span-3">
+              <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4 @xl:gap-6 mb-8">
+                <div className="@xl:col-span-2 @4xl:col-span-3">
                   <label className={labelClasses}>Nombre del Proyecto / Licitación</label>
                   <input
                     type="text"
@@ -408,7 +408,7 @@ export default function CRMPipelinePage() {
                     required
                   />
                 </div>
-                <div className="md:col-span-2 lg:col-span-3">
+                <div className="@xl:col-span-2 @4xl:col-span-3">
                   <label className={labelClasses}>Descripción (opcional)</label>
                   <textarea
                     name="descripcion"
@@ -420,7 +420,7 @@ export default function CRMPipelinePage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-4 pt-6 border-t border-[var(--border-subtle)]">
+              <div className="flex flex-wrap justify-end gap-3 @xl:gap-4 pt-6 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -447,7 +447,7 @@ export default function CRMPipelinePage() {
       </AnimatePresence>
 
       {/* Kanban board */}
-      <div className="flex gap-6 overflow-x-auto pb-8 items-start flex-1 w-full snap-x">
+      <div className="flex gap-4 @xl:gap-6 overflow-x-auto pb-8 items-start flex-1 w-full snap-x">
         {ETAPAS.map((etapa) => {
           const meta = ETAPA_META[etapa];
           const colItems = items.filter((it) => it.etapaActual === etapa);
@@ -463,21 +463,21 @@ export default function CRMPipelinePage() {
               onDragOver={(e) => handleDragOver(e, etapa)}
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, etapa)}
-              className={`flex-none w-[320px] snap-center rounded-none p-4 flex flex-col gap-4 border transition-all duration-200 ${
+              className={`shrink-0 w-[85%] @md:w-72 @7xl:w-80 snap-start rounded-none p-4 flex flex-col gap-4 border transition-all duration-200 ${
                 isOver ? `${meta.bgClass} ${meta.borderClass}` : "bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm"
               }`}
             >
               {/* Column header */}
               <div className="pb-3 flex flex-col gap-2 border-b border-[var(--border-subtle)]">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full`} style={{ backgroundColor: meta.color }} />
+                <div className="flex justify-between items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={`w-2 h-2 shrink-0 rounded-full`} style={{ backgroundColor: meta.color }} />
                     <h3 className={`text-[12px] font-black uppercase tracking-widest ${meta.textClass}`}>
                       {meta.label}
                     </h3>
                   </div>
                   <span
-                    className="px-2.5 py-0.5 rounded-full text-[11px] font-black"
+                    className="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-black"
                     style={{ background: meta.badgeBg, color: meta.color }}
                   >
                     {colItems.length}
@@ -514,26 +514,26 @@ export default function CRMPipelinePage() {
                         className="absolute right-4 top-5 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity"
                       />
 
-                      <h4 className="text-[14px] font-bold text-[var(--text-primary)] mb-4 pr-6 leading-tight">
+                      <h4 className="break-words text-[14px] font-bold text-[var(--text-primary)] mb-4 pr-6 leading-tight">
                         {item.nombreProyecto}
                       </h4>
 
                       <div className="flex flex-col gap-2.5">
-                        <div className="flex items-center gap-2.5 text-[12px] text-[var(--text-secondary)] font-medium">
-                          <div className="w-6 h-6 rounded-lg bg-[var(--primary)]/10 flex items-center justify-center">
+                        <div className="flex items-center gap-2.5 min-w-0 text-[12px] text-[var(--text-secondary)] font-medium">
+                          <div className="w-6 h-6 shrink-0 rounded-lg bg-[var(--primary)]/10 flex items-center justify-center">
                             <Building size={12} className="text-[var(--primary)]" />
                           </div>
                           <span className="truncate">{item.clienteRazonSocial}</span>
                         </div>
-                        <div className="flex items-center gap-2.5 text-[12px] text-[var(--text-secondary)] font-medium">
-                          <div className="w-6 h-6 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] flex items-center justify-center">
+                        <div className="flex items-center gap-2.5 min-w-0 text-[12px] text-[var(--text-secondary)] font-medium">
+                          <div className="w-6 h-6 shrink-0 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] flex items-center justify-center">
                             <DollarSign size={12} className="text-[var(--status-success)]" />
                           </div>
-                          <strong className="text-[var(--text-primary)] font-mono tracking-tight">
+                          <strong className="min-w-0 break-all text-[var(--text-primary)] font-mono tracking-tight tabular-nums">
                             {formatCLP(item.montoEstimadoNeto)}
                           </strong>
                         </div>
-                        <div className="flex items-center justify-between mt-2 pt-3 border-t border-[var(--border-subtle)]/50">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-3 border-t border-[var(--border-subtle)]/50">
                           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
                             <Calendar size={12} />
                             {formatFechaCL(item.fechaEstimadaCierre)}

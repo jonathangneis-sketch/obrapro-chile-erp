@@ -57,7 +57,7 @@ export default function PartidaCardHeader({
 
   return (
     <div
-      className="flex items-center gap-3 px-4 py-3 cursor-pointer select-none transition-colors"
+      className="flex flex-wrap items-center gap-3 px-4 py-3 cursor-pointer select-none transition-colors"
       style={{ background: expanded ? "#FAFBFC" : "#fff" }}
       onClick={onToggleExpanded}
       onMouseEnter={(e) => (e.currentTarget.style.background = "#F8FAFC")}
@@ -84,7 +84,7 @@ export default function PartidaCardHeader({
         />
       </div>
 
-      <div className="flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
+      <div className="flex-[1_1_200px] min-w-0" onClick={(e) => e.stopPropagation()}>
         <input
           value={partida.descripcion}
           onChange={(e) => onUpdateField("descripcion", e.target.value)}
@@ -92,7 +92,7 @@ export default function PartidaCardHeader({
           style={{ color: "#1E3A5F", maxWidth: "260px" }}
           placeholder="Descripción de la partida"
         />
-        <div className="flex items-center gap-2 mt-0.5">
+        <div className="flex flex-wrap items-center gap-2 mt-0.5">
           <select
             value={partida.unidad}
             onChange={(e) => onUpdateField("unidad", e.target.value)}
@@ -129,7 +129,7 @@ export default function PartidaCardHeader({
       </div>
 
       {/* Barra distribución mini */}
-      <div className="hidden lg:flex flex-col gap-1 flex-shrink-0 w-28">
+      <div className="hidden @5xl:flex flex-col gap-1 flex-shrink-0 w-28">
         <div
           className="flex gap-0 h-1.5 rounded-full overflow-hidden w-full"
           style={{ background: "#F1F5F9" }}
@@ -294,7 +294,7 @@ export default function PartidaCardHeader({
         </button>
         <button
           onClick={onRemove}
-          className="p-1.5 rounded-lg transition-colors hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
+          className="p-1.5 min-h-9 min-w-9 @3xl:min-h-0 @3xl:min-w-0 flex items-center justify-center rounded-lg transition-colors hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
           style={{ color: "#94A3B8" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "#DC2626")}
           onMouseLeave={(e) => (e.currentTarget.style.color = "#94A3B8")}

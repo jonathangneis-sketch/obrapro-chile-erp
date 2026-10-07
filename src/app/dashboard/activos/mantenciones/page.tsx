@@ -281,23 +281,19 @@ export default function MantencionesPage() {
   ];
 
   return (
-    <div
-      style={{
-        padding: "28px 24px",
-        minHeight: "100vh",
-        background: "transparent",
-      }}
-    >
+    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
       {/* Header */}
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
+          gap: 12,
           justifyContent: "space-between",
           alignItems: "flex-end",
           marginBottom: 24,
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h1
             style={{
               fontSize: 22,
@@ -343,9 +339,8 @@ export default function MantencionesPage() {
 
       {/* KPIs */}
       <div
+        className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4,1fr)",
           gap: 12,
           marginBottom: 24,
         }}
@@ -388,6 +383,7 @@ export default function MantencionesPage() {
               display: "flex",
               alignItems: "center",
               gap: 12,
+              minWidth: 0,
             }}
           >
             <div
@@ -399,11 +395,12 @@ export default function MantencionesPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <Icon size={17} color={color} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div
                 style={{
                   fontSize: 21,
@@ -433,7 +430,7 @@ export default function MantencionesPage() {
       <div
         style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}
       >
-        <div style={{ position: "relative" }}>
+        <div style={{ position: "relative", flex: "1 1 220px", maxWidth: 260 }}>
           <Search
             size={13}
             color="var(--text-muted)"
@@ -444,10 +441,10 @@ export default function MantencionesPage() {
             placeholder="Buscar por equipo, técnico..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            style={{ ...st.input, width: 260, paddingLeft: 30 }}
+            style={{ ...st.input, width: "100%", paddingLeft: 30 }}
           />
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {ESTADOS.map((e) => (
             <button
               key={e}
@@ -513,7 +510,7 @@ export default function MantencionesPage() {
           }}
         >
           <div className="overflow-x-auto">
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table style={{ width: "100%", minWidth: 960, borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: "var(--bg-elevated)" }}>
                   {[
@@ -583,6 +580,7 @@ export default function MantencionesPage() {
                                 fontSize: 12,
                                 fontWeight: 600,
                                 color: "var(--text-primary)",
+                                whiteSpace: "nowrap",
                               }}
                             >
                               {item.maquinariaNombre || "—"}
@@ -629,6 +627,7 @@ export default function MantencionesPage() {
                           padding: "10px 13px",
                           fontSize: 12,
                           color: "var(--text-secondary)",
+                          whiteSpace: "nowrap",
                         }}
                       >
                         {fmt(item.fechaProgramada)}
@@ -638,6 +637,7 @@ export default function MantencionesPage() {
                           padding: "10px 13px",
                           fontSize: 12,
                           color: "var(--text-secondary)",
+                          whiteSpace: "nowrap",
                         }}
                       >
                         {fmt(item.fechaEjecucion)}
@@ -648,6 +648,8 @@ export default function MantencionesPage() {
                           fontSize: 12,
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-primary)",
+                          whiteSpace: "nowrap",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {fmtCLP(item.costoEstimado)}
@@ -677,6 +679,7 @@ export default function MantencionesPage() {
                           fontWeight: 700,
                           fontFamily: "var(--font-mono)",
                           color: diasColor,
+                          whiteSpace: "nowrap",
                         }}
                       >
                         {item.estado === "Completada"
@@ -750,7 +753,7 @@ export default function MantencionesPage() {
                     padding: 28,
                     width: "100%",
                     maxWidth: 640,
-                    maxHeight: "90vh",
+                    maxHeight: "90dvh",
                     overflowY: "auto",
                   }}
                 >
@@ -787,14 +790,13 @@ export default function MantencionesPage() {
                   </div>
                   <form onSubmit={handleSave}>
                     <div
+                      className="grid grid-cols-1 sm:grid-cols-2"
                       style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
                         gap: 14,
                         marginBottom: 14,
                       }}
                     >
-                      <div style={{ gridColumn: "span 2" }}>
+                      <div className="sm:col-span-2">
                         <label style={st.label}>Equipo / Maquinaria</label>
                         <select
                           name="maquinariaId"
@@ -862,7 +864,7 @@ export default function MantencionesPage() {
                           ))}
                         </select>
                       </div>
-                      <div style={{ gridColumn: "span 2" }}>
+                      <div className="sm:col-span-2">
                         <label style={st.label}>Descripción del Trabajo</label>
                         <input
                           name="descripcion"
@@ -927,7 +929,7 @@ export default function MantencionesPage() {
                           placeholder="0"
                         />
                       </div>
-                      <div style={{ gridColumn: "span 2" }}>
+                      <div className="sm:col-span-2">
                         <label style={st.label}>Observaciones</label>
                         <textarea
                           name="observaciones"
@@ -941,6 +943,7 @@ export default function MantencionesPage() {
                     <div
                       style={{
                         display: "flex",
+                        flexWrap: "wrap",
                         justifyContent: "flex-end",
                         gap: 10,
                         paddingTop: 14,

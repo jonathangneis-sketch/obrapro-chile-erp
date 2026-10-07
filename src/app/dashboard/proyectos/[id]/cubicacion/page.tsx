@@ -95,30 +95,30 @@ export default function CubicacionExcelPage() {
   const isHormigon = partidaId.includes("hormigon");
 
   return (
-    <div className="flex flex-col h-screen w-full bg-[var(--bg-base)] overflow-hidden text-sm">
+    <div className="flex flex-col h-[calc(100dvh-8rem)] min-h-[520px] w-full bg-[var(--bg-base)] overflow-hidden text-sm">
       {/* 1. RIBBON TABS */}
-      <div className="bg-[var(--status-success)] text-[var(--bg-surface)] flex items-center px-2 py-1 shrink-0">
-        <div className="flex items-center gap-2 mr-6">
+      <div className="bg-[var(--status-success)] text-[var(--bg-surface)] flex flex-wrap items-center gap-y-1 px-2 py-1 shrink-0">
+        <div className="flex items-center gap-2 mr-6 shrink-0">
           <Database size={16} />
           <span className="font-semibold text-xs tracking-wide">Cubicación ERP</span>
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1 min-w-0 overflow-x-auto">
           {["Inicio", "Insertar", "Datos", "Revisar", "Vista"].map(tab => (
             <button 
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1 text-xs transition-colors rounded-sm ${activeTab === tab ? 'bg-[var(--bg-base)] text-[var(--status-success)] font-semibold' : 'hover:bg-[var(--status-success)]'}`}
+              className={`px-3 py-1 text-xs shrink-0 whitespace-nowrap transition-colors rounded-sm ${activeTab === tab ? 'bg-[var(--bg-base)] text-[var(--status-success)] font-semibold' : 'hover:bg-[var(--status-success)]'}`}
             >
               {tab}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex items-center gap-4 min-w-0">
           <input 
             type="text" 
             value={nombrePresupuesto}
             onChange={e => setNombrePresupuesto(e.target.value)}
-            className="bg-[var(--status-success)] text-[var(--bg-surface)] border-none rounded px-2 py-0.5 text-xs w-48 focus:outline-none placeholder:text-[var(--status-success)]"
+            className="bg-[var(--status-success)] text-[var(--bg-surface)] border-none rounded px-2 py-0.5 text-xs w-48 max-w-full min-w-0 focus:outline-none placeholder:text-[var(--status-success)]"
           />
           
         </div>
@@ -126,7 +126,7 @@ export default function CubicacionExcelPage() {
 
       {/* 2. RIBBON TOOLBAR (INICIO) */}
       {activeTab === "Inicio" && (
-        <div className="bg-[var(--bg-base)] border-b border-[var(--border-default)] flex items-stretch px-2 py-2 gap-4 shrink-0 shadow-sm h-[80px]">
+        <div className="bg-[var(--bg-base)] border-b border-[var(--border-default)] flex items-stretch px-2 py-2 gap-4 shrink-0 shadow-sm h-[80px] overflow-x-auto overflow-y-hidden [&>div]:shrink-0">
           
           {/* Group 1: Partida */}
           <div className="flex flex-col border-r border-[var(--border-default)] pr-4 gap-1">
@@ -221,7 +221,7 @@ export default function CubicacionExcelPage() {
       </div>
 
       {/* 5. STATUS BAR */}
-      <div className="bg-[var(--bg-base)] border-t border-[var(--border-default)] flex items-center px-3 py-1 text-[11px] text-[var(--text-muted)] shrink-0 justify-between h-[24px]">
+      <div className="bg-[var(--bg-base)] border-t border-[var(--border-default)] flex items-center gap-4 px-3 py-1 text-[11px] text-[var(--text-muted)] shrink-0 justify-between h-[24px] overflow-x-auto overflow-y-hidden whitespace-nowrap [&>div]:shrink-0">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[var(--status-success)]"></div> Listo</span>
           <span>Registros: {rawData.length > 0 ? rawData.filter(r => r.plano || r.tag).length : lineas.length}</span>

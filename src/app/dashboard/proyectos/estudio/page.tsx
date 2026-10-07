@@ -100,7 +100,7 @@ export default function EstudioLicitacionesPage() {
         style={{
           padding: "24px",
           background: "transparent",
-          minHeight: "100vh",
+          minHeight: "50dvh",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -115,7 +115,7 @@ export default function EstudioLicitacionesPage() {
 
   return (
     <div
-      style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
+      style={{ padding: "24px", background: "transparent", minHeight: "100%" }}
     >
       {/* BACK BUTTON */}
       <div style={{ marginBottom: "16px" }}>
@@ -131,9 +131,11 @@ export default function EstudioLicitacionesPage() {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-end",
+          flexWrap: "wrap",
+          gap: "16px",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h1
             style={{
               fontFamily: "Sora, sans-serif",
@@ -350,7 +352,7 @@ export default function EstudioLicitacionesPage() {
 
       {/* FILTROS */}
       <div style={{ display: "flex", gap: "16px", marginBottom: "24px" }}>
-        <div style={{ position: "relative", width: "300px" }}>
+        <div style={{ position: "relative", width: "100%", maxWidth: "300px" }}>
           <Search
             size={14}
             color="var(--text-muted)"
@@ -411,7 +413,7 @@ export default function EstudioLicitacionesPage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(350px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 350px), 1fr))",
             gap: "24px",
           }}
         >
@@ -446,6 +448,8 @@ export default function EstudioLicitacionesPage() {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "flex-start",
+                    flexWrap: "wrap",
+                    gap: "8px",
                     marginBottom: "12px",
                   }}
                 >
@@ -480,6 +484,7 @@ export default function EstudioLicitacionesPage() {
                     color: "var(--text-primary)",
                     margin: "0 0 8px 0",
                     lineHeight: 1.2,
+                    overflowWrap: "anywhere",
                   }}
                 >
                   {item.nombre}

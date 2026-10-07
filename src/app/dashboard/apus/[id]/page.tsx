@@ -38,7 +38,7 @@ export default function APUBuilderPage() {
   if (loading) {
     return (
       <div
-        className="flex h-[calc(100vh-4rem)] items-center justify-center"
+        className="flex min-h-[50dvh] items-center justify-center"
         style={{ color: "var(--primary)" }}
       >
         <Loader2 className="w-8 h-8 animate-spin" />
@@ -49,11 +49,11 @@ export default function APUBuilderPage() {
   if (!apu) return null;
 
   return (
-    <div className="p-4 sm:p-6 max-w-[1600px] mx-auto h-[calc(100vh-4rem)] flex flex-col">
-      <div className="flex items-center gap-4 mb-4">
+    <div className="p-4 sm:p-6 max-w-[1600px] mx-auto @3xl:h-full @3xl:min-h-[560px] flex flex-col">
+      <div className="flex items-center gap-4 mb-4 min-w-0">
         <button
           onClick={() => router.push("/dashboard/apus")}
-          className="p-2 rounded-full transition-colors"
+          className="p-2 shrink-0 rounded-full transition-colors"
           style={{ color: "var(--text-secondary)" }}
           onMouseEnter={(e) =>
             (e.currentTarget.style.background = "var(--bg-elevated)")
@@ -64,9 +64,9 @@ export default function APUBuilderPage() {
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div>
+        <div className="min-w-0">
           <h1
-            className="text-2xl font-bold flex items-center gap-2"
+            className="text-xl @md:text-2xl font-bold flex flex-wrap items-center gap-2"
             style={{ color: "var(--text-primary)" }}
           >
             Constructor APU

@@ -87,7 +87,7 @@ function CancelModal({
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
-        className="w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl shadow-2xl"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-subtle)",
@@ -95,17 +95,17 @@ function CancelModal({
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between px-7 py-5"
+          className="flex items-center justify-between gap-3 px-5 sm:px-7 py-5"
           style={{ borderBottom: "1px solid var(--border-subtle)" }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{ background: "#EF444415", color: "#EF4444" }}
             >
               <XCircle size={18} />
             </div>
-            <div>
+            <div className="min-w-0 break-words">
               <p className="text-[14px] font-bold" style={{ color: "var(--text-primary)" }}>
                 Cancelar plan {planNombre}
               </p>
@@ -116,7 +116,7 @@ function CancelModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+            className="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
             style={{ color: "var(--text-muted)" }}
           >
             <X size={16} />
@@ -125,7 +125,7 @@ function CancelModal({
 
         {/* Step 1: Retención */}
         {step === "retention" && (
-          <div className="p-7 space-y-6">
+          <div className="p-5 sm:p-7 space-y-6">
             {/* Pitch de retención */}
             <div
               className="rounded-2xl p-4 space-y-2"
@@ -193,7 +193,7 @@ function CancelModal({
             </div>
 
             {/* Acciones */}
-            <div className="flex gap-3 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
               <button
                 onClick={onClose}
                 className="flex-1 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
@@ -234,7 +234,7 @@ function CancelModal({
 
         {/* Step 2: Confirmación explícita */}
         {step === "confirm" && (
-          <div className="p-7 space-y-5">
+          <div className="p-5 sm:p-7 space-y-5">
             <div
               className="rounded-2xl p-4"
               style={{ background: "#EF444408", border: "1px solid #EF444440" }}
@@ -279,7 +279,7 @@ function CancelModal({
               )}
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-3">
               <button
                 onClick={() => setStep("retention")}
                 className="flex-1 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
@@ -315,7 +315,7 @@ function CancelModal({
 
         {/* Step 3: Procesando */}
         {step === "processing" && (
-          <div className="p-12 flex flex-col items-center justify-center gap-4">
+          <div className="p-8 sm:p-12 flex flex-col items-center justify-center gap-4 text-center">
             <Loader2 size={32} className="animate-spin" style={{ color: "var(--primary)" }} />
             <p className="text-[14px] font-medium" style={{ color: "var(--text-primary)" }}>
               Procesando cancelación…
@@ -488,7 +488,7 @@ function BillingContent() {
   const puedeCancel = planActual !== "free" && estadoActivo;
 
   return (
-    <div className="min-h-screen" style={{ background: "transparent", padding: "32px 24px" }}>
+    <div className="px-4 py-8 @md:px-6" style={{ background: "transparent" }}>
       <Toaster richColors position="top-right" />
 
       {/* Cancel Modal */}
@@ -503,9 +503,9 @@ function BillingContent() {
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
 
         {/* ── Header ── */}
-        <div className="mb-8">
+        <div className="mb-8 min-w-0">
           <h1
-            className="text-[24px] font-bold mb-1.5"
+            className="text-[24px] font-bold mb-1.5 break-words"
             style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)" }}
           >
             Suscripción y Pagos
@@ -523,7 +523,7 @@ function BillingContent() {
           </div>
         ) : (
           <div
-            className="flex items-center gap-4 p-5 rounded-2xl mb-8"
+            className="flex flex-wrap items-center gap-4 p-5 rounded-2xl mb-8"
             style={{
               background: "var(--bg-surface)",
               border: `1.5px solid ${PLAN_COLOR[planActual]}33`,
@@ -535,7 +535,7 @@ function BillingContent() {
             >
               {PLAN_ICON[planActual]}
             </div>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[150px]">
               <p className="text-[11px] font-mono uppercase tracking-wider mb-0.5" style={{ color: "var(--text-muted)" }}>
                 Plan Actual
               </p>
@@ -548,7 +548,7 @@ function BillingContent() {
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-3 flex-shrink-0">
+            <div className="flex flex-wrap items-center gap-3">
               {/* Badge estado */}
               <div
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold"
@@ -583,7 +583,7 @@ function BillingContent() {
         {/* ── Grid de planes ── */}
         <div
           className="grid gap-4"
-          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}
+          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))" }}
         >
           {PLANES.map((plan) => {
             const esActual = plan.id === planActual && estadoActivo;
@@ -627,7 +627,7 @@ function BillingContent() {
                 </p>
 
                 {/* Precio */}
-                <p className="text-[28px] font-extrabold mb-4" style={{ color: "var(--text-primary)" }}>
+                <p className="text-[28px] font-extrabold mb-4 tabular-nums" style={{ color: "var(--text-primary)" }}>
                   {plan.precioCLP === 0
                     ? "Gratis"
                     : plan.precioCLP < 0

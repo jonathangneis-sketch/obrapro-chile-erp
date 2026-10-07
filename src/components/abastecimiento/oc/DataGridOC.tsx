@@ -42,7 +42,7 @@ export function DataGridOC({ ordenes, loading, onSelectOC, nombresProyecto }: Pr
 
   return (
     <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]">
-      <table className="w-full text-left border-collapse">
+      <table className="w-full min-w-[520px] text-left border-collapse">
         <thead>
           <tr className="bg-[var(--bg-subtle)] border-b border-[var(--border-default)]">
             <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Correlativo</th>
@@ -61,7 +61,7 @@ export function DataGridOC({ ordenes, loading, onSelectOC, nombresProyecto }: Pr
               className="hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer group"
               onClick={() => onSelectOC(oc)}
             >
-              <td className="p-3 text-sm font-medium text-[var(--text-primary)]">
+              <td className="p-3 text-sm font-medium text-[var(--text-primary)] whitespace-nowrap">
                 {oc.numero || "Borrador"}
               </td>
               <td className="p-3">
@@ -73,10 +73,10 @@ export function DataGridOC({ ordenes, loading, onSelectOC, nombresProyecto }: Pr
               <td className="p-3 text-sm text-[var(--text-secondary)] hidden lg:table-cell truncate max-w-[200px]">
                 {oc.proveedorNombre || "—"}
               </td>
-              <td className="p-3 text-sm text-[var(--text-secondary)]">
+              <td className="p-3 text-sm text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                 {formatFechaCL(oc.creadoEn, "N/A")}
               </td>
-              <td className="p-3 text-sm font-bold text-[var(--text-primary)] text-right">
+              <td className="p-3 text-sm font-bold text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">
                 {formatearMonto(oc.total ?? 0, oc.moneda ?? "CLP")}
               </td>
               <td className="p-3 text-right">

@@ -72,6 +72,7 @@ const TIPOS_DOC: { value: TipoDocumentoFinanciero; label: string }[] = [
 const st = {
   input: {
     width: "100%",
+    minWidth: 0,
     padding: "8px 12px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
@@ -111,6 +112,7 @@ function Kpi({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.2 }}
+      className="min-w-0"
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border-subtle)",
@@ -135,14 +137,19 @@ function Kpi({
       >
         <Icon size={18} color={color} />
       </div>
-      <div>
+      <div style={{ minWidth: 0 }}>
         <div
+          title={value}
           style={{
             fontSize: 20,
             fontWeight: 700,
             color: "var(--text-primary)",
             fontFamily: "var(--font-mono)",
             lineHeight: 1,
+            whiteSpace: "nowrap",
+            fontVariantNumeric: "tabular-nums",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
           }}
         >
           {value}
@@ -368,7 +375,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
 
   return (
     <div
-      style={{ padding: 24, background: "var(--bg-base)", minHeight: "100vh" }}
+      className="p-4 @md:p-6 min-h-full"
+      style={{ background: "var(--bg-base)" }}
     >
       {/* Header */}
       <motion.div
@@ -378,11 +386,13 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
         style={{
           marginBottom: 20,
           display: "flex",
+          flexWrap: "wrap",
+          gap: 12,
           justifyContent: "space-between",
           alignItems: "flex-start",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h2
             style={{
               fontFamily: "var(--font-display)",
@@ -395,8 +405,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
               gap: 8,
             }}
           >
-            <TrendingUp size={20} color="var(--primary)" /> Control de Gastos
-            (IVA Crédito)
+            <TrendingUp size={20} color="var(--primary)" style={{ flexShrink: 0 }} />{" "}
+            <span style={{ minWidth: 0 }}>Control de Gastos (IVA Crédito)</span>
           </h2>
           <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
             Facturas, boletas y compras — registro para F29 y costos directos
@@ -420,6 +430,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             fontSize: 13,
             fontWeight: 700,
             cursor: "pointer",
+            whiteSpace: "nowrap",
           }}
         >
           <Plus size={15} /> Nuevo Gasto
@@ -428,9 +439,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
 
       {/* KPIs */}
       <div
+        className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3,1fr)",
           gap: 12,
           marginBottom: 20,
         }}
@@ -473,11 +483,12 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             padding: "12px 16px",
             borderBottom: "1px solid var(--border-subtle)",
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: 10,
           }}
         >
-          <div style={{ position: "relative", flex: 1, maxWidth: 320 }}>
+          <div style={{ position: "relative", flex: "1 1 200px", minWidth: 0, maxWidth: 320 }}>
             <Search
               size={13}
               color="var(--text-muted)"
@@ -499,12 +510,12 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
           {search && (
             <button
               onClick={() => setSearch("")}
+              className="h-9 w-9 shrink-0 flex items-center justify-center"
               style={{
                 background: "transparent",
                 border: "none",
                 cursor: "pointer",
                 color: "var(--text-muted)",
-                padding: 4,
               }}
             >
               <X size={14} />
@@ -515,6 +526,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
               marginLeft: "auto",
               fontSize: 11,
               color: "var(--text-muted)",
+              whiteSpace: "nowrap",
             }}
           >
             {filtered.length} / {gastos.length} documentos
@@ -524,6 +536,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
         <div style={{ overflowX: "auto" }}>
           <div className="overflow-x-auto">
             <table
+              className="min-w-[860px]"
               style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}
             >
               <thead>
@@ -614,6 +627,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                             color: "var(--text-primary)",
                             fontFamily: "var(--font-mono)",
                             fontSize: 11,
+                            whiteSpace: "nowrap",
                           }}
                         >
                           N° {g.numeroDocumento}
@@ -658,7 +672,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           {g.razonSocial}
                         </div>
                         <div
-                          style={{ fontSize: 9.5, color: "var(--text-muted)" }}
+                          style={{ fontSize: 9.5, color: "var(--text-muted)", whiteSpace: "nowrap" }}
                         >
                           {g.rutProveedor}
                         </div>
@@ -690,6 +704,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           textAlign: "right",
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-secondary)",
+                          whiteSpace: "nowrap",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {fmt(g.montoNeto)}
@@ -700,6 +716,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           textAlign: "right",
                           fontFamily: "var(--font-mono)",
                           color: "var(--primary)",
+                          whiteSpace: "nowrap",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {fmt(g.montoIva)}
@@ -711,6 +729,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           fontFamily: "var(--font-mono)",
                           fontWeight: 700,
                           color: "var(--text-primary)",
+                          whiteSpace: "nowrap",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {fmt(g.montoTotal)}
@@ -750,12 +770,12 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
+              className="w-full sm:w-[500px]"
               style={{
                 position: "fixed",
                 top: 0,
                 right: 0,
                 bottom: 0,
-                width: 500,
                 background: "var(--bg-surface)",
                 borderLeft: "1px solid var(--border-subtle)",
                 zIndex: 1000,
@@ -770,10 +790,11 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  gap: 12,
                   flexShrink: 0,
                 }}
               >
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <h2
                     style={{
                       margin: 0,
@@ -797,12 +818,12 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                 </div>
                 <button
                   onClick={() => setShowModal(false)}
+                  className="h-9 w-9 shrink-0 flex items-center justify-center"
                   style={{
                     background: "transparent",
                     border: "none",
                     cursor: "pointer",
                     color: "var(--text-muted)",
-                    padding: 4,
                   }}
                 >
                   <X size={18} />
@@ -821,13 +842,12 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                 }}
               >
                 <div
+                  className="grid grid-cols-1 sm:grid-cols-2"
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
                     gap: 12,
                   }}
                 >
-                  <div style={{ gridColumn: "span 2" }}>
+                  <div className="sm:col-span-2">
                     <label style={st.label}>Orden de Compra de origen</label>
                     <select
                       name="ocId"
@@ -886,6 +906,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           fontSize: 10,
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-secondary)",
+                          overflowWrap: "anywhere",
                         }}
                       >
                         Neto OC {fmt(ocSeleccionada.subtotal)} · total{" "}
@@ -943,7 +964,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       style={st.input}
                     />
                   </div>
-                  <div style={{ gridColumn: "span 2" }}>
+                  <div className="sm:col-span-2">
                     <label style={st.label}>Razón Social Proveedor</label>
                     <input
                       name="razonSocial"
@@ -982,7 +1003,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       style={st.input}
                     />
                   </div>
-                  <div style={{ gridColumn: "span 2" }}>
+                  <div className="sm:col-span-2">
                     <label style={st.label}>Glosa / Descripción</label>
                     <input
                       name="descripcion"
@@ -1021,6 +1042,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                         style={{
                           display: "flex",
                           justifyContent: "space-between",
+                          gap: 12,
                           marginBottom: 6,
                         }}
                       >
@@ -1038,6 +1060,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                             fontFamily: "var(--font-mono)",
                             fontWeight: 600,
                             color,
+                            whiteSpace: "nowrap",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {value}
@@ -1050,6 +1074,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                         paddingTop: 8,
                         display: "flex",
                         justifyContent: "space-between",
+                        gap: 12,
                       }}
                     >
                       <span
@@ -1067,6 +1092,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           fontWeight: 800,
                           fontFamily: "var(--font-mono)",
                           color: "var(--status-success)",
+                          whiteSpace: "nowrap",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {fmt(total)}
@@ -1078,6 +1105,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                 <div
                   style={{
                     display: "flex",
+                    flexWrap: "wrap",
                     justifyContent: "flex-end",
                     gap: 10,
                     paddingTop: 8,

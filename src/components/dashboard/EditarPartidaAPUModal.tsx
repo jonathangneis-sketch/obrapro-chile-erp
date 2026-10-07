@@ -69,18 +69,18 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm">
-      <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] w-full max-w-7xl h-[95vh] overflow-hidden flex flex-col shadow-[8px_8px_0_0_#111827] dark:shadow-[8px_8px_0_0_#F97316]">
+      <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] w-full max-w-7xl h-[95dvh] overflow-hidden flex flex-col shadow-[8px_8px_0_0_#111827] dark:shadow-[8px_8px_0_0_#F97316]">
         {/* Cabecera Brutalista */}
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
-          <div className="flex flex-col">
-            <h3 className="font-mono text-sm font-black uppercase tracking-widest">
+        <div className="shrink-0 flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
+          <div className="flex flex-col min-w-0">
+            <h3 className="font-mono text-sm font-black uppercase tracking-widest break-words">
               APU: {partida.codigo} - {partida.descripcion}
             </h3>
             <span className="text-[10px] uppercase">
               (La edición actualiza el catálogo global. Recuerda SINCRONIZAR para reflejar el nuevo precio).
             </span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2 shrink-0">
             <button
               onClick={handleSyncPrice}
               className="flex items-center gap-2 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest bg-[var(--text-primary)] text-[var(--bg-surface)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] border-2 border-transparent transition-colors"
@@ -91,7 +91,7 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 bg-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] border-2 border-transparent transition-colors text-[var(--bg-surface)]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center bg-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] border-2 border-transparent transition-colors text-[var(--bg-surface)]"
             >
               <X size={16} />
             </button>
@@ -99,7 +99,7 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
         </div>
 
         {/* Contenedor del Editor de APUCanvas */}
-        <div className="flex-1 overflow-auto bg-[var(--bg-elevated)] relative">
+        <div className="flex-1 min-h-0 overflow-auto bg-[var(--bg-elevated)] relative">
           {loading ? (
             <div className="flex items-center justify-center h-full font-mono text-sm text-[var(--text-muted)] uppercase tracking-widest">
               [ Cargando APU... ]

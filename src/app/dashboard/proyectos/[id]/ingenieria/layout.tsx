@@ -24,7 +24,7 @@ export default function EspecialidadesLayout({
 
   return (
     <ProjectGuard>
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-full">
         {showBackButton && (
           <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-8 pb-2">
             <Link

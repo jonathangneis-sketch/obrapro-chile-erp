@@ -43,7 +43,7 @@ import { esFechaVencida, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } fr
 
 // ── Estilos del design system (Tailwind) ──────────────────────────────────────
 
-const inputClasses = "w-full px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+const inputClasses = "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
 const labelClasses = "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
 const btnPrimary = "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
@@ -366,7 +366,7 @@ export default function FacturacionPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen p-10 bg-transparent">
+      <div className="flex items-center justify-center py-24 px-4 bg-transparent">
         <div className="flex flex-col items-center gap-4">
           <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
           <p className="text-[14px] text-[var(--text-muted)] font-medium">Cargando DTEs y facturación...</p>
@@ -376,15 +376,15 @@ export default function FacturacionPage() {
   }
 
   return (
-    <div className="p-8 md:p-10 lg:p-12 min-h-screen flex flex-col gap-8 bg-transparent">
+    <div className="p-4 @md:p-6 @3xl:p-8 @6xl:p-12 flex flex-col gap-8 bg-transparent">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6">
-        <div>
+      <div className="flex flex-col @2xl:flex-row justify-between items-start @2xl:items-end gap-6">
+        <div className="min-w-0 w-full @2xl:w-auto">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center shrink-0">
               <Receipt size={20} className="text-[var(--primary)]" />
             </div>
-            <h1 className="font-sora text-3xl font-black text-[var(--text-primary)] tracking-tight m-0">
+            <h1 className="font-sora text-2xl @md:text-3xl font-black text-[var(--text-primary)] tracking-tight m-0 min-w-0 break-words">
               Facturación (DTEs)
             </h1>
           </div>
@@ -400,7 +400,7 @@ export default function FacturacionPage() {
               : "Registro manual de facturas emitidas (Por Cobrar) y recibidas (Por Pagar). Sin conexión con el SII — los documentos se ingresan a mano. Para emitir facturas electrónicas conecta tu proveedor en Configuración → Integraciones."}
           </p>
 
-          <div className="relative w-full sm:w-[320px]">
+          <div className="relative w-full @md:w-[320px]">
             <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -429,23 +429,23 @@ export default function FacturacionPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-5 @md:p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
             
             <button
               onClick={() => setShowForm(false)}
-              className="absolute top-6 right-6 p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="absolute top-4 right-4 @md:top-6 @md:right-6 h-9 w-9 flex items-center justify-center rounded-full hover:bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
               <X size={20} />
             </button>
 
-            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-8">
+            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-8 pr-12 break-words">
               Nuevo Registro Contable
             </h2>
 
             <form onSubmit={handleSave}>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+              <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6 mb-6">
                 <div>
                   <label className={labelClasses}>Folio (Nº Factura)</label>
                   <input
@@ -459,7 +459,7 @@ export default function FacturacionPage() {
                     required={!(emitirDteAutomatico && formData.tipo === "Emitida (Venta)")}
                   />
                 </div>
-                <div className="md:col-span-2">
+                <div className="@xl:col-span-2">
                   <label className={labelClasses}>Cliente / Proveedor</label>
                   <input
                     type="text"
@@ -485,7 +485,7 @@ export default function FacturacionPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6 mb-8">
                 <div>
                   <label className={labelClasses}>Fecha Emisión</label>
                   <input
@@ -559,7 +559,7 @@ export default function FacturacionPage() {
 
               {emitirDteAutomatico && formData.tipo === "Emitida (Venta)" && (
                 <div className="mb-8">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
                     <div>
                       <label className={labelClasses}>RUT del cliente (receptor)</label>
                       <input
@@ -612,7 +612,7 @@ export default function FacturacionPage() {
                         <option value="exenta">Factura exenta (34) — sin IVA</option>
                       </select>
                     </div>
-                    <div className="md:col-span-2">
+                    <div className="@xl:col-span-2">
                       <label className={labelClasses}>Descripción (línea del DTE)</label>
                       <input
                         type="text"
@@ -643,14 +643,14 @@ export default function FacturacionPage() {
                 </div>
               )}
 
-              <div className="flex flex-col md:flex-row justify-between items-center gap-4 pt-6 border-t border-[var(--border-subtle)]">
+              <div className="flex flex-col @3xl:flex-row justify-between items-stretch @3xl:items-center gap-4 pt-6 border-t border-[var(--border-subtle)]">
                 {formData.tipo === "Emitida (Venta)" ? (
                   <label
                     className={`flex items-center gap-3 p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] transition-colors ${
                       dteDisponible ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]" : "opacity-70 cursor-not-allowed"
                     }`}
                   >
-                    <div className="relative flex items-center">
+                    <div className="relative flex items-center shrink-0">
                       <input
                         type="checkbox"
                         checked={emitirDteAutomatico}
@@ -665,7 +665,7 @@ export default function FacturacionPage() {
                         <Check size={14} className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300" />
                       </div>
                     </div>
-                    <div className="flex flex-col">
+                    <div className="flex flex-col min-w-0">
                       <span className="text-[13px] font-bold text-[var(--status-info)] ">
                         Emitir DTE Automáticamente
                       </span>
@@ -678,7 +678,7 @@ export default function FacturacionPage() {
                   </label>
                 ) : <div />}
 
-                <div className="flex justify-end gap-4">
+                <div className="flex flex-wrap justify-end gap-4">
                   <button
                     type="button"
                   onClick={() => setShowForm(false)}
@@ -718,7 +718,7 @@ export default function FacturacionPage() {
         items.length > 0 && (
           <div className="bg-[var(--bg-surface)] rounded-none border border-[var(--border-subtle)] shadow-sm overflow-hidden flex-1">
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
+              <table className="w-full border-collapse min-w-[1000px]">
                 <thead>
                   <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                     {[
@@ -732,7 +732,7 @@ export default function FacturacionPage() {
                     ].map((h) => (
                       <th
                         key={h}
-                        className="px-6 py-4 text-left text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.1em]"
+                        className="px-6 py-4 text-left text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.1em] whitespace-nowrap"
                       >
                         {h}
                       </th>
@@ -755,7 +755,7 @@ export default function FacturacionPage() {
                           ${item.estado === "Anulada" ? "opacity-50" : ""}
                         `}
                       >
-                        <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">
+                        <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
                           {item.estadoDTE === "emitiendo" || item.estadoDTE === "error" ? (
                             <span className="text-[var(--text-muted)]">Sin folio</span>
                           ) : (
@@ -767,18 +767,18 @@ export default function FacturacionPage() {
                         </td>
                         <td className="px-6 py-4">
                           {item.tipo.includes("Emitida") ? (
-                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--status-success)]">
+                            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-success)]">
                               <ArrowUpRight size={14} /> Emitida (Por Cobrar)
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--status-error)]">
+                            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-error)]">
                               <ArrowDownLeft size={14} /> Recibida (Por Pagar)
                             </span>
                           )}
                         </td>
                         <td className="px-6 py-4">
                           <span className={`
-                            flex items-center gap-1.5 text-[12px] font-medium
+                            flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[12px] font-medium
                             ${vencida ? "text-[var(--status-error)] font-bold" : "text-[var(--text-secondary)]"}
                           `}>
                             {vencida && <AlertCircle size={14} />}
@@ -786,7 +786,7 @@ export default function FacturacionPage() {
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="text-[13px] font-bold text-[var(--text-primary)] block">
+                          <span className="text-[13px] font-bold text-[var(--text-primary)] block whitespace-nowrap tabular-nums">
                             {formatCLP(item.monto)}
                           </span>
                           {item.archivoURL && (
@@ -865,7 +865,7 @@ export default function FacturacionPage() {
                         </td>
                         <td className="px-6 py-4">
                           {item.estado === "Pendiente" ? (
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 whitespace-nowrap">
                               <button
                                 onClick={() => updateEstado(item, "Pagada")}
                                 className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"

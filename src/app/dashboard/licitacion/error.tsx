@@ -22,7 +22,7 @@ export default function Error({
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        padding: "2rem",
+        padding: "2rem 1rem",
         background: "#F4F6F9",
       }}
     >
@@ -31,7 +31,7 @@ export default function Error({
           background: "rgba(255,255,255,0.92)",
           border: "1px solid rgba(220,38,38,0.2)",
           borderRadius: 16,
-          padding: "2.5rem 3rem",
+          padding: "2.5rem clamp(1.25rem, 6vw, 3rem)",
           textAlign: "center",
           maxWidth: 420,
           boxShadow: "0 1px 3px rgba(0,0,0,0.08)",

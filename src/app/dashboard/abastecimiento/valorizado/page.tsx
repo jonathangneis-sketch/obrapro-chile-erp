@@ -175,9 +175,8 @@ export default function InventarioValorizadoPage() {
 
   return (
     <div
+      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
       style={{
-        padding: "32px 32px 96px",
-        minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
         gap: "32px",
@@ -195,7 +194,7 @@ export default function InventarioValorizadoPage() {
           gap: "16px",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div
             style={{
               display: "flex",
@@ -214,6 +213,7 @@ export default function InventarioValorizadoPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <Wallet size={20} color="var(--accent)" />
@@ -266,7 +266,7 @@ export default function InventarioValorizadoPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-4">
         <TelemetryCard
           label="Valor Total Inventario"
           value={kpi(fmtCLP(inventario.valorTotal))}
@@ -394,6 +394,8 @@ export default function InventarioValorizadoPage() {
                           fontSize: "13px",
                           fontWeight: 600,
                           color: "var(--text-primary)",
+                          minWidth: 0,
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {c.categoria}
@@ -481,7 +483,7 @@ export default function InventarioValorizadoPage() {
         <div style={{ overflowX: "auto" }}>
           <div className="overflow-x-auto">
             <table
-              style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
+              style={{ width: "100%", minWidth: 860, borderCollapse: "collapse", textAlign: "left" }}
             >
               <thead>
                 <tr
@@ -579,6 +581,8 @@ export default function InventarioValorizadoPage() {
                           fontWeight: 700,
                           textAlign: "right",
                           color: l.bajoMinimo ? "var(--accent)" : "var(--text-primary)",
+                          whiteSpace: "nowrap",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {l.stockActual.toLocaleString("es-CL")}

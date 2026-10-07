@@ -97,13 +97,13 @@ export default function TrabajadorDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
+    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => setEditando(true)}
@@ -130,10 +130,10 @@ export default function TrabajadorDetailPage() {
         }}
       />
 
-      <div className="max-w-6xl mx-auto px-6 pt-8 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8 space-y-6">
         
         {/* Banner Superior - Perfil Corto */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-6 flex flex-col md:flex-row gap-6 items-start">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-4 @md:p-6 flex flex-col @2xl:flex-row gap-6 items-start">
           <div className="w-24 h-24 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center text-4xl font-black shrink-0">
             {trabajador.nombres?.[0]?.toUpperCase() ?? "?"}
           </div>
@@ -141,7 +141,7 @@ export default function TrabajadorDetailPage() {
             <h1 className="text-3xl font-bold text-[var(--text-primary)] truncate capitalize">
               {trabajador.nombres} {trabajador.apellidos}
             </h1>
-            <p className="text-lg font-medium text-[var(--text-secondary)] mt-1 capitalize">{trabajador.cargoId}</p>
+            <p className="text-lg font-medium text-[var(--text-secondary)] mt-1 capitalize break-words">{trabajador.cargoId}</p>
             <p className="text-sm text-[var(--text-muted)] mt-0.5 capitalize">{trabajador.profesion || "Sin profesión"}</p>
             <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-[var(--text-secondary)]">
               <span className="flex items-center gap-1.5 bg-[var(--bg-base)] px-2.5 py-1 rounded-md border border-[var(--border-default)]">
@@ -150,7 +150,7 @@ export default function TrabajadorDetailPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 min-w-[220px] w-full md:w-auto">
+          <div className="flex flex-col gap-2 w-full @2xl:w-auto @2xl:min-w-[220px] min-w-0">
             <div className="grid grid-cols-2 gap-2">
               {/* Teléfono Empresa */}
               <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
@@ -209,11 +209,11 @@ export default function TrabajadorDetailPage() {
         </div>
 
         {/* Banner Explicativo (Onboarding ERP) */}
-        <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 flex gap-4 items-start shadow-sm">
+        <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 @md:p-5 flex gap-4 items-start shadow-sm">
           <div className="bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] p-2.5 rounded-xl text-[var(--status-info)] shrink-0 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
             <FileText size={22} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h4 className="text-sm font-bold text-[var(--status-info)]">Expediente Digital Centralizado</h4>
             <p className="text-[13px] text-[color-mix(in_srgb,var(--status-info)_80%,transparent)] mt-1.5 leading-relaxed max-w-4xl">
               Esta pantalla es la carpeta legal del trabajador frente a la DT y Mutual. <strong>No necesitas llenarla a mano:</strong> los contratos y liquidaciones que emitas en sus respectivos módulos aparecerán mágicamente aquí. Solo usa la pestaña <span className="font-bold underline decoration-[var(--status-info)]">Carpeta Digital</span> para subir fotos o PDFs manuales (Licencias, Firmas EPP, Charla ODI).
@@ -223,17 +223,17 @@ export default function TrabajadorDetailPage() {
 
         {/* Pestañas de la Ficha */}
         <Tabs defaultValue="datos" className="w-full pb-10">
-          <TabsList className="mb-6 bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-xl shadow-sm">
-            <TabsTrigger value="datos" className="rounded-lg px-6 py-2 text-sm font-semibold">Datos Personales</TabsTrigger>
-            <TabsTrigger value="documentos" className="rounded-lg px-6 py-2 text-sm font-semibold">Carpeta Digital</TabsTrigger>
-            <TabsTrigger value="epp" className="rounded-lg px-6 py-2 text-sm font-semibold">Registro EPP</TabsTrigger>
-            <TabsTrigger value="contratos" className="rounded-lg px-6 py-2 text-sm font-semibold">Contratos y Anexos</TabsTrigger>
-            <TabsTrigger value="remuneraciones" className="rounded-lg px-6 py-2 text-sm font-semibold">Remuneraciones</TabsTrigger>
+          <TabsList className="mb-6 flex w-full max-w-full justify-start overflow-x-auto @5xl:inline-flex @5xl:w-auto bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-xl shadow-sm">
+            <TabsTrigger value="datos" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Datos Personales</TabsTrigger>
+            <TabsTrigger value="documentos" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Carpeta Digital</TabsTrigger>
+            <TabsTrigger value="epp" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Registro EPP</TabsTrigger>
+            <TabsTrigger value="contratos" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Contratos y Anexos</TabsTrigger>
+            <TabsTrigger value="remuneraciones" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Remuneraciones</TabsTrigger>
           </TabsList>
 
           <TabsContent value="datos" className="mt-0">
             {/* Layout de 2 columnas para toda la info */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
               
               {/* COLUMNA IZQUIERDA */}
               <div className="space-y-6">
@@ -242,7 +242,7 @@ export default function TrabajadorDetailPage() {
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Básica</h3>
                   </div>
-                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                  <div className="p-4 @md:p-6 grid grid-cols-2 gap-x-4 gap-y-5 wrap-anywhere">
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm">{trabajador.rut ? formatearRut(trabajador.rut) : "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Profesión</p><p className="font-semibold text-sm capitalize">{trabajador.profesion || "Sin profesión"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargo</p><p className="font-semibold text-sm capitalize">{trabajador.cargoId}</p></div>
@@ -258,7 +258,7 @@ export default function TrabajadorDetailPage() {
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información de Contacto</h3>
                   </div>
-                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                  <div className="p-4 @md:p-6 grid grid-cols-2 gap-x-4 gap-y-5 wrap-anywhere">
                     <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Email</p><p className="font-semibold text-sm">{trabajador.emailPersonal || trabajador.emailEmpresa || "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono</p><p className="font-semibold text-sm">{trabajador.telefonoPersonal || "—"}</p></div>
                     <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Dirección</p><p className="font-semibold text-sm">{trabajador.direccion || "—"}</p></div>
@@ -281,7 +281,7 @@ export default function TrabajadorDetailPage() {
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Bancaria</h3>
                   </div>
-                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                  <div className="p-4 @md:p-6 grid grid-cols-2 gap-x-4 gap-y-5 wrap-anywhere">
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Banco</p><p className="font-semibold text-sm">{trabajador.datosBancarios?.banco || "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Tipo de Cuenta</p><p className="font-semibold text-sm capitalize">{trabajador.datosBancarios?.tipoCuenta?.replace('_', ' ') || "—"}</p></div>
                     <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Número Cuenta</p><p className="font-semibold text-sm tracking-widest">{trabajador.datosBancarios?.numeroCuenta || "—"}</p></div>
@@ -292,7 +292,7 @@ export default function TrabajadorDetailPage() {
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Previsional y Salud</h3>
                   </div>
-                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                  <div className="p-4 @md:p-6 grid grid-cols-2 gap-x-4 gap-y-5 wrap-anywhere">
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Régimen Previsional</p><p className="font-semibold text-sm uppercase">AFP</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Previsión</p><p className="font-semibold text-sm capitalize">{trabajador.afp || "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Salud</p><p className="font-semibold text-sm capitalize">{trabajador.prevision || "—"}</p></div>
@@ -306,7 +306,7 @@ export default function TrabajadorDetailPage() {
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Adicional</h3>
                   </div>
-                  <div className="p-6 space-y-5">
+                  <div className="p-4 @md:p-6 space-y-5 break-words">
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Acerca del Empleado</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.acercaDe || "Sin información adicional."}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Enfermedad o Alergias</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.alergiasEnfermedades || "Ninguna registrada."}</p></div>
                   </div>

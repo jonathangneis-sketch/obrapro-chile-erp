@@ -18,11 +18,11 @@ export function HrEmptyState({ title, description, actionLabel, icon }: HrEmptyS
   };
 
   return (
-    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-screen bg-[var(--bg-base)]">
+    <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-12 bg-[var(--bg-base)]">
       <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full">
         <BackLink href="/dashboard/rrhh" label="Centro de Operaciones" />
         
-        <div className="mt-6 flex flex-col items-center justify-center text-center p-12 md:p-24 bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm relative overflow-hidden">
+        <div className="mt-6 flex flex-col items-center justify-center text-center p-6 @md:p-12 @3xl:p-24 bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm relative overflow-hidden">
           
           {/* Ethereal Glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] blur-[80px] rounded-full pointer-events-none" />
@@ -31,7 +31,7 @@ export function HrEmptyState({ title, description, actionLabel, icon }: HrEmptyS
             {icon}
           </div>
           
-          <h1 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] mb-4 tracking-tight">
+          <h1 className="text-3xl @2xl:text-4xl break-words font-black text-[var(--text-primary)] mb-4 tracking-tight">
             {title}
           </h1>
           

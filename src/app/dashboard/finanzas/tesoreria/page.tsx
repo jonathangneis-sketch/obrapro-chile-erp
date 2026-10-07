@@ -147,6 +147,7 @@ function KpiCard({ icon, label, value, sub, color, index }: KpiCardProps) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.06 }}
+      className="min-w-0"
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border-subtle)",
@@ -183,6 +184,7 @@ function KpiCard({ icon, label, value, sub, color, index }: KpiCardProps) {
             color: "var(--text-secondary)",
             textTransform: "uppercase",
             letterSpacing: "0.06em",
+            minWidth: 0,
           }}
         >
           {label}
@@ -195,7 +197,12 @@ function KpiCard({ icon, label, value, sub, color, index }: KpiCardProps) {
           fontWeight: 700,
           color: color ?? "var(--text-primary)",
           margin: 0,
+          whiteSpace: "nowrap",
+          fontVariantNumeric: "tabular-nums",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
         }}
+        title={value}
       >
         {value}
       </p>
@@ -236,7 +243,7 @@ function ModalConciliacion({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "20px",
+        padding: "16px",
       }}
     >
       <motion.div
@@ -247,19 +254,22 @@ function ModalConciliacion({
           borderRadius: "16px",
           width: "100%",
           maxWidth: "600px",
-          maxHeight: "80vh",
+          maxHeight: "90dvh",
           display: "flex",
           flexDirection: "column",
           boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
         }}
       >
         <div
+          className="px-4 sm:px-6"
           style={{
-            padding: "20px 24px",
+            paddingTop: "20px",
+            paddingBottom: "20px",
             borderBottom: "1px solid var(--border-subtle)",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            gap: "12px",
           }}
         >
           <h2
@@ -268,12 +278,14 @@ function ModalConciliacion({
               fontWeight: 700,
               margin: 0,
               color: "var(--text-primary)",
+              minWidth: 0,
             }}
           >
             Conciliación Bancaria Automática
           </h2>
           <button
             onClick={onCancel}
+            className="h-9 w-9 shrink-0 flex items-center justify-center"
             style={{
               background: "none",
               border: "none",
@@ -285,7 +297,7 @@ function ModalConciliacion({
           </button>
         </div>
 
-        <div style={{ padding: "24px", overflowY: "auto", flex: 1 }}>
+        <div className="p-4 sm:p-6" style={{ overflowY: "auto", flex: 1 }}>
           {matches.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px 0" }}>
               <AlertCircle
@@ -335,18 +347,20 @@ function ModalConciliacion({
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
+                        gap: "12px",
                         padding: "12px",
                         background: "var(--bg-base)",
                         borderRadius: "8px",
                         border: "1px solid var(--border-subtle)",
                       }}
                     >
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         <div
                           style={{
                             fontSize: "13px",
                             fontWeight: 600,
                             color: "var(--text-primary)",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {m.factura.entidad}
@@ -356,12 +370,13 @@ function ModalConciliacion({
                             fontSize: "11px",
                             color: "var(--text-muted)",
                             marginTop: "2px",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           Folio: {m.factura.numeroFactura} · {m.factura.tipo}
                         </div>
                       </div>
-                      <div style={{ textAlign: "right" }}>
+                      <div style={{ textAlign: "right", flexShrink: 0 }}>
                         <div
                           style={{
                             fontSize: "14px",
@@ -370,6 +385,8 @@ function ModalConciliacion({
                               ? "var(--status-success)"
                               : "var(--status-error)",
                             fontFamily: "var(--font-mono)",
+                            whiteSpace: "nowrap",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {formatCLP(Math.abs(m.montoBanco))}
@@ -400,10 +417,13 @@ function ModalConciliacion({
         </div>
 
         <div
+          className="px-4 sm:px-6"
           style={{
-            padding: "16px 24px",
+            paddingTop: "16px",
+            paddingBottom: "16px",
             borderTop: "1px solid var(--border-subtle)",
             display: "flex",
+            flexWrap: "wrap",
             justifyContent: "flex-end",
             gap: "12px",
           }}
@@ -667,7 +687,7 @@ function TesoreriaModule() {
   // ── Loading skeleton ──────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      <div className="p-4 @md:p-6 @3xl:p-8 max-w-[1400px] mx-auto w-full" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
         <div
           style={{
             height: "32px",
@@ -680,7 +700,7 @@ function TesoreriaModule() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
             gap: "16px",
           }}
         >
@@ -709,7 +729,7 @@ function TesoreriaModule() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+    <div className="p-4 @md:p-6 @3xl:p-8 max-w-[1400px] mx-auto w-full" style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -723,9 +743,9 @@ function TesoreriaModule() {
             Dirección de Finanzas
           </span>
         </div>
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
+        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6">
+          <div className="min-w-0">
+            <h1 className="text-4xl @3xl:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none break-words">
               Control de{" "}
               <span className="text-[var(--status-success)] italic font-serif font-normal">
                 Tesorería
@@ -742,6 +762,7 @@ function TesoreriaModule() {
             </p>
           </div>
           <label
+            className="self-start shrink-0 whitespace-nowrap"
             style={{
               display: "flex",
               alignItems: "center",
@@ -775,7 +796,7 @@ function TesoreriaModule() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
           gap: "16px",
         }}
       >
@@ -822,11 +843,11 @@ function TesoreriaModule() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1 }}
+        className="min-w-0 p-4 @md:p-6"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-subtle)",
           borderRadius: "12px",
-          padding: "24px",
           boxShadow: "var(--shadow-card)",
         }}
       >
@@ -913,8 +934,10 @@ function TesoreriaModule() {
       >
         {/* Encabezado tabla */}
         <div
+          className="flex-wrap gap-x-4 gap-y-1 px-4 @md:px-6"
           style={{
-            padding: "18px 24px",
+            paddingTop: "18px",
+            paddingBottom: "18px",
             borderBottom: "1px solid var(--border-subtle)",
             display: "flex",
             alignItems: "center",
@@ -987,7 +1010,7 @@ function TesoreriaModule() {
         ) : (
           <div style={{ overflowX: "auto" }}>
             <div className="overflow-x-auto">
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table className="min-w-[680px]" style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {["Fecha", "Entidad", "Tipo", "Folio", "Estado", "Monto"].map(
@@ -1076,6 +1099,7 @@ function TesoreriaModule() {
                             fontSize: "11px",
                             color: "var(--text-muted)",
                             fontFamily: "var(--font-mono, monospace)",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {f.numeroFactura || "—"}
@@ -1119,6 +1143,7 @@ function TesoreriaModule() {
                               ? "var(--status-success, #16A34A)"
                               : "var(--status-error, var(--status-error))",
                             whiteSpace: "nowrap",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {esIngreso ? "+" : "-"}

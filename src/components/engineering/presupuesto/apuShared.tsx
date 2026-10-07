@@ -23,7 +23,7 @@ export function SectionHeader({
   hint?: string;
 }) {
   return (
-    <div className="flex items-center gap-2.5 pt-4 pb-1 px-1">
+    <div className="flex items-center gap-2.5 pt-4 pb-1 px-1 min-w-0">
       <span
         className="w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black flex-shrink-0"
         style={{ background: "#1E3A5F", color: "#fff" }}
@@ -38,7 +38,7 @@ export function SectionHeader({
       </h2>
       {hint && (
         <span
-          className="text-[10.5px] font-semibold truncate"
+          className="text-[10.5px] font-semibold truncate min-w-0"
           style={{ color: "#64748B" }}
         >
           {hint}

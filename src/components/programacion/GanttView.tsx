@@ -171,18 +171,18 @@ export default function GanttView({ projectId }: { projectId: string }) {
 
       {/* Header */}
       <div
-        className="px-8 py-5 flex items-center justify-between shrink-0 sticky top-0 z-10 backdrop-blur-md"
+        className="px-4 @xl:px-8 py-5 flex flex-col gap-4 @4xl:flex-row @4xl:items-center justify-between shrink-0 sticky top-0 z-10 backdrop-blur-md"
         style={{
           background: "var(--bg-surface)",
           borderBottom: "1px solid var(--border-subtle)",
         }}
       >
-        <div>
+        <div className="min-w-0">
           <h1
-            className="text-3xl font-bold tracking-tight flex items-center gap-3"
+            className="text-2xl @xl:text-3xl font-bold tracking-tight flex items-center gap-3 break-words"
             style={{ color: "var(--text-primary)" }}
           >
-            <Calendar className="w-8 h-8" style={{ color: "var(--accent)" }} />
+            <Calendar className="w-8 h-8 shrink-0" style={{ color: "var(--accent)" }} />
             Programación de Obra
           </h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
@@ -192,7 +192,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
 
         {/* Controles de Sandbox */}
         {!modoSimulacion ? (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={handleImportarItemizado}
               disabled={importing}
@@ -230,7 +230,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={cancelarSimulacion}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all"
@@ -262,9 +262,9 @@ export default function GanttView({ projectId }: { projectId: string }) {
       {/* Workspace Gantt */}
       <div className="flex-1 w-full bg-[var(--bg-surface)] relative">
         {loading ? (
-          <div className="flex items-center justify-center h-full text-[var(--text-muted)] font-mono">Cargando Gantt...</div>
+          <div className="flex items-center justify-center h-full min-h-[50dvh] text-[var(--text-muted)] font-mono">Cargando Gantt...</div>
         ) : displayTareas.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full gap-4">
+          <div className="flex flex-col items-center justify-center h-full min-h-[50dvh] gap-4 px-4 py-12 text-center">
              <ListTodo size={48} className="text-[var(--text-muted)]" />
              <p className="text-lg font-bold">Sin tareas programadas</p>
              <button
@@ -287,17 +287,17 @@ export default function GanttView({ projectId }: { projectId: string }) {
       {/* HUD de Impacto (Aparece en Sandbox) */}
       {modoSimulacion && impactoEstimado && (
         <div
-          className="fixed bottom-0 left-0 right-0 h-24 backdrop-blur-xl flex items-center px-8 z-50 animate-in slide-in-from-bottom"
+          className="fixed bottom-[calc(48px+env(safe-area-inset-bottom))] lg:bottom-0 left-0 right-0 min-h-24 max-h-[50dvh] overflow-y-auto backdrop-blur-xl flex items-center px-4 sm:px-8 py-3 z-50 animate-in slide-in-from-bottom"
           style={{
             background: "rgba(0,0,0,0.9)",
             borderTop: "1px solid rgba(217,119,6,0.3)",
             boxShadow: "0 -10px 40px rgba(217,119,6,0.15)",
           }}
         >
-          <div className="flex items-center gap-8 w-full max-w-7xl mx-auto">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 w-full max-w-7xl mx-auto">
+            <div className="flex items-center gap-4 min-w-0">
               <div
-                className="w-14 h-14 rounded-xl flex items-center justify-center"
+                className="w-14 h-14 shrink-0 rounded-xl flex items-center justify-center"
                 style={{
                   background: "rgba(217,119,6,0.2)",
                   color: "var(--status-warning)",
@@ -323,7 +323,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
             </div>
 
             <div
-              className="h-10 w-px"
+              className="hidden sm:block h-10 w-px"
               style={{ background: "var(--border-subtle)" }}
             />
 
@@ -335,7 +335,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
                 Impacto Financiero Global
               </p>
               <div
-                className="text-2xl font-black tabular-nums font-mono flex items-center gap-2"
+                className="text-2xl font-black tabular-nums font-mono flex flex-wrap items-center gap-2 break-all"
                 style={{ color: "var(--status-error)" }}
               >
                 +${impactoEstimado.impactoCostoTotal.toLocaleString("es-CL")}{" "}

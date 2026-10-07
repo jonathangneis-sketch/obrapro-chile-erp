@@ -193,7 +193,7 @@ export default function SencePage() {
     return (
       <div
         style={{
-          minHeight: "100vh",
+          minHeight: "50dvh",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -207,7 +207,7 @@ export default function SencePage() {
   }
 
   return (
-    <div style={{ padding: "clamp(20px, 4vw, 40px) clamp(16px, 4vw, 48px) 80px", minHeight: "100vh" }}>
+    <div style={{ padding: "clamp(20px, 4vw, 40px) clamp(16px, 4vw, 48px) 80px" }}>
       <div
         style={{
           marginBottom: "40px",
@@ -218,7 +218,7 @@ export default function SencePage() {
           gap: "20px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px", minWidth: 0 }}>
           <div
             style={{
               width: "48px",
@@ -234,7 +234,7 @@ export default function SencePage() {
           >
             <BookOpen size={22} color="var(--status-warning)" />
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <h1
               style={{
                 fontSize: "30px",
@@ -284,6 +284,7 @@ export default function SencePage() {
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "space-between",
             gap: "12px",
@@ -298,7 +299,7 @@ export default function SencePage() {
           }}
         >
           <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <AlertTriangle size={16} /> {errorCarga}
+            <AlertTriangle size={16} style={{ flexShrink: 0 }} /> {errorCarga}
           </span>
           <button
             type="button"
@@ -378,7 +379,7 @@ export default function SencePage() {
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
             borderRadius: "20px",
-            padding: "28px",
+            padding: "clamp(16px, 4vw, 28px)",
             marginBottom: "28px",
           }}
         >
@@ -503,7 +504,7 @@ export default function SencePage() {
           </div>
 
           <div
-            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
           >
             <button
               type="button"
@@ -545,7 +546,7 @@ export default function SencePage() {
       {items.length === 0 && !showForm && !errorCarga ? (
         <div
           style={{
-            padding: "64px",
+            padding: "clamp(24px, 6vw, 64px)",
             textAlign: "center",
             background: "var(--bg-surface)",
             border: `1px dashed var(--border-default)`,

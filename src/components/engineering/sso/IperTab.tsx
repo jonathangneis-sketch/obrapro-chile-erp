@@ -81,7 +81,7 @@ export default function IperTab({
                   MATRIZ DE RIESGO 5×5 — PROBABILIDAD × CONSECUENCIA
                 </div>
                 <div
-                  style={{ display: "flex", gap: 12, alignItems: "flex-start" }}
+                  style={{ display: "flex", gap: 12, alignItems: "flex-start", overflowX: "auto", paddingBottom: 4 }}
                 >
                   {/* Eje Y label */}
                   <div
@@ -231,6 +231,7 @@ export default function IperTab({
                       display: "flex",
                       flexDirection: "column",
                       gap: 6,
+                      flexShrink: 0,
                     }}
                   >
                     {[
@@ -276,6 +277,8 @@ export default function IperTab({
               <div
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
+                  gap: 8,
                   justifyContent: "space-between",
                   alignItems: "center",
                   marginBottom: 14,
@@ -334,7 +337,7 @@ export default function IperTab({
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
                         gap: 12,
                         marginBottom: 12,
                       }}
@@ -388,7 +391,7 @@ export default function IperTab({
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
                         gap: 12,
                         marginBottom: 12,
                       }}
@@ -570,6 +573,7 @@ export default function IperTab({
                     <div
                       style={{
                         display: "flex",
+                        flexWrap: "wrap",
                         gap: 8,
                         justifyContent: "flex-end",
                       }}
@@ -618,7 +622,7 @@ export default function IperTab({
                 }}
               >
                 <div className="overflow-x-auto">
-                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <table style={{ width: "100%", minWidth: 820, borderCollapse: "collapse" }}>
                     <thead>
                       <tr style={{ background: "var(--bg-elevated)" }}>
                         {[
@@ -777,6 +781,10 @@ export default function IperTab({
                                 color: "var(--text-muted)",
                                 padding: 4,
                                 display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                minWidth: 32,
+                                minHeight: 32,
                               }}
                             >
                               <Trash2 size={13} />

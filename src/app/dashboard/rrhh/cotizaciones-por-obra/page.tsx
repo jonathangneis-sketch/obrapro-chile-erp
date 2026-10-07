@@ -131,7 +131,7 @@ export default function CotizacionesPorObraPage() {
 
   if (!organizationId) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-8">
+      <div className="flex items-center justify-center py-24 px-4">
         <div className="rounded-2xl p-10 max-w-md text-center" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
           <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
             Sesión sin organización resuelta. Vuelve a iniciar sesión.
@@ -143,7 +143,7 @@ export default function CotizacionesPorObraPage() {
 
   if (!puedeVer) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-8">
+      <div className="flex items-center justify-center py-24 px-4">
         <div className="rounded-2xl p-10 max-w-md text-center flex flex-col items-center gap-3" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
           <ShieldOff size={28} style={{ color: "var(--text-muted)" }} />
           <p className="text-[13px] font-bold" style={{ color: "var(--text-primary)" }}>No tienes acceso a este reporte</p>
@@ -156,24 +156,24 @@ export default function CotizacionesPorObraPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "transparent" }}>
+    <div style={{ background: "transparent" }}>
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-[1400px] mx-auto px-6 h-14 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+        <div className="max-w-[1400px] mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
           <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
           <ChevronRight size={14} />
           <span className="text-[var(--text-primary)] font-semibold">Cotizaciones por Obra</span>
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto px-6 py-8 space-y-6">
+      <div className="max-w-[1400px] mx-auto px-4 @md:px-6 py-8 space-y-6">
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5" style={{ color: "var(--text-muted)" }}>
               Recursos Humanos — Remuneraciones
             </p>
             <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--text-primary)", fontFamily: "var(--font-sora)" }}>
-              <ShieldCheck size={18} style={{ color: "var(--primary)" }} />
+              <ShieldCheck size={18} className="shrink-0" style={{ color: "var(--primary)" }} />
               Cotizaciones Previsionales Pagadas por Obra
             </h1>
             <p className="text-[11.5px] mt-1" style={{ color: "var(--text-secondary)" }}>
@@ -181,7 +181,7 @@ export default function CotizacionesPorObraPage() {
             </p>
           </div>
 
-          <div className="flex items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
               Desde
               <input
@@ -261,7 +261,7 @@ export default function CotizacionesPorObraPage() {
               color: "var(--status-error)",
             }}
           >
-            <AlertTriangle size={14} /> {error}
+            <AlertTriangle size={14} className="shrink-0" /> {error}
           </div>
         )}
 
@@ -274,29 +274,29 @@ export default function CotizacionesPorObraPage() {
               color: "var(--status-warning)",
             }}
           >
-            <AlertTriangle size={14} /> Al menos una obra tiene liquidaciones sin cargo empleador registrado — su columna &quot;Cotiz. empleador&quot; está subestimada.
+            <AlertTriangle size={14} className="shrink-0" /> Al menos una obra tiene liquidaciones sin cargo empleador registrado — su columna &quot;Cotiz. empleador&quot; está subestimada.
           </div>
         )}
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 @xl:grid-cols-3 gap-3">
           <div className="rounded-xl p-3.5" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
             <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: "var(--text-muted)" }}>Cotización trabajador</p>
-            <p className="font-mono text-lg font-semibold" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.trabajador)}</p>
+            <p className="font-mono text-lg font-semibold tabular-nums truncate" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.trabajador)}</p>
           </div>
           <div className="rounded-xl p-3.5" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
             <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: "var(--text-muted)" }}>Cotización empleador</p>
-            <p className="font-mono text-lg font-semibold" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.empleador)}</p>
+            <p className="font-mono text-lg font-semibold tabular-nums truncate" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.empleador)}</p>
           </div>
           <div className="rounded-xl p-3.5" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
             <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: "var(--text-muted)" }}>Total enterado</p>
-            <p className="font-mono text-lg font-semibold" style={{ color: "var(--primary)" }}>{loading ? "—" : fmt(totales.general)}</p>
+            <p className="font-mono text-lg font-semibold tabular-nums truncate" style={{ color: "var(--primary)" }}>{loading ? "—" : fmt(totales.general)}</p>
           </div>
         </div>
 
         {/* Tabla */}
         <div className="rounded-2xl overflow-hidden" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
-          <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
             <h2 className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
               <Building2 size={14} /> Cotizaciones por obra y periodo
             </h2>
@@ -322,7 +322,7 @@ export default function CotizacionesPorObraPage() {
             </div>
           ) : (
             <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[760px] text-left border-collapse">
                 <thead>
                   <tr>
                     {["Obra", "Periodo", "Trabajadores", "Cotiz. trabajador", "Cotiz. empleador", "Total"].map((h) => (

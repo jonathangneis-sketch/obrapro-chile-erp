@@ -92,7 +92,7 @@ export default function BodegaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] selection:bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] font-inter relative overflow-hidden">
+    <div className="min-h-full bg-[var(--bg-base)] selection:bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] font-inter relative overflow-hidden">
       
       {/* ── AMBIENT GLOW (Teal/Emerald for Inventory) ── */}
       <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] rounded-full bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] blur-[120px] pointer-events-none" />
@@ -100,18 +100,18 @@ export default function BodegaPage() {
 
       {/* ── TOP NAV ── */}
       <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--bg-elevated)_80%,transparent)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex items-center gap-3 @md:gap-4 min-w-0">
             <Link 
               href={`/dashboard/proyectos/${id}/resumen`}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
+              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
             >
               <ChevronLeft size={18} strokeWidth={2.5} />
             </Link>
             <div className="h-4 w-px bg-[var(--border-subtle)]" />
-            <div className="flex items-center gap-2">
-              <Warehouse size={16} className="text-[var(--status-success)]" />
-              <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <Warehouse size={16} className="text-[var(--status-success)] shrink-0" />
+              <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] truncate">
                 Bodega y Pañol
               </h1>
             </div>
@@ -119,7 +119,7 @@ export default function BodegaPage() {
           
           <button
             onClick={() => setModalOpen(true)}
-            className="h-9 px-4 rounded-full bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[12px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-[0_4px_14px_rgba(20,184,166,0.3)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] hover:scale-105 active:scale-95"
+            className="h-9 px-4 shrink-0 whitespace-nowrap rounded-full bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[12px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-[0_4px_14px_rgba(20,184,166,0.3)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] hover:scale-105 active:scale-95"
           >
             <Plus size={14} strokeWidth={2.5} />
             Movimiento
@@ -127,15 +127,15 @@ export default function BodegaPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8 relative z-10">
+      <main className="max-w-7xl mx-auto px-4 @xl:px-6 py-8 space-y-8 relative z-10">
         
         {/* ── BENTO GRID METRICS ── */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-4">
           
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="md:col-span-8 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-8 relative overflow-hidden shadow-sm"
+            className="@3xl:col-span-8 min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 @md:p-8 relative overflow-hidden shadow-sm"
           >
             <div className="absolute top-0 right-0 w-64 h-64 bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)] rounded-full blur-[60px]" />
             <div className="relative z-10">
@@ -143,7 +143,7 @@ export default function BodegaPage() {
                 <Boxes size={12} className="text-[var(--status-success)]" />
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-success)]">Total SKUs</span>
               </div>
-              <div className="flex items-end gap-4">
+              <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
                 <h2 className="text-6xl font-black tracking-tighter text-[var(--text-primary)] leading-none">
                   {loading ? "…" : items.length}
                 </h2>
@@ -156,7 +156,7 @@ export default function BodegaPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="md:col-span-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-8 relative overflow-hidden shadow-sm group hover:border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] transition-colors"
+            className="@3xl:col-span-4 min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 @md:p-8 relative overflow-hidden shadow-sm group hover:border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] transition-colors"
           >
             <div className="absolute top-0 right-0 w-48 h-48 bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)] rounded-full blur-[40px] group-hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] transition-colors" />
             <div className="relative z-10">
@@ -164,7 +164,7 @@ export default function BodegaPage() {
                 <AlertTriangle size={12} className="text-[var(--status-error)]" />
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-error)]">Quiebres de Stock</span>
               </div>
-              <div className="flex items-end gap-4">
+              <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
                 <h2 className="text-5xl font-black tracking-tighter text-[var(--status-error)] leading-none">
                   {loading ? "…" : alertas.length}
                 </h2>
@@ -183,13 +183,13 @@ export default function BodegaPage() {
           className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl shadow-sm overflow-hidden"
         >
           {/* Table Header/Toolbar */}
-          <div className="p-6 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-4 @md:p-6 border-b border-[var(--border-subtle)] flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4">
             <h3 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
               <Package size={18} className="text-[var(--status-success)]" />
               Inventario de Materiales
             </h3>
             
-            <div className="relative w-full md:w-80">
+            <div className="relative w-full @2xl:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={16} />
               <input
                 type="text"
@@ -202,7 +202,7 @@ export default function BodegaPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[640px] text-left border-collapse">
               <thead>
                 <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                   <th className="py-4 px-6 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest whitespace-nowrap">Código</th>
@@ -252,11 +252,11 @@ export default function BodegaPage() {
                         <td className="py-4 px-6 text-[12px] font-medium text-[var(--text-secondary)] text-center">
                           <span className="px-2 py-1 rounded-md bg-[var(--bg-base)]">{item.unidad}</span>
                         </td>
-                        <td className="py-4 px-6 text-[13px] font-mono text-[var(--text-muted)] text-right">
+                        <td className="py-4 px-6 text-[13px] font-mono text-[var(--text-muted)] text-right whitespace-nowrap tabular-nums">
                           {item.stockCritico}
                         </td>
                         <td className={cn(
-                          "py-4 px-6 text-[14px] font-mono font-bold text-right border-l border-[var(--border-subtle)] transition-colors",
+                          "py-4 px-6 text-[14px] font-mono font-bold text-right whitespace-nowrap tabular-nums border-l border-[var(--border-subtle)] transition-colors",
                           critico 
                             ? "bg-[color-mix(in_srgb,var(--status-error)_50%,transparent)] text-[var(--status-error)]" 
                             : "bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] text-[var(--text-primary)]"
@@ -278,7 +278,7 @@ export default function BodegaPage() {
 
       {/* ── GLASSMORPHISM MODAL ── */}
       <Dialog open={modalOpen} onOpenChange={(open) => { setModalOpen(open); if (!open) resetForm(); }}>
-        <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] backdrop-blur-2xl border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)] shadow-2xl">
+        <DialogContent className="max-w-[480px] p-0 max-h-[90dvh] overflow-y-auto bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] backdrop-blur-2xl border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)] shadow-2xl">
           <div className="p-6 border-b border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)] flex items-center justify-between bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] ">
             <DialogTitle className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
               <Activity size={18} className="text-[var(--status-success)]" />

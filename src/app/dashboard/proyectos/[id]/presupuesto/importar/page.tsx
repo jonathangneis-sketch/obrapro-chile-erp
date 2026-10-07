@@ -48,8 +48,8 @@ export default function ImportadorPresupuestoPage() {
         >
           <ArrowLeft size={20} />
         </button>
-        <div>
-          <h1 className="text-2xl font-black text-[var(--text-primary)] uppercase tracking-wide">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-black text-[var(--text-primary)] uppercase tracking-wide break-words">
             Importar Presupuesto
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">

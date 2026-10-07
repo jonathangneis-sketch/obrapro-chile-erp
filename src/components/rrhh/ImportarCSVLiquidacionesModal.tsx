@@ -154,24 +154,24 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm" onClick={onClose} />
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-[var(--bg-surface)] rounded-2xl shadow-2xl border border-[var(--border-subtle)] w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden">
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative bg-[var(--bg-surface)] rounded-2xl shadow-2xl border border-[var(--border-subtle)] w-full max-w-2xl flex flex-col max-h-[90dvh] overflow-hidden">
         
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 bg-[var(--bg-elevated)]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
+        <div className="px-4 sm:px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0 bg-[var(--bg-elevated)]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
               <Upload size={20} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-bold font-sora text-[var(--text-primary)] tracking-tight">Importar Variables Mensuales</h2>
               <p className="text-xs text-[var(--text-secondary)] font-medium">Sube un CSV para emitir liquidaciones masivamente</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
+          <button onClick={onClose} className="shrink-0 p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
             <X size={20} />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-6">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
           {!file && (
             <div className="space-y-4">
               <div className="bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl p-5">
@@ -204,7 +204,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
 
           {preview && (
             <div className="space-y-4 animate-in fade-in">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-[var(--text-primary)]">Resumen de Importación</h3>
                 <button onClick={handleReset} className="text-xs font-semibold text-[var(--status-info)] hover:underline">Subir otro archivo</button>
               </div>
@@ -227,7 +227,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
                   <p className="text-xs font-bold text-[var(--status-error)] mb-2 uppercase tracking-wider">Detalle de Errores ({preview.invalidas.length})</p>
                   <ul className="text-xs text-[var(--status-error)] space-y-1 max-h-32 overflow-y-auto">
                     {preview.invalidas.map((inv, idx) => (
-                      <li key={idx}><strong>{inv.rut}:</strong> {inv.motivo}</li>
+                      <li key={idx} className="break-words"><strong>{inv.rut}:</strong> {inv.motivo}</li>
                     ))}
                   </ul>
                   <p className="text-[11px] text-[var(--status-error)] mt-3 font-medium">Los trabajadores con errores serán ignorados en la generación.</p>
@@ -237,7 +237,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
           )}
         </div>
 
-        <div className="px-6 py-4 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex justify-end gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-4 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-3 shrink-0">
           <button onClick={onClose} className="px-4 py-2 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] rounded-lg">Cancelar</button>
           <button 
             onClick={handleConfirmar} 

@@ -16,13 +16,13 @@ export function CostosTab() {
             <strong className="font-oswald uppercase text-[#2b2318]">Directo</strong> = partidas. <strong className="font-oswald uppercase text-[#2b2318]">Indirectos/GG</strong> = admin, seguros, oficina (no van dentro del APU). <strong className="font-oswald uppercase text-[#2b2318]">Utilidad</strong> = margen.
           </p>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-[2px] bg-[#2b2318] border-2 border-[#2b2318] mb-6">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-[2px] bg-[#2b2318] border-2 border-[#2b2318] mb-6">
             <Kpi label="Costo directo" value={store.cDirecto} />
             <Kpi label="GG / indirectos" value={store.cGg} />
             <Kpi label="Utilidad" value={store.cUtil} />
-            <div className="bg-[var(--primary)] p-3 text-[#1f1c18]">
+            <div className="min-w-0 bg-[var(--primary)] p-3 text-[#1f1c18]">
               <span className="block text-[10px] font-oswald uppercase tracking-wide font-bold">Subtotal neto</span>
-              <b className="text-xl font-bold tracking-tight">${Math.round(store.cNeto).toLocaleString("es-CL")}</b>
+              <b className="text-xl font-bold tracking-tight break-all">${Math.round(store.cNeto).toLocaleString("es-CL")}</b>
             </div>
           </div>
 
@@ -35,7 +35,7 @@ export function CostosTab() {
       </section>
 
       <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)]">
-        <div className="flex justify-between items-center px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)]">
+        <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)]">
           <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">Detalle GG / Indirectos</h2>
           <button onClick={() => store.addGgItem()} className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]">
             + Ítem
@@ -43,7 +43,7 @@ export function CostosTab() {
         </div>
         
         <div className="p-4 flex flex-col md:flex-row gap-6">
-          <div className="flex-1 overflow-x-auto">
+          <div className="flex-1 min-w-0 overflow-x-auto">
             <table className="w-full text-xs min-w-[400px]">
               <thead>
                 <tr>
@@ -90,9 +90,9 @@ export function CostosTab() {
 
 function Kpi({ label, value }: { label: string, value: number }) {
   return (
-    <div className="bg-[#f4ecda] p-3">
+    <div className="min-w-0 bg-[#f4ecda] p-3">
       <span className="block text-[10px] font-oswald uppercase tracking-wide text-[#5c5138]">{label}</span>
-      <b className="text-lg font-bold tracking-tight text-[#2b2318]">${Math.round(value).toLocaleString("es-CL")}</b>
+      <b className="text-lg font-bold tracking-tight text-[#2b2318] break-all">${Math.round(value).toLocaleString("es-CL")}</b>
     </div>
   );
 }

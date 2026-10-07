@@ -171,10 +171,10 @@ export default function ParteDiarioPage() {
   ] as const;
 
   return (
-    <div className="max-w-4xl mx-auto pb-24">
+    <div className="max-w-4xl mx-auto pb-24 px-4 @3xl:px-8 pt-4">
       {/* ── HEADER ── */}
-      <div className="flex items-start justify-between mb-8">
-        <div>
+      <div className="flex flex-col gap-4 @xl:flex-row @xl:items-start @xl:justify-between mb-8">
+        <div className="min-w-0">
           <Link
             href={`/dashboard/proyectos/${id}/ejecucion`}
             className="inline-flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] uppercase tracking-wider mb-4 transition-colors"
@@ -196,7 +196,7 @@ export default function ParteDiarioPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="h-10 px-6 rounded-xl bg-[var(--text-primary)] text-[var(--bg-base)] text-[12px] font-bold uppercase tracking-widest hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-10 px-6 shrink-0 self-start whitespace-nowrap rounded-xl bg-[var(--text-primary)] text-[var(--bg-base)] text-[12px] font-bold uppercase tracking-widest hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? (
             <div className="w-4 h-4 border-2 border-[var(--bg-base)]/30 border-t-[var(--bg-base)] rounded-full animate-spin" />
@@ -208,7 +208,7 @@ export default function ParteDiarioPage() {
       </div>
 
       {/* ── TABS NAV ── */}
-      <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-2xl mb-6">
+      <div className="flex items-center gap-1 overflow-x-auto bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-2xl mb-6">
         {tabs.map((t) => {
           const Icon = t.icon;
           const isActive = activeTab === t.id;
@@ -217,7 +217,7 @@ export default function ParteDiarioPage() {
               key={t.id}
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                "flex-1 flex items-center justify-center gap-2 h-10 rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all relative z-10",
+                "flex-1 shrink-0 whitespace-nowrap px-3 flex items-center justify-center gap-2 h-10 rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all relative z-10",
                 isActive
                   ? "text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)]/50"
@@ -246,7 +246,7 @@ export default function ParteDiarioPage() {
       </div>
 
       {/* ── CONTENIDO ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-3xl p-6 md:p-8 min-h-[500px]">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-3xl p-4 @md:p-6 @3xl:p-8 min-h-[500px]">
         <AnimatePresence mode="wait">
           {activeTab === "clima" && (
             <motion.div

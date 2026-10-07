@@ -339,15 +339,15 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
 
   return (
     <div className="fixed inset-0 z-[100] bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] flex items-center justify-center p-4 md:p-8 overflow-hidden backdrop-blur-sm">
-      <div className="bg-[var(--bg-surface)] border-4 border-[var(--text-primary)] w-full max-w-6xl max-h-[90vh] flex flex-col shadow-2xl relative shadow-[color:color-mix(in_srgb,var(--ink)_50%,transparent)]">
+      <div className="bg-[var(--bg-surface)] border-4 border-[var(--text-primary)] w-full max-w-6xl max-h-[90dvh] flex flex-col shadow-2xl relative shadow-[color:color-mix(in_srgb,var(--ink)_50%,transparent)]">
         
         {/* Header Modal */}
-        <div className="p-4 bg-[var(--bg-base)] border-b-4 border-[var(--text-primary)] flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-surface)] flex items-center justify-center font-bold font-mono">
+        <div className="shrink-0 p-4 bg-[var(--bg-base)] border-b-4 border-[var(--text-primary)] flex justify-between items-start sm:items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <div className="w-8 h-8 shrink-0 bg-[var(--text-primary)] text-[var(--bg-surface)] flex items-center justify-center font-bold font-mono">
               APU
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
                 Constructor de Partida
               </h2>
@@ -357,14 +357,14 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
             </div>
             <button
               onClick={cargarEjemploMoldaje}
-              className="ml-4 px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] text-[var(--text-primary)] text-[10px] font-bold font-mono uppercase border-2 border-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]"
+              className="sm:ml-4 px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] text-[var(--text-primary)] text-[10px] font-bold font-mono uppercase border-2 border-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]"
             >
               Cargar Ejemplo (Moldaje PDF)
             </button>
           </div>
           <button 
             onClick={onClose}
-            className="p-2 hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="shrink-0 p-2 hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
             <X size={20} />
           </button>
@@ -372,8 +372,8 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
 
         {/* Audit Panel */}
         {auditResult && (
-          <div className="bg-[var(--bg-base)] border-b-4 border-[var(--text-primary)] p-4">
-            <div className="flex items-center gap-2 mb-2">
+          <div className="shrink-0 max-h-[30dvh] overflow-y-auto bg-[var(--bg-base)] border-b-4 border-[var(--text-primary)] p-4">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <Bot size={16} className="text-[var(--primary)]" />
               <h3 className="text-[11px] font-bold uppercase tracking-widest font-mono">Auditoría IA (Heurística)</h3>
               <span className={`ml-auto font-mono text-[11px] font-black px-2 py-0.5 ${auditResult.score === 100 ? 'bg-[var(--status-success)] text-[var(--text-primary)]' : 'bg-[var(--status-warning)] text-[var(--text-primary)]'}`}>
@@ -401,10 +401,10 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
         )}
 
         {/* Contenido scrolleable */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* COLUMNA IZQUIERDA: CONFIGURACIÓN GENERAL */}
-          <div className="col-span-1 space-y-6">
+          <div className="min-w-0 lg:col-span-1 space-y-6">
             <div className="border-2 border-[var(--text-primary)] p-5 bg-[var(--bg-surface)] dark:bg-transparent">
               <h2 className="text-[11px] font-bold font-mono uppercase tracking-widest border-b-2 border-[var(--text-primary)] pb-3 mb-4 flex items-center gap-2">
                 <Settings size={14} /> Configuración General
@@ -440,15 +440,15 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
                   <button 
                     key={r.id} 
                     onClick={() => agregarRecurso(r.id)}
-                    className="w-full text-left p-3 border-2 border-[var(--border-subtle)] hover:border-[var(--text-primary)] transition-colors group flex justify-between items-center"
+                    className="w-full text-left p-3 border-2 border-[var(--border-subtle)] hover:border-[var(--text-primary)] transition-colors group flex justify-between items-center gap-2"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[10px] font-bold text-[var(--text-primary)] uppercase font-mono line-clamp-1">{r.descripcion}</p>
-                      <div className="flex gap-2 text-[9px] font-bold text-[var(--text-muted)] mt-1 uppercase font-mono tracking-widest">
+                      <div className="flex flex-wrap gap-x-2 text-[9px] font-bold text-[var(--text-muted)] mt-1 uppercase font-mono tracking-widest">
                         <span>{r.categoria.substring(0,3)}</span> • <span>{formatMoney(r.precioBase)}/{r.unidad}</span>
                       </div>
                     </div>
-                    <Plus size={14} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors" />
+                    <Plus size={14} className="shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors" />
                   </button>
                 ))}
               </div>
@@ -456,18 +456,18 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
           </div>
 
           {/* COLUMNA DERECHA: ENSAMBLAJE DEL APU */}
-          <div className="col-span-2 space-y-6">
+          <div className="min-w-0 lg:col-span-2 space-y-6">
             
             {/* MATERIALES */}
             <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex justify-between items-center">
-                <div className="flex items-center gap-4">
+              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">1. Materiales</h2>
                   <button onClick={agregarMaterialManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
-                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)]">{formatMoney(apuCore.costoMateriales || 0)}</span>
+                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">{formatMoney(apuCore.costoMateriales || 0)}</span>
               </div>
               {apuCore.materiales.length === 0 ? (
                 <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">Selecciona un material del catálogo</div>
@@ -503,9 +503,9 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
                           <td className="px-4 py-3 text-right">
                             <DecimalInput value={m.precioComercial} onChange={v => actualizarMaterial(idx, "precioComercial", v)} className="w-20 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right" />
                           </td>
-                          <td className="px-4 py-3 text-right text-[var(--primary)]">{formatMoney(m.costoUnitario || 0)}</td>
+                          <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">{formatMoney(m.costoUnitario || 0)}</td>
                           <td className="px-4 py-3 text-center">
-                            <button onClick={() => eliminarMaterial(idx)} className="text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
+                            <button onClick={() => eliminarMaterial(idx)} className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
                           </td>
                         </tr>
                       ))}
@@ -517,20 +517,20 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
 
             {/* MAQUINARIAS Y EQUIPOS */}
             <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex justify-between items-center">
-                <div className="flex items-center gap-4">
+              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">2. Maquinarias y Equipos</h2>
                   <button onClick={agregarHerramientaManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
-                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)]">{formatMoney(apuCore.costoHerramientas || 0)}</span>
+                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">{formatMoney(apuCore.costoHerramientas || 0)}</span>
               </div>
               {apuCore.herramientas.length === 0 ? (
                 <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">No hay equipos asignados</div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left font-mono">
+                  <table className="w-full min-w-[600px] text-left font-mono">
                     <thead className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                       <tr>
                         <th className="px-4 py-3">Equipo</th>
@@ -556,9 +556,9 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
                           <td className="px-4 py-3 text-right">
                             <DecimalInput value={h.precioHerramienta} onChange={v => actualizarHerramienta(idx, "precioHerramienta", v)} className="w-20 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right" />
                           </td>
-                          <td className="px-4 py-3 text-right text-[var(--primary)]">{formatMoney(h.costoUnitario || 0)}</td>
+                          <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">{formatMoney(h.costoUnitario || 0)}</td>
                           <td className="px-4 py-3 text-center">
-                            <button onClick={() => eliminarHerramienta(idx)} className="text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
+                            <button onClick={() => eliminarHerramienta(idx)} className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
                           </td>
                         </tr>
                       ))}
@@ -570,20 +570,20 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
 
             {/* MANO DE OBRA */}
             <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex justify-between items-center">
-                <div className="flex items-center gap-4">
+              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">3. Mano de Obra (+{leyesSociales*100}% LS)</h2>
                   <button onClick={agregarManoObraManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
-                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)]">{formatMoney(apuCore.costoManoObra || 0)}</span>
+                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">{formatMoney(apuCore.costoManoObra || 0)}</span>
               </div>
               {apuCore.manoObra.length === 0 ? (
                 <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">Selecciona mano de obra del catálogo</div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left font-mono">
+                  <table className="w-full min-w-[600px] text-left font-mono">
                     <thead className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                       <tr>
                         <th className="px-4 py-3">Cargo</th>
@@ -609,9 +609,9 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
                           <td className="px-4 py-3 text-right">
                             <DecimalInput value={mo.sueldoDiarioCLP || 0} onChange={v => actualizarManoObra(idx, "sueldoDiarioCLP", v)} className="w-24 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right" />
                           </td>
-                          <td className="px-4 py-3 text-right text-[var(--primary)]">{formatMoney(mo.costoUnitario || 0)}</td>
+                          <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">{formatMoney(mo.costoUnitario || 0)}</td>
                           <td className="px-4 py-3 text-center">
-                            <button onClick={() => eliminarManoObra(idx)} className="text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
+                            <button onClick={() => eliminarManoObra(idx)} className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
                           </td>
                         </tr>
                       ))}
@@ -623,20 +623,20 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
 
             {/* SUB-CONTRATOS */}
             <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex justify-between items-center">
-                <div className="flex items-center gap-4">
+              <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">4. Sub-Contratos</h2>
                   <button onClick={agregarSubcontratoManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
-                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)]">{formatMoney(apuCore.costoSubcontratos || 0)}</span>
+                <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">{formatMoney(apuCore.costoSubcontratos || 0)}</span>
               </div>
               {(!apuCore.subcontratos || apuCore.subcontratos.length === 0) ? (
                 <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">No hay subcontratos asignados</div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left font-mono">
+                  <table className="w-full min-w-[600px] text-left font-mono">
                     <thead className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                       <tr>
                         <th className="px-4 py-3">Descripción</th>
@@ -662,9 +662,9 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
                           <td className="px-4 py-3 text-right">
                             <DecimalInput value={s.precioUnitario} onChange={v => actualizarSubcontrato(idx, "precioUnitario", v)} className="w-20 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right" />
                           </td>
-                          <td className="px-4 py-3 text-right text-[var(--primary)]">{formatMoney(s.costoUnitario || 0)}</td>
+                          <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">{formatMoney(s.costoUnitario || 0)}</td>
                           <td className="px-4 py-3 text-center">
-                            <button onClick={() => eliminarSubcontrato(idx)} className="text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
+                            <button onClick={() => eliminarSubcontrato(idx)} className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button>
                           </td>
                         </tr>
                       ))}
@@ -678,9 +678,9 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
         </div>
         
         {/* Footer Total */}
-        <div className="p-4 bg-[var(--bg-base)] border-t-4 border-[var(--text-primary)] flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <Calculator size={24} className="text-[var(--text-primary)]" />
+        <div className="shrink-0 p-4 bg-[var(--bg-base)] border-t-4 border-[var(--text-primary)] flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+          <div className="flex items-center gap-4 min-w-0">
+            <Calculator size={24} className="shrink-0 text-[var(--text-primary)]" />
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
                 Costo Directo Unitario Neto
@@ -690,7 +690,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <button 
               onClick={() => setAuditResult(APUAuditorService.audit(apuCore))}
               className="flex items-center gap-2 bg-[var(--primary)] text-[var(--text-primary)] border-2 border-[var(--primary)] px-4 py-3 text-[11px] font-bold uppercase tracking-widest hover:bg-[var(--bg-surface)] transition-colors font-mono"
@@ -711,7 +711,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
             <button 
               onClick={guardarAPU}
               disabled={saving || !apuCore.descripcion}
-              className="flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] border-2 border-[var(--text-primary)] px-8 py-3 text-[11px] font-bold uppercase tracking-widest hover:brightness-110 transition-colors font-mono disabled:opacity-50"
+              className="flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] border-2 border-[var(--text-primary)] px-4 sm:px-8 py-3 text-[11px] font-bold uppercase tracking-widest hover:brightness-110 transition-colors font-mono disabled:opacity-50"
             >
               {saving ? <div className="w-4 h-4 border-2 border-[var(--border-strong)] border-t-white dark:border-t-black rounded-full animate-spin" /> : <Save size={16} />}
               GUARDAR Y AGREGAR APU

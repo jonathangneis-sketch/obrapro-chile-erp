@@ -4,13 +4,14 @@ export default function Loading() {
       style={{
         padding: "2rem 1.5rem 6rem",
         background: "#F4F6F9",
-        minHeight: "100vh",
+        minHeight: "100%",
       }}
     >
       <div style={{ marginBottom: "2rem" }}>
         <div
           style={{
             width: 220,
+            maxWidth: "100%",
             height: 28,
             borderRadius: 6,
             background: "rgba(30,58,95,0.08)",
@@ -21,6 +22,7 @@ export default function Loading() {
         <div
           style={{
             width: 340,
+            maxWidth: "100%",
             height: 14,
             borderRadius: 4,
             background: "rgba(30,58,95,0.05)",
@@ -31,7 +33,7 @@ export default function Loading() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))",
           gap: "1.25rem",
         }}
       >

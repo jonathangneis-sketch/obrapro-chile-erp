@@ -125,7 +125,7 @@ export default function CierrePage() {
         style={{
           padding: "24px",
           background: "transparent",
-          minHeight: "100vh",
+          minHeight: "50dvh",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -139,7 +139,7 @@ export default function CierrePage() {
   }
 
   return (
-    <div style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}>
+    <div style={{ padding: "24px", background: "transparent", minHeight: "100%" }}>
       {/* BACK BUTTON */}
       <div style={{ marginBottom: "16px" }}>
         <Link
@@ -327,7 +327,7 @@ export default function CierrePage() {
               }}
             >
               <div style={{ padding: "20px", borderBottom: "1px solid var(--border-subtle)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
                   <span
                     style={{
                       padding: "4px 8px",
@@ -345,7 +345,7 @@ export default function CierrePage() {
                     <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-muted)" }}>{item.codigo}</span>
                   )}
                 </div>
-                <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 8px 0", lineHeight: 1.2 }}>
+                <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 8px 0", lineHeight: 1.2, overflowWrap: "anywhere" }}>
                   {item.nombre}
                 </h3>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", fontSize: "13px" }}>
@@ -409,6 +409,8 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: "4px 12px",
         paddingTop: "8px",
         borderTop: "1px dashed var(--border-subtle)",
       }}

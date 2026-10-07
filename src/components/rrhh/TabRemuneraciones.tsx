@@ -53,14 +53,14 @@ export default function TabRemuneraciones({ trabajadorId }: { trabajadorId: stri
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h3 className="text-lg font-bold text-[var(--text-primary)]">Remuneraciones</h3>
           <p className="text-sm text-[var(--text-secondary)]">Listado de liquidaciones de sueldo reales</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-sm font-semibold text-[var(--text-secondary)]">Búsqueda (Periodo):</span>
-          <div className="relative">
+          <div className="relative min-w-0">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
             <input
               type="text"

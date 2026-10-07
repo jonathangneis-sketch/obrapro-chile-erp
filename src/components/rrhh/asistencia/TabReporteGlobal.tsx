@@ -474,7 +474,7 @@ export default function TabReporteGlobal() {
 
   // ─── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div style={{ padding: "40px 48px 80px", minHeight: "100vh" }}>
+    <div className="px-0 @5xl:px-12 pt-6 @3xl:pt-10 pb-20">
       {/* Header */}
       <div
         style={{
@@ -486,11 +486,12 @@ export default function TabReporteGlobal() {
           marginBottom: 36,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
           <div
             style={{
               width: 48,
               height: 48,
+              flexShrink: 0,
               borderRadius: 16,
               background: "rgba(45,107,228,0.1)",
               border: "1px solid rgba(45,107,228,0.2)",
@@ -501,7 +502,7 @@ export default function TabReporteGlobal() {
           >
             <ClipboardList size={22} color="var(--primary)" />
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <h1
               style={{
                 fontSize: 30,
@@ -543,6 +544,8 @@ export default function TabReporteGlobal() {
           padding: 4,
           marginBottom: 32,
           width: "fit-content",
+          maxWidth: "100%",
+          overflowX: "auto",
         }}
       >
         {TABS.map((t) => (
@@ -552,6 +555,8 @@ export default function TabReporteGlobal() {
             style={{
               display: "flex",
               alignItems: "center",
+              flexShrink: 0,
+              whiteSpace: "nowrap",
               gap: 7,
               padding: "9px 18px",
               borderRadius: 8,
@@ -696,6 +701,8 @@ export default function TabReporteGlobal() {
                   padding: "16px 24px",
                   borderBottom: "1px solid var(--border-default)",
                   display: "flex",
+                  flexWrap: "wrap",
+                  gap: 8,
                   justifyContent: "space-between",
                   alignItems: "center",
                 }}
@@ -757,7 +764,7 @@ export default function TabReporteGlobal() {
               ) : (
                 <div style={{ overflowX: "auto" }}>
                   <div className="overflow-x-auto">
-                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse" }}>
                       <thead>
                         <tr
                           style={{
@@ -966,9 +973,8 @@ export default function TabReporteGlobal() {
             exit={{ opacity: 0 }}
           >
             <div
+              className="grid grid-cols-1 @3xl:grid-cols-2"
               style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
                 gap: 24,
               }}
             >
@@ -1036,9 +1042,8 @@ export default function TabReporteGlobal() {
                     </p>
                   </div>
                   <div
+                    className="grid grid-cols-1 @md:grid-cols-2"
                     style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
                       gap: 12,
                       marginBottom: 20,
                     }}
@@ -1254,7 +1259,7 @@ export default function TabReporteGlobal() {
                         alt="QR de asistencia"
                         width={240}
                         height={240}
-                        style={{ display: "block", borderRadius: 8 }}
+                        style={{ display: "block", borderRadius: 8, maxWidth: "100%", height: "auto" }}
                       />
                     </div>
                     <div
@@ -1361,9 +1366,8 @@ export default function TabReporteGlobal() {
             exit={{ opacity: 0 }}
           >
             <div
+              className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_340px]"
               style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 340px",
                 gap: 24,
               }}
             >
@@ -1378,7 +1382,7 @@ export default function TabReporteGlobal() {
                     alignItems: "flex-end",
                   }}
                 >
-                  <div style={{ flex: 1 }}>
+                  <div style={{ flex: 1, minWidth: 200 }}>
                     <label style={labelStyle}>Proyecto / Cuadrilla</label>
                     <select
                       value={proyectoCapataz}
@@ -1528,12 +1532,13 @@ export default function TabReporteGlobal() {
                             <CheckCircle2 size={12} color="var(--text-inverse)" />
                           )}
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <div
                             style={{
                               fontSize: 13,
                               fontWeight: 600,
                               color: "var(--text-primary)",
+                              overflowWrap: "anywhere",
                             }}
                           >
                             {t.nombres} {t.apellidos}
@@ -1729,6 +1734,7 @@ export default function TabReporteGlobal() {
                     style={{
                       width: 40,
                       height: 40,
+                      flexShrink: 0,
                       borderRadius: 12,
                       background: "rgba(16,185,129,0.1)",
                       border: "1px solid rgba(16,185,129,0.2)",
@@ -1762,9 +1768,8 @@ export default function TabReporteGlobal() {
                   </div>
                 </div>
                 <div
+                  className="grid grid-cols-1 @md:grid-cols-2"
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
                     gap: 16,
                     marginBottom: 20,
                   }}

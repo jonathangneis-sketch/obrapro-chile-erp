@@ -115,7 +115,7 @@ export function IsometricoGas({
 
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4 shadow-sm mt-6 mb-6">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[var(--status-warning)] animate-pulse" />
           Esquema Isométrico Autogenerado
@@ -127,11 +127,11 @@ export function IsometricoGas({
           <Download size={14} /> Descargar PNG
         </button>
       </div>
-      <div className="overflow-x-auto flex justify-center bg-[var(--bg-base)] rounded-xl p-4 border border-[var(--border-subtle)]">
+      <div className="overflow-x-auto bg-[var(--bg-base)] rounded-xl p-2 @md:p-4 border border-[var(--border-subtle)]">
         <canvas
           ref={canvasRef}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg shadow-sm"
-          style={{ width: "800px", height: "400px" }}
+          className="block mx-auto bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg shadow-sm"
+          style={{ width: "800px", minWidth: "800px", height: "400px" }}
         />
       </div>
       <p className="text-[10px] text-[var(--text-muted)] mt-3 text-center uppercase tracking-wider">

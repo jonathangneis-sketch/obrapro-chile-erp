@@ -174,18 +174,18 @@ export default function NuevoProyectoPage() {
     "block mb-1.5 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider ml-1";
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)] relative overflow-hidden">
+    <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)] relative overflow-hidden">
       
       {/* ── Ethereal Glow ── */}
       <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[800px] h-[600px] rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] blur-[120px] pointer-events-none" />
 
       {/* ── TOP NAV ── */}
       <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--bg-elevated)_80%,transparent)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex items-center gap-4 min-w-0">
             <Link 
               href="/dashboard/proyectos"
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
               <ChevronLeft size={18} strokeWidth={2.5} />
             </Link>
@@ -203,16 +203,16 @@ export default function NuevoProyectoPage() {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-6 py-10 relative z-10">
+      <div className="max-w-6xl mx-auto px-4 @xl:px-6 py-10 relative z-10">
         
         {/* ── TOGGLE TIPO PROYECTO ── */}
         <div className="flex justify-center mb-12">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1.5 rounded-full inline-flex relative shadow-sm">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1.5 rounded-3xl @xl:rounded-full flex flex-col @xl:inline-flex @xl:flex-row w-full max-w-xs @xl:w-auto @xl:max-w-none relative shadow-sm">
             <button
               type="button"
               onClick={() => setIsLicitacion(true)}
               className={cn(
-                "px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center gap-2",
+                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center justify-center gap-2 whitespace-nowrap",
                 isLicitacion 
                   ? "text-[var(--bg-surface)] bg-[var(--text-primary)] shadow-md" 
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -224,7 +224,7 @@ export default function NuevoProyectoPage() {
               type="button"
               onClick={() => setIsLicitacion(false)}
               className={cn(
-                "px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center gap-2",
+                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center justify-center gap-2 whitespace-nowrap",
                 !isLicitacion 
                   ? "text-[var(--bg-surface)] bg-[var(--text-primary)] shadow-md" 
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -252,13 +252,13 @@ export default function NuevoProyectoPage() {
 
         <form onSubmit={handleSubmit} className="space-y-8">
           
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-8 items-start">
             
             {/* ── COLUMNA IZQUIERDA: DATOS GENERALES Y LINEA BASE ── */}
             <motion.div 
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              className="lg:col-span-8 space-y-6"
+              className="@4xl:col-span-8 space-y-6 min-w-0"
             >
               {/* BLOQUE 1: IDENTIFICACIÓN */}
               <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 md:p-8 shadow-sm">
@@ -267,8 +267,8 @@ export default function NuevoProyectoPage() {
                   Identificación del Proyecto
                 </h3>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                  <div className="md:col-span-2">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
+                  <div className="@xl:col-span-2">
                     <label className={labelClasses}>Nombre de Obra</label>
                     <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClasses} required placeholder="Ej: Reposición Liceo Bicentenario" />
                   </div>
@@ -315,16 +315,16 @@ export default function NuevoProyectoPage() {
                   Línea Base (Presupuesto y Plazo)
                 </h3>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                  <div className="md:col-span-2 flex gap-4">
-                    <div className="w-1/3">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
+                  <div className="@xl:col-span-2 flex flex-col @md:flex-row gap-4">
+                    <div className="w-full @md:w-1/3 min-w-0">
                       <label className={labelClasses}>Moneda</label>
                       <select name="moneda" value={formData.moneda} onChange={handleChange} className={inputClasses}>
                         <option value="CLP">Pesos (CLP)</option>
                         <option value="UF">Unidad de Fomento (UF)</option>
                       </select>
                     </div>
-                    <div className="w-2/3">
+                    <div className="w-full @md:w-2/3 min-w-0">
                       <label className={labelClasses}>Presupuesto Oficial (Venta)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
@@ -334,7 +334,7 @@ export default function NuevoProyectoPage() {
                   </div>
 
                   {!isLicitacion && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="md:col-span-2 bg-[color-mix(in_srgb,var(--status-error)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4 mb-2">
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="@xl:col-span-2 bg-[color-mix(in_srgb,var(--status-error)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4 mb-2">
                       <label className={cn(labelClasses, "text-[var(--status-error)]")}>Presupuesto Meta (Costo Directo Máximo)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--status-error)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
@@ -368,8 +368,8 @@ export default function NuevoProyectoPage() {
                   Ubicación y Logística
                 </h3>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                  <div className="md:col-span-2">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
+                  <div className="@xl:col-span-2">
                     <label className={labelClasses}>Dirección de Obra (Exacta)</label>
                     <input type="text" name="direccion" value={formData.direccion} onChange={handleChange} className={inputClasses} required placeholder="Calle, Número, Referencia" />
                   </div>
@@ -398,7 +398,7 @@ export default function NuevoProyectoPage() {
             <motion.div 
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              className="lg:col-span-4 space-y-4 sticky top-24"
+              className="@4xl:col-span-4 space-y-4 @4xl:sticky top-24 min-w-0"
             >
               <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 shadow-sm">
                 <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-5">

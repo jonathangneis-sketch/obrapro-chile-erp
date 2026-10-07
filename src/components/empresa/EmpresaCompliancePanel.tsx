@@ -78,14 +78,14 @@ export function EmpresaCompliancePanel() {
   }, [sesion?.organizationId, authLoading, isAnonymous]);
 
   return (
-    <div className="flex flex-col h-full w-full bg-[var(--bg-surface)]">
+    <div className="@container flex flex-col h-full w-full bg-[var(--bg-surface)]">
       {/* Cabecera */}
       <div className="p-4 md:p-6 border-b border-[var(--text-primary)] flex items-center gap-4 bg-[var(--bg-elevated)]">
-        <div className="w-10 h-10 border border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex items-center justify-center text-[var(--status-error)]">
+        <div className="w-10 h-10 shrink-0 border border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex items-center justify-center text-[var(--status-error)]">
           <ShieldAlert size={20} strokeWidth={2.5} />
         </div>
-        <div>
-          <h2 className="text-sm font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
+        <div className="min-w-0">
+          <h2 className="break-words text-sm font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
             Compliance & Auditoría
           </h2>
           <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1">
@@ -96,8 +96,8 @@ export function EmpresaCompliancePanel() {
 
       <div className="p-4 md:p-6 flex flex-col gap-6 overflow-y-auto flex-1 bg-[var(--bg-surface)]">
         {/* KPIs rápidos */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
+        <div className="grid grid-cols-1 @md:grid-cols-3 gap-4">
+          <div className="min-w-0 flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <div className="flex items-center gap-2 text-[var(--status-info)]">
               <MapPin size={14} />
               <span className="text-[10px] font-mono font-black uppercase tracking-widest">
@@ -108,7 +108,7 @@ export function EmpresaCompliancePanel() {
               {loading || error ? "--" : kpis.sucursales}
             </span>
           </div>
-          <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
+          <div className="min-w-0 flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <div className="flex items-center gap-2 text-[var(--status-success)]">
               <FileText size={14} />
               <span className="text-[10px] font-mono font-black uppercase tracking-widest">
@@ -119,7 +119,7 @@ export function EmpresaCompliancePanel() {
               {loading || error ? "--" : kpis.documentos}
             </span>
           </div>
-          <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
+          <div className="min-w-0 flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <div className="flex items-center gap-2 text-[var(--status-error)]">
               <AlertTriangle size={14} />
               <span className="text-[10px] font-mono font-black uppercase tracking-widest">
@@ -251,9 +251,9 @@ export function EmpresaCompliancePanel() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center justify-between p-4 border border-[var(--text-primary)] hover:bg-[var(--text-primary)] group transition-colors duration-300"
+                className="flex items-center justify-between gap-3 p-4 border border-[var(--text-primary)] hover:bg-[var(--text-primary)] group transition-colors duration-300"
               >
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-col gap-1">
                   <p className="text-xs font-mono font-bold text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] uppercase tracking-widest">
                     {item.label}
                   </p>
@@ -263,7 +263,7 @@ export function EmpresaCompliancePanel() {
                 </div>
                 <ArrowRight
                   size={16}
-                  className="text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] transition-colors"
+                  className="shrink-0 text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] transition-colors"
                 />
               </Link>
             ))}

@@ -54,14 +54,14 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
         style={{ maxHeight: "80vh" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
             <Briefcase className="w-5 h-5 text-[var(--primary)]" />
             Enviar a Presupuesto
           </h2>
           <button 
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] transition-colors"
+            className="p-2 shrink-0 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -107,7 +107,7 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
                   <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">{p.nombre}</h3>
                   <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">{(p.descripcion as string) || "Sin descripción"}</p>
                 </div>
-                <div className="px-3 py-1 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-base)] border border-[var(--border-default)] text-[var(--text-muted)] rounded">
+                <div className="hidden sm:block shrink-0 px-3 py-1 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-base)] border border-[var(--border-default)] text-[var(--text-muted)] rounded">
                   Seleccionar
                 </div>
               </button>

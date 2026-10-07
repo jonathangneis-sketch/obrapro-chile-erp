@@ -19,7 +19,6 @@ import { ExportPDFButton } from "@/components/ui/ExportPDFButton";
 
 const sty = {
   page: {
-    padding: "1.5rem",
     maxWidth: 1600,
     margin: "0 auto",
     display: "flex",
@@ -71,14 +70,12 @@ const sty = {
     fontSize: "0.875rem",
     outline: "none",
   },
-  grid3: { display: "grid", gridTemplateColumns: "1fr 2fr", gap: "1.5rem" },
   leftCol: { display: "flex", flexDirection: "column" as const, gap: "1.5rem" },
   rightCol: {
     display: "flex",
     flexDirection: "column" as const,
     gap: "1.5rem",
   },
-  twoCol: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" },
   debitBox: {
     background: "var(--bg-surface)",
     border: "1px solid var(--status-error)",
@@ -113,6 +110,11 @@ const sty = {
     fontSize: "1.75rem",
     fontWeight: 900,
     letterSpacing: "-0.02em",
+    whiteSpace: "nowrap" as const,
+    fontVariantNumeric: "tabular-nums",
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
   },
   numLabel: {
     fontSize: "0.65rem",
@@ -140,8 +142,11 @@ const sty = {
   },
   calcRow: {
     display: "flex",
+    flexWrap: "wrap" as const,
     justifyContent: "space-between",
     alignItems: "center",
+    columnGap: "0.75rem",
+    rowGap: "0.25rem",
     fontSize: "0.875rem",
   },
   divider: {
@@ -230,7 +235,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
       <div
         style={{
           display: "flex",
-          height: "50vh",
+          height: "50dvh",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -245,7 +250,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div id="f29-report-container" style={sty.page}>
+    <div id="f29-report-container" className="p-4 @md:p-6" style={sty.page}>
       {/* Membrete para PDF (oculto en pantalla) */}
       <div className="pdf-include" style={sty.pdfHead}>
         <h1
@@ -279,7 +284,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
 
       {/* Header */}
       <div style={sty.header}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={sty.titleRow}>
             <BarChart3 size={22} style={{ color: "var(--primary)" }} />
             <span>Consolidado F29</span>
@@ -300,9 +305,9 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      <div style={sty.grid3}>
+      <div className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" style={{ gap: "1.5rem" }}>
         {/* Col izquierda: Parámetros */}
-        <div style={sty.leftCol}>
+        <div style={{ ...sty.leftCol, minWidth: 0 }}>
           <Card>
             <CardHeader
               style={{
@@ -387,7 +392,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
         </div>
 
         {/* Col derecha: Cálculo */}
-        <div style={sty.rightCol}>
+        <div style={{ ...sty.rightCol, minWidth: 0 }}>
           {resumen && (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -395,7 +400,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
               style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
             >
               {/* Débito / Crédito */}
-              <div style={sty.twoCol}>
+              <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-1 @6xl:grid-cols-2" style={{ gap: "1rem" }}>
                 <div style={sty.debitBox}>
                   <div style={{ ...sty.boxHead, color: "var(--status-error)" }}>
                     <TrendingUp size={16} />
@@ -441,6 +446,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                         fontFamily: "var(--font-mono, monospace)",
                         color: "var(--text-primary)",
                         fontWeight: 600,
+                        whiteSpace: "nowrap",
                       }}
                     >
                       {formatCLP(
@@ -526,7 +532,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                 </div>
 
                 <div style={sty.totalBox}>
-                  <div>
+                  <div style={{ minWidth: 0, maxWidth: "100%" }}>
                     <div style={{ ...sty.label, marginBottom: "0.25rem" }}>
                       Total a Pagar (SII)
                     </div>
@@ -537,6 +543,10 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                         fontWeight: 900,
                         color: "var(--text-primary)",
                         letterSpacing: "-0.03em",
+                        whiteSpace: "nowrap",
+                        fontVariantNumeric: "tabular-nums",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
                       }}
                     >
                       {formatCLP(resumen.impuestoTotalDeterminado)}

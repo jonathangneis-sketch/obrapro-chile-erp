@@ -182,21 +182,21 @@ export default function VencimientosPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
+    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+        <div className="max-w-7xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
           <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
           <ChevronRight size={14} />
           <span className="text-[var(--text-primary)] font-semibold">Vencimientos y Cumplimiento</span>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 pt-8">
+      <div className="max-w-7xl mx-auto px-4 @md:px-6 pt-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+          <div className="w-9 h-9 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
             <CalendarClock size={18} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-xl font-bold">Vencimientos y Cumplimiento</h1>
             <p className="text-xs text-[var(--text-secondary)]">
               Contratos a plazo fijo, visas, acreditaciones, exámenes ocupacionales, ODI y EPP de la nómina activa.
@@ -231,7 +231,7 @@ export default function VencimientosPage() {
 
         {/* Filtros */}
         <div className="flex flex-wrap gap-3 mb-4">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative flex-1 min-w-[min(220px,100%)] max-w-sm">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -355,7 +355,7 @@ export default function VencimientosPage() {
 
         {alertas.length > 0 && (
           <p className="mt-4 text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
-            <AlertTriangle size={11} />
+            <AlertTriangle size={11} className="shrink-0" />
             {resumen.total} {resumen.total === 1 ? "alerta" : "alertas"} sobre {resumen.trabajadoresAfectados}{" "}
             {resumen.trabajadoresAfectados === 1 ? "trabajador" : "trabajadores"} de la nómina activa.
           </p>

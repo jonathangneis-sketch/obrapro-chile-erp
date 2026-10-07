@@ -714,7 +714,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div
-      className="min-h-screen pb-24"
+      className="pb-24"
       style={{ background: "var(--bg-base)" }}
     >
       {/* ── HEADER ───────────────────────────────────────────────────────── */}
@@ -726,9 +726,9 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           borderTop: "3px solid #F97316",
         }}
       >
-        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 p-5">
+        <div className="flex flex-col @7xl:flex-row items-start @7xl:items-center justify-between gap-4 p-4 @xl:p-5">
           {/* Título izquierda */}
-          <div className="flex items-start gap-4">
+          <div className="flex flex-wrap items-start gap-4 min-w-0">
             {!isToolMode && (
               <button
                 onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
@@ -742,7 +742,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 <ChevronLeft size={11} /> Volver
               </button>
             )}
-            <div>
+            <div className="min-w-0 break-words">
               <p
                 className="text-[8px] font-black uppercase tracking-[0.3em] mb-1"
                 style={{ color: "#C2410C" }}
@@ -766,7 +766,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           </div>
 
           {/* Controles derecha */}
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2 @7xl:shrink-0">
             {/* Tipo gas */}
             <select
               value={gasType}
@@ -928,7 +928,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 if (confirm("¿Limpiar todos los tramos?"))
                   setEstado(construirEstadoInicial(), "Reset");
               }}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs font-bold transition-all"
+              className="flex items-center justify-center gap-2 px-3 py-2 min-h-9 min-w-9 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs font-bold transition-all"
             >
               <Trash2 size={12} />
             </button>
@@ -1054,13 +1054,13 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           }}
         >
           <div
-            className="flex items-center justify-between px-4 py-3 border-b"
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b"
             style={{
               background: "var(--bg-elevated)",
               borderColor: "var(--border-default)",
             }}
           >
-            <div>
+            <div className="min-w-0">
               <p
                 className="text-[11px] font-black"
                 style={{ color: "var(--text-primary)" }}
@@ -1090,6 +1090,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             </button>
           </div>
           <div className="p-2 overflow-x-auto">
+            <div className="min-w-[960px]">
             <EnterpriseDataGrid
               columns={gridColumns}
               data={gridData}
@@ -1100,12 +1101,13 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 row.status === "FALLA" ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]" : ""
               }
             />
+            </div>
           </div>
         </div>
 
         {/* ── QMS + BATERÍA ──────────────────────────────────────────────── */}
         {resultado && (resultado.qmsResult || resultado.bateriaResult) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-4">
             {/* QMS */}
             {resultado.qmsResult && (
               <div
@@ -1332,7 +1334,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                   ].map(([k, v]) => (
                     <div
                       key={k}
-                      className="flex justify-between py-1 border-b"
+                      className="flex justify-between gap-3 py-1 border-b"
                       style={{
                         borderColor: "var(--border-subtle)",
                         fontSize: "9px",
@@ -1340,7 +1342,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                     >
                       <span style={{ color: "var(--text-muted)" }}>{k}</span>
                       <span
-                        className="font-mono font-bold"
+                        className="font-mono font-bold text-right min-w-0 break-words"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {v}
@@ -1374,11 +1376,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             }}
           >
             <div
-              className="flex items-center gap-2 px-4 py-3 border-b"
+              className="flex flex-wrap items-center gap-2 px-4 py-3 border-b"
               style={{ borderColor: "var(--border-subtle)" }}
             >
-              <ShieldAlert size={13} style={{ color: "#DC2626" }} />
-              <div>
+              <ShieldAlert size={13} className="shrink-0" style={{ color: "#DC2626" }} />
+              <div className="min-w-0 flex-1">
                 <p
                   className="text-[10px] font-black uppercase tracking-widest"
                   style={{ color: "var(--text-primary)" }}

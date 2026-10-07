@@ -410,11 +410,13 @@ export default function ProyectoIAPage({
   };
 
   return (
+    // Alto fijo de "app de chat" solo cuando hay ancho para los dos paneles;
+    // en angosto la página fluye (panel de salud arriba, chat abajo).
     <div
+      className="h-auto @3xl:h-[calc(100dvh-64px)]"
       style={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh - 64px)",
         background: "var(--bg-base)",
         overflow: "hidden",
       }}
@@ -428,10 +430,12 @@ export default function ProyectoIAPage({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 10,
           flexShrink: 0,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <div
             style={{
               width: 36,
@@ -462,7 +466,7 @@ export default function ProyectoIAPage({
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {messages.length > 0 && (
             <button
               onClick={clearMessages}
@@ -502,6 +506,7 @@ export default function ProyectoIAPage({
 
       {/* ── Layout principal ── */}
       <div
+        className="flex-col @3xl:flex-row"
         style={{
           display: "flex",
           flex: 1,
@@ -510,8 +515,8 @@ export default function ProyectoIAPage({
       >
         {/* ── Panel izquierdo: Health + Acciones ── */}
         <div
+          className="w-full @3xl:w-[280px] border-b @3xl:border-b-0 border-[var(--border-subtle)]"
           style={{
-            width: 280,
             flexShrink: 0,
             borderRight: "1px solid var(--border-subtle)",
             background: "var(--bg-surface)",
@@ -752,8 +757,10 @@ export default function ProyectoIAPage({
 
         {/* ── Panel derecho: Chat ── */}
         <div
+          className="min-h-[70dvh] @3xl:min-h-0"
           style={{
             flex: 1,
+            minWidth: 0,
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
@@ -992,6 +999,7 @@ export default function ProyectoIAPage({
                 rows={2}
                 style={{
                   flex: 1,
+                  minWidth: 0,
                   resize: "none",
                   padding: "10px 14px",
                   borderRadius: 10,

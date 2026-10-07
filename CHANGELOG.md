@@ -116,6 +116,54 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.13.1] — 2026-10-07
+
+Ajuste de pantallas: el panel completo se adapta a cualquier tamaño, de teléfono
+(360 px) a monitor de 2560 px, sin desbordes ni contenido cortado.
+
+**La causa de fondo**
+- El menú lateral de 270 px deja solo ~688 px de contenido en una laptop de 1024 px,
+  menos que una tablet vertical, pero las páginas medían la *ventana* (`lg:` armaba
+  4 columnas en ese espacio). El área de contenido pasa a ser `@container/main` y las
+  páginas usan variantes de contenedor (`@xl:`, `@4xl:`…) que miden el espacio real.
+  Dentro de un proyecto el riel de módulos quita otros 240 px: ese contenedor también
+  se mide.
+
+**Correcciones**
+- **Siete módulos expulsaban a todos los roles** (Licitaciones y Estudios, Reportes y
+  BI, APU, APUs, Presupuestos, Licitación, Construcción): el `RouteGuard` usaba el nombre
+  de la carpeta como clave de permisos y esas carpetas no tenían clave, así que ni un
+  SUPER_ADMIN entraba. Nueva tabla de alias `moduloDeRuta()` y test que recorre las
+  carpetas reales del panel.
+- Barra superior: entre 1024 y 1279 px no cabía y cortaba al usuario; el popover de
+  notificaciones (340 px fijos) se salía en teléfono. La suscripción decía "PRO · Activa"
+  para todos, también al plan gratuito: ahora muestra el plan real.
+- Navegación inferior móvil: respeta los permisos del rol (mostraba RRHH y Finanzas a
+  todos y luego expulsaba), marca la sección activa y respeta el área segura del iPhone.
+  Los cajones laterales y las bandejas fijas quedaban *debajo* de esa barra y sus botones
+  eran inalcanzables: ahora van por encima.
+- ~100 páginas: `min-h-screen`/`100vh` (creaban scroll fantasma), tablas sin scroll
+  horizontal, cabeceras con botones que no envolvían, grillas de 3 a 12 columnas en
+  teléfono, modales sin alto máximo ni scroll, paneles de ancho fijo, pestañas que se
+  aplastaban, montos CLP que se salían de su tarjeta.
+- Componentes compartidos: tablas B2B, KPI, cabeceras, `Dialog` (un `max-w-*` de la
+  página perdía contra el `sm:max-w-sm` base), pestañas, rejillas de datos, planillas
+  técnicas, `BentoGrid`, `Sheet` (quedaba bajo la barra móvil) y avisos.
+- Accesibilidad: se vuelve a permitir el zoom con pellizco (estaba bloqueado); los
+  campos suben a 16 px solo en iOS para evitar el zoom automático al enfocar.
+- Nueva prueba `e2e/panel/responsive.spec.ts` (41 rutas × 7 anchos).
+
+**Verificado**: `tsc` limpio, 1520 tests, `next build` en verde, y las 7 páginas públicas
+sin desborde a 6 anchos. **No se miró el panel autenticado en un navegador**: corre
+`npx playwright test --project=panel responsive` contra un proyecto Firebase de pruebas.
+
+**Pendiente (no es de pantallas)**
+- Textos de 7 a 9 px bajo el mínimo de 9.5 px (hay ~110 en componentes de ingeniería).
+- Colores fijos (hex/rgba) que quedaron en algunas pantallas.
+- La pantalla de IA muestra "Gemini 2.5 Flash", contra la regla de no exponer marcas de IA.
+
+---
+
 ## [0.13.0] — 2026-10-01
 
 Segunda pasada: RRHH, Abastecimiento, pruebas de punta a punta y facturación

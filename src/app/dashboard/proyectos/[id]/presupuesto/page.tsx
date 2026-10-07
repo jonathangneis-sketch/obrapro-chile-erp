@@ -38,7 +38,7 @@ export default function PresupuestoPage() {
   }, [proyectoId]);
 
   return (
-    <div className="relative min-h-screen p-4 md:p-12 lg:p-16 w-full max-w-7xl mx-auto overflow-hidden">
+    <div className="relative p-4 @3xl:p-8 @6xl:p-12 w-full max-w-7xl mx-auto overflow-hidden">
       {!proyectoId ? (
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
           Selecciona un proyecto para ver su presupuesto maestro.

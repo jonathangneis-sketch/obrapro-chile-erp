@@ -77,16 +77,16 @@ export function OCSlideOver({
             animate={{ x: 0, boxShadow: "-10px 0 30px rgba(0,0,0,0.1)" }}
             exit={{ x: "100%", boxShadow: "none" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-screen w-full sm:w-[500px] lg:w-[40%] bg-[var(--bg-elevated)] border-l border-[var(--border-default)] z-50 flex flex-col shadow-2xl"
+            className="fixed top-0 right-0 bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-0 w-full sm:w-[500px] lg:w-[40%] lg:min-w-[500px] lg:max-w-[720px] bg-[var(--bg-elevated)] border-l border-[var(--border-default)] z-50 flex flex-col shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[var(--border-default)]">
-              <div>
-                <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <div className="flex items-center justify-between gap-3 p-4 sm:p-6 border-b border-[var(--border-default)]">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold text-[var(--text-primary)] flex flex-wrap items-center gap-2 break-all">
                   {oc.numero || "OC en Borrador"}
                   <OCStatusBadge estado={oc.estado} />
                 </h2>
-                <p className="text-sm text-[var(--text-secondary)] mt-1">
+                <p className="text-sm text-[var(--text-secondary)] mt-1 break-words">
                   Emitida el {formatFechaCL(oc.creadoEn, "N/A")}
                   {oc.proveedorNombre ? ` · ${oc.proveedorNombre}` : ""}
                 </p>
@@ -94,7 +94,7 @@ export function OCSlideOver({
               <button
                 onClick={onClose}
                 aria-label="Cerrar detalle"
-                className="p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-full transition-colors"
+                className="p-2 shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-full transition-colors"
               >
                 <X size={20} />
               </button>
@@ -115,10 +115,10 @@ export function OCSlideOver({
               )}
 
               {/* Resumen */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-subtle)]">
                   <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Monto Total (con IVA)</div>
-                  <div className="text-lg font-bold text-[var(--text-primary)] mt-1">
+                  <div className="text-lg font-bold text-[var(--text-primary)] mt-1 tabular-nums break-words">
                     {formatearMonto(oc.total ?? 0, oc.moneda ?? "CLP")}
                   </div>
                   <div className="text-xs text-[var(--text-muted)] mt-1">
@@ -144,7 +144,7 @@ export function OCSlideOver({
                 </h3>
                 <div className="border border-[var(--border-subtle)] rounded-lg overflow-hidden bg-[var(--bg-surface)]">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full min-w-[420px] text-left text-sm">
                       <thead className="bg-[var(--bg-subtle)]">
                         <tr>
                           <th className="p-2 font-semibold text-[var(--text-secondary)]">Descripción</th>
@@ -156,10 +156,10 @@ export function OCSlideOver({
                       <tbody className="divide-y divide-[var(--border-subtle)]">
                         {oc.items?.map((item, idx) => (
                           <tr key={idx}>
-                            <td className="p-2 text-[var(--text-primary)] truncate max-w-[200px]">{item.descripcion}</td>
-                            <td className="p-2 text-[var(--text-secondary)] text-right">{item.cantidad} {item.unidad}</td>
-                            <td className="p-2 text-[var(--text-secondary)] text-right">{item.cantidadRecibidaAcumulada ?? 0}</td>
-                            <td className="p-2 font-medium text-[var(--text-primary)] text-right">{formatearMonto(item.total ?? 0, oc.moneda ?? "CLP")}</td>
+                            <td className="p-2 text-[var(--text-primary)] truncate max-w-[200px]" title={item.descripcion}>{item.descripcion}</td>
+                            <td className="p-2 text-[var(--text-secondary)] text-right whitespace-nowrap tabular-nums">{item.cantidad} {item.unidad}</td>
+                            <td className="p-2 text-[var(--text-secondary)] text-right whitespace-nowrap tabular-nums">{item.cantidadRecibidaAcumulada ?? 0}</td>
+                            <td className="p-2 font-medium text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">{formatearMonto(item.total ?? 0, oc.moneda ?? "CLP")}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -170,7 +170,7 @@ export function OCSlideOver({
             </div>
 
             {/* Footer Actions */}
-            <div className="p-4 sm:p-6 border-t border-[var(--border-default)] bg-[var(--bg-surface)] flex items-center justify-between gap-3">
+            <div className="p-4 sm:p-6 border-t border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-3">
               <button
                 onClick={() => {
                   if (!printOC(oc, nombreProyecto)) {

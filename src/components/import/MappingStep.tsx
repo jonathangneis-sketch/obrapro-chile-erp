@@ -93,7 +93,7 @@ export function MappingStep({
   return (
     <div className="space-y-5">
       <div
-        className="rounded-xl p-4 flex items-center justify-between"
+        className="rounded-xl p-4 flex flex-wrap items-center justify-between gap-2"
         style={{
           background: "var(--bg-elevated)",
           border: "1px solid var(--border-subtle)",
@@ -120,7 +120,7 @@ export function MappingStep({
         style={{ border: "1px solid var(--border-default)" }}
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[600px] text-sm">
             <thead
               style={{
                 background: "var(--bg-elevated)",
@@ -235,7 +235,7 @@ export function MappingStep({
         </div>
       )}
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button variant="outline" onClick={onCancel} className="flex-1">
           Cancelar
         </Button>

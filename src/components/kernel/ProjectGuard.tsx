@@ -70,7 +70,7 @@ export const ProjectGuard: React.FC<{ children: React.ReactNode }> = ({
   if (!isReady) {
     return (
       <div
-        className="flex h-screen w-full items-center justify-center"
+        className="flex min-h-[50dvh] w-full items-center justify-center"
         style={{ background: "var(--bg-base)" }}
       >
         <div className="flex flex-col items-center gap-4">

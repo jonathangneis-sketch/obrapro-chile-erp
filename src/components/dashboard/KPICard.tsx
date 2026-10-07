@@ -16,15 +16,15 @@ interface KPICardProps {
 
 export function KPICard({ title, value, subtitle, trend, icon }: KPICardProps) {
   return (
-    <Card className="bg-[var(--bg-surface)] border-[var(--border-default)]">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-[var(--text-secondary)] dark:text-[var(--text-muted)]">
+    <Card className="min-w-0 bg-[var(--bg-surface)] border-[var(--border-default)]">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+        <CardTitle className="min-w-0 break-words text-sm font-medium text-[var(--text-secondary)] dark:text-[var(--text-muted)]">
           {title}
         </CardTitle>
-        {icon && <div className="text-[var(--text-secondary)]">{icon}</div>}
+        {icon && <div className="shrink-0 text-[var(--text-secondary)]">{icon}</div>}
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold text-[var(--text-primary)]">
+        <div className="break-words text-2xl font-bold tabular-nums text-[var(--text-primary)]">
           {value}
         </div>
 

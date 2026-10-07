@@ -50,12 +50,14 @@ export default function AccidentesTab({
               <div
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
+                  gap: 8,
                   justifyContent: "space-between",
                   alignItems: "center",
                   marginBottom: 14,
                 }}
               >
-                <div style={{ fontSize: "13px", fontWeight: 700 }}>
+                <div style={{ fontSize: "13px", fontWeight: 700, minWidth: 0 }}>
                   Registro de Accidentes ({accidentes.length})
                   {resumen.fatal && (
                     <span
@@ -120,7 +122,7 @@ export default function AccidentesTab({
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr 1fr",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
                         gap: 12,
                         marginBottom: 12,
                       }}
@@ -235,7 +237,7 @@ export default function AccidentesTab({
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 2fr",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
                         gap: 12,
                         marginBottom: 14,
                       }}
@@ -310,6 +312,7 @@ export default function AccidentesTab({
                     <div
                       style={{
                         display: "flex",
+                        flexWrap: "wrap",
                         gap: 8,
                         justifyContent: "flex-end",
                       }}
@@ -370,6 +373,7 @@ export default function AccidentesTab({
                         borderRadius: 10,
                         padding: "14px 18px",
                         display: "flex",
+                        flexWrap: "wrap",
                         alignItems: "flex-start",
                         gap: 16,
                         opacity: acc.resuelto ? 0.6 : 1,
@@ -390,7 +394,7 @@ export default function AccidentesTab({
                           {acc.fecha}
                         </div>
                       </div>
-                      <div style={{ flex: 1 }}>
+                      <div style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
                         <div
                           style={{
                             fontSize: "13px",
@@ -405,7 +409,8 @@ export default function AccidentesTab({
                             fontSize: "11px",
                             color: "var(--text-secondary)",
                             display: "flex",
-                            gap: 16,
+                            flexWrap: "wrap",
+                            columnGap: 16,
                           }}
                         >
                           {acc.area && <span>Área: {acc.area}</span>}
@@ -451,6 +456,8 @@ export default function AccidentesTab({
                             cursor: "pointer",
                             color: "var(--text-muted)",
                             padding: 4,
+                            minWidth: 32,
+                            minHeight: 32,
                           }}
                         >
                           <Trash2 size={13} />

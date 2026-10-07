@@ -12,8 +12,8 @@ export function BentoGrid({ className, children }: BentoGridProps) {
   return (
     <div
       className={cn(
-        "grid gap-6 w-full",
-        !hasGridCols && "grid-cols-1 lg:grid-cols-3 xl:grid-cols-4",
+        "grid gap-6 w-full min-w-0",
+        !hasGridCols && "grid-cols-1 @3xl:grid-cols-3 @6xl:grid-cols-4",
         className
       )}
     >
@@ -31,10 +31,10 @@ export interface BentoGridItemProps {
 
 export function BentoGridItem({ className, children, colSpan = 1, rowSpan = 1 }: BentoGridItemProps) {
   const colSpanClasses = {
-    1: "lg:col-span-1",
-    2: "lg:col-span-2",
-    3: "lg:col-span-3 xl:col-span-3",
-    4: "lg:col-span-4",
+    1: "",
+    2: "@3xl:col-span-2",
+    3: "@3xl:col-span-3",
+    4: "@3xl:col-span-3 @6xl:col-span-4",
   };
 
   const rowSpanClasses = {
@@ -46,7 +46,7 @@ export function BentoGridItem({ className, children, colSpan = 1, rowSpan = 1 }:
   return (
     <div
       className={cn(
-        "col-span-1", // default fallback for mobile
+        "col-span-1 min-w-0", // default fallback for mobile
         colSpanClasses[colSpan],
         rowSpanClasses[rowSpan],
         className

@@ -116,11 +116,11 @@ export default function AbastecimientoHubPage() {
   const cargando = loadingOC || loadingProv;
 
   return (
-    <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
-          <div>
+        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
               <span className="w-2 h-2 bg-[var(--status-warning)]" />
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
@@ -128,7 +128,7 @@ export default function AbastecimientoHubPage() {
               </p>
             </div>
             
-            <h1 className="text-4xl md:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
+            <h1 className="text-3xl @md:text-4xl @3xl:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight break-words">
               Abastecimiento <span className="text-[var(--status-warning)]">y OC</span>
             </h1>
             <p className="text-sm font-mono text-[var(--text-primary)] mt-4 max-w-2xl leading-relaxed">
@@ -144,11 +144,11 @@ export default function AbastecimientoHubPage() {
         )}
 
         {/* ── ROW 2: Métricas (KPIs) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
           
           {/* Proveedores Activos + Escudo */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--text-primary)] transition-colors duration-300">
-            <div className="flex flex-col gap-2">
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-wrap items-center justify-between gap-4 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+            <div className="flex flex-col gap-2 min-w-0">
               <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
                 <Users size={14} /> Proveedores
               </span>
@@ -184,8 +184,8 @@ export default function AbastecimientoHubPage() {
           </div>
           
           {/* OC en tránsito */}
-          <div className="bg-[var(--text-primary)] border border-[var(--text-primary)] p-6 flex items-center gap-6">
-            <div className="text-5xl font-mono font-black text-[var(--bg-surface)]">{cargando ? "…" : ocEnTransito}</div>
+          <div className="bg-[var(--text-primary)] border border-[var(--text-primary)] p-6 flex items-center gap-6 @xl:col-span-2 @4xl:col-span-1">
+            <div className="text-5xl font-mono font-black text-[var(--bg-surface)] tabular-nums">{cargando ? "…" : ocEnTransito}</div>
             <div className="flex flex-col">
               <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 OC en
@@ -198,7 +198,7 @@ export default function AbastecimientoHubPage() {
         </div>
 
         {/* ── ROW 3: Módulos del Sistema ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6 items-start">
           {/* Gestión de Compras (Naranja) */}
           <PremiumModuleCard
             title="Gestión de Compras"
@@ -238,15 +238,15 @@ export default function AbastecimientoHubPage() {
         </div>
 
         {/* ── ROW 4: Gráficos (Brutalist Style) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
 
           {/* Gráfico 1: Backlog de OC por estado */}
-          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 flex flex-col min-h-[350px]">
+          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 flex flex-col min-h-[350px] min-w-0">
             <div className="flex items-center gap-3 mb-8 border-b border-[var(--text-primary)] pb-4">
-              <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
+              <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
                 <TrendingUp size={20} />
               </div>
-              <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase">
+              <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
                 Órdenes de Compra por Estado
               </h3>
             </div>
@@ -274,13 +274,13 @@ export default function AbastecimientoHubPage() {
           </div>
 
           {/* Gráfico 2: Proveedores por especialidad */}
-          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 flex flex-col md:flex-row items-center gap-8 min-h-[350px]">
-            <div className="w-full md:w-1/3 flex flex-col gap-6">
+          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 flex flex-col @6xl:flex-row items-center gap-8 min-h-[350px] min-w-0">
+            <div className="w-full @6xl:w-1/3 flex flex-col gap-6 min-w-0">
               <div className="flex items-center gap-3 border-b border-[var(--text-primary)] pb-4">
-                <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
+                <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
                   <PieChartIcon size={20} />
                 </div>
-                <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase">
+                <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
                   Proveedores por Especialidad
                 </h3>
               </div>
@@ -293,7 +293,7 @@ export default function AbastecimientoHubPage() {
                 ))}
               </div>
             </div>
-            <div className="h-64 w-full md:w-2/3">
+            <div className="h-64 w-full @6xl:w-2/3 min-w-0">
               {cargando ? (
                 <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Cargando…</div>
               ) : proveedoresPorEspecialidad.length === 0 ? (

@@ -190,8 +190,8 @@ function InfoRow({
 }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-      <span style={{ color: "var(--text-muted)", marginTop: 1 }}>{icon}</span>
-      <div>
+      <span style={{ color: "var(--text-muted)", marginTop: 1, flexShrink: 0 }}>{icon}</span>
+      <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
         <p
           style={{
             fontSize: 10,
@@ -338,7 +338,7 @@ export default function ProveedoresPage() {
   };
 
   return (
-    <div style={{ padding: 24, minHeight: "100vh", background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div className="p-4 @xl:p-6" style={{ background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
       {/* Header */}
       <div
@@ -346,10 +346,12 @@ export default function ProveedoresPage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 12,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Building2 size={22} style={{ color: "var(--primary)" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          <Building2 size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
           <div>
             <h1
               style={{
@@ -382,7 +384,7 @@ export default function ProveedoresPage() {
           flexWrap: "wrap",
         }}
       >
-        <div style={{ position: "relative", flex: 1, minWidth: 220 }}>
+        <div style={{ position: "relative", flex: "2 1 220px", minWidth: 0 }}>
           <Search
             size={14}
             style={{
@@ -412,7 +414,7 @@ export default function ProveedoresPage() {
               especialidad: e.target.value as EspecialidadProveedor | "",
             })
           }
-          style={inputSt}
+          style={{ ...inputSt, width: "auto", flex: "1 1 200px", minWidth: 0 }}
         >
           <option value="">Todas las especialidades</option>
           {especialidades.map((e) => (
@@ -426,7 +428,7 @@ export default function ProveedoresPage() {
           onChange={(e) =>
             setFiltros({ estado: e.target.value as EstadoProveedor | "" })
           }
-          style={inputSt}
+          style={{ ...inputSt, width: "auto", flex: "1 1 200px", minWidth: 0 }}
         >
           <option value="">Todos los estados</option>
           {(["activo", "inactivo", "bloqueado"] as EstadoProveedor[]).map(
@@ -514,7 +516,7 @@ export default function ProveedoresPage() {
                   boxShadow: "var(--shadow-card)",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                   {/* Ícono */}
                   <div
                     style={{
@@ -532,7 +534,7 @@ export default function ProveedoresPage() {
                   </div>
 
                   {/* Nombre + RUT */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ flex: "1 1 160px", minWidth: 0 }}>
                     <div
                       style={{
                         fontSize: 13,
@@ -638,8 +640,8 @@ export default function ProveedoresPage() {
         <DialogContent
           style={{
             background: "var(--bg-surface)",
-            maxWidth: 540,
-            maxHeight: "90vh",
+            maxWidth: "min(540px, calc(100vw - 2rem))",
+            maxHeight: "90dvh",
             overflowY: "auto",
           }}
         >
@@ -664,7 +666,7 @@ export default function ProveedoresPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
                 gap: 12,
               }}
             >
@@ -766,7 +768,7 @@ export default function ProveedoresPage() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
                   gap: 12,
                 }}
               >
@@ -838,15 +840,20 @@ export default function ProveedoresPage() {
         <SheetContent
           style={{
             background: "var(--bg-surface)",
-            width: 380,
+            width: "min(380px, 100vw)",
+            maxWidth: "100vw",
             borderLeft: "1px solid var(--border-default)",
+            overflowY: "auto",
+            // Encima de la barra de navegación móvil (z-60, fija abajo): el
+            // Sheet va al final del body, así que con el mismo z la tapa.
+            zIndex: 60,
           }}
         >
           {detalle && (
             <>
               <SheetHeader>
                 <SheetTitle
-                  style={{ color: "var(--text-primary)", fontSize: 15 }}
+                  style={{ color: "var(--text-primary)", fontSize: 15, paddingRight: 32, overflowWrap: "anywhere" }}
                 >
                   {detalle.razonSocial}
                 </SheetTitle>
@@ -854,6 +861,7 @@ export default function ProveedoresPage() {
               <div
                 style={{
                   marginTop: 20,
+                  padding: "0 16px 16px",
                   display: "flex",
                   flexDirection: "column",
                   gap: 14,
@@ -969,7 +977,7 @@ export default function ProveedoresPage() {
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 20 }}>
                   <button
                     onClick={() => abrirEdicion(detalle)}
                     style={{

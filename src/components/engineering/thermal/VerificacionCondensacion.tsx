@@ -183,6 +183,7 @@ export default function VerificacionCondensacion({
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: 8,
           padding: "8px 12px",
@@ -190,7 +191,7 @@ export default function VerificacionCondensacion({
           background: "var(--bg-surface)",
         }}
       >
-        <Droplets size={13} style={{ color: "var(--primary)" }} />
+        <Droplets size={13} style={{ color: "var(--primary)", flexShrink: 0 }} />
         <span
           style={{
             fontSize: 11,
@@ -288,7 +289,7 @@ export default function VerificacionCondensacion({
             style={{ color: "var(--success, #2E9E6B)", flexShrink: 0, marginTop: 1 }}
           />
         )}
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div
             style={{
               fontSize: 11,
@@ -336,7 +337,7 @@ export default function VerificacionCondensacion({
               style={{ color: "var(--warning, #C77700)", flexShrink: 0, marginTop: 1 }}
             />
           )}
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <div
               style={{
                 fontSize: 11,

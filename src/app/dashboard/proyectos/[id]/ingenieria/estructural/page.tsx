@@ -163,18 +163,18 @@ export default function EstructuralPage() {
   return (
     <div className="h-full flex flex-col bg-[var(--bg-base)]">
       {/* Header */}
-      <div className="border-b border-[var(--border-default)] px-6 py-4 flex flex-wrap items-center justify-between gap-4 bg-[var(--bg-surface)] shrink-0">
-        <div className="flex items-center gap-4">
+      <div className="border-b border-[var(--border-default)] px-4 @xl:px-6 py-4 flex flex-wrap items-center justify-between gap-4 bg-[var(--bg-surface)] shrink-0">
+        <div className="flex items-center gap-4 min-w-0 flex-1">
           <Link
             href={`/dashboard/proyectos/${id}/ingenieria`}
-            className="p-2 hover:bg-[var(--bg-elevated)] rounded-md text-[var(--text-secondary)] transition-colors"
+            className="h-9 w-9 shrink-0 flex items-center justify-center hover:bg-[var(--bg-elevated)] rounded-md text-[var(--text-secondary)] transition-colors"
             title="Volver al Hub de Ingeniería"
           >
             <ChevronLeft size={18} />
           </Link>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl font-bold text-[var(--text-primary)]">
+              <h1 className="text-xl font-bold text-[var(--text-primary)] break-words">
                 Ingeniería Estructural — Análisis Sísmico
               </h1>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
@@ -210,22 +210,22 @@ export default function EstructuralPage() {
         </button>
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-4 @xl:p-6">
         <div className="max-w-5xl mx-auto flex flex-col gap-6">
           {/* Formulario */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm flex items-start gap-6"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm flex items-start gap-6"
           >
-            <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] rounded-lg flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] rounded-lg hidden @xl:flex items-center justify-center shrink-0">
               <Box size={24} />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <h2 className="text-base font-bold text-[var(--text-primary)] mb-4">
                 Parámetros del edificio
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
                 <Field label="Zona Sísmica">
                   <select
                     value={form.zona}
@@ -298,9 +298,9 @@ export default function EstructuralPage() {
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm"
+              className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h2 className="text-base font-bold text-[var(--text-primary)]">Resultado</h2>
                 {ultimoGuardado && (
                   <span className="text-[11px] text-[var(--text-muted)] font-mono">
@@ -308,7 +308,7 @@ export default function EstructuralPage() {
                   </span>
                 )}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+              <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4 mb-4">
                 <Metric label="Clase de Suelo" value={resultado.claseSuelo} />
                 <Metric label="Coef. Sísmico Cs" value={resultado.Cs_usado.toFixed(4)} sub={resultado.gobernadoPor} />
                 <Metric label="Cortante Basal V" value={`${resultado.cortante_base_V_kN.toFixed(1)} kN`} />
@@ -352,7 +352,7 @@ function PredimensionamientoPanel() {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm"
+      className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
     >
       <h2 className="text-base font-bold text-[var(--text-primary)] mb-1">
         Predimensionamiento de Elementos
@@ -401,7 +401,7 @@ function CalcLosa() {
   };
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         <Field label="Luz libre (m)">
           <input type="number" min={0} value={luce} onChange={(e) => setLuce(e.target.value)} placeholder="ej. 4.5" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
@@ -412,7 +412,7 @@ function CalcLosa() {
       <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
             <Metric label="Espesor mín." value={`${r.espesorMinMm} mm`} />
             <Metric label="Flecha máx." value={`${r.flechaMaxMm.toFixed(1)} mm`} sub={r.cumpleFlechaMin ? "cumple" : "no cumple"} />
             <Metric label="Momento" value={`${r.momentoKNm} kN·m`} />
@@ -435,7 +435,7 @@ function CalcViga() {
   };
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         <Field label="Luz libre (m)">
           <input type="number" min={0} value={luce} onChange={(e) => setLuce(e.target.value)} placeholder="ej. 6" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
@@ -446,7 +446,7 @@ function CalcViga() {
       <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
             <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
             <Metric label="Base recomendada" value={`${r.baseRecomMm} mm`} />
             <Metric label="Armadura (+)" value={`${r.armaduraPositiva_cm2} cm²`} />
@@ -471,7 +471,7 @@ function CalcPilar() {
   };
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4">
         <Field label="Largo sección (cm)">
           <input type="number" min={0} value={largo} onChange={(e) => setLargo(e.target.value)} placeholder="30" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
@@ -488,7 +488,7 @@ function CalcPilar() {
       <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
             <Metric label="Esbeltez λ" value={r.esbeltez.toString()} sub={r.cumpleEsbeltez ? "cumple" : "no cumple"} />
             <Metric label="P crítica Euler" value={`${r.cargaCriticaEulerKN} kN`} />
             <Metric label="Acero mín." value={`${r.pAreaMinCm2} cm²`} />
@@ -510,7 +510,7 @@ function CalcZapata() {
   };
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         <Field label="Carga P (kN)">
           <input type="number" min={0} value={p} onChange={(e) => setP(e.target.value)} placeholder="800" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
         </Field>
@@ -521,7 +521,7 @@ function CalcZapata() {
       <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
       {r && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
             <Metric label="Área mín." value={`${r.areaMinM2} m²`} />
             <Metric label="Lado" value={`${r.ladoMm} mm`} />
             <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
@@ -560,12 +560,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Metric({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-3">
+    <div className="min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-3">
       <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-1">
         {label}
       </div>
-      <div className="text-lg font-bold text-[var(--text-primary)] font-mono">{value}</div>
-      {sub && <div className="text-[10px] text-[var(--text-muted)] mt-0.5">{sub}</div>}
+      <div className="text-lg font-bold text-[var(--text-primary)] font-mono break-words">{value}</div>
+      {sub && <div className="text-[10px] text-[var(--text-muted)] mt-0.5 break-words">{sub}</div>}
     </div>
   );
 }

@@ -167,9 +167,8 @@ export default function MaquinariaPage() {
     return (
       <div
         style={{
-          padding: "24px",
+          padding: "96px 24px",
           background: "transparent",
-          minHeight: "100vh",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -183,18 +182,18 @@ export default function MaquinariaPage() {
   }
 
   return (
-    <div
-      style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
-    >
+    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
       <div
         style={{
           marginBottom: "24px",
           display: "flex",
+          flexWrap: "wrap",
+          gap: "12px",
           justifyContent: "space-between",
           alignItems: "flex-end",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h1
             style={{
               fontFamily: "Sora, sans-serif",
@@ -218,7 +217,7 @@ export default function MaquinariaPage() {
             preventivas.
           </p>
 
-          <div style={{ position: "relative", width: "300px" }}>
+          <div style={{ position: "relative", width: "min(300px, 100%)" }}>
             <Search
               size={14}
               color="var(--text-muted)"
@@ -281,7 +280,7 @@ export default function MaquinariaPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
               gap: "20px",
               marginBottom: "20px",
             }}
@@ -298,7 +297,7 @@ export default function MaquinariaPage() {
                 placeholder="Ej. ABCD-12"
               />
             </div>
-            <div style={{ gridColumn: "span 2" }}>
+            <div className="@xl:col-span-2">
               <label style={labelStyle}>Marca y Modelo</label>
               <input
                 type="text"
@@ -332,7 +331,7 @@ export default function MaquinariaPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
               gap: "20px",
               marginBottom: "20px",
             }}
@@ -390,7 +389,7 @@ export default function MaquinariaPage() {
           </div>
 
           <div
-            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
           >
             <button
               type="button"
@@ -461,7 +460,7 @@ export default function MaquinariaPage() {
             }}
           >
             <div className="overflow-x-auto">
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table style={{ width: "100%", minWidth: 760, borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
@@ -516,6 +515,7 @@ export default function MaquinariaPage() {
                             fontWeight: 700,
                             fontFamily: "monospace",
                             letterSpacing: "1px",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           <span

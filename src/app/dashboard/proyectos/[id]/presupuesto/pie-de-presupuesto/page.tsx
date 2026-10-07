@@ -261,10 +261,10 @@ export default function PiePresupuestoPage() {
 
   // ── Render ──
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-mono">
+    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] font-mono">
       {/* HEADER */}
-      <div className="border-b-4 border-[var(--text-primary)] px-6 py-4 flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-4">
+      <div className="border-b-4 border-[var(--text-primary)] px-4 @xl:px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-4 min-w-0">
           <Link
             href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
             className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-[var(--status-warning)] transition-colors"
@@ -273,11 +273,11 @@ export default function PiePresupuestoPage() {
             Presupuesto
           </Link>
           <div className="w-px h-5 bg-[var(--text-primary)]" />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-surface)] flex items-center justify-center shrink-0">
               <Calculator size={14} />
             </div>
-            <div>
+            <div className="min-w-0 break-words">
               <h1 className="text-sm font-bold uppercase tracking-widest">
                 Pie de Presupuesto
               </h1>
@@ -318,9 +318,9 @@ export default function PiePresupuestoPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8 grid grid-cols-12 gap-6">
+      <div className="max-w-7xl mx-auto px-4 @xl:px-6 py-8 grid grid-cols-12 gap-6">
         {/* ── COLUMNA IZQUIERDA ── */}
-        <div className="col-span-12 lg:col-span-4 flex flex-col gap-4">
+        <div className="col-span-12 @4xl:col-span-4 min-w-0 flex flex-col gap-4">
 
           {/* Selector de fuente del CD */}
           <div className="border-2 border-[var(--text-primary)] p-4">
@@ -371,7 +371,7 @@ export default function PiePresupuestoPage() {
                     <p className="text-[10px] text-[var(--text-muted)] mb-2">
                       {partidas.length} partidas cargadas
                     </p>
-                    <p className="text-lg font-bold font-mono text-[var(--text-primary)]">
+                    <p className="text-lg font-bold font-mono text-[var(--text-primary)] break-all">
                       {clp(costoDirecto)}
                     </p>
                   </div>
@@ -388,7 +388,7 @@ export default function PiePresupuestoPage() {
                     type="text"
                     value={costoDirectoManual}
                     onChange={(e) => setCostoDirectoManual(e.target.value)}
-                    className="flex-1 border-2 border-[var(--text-primary)] px-2 py-2 font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-[var(--status-warning)]"
+                    className="flex-1 min-w-0 w-full border-2 border-[var(--text-primary)] px-2 py-2 font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-[var(--status-warning)]"
                     placeholder="50000000"
                   />
                 </div>
@@ -468,9 +468,9 @@ export default function PiePresupuestoPage() {
                   { label: `+ Imprevistos (${config.imprevistosPct}%)`, value: resultado.montoImprevistos, dim: true },
                   { label: `+ Utilidad (${config.utilidadPct}%)`, value: resultado.montoUtilidad, dim: true },
                 ].map(({ label, value, dim }) => (
-                  <div key={label} className="flex justify-between text-xs">
+                  <div key={label} className="flex justify-between gap-2 text-xs">
                     <span className={dim ? "text-[var(--text-muted)]" : "text-[var(--bg-surface)]"}>{label}</span>
-                    <span className={dim ? "text-[var(--text-muted)]" : "font-bold"}>{clp(value)}</span>
+                    <span className={`whitespace-nowrap tabular-nums ${dim ? "text-[var(--text-muted)]" : "font-bold"}`}>{clp(value)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between text-xs border-t border-[var(--border-strong)] pt-1.5">
@@ -481,9 +481,9 @@ export default function PiePresupuestoPage() {
                   <span className="text-[var(--text-muted)]">+ IVA {config.ivaPct}%</span>
                   <span>{clp(resultado.montoIva)}</span>
                 </div>
-                <div className="flex justify-between text-sm border-t-2 border-[var(--status-warning)] pt-2 mt-1">
+                <div className="flex flex-wrap justify-between gap-x-2 text-sm border-t-2 border-[var(--status-warning)] pt-2 mt-1">
                   <span className="font-bold uppercase tracking-wider text-[var(--status-warning)]">TOTAL</span>
-                  <span className="font-bold text-[var(--status-warning)] text-base">{clp(resultado.totalPresupuesto)}</span>
+                  <span className="font-bold text-[var(--status-warning)] text-base whitespace-nowrap tabular-nums">{clp(resultado.totalPresupuesto)}</span>
                 </div>
               </div>
             </div>
@@ -491,7 +491,7 @@ export default function PiePresupuestoPage() {
         </div>
 
         {/* ── COLUMNA DERECHA ── */}
-        <div className="col-span-12 lg:col-span-8 flex flex-col gap-6">
+        <div className="col-span-12 @4xl:col-span-8 min-w-0 flex flex-col gap-6">
 
           {/* Tabla cierre NCh 1156 */}
           <div className="border-2 border-[var(--text-primary)]">
@@ -500,7 +500,8 @@ export default function PiePresupuestoPage() {
                 Estructura de Cierre Financiero — NCh 1156
               </h2>
             </div>
-            <table className="w-full">
+            <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[440px]">
               <thead>
                 <tr className="border-b-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
                   <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-left">
@@ -537,15 +538,16 @@ export default function PiePresupuestoPage() {
                 )}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Panel Detalle GG */}
           <div className="border-2 border-[var(--text-primary)]">
             <button
               onClick={() => setDetalleGGOpen((v) => !v)}
-              className="w-full border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--bg-elevated)] flex items-center justify-between hover:bg-[var(--bg-base)] transition-colors"
+              className="w-full border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--bg-elevated)] flex items-center justify-between gap-3 hover:bg-[var(--bg-base)] transition-colors"
             >
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--text-primary)] text-left">
                   Detalle Gastos Generales
                 </h2>
@@ -555,9 +557,9 @@ export default function PiePresupuestoPage() {
                 </p>
               </div>
               {detalleGGOpen ? (
-                <ChevronDown size={14} />
+                <ChevronDown size={14} className="shrink-0" />
               ) : (
-                <ChevronRight size={14} />
+                <ChevronRight size={14} className="shrink-0" />
               )}
             </button>
 
@@ -576,7 +578,7 @@ export default function PiePresupuestoPage() {
                       className="border-b border-[var(--border-subtle)] last:border-b-0"
                     >
                       {/* Cabecera categoría */}
-                      <div className="flex items-center justify-between px-4 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
                           {CATEGORIAS_GASTO_LABEL[cat]}
                         </span>
@@ -639,12 +641,12 @@ export default function PiePresupuestoPage() {
                             />
                             <span className="text-[10px] text-[var(--text-muted)]">%</span>
                           </div>
-                          <span className="text-xs font-mono font-bold w-28 text-right text-[var(--text-secondary)] shrink-0">
+                          <span className="text-xs font-mono font-bold w-24 @md:w-28 text-right text-[var(--text-secondary)] shrink-0 whitespace-nowrap tabular-nums">
                             {clp(linea.monto ?? 0)}
                           </span>
                           <button
                             onClick={() => eliminarLineaGG(linea.id)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity text-[var(--text-muted)] hover:text-[var(--status-error)]"
+                            className="opacity-100 @3xl:opacity-0 @3xl:group-hover:opacity-100 transition-opacity text-[var(--text-muted)] hover:text-[var(--status-error)] shrink-0"
                           >
                             <Trash2 size={11} />
                           </button>
@@ -657,7 +659,7 @@ export default function PiePresupuestoPage() {
                 {/* Footer detalle GG */}
                 {resultado && (
                   <div className="px-4 py-3 bg-[var(--bg-base)] border-t-2 border-[var(--text-primary)] flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
                         Subtotal Detalle GG
                       </span>
@@ -675,7 +677,7 @@ export default function PiePresupuestoPage() {
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center gap-4 text-right">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-right">
                       <span className="text-[10px] text-[var(--text-muted)]">
                         Detalle:{" "}
                         {clp(

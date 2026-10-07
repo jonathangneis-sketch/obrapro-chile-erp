@@ -206,7 +206,7 @@ function KpiCard({
       />
       <div className="flex items-center gap-5 relative z-10">
         <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center border shadow-inner"
+          className="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center border shadow-inner"
           style={{
             backgroundColor: `color-mix(in srgb, ${color} 9%, transparent)`,
             color: color,
@@ -215,12 +215,12 @@ function KpiCard({
         >
           <Icon size={24} strokeWidth={2} />
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             {label}
           </p>
-          <div className="flex items-end gap-2 mt-0.5">
-            <p className="text-2xl font-black font-sora tracking-tight text-[var(--text-primary)]">
+          <div className="flex items-end gap-2 mt-0.5 min-w-0">
+            <p title={value} className="text-xl @7xl:text-2xl font-black font-sora tracking-tight text-[var(--text-primary)] tabular-nums truncate">
               {value}
             </p>
           </div>
@@ -351,11 +351,11 @@ function PreCierreModal({
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="relative bg-[var(--bg-surface)] rounded-2xl shadow-2xl border border-[var(--border-subtle)] w-full max-w-lg overflow-hidden"
+        className="relative bg-[var(--bg-surface)] rounded-2xl shadow-2xl border border-[var(--border-subtle)] w-full max-w-lg max-h-[90dvh] overflow-y-auto"
       >
         <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center gap-3">
-          <AlertTriangle className="text-[var(--status-warning)]" size={20} />
-          <h2 className="text-lg font-bold">Pre-cierre de Nómina Mensual</h2>
+          <AlertTriangle className="text-[var(--status-warning)] shrink-0" size={20} />
+          <h2 className="text-lg font-bold min-w-0">Pre-cierre de Nómina Mensual</h2>
         </div>
         <div className="p-6 space-y-6">
           <p className="text-sm text-[var(--text-secondary)]">
@@ -413,7 +413,7 @@ function PreCierreModal({
             )}
           </div>
         </div>
-        <div className="px-6 py-4 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex justify-end gap-3">
+        <div className="px-6 py-4 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-3">
           <button
             onClick={onClose}
             className="px-4 py-2 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] rounded-lg"
@@ -1187,26 +1187,26 @@ function LiquidacionesInner() {
 
   if (loading)
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-[var(--text-muted)]">
+      <div className="flex py-24 items-center justify-center text-sm text-[var(--text-muted)]">
         Cargando módulo de liquidaciones...
       </div>
     );
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
+    <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8">
       {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
 
       {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2">
-        <div>
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">
+      <div className="flex flex-col @4xl:flex-row @4xl:items-end justify-between gap-6 mb-2">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">
             Liquidaciones de Sueldo
           </h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
             Cálculo y archivo de liquidaciones · Normativa laboral chilena
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button
             disabled={periodoCerrado}
             onClick={() => requirePro(() => setShowImportCSV(true), "pro")}
@@ -1235,8 +1235,8 @@ function LiquidacionesInner() {
       </div>
 
       {/* FILTROS NAV BAR */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-col md:flex-row gap-4 justify-between items-center shadow-sm">
-        <div className="flex items-center gap-3 w-full md:w-auto">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 w-full @5xl:w-auto">
           <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
             <Filter size={14} className="text-[var(--text-muted)]" />
             <input
@@ -1270,7 +1270,7 @@ function LiquidacionesInner() {
             </select>
           </div>
         </div>
-        <div className="relative w-full md:w-80">
+        <div className="relative w-full @5xl:w-80">
           <Search
             size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
@@ -1286,7 +1286,7 @@ function LiquidacionesInner() {
       </div>
 
       {/* KPIs DEL PERIODO */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-4">
         <KpiCard
           label="Nómina Emitida"
           value={fmt(totalNomina)}
@@ -1326,7 +1326,7 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none"
+          className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none"
         >
           <FileText
             size={48}
@@ -1342,7 +1342,7 @@ function LiquidacionesInner() {
             el histórico o haz un pre-cierre para calcular a todos los
             trabajadores de una vez.
           </p>
-          <div className="flex justify-center gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
             <button
               disabled={periodoCerrado}
               onClick={() => {
@@ -1521,7 +1521,7 @@ export default function LiquidacionesPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm">
+        <div className="flex py-24 items-center justify-center text-sm">
           Cargando...
         </div>
       }

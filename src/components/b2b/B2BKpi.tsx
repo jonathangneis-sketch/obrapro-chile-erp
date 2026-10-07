@@ -41,19 +41,19 @@ export function B2BKpi({
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <span className="min-w-0 break-words font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
           {etiqueta}
         </span>
         {Icono && (
           <Icono
             size={16}
-            className={alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]"}
+            className={cn("shrink-0", alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]")}
           />
         )}
       </div>
 
-      <div className="mt-4 flex items-baseline gap-2">
-        <span className="font-mono text-[32px] font-black leading-none tracking-tight text-[var(--text-primary)]">
+      <div className="mt-4 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="min-w-0 max-w-full break-words font-mono text-[clamp(22px,9cqi,32px)] font-black leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
           {valor}
         </span>
         {unidad && (

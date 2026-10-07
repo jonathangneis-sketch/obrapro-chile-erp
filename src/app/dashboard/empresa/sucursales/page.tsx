@@ -121,7 +121,7 @@ export default function SucursalesPage() {
         style={{
           padding: "24px",
           background: "transparent",
-          minHeight: "100vh",
+          minHeight: "50dvh",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -135,18 +135,18 @@ export default function SucursalesPage() {
   }
 
   return (
-    <div
-      style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
-    >
+    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
       <div
         style={{
           marginBottom: "24px",
           display: "flex",
+          flexWrap: "wrap",
+          gap: "12px",
           justifyContent: "space-between",
           alignItems: "center",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h1
             style={{
               fontFamily: "Sora, sans-serif",
@@ -196,7 +196,7 @@ export default function SucursalesPage() {
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
             borderRadius: "12px",
-            padding: "24px",
+            padding: "clamp(16px, 4vw, 24px)",
             marginBottom: "24px",
           }}
         >
@@ -214,7 +214,7 @@ export default function SucursalesPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
               gap: "20px",
               marginBottom: "20px",
             }}
@@ -255,7 +255,7 @@ export default function SucursalesPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
               gap: "20px",
               marginBottom: "20px",
             }}
@@ -296,7 +296,7 @@ export default function SucursalesPage() {
           </div>
 
           <div
-            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
           >
             <button
               type="button"
@@ -338,7 +338,7 @@ export default function SucursalesPage() {
       {items.length === 0 && !showForm ? (
         <div
           style={{
-            padding: "64px",
+            padding: "clamp(24px, 8vw, 64px)",
             textAlign: "center",
             background: "var(--bg-surface)",
             border: `1px dashed var(--border-default)`,
@@ -376,7 +376,7 @@ export default function SucursalesPage() {
             }}
           >
             <div className="overflow-x-auto">
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table style={{ width: "100%", minWidth: 720, borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {[

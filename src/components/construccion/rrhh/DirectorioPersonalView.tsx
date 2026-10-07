@@ -85,7 +85,7 @@ const sty = {
     gap: "0.75rem",
     alignItems: "center",
   },
-  searchInner: { flex: 1, position: "relative" as const },
+  searchInner: { flex: 1, minWidth: 0, position: "relative" as const },
   searchInput: {
     width: "100%",
     background: "var(--bg-base)",
@@ -141,6 +141,7 @@ const sty = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: "0.5rem",
   },
   tag: {
     fontSize: "0.65rem",
@@ -168,6 +169,8 @@ const sty = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap" as const,
+    gap: "0.5rem",
     fontSize: "0.75rem",
   },
   divider: { borderTop: "1px solid var(--border-subtle)", margin: "0.25rem 0" },
@@ -207,6 +210,7 @@ const sty = {
   headerActions: {
     display: "flex",
     alignItems: "center",
+    flexWrap: "wrap" as const,
     gap: "0.75rem",
   },
   modal: {
@@ -256,7 +260,12 @@ const sty = {
     outline: "none",
     boxSizing: "border-box" as const,
   },
-  formGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" },
+  // 2 columnas cuando caben (~2×200 px); en móvil, 1 sola.
+  formGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
+    gap: "0.75rem",
+  },
   checkRow: {
     display: "flex",
     alignItems: "center",
@@ -343,7 +352,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
       <div style={{ height: 3, background: "var(--primary)" }} />
       <div style={sty.cardBody}>
         <div style={sty.row}>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <h3
               style={{
                 fontWeight: 700,
@@ -354,7 +363,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
             >
               {t.nombres} {t.apellidos}
             </h3>
-            <span style={sty.mono}>{t.id}</span>
+            <span style={{ ...sty.mono, wordBreak: "break-all" }}>{t.id}</span>
           </div>
           <span
             style={{
@@ -544,7 +553,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
     <div style={sty.page}>
       {/* Header */}
       <div style={sty.header}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={sty.titleRow}>
             <HardHat size={22} style={{ color: "var(--accent)" }} />
             <span>Directorio de Personal</span>
@@ -930,7 +939,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     style={{ ...sty.input, opacity: form.asignacionTramo ? 1 : 0.5 }}
                   />
                 </div>
-                <div style={{ gridColumn: "span 2" }}>
+                <div style={{ gridColumn: "1 / -1" }}>
                   <label style={sty.checkRow}>
                     <input
                       type="checkbox"
@@ -942,7 +951,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     Tiene ODI firmado (Obligación de Informar riesgos)
                   </label>
                 </div>
-                <div style={{ gridColumn: "span 2" }}>
+                <div style={{ gridColumn: "1 / -1" }}>
                   <label style={sty.checkRow}>
                     <input
                       type="checkbox"
@@ -960,6 +969,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
+                  flexWrap: "wrap",
                   gap: "0.75rem",
                 }}
               >

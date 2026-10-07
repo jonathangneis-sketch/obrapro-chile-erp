@@ -39,7 +39,7 @@ export function ControlTab() {
 
               return (
                 <div key={rc.id} className={`flex flex-col md:flex-row justify-between items-start md:items-center gap-2 p-2 bg-[#eee2c6] border-l-[3px] ${warn ? "border-[#a53410]" : "border-[var(--status-success)]"} text-xs flex-wrap`}>
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <strong className="font-oswald tracking-wide uppercase">{rc.name}</strong><br />
                     <span className="text-[#5c5138] text-[10px] font-mono">
                       {need.toLocaleString("es-CL", { maximumFractionDigits: 2 })} {rc.und} · techo ${Math.round(disp).toLocaleString("es-CL")}

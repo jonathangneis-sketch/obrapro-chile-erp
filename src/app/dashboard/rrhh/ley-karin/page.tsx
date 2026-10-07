@@ -139,8 +139,8 @@ export default function LeyKarinPage() {
 
   if (token) {
     return (
-      <div className="flex flex-col gap-8 p-6 md:p-12 min-h-screen bg-[var(--bg-base)] items-center justify-center">
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-10 md:p-12 max-w-lg w-full text-center shadow-xl">
+      <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-12 min-h-[50dvh] bg-[var(--bg-base)] items-center justify-center">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 @md:p-10 @3xl:p-12 max-w-lg w-full text-center shadow-xl">
           <div className="w-20 h-20 bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 size={40} />
           </div>
@@ -152,7 +152,7 @@ export default function LeyKarinPage() {
             sin volver a identificarte.
           </p>
           <div className="flex items-center gap-2 justify-center mb-8">
-            <code className="px-4 py-3 bg-[var(--bg-base)] rounded-xl font-mono text-sm font-bold tracking-wider break-all">
+            <code className="min-w-0 px-4 py-3 bg-[var(--bg-base)] rounded-xl font-mono text-sm font-bold tracking-wider break-all">
               {token}
             </code>
             <button
@@ -161,7 +161,7 @@ export default function LeyKarinPage() {
                 void navigator.clipboard.writeText(token);
                 toast.success("Código copiado");
               }}
-              className="p-3 rounded-xl border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="shrink-0 p-3 rounded-xl border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               title="Copiar código de seguimiento"
             >
               <Copy size={16} />
@@ -184,13 +184,13 @@ export default function LeyKarinPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-screen bg-[var(--bg-base)]">
+    <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-12 bg-[var(--bg-base)]">
       <div className="max-w-[800px] mx-auto w-full flex flex-col gap-6">
         <div className="mt-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-full text-xs font-black uppercase tracking-wider mb-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
             <ShieldAlert size={14} /> Canal Confidencial
           </div>
-          <h1 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] tracking-tight">
+          <h1 className="text-3xl @2xl:text-4xl font-black text-[var(--text-primary)] tracking-tight break-words">
             Portal Ley Karin (Ley 21.643)
           </h1>
           <p className="text-[var(--text-muted)] mt-2 text-lg">
@@ -199,7 +199,7 @@ export default function LeyKarinPage() {
         </div>
 
         {puedeInstruir && (
-          <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1 rounded-xl w-fit">
+          <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1 rounded-xl w-fit max-w-full overflow-x-auto">
             {([
               ["denunciar", "Registrar denuncia"],
               ["bandeja", "Bandeja de denuncias"],
@@ -208,7 +208,7 @@ export default function LeyKarinPage() {
                 key={clave}
                 type="button"
                 onClick={() => setVista(clave)}
-                className={"px-4 py-2 text-sm font-bold rounded-lg transition-all " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+                className={"shrink-0 whitespace-nowrap px-4 py-2 text-sm font-bold rounded-lg transition-all " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
               >
                 {etiqueta}
               </button>
@@ -229,7 +229,7 @@ export default function LeyKarinPage() {
           </p>
         </div>
 
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 md:p-10 shadow-sm">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-4 @md:p-6 @3xl:p-10 shadow-sm">
           <div className="flex bg-[var(--bg-base)] p-1.5 rounded-2xl mb-8">
             <button
               type="button"
@@ -249,8 +249,8 @@ export default function LeyKarinPage() {
 
           <form className="space-y-6" onSubmit={enviar}>
             {!anonima && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-[var(--bg-elevated)] rounded-2xl border border-[var(--border-subtle)]">
-                <div className="md:col-span-2">
+              <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6 p-4 @md:p-6 bg-[var(--bg-elevated)] rounded-2xl border border-[var(--border-subtle)]">
+                <div className="@xl:col-span-2">
                   <p className="text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">Tus datos</p>
                 </div>
                 <div className="space-y-2">
@@ -284,8 +284,8 @@ export default function LeyKarinPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-[var(--bg-elevated)] rounded-2xl border border-[var(--border-subtle)]">
-              <div className="md:col-span-2">
+            <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6 p-4 @md:p-6 bg-[var(--bg-elevated)] rounded-2xl border border-[var(--border-subtle)]">
+              <div className="@xl:col-span-2">
                 <p className="text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">A quién denuncias</p>
               </div>
               <div className="space-y-2">

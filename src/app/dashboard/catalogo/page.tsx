@@ -156,11 +156,11 @@ export default function CatalogoRecursosPage() {
     "rounded-lg text-[12px] px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-all";
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
+    <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
       <header className="sticky top-0 z-30 bg-[var(--bg-base)]/85 backdrop-blur-md border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20">
+            <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20">
               <Boxes size={16} strokeWidth={2.5} />
             </div>
             <div className="min-w-0">
@@ -180,7 +180,7 @@ export default function CatalogoRecursosPage() {
               onClick={() => void fetchResources()}
               disabled={esperandoSesion || loading}
               title="Recargar catálogo"
-              className="p-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors disabled:opacity-50"
+              className="h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors disabled:opacity-50"
             >
               <RotateCcw size={14} />
             </button>
@@ -196,9 +196,9 @@ export default function CatalogoRecursosPage() {
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-6 py-6 space-y-5">
+      <div className="max-w-7xl mx-auto px-4 @xl:px-6 py-6 space-y-5">
         {/* KPIs por categoría */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-3">
           {CATEGORIAS.map((cat, i) => (
             <motion.button
               key={cat}
@@ -226,8 +226,8 @@ export default function CatalogoRecursosPage() {
         </div>
 
         {/* Filtros */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1 min-w-[220px]">
+        <div className="flex flex-col @xl:flex-row @xl:flex-wrap gap-3">
+          <div className="relative flex-1 min-w-0 @xl:min-w-[220px]">
             <Search
               size={14}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"

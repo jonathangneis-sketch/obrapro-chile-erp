@@ -48,10 +48,10 @@ export default function CPHSDashboard() {
   };
 
   return (
-    <div className="p-8 max-w-[1200px] mx-auto">
+    <div className="p-4 @md:p-6 @3xl:p-8 max-w-[1200px] mx-auto">
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-black text-[var(--text-primary)]">Comité Paritario (CPHS)</h1>
+        <div className="min-w-0">
+          <h1 className="text-3xl font-black text-[var(--text-primary)] break-words">Comité Paritario (CPHS)</h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">Gestión de integrantes, cursos y actas mensuales</p>
         </div>
       </motion.div>
@@ -69,14 +69,14 @@ export default function CPHSDashboard() {
       ) : (
         <div className="space-y-6">
           {comites.map(cphs => (
-            <div key={cphs.id} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-xl flex items-center justify-center">
+            <div key={cphs.id} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[var(--border-subtle)]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 shrink-0 bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-xl flex items-center justify-center">
                     <Users className="text-[var(--status-info)]" size={20} />
                   </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-[var(--text-primary)]">CPHS Proyecto {cphs.proyectoId}</h2>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold text-[var(--text-primary)] break-all">CPHS Proyecto {cphs.proyectoId}</h2>
                     <p className="text-xs text-[var(--text-muted)]">Constituido el {cphs.fechaConstitucion?.toDate ? cphs.fechaConstitucion.toDate().toLocaleDateString("es-CL") : 'N/A'}</p>
                   </div>
                 </div>
@@ -87,7 +87,7 @@ export default function CPHSDashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
                 <div>
                   <h3 className="text-sm font-bold text-[var(--text-secondary)] mb-4 flex items-center gap-2">
                     Miembros y Cursos 16h
@@ -100,12 +100,12 @@ export default function CPHSDashboard() {
                       else if (diasRestantes <= 30) semaforo = "bg-[var(--status-warning)]";
 
                       return (
-                        <div key={miembro.id} className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                          <div>
+                        <div key={miembro.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                          <div className="min-w-0 break-words">
                             <p className="text-sm font-bold text-[var(--text-primary)]">{miembro.nombre}</p>
                             <p className="text-xs text-[var(--text-muted)] uppercase">{miembro.rol} - {miembro.tipo}</p>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 shrink-0">
                             <div className="text-right">
                               <p className="text-[10px] text-[var(--text-muted)]">Curso 16h</p>
                               {miembro.cursoPrevencion?.realizado ? (

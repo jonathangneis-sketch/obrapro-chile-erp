@@ -31,7 +31,7 @@ export default function PartidaCardTabs({
   onAddHerr: () => void;
 }) {
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       {TABS.map((tab) => {
         const active = activeTab === tab.id;
         const Icon = tab.icon;
@@ -42,7 +42,7 @@ export default function PartidaCardTabs({
           <button
             key={tab.id}
             onClick={() => onChangeTab(tab.id)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wider transition-all"
+            className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wider transition-all"
             style={{
               background: active ? tab.bg : "transparent",
               border: `1px solid ${active ? tab.border : "#E2E8F0"}`,

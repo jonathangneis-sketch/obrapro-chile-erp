@@ -274,25 +274,25 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-6xl h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-6xl h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between px-8 py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
+            <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
                   <Users size={22} strokeWidth={2.5} />
                 </div>
-                <div>
-                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)]">Finiquito Masivo por Cierre de Obra</h2>
+                <div className="min-w-0">
+                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)] break-words">Finiquito Masivo por Cierre de Obra</h2>
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Art. 159 N°5 CT — conclusión del trabajo o servicio que dio origen al contrato</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all">
+              <button type="button" onClick={onClose} className="shrink-0 p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all">
                 <X size={20} />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto flex flex-col">
-              <div className="p-8 space-y-6">
+              <div className="p-4 sm:p-8 space-y-6">
                 {indicadoresEnRespaldo && (
                   <AvisoIndicadoresRespaldo
                     periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
@@ -348,7 +348,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                 {!loadingTrabajadores && trabajadores.length > 0 && (
                   <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)]">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
+                      <table className="w-full min-w-[900px] text-left border-collapse">
                         <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                           <tr>
                             {["", "Trabajador", "Causal", "Indemnización", "Aviso previo", "Feriado", "Total", "Estado"].map((h) => (
@@ -456,7 +456,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
               </div>
             </div>
 
-            <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-6 flex items-center justify-between gap-3 shrink-0">
+            <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="text-[12px] text-[var(--text-secondary)]">
                 {cantidadIncluidos > 0 && (
                   <>
@@ -464,7 +464,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                   </>
                 )}
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={onClose} className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all">
                   Cerrar
                 </button>
@@ -472,7 +472,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                   type="button"
                   onClick={handleGenerar}
                   disabled={generando || !fechaTermino || cantidadIncluidos === 0}
-                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-lg transition-all disabled:opacity-50 min-w-[220px]"
+                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-lg transition-all disabled:opacity-50 min-w-[min(220px,100%)]"
                 >
                   {generando ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {generando ? "Generando…" : `Generar ${cantidadIncluidos || ""} finiquito(s)`}

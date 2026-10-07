@@ -76,7 +76,7 @@ export function ScorecardDetalle({ scorecard }: { scorecard: Scorecard | undefin
         gap: 10,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <TrendingUp size={14} style={{ color: "var(--primary)" }} />
           <span style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
@@ -123,6 +123,7 @@ function MetricaRow({
         style={{
           display: "flex",
           justifyContent: "space-between",
+          gap: 8,
           fontSize: 11,
           color: "var(--text-secondary)",
           marginBottom: 3,

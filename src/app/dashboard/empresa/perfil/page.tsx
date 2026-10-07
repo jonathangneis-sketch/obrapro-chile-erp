@@ -159,7 +159,7 @@ export default function EmpresaPerfilPage() {
   const labelClass = "block mb-2 text-[11px] font-extrabold uppercase tracking-[0.05em] text-[var(--text-secondary)]";
 
   return (
-    <div className="w-full max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="w-full max-w-4xl mx-auto px-4 @xl:px-6 py-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {!puedeEditar && (
         <div
           role="note"
@@ -171,7 +171,7 @@ export default function EmpresaPerfilPage() {
       )}
 
       <div className="mb-8">
-        <h1 className="text-3xl font-black tracking-tight text-[var(--text-primary)] mb-2">
+        <h1 className="break-words text-2xl @md:text-3xl font-black tracking-tight text-[var(--text-primary)] mb-2">
           Perfil de Empresa
         </h1>
         <p className="text-[14px] text-[var(--text-secondary)] font-medium">
@@ -188,8 +188,8 @@ export default function EmpresaPerfilPage() {
       >
         <fieldset disabled={!puedeEditar || saving} className="contents">
         {/* Identificación Corporativa */}
-        <div className="p-8 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 mb-8">
+        <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-3 mb-6 @md:mb-8">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] rounded-xl text-[var(--status-info)]">
               <Building2 size={22} strokeWidth={2.5} />
             </div>
@@ -198,7 +198,7 @@ export default function EmpresaPerfilPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-8 gap-y-6">
             <div>
               <label className={labelClass}>Razón Social</label>
               <Input
@@ -221,7 +221,7 @@ export default function EmpresaPerfilPage() {
                 className="h-10 text-[13px] font-medium"
               />
             </div>
-            <div className="md:col-span-2">
+            <div className="@xl:col-span-2">
               <label className={labelClass}>Giro o Actividad Económica</label>
               <Input
                 name="giro"
@@ -230,7 +230,7 @@ export default function EmpresaPerfilPage() {
                 className="h-10 text-[13px] font-medium"
               />
             </div>
-            <div className="md:col-span-2">
+            <div className="@xl:col-span-2">
               <label className={labelClass}>Código Actividad Económica (SII)</label>
               <Input
                 name="codigoActividadSII"
@@ -249,8 +249,8 @@ export default function EmpresaPerfilPage() {
         </div>
 
         {/* Localización y Contacto */}
-        <div className="p-8 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 mb-8">
+        <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-3 mb-6 @md:mb-8">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl text-[var(--status-success)]">
               <MapPin size={22} strokeWidth={2.5} />
             </div>
@@ -259,8 +259,8 @@ export default function EmpresaPerfilPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
-            <div className="md:col-span-2 lg:col-span-3">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-x-8 gap-y-6">
+            <div className="@xl:col-span-2 @4xl:col-span-3">
               <label className={labelClass}>Dirección Casa Matriz</label>
               <Input
                 name="direccion"
@@ -300,7 +300,7 @@ export default function EmpresaPerfilPage() {
                 />
               </div>
             </div>
-            <div className="md:col-span-2 lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            <div className="@xl:col-span-2 @4xl:col-span-3 grid grid-cols-1 @xl:grid-cols-2 gap-x-8 gap-y-6">
               <div>
                 <label className={labelClass}>Correo Electrónico Comercial</label>
                 <Input
@@ -325,7 +325,7 @@ export default function EmpresaPerfilPage() {
                   />
                 </div>
               </div>
-              <div className="md:col-span-2">
+              <div className="@xl:col-span-2">
                 <label className={labelClass}>URL del Logo</label>
                 <Input
                   name="logo"
@@ -341,8 +341,8 @@ export default function EmpresaPerfilPage() {
         </div>
 
         {/* Representante Legal */}
-        <div className="p-8">
-          <div className="flex items-center gap-3 mb-8">
+        <div className="p-5 @md:p-8">
+          <div className="flex items-center gap-3 mb-6 @md:mb-8">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] rounded-xl text-[var(--status-warning)]">
               <User size={22} strokeWidth={2.5} />
             </div>
@@ -351,7 +351,7 @@ export default function EmpresaPerfilPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-8 gap-y-6">
             <div>
               <label className={labelClass}>Nombre Completo</label>
               <Input
@@ -376,7 +376,7 @@ export default function EmpresaPerfilPage() {
 
         </fieldset>
 
-        <div className="px-8 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex justify-end">
+        <div className="px-5 @md:px-8 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
           <button
             type="submit"
             disabled={saving || !puedeEditar}

@@ -45,11 +45,11 @@ export default function APUMaestroPage() {
   };
 
   return (
-    <div className="flex flex-col gap-8 p-6 md:p-8 min-h-[100dvh] bg-[var(--bg-elevated)]">
+    <div className="flex flex-col gap-8 p-4 @xl:p-6 @3xl:p-8 min-h-full bg-[var(--bg-elevated)]">
       
       {/* Header Compacto */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 max-w-[1400px] mx-auto w-full">
-        <div>
+      <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 max-w-[1400px] mx-auto w-full">
+        <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[color-mix(in_srgb,var(--ink)_3%,transparent)] border border-[color-mix(in_srgb,var(--ink)_5%,transparent)] mb-4">
             <Database size={12} className="text-[var(--status-info)]" />
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">Ingeniería & Costos</p>
@@ -62,7 +62,7 @@ export default function APUMaestroPage() {
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Link 
             href="/dashboard/apu/recursos/nuevo"
             className="flex items-center justify-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl transition-all text-sm whitespace-nowrap"
@@ -84,47 +84,47 @@ export default function APUMaestroPage() {
         </div>
       )}
 
-      <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 @sm:grid-cols-2 @5xl:grid-cols-4 gap-4">
         {/* KPI Cards */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
+          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
             <Box size={24} />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-2xl font-black text-[var(--text-primary)]">{stats.materiales}</p>
             <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Materiales</p>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
+          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center shrink-0">
             <Hammer size={24} />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-2xl font-black text-[var(--text-primary)]">{stats.manoObra}</p>
             <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Mano de Obra</p>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
+          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
             <Truck size={24} />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-2xl font-black text-[var(--text-primary)]">{stats.equipos}</p>
             <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Equipos/Maq.</p>
           </div>
         </div>
-        <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)] flex items-center justify-center">
+        <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
+          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0">
             <LayoutGrid size={24} />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-2xl font-black text-[var(--status-info)]">{stats.apusActivos}</p>
             <p className="text-[11px] font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)] uppercase tracking-wider">APUs Ensamblados</p>
           </div>
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 xl:grid-cols-2 gap-8">
+      <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 @6xl:grid-cols-2 gap-8">
         
         {/* Catálogo de Recursos (Base) */}
         <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-sm overflow-hidden flex flex-col">
@@ -142,7 +142,7 @@ export default function APUMaestroPage() {
                 <p className="text-sm">No hay materiales ni mano de obra registrados.</p>
               </div>
             ) : (
-              <table className="w-full text-sm text-left">
+              <table className="w-full min-w-[480px] text-sm text-left">
                 <thead className="text-xs text-[var(--text-muted)] bg-[var(--bg-surface)] sticky top-0">
                   <tr>
                     <th className="px-5 py-3 font-medium">Cód.</th>
@@ -160,7 +160,7 @@ export default function APUMaestroPage() {
                         <span className="block text-[10px] text-[var(--text-muted)] uppercase mt-0.5">{r.categoria}</span>
                       </td>
                       <td className="px-5 py-3 text-center text-[var(--text-muted)]">{r.unidad}</td>
-                      <td className="px-5 py-3 text-right font-mono font-medium text-[var(--status-info)]">
+                      <td className="px-5 py-3 text-right font-mono font-medium text-[var(--status-info)] whitespace-nowrap tabular-nums">
                         {formatMoney(r.precioBase)}
                       </td>
                     </tr>
@@ -187,7 +187,7 @@ export default function APUMaestroPage() {
                 <p className="text-sm">No has ensamblado ninguna partida aún.</p>
               </div>
             ) : (
-              <table className="w-full text-sm text-left">
+              <table className="w-full min-w-[480px] text-sm text-left">
                 <thead className="text-xs text-[var(--text-muted)] bg-[var(--bg-surface)] sticky top-0">
                   <tr>
                     <th className="px-5 py-3 font-medium">Partida</th>
@@ -207,7 +207,7 @@ export default function APUMaestroPage() {
                       <td className="px-5 py-3 text-center text-[var(--text-muted)] text-xs">
                         {a.rendimientoDiario} {a.unidadRendimiento}
                       </td>
-                      <td className="px-5 py-3 text-right font-mono font-bold text-[var(--text-primary)]">
+                      <td className="px-5 py-3 text-right font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                         {formatMoney(a.costoDirecto)}
                       </td>
                     </tr>

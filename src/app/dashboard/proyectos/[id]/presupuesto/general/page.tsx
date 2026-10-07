@@ -43,7 +43,7 @@ export default function PresupuestoGeneralPage() {
   }, [proyectoId]);
 
   return (
-    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
+    <div className="relative p-4 @3xl:p-8 @6xl:p-12 max-w-7xl mx-auto">
       <div className="mb-8">
         <Link
           href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}

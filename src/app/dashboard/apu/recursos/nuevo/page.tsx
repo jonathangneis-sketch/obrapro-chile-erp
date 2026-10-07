@@ -48,26 +48,26 @@ export default function NuevoRecursoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] p-6 md:p-12">
+    <div className="min-h-full bg-[var(--bg-base)] p-4 @xl:p-6 @3xl:p-12">
       <div className="max-w-[800px] mx-auto">
         
         <Link href="/dashboard/apu" className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-8">
           <ChevronLeft size={16} /> VOLVER AL MAESTRO
         </Link>
 
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-8 shadow-sm">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-8 shadow-sm">
           <div className="flex items-center gap-3 mb-8 pb-6 border-b border-[var(--border-subtle)]">
-            <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0">
               <Box size={20} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl font-bold text-[var(--text-primary)]">Nuevo Recurso Base</h1>
               <p className="text-sm text-[var(--text-muted)]">Añade un material, equipo o mano de obra a tu catálogo.</p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6">
               <div>
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Código Interno</label>
                 <input required type="text" value={formData.codigo} onChange={e => setFormData({...formData, codigo: e.target.value})} placeholder="Ej: MAT-001" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
@@ -81,7 +81,7 @@ export default function NuevoRecursoPage() {
                   <option value="SUBCONTRATO">Subcontrato</option>
                 </select>
               </div>
-              <div className="md:col-span-2">
+              <div className="@xl:col-span-2">
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Descripción</label>
                 <input required type="text" value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})} placeholder="Ej: Cemento Melón Especial 25kg" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
@@ -92,14 +92,14 @@ export default function NuevoRecursoPage() {
               <div>
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Precio Costo Directo Neto</label>
                 <div className="flex gap-2">
-                  <select value={formData.moneda} onChange={e => setFormData({...formData, moneda: e.target.value as "CLP"|"UF"})} className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-3 text-sm w-24">
+                  <select value={formData.moneda} onChange={e => setFormData({...formData, moneda: e.target.value as "CLP"|"UF"})} className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-3 text-sm w-24 shrink-0">
                     <option value="CLP">$ CLP</option>
                     <option value="UF">UF</option>
                   </select>
-                  <input required type="number" min="0" step="any" value={formData.precioBase} onChange={e => setFormData({...formData, precioBase: e.target.value})} placeholder="Ej: 4500" className="flex-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
+                  <input required type="number" min="0" step="any" value={formData.precioBase} onChange={e => setFormData({...formData, precioBase: e.target.value})} placeholder="Ej: 4500" className="flex-1 min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
                 </div>
               </div>
-              <div className="md:col-span-2">
+              <div className="@xl:col-span-2">
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Proveedor Referencial (Opcional)</label>
                 <input type="text" value={formData.proveedor} onChange={e => setFormData({...formData, proveedor: e.target.value})} placeholder="Ej: Easy, Sodimac, Imperial" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>

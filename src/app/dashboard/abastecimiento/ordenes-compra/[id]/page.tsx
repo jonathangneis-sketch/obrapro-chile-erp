@@ -34,7 +34,7 @@ export default function OCDetalleMobilePage() {
 
   if (!oc && (!listaCargada || loading)) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex items-center justify-center py-24">
         <Loader2 className="animate-spin text-[var(--primary)]" size={32} />
       </div>
     );
@@ -54,12 +54,12 @@ export default function OCDetalleMobilePage() {
   }
 
   return (
-    <div className="bg-[var(--bg-elevated)] min-h-screen pb-20">
+    <div className="bg-[var(--bg-elevated)] min-h-full pb-20">
       <div className="sticky top-0 bg-[var(--bg-elevated)] border-b border-[var(--border-default)] p-4 flex items-center gap-3 z-10">
         <button
           onClick={() => router.push(RUTA_LISTA)}
           aria-label="Volver a la lista de órdenes de compra"
-          className="p-2 -ml-2 rounded-full hover:bg-[var(--bg-subtle)]"
+          className="p-2 -ml-2 shrink-0 rounded-full hover:bg-[var(--bg-subtle)]"
         >
           <ArrowLeft size={20} className="text-[var(--text-primary)]" />
         </button>

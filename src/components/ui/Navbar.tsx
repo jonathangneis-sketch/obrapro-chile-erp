@@ -70,7 +70,7 @@ export function Navbar() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
                       transition={{ duration: 0.2 }}
-                      className="absolute top-full left-1/2 -translate-x-1/2 w-[340px] rounded-xl border p-2 shadow-2xl"
+                      className="absolute top-full left-1/2 -translate-x-1/2 w-[min(340px,calc(100vw-16px))] rounded-xl border p-2 shadow-2xl"
                       style={{ background: D.surface, borderColor: D.border }}
                     >
                       {MODULES.map((mod, i) => (

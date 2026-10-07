@@ -93,7 +93,7 @@ function GarantiaCard({
       </div>
 
       {/* Metadatos */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
         {[
           { label: "Instrumento", value: garantia.instrumento || "Por definir" },
           { label: "Banco/Aseg.", value: garantia.banco || "—" },
@@ -104,9 +104,9 @@ function GarantiaCard({
               : "—",
           },
         ].map((f) => (
-          <div key={f.label}>
+          <div key={f.label} className="min-w-0">
             <p className="text-[9px] text-[var(--text-secondary)] uppercase font-bold mb-0.5">{f.label}</p>
-            <p className="text-xs font-bold text-[var(--text-muted)]">{f.value}</p>
+            <p className="break-words text-xs font-bold text-[var(--text-muted)]">{f.value}</p>
           </div>
         ))}
       </div>
@@ -173,7 +173,7 @@ export default function GarantiasPanel({
       {totalInmovilizado > 0 && (
         <div className="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-xl p-4 flex items-center gap-4">
           <Banknote size={20} className="text-[var(--status-warning)] shrink-0" />
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-black text-[var(--status-warning)] uppercase">
               Capital Inmovilizado Activo
             </p>
@@ -203,12 +203,12 @@ export default function GarantiasPanel({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
+          <div className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
             <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
               Participación ({pctParticipacion}%)
             </p>
-            <p className="text-xl font-black text-[var(--text-primary)] font-mono">
+            <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
               {fmtM(montoParticipacion)}
             </p>
             <button
@@ -218,11 +218,11 @@ export default function GarantiasPanel({
               <Plus size={12} /> Crear Garantía
             </button>
           </div>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <div className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
             <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
               Fiel Cumplimiento (10%)
             </p>
-            <p className="text-xl font-black text-[var(--text-primary)] font-mono">
+            <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
               {fmtM(montoFiel)}
             </p>
             <button

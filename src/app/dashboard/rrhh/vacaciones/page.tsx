@@ -145,7 +145,7 @@ export default function VacacionesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
+    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
       <motion.div 
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -165,7 +165,7 @@ export default function VacacionesPage() {
         </B2BHeader>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-0 border-t border-l border-[var(--text-primary)] bg-[var(--bg-surface)] mb-8">
+        <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-0 border-t border-l border-[var(--text-primary)] bg-[var(--bg-surface)] mb-8">
           <div className="border-r border-b border-[var(--text-primary)] p-6">
             <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">TRABAJADORES APROBADOS</span>
             <span className="text-3xl font-mono font-black text-[var(--text-primary)]">{enVacaciones}</span>
@@ -176,12 +176,12 @@ export default function VacacionesPage() {
             <span className="text-3xl font-mono font-black text-[var(--text-primary)]">{pendientes}</span>
             <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2 block uppercase">ESPERANDO REVISIÓN DE RRHH</span>
           </div>
-          <div className="md:col-span-2 border-r border-b border-[var(--text-primary)] p-6 flex flex-col justify-center">
+          <div className="@sm:col-span-2 border-r border-b border-[var(--text-primary)] p-6 flex flex-col justify-center">
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--text-primary)] text-[var(--text-primary)]">
+              <div className="shrink-0 p-3 bg-[var(--bg-elevated)] border border-[var(--text-primary)] text-[var(--text-primary)]">
                 <FileText size={20} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">ALERTA DE FERIADO PROGRESIVO</h4>
                 <p className="text-[10px] font-mono mt-1 text-[var(--text-muted)] uppercase">Revisa periódicamente el saldo de los trabajadores para evitar que acumulen más de 2 períodos de vacaciones (30 días). Según la DT, se debe acordar su uso.</p>
               </div>
@@ -193,13 +193,13 @@ export default function VacacionesPage() {
         <div className="mb-6">
           <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">BANDEJA DE SOLICITUDES</h2>
           <B2BTable>
-            <B2BTableHeader>
-              <div className="col-span-3">TRABAJADOR</div>
+            <B2BTableHeader className="@5xl:hidden @6xl:grid grid-cols-12">
+              <div className="col-span-2">TRABAJADOR</div>
               <div className="col-span-2">TIPO DE PERMISO</div>
               <div className="col-span-1 text-center">DÍAS</div>
               <div className="col-span-2 text-center">FECHAS</div>
               <div className="col-span-2">OBSERVACIONES</div>
-              <div className="col-span-1 text-center">ESTADO</div>
+              <div className="col-span-2 text-center">ESTADO</div>
               <div className="col-span-1 text-right">ACCIONES</div>
             </B2BTableHeader>
             
@@ -210,18 +210,18 @@ export default function VacacionesPage() {
                 <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">NO HAY SOLICITUDES REGISTRADAS.</div>
               ) : (
                 solicitudes.map((s) => (
-                  <B2BTableRow key={s.id} className="grid-cols-12 items-center">
-                    <div className="col-span-12 lg:col-span-3">
+                  <B2BTableRow key={s.id} className="@5xl:flex @6xl:grid grid-cols-12 items-stretch @5xl:items-stretch @6xl:items-center">
+                    <div className="col-span-12 @6xl:col-span-2 min-w-0">
                       <p className="text-[12px] font-mono font-bold text-[var(--text-primary)] uppercase truncate">{s.trabajadorNombre}</p>
                       <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase">{s.trabajadorRut}</p>
                     </div>
-                    <div className="col-span-12 lg:col-span-2">
+                    <div className="col-span-12 @6xl:col-span-2">
                       <span className="text-[10px] font-mono font-bold text-[var(--text-primary)] uppercase">{getTipoLabel(s.tipo)}</span>
                     </div>
-                    <div className="col-span-12 lg:col-span-1 lg:text-center text-[11px] font-mono font-bold text-[var(--text-primary)]">
+                    <div className="col-span-12 @6xl:col-span-1 @6xl:text-center text-[11px] font-mono font-bold text-[var(--text-primary)]">
                       {s.diasHabiles || s.dias}
                     </div>
-                    <div className="col-span-12 lg:col-span-2 lg:text-center">
+                    <div className="col-span-12 @6xl:col-span-2 @6xl:text-center">
                       <p className="text-[10px] font-mono text-[var(--text-primary)] uppercase">
                         {formatFechaCL(s.fechaInicio, "-")}
                       </p>
@@ -229,17 +229,17 @@ export default function VacacionesPage() {
                         AL {formatFechaCL(s.fechaFin, "-")}
                       </p>
                     </div>
-                    <div className="col-span-12 lg:col-span-2">
-                      <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase line-clamp-2" title={s.observaciones}>
+                    <div className="col-span-12 @6xl:col-span-2 min-w-0">
+                      <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase line-clamp-2 break-words" title={s.observaciones}>
                         {s.observaciones || "-"}
                       </p>
                     </div>
-                    <div className="col-span-12 lg:col-span-1 lg:text-center">
+                    <div className="col-span-12 @6xl:col-span-2 @6xl:text-center">
                       {s.estado === "Pendiente" && <span className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--text-primary)] text-[var(--text-primary)] text-[9.5px] font-mono font-bold uppercase tracking-widest">PENDIENTE</span>}
                       {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--text-primary)]">APROBADO</span>}
                       {s.estado === "Rechazado" && <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-muted)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--border-default)]">RECHAZADO</span>}
                     </div>
-                    <div className="col-span-12 lg:col-span-1 lg:text-right flex items-center justify-end gap-2">
+                    <div className="col-span-12 @6xl:col-span-1 @6xl:text-right flex items-center justify-end gap-2">
                       {s.estado === "Pendiente" ? (
                         <>
                           <button onClick={() => handleRechazar(s.id)} className="p-1.5 border border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors" title="RECHAZAR">
@@ -268,16 +268,16 @@ export default function VacacionesPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
+                className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
               >
                 <div className="p-6 border-b border-[var(--text-primary)] flex items-center justify-between bg-[var(--bg-elevated)]">
                   <h3 className="text-[13px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">NUEVA SOLICITUD</h3>
-                  <button onClick={() => setModalOpen(false)} className="text-[var(--text-primary)] hover:text-[var(--text-muted)]">
+                  <button onClick={() => setModalOpen(false)} className="shrink-0 h-9 w-9 -mr-2 flex items-center justify-center text-[var(--text-primary)] hover:text-[var(--text-muted)]">
                     <XCircle size={20} />
                   </button>
                 </div>
                 
-                <div className="p-8 text-center">
+                <div className="p-6 sm:p-8 text-center">
                   <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] flex items-center justify-center mx-auto mb-6">
                     <AlertTriangle size={24} />
                   </div>
@@ -305,7 +305,7 @@ export default function VacacionesPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
+                className="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
               >
                 <div className="p-8 text-center flex flex-col items-center">
                   <div className={`w-12 h-12 border border-[var(--text-primary)] flex items-center justify-center mb-6 ${

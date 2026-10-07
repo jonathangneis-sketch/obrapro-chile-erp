@@ -79,21 +79,21 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
       
-      <div className="flex items-center justify-between mb-4">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="min-w-0">
           <h3 className="text-lg font-bold text-[var(--text-primary)]">Carpeta Digital</h3>
           <p className="text-sm text-[var(--text-secondary)]">Consolidado automático de documentos de {documentos.length} registros</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-sm font-semibold text-[var(--text-secondary)]">Búsqueda:</span>
-          <div className="relative">
+          <div className="relative min-w-0 max-w-full">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
             <input 
               type="text" 
               placeholder="Buscar documento..."
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none w-48 transition-all focus:w-64" 
+              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none w-48 max-w-full transition-all focus:w-64" 
             />
           </div>
         </div>
@@ -168,11 +168,11 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
         </div>
 
         {/* Paginador */}
-        <div className="px-5 py-4 border-t border-[var(--border-default)] flex items-center justify-between gap-4 bg-[var(--bg-base)]/50">
+        <div className="px-5 py-4 border-t border-[var(--border-default)] flex flex-wrap items-center justify-between gap-4 bg-[var(--bg-base)]/50">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Mostrando {(currentPage - 1) * itemsPerPage + 1} a {Math.min(currentPage * itemsPerPage, filteredDocs.length)} de {filteredDocs.length} registros
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <button 
               onClick={() => setCurrentPage(1)} 
               disabled={currentPage === 1}

@@ -128,7 +128,7 @@ function FilaDocumento({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 flex flex-col md:flex-row md:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 flex flex-col @2xl:flex-row @2xl:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
       <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${clases}`}>
         <Icono size={28} />
       </div>
@@ -147,10 +147,10 @@ function FilaDocumento({
             {etiqueta}
           </span>
         </div>
-        <h3 className="text-lg font-black text-[var(--text-primary)]">{nombre}</h3>
+        <h3 className="text-lg font-black text-[var(--text-primary)] break-words">{nombre}</h3>
         <p className="text-sm font-medium text-[var(--text-muted)] mt-1">{descripcion}</p>
 
-        <div className="flex items-center gap-2 mt-3">
+        <div className="flex flex-wrap items-center gap-2 mt-3">
           <label className="text-xs font-mono text-[var(--text-muted)]">Vencimiento:</label>
           <input
             // `key` fuerza que el input vuelva a tomar `defaultValue` cuando el
@@ -167,7 +167,7 @@ function FilaDocumento({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 shrink-0 md:w-48">
+      <div className="flex flex-col gap-2 shrink-0 @2xl:w-48">
         <input
           ref={inputRef}
           type="file"
@@ -254,12 +254,12 @@ export default function DocumentosEmpresaPage() {
   );
 
   return (
-    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-screen bg-[var(--bg-base)]">
+    <div className="flex flex-col gap-8 p-4 @md:p-6 @4xl:p-12 bg-[var(--bg-base)]">
       <div className="max-w-[1400px] mx-auto w-full flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
+        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-3xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3">
-              <ShieldCheck className="text-[var(--status-success)]" size={32} />
+              <ShieldCheck className="text-[var(--status-success)] shrink-0" size={32} />
               Documentos de Empresa
             </h1>
             <p className="text-[var(--text-muted)] mt-2 text-sm max-w-3xl">

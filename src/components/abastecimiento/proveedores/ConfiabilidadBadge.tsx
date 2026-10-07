@@ -33,7 +33,7 @@ export function ConfiabilidadBadge({ nivel }: Props) {
 
   return (
     <span
-      className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border"
+      className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap"
       style={{
         color,
         borderColor: color,

@@ -35,7 +35,9 @@ export function MobileFieldNav({ projectId }: MobileFieldNavProps) {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[var(--bg-elevated)] border-t border-[var(--text-primary)] pb-safe">
+    // Se apoya SOBRE la barra de navegación inferior global (Sidebar.tsx, lg:hidden,
+    // z-[60], ~48 px + área segura); en bottom-0 quedaba tapada por ella.
+    <div className="md:hidden fixed bottom-[calc(48px+env(safe-area-inset-bottom))] left-0 right-0 z-50 bg-[var(--bg-elevated)] border-t border-[var(--text-primary)]">
       <div className="flex items-center justify-around h-16">
         {navItems.map((item, idx) => {
           const Icon = item.icon;

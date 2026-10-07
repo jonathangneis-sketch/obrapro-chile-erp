@@ -105,14 +105,14 @@ export default function ResourceModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] backdrop-blur-sm p-4">
       <div
-        className="rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="rounded-xl shadow-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
         }}
       >
         <div
-          className="flex justify-between items-center p-5"
+          className="flex justify-between items-center gap-3 p-4 sm:p-5"
           style={{
             borderBottom: "1px solid var(--border-subtle)",
             background: "var(--bg-elevated)",
@@ -128,7 +128,7 @@ export default function ResourceModal({
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-full transition-colors"
+            className="p-2 shrink-0 rounded-full transition-colors"
             style={{ color: "var(--text-muted)" }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.background = "var(--bg-base)")
@@ -155,7 +155,7 @@ export default function ResourceModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
           <div>
             <label className="block mb-1" style={labelStyle}>
               Descripción
@@ -171,7 +171,7 @@ export default function ResourceModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block mb-1" style={labelStyle}>
                 Categoría
@@ -206,7 +206,7 @@ export default function ResourceModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block mb-1" style={labelStyle}>
                 Precio Base (CLP)
@@ -253,7 +253,7 @@ export default function ResourceModal({
           </div>
 
           <div
-            className="pt-4 mt-2 flex justify-end gap-3"
+            className="pt-4 mt-2 flex flex-wrap justify-end gap-3"
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <button

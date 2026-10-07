@@ -301,8 +301,8 @@ export default function PlanSemanalPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center">
-        <div className="font-mono font-black uppercase text-2xl animate-pulse text-[var(--text-primary)]">
+      <div className="min-h-[50dvh] py-24 px-4 bg-[var(--bg-base)] flex justify-center items-center">
+        <div className="font-mono font-black uppercase text-2xl animate-pulse text-[var(--text-primary)] text-center">
           CARGANDO PLAN SEMANAL...
         </div>
       </div>
@@ -310,33 +310,33 @@ export default function PlanSemanalPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg-elevated)] pb-24 font-sans selection:bg-[var(--primary)] selection:text-[var(--bg-surface)]">
-      <div className="max-w-[1600px] mx-auto w-full px-4 md:px-8 pt-8">
+    <div className="min-h-full bg-[var(--bg-elevated)] pb-24 font-sans selection:bg-[var(--primary)] selection:text-[var(--bg-surface)]">
+      <div className="max-w-[1600px] mx-auto w-full px-4 @3xl:px-8 pt-8">
         
         {/* HEADER HERO (BRUTALIST) */}
-        <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
+        <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-6 flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-6">
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase tracking-widest mb-4">
               <Hammer size={14} />
               <span>LAST PLANNER SYSTEM</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] uppercase tracking-tighter leading-none">
+            <h1 className="text-4xl @3xl:text-6xl break-words font-black text-[var(--text-primary)] uppercase tracking-tighter leading-none">
               PLAN SEMANAL
             </h1>
             <p className="font-mono text-xs text-[var(--text-secondary)] uppercase tracking-widest mt-4 max-w-xl border-l-2 border-[var(--primary)] pl-3">
               GESTIÓN VISUAL DE CUADRILLAS, RESTRICCIONES (CNC) Y LIBERACIÓN DE TERRENO.
             </p>
           </div>
-          <button onClick={abrirModalNueva} className="h-12 px-6 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:brightness-110 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+          <button onClick={abrirModalNueva} className="h-12 px-6 shrink-0 self-start @3xl:self-auto whitespace-nowrap bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:brightness-110 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
             <Plus size={16} /> NUEVA TAREA
           </button>
         </div>
 
         {/* ── BENTO GRID KPIs BRUTALIST ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-3 gap-6 mb-10">
           
           {/* PPC Card (Main KPI) */}
-          <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+          <div className="@xl:col-span-2 @3xl:col-span-1 min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-3 h-3 bg-[var(--primary)] animate-pulse" />
@@ -396,14 +396,14 @@ export default function PlanSemanalPage() {
             <div key={tarea.id} className={cn("bg-[var(--bg-surface)] border-2 p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]", 
               tarea.estado === "BLOQUEADA" ? "border-[var(--status-error)]" : "border-[var(--text-primary)]"
             )}>
-              <div className="flex justify-between items-start mb-2">
-                <h4 className="font-mono text-sm font-black uppercase leading-tight max-w-[75%]">{tarea.nombreTarea}</h4>
+              <div className="flex justify-between items-start gap-2 mb-2">
+                <h4 className="font-mono text-sm font-black uppercase leading-tight max-w-[75%] min-w-0 break-words">{tarea.nombreTarea}</h4>
                 <div className="bg-[var(--bg-base)] text-[var(--text-muted)] font-mono text-[10px] font-bold px-2 py-1 border border-[var(--border-default)]">
                   {tarea.estado}
                 </div>
               </div>
               <p className="text-xs font-medium text-[var(--text-secondary)] mb-4">{tarea.descripcion}</p>
-              <div className="flex items-center justify-between border-t border-dashed border-[var(--border-default)] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[var(--border-default)] pt-3">
                 <div className="flex flex-col gap-1 font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase min-w-0">
                   <span className="flex items-center gap-1"><User size={12}/> {tarea.cuadrilla}</span>
                   <span className={cn("truncate", tarea.asignadoA ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]")}>
@@ -432,14 +432,14 @@ export default function PlanSemanalPage() {
         </div>
 
         {/* ── KANBAN BOARD (DESKTOP BRUTALIST) ── */}
-        <div className="hidden md:flex gap-6 overflow-x-auto pb-8 items-start">
+        <div className="hidden md:flex gap-6 overflow-x-auto snap-x pb-8 items-start">
           {columnas.map((columna) => {
             const tareasColumna = tarjetas.filter((t) => t.estado === columna.id);
 
             return (
               <div
                 key={columna.id}
-                className="flex flex-col min-w-[320px] max-w-[320px] bg-[color-mix(in_srgb,var(--bg-base)_50%,transparent)] border-2 border-[var(--text-primary)] p-4 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
+                className="flex flex-col shrink-0 snap-start min-w-[320px] max-w-[320px] bg-[color-mix(in_srgb,var(--bg-base)_50%,transparent)] border-2 border-[var(--text-primary)] p-4 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
               >
                 {/* Column Header */}
                 <div className="mb-6 border-b-2 border-[var(--text-primary)] pb-3">

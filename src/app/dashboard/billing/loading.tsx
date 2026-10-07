@@ -1,6 +1,6 @@
 export default function BillingLoading() {
   return (
-    <div style={{ padding: "32px 24px", maxWidth: 900, margin: "0 auto" }}>
+    <div style={{ padding: "32px 16px", maxWidth: 900, margin: "0 auto" }}>
       <div
         style={{
           height: 28,
@@ -14,7 +14,7 @@ export default function BillingLoading() {
       <div
         style={{
           height: 14,
-          width: 340,
+          width: "min(340px, 100%)",
           background: "var(--bg-elevated)",
           borderRadius: 4,
           marginBottom: 32,
@@ -33,7 +33,7 @@ export default function BillingLoading() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
           gap: 16,
         }}
       >

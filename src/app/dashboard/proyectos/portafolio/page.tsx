@@ -150,7 +150,7 @@ export default function MisProyectosPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--bg-base)] flex justify-center items-center">
+      <div className="min-h-[50dvh] bg-[var(--bg-base)] flex justify-center items-center py-24">
         <div className="w-5 h-5 border-2 border-[var(--border-subtle)] border-t-[var(--text-primary)] rounded-none animate-spin" />
       </div>
     );
@@ -173,8 +173,8 @@ export default function MisProyectosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-32">
-      <div className="max-w-7xl mx-auto pt-10 px-6 space-y-8">
+    <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] pb-32">
+      <div className="max-w-7xl mx-auto pt-10 px-4 @xl:px-6 space-y-8">
         
         {/* HEADER */}
         <B2BHeader 
@@ -187,9 +187,9 @@ export default function MisProyectosPage() {
         </B2BHeader>
 
         {/* KPIs SUPERIORES */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border-t border-l border-[var(--text-primary)] bg-[var(--bg-surface)]">
+        <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-3 gap-0 border-t border-l border-[var(--text-primary)] bg-[var(--bg-surface)]">
           {/* KPI 1 */}
-          <div className="border-r border-b border-[var(--text-primary)] p-6">
+          <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <Building size={14} className="text-[var(--text-primary)]" />
               <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">OBRAS ACTIVAS</p>
@@ -198,16 +198,16 @@ export default function MisProyectosPage() {
           </div>
 
           {/* KPI 2 */}
-          <div className="border-r border-b border-[var(--text-primary)] p-6">
+          <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <BarChart size={14} className="text-[var(--text-primary)]" />
               <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">CARTERA CONTRATADA</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{formatCLPCompacto(carteraContratada)}</p>
+            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight break-words">{formatCLPCompacto(carteraContratada)}</p>
           </div>
 
           {/* KPI 3 */}
-          <div className="border-r border-b border-[var(--text-primary)] p-6">
+          <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0 @md:col-span-2 @4xl:col-span-1">
             <div className="flex items-center gap-2 mb-2">
               <Activity size={14} className="text-[var(--text-primary)]" />
               <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">AVANCE PROMEDIO</p>
@@ -217,8 +217,8 @@ export default function MisProyectosPage() {
         </div>
 
         {/* FILTROS Y BUSQUEDA */}
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="w-full md:w-[400px]">
+        <div className="flex flex-col @2xl:flex-row gap-4">
+          <div className="w-full @2xl:w-[400px] min-w-0">
             <B2BInput 
               icon={Search}
               type="text"
@@ -227,7 +227,7 @@ export default function MisProyectosPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="w-full md:w-48">
+          <div className="w-full @2xl:w-48">
             <B2BSelect
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
@@ -263,12 +263,12 @@ export default function MisProyectosPage() {
           </div>
         ) : (
           <B2BTable>
-            <B2BTableHeader>
-              <div className="col-span-5 md:col-span-4">PROYECTO</div>
-              <div className="col-span-3 hidden md:block">CLIENTE</div>
-              <div className="col-span-3 hidden md:block">PRESUPUESTO</div>
-              <div className="col-span-3">PROGRESO</div>
-              <div className="col-span-4 md:col-span-2 text-right">ESTADO</div>
+            <B2BTableHeader className="grid-cols-12 @4xl:grid">
+              <div className="col-span-3">PROYECTO</div>
+              <div className="col-span-3">CLIENTE</div>
+              <div className="col-span-2">PRESUPUESTO</div>
+              <div className="col-span-2">PROGRESO</div>
+              <div className="col-span-2 text-right">ESTADO</div>
             </B2BTableHeader>
             
             <B2BTableBody>
@@ -278,8 +278,8 @@ export default function MisProyectosPage() {
                   href={`/dashboard/proyectos/${item.id}/resumen`}
                   className="block group"
                 >
-                  <B2BTableRow className="grid-cols-12">
-                    <div className="col-span-12 lg:col-span-4">
+                  <B2BTableRow className="grid-cols-12 @4xl:grid @4xl:gap-4 @4xl:px-5 @4xl:py-3.5 @4xl:items-center">
+                    <div className="col-span-12 @4xl:col-span-3 min-w-0">
                       <p className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover:underline uppercase tracking-wide truncate">
                         {item.nombre || "PROYECTO SIN NOMBRE"}
                       </p>
@@ -288,21 +288,21 @@ export default function MisProyectosPage() {
                       </p>
                     </div>
                     
-                    <div className="hidden lg:flex lg:col-span-3 items-center gap-2 text-[11px] font-mono text-[var(--text-primary)] uppercase">
+                    <div className="hidden @4xl:flex @4xl:col-span-3 min-w-0 items-center gap-2 text-[11px] font-mono text-[var(--text-primary)] uppercase">
                       <Briefcase size={14} className="text-[var(--text-muted)]" />
                       <span className="truncate">{item.cliente || "NO ESPECIFICADO"}</span>
                     </div>
                     
-                    <div className="hidden lg:flex lg:col-span-2 items-center text-[11px] font-mono font-bold text-[var(--text-primary)]">
+                    <div className="hidden @4xl:flex @4xl:col-span-2 min-w-0 items-center text-[11px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                       {formatMoneda(item.presupuesto, item.moneda)}
                     </div>
 
-                    <div className="col-span-12 lg:col-span-2 flex items-center gap-3">
+                    <div className="col-span-12 @4xl:col-span-2 flex items-center gap-3 min-w-0">
                       {item.avance === null ? (
                         <span className="text-[11px] font-mono text-[var(--text-muted)]" title="Sin partidas con avance cargado">—</span>
                       ) : (
                         <>
-                          <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] w-12">{formatPorcentaje(item.avance, 0)}</span>
+                          <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] w-12 shrink-0 tabular-nums">{formatPorcentaje(item.avance, 0)}</span>
                           <div className="h-1.5 w-full max-w-[80px] bg-[var(--border-subtle)] overflow-hidden">
                             <div
                               className="h-full bg-[var(--text-primary)]"
@@ -313,7 +313,7 @@ export default function MisProyectosPage() {
                       )}
                     </div>
 
-                    <div className="col-span-12 lg:col-span-1 flex lg:justify-end mt-2 lg:mt-0">
+                    <div className="col-span-12 @4xl:col-span-2 flex @4xl:justify-end mt-2 @4xl:mt-0">
                       {getStatusBadge(item.fase)}
                     </div>
                   </B2BTableRow>

@@ -44,7 +44,7 @@ const MOTIVOS_ND: { v: MotivoNotaDebito; l: string }[] = [
 ];
 
 const input =
-  "w-full px-3 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]";
+  "w-full min-w-0 px-3 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]";
 const label = "block mb-1.5 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]";
 
 function NotasModule() {
@@ -293,15 +293,15 @@ function NotasModule() {
     <div className="space-y-6 text-[var(--text-primary)]">
       <Toaster richColors position="top-right" />
 
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[var(--text-primary)]">
-        <div>
-          <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] mb-3">
+      <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4 pb-5 border-b border-[var(--text-primary)]">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] mb-3">
             <Link href="/dashboard/finanzas" className="hover:text-[var(--text-primary)]">Finanzas</Link>
             <ChevronRight size={12} />
             <span className="text-[var(--text-primary)] font-bold">Notas de Crédito y Débito</span>
           </div>
-          <h1 className="text-3xl font-mono font-black uppercase tracking-tight flex items-center gap-3">
-            <FileMinus2 size={28} /> Notas de Crédito y Débito
+          <h1 className="text-2xl @md:text-3xl font-mono font-black uppercase tracking-tight flex items-center gap-3 break-words">
+            <FileMinus2 size={28} className="shrink-0" /> <span className="min-w-0">Notas de Crédito y Débito</span>
           </h1>
           <p className="text-sm font-mono text-[var(--text-secondary)] mt-2 max-w-2xl">
             Correcciones a facturas ya emitidas o recibidas. Cada nota referencia su factura de origen, ajusta el
@@ -310,7 +310,7 @@ function NotasModule() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
+          className="flex items-center gap-2 self-start shrink-0 whitespace-nowrap px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
         >
           {showForm ? <X size={14} /> : <Plus size={14} />} {showForm ? "Cerrar" : "Nueva nota"}
         </button>
@@ -325,7 +325,7 @@ function NotasModule() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-default)]"
           >
-            <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
               <div>
                 <label className={label}>Tipo</label>
                 <select className={input} value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoNotaDTE)}>
@@ -333,7 +333,7 @@ function NotasModule() {
                   <option value="nota_debito">Nota de débito (DTE 56)</option>
                 </select>
               </div>
-              <div className="md:col-span-2">
+              <div className="@xl:col-span-2">
                 <label className={label}>Factura de origen</label>
                 <select className={input} value={facturaId} onChange={(e) => setFacturaId(e.target.value)} required>
                   <option value="">Selecciona la factura que corriges…</option>
@@ -344,7 +344,7 @@ function NotasModule() {
                   ))}
                 </select>
                 {factura && vigente !== null && (
-                  <p className="mt-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+                  <p className="mt-1.5 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                     Monto vigente (original ± notas): <strong className="text-[var(--text-primary)]">{fmt(vigente)}</strong>
                   </p>
                 )}
@@ -377,15 +377,15 @@ function NotasModule() {
                 <input type="number" min={1} className={input} value={neto} onChange={(e) => setNeto(Number(e.target.value))} required />
               </div>
               <div className="flex flex-col justify-end text-[12px] font-mono text-[var(--text-secondary)]">
-                <span>IVA 19%: {fmt(iva)}</span>
-                <span className="font-black text-[var(--text-primary)]">Total: {fmt(total)}</span>
+                <span className="whitespace-nowrap tabular-nums">IVA 19%: {fmt(iva)}</span>
+                <span className="font-black text-[var(--text-primary)] whitespace-nowrap tabular-nums">Total: {fmt(total)}</span>
               </div>
               <div>
                 <label className={label}>RUT contraparte (opcional)</label>
                 <input className={input} value={rut} onChange={(e) => setRut(e.target.value)} placeholder="12.345.678-5" />
               </div>
               {dteDisponible && (
-                <div className="md:col-span-3">
+                <div className="@xl:col-span-2 @4xl:col-span-3">
                   <label className={`flex items-center gap-2 text-[12px] ${puedeElectronica ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}>
                     <input
                       type="checkbox"
@@ -402,12 +402,12 @@ function NotasModule() {
                   </p>
                 </div>
               )}
-              <div className="md:col-span-3">
+              <div className="@xl:col-span-2 @4xl:col-span-3">
                 <label className={label}>Glosa (obligatoria)</label>
                 <input className={input} value={glosa} onChange={(e) => setGlosa(e.target.value)} placeholder="Ej: Devolución de 20 sacos por error de despacho" required />
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-[var(--border-subtle)] flex justify-end">
+            <div className="px-4 @md:px-6 py-4 border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
               <button
                 type="submit"
                 disabled={saving || !facturaId}
@@ -425,7 +425,7 @@ function NotasModule() {
           <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)]">
             <tr>
               {["Nota", "Fecha", "Factura origen", "Libro", "Motivo", "Total", "Estado", ""].map((h, i) => (
-                <th key={h + i} className={`px-4 py-3 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] ${h === "Total" ? "text-right" : ""}`}>
+                <th key={h + i} className={`px-4 py-3 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${h === "Total" ? "text-right" : ""}`}>
                   {h}
                 </th>
               ))}
@@ -482,14 +482,14 @@ function NotasModule() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">{formatFechaCL(n.fechaEmision)}</td>
-                  <td className="px-4 py-3 text-[12px]">
+                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">{formatFechaCL(n.fechaEmision)}</td>
+                  <td className="px-4 py-3 text-[12px] whitespace-nowrap">
                     F-{n.facturaReferenciaFolio}
                     <span className="block text-[10px] text-[var(--text-muted)]">{n.razonSocial}</span>
                   </td>
                   <td className="px-4 py-3 text-[11px] font-mono uppercase">{n.ambito}</td>
                   <td className="px-4 py-3 text-[12px] text-[var(--text-secondary)]">{n.motivo.replace(/_/g, " ")}</td>
-                  <td className="px-4 py-3 text-[12px] font-mono font-bold text-right">{nc ? "−" : "+"}{fmt(n.montoTotal)}</td>
+                  <td className="px-4 py-3 text-[12px] font-mono font-bold text-right whitespace-nowrap tabular-nums">{nc ? "−" : "+"}{fmt(n.montoTotal)}</td>
                   <td className="px-4 py-3 text-[10px] font-mono font-black uppercase">{n.estado}</td>
                   <td className="px-4 py-3 text-right">
                     {!anulada && (
@@ -510,7 +510,7 @@ function NotasModule() {
 
       <div className="flex gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[12px] text-[var(--text-secondary)]">
         <Info size={16} className="shrink-0 mt-0.5 text-[var(--status-info)]" />
-        <p>
+        <p className="min-w-0">
           {dteDisponible
             ? "Esta pantalla registra la nota en ObraPro y ajusta libros y saldos. Si la factura de origen fue emitida desde ObraPro puedes emitir la nota electrónica con tu proveedor certificado; en los demás casos emítela con tu proveedor y regístrala aquí con su folio."
             : "Esta pantalla registra la nota en ObraPro y ajusta libros y saldos. La emisión electrónica de la nota ante el SII se hace con tu proveedor de DTE (o conéctalo en Configuración → Integraciones); aquí queda el respaldo interno con su factura de referencia."}
@@ -523,7 +523,7 @@ function NotasModule() {
 export default function NotasPage() {
   return (
     <ModuleErrorBoundary>
-      <div className="p-6 lg:p-8 max-w-[1400px] mx-auto w-full">
+      <div className="p-4 @md:p-6 @3xl:p-8 max-w-[1400px] mx-auto w-full">
         <NotasModule />
       </div>
     </ModuleErrorBoundary>

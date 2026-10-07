@@ -126,7 +126,7 @@ export function EngineeringSlideOver({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Potencia Total (kW)</label>
                 <input
@@ -211,7 +211,7 @@ export function EngineeringSlideOver({
               )}
             </AnimatePresence>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Total UEH</label>
                 <input
@@ -290,7 +290,7 @@ export function EngineeringSlideOver({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Clasificación USCS</label>
                 <select
@@ -377,7 +377,7 @@ export function EngineeringSlideOver({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Volumen Corte (m³)</label>
                 <input
@@ -449,7 +449,7 @@ export function EngineeringSlideOver({
             className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] shadow-2xl z-50 flex flex-col"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between gap-3 p-4 sm:p-6 border-b border-[var(--border-subtle)]">
               <h2 className="font-sora font-black text-xl text-[var(--text-primary)]">Configuración Técnica</h2>
               <button 
                 onClick={onClose}
@@ -460,12 +460,12 @@ export function EngineeringSlideOver({
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
               {renderContent()}
             </div>
 
             {/* Footer / Actions */}
-            <div className="p-6 border-t border-[var(--border-subtle)] bg-[var(--bg-base)]">
+            <div className="p-4 sm:p-6 border-t border-[var(--border-subtle)] bg-[var(--bg-base)]">
               <button
                 className="w-full flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] py-3 px-4 rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
                 onClick={async () => {

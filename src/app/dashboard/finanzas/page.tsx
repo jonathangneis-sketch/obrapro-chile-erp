@@ -92,16 +92,16 @@ export default function FinanzasHubPage() {
 
   return (
     <div
-      className="flex flex-col p-6 lg:p-8 min-h-[100dvh]"
+      className="flex flex-col p-4 @md:p-6 @5xl:p-8 min-h-full"
       style={{ background: "var(--bg-surface)" }}
     >
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
         <div
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6"
+          className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 pb-6"
           style={{ borderBottom: "1px solid var(--text-primary)" }}
         >
-          <div>
+          <div className="min-w-0">
             <div
               className="inline-flex items-center gap-2 px-3 py-1 mb-4"
               style={{
@@ -119,7 +119,7 @@ export default function FinanzasHubPage() {
             </div>
 
             <h1
-              className="text-4xl md:text-5xl font-mono font-black uppercase tracking-tight"
+              className="text-3xl @md:text-4xl @3xl:text-5xl font-mono font-black uppercase tracking-tight break-words"
               style={{ color: "var(--text-primary)" }}
             >
               Dirección de Finanzas
@@ -149,15 +149,15 @@ export default function FinanzasHubPage() {
             No se pudo cargar el resumen de facturación. Recarga la página o revisa tu conexión.
           </p>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
           <div
-            className="p-6 flex items-center justify-between"
+            className="p-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-w-0"
             style={{
               background: "var(--bg-surface)",
               border: "1px solid var(--text-primary)",
             }}
           >
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 min-w-0">
               <span
                 className="text-[10px] font-mono font-black uppercase tracking-widest flex items-center gap-2"
                 style={{ color: "var(--text-muted)" }}
@@ -165,7 +165,7 @@ export default function FinanzasHubPage() {
                 <Receipt size={14} /> Por cobrar
               </span>
               <div
-                className="text-4xl font-mono font-black"
+                className="text-4xl font-mono font-black whitespace-nowrap tabular-nums"
                 style={{ color: "var(--text-primary)" }}
               >
                 {val(resumen.pendientesCobro)}
@@ -184,13 +184,13 @@ export default function FinanzasHubPage() {
           </div>
 
           <div
-            className="p-6 flex items-center justify-between"
+            className="p-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-w-0"
             style={{
               background: "var(--bg-surface)",
               border: "1px solid var(--text-primary)",
             }}
           >
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 min-w-0">
               <span
                 className="text-[10px] font-mono font-black uppercase tracking-widest flex items-center gap-2"
                 style={{ color: "var(--text-muted)" }}
@@ -198,7 +198,7 @@ export default function FinanzasHubPage() {
                 <CreditCard size={14} /> Por pagar
               </span>
               <div
-                className="text-4xl font-mono font-black"
+                className="text-4xl font-mono font-black whitespace-nowrap tabular-nums"
                 style={{ color: "var(--text-primary)" }}
               >
                 {val(resumen.pendientesPago)}
@@ -218,19 +218,19 @@ export default function FinanzasHubPage() {
 
           {/* Tarjeta invertida: texto/fondo intercambiados para funcionar en todos los temas */}
           <div
-            className="p-6 flex items-center gap-6"
+            className="p-6 flex items-center gap-6 min-w-0"
             style={{
               background: "var(--text-primary)",
               border: "1px solid var(--text-primary)",
               color: "var(--bg-surface)",
             }}
           >
-            <div className="text-5xl font-mono font-black">{val(resumen.vencidas)}</div>
-            <div className="flex flex-col gap-1">
+            <div className="text-5xl font-mono font-black shrink-0 tabular-nums">{val(resumen.vencidas)}</div>
+            <div className="flex flex-col gap-1 min-w-0">
               <span className="text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1">
                 <AlertOctagon size={12} /> Vencidas
               </span>
-              <span className="text-[11px] font-mono uppercase tracking-wider opacity-70">
+              <span className="text-[11px] font-mono uppercase tracking-wider opacity-70 whitespace-nowrap tabular-nums truncate">
                 {loading || errorCarga ? "--" : fmt(resumen.montoVencido)}
               </span>
             </div>
@@ -238,9 +238,9 @@ export default function FinanzasHubPage() {
         </div>
 
         {/* ── ROW 3: Módulos del Sistema ── */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+        <div className="grid grid-cols-1 @6xl:grid-cols-3 gap-6 items-start">
           {/* Main Modules (Left Column) */}
-          <div className="xl:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="@6xl:col-span-2 grid grid-cols-1 @xl:grid-cols-2 gap-6 min-w-0">
             <PremiumModuleCard
               title="Ingresos y Cobranza"
               icon={<DollarSign size={22} />}
@@ -285,7 +285,7 @@ export default function FinanzasHubPage() {
 
           {/* Alerts Panel (Right Column) */}
           <div
-            className="xl:col-span-1 overflow-hidden"
+            className="@6xl:col-span-1 overflow-hidden min-w-0"
             style={{
               border: "1px solid var(--text-primary)",
               background: "var(--bg-surface)",

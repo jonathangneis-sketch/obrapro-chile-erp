@@ -239,11 +239,11 @@ function CeldaAcceso({ nivel }: { nivel: NivelAcceso }) {
 
 export default function RolesRBACPage() {
   return (
-    <div style={{ padding: "24px", minHeight: "100vh", background: "transparent" }}>
+    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
       {/* Header — el título NO promete administración */}
       <div style={{ marginBottom: "20px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
-          <ShieldCheck size={20} color="var(--primary)" />
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px", flexWrap: "wrap" }}>
+          <ShieldCheck size={20} color="var(--primary)" style={{ flexShrink: 0 }} />
           <h1
             style={{
               fontSize: "18px",
@@ -357,7 +357,7 @@ export default function RolesRBACPage() {
                       position: "sticky",
                       left: 0,
                       background: "var(--bg-elevated)",
-                      minWidth: "230px",
+                      minWidth: "min(230px, 50vw)",
                     }}
                   >
                     Rol
@@ -471,7 +471,7 @@ export default function RolesRBACPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))",
           gap: "14px",
         }}
       >

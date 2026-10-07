@@ -126,7 +126,7 @@ export function ImportDialog({
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
-        className="max-w-4xl max-h-[90vh] overflow-y-auto sm:max-w-4xl"
+        className="w-[calc(100%-2rem)] max-w-4xl max-h-[90dvh] overflow-y-auto sm:max-w-4xl"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
@@ -220,7 +220,7 @@ function UploadStep({ onFileSelect }: { onFileSelect: (file: File) => void }) {
         setDragging(true);
       }}
       onDragLeave={() => setDragging(false)}
-      className="rounded-2xl p-12 text-center transition-all duration-200"
+      className="rounded-2xl p-6 sm:p-12 text-center transition-all duration-200"
       style={{
         border: `2px dashed ${dragging ? "var(--primary)" : "var(--border-default)"}`,
         background: dragging ? "rgba(45,107,228,0.05)" : "var(--bg-elevated)",

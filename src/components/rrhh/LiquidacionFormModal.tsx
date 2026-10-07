@@ -377,26 +377,26 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md" />
 
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-5xl h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-5xl h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
             {/* HEADER */}
-            <div className="flex items-center justify-between px-8 py-5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shadow-inner border border-[var(--primary)]/20">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 sm:py-5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-11 h-11 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shadow-inner border border-[var(--primary)]/20">
                   <Calculator size={22} strokeWidth={2.5} />
                 </div>
-                <div>
-                  <h2 className="text-xl font-bold font-sora tracking-tight text-[var(--text-primary)]">Nueva Liquidación (Art. 41-68 CT)</h2>
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold font-sora tracking-tight text-[var(--text-primary)] break-words">Nueva Liquidación (Art. 41-68 CT)</h2>
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Topes imponibles: AFP {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF / Seguro de Cesantía {fmtTopeUF(TOPE_IMPONIBLE_CESANTIA_UF)} UF</p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
+              <button type="button" onClick={onClose} className="shrink-0 p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
                 <X size={20} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto flex flex-col bg-[var(--bg-base)]">
-              <div className="p-8 max-w-4xl mx-auto space-y-12 pb-16 w-full">
+              <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-12 pb-16 w-full">
 
                 {indicadoresEnRespaldo && (
                   <AvisoIndicadoresRespaldo periodo={form.periodo} />
@@ -435,7 +435,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     </div>
 
                     {form.trabajadorId && (
-                      <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 animate-in fade-in">
+                      <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 wrap-anywhere animate-in fade-in">
                         <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Contrato</label><div className="text-sm font-bold">{form.tipoContrato.replace("_", " ")}</div></div>
                         <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">AFP</label><div className="text-sm font-bold">{form.afp || "No def"}</div></div>
                         <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}</div></div>
@@ -443,7 +443,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 pt-2 border-t border-[var(--border-subtle)]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2 border-t border-[var(--border-subtle)]">
                       <div className="space-y-2">
                         <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5"><CalendarDays size={14}/> Días Trabajados</label>
                         <input type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]" />
@@ -630,31 +630,31 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                   </div>
                   <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
                     <div className="grid grid-cols-1 gap-2">
-                      <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                         <div>
                           <div className="text-sm font-bold text-[var(--text-primary)]">AFP {tasaAFPInfo ? `${tasaAFPInfo.nombre} ${(tasaAFPInfo.tasaTotal * 100).toFixed(2)}%` : '(No definida)'}</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
                         </div>
-                        <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoAFP.monto)}</div>
+                        <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoAFP.monto)}</div>
                       </div>
 
-                      <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                         <div>
                           <div className="text-sm font-bold text-[var(--text-primary)]">Salud {(TASA_SALUD_LEGAL * 100).toFixed(0)}%</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
                         </div>
-                        <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSalud.monto)}</div>
+                        <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSalud.monto)}</div>
                       </div>
 
-                      <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                         <div>
                           <div className="text-sm font-bold text-[var(--text-primary)]">Seg. Cesantía AFC Trabajador {(tasaCesantiaTrabajador * 100).toFixed(1)}%</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFC)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_CESANTIA_UF)} UF)</div>
                         </div>
-                        <div className="text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSeguroCesantia)}</div>
+                        <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSeguroCesantia)}</div>
                       </div>
 
-                      <div className="flex items-center justify-between p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
+                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
                         <div>
                           <div className="text-sm font-bold text-[var(--status-error)]">Impuesto Único (2da Cat.)</div>
                           <div className="text-[11px] text-[var(--text-muted)]">Base Trib: {fmt(calc.baseTributable)} (Tabla SII del período)</div>
@@ -743,12 +743,12 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-[var(--primary)]/10 text-[var(--status-error)]"><span className="">TOTAL DESCUENTOS</span><span className="font-mono">-{fmt(calc.totalDescuentos)}</span></div>
                   </div>
 
-                  <div className="mt-8 pt-6 border-t-2 border-[var(--primary)]/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="mt-8 pt-6 border-t-2 border-[var(--primary)]/20 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4">
                     <div>
                       <span className="text-xl md:text-2xl font-black tracking-tight text-[var(--text-primary)]">LÍQUIDO A PAGAR</span>
                       {valorUFEfectivo > 0 && <p className="text-[11px] font-bold text-[var(--text-muted)] mt-1">UF del período {form.periodo || "actual"}: {fmt(valorUFEfectivo)}</p>}
                     </div>
-                    <span className="text-4xl font-black font-sora text-[var(--status-success)] tracking-tight">{fmt(calc.alcanceLiquido)}</span>
+                    <span className="text-3xl sm:text-4xl font-black font-sora text-[var(--status-success)] tracking-tight tabular-nums break-all">{fmt(calc.alcanceLiquido)}</span>
                   </div>
                 </section>
 
@@ -756,7 +756,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
             </form>
 
             {/* FOOTER */}
-            <div className="px-8 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-between shrink-0">
+            <div className="px-4 sm:px-8 py-4 sm:py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0">
               <button
                 type="button"
                 onClick={onClose}
@@ -765,7 +765,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 Cancelar
               </button>
               
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 {!valorUFEfectivo && (
                   <span className="text-xs font-semibold text-[var(--status-error)] mr-2 flex items-center gap-1">
                     <ShieldAlert size={14} /> UF no disponible — recarga la página
