@@ -1143,13 +1143,9 @@
     max-width: 100%;
   }
   table:not([data-tabla="matriz"]) > thead {
-    /* Oculto de forma accesible: los lectores de pantalla siguen leyéndolo. */
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    /* Cada celda ya lleva su etiqueta (data-label); el encabezado oculto con
+       position:absolute seguía ensanchando el contenedor con scroll. */
+    display: none;
   }
   table:not([data-tabla="matriz"]) > tbody,
   table:not([data-tabla="matriz"]) > tfoot {
@@ -1264,4 +1260,16 @@
   #contenido-principal [class~="gap-6"] { gap: 1rem; }
   #contenido-principal [class~="gap-8"] { gap: 1.25rem; }
   #contenido-principal [class~="space-y-8"] > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+}
+
+/* ── Raíz de cada página del panel ───────────────────────────────────────────
+   El contenedor del panel es flex en columna. Una página que usa
+   `max-w-7xl mx-auto` deja de estirarse (margen automático) y toma el ancho de
+   su contenido más largo: en celular un nombre largo la hacía 8 px más ancha que
+   la pantalla. Con ancho 100 % sigue centrada y limitada por su max-w-*.
+   En @layer base para que una clase w-* explícita de la página siga mandando. */
+@layer base {
+  .dashboard-content-wrapper > * {
+    width: 100%;
+  }
 }

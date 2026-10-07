@@ -116,6 +116,21 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.16.2] — 2026-10-07
+
+Revisión completa del panel en 7 tamaños de pantalla (360, 390, 768, 1024, 1366, 1920 y 2560 px)
+sobre 138 rutas, con datos de prueba en emuladores de Firebase.
+
+- En celular, el encabezado oculto de las tablas-tarjeta seguía ensanchando su contenedor y dejaba
+  una barra de scroll lateral vacía (Inicio, Propuestas CRM, Bodega Central, Finiquitos, CxC, CxP).
+  Ahora se oculta del todo; cada celda ya lleva su etiqueta.
+- Las páginas con `max-w-7xl mx-auto` dejaban de estirarse dentro del panel y tomaban el ancho de su
+  texto más largo (Directorio de Trabajadores quedaba 8 px más ancho que el celular). La raíz de cada
+  página ocupa ahora el 100 % y sigue centrada.
+- Resultado de la revisión: ninguna ruta con contenido cortado, pantallas de error ni errores de
+  ejecución. Quedan con scroll lateral a propósito las barras de pestañas y las planillas técnicas
+  (Flujo de Caja, Presupuesto, Cubicación, memorias de Gas/Sanitario/Térmico, kanban CRM).
+
 ## [0.16.1] — 2026-10-07
 
 - Espaciado compacto en celular: bajo 480 px de contenido, los paneles con `p-6`/`p-8`/`gap-6` fijos
