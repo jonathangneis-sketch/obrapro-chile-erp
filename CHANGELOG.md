@@ -116,6 +116,16 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.13.2] — 2026-10-07
+
+### Corregido
+- **Botón «Volver» del panel.** Toda página de `/dashboard` vuelve ahora a una página que existe: tres rutas (`apu/recursos/nuevo`, `construccion/parte-diario` y aprobaciones de abastecimiento del proyecto) apuntaban a un padre sin página y terminaban en 404.
+- Se eliminaron los botones «Volver» duplicados en abastecimiento, RRHH y empresa, y se agregó en `proyectos/portafolio` y `construccion/parte-diario`, que no tenían.
+- El botón dice a dónde lleva («Volver a Recursos Humanos», «Volver al Panel»…) y mide 44 px de alto en móvil.
+
+### Interno
+- La decisión de a dónde apunta el botón vive en `src/lib/navegacion/volver.ts`, con pruebas que recorren todas las páginas del panel.
+
 ## [0.13.1] — 2026-10-07
 
 Ajuste de pantallas: el panel completo se adapta a cualquier tamaño, de teléfono
