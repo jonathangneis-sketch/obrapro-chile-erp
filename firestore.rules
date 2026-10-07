@@ -194,6 +194,12 @@ service cloud.firestore {
       return planIncluyeModulo(moduloDeColeccion(collectionId));
     }
 
+    // ── Indicadores Económicos (Globales) ────────────────────────────────────
+    match /indicadores_economicos_chile/{docId} {
+      allow read: if isAuth();
+      allow write: if false; // Solo Admin SDK (el cron) escribe aquí.
+    }
+
     // ── Organizaciones ────────────────────────────────────────────────────────
 
     match /organizaciones/{orgId} {
@@ -563,7 +569,7 @@ service cloud.firestore {
         // Catálogo de recursos (mano de obra/materiales/equipos) para APU —
         // ver APURepository.ts. Tenancy simple, sin gap deliberado.
         'recursos',
-        'resources', 'rrhh_seguridad', 'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
+        'resources', 'rrhh_seguridad', 'rrhh_periodos_cerrados', 'liquidaciones_sueldo', 'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
         // Solicitudes de materiales y cotizaciones (ago-2026): mismo tenancy
         // simple que ordenes_compra, con la que forman una sola cadena
         // (solicitud → cotización → OC). Acotarlas por rolAplicacion rompería
@@ -588,7 +594,7 @@ service cloud.firestore {
      */
     function esColeccionSensibleConRol(collectionId) {
       return collectionId in [
-        'liquidaciones_sueldo', 'rrhh_periodos_cerrados', 'finanzas_facturacion',
+        'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
         'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
         'crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas', 'crm_oportunidades',
@@ -629,9 +635,7 @@ service cloud.firestore {
     }
 
     function rolesPermitidos(collectionId) {
-      return collectionId in ['liquidaciones_sueldo', 'rrhh_periodos_cerrados']
-        ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
-        : collectionId in [
+      return collectionId in [
             'finanzas_facturacion', 'finanzas_cuentas_bancarias',
             'finanzas_movimientos_bancarios', 'finanzas_presupuestos',
             'cuentas_por_cobrar', 'finanzas_notas_dte'

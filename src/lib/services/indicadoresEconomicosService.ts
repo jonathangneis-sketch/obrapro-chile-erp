@@ -28,7 +28,10 @@
 import { db, isFirebaseReady } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { UTM_VIGENTE } from "@/lib/domain/hr/previredIndicadores";
-import { formatFechaISO, ultimoDiaDelPeriodo } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+import {
+  formatFechaISO,
+  ultimoDiaDelPeriodo,
+} from "@/lib/domain/hr/fechaIndicadorPeriodo";
 
 export const COL_INDICADORES = "indicadores_economicos_chile";
 
@@ -48,7 +51,9 @@ export const FUENTE_RESPALDO_LOCAL = "fallback-local (sin dato histórico)";
  * avisarlo — antes el único rastro era un console.warn que nadie ve en
  * producción.
  */
-export function esIndicadorDeRespaldo(fuente: string | undefined | null): boolean {
+export function esIndicadorDeRespaldo(
+  fuente: string | undefined | null,
+): boolean {
   return (fuente ?? "").startsWith("fallback-local");
 }
 
@@ -101,7 +106,10 @@ export const indicadoresEconomicosService = {
         const snap = await getDoc(doc(db, COL_INDICADORES, key));
         if (snap.exists()) return snap.data() as IndicadorDiarioChile;
       } catch (e) {
-        console.error(`[indicadoresEconomicosService] Error leyendo ${key}:`, e);
+        console.error(
+          `[indicadoresEconomicosService] Error leyendo ${key}:`,
+          e,
+        );
       }
       cursor = new Date(cursor.getTime() - 24 * 60 * 60 * 1000);
     }
@@ -124,7 +132,9 @@ export const indicadoresEconomicosService = {
   async getDelPeriodo(
     periodo: string,
   ): Promise<{ uf: number; utm: number; fuente: string } | null> {
-    const fechaCorte = formatFechaISO(ultimoDiaDelPeriodo(periodo));
+    const ultimoDia = ultimoDiaDelPeriodo(periodo);
+    const hoy = new Date();
+    const fechaCorte = formatFechaISO(ultimoDia > hoy ? hoy : ultimoDia);
     const indicador = await this.getDelDia(fechaCorte);
     if (!indicador) return null;
     return { uf: indicador.uf, utm: indicador.utm, fuente: indicador.fuente };
