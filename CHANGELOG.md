@@ -116,6 +116,15 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.15.1] — 2026-10-07
+
+Un solo botón "Volver" por pantalla.
+
+- Se quitó la franja de migas de pan ("RRHH › Vencimientos y Cumplimiento") que aparecía
+  debajo del botón Volver en Vencimientos, Certificados, Derechos ARCOP y Cotizaciones por Obra,
+  y las migas dentro del encabezado de Libros de Compras y Ventas y Notas de Crédito y Débito.
+  Queda solo el botón Volver global de arriba (misma regla que ya tenía el resto del panel).
+
 ## [0.15.0] — 2026-10-07
 
 ### Cambiado

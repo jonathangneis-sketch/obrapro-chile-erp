@@ -30,7 +30,6 @@ import {
   Loader2,
   RefreshCw,
   ShieldOff,
-  ChevronRight,
   FileDown,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -157,13 +156,6 @@ export default function CotizacionesPorObraPage() {
 
   return (
     <div style={{ background: "transparent" }}>
-      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-[1400px] mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
-          <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
-          <ChevronRight size={14} />
-          <span className="text-[var(--text-primary)] font-semibold">Cotizaciones por Obra</span>
-        </div>
-      </div>
 
       <div className="max-w-[1400px] mx-auto px-4 @md:px-6 py-8 space-y-6">
         {/* Header */}

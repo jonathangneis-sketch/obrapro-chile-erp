@@ -16,7 +16,6 @@ import {
 } from "@/lib/shared/trabajador";
 import {
   Award,
-  ChevronRight,
   Loader2,
   Calendar,
   Search,
@@ -24,7 +23,6 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
@@ -290,13 +288,6 @@ export default function CertificadosPage() {
 
   return (
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
-      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
-          <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
-          <ChevronRight size={14} />
-          <span className="text-[var(--text-primary)] font-semibold">Certificados</span>
-        </div>
-      </div>
 
       <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8">
         <div className="mb-6">

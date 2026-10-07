@@ -1,10 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
-import { BookOpen, Download, Loader2, ChevronRight, Info } from "lucide-react";
+import { BookOpen, Download, Loader2, Info } from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import { useAuth } from "@/contexts/AuthContext";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
@@ -111,11 +110,6 @@ function LibrosModule() {
 
       <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4 pb-5 border-b border-[var(--text-primary)]">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] mb-3">
-            <Link href="/dashboard/finanzas" className="hover:text-[var(--text-primary)]">Finanzas</Link>
-            <ChevronRight size={12} />
-            <span className="text-[var(--text-primary)] font-bold">Libros de Compras y Ventas</span>
-          </div>
           <h1 className="text-2xl @md:text-3xl font-mono font-black uppercase tracking-tight flex items-center gap-3 break-words">
             <BookOpen size={28} className="shrink-0" /> <span className="min-w-0">Libros de Compras y Ventas</span>
           </h1>
