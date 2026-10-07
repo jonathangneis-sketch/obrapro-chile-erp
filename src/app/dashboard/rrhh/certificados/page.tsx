@@ -1,5 +1,6 @@
 "use client";
 
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -290,17 +291,7 @@ export default function CertificadosPage() {
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
 
       <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8">
-        <div className="mb-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
-              <Award size={18} />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold text-[var(--text-primary)]">Certificados</h1>
-              <p className="text-xs text-[var(--text-secondary)]">Emisión de certificados laborales y previsionales para trabajadores activos.</p>
-            </div>
-          </div>
-        </div>
+        <EncabezadoPagina icono={Award} titulo="Certificados" descripcion="Emisión de certificados laborales y previsionales para trabajadores activos." />
 
         {/* Selector de tipo de certificado */}
         <div className="flex flex-wrap items-center gap-2 mb-5">
@@ -359,8 +350,8 @@ export default function CertificadosPage() {
           </div>
         ) : (
           <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-x-auto">
-           <div className="min-w-[720px]">
-            <div className="grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+           <div className="@4xl:min-w-[720px]">
+            <div className="hidden @4xl:grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <div className="col-span-4">Trabajador</div>
               <div className="col-span-2">RUT</div>
               <div className="col-span-2">Cargo</div>
@@ -373,7 +364,7 @@ export default function CertificadosPage() {
               <div className="divide-y divide-[var(--border-subtle)]">
                 {filtered.map((t) => (
                   <div key={t.id}>
-                    <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-[var(--bg-elevated)] transition-colors">
+                    <div className="flex flex-col items-start gap-2 @4xl:grid @4xl:items-center grid-cols-12 @4xl:gap-4 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors">
                       <div className="col-span-4 flex items-center gap-3 min-w-0">
                         <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center text-xs font-black shrink-0">
                           {inicial(t)}

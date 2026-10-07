@@ -144,7 +144,7 @@ export default function GanttDemoPage() {
           </div>
           
           <div className="flex-1 overflow-auto">
-            <table className="w-full min-w-[360px] text-sm text-left">
+            <table data-tabla="matriz" className="w-full min-w-[360px] text-sm text-left">
               <thead className="sticky top-0 bg-[var(--bg-elevated)] shadow-sm z-10 text-[10px] uppercase font-bold text-[var(--text-muted)]">
                 <tr>
                   <th className="px-4 py-3 border-b border-[var(--border-subtle)]">Partida</th>

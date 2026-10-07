@@ -17,6 +17,7 @@
  * sigue siendo un paso aparte, deliberadamente.
  */
 
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -166,18 +167,11 @@ export default function DerechosArcopRRHHPage() {
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
 
       <div className="max-w-7xl mx-auto px-4 @md:px-6 pt-8">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
-            <ShieldCheck size={18} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold">Solicitudes de Rectificación y Oposición</h1>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Ley 21.719 — 30 días corridos para responder, prorrogables una vez. La empresa es
-              el Responsable del Tratamiento: la decisión es de RRHH, este panel solo la registra.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina
+          icono={ShieldCheck}
+          titulo="Solicitudes de Rectificación y Oposición"
+          descripcion="Ley 21.719 — 30 días corridos para responder, prorrogables una vez. La empresa es el Responsable del Tratamiento: la decisión es de RRHH, este panel solo la registra."
+        />
 
         {/* KPIs */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">

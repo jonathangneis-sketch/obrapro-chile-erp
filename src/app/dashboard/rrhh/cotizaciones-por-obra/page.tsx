@@ -164,9 +164,9 @@ export default function CotizacionesPorObraPage() {
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5" style={{ color: "var(--text-muted)" }}>
               Recursos Humanos — Remuneraciones
             </p>
-            <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: "var(--text-primary)", fontFamily: "var(--font-sora)" }}>
-              <ShieldCheck size={18} className="shrink-0" style={{ color: "var(--primary)" }} />
-              Cotizaciones Previsionales Pagadas por Obra
+            <h1 className="flex items-center gap-3 break-words">
+              <ShieldCheck size={26} className="shrink-0" aria-hidden />
+              <span className="min-w-0">Cotizaciones Previsionales Pagadas por Obra</span>
             </h1>
             <p className="text-[11.5px] mt-1" style={{ color: "var(--text-secondary)" }}>
               AFP, Salud y AFC efectivamente enterados (trabajador + empleador) por obra y periodo, desde liquidaciones reales.

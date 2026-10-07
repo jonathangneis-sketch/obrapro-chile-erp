@@ -1128,3 +1128,123 @@
   }
 }
 
+
+/* ── Tablas adaptables ───────────────────────────────────────────────────────
+   Cuando el contenido del panel mide menos de 768 px (celular, tablet vertical
+   con menú abierto) cada fila de una <table> se dibuja como tarjeta, así se ve
+   TODO sin deslizar de lado. TablasAdaptables.tsx copia el encabezado de cada
+   columna a `data-label` de cada celda. Excluir una tabla: data-tabla="matriz".
+   Sin @layer a propósito: debe ganarle a min-w-[860px], whitespace-nowrap, etc. */
+@container main (max-width: 767px) {
+  table:not([data-tabla="matriz"]) {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+  table:not([data-tabla="matriz"]) > thead {
+    /* Oculto de forma accesible: los lectores de pantalla siguen leyéndolo. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  table:not([data-tabla="matriz"]) > tbody,
+  table:not([data-tabla="matriz"]) > tfoot {
+    display: block;
+    width: 100%;
+  }
+  table:not([data-tabla="matriz"]) > tbody > tr,
+  table:not([data-tabla="matriz"]) > tfoot > tr {
+    display: block;
+    width: 100%;
+    margin: 0 0 10px;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface);
+  }
+  table:not([data-tabla="matriz"]) > tbody > tr > :is(td, th),
+  table:not([data-tabla="matriz"]) > tfoot > tr > :is(td, th) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto;
+    padding: 8px 12px;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    position: static;
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  table:not([data-tabla="matriz"]) > tbody > tr > :is(td, th):last-child,
+  table:not([data-tabla="matriz"]) > tfoot > tr > :is(td, th):last-child {
+    border-bottom: 0;
+  }
+  table:not([data-tabla="matriz"]) > tbody > tr > [data-label]:not([data-label=""])::before,
+  table:not([data-tabla="matriz"]) > tfoot > tr > [data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    flex: 0 0 38%;
+    max-width: 38%;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  /* Celdas sin nombre (acciones, íconos) y filas de "sin resultados". */
+  table:not([data-tabla="matriz"]) > tbody > tr > [data-label=""],
+  table:not([data-tabla="matriz"]) > tbody > tr > [data-fila-completa] {
+    justify-content: flex-end;
+  }
+  table:not([data-tabla="matriz"]) > tbody > tr > [data-fila-completa] {
+    justify-content: center;
+    text-align: center;
+  }
+  /* Los hijos que traían ancho fijo para la tabla no deben desbordar la tarjeta. */
+  table:not([data-tabla="matriz"]) td > * {
+    max-width: 100%;
+  }
+}
+
+/* Portal del Trabajador: radios de la app móvil, nombrados para no escribir
+   valores sueltos en los componentes (lo exige sistemaDiseno.test.ts).
+   Se usan junto a `.pt-redondo`, que levanta el radio 0 global. */
+.pt-radio-grande { border-radius: 16px; }
+.pt-radio-medio { border-radius: 12px; }
+
+/* ── Identidad ObraPro en los títulos de página ──────────────────────────────
+   Las ~100 pantallas del panel traían cada una su propio <h1> (Sora, Inter,
+   mono; de 14 px a 72 px). Aquí se unifican: mono, mayúsculas, peso 800 y un
+   tamaño que escala con el ancho del contenido (cqi) — en el celular no
+   revienta la línea y en escritorio no se vuelve un cartel. Los <h1> compactos
+   de barras superiores (text-sm, text-[14px]) conservan su tamaño y solo toman
+   la tipografía. Sin @layer a propósito: debe ganarle a font-sora/text-5xl. */
+#contenido-principal h1 {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+#contenido-principal h1:is(
+  [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"],
+  [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"]
+) {
+  font-size: clamp(1.375rem, 1rem + 2.4cqi, 2.25rem);
+}
+/* Encabezados de tabla: mismo lenguaje (mono, mayúsculas, chico). */
+#contenido-principal th {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}

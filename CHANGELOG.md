@@ -116,6 +116,22 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.16.0] — 2026-10-07
+
+Celular sin información cortada y títulos con la identidad ObraPro.
+
+- **Tablas como tarjetas en el celular.** Cuando el contenido mide menos de 768 px, cada fila de
+  cualquier tabla del panel se dibuja como tarjeta "ETIQUETA ... valor": se ve todo sin deslizar de lado.
+  Afecta a las ~80 tablas del panel de una vez (`TablasAdaptables` + regla en globals.css). Las planillas
+  tipo matriz (Flujo de Caja, Gantt) se excluyen con `data-tabla="matriz"` y siguen con scroll.
+- Vencimientos y Certificados (listados armados con grillas) pasan a filas apiladas en celular.
+- **Títulos unificados.** Todo `<h1>` del panel queda en mono, mayúsculas, peso 800 y tamaño que
+  escala con el ancho; encabezados de tabla en mono mayúsculas. Nuevo `EncabezadoPagina` (ícono cuadrado,
+  título, descripción y línea sólida) aplicado a Vencimientos, Certificados, Derechos ARCOP y
+  Cotizaciones por Obra.
+- Se corrigió `sistemaDiseno.test.ts`, que fallaba desde 0.14.0 por radios sueltos en el inicio del Portal
+  (ahora `pt-radio-grande` / `pt-radio-medio`).
+
 ## [0.15.1] — 2026-10-07
 
 Un solo botón "Volver" por pantalla.

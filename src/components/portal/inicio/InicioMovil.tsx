@@ -85,7 +85,7 @@ export function AvisoPorFirmar({ total }: { total: number }) {
   return (
     <Link
       href="/portal/documentos"
-      className="pt-redondo flex min-h-14 items-center gap-3 rounded-[16px] bg-[var(--pt-accent)] px-4 py-3 text-[var(--pt-text-inverse)] shadow-sm active:opacity-90"
+      className="pt-redondo flex min-h-14 items-center gap-3 pt-radio-grande bg-[var(--pt-accent)] px-4 py-3 text-[var(--pt-text-inverse)] shadow-sm active:opacity-90"
     >
       <PenTool size={22} className="shrink-0" />
       <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug">
@@ -119,7 +119,7 @@ export function ResumenDeslizable({ tarjetas }: { tarjetas: TarjetaResumen[] }) 
             <Link
               key={t.etiqueta}
               href={t.href}
-              className="pt-redondo flex min-h-[112px] w-[72%] max-w-[260px] shrink-0 snap-start flex-col justify-between rounded-[16px] bg-[var(--pt-surface)] p-4 shadow-sm active:opacity-90"
+              className="pt-redondo flex min-h-[112px] w-[72%] max-w-[260px] shrink-0 snap-start flex-col justify-between pt-radio-grande bg-[var(--pt-surface)] p-4 shadow-sm active:opacity-90"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-semibold text-[var(--pt-text-muted)]">{t.etiqueta}</span>
@@ -143,7 +143,7 @@ export function ResumenDeslizable({ tarjetas }: { tarjetas: TarjetaResumen[] }) 
 
 export function JornadaCompacta({ ultima }: { ultima: { etiqueta: string; hora: string } | null }) {
   return (
-    <section className="pt-redondo rounded-[16px] bg-[var(--pt-surface)] p-4 shadow-sm" aria-label="Jornada de hoy">
+    <section className="pt-redondo pt-radio-grande bg-[var(--pt-surface)] p-4 shadow-sm" aria-label="Jornada de hoy">
       <div className="flex items-center gap-3">
         <span className="pt-redondo flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]">
           <Clock size={22} />
@@ -157,7 +157,7 @@ export function JornadaCompacta({ ultima }: { ultima: { etiqueta: string; hora: 
       </div>
       <Link
         href="/portal/asistencia"
-        className="pt-redondo mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--pt-accent)] px-4 text-[15px] font-bold text-[var(--pt-text-inverse)] active:opacity-90"
+        className="pt-redondo mt-3 flex min-h-12 w-full items-center justify-center gap-2 pt-radio-medio bg-[var(--pt-accent)] px-4 text-[15px] font-bold text-[var(--pt-text-inverse)] active:opacity-90"
       >
         {ultima ? "Ver mi asistencia" : "Marcar asistencia"}
         <ArrowRight size={18} />
@@ -181,7 +181,7 @@ export function GrillaAccesos({ globos }: { globos: Partial<Record<ClaveAcceso, 
             <Link
               key={a.clave}
               href={a.href}
-              className="pt-redondo relative flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[16px] bg-[var(--pt-surface)] px-0.5 py-3 text-center shadow-sm active:scale-[0.97] active:opacity-90"
+              className="pt-redondo relative flex min-h-[92px] flex-col items-center justify-center gap-2 pt-radio-grande bg-[var(--pt-surface)] px-0.5 py-3 text-center shadow-sm active:scale-[0.97] active:opacity-90"
             >
               <span className={`pt-redondo flex h-11 w-11 items-center justify-center rounded-full ${TONO[a.tono]}`}>
                 <Icono size={22} />
@@ -213,7 +213,7 @@ export function CerrarSesionMovil({ onSalir }: { onSalir: () => void }) {
       <button
         type="button"
         onClick={onSalir}
-        className="pt-redondo flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--pt-surface)] text-[15px] font-bold text-[var(--pt-danger)] shadow-sm active:opacity-90"
+        className="pt-redondo flex min-h-12 w-full items-center justify-center gap-2 pt-radio-grande bg-[var(--pt-surface)] text-[15px] font-bold text-[var(--pt-danger)] shadow-sm active:opacity-90"
       >
         <LogOut size={18} /> Cerrar sesión
       </button>

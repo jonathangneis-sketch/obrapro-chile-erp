@@ -1,5 +1,6 @@
 "use client";
 
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -185,17 +186,7 @@ export default function VencimientosPage() {
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
 
       <div className="max-w-7xl mx-auto px-4 @md:px-6 pt-8">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
-            <CalendarClock size={18} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold">Vencimientos y Cumplimiento</h1>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Contratos a plazo fijo, visas, acreditaciones, exámenes ocupacionales, ODI y EPP de la nómina activa.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina icono={CalendarClock} titulo="Vencimientos y Cumplimiento" descripcion="Contratos a plazo fijo, visas, acreditaciones, exámenes ocupacionales, ODI y EPP de la nómina activa." />
 
         {/* KPIs — clicables como filtro rápido */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
@@ -279,8 +270,8 @@ export default function VencimientosPage() {
           </div>
         ) : (
           <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-x-auto">
-            <div className="min-w-[860px]">
-            <div className="grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="@4xl:min-w-[860px]">
+            <div className="hidden @4xl:grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <div className="col-span-3">Trabajador</div>
               <div className="col-span-2">Tipo</div>
               <div className="col-span-3">Detalle</div>
@@ -301,7 +292,7 @@ export default function VencimientosPage() {
                   return (
                     <div
                       key={`${a.trabajadorId}-${a.tipo}-${a.detalle}-${i}`}
-                      className="grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-[var(--bg-elevated)] transition-colors"
+                      className="flex flex-col items-start gap-2 @4xl:grid @4xl:items-center grid-cols-12 @4xl:gap-4 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
                     >
                       <div className="col-span-3 flex items-center gap-2.5 min-w-0">
                         <span className={`w-1.5 h-8 rounded-full shrink-0 ${nivel.punto}`} />
@@ -321,7 +312,7 @@ export default function VencimientosPage() {
                         {tipo.label}
                       </div>
 
-                      <div className="col-span-3 text-xs text-[var(--text-secondary)] truncate" title={a.detalle}>
+                      <div className="col-span-3 text-xs text-[var(--text-secondary)] break-words @4xl:truncate" title={a.detalle}>
                         {a.detalle}
                       </div>
 

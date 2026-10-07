@@ -639,7 +639,7 @@ function FlujoCajaModule() {
         ) : (
           <div style={{ overflowX: "auto" }}>
             <div className="overflow-x-auto">
-              <table className="min-w-[640px]" style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table data-tabla="matriz" className="min-w-[640px]" style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {[

@@ -9,6 +9,7 @@ import { ProjectProvider } from "@/contexts/ProjectContext";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import { GlobalBreadcrumbs } from "@/components/ui/GlobalBreadcrumbs";
+import { TablasAdaptables } from "@/components/ui/TablasAdaptables";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 
 export const metadata: Metadata = {
@@ -95,7 +96,8 @@ export default function DashboardLayout({
                       Chromium 141), así que modales y drawers no se afectan.
                       El padding inferior deja libre la barra de navegación
                       móvil más el área segura del iPhone. */}
-                  <div className="@container/main flex-1 bg-[var(--bg-base)] h-full overflow-y-auto overflow-x-hidden relative min-w-0 pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0">
+                  <div id="contenido-principal" className="@container/main flex-1 bg-[var(--bg-base)] h-full overflow-y-auto overflow-x-hidden relative min-w-0 pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0">
+                    <TablasAdaptables idContenedor="contenido-principal" />
                     <DashboardShell>
                       <GlobalBreadcrumbs />
                       {children}
