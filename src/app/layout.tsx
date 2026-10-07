@@ -120,6 +120,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images: ["/og-image.png"],
     },
     manifest: "/manifest.json",
+    icons: { apple: "/apple-touch-icon.png" },
     appleWebApp: {
       capable: true,
       statusBarStyle: "default",

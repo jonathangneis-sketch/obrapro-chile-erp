@@ -1,5 +1,6 @@
 "use client";
 
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -202,24 +203,8 @@ export default function OnboardingPage() {
       <Toaster />
 
       {/* Logo */}
-      <div className="flex items-center gap-2 mb-12">
-        <div className="w-7 h-7 rounded-none bg-[var(--bg-base)] flex items-center justify-center">
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="white"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M4 22V2M4 12h16M20 22V2" />
-          </svg>
-        </div>
-        <span className="font-semibold text-[16px] tracking-tight text-[var(--text-primary)]">
-          ObraPro
-        </span>
+      <div className="mb-12 text-[var(--text-primary)]">
+        <ObraProLogo variante="completo" alto={44} />
       </div>
 
       {/* Barra de progreso */}

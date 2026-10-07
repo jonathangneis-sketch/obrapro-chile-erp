@@ -116,6 +116,21 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.17.0] — 2026-10-07
+
+Logo oficial de ObraPro en todo el sistema.
+
+- Nuevo componente `ObraProLogo` (`src/components/ui/ObraProLogo.tsx`) con tres variantes: completo
+  (isotipo «OP» + «OBRA PRO» + «CONSTRUCCIÓN & GESTIÓN»), logotipo (sin lema) e isotipo. El logo es el
+  original vectorizado (`public/marca/*.svg`) y se pinta con el color del texto, así sirve en tema
+  claro, oscuro y sobre fondos negros sin archivos aparte.
+- Reemplaza los logos provisorios (hexágono «Enterprise OS», cuadrado naranja «OP», ícono de capas) en:
+  barra superior del panel, menú lateral y menú del celular, barra superior móvil (isotipo), login,
+  onboarding, portada pública y su pie, encabezado y login del Portal del Trabajador.
+- Íconos nuevos con el isotipo: favicon, íconos de la app instalable (192/512), ícono de iPhone
+  (apple-touch-icon) e imagen para compartir en redes (og-image).
+- Se quitó un segundo encabezado «OBRA PRO ×» que aparecía duplicado dentro del menú del celular.
+
 ## [0.16.2] — 2026-10-07
 
 Revisión completa del panel en 7 tamaños de pantalla (360, 390, 768, 1024, 1366, 1920 y 2560 px)

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import Image from "next/image"
 import { MapPin, Mail, Phone } from "lucide-react"
 import { toast } from "sonner"
@@ -24,11 +25,8 @@ export function Footer() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">
           <div className="lg:col-span-2">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 flex items-center justify-center rounded-lg" style={{ background: D.accent }}>
-                <span className="text-[12px] font-bold text-white">OP</span>
-              </div>
-              <span className="font-bold text-[18px] tracking-tight" style={{ color: D.textPri }}>ObraPro Chile</span>
+            <div className="mb-6" style={{ color: D.textPri }}>
+              <ObraProLogo variante="completo" alto={40} />
             </div>
             <p className="text-[14px] leading-relaxed max-w-xs mb-8" style={{ color: D.textMut }}>
               El Sistema Operativo de la Construcción. Centralizamos presupuestos, programación, control de terreno y normativa en un solo entorno de alta precisión.

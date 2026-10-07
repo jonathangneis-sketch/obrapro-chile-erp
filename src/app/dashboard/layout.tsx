@@ -3,6 +3,7 @@
 
 import type { Metadata } from "next";
 import Sidebar from "@/components/kernel/Sidebar";
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { DashboardShell } from "@/components/kernel/DashboardShell";
 import CommandCenter from "@/components/kernel/CommandCenter";
 import { ProjectProvider } from "@/contexts/ProjectContext";
@@ -60,19 +61,9 @@ export default function DashboardLayout({
                 <div className="flex h-[4.5rem] w-full border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-base)] overflow-hidden">
                   {/* Logo — solo lg+ */}
                   <div className="hidden lg:flex w-[270px] shrink-0 border-r border-[var(--border-default)] items-center px-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 border border-[var(--border-default)] flex items-center justify-center shrink-0">
-                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none" className="text-[var(--text-primary)]">
-                          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                          <line x1="12" y1="22.08" x2="12" y2="12" />
-                        </svg>
-                      </div>
-                      <div className="flex flex-col">
-                        <h1 className="text-sm font-black tracking-widest text-[var(--text-primary)]">OBRAPRO</h1>
-                        <p className="text-[9px] font-mono tracking-[0.2em] text-[var(--text-muted)]">ENTERPRISE OS</p>
-                      </div>
-                    </div>
+                    <a href="/dashboard" aria-label="ObraPro — Inicio" className="text-[var(--text-primary)]">
+                      <ObraProLogo variante="completo" alto={36} />
+                    </a>
                   </div>
 
                   {/* CommandCenter */}

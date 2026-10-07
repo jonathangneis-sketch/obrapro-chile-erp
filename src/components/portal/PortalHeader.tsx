@@ -7,10 +7,11 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { 
-  LayoutDashboard, LogOut, ShieldAlert, Layers, User, 
+  LayoutDashboard, LogOut, ShieldAlert, User, 
   Calendar, Wallet, Clock, History, FileText, Building2 
 } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 
 const NAV_GROUPS = [
   {
@@ -53,12 +54,10 @@ export function PortalHeader() {
 
   const brandingLogo = (
     <Link href={user && !esPublica ? "/portal" : "/portal/login"} className="flex items-center gap-3 min-w-0 group">
-      <div className="font-bold text-[18px] md:text-[20px] tracking-tight flex items-center gap-2.5 font-sora">
-        <div className="text-[var(--pt-accent)] flex items-center justify-center group-hover:scale-105 transition-transform">
-          <Layers size={24} strokeWidth={2.5} />
-        </div>
-        <span className="text-[var(--pt-text)] uppercase tracking-wider">OBRAPRO</span>
-      </div>
+      <span className="text-[var(--pt-text)]">
+        <span className="md:hidden"><ObraProLogo variante="logotipo" alto={34} /></span>
+        <span className="hidden md:inline"><ObraProLogo variante="completo" alto={38} /></span>
+      </span>
     </Link>
   );
 

@@ -1,4 +1,5 @@
 "use client";
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -236,14 +237,9 @@ export default function LoginPage() {
 
         {/* Bottom: Brand Identity */}
         <div className="relative z-10 mb-8">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="w-10 h-10 bg-[#FF6B2B] rounded flex items-center justify-center shadow-[0_0_24px_rgba(255,107,43,0.3)]">
-              <span className="font-bold text-[#030303] text-sm tracking-tight">OP</span>
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight text-zinc-100">ObraPro Chile</h2>
-              <p className="text-[11px] font-medium tracking-[0.2em] text-zinc-500 uppercase mt-0.5">ERP Construcción</p>
-            </div>
+          <div className="mb-6 text-zinc-100">
+            <h2 className="sr-only">ObraPro Chile</h2>
+            <ObraProLogo variante="completo" alto={56} />
           </div>
           
           <p className="text-zinc-400 text-sm max-w-sm leading-relaxed">
@@ -257,10 +253,7 @@ export default function LoginPage() {
 
         {/* Mobile Header */}
         <div className="lg:hidden absolute top-6 left-6 flex items-center gap-3">
-          <div className="w-8 h-8 bg-[#FF6B2B] rounded flex items-center justify-center">
-            <span className="font-bold text-[#030303] text-xs">OP</span>
-          </div>
-          <span className="font-semibold tracking-tight">ObraPro</span>
+          <span className="text-zinc-100"><ObraProLogo variante="logotipo" alto={30} /></span>
         </div>
 
         <div className="w-full max-w-[360px]">

@@ -8,6 +8,7 @@ import {
   Headphones, HelpCircle, Layers, ArrowLeft
 } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
@@ -108,12 +109,10 @@ export default function PortalLogin() {
               <span className="hidden sm:inline text-[11px] font-mono font-bold uppercase tracking-widest">VOLVER</span>
             </Link>
 
-            <div className="font-black text-[14px] uppercase tracking-widest flex items-center gap-2.5 font-sora">
-              <div className="text-[var(--pt-accent)] flex items-center justify-center">
-                <Layers size={20} strokeWidth={2} />
-              </div>
-              <span className="text-[var(--pt-text)]">OBRAPRO CHILE</span>
-            </div>
+            <span className="text-[var(--pt-text)]">
+              <span className="sm:hidden"><ObraProLogo variante="logotipo" alto={30} /></span>
+              <span className="hidden sm:inline"><ObraProLogo variante="completo" alto={34} /></span>
+            </span>
             <div className="h-5 w-px bg-[var(--pt-border)] hidden md:block"></div>
             <div className="text-[11px] font-mono uppercase tracking-widest text-[var(--pt-text-muted)] hidden md:block pt-num">
               PORTAL DEL TRABAJADOR

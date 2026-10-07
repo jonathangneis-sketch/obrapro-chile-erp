@@ -5,7 +5,7 @@
   "start_url": "/portal/asistencia",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0A0E1A",
+  "background_color": "#FFFFFF",
   "theme_color": "#2D6BE4",
   "orientation": "any",
   "lang": "es-CL",

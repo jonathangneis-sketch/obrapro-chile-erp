@@ -1,4 +1,5 @@
 "use client";
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { Integrations } from "@/components/ui/Integrations";
 import { Security } from "@/components/ui/Security";
 import { FAQ } from "@/components/ui/FAQ";
@@ -64,24 +65,9 @@ function TopNav() {
         }}
       >
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 flex items-center justify-center rounded-2xl"
-            style={{
-              background: "#FF6B2B",
-              clipPath: "polygon(0 0, 100% 0, 100% 75%, 75% 100%, 0 100%)",
-            }}
-          >
-            <span className="font-black text-[11px] text-[#111827] tracking-tight">OP</span>
-          </div>
-          <div>
-            <span className="font-black text-[15px] tracking-tight hidden sm:block text-[#F4F6F9] leading-none">
-              ObraPro
-            </span>
-            <span className="hidden sm:block text-[8px] font-bold tracking-[0.2em] uppercase" style={{ color: "rgba(196,120,58,0.6)" }}>
-              Chile · ERP Construcción
-            </span>
-          </div>
+        <Link href="/" className="flex items-center text-[#F4F6F9]" aria-label="ObraPro — Inicio">
+          <span className="sm:hidden"><ObraProLogo variante="logotipo" alto={28} /></span>
+          <span className="hidden sm:inline"><ObraProLogo variante="completo" alto={36} /></span>
         </Link>
 
         {/* Desktop nav */}

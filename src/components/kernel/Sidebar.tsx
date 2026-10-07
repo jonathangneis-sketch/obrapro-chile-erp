@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { sidebarConfig } from "@/config/sidebarConfig";
@@ -331,60 +332,9 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
       className="flex items-center justify-between px-5 py-6 relative"
       style={{ borderBottom: "1px solid var(--border-subtle)" }}
     >
-      <div className="flex items-center gap-3">
-        {/* Isotipo brutalista tecnico */}
-        <div className="relative flex items-center justify-center w-10 h-10 rounded-none bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-none flex-shrink-0 group overflow-hidden">
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay"></div>
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            className="text-[var(--primary)] relative z-10 transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-3"
-          >
-            <path
-              d="M12 2L3 7v10l9 5 9-5V7l-9-5z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-              fill="var(--bg-elevated)"
-            />
-            <path
-              d="M12 22V12"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M3 7l9 5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M21 7l-9 5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="12" cy="12" r="2" fill="currentColor" />
-          </svg>
-        </div>
-        <div>
-          <div className="text-[17px] font-extrabold tracking-tight leading-none flex items-baseline gap-[1px]">
-            <span style={{ color: "var(--text-primary)" }}>OBRA</span>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--status-warning)]">
-              PRO
-            </span>
-          </div>
-          <div className="text-[9px] font-bold text-[var(--text-muted)] tracking-[0.25em] uppercase mt-1 opacity-80">
-            Enterprise OS
-          </div>
-        </div>
-      </div>
+      <Link href="/dashboard" className="min-w-0 text-[var(--text-primary)]" aria-label="Ir al inicio">
+        <ObraProLogo variante="completo" alto={34} />
+      </Link>
 
       <div className="flex items-center gap-1 relative z-20">
         {/* Toggle para ocultar sidebar (desktop) */}
@@ -574,21 +524,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     >
       <ThemeSelector isOpen={showTheme} onClose={() => setShowTheme(false)} />
 
-      {/* Header mobile-only con botón cerrar */}
-      {onClose && (
-        <div className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)]">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-black tracking-widest text-[var(--text-primary)] uppercase">OBRA</span>
-            <span className="text-[13px] font-black tracking-widest text-[var(--primary)] uppercase">PRO</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      {/* El encabezado del menú móvil (logo + cerrar) vive en el <aside> de Sidebar. */}
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {visibleNav.map((item) => {
@@ -1041,19 +977,9 @@ export default function Sidebar() {
       >
         {/* Mobile Sidebar Logo Header */}
         <div className="lg:hidden flex items-center justify-between px-5 py-4 border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-base)]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 border border-[var(--border-default)] flex items-center justify-center shrink-0">
-              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="1.5" fill="none" className="text-[var(--text-primary)]">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                <line x1="12" y1="22.08" x2="12" y2="12" />
-              </svg>
-            </div>
-            <div>
-              <span className="text-[13px] font-black tracking-widest text-[var(--text-primary)] uppercase">OBRA</span>
-              <span className="text-[13px] font-black tracking-widest text-[var(--primary)] uppercase">PRO</span>
-            </div>
-          </div>
+          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="text-[var(--text-primary)]" aria-label="Ir al inicio">
+            <ObraProLogo variante="completo" alto={30} />
+          </Link>
           <button
             onClick={() => setMobileOpen(false)}
             className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"

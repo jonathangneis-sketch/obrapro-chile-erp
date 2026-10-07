@@ -1,5 +1,6 @@
 "use client";
 
+import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Bell,
@@ -254,6 +255,9 @@ export default function CommandCenter() {
           >
             <Menu size={18} />
           </button>
+          <Link href="/dashboard" aria-label="ObraPro — Inicio" className="ml-2.5 text-[var(--text-primary)] flex items-center">
+            <ObraProLogo variante="isotipo" alto={24} />
+          </Link>
         </div>
 
         {/* Celda 1: Search */}
