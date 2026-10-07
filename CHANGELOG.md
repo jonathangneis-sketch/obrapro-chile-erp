@@ -116,6 +116,11 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.16.1] — 2026-10-07
+
+- Espaciado compacto en celular: bajo 480 px de contenido, los paneles con `p-6`/`p-8`/`gap-6` fijos
+  pasan a 16-20 px, así el contenido gana ancho útil en todo el panel (regla global en globals.css).
+
 ## [0.16.0] — 2026-10-07
 
 Celular sin información cortada y títulos con la identidad ObraPro.

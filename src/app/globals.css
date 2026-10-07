@@ -1248,3 +1248,20 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+
+/* ── Espaciado en celular ────────────────────────────────────────────────────
+   Muchas tarjetas y paneles traían p-6/p-8/gap-6 fijos (24-32 px): en 360 px de
+   pantalla se comen un tercio del ancho útil. Bajo 480 px de contenido se
+   reducen a la escala siguiente. `[class~="p-6"]` calza solo la clase pura, no
+   las variantes (`@md:p-6`), que siguen mandando en pantallas grandes.
+   Sin @layer a propósito: debe ganarle a las utilidades. */
+@container main (max-width: 479px) {
+  #contenido-principal [class~="p-6"] { padding: 1rem; }
+  #contenido-principal [class~="p-8"],
+  #contenido-principal [class~="p-10"] { padding: 1.25rem; }
+  #contenido-principal [class~="px-6"] { padding-left: 1rem; padding-right: 1rem; }
+  #contenido-principal [class~="py-8"] { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+  #contenido-principal [class~="gap-6"] { gap: 1rem; }
+  #contenido-principal [class~="gap-8"] { gap: 1.25rem; }
+  #contenido-principal [class~="space-y-8"] > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+}
