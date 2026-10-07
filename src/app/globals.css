@@ -1086,6 +1086,13 @@
 /* Paleta de gráficos del portal — validada para daltonismo
    (ΔE CVD 23.1 entre ambas series, mínimo exigido 8). */
 .portal-theme {
+  /* Tonos de los íconos de los accesos del inicio (fondo suave + trazo). */
+  --pt-info:          #0284C7;
+  --pt-info-soft:     rgba(2,132,199,0.12);
+  --pt-violet:        #7C3AED;
+  --pt-violet-soft:   rgba(124,58,237,0.12);
+  --pt-rose:          #DB2777;
+  --pt-rose-soft:     rgba(219,39,119,0.12);
   --pt-serie-liquido:   #1baf7a;
   --pt-serie-descuento: #2a78d6;
 }
@@ -1096,7 +1103,12 @@
    sin importar el tema activo.
    ══════════════════════════════════════════════════════════════════ */
 @layer base {
-  *, *::before, *::after {
+  /* `.pt-redondo` es la salida controlada: el inicio del Portal del Trabajador
+     usa botones y tarjetas redondeadas (patrón de app móvil) y solo esos
+     elementos la llevan. El resto del producto mantiene el estilo recto. */
+  *:not(.pt-redondo),
+  *:not(.pt-redondo)::before,
+  *:not(.pt-redondo)::after {
     border-radius: 0px !important;
   }
 }

@@ -26,6 +26,10 @@ import {
   RefreshCw, Sparkles, Umbrella, User as UserIcon, Wallet,
 } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
+import {
+  AvisoPorFirmar, CerrarSesionMovil, EncabezadoMovil, GrillaAccesos,
+  JornadaCompacta, ResumenDeslizable, type TarjetaResumen,
+} from "@/components/portal/inicio/InicioMovil";
 
 /* ══════════════════════ Formato ══════════════════════ */
 
@@ -180,20 +184,69 @@ export default function PortalInicio() {
 
   const totalPorFirmar = liquidacionesPorFirmar + documentosPorFirmar;
 
+  const ultimaMarca = marcasHoy.length
+    ? (() => {
+        const m = marcasHoy[marcasHoy.length - 1];
+        return { etiqueta: MARCA[m.tipo].etiqueta.toLowerCase(), hora: hora(m.timestamp) };
+      })()
+    : null;
+
+  const tarjetasResumen: TarjetaResumen[] = [
+    {
+      href: "/portal/remuneraciones",
+      etiqueta: "Última liquidación",
+      valor: ultima ? fmt(ultima.alcanceLiquido) : "—",
+      nota: ultima ? periodoLegible(ultima.periodo) : "Aún no hay liquidaciones",
+      tono: "verde",
+      icono: Wallet,
+    },
+    {
+      href: "/portal/solicitudes",
+      etiqueta: "Vacaciones",
+      valor: diasVacaciones !== null ? `${diasVacaciones} ${diasVacaciones === 1 ? "día" : "días"}` : "—",
+      nota: diasVacaciones === null
+        ? "Saldo no registrado"
+        : solicitudesPendientes > 0
+          ? `${solicitudesPendientes} en revisión`
+          : "Disponibles",
+      tono: "morado",
+      icono: Umbrella,
+    },
+    {
+      href: "/portal/documentos",
+      etiqueta: "Por firmar",
+      valor: String(documentosPorFirmar),
+      nota: documentosPorFirmar > 0 ? "Requieren tu atención" : "Nada pendiente",
+      tono: documentosPorFirmar > 0 ? "naranjo" : "gris",
+      icono: PenTool,
+    },
+  ];
+
   if (cargandoSesion || (cargando && !perfil && !error)) return <InicioEsqueleto />;
   if (!user) return null;
 
   const nombre = perfil?.trabajador?.nombres?.split(" ")[0] ?? "";
 
   return (
-    <div className="flex-1 p-4 sm:p-8 max-w-6xl mx-auto w-full space-y-5 sm:space-y-6">
+    <div className="flex-1 bg-[var(--pt-bg)] p-4 pt-5 sm:p-8 max-w-6xl mx-auto w-full space-y-4 sm:space-y-6">
 
-      {/* ═══════════ HERO ═══════════ */}
+      {/* ═══════════ CELULAR: saludo compacto, aviso y resumen ═══════════ */}
+      <div className="space-y-4 md:hidden">
+        <EncabezadoMovil
+          nombre={nombre}
+          empresa={perfil?.empresa?.nombre}
+          cargando={cargando}
+          onActualizar={() => void cargarDatos()}
+        />
+        <AvisoPorFirmar total={totalPorFirmar} />
+      </div>
+
+      {/* ═══════════ HERO (tablet y escritorio) ═══════════ */}
       <motion.section
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden pt-card border border-[var(--pt-border)] px-6 py-8 sm:px-10 sm:py-11"
+        className="relative hidden md:block overflow-hidden pt-card border border-[var(--pt-border)] px-6 py-8 sm:px-10 sm:py-11"
       >
         {/* Tactical Crosshairs Decorativos */}
         <div className="absolute top-8 right-10 flex items-center justify-center opacity-30">
@@ -263,11 +316,17 @@ export default function PortalInicio() {
       )}
 
       {/* ═══════════ LIQUIDACIÓN + INDICADORES ═══════════ */}
+      {/* Celular: resumen deslizable + jornada con botón grande */}
+      <div className="space-y-4 md:hidden">
+        <ResumenDeslizable tarjetas={tarjetasResumen} />
+        <JornadaCompacta ultima={ultimaMarca} />
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.06, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="grid lg:grid-cols-5 gap-4 sm:gap-5"
+        className="hidden md:grid lg:grid-cols-5 gap-4 sm:gap-5"
       >
         <div className="lg:col-span-3">
           <TarjetaLiquidacion liquidacion={ultima} />
@@ -318,27 +377,25 @@ export default function PortalInicio() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.12, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="hidden md:block"
       >
         <JornadaHoy marcas={marcasHoy} />
       </motion.div>
 
-      {/* ═══════════ ACCESOS ═══════════ */}
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.18, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-3"
-      >
-        <h2 className="text-[12px] font-black uppercase tracking-[0.12em] text-[var(--pt-text-muted)] px-1">
-          Accesos
-        </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Acceso href="/portal/perfil"   icono={UserIcon} tono="azul"   titulo="Mi Perfil"   detalle="Datos personales y bancarios" />
-          <Acceso href="/portal/historial" icono={History} tono="gris"    titulo="Historial"   detalle="Marcas y movimientos" />
-          <Acceso href="/portal/empresa"  icono={Building2} tono="gris"   titulo="Mi Empresa"  detalle="Directorio y cumpleaños" />
-          <Acceso href="/portal/documentos" icono={FileText} tono="verde" titulo="Documentos"  detalle="Contratos, anexos y EPP" />
-        </div>
-      </motion.div>
+      {/* ═══════════ ACCESOS DIRECTOS (todas las pantallas) ═══════════ */}
+      <GrillaAccesos
+        globos={{
+          documentos: documentosPorFirmar,
+          liquidaciones: liquidacionesPorFirmar,
+          solicitudes: solicitudesPendientes,
+        }}
+      />
+
+      <CerrarSesionMovil
+        onSalir={() => {
+          void salir().then(() => router.replace("/portal/login"));
+        }}
+      />
     </div>
   );
 }
@@ -626,17 +683,26 @@ function Acceso({
  *  página no da un salto. Reemplaza al spinner centrado anterior. */
 function InicioEsqueleto() {
   return (
-    <div className="flex-1 p-4 sm:p-8 max-w-6xl mx-auto w-full space-y-5 sm:space-y-6" aria-busy="true" aria-label="Cargando tu panel">
-      <div className="pt-skeleton h-[236px]" />
-      <div className="grid lg:grid-cols-5 gap-4 sm:gap-5">
-        <div className="lg:col-span-3 pt-skeleton h-[300px]" />
-        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4 sm:gap-5">
-          {[0, 1, 2].map((i) => <div key={i} className="pt-skeleton h-[118px]" />)}
+    <div className="flex-1 bg-[var(--pt-bg)] p-4 pt-5 sm:p-8 max-w-6xl mx-auto w-full space-y-4 sm:space-y-6" aria-busy="true" aria-label="Cargando tu panel">
+      {/* Celular */}
+      <div className="space-y-4 md:hidden">
+        <div className="pt-skeleton h-12" />
+        <div className="pt-skeleton h-[112px]" />
+        <div className="pt-skeleton h-[128px]" />
+        <div className="grid grid-cols-3 min-[400px]:grid-cols-4 gap-2.5">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <div key={i} className="pt-skeleton h-[92px]" />)}
         </div>
       </div>
-      <div className="pt-skeleton h-[190px]" />
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="pt-skeleton h-[74px]" />)}
+      {/* Tablet y escritorio */}
+      <div className="hidden md:block space-y-5 sm:space-y-6">
+        <div className="pt-skeleton h-[236px]" />
+        <div className="grid lg:grid-cols-5 gap-4 sm:gap-5">
+          <div className="lg:col-span-3 pt-skeleton h-[300px]" />
+          <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4 sm:gap-5">
+            {[0, 1, 2].map((i) => <div key={i} className="pt-skeleton h-[118px]" />)}
+          </div>
+        </div>
+        <div className="pt-skeleton h-[190px]" />
       </div>
     </div>
   );

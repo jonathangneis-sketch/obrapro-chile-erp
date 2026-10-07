@@ -38,7 +38,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           colchón se quita recién en `lg`, que es donde la barra desaparece
           (antes algunas páginas lo quitaban en `md`, dejando el rango
           768-1023px con la barra encima del contenido). */}
-      <PortalMainWrapper className="pb-24 lg:pb-0">
+      <PortalMainWrapper className="pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
         {children}
       </PortalMainWrapper>
 

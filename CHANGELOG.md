@@ -116,6 +116,17 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.14.0] — 2026-10-07
+
+### Agregado
+- **Inicio del Portal del Trabajador pensado para el celular.** Saludo compacto, aviso de documentos por firmar, resumen deslizable (última liquidación, vacaciones, por firmar), botón grande «Marcar asistencia» y una grilla de 10 accesos directos con globos de pendientes. Todo lo importante queda a la vista sin deslizar mucho.
+- La barra inferior del portal pasa a 5 botones (Inicio, Asistencia, Pagos, Documentos, Perfil), con texto de 11 px y botones de 64 px de alto.
+- Cerrar sesión a un toque al final del inicio en el celular.
+
+### Interno
+- Los accesos del portal viven en `src/lib/portal/accesos.ts`, con pruebas que verifican que cada uno apunta a una página que existe.
+- `.pt-redondo` permite bordes redondeados solo en el inicio del portal; el resto del producto conserva el estilo recto.
+
 ## [0.13.2] — 2026-10-07
 
 ### Corregido
