@@ -155,27 +155,6 @@ export default function OnboardingPage() {
       setLoading(true);
       const idToken = await user.getIdToken();
 
-      if (plan.precioCLP > 0) {
-        // Redirigir a checkout de Stripe para planes de pago (Frente B)
-        const res = await fetch("/api/billing/checkout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            token: idToken,
-            plan: planKey,
-            razonSocial: nombreOrg,
-            rut: "Por definir"
-          })
-        });
-        const data = await res.json();
-        if (data.redirectUrl) {
-           window.location.assign(data.redirectUrl);
-           return; 
-        } else {
-           throw new Error(data.error || "No se pudo iniciar el checkout.");
-        }
-      }
-
       await createWorkspaceAction(idToken, {
         nombreOrg,
         actor,
@@ -189,7 +168,33 @@ export default function OnboardingPage() {
         body: JSON.stringify({ idToken, organizationId: "org_" + user.uid }),
       });
       if (!res.ok) throw new Error("No se pudo activar la organización.");
-      await user.getIdToken(true);
+      const tokenConOrg = await user.getIdToken(true);
+
+      // Plan pagado: la empresa ya existe (parte en el plan gratuito) y recién
+      // ahí se abre el pago en Flow; el webhook de Flow activa el plan al
+      // confirmarse. Si la pasarela falla, el usuario igual entra y puede pagar
+      // desde Suscripción. Antes se intentaba cobrar con Stripe ANTES de crear
+      // la empresa: sin claves de Stripe en producción, nadie podía terminar.
+      if (plan.precioCLP > 0) {
+        try {
+          const pago = await fetch("/api/billing/checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken: tokenConOrg, plan: planKey }),
+          });
+          const data = (await pago.json()) as { redirectUrl?: string };
+          if (pago.ok && data.redirectUrl) {
+            window.location.assign(data.redirectUrl);
+            return;
+          }
+        } catch {
+          // cae al aviso de abajo
+        }
+        toast.error("Tu espacio quedó creado, pero no se pudo abrir el pago. Puedes pagar desde Suscripción.");
+        window.location.href = "/dashboard/billing";
+        return;
+      }
+
       toast.success("¡Bienvenido a ObraPro!");
       window.location.href = "/dashboard";
     } catch (error) {

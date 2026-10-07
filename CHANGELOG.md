@@ -116,6 +116,20 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.17.1] — 2026-10-07
+
+Cobro de suscripciones reparado (y las pruebas de nuevo en verde, 1545/1545).
+
+- **Nadie podía pagar un plan.** El 2026-09-21 el inicio de pago se cambió de Flow a Stripe, pero
+  producción nunca tuvo claves de Stripe (solo las de Flow) y el webhook que activa la suscripción es
+  el de Flow. Todo cliente que elegía Pro/Estudio/Enterprise recibía "No se pudo crear la sesión de
+  pago con Stripe", y en el alta ni siquiera se le creaba la empresa. `/api/billing/checkout` vuelve a
+  Flow (con el límite de intentos que se había agregado) y acepta `idToken` o `token`.
+- Alta (onboarding): primero se crea la empresa y después se abre el pago; si la pasarela falla, el
+  usuario entra igual y puede pagar desde Suscripción.
+- `billing.test.ts` detectaba exactamente este error y se estaba saltando con `git commit --no-verify`.
+  Ya pasa: el filtro previo al commit (Husky) no necesita saltarse más.
+
 ## [0.17.0] — 2026-10-07
 
 Logo oficial de ObraPro en todo el sistema.

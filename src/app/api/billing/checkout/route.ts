@@ -1,103 +1,136 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe } from "@/lib/stripe";
-import { adminAuth } from "@/lib/firebaseAdmin";
-import { getClientIP, rateLimitedResponse } from "@/lib/security/apiAuth";
-import {
-  checkRateLimitAsync,
-  EXPORT_RATE_LIMIT,
-} from "@/lib/security/rateLimit";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { createFlowPayment, flowConfigured } from "@/lib/services/flowService";
 import { PLANES } from "@/types/billing";
-import { z } from "zod";
+import type { Plan } from "@/types/billing";
+import { getClientIP, rateLimitedResponse } from "@/lib/security/apiAuth";
+import { checkRateLimitAsync, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
 
-const CheckoutSchema = z
-  .object({
-    token: z.string().optional(),
-    idToken: z.string().optional(),
-    plan: z.string().default("pro"),
-    rut: z.string().optional(),
-    razonSocial: z.string().optional(),
-  })
-  .transform((data) => ({
-    ...data,
-    authToken: data.token || data.idToken || "",
-  }))
-  .refine((data) => data.authToken !== "", {
-    message: "Faltan datos requeridos (token o idToken).",
-    path: ["authToken"],
-  });
-
-export async function POST(req: NextRequest) {
-  const ip = getClientIP(req);
-  const rl = await checkRateLimitAsync(`checkout:${ip}`, EXPORT_RATE_LIMIT);
+/**
+ * POST /api/billing/checkout
+ *
+ * Inicia una sesión de pago en Flow para suscribir una organización al plan Pro.
+ * Requiere autenticación (idToken en body). Retorna la URL de redirección a Flow.
+ *
+ * Body: { idToken: string, plan: "pro" }  (se acepta también `token`)
+ *
+ * ⚠ 2026-10-07: el 2026-09-21 este archivo se cambió a Stripe, pero producción
+ * nunca tuvo claves de Stripe (solo FLOW_API_KEY/FLOW_SECRET_KEY) y el webhook
+ * que activa la suscripción (/api/billing/webhook) es el de Flow. Resultado:
+ * todo cliente que elegía un plan pagado recibía "No se pudo crear la sesión de
+ * pago con Stripe". billing.test.ts lo detectaba y se estaba saltando con
+ * --no-verify. Se vuelve a Flow, conservando el límite de intentos.
+ */
+export async function POST(request: NextRequest) {
+  const rl = await checkRateLimitAsync(`checkout:${getClientIP(request)}`, EXPORT_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
-  try {
-    const rawBody = await req.json();
-    const parsedBody = CheckoutSchema.safeParse(rawBody);
-
-    if (!parsedBody.success) {
-      return NextResponse.json(
-        {
-          error: `Input inválido: ${parsedBody.error.issues.map((e) => e.message).join(", ")}`,
-        },
-        { status: 400 },
-      );
-    }
-
-    const { authToken, plan: planId, rut, razonSocial } = parsedBody.data;
-
-    const planConfig = PLANES.find((p) => p.id === planId);
-    if (!planConfig) {
-      return NextResponse.json({ error: "Plan inválido." }, { status: 400 });
-    }
-
-    // Verificar quién está comprando
-    const decodedToken = await adminAuth().verifyIdToken(authToken);
-    const uid = decodedToken.uid;
-    const email = decodedToken.email || "";
-
-    // Crear la sesión de Checkout
-    const origin =
-      req.headers.get("origin") ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      "http://localhost:3000";
-
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      mode: "subscription",
-      customer_email: email,
-      metadata: {
-        uid, // El usuario que se va a volver Admin
-        rutEmpresa: rut || "",
-        razonSocial: razonSocial || "",
-        plan: planId,
+  if (!flowConfigured()) {
+    return NextResponse.json(
+      {
+        error:
+          "Pasarela de pago no configurada. Configura FLOW_API_KEY y FLOW_SECRET_KEY.",
       },
-      line_items: [
-        {
-          price_data: {
-            currency: "clp",
-            product_data: {
-              name: `ObraPro Chile - ${planConfig.nombre}`,
-              description: `Suscripción mensual al software ERP de construcción.`,
-            },
-            unit_amount: planConfig.precioCLP,
-            recurring: {
-              interval: "month",
-            },
-          },
-          quantity: 1,
-        },
-      ],
-      success_url: `${origin}/dashboard/billing?checkout_success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/unirse?checkout_canceled=true`,
+      { status: 503 },
+    );
+  }
+
+  let body: { idToken?: string; token?: string; plan?: string };
+  try {
+    body = (await request.json()) as { idToken?: string; token?: string; plan?: string };
+  } catch {
+    return NextResponse.json({ error: "Body inválido" }, { status: 400 });
+  }
+
+  const { plan = "pro" } = body;
+  const idToken = body.idToken ?? body.token;
+
+  if (!idToken) {
+    return NextResponse.json(
+      { error: "Token de sesión requerido" },
+      { status: 401 },
+    );
+  }
+
+  const planConfig = PLANES.find((p) => p.id === plan);
+  if (!planConfig || planConfig.precioCLP <= 0) {
+    return NextResponse.json(
+      { error: "Plan no válido para pago online" },
+      { status: 400 },
+    );
+  }
+
+  // Verificar token y obtener datos del usuario.
+  let uid: string;
+  let email: string;
+  let organizationId: string;
+  try {
+    const decoded = await adminAuth().verifyIdToken(idToken);
+    uid = decoded.uid;
+    email = decoded.email ?? "";
+    organizationId =
+      (decoded.organizationId as string | undefined) ?? `org_${uid}`;
+  } catch {
+    return NextResponse.json(
+      { error: "Token inválido o expirado" },
+      { status: 401 },
+    );
+  }
+
+  // Verificar que el usuario pertenece a la organización.
+  const orgSnap = await adminDb()
+    .collection("organizaciones")
+    .doc(organizationId)
+    .get();
+  if (!orgSnap.exists) {
+    return NextResponse.json(
+      { error: "Organización no encontrada" },
+      { status: 404 },
+    );
+  }
+
+  // Generar order ID único y reproducible para esta org + mes.
+  const now = new Date();
+  const periodo = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const commerceOrder = `OP-${organizationId.slice(-8)}-${periodo}-${Date.now()}`;
+
+  const origin =
+    request.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "";
+
+  try {
+    const payment = await createFlowPayment({
+      commerceOrder,
+      subject: `ObraPro ${planConfig.nombre} — ${periodo}`,
+      amount: planConfig.precioCLP,
+      email,
+      urlConfirmation: `${origin}/api/billing/webhook`,
+      urlReturn: `${origin}/dashboard/billing?status=pendiente`,
     });
 
-    return NextResponse.json({ url: session.url, redirectUrl: session.url });
-  } catch (error: any) {
-    console.error("Error creating Stripe checkout session:", error);
+    // Guardar la orden pendiente para verificarla en el webhook.
+    await adminDb()
+      .collection("billing_orders")
+      .doc(commerceOrder)
+      .set({
+        commerceOrder,
+        orgId: organizationId,
+        uid,
+        plan: plan as Plan,
+        amount: planConfig.precioCLP,
+        flowToken: payment.token,
+        estado: "pending",
+        creadoEn: new Date().toISOString(),
+      });
+
+    return NextResponse.json({
+      redirectUrl: payment.redirectUrl,
+      token: payment.token,
+    });
+  } catch (error) {
+    console.error("[billing/checkout] Error Flow:", error);
     return NextResponse.json(
-      { error: "No se pudo crear la sesión de pago con Stripe." },
-      { status: 500 },
+      { error: "Error al iniciar el pago. Intenta nuevamente." },
+      { status: 502 },
     );
   }
 }
