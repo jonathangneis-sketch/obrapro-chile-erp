@@ -54,6 +54,7 @@
  * no.
  */
 
+import { CAUSAL_FINIQUITO_LABELS } from "./finiquitoCalculos";
 import type { LiquidacionSueldo } from "./remuneracionesTypes";
 import type { Finiquito } from "@/types/rrhh";
 
@@ -175,14 +176,7 @@ export interface FilaLREInput {
   rutObra?: string;
 }
 
-const CAUSAL_LITERAL: Record<Finiquito["causal"], string> = {
-  "159_1": "Art. 159 N°1 — Mutuo acuerdo",
-  "159_2": "Art. 159 N°2 — Renuncia voluntaria",
-  "159_4": "Art. 159 N°4 — Vencimiento del plazo",
-  "159_5": "Art. 159 N°5 — Conclusión del trabajo o servicio (fin de obra/faena)",
-  "160": "Art. 160 — Caducidad",
-  "161": "Art. 161 — Necesidades de la empresa",
-};
+const CAUSAL_LITERAL = CAUSAL_FINIQUITO_LABELS;
 
 /** Arma una fila LRE (array de valores, en el orden de `ENCABEZADO_LRE`) — función pura, sin I/O. */
 export function construirFilaLRE(input: FilaLREInput): string[] {

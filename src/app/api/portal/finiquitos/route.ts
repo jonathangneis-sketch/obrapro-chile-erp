@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
       causal: f.causal,
       fechaTermino: comoFechaIso(f.fechaTermino),
       indemnizacion: f.indemnizacion ?? 0,
+      indemnizacionObraFaena: f.indemnizacionObraFaena ?? 0,
       feriado: f.feriado ?? 0,
       aviso: f.aviso ?? 0,
       total: f.total ?? 0,

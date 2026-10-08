@@ -54,6 +54,9 @@ const CON_REGLA_PROPIA = new Set([
   // tieneRolAplicacion() — ver esColeccionSensibleConRol() en firestore.rules.
   "liquidaciones_sueldo",
   "rrhh_periodos_cerrados",
+  "rrhh_lre_exports",
+  "contratos_trabajo",
+  "finiquitos",
   "finanzas_facturacion",
   "finanzas_cuentas_bancarias",
   "finanzas_movimientos_bancarios",

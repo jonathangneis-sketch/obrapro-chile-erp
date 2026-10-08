@@ -116,6 +116,61 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.19.0] — 2026-10-08
+
+RRHH, etapa 1 de cumplimiento legal: lo que se calculaba o imprimía mal en finiquitos,
+liquidaciones, contratos y asistencia, más los datos del empleador que faltaban.
+
+**Finiquitos**
+- Indemnización por término de obra o faena (Ley 21.122): 2,5 días por mes (fracción sobre
+  15 días cuenta), con base y tope del Art. 172, para contratos desde el 1-1-2019 de un mes o más.
+- La indemnización por años de servicio exige al menos un año trabajado; las causales del
+  Art. 160 por numeral, 161 inc. 2° y 163 bis están completas; aviso previo donde corresponde
+  (161, 161 inc. 2°, 163 bis) con el recordatorio de la carta del Art. 162.
+- Feriado pendiente en días hábiles, también en el finiquito masivo, el PDF, el LRE y el portal.
+
+**Liquidaciones** (`lib/domain/hr/parametrosLiquidacion.ts`, con pruebas)
+- Se descuenta el plan Isapre pactado en UF (antes: 7% a todos). La rebaja de salud en el
+  impuesto único se topa en el 7% de 90 UF (criterio SII); el exceso se descuenta pero tributa.
+- Hora extra con la jornada pactada (parcial incluida) y tope de la Ley 21.561 del período.
+- Gratificación topada con el ingreso mínimo vigente EN EL PERÍODO.
+- Cierre masivo e importación CSV: días según ingreso/término dentro del mes (antes siempre 30),
+  colación y movilización del contrato vigente, y mutual/CCAF de la empresa.
+- CCAF: la afiliación ya no suma 0,6% al costo empresa (ese 0,6% sale del 7% de salud del
+  trabajador Fonasa).
+
+**Contratos** (`lib/domain/hr/contratoReglas.ts`, con pruebas)
+- El formulario guardaba solo parte de lo que pedía: ahora persiste funciones, lugar de trabajo,
+  jornada (tipo, horas, días, horario, colación), forma y período de pago, lugar y fecha de
+  celebración. Validación de jornada (máximo legal, parcial ≤ 30 h, colación ≥ 30 min, ≤ 10 h
+  diarias, horario que calce) y de plazo (plazo fijo con término; > 1 año solo profesionales; > 2
+  años nunca).
+- Guardar un contrato fallaba con cualquier campo opcional vacío (Firestore rechaza `undefined`).
+- El PDF imprimía "40 horas", "08:00 a 18:00" y "60 minutos" fijos: ahora usa lo pactado, agrega
+  lugar y fecha, fecha de nacimiento, RUT del representante, plazo y gratificación (Art. 10), y
+  cita el D.S. 44/2024 en vez del D.S. 40.
+- Se elimina la falsa regla "90 días de plazo fijo = indefinido": la alerta ahora detecta lo que
+  dice el Art. 159 N°4 (sigue trabajando tras el vencimiento, segunda renovación, presunción de
+  12 meses en 15). Escrituración: 15 días (5 solo obra/faena o menos de 30 días).
+
+**Asistencia** (`lib/domain/hr/jornadaDiaria.ts`, con pruebas)
+- Horas ordinarias del día según la jornada del trabajador (días pactados, jornada parcial,
+  calendario Ley 21.561) en vez de 8,4 h fijas para todos; anomalías por más de 2 h extra
+  (Art. 31), colación insuficiente y marcajes sin conexión. Un solo cálculo para QR y portal.
+- El portal aceptaba la hora del teléfono con hasta 24 h de antigüedad (y horas futuras): ahora
+  solo hasta 12 h, nunca futura ni anterior al último marcaje, y guarda la hora de recepción.
+- La fecha del marcaje es la civil de Chile (con UTC, lo marcado después de las 21:00 caía al día
+  siguiente). `obtenerMaxHorasSemana` tenía el calendario de la Ley 21.561 corrido dos años.
+
+**Empresa y seguridad**
+- Perfil de empresa: RUT del representante legal, organismo de la Ley 16.744, cotización
+  adicional diferenciada y Caja de Compensación; las liquidaciones los usan.
+- `firestore.rules`: liquidaciones, periodos cerrados, contratos, finiquitos y exportaciones del
+  LRE vuelven a ser legibles solo por SUPER_ADMIN, ADMIN, RRHH y CONTADOR (desde 154bd82 las leía
+  cualquier miembro). **Requiere desplegar `firestore.rules`.**
+
+---
+
 ## [0.18.0] — 2026-10-07
 
 Ficha de obra: una sola vista por proyecto, pensada para el celular del jefe de obra.

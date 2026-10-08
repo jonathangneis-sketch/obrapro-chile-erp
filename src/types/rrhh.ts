@@ -278,14 +278,14 @@ export interface ContratoTrabajo {
   /**
    * ── Jornada pactada (menciones obligatorias del Art. 10 N°5 CT) ─────────
    *
-   * `ContratoFormModal` ya escribe estos siete campos; el tipo no declaraba
-   * ninguno. Solo `jornadaTipo` rompía la compilación —los demás entran por
-   * spread condicional, que TypeScript no somete a chequeo de propiedades
-   * excedentes—, de modo que seis campos se estaban guardando en Firestore
-   * sin ninguna verificación del compilador.
+   * ⚠ CORREGIDO 2026-10-08 — este comentario decía que `ContratoFormModal`
+   * ya escribía estos campos. No era así: el formulario los pedía y los
+   * descartaba al guardar, y el PDF imprimía en su lugar valores fijos
+   * ("40 horas", "08:00 a 18:00 hrs.", "60 minutos"). Desde 0.19.0 el
+   * formulario los persiste y el PDF los lee de aquí.
    *
-   * Todos opcionales: los contratos creados antes de esta funcionalidad no
-   * los tienen, y el documento sigue siendo válido sin ellos.
+   * Todos opcionales: los contratos creados antes no los tienen, y el
+   * documento sigue siendo válido sin ellos (el PDF dice "No pactado").
    */
   jornadaTipo?: "ordinaria" | "parcial" | "exenta";
   /** Horas semanales pactadas. Ausente en jornada exenta: no hay jornada. */
@@ -300,6 +300,18 @@ export interface ContratoTrabajo {
   colacionMinutos?: number;
   /** Descripción de las funciones convenidas (Art. 10 N°3 CT). */
   funciones?: string;
+  /** Lugar o ciudad donde se prestan los servicios (Art. 10 N°3 CT). */
+  lugarTrabajo?: string;
+  /** Forma de pago de la remuneración (Art. 10 N°4 CT). */
+  formaPago?: string;
+  /** Período de pago — no puede exceder de un mes (Art. 44 CT). */
+  periodoPago?: "mensual" | "quincenal" | "semanal";
+  /** Lugar (comuna/ciudad) y fecha en que se celebra el contrato (Art. 10 N°1 CT). */
+  lugarCelebracion?: string;
+  /** "YYYY-MM-DD". */
+  fechaCelebracion?: string;
+  /** Plazo fijo de hasta 2 años por tratarse de gerente o profesional/técnico titulado (Art. 159 N°4). */
+  esProfesional?: boolean;
 }
 
 /**
@@ -458,9 +470,11 @@ export interface Finiquito {
    * no la da). Especialmente relevante en trabajadores con
    * `Trabajador.tipoContrato === "por_faena"`.
    */
-  causal: "159_1" | "159_2" | "159_4" | "159_5" | "160" | "161";
+  causal: import("@/lib/domain/hr/finiquitoCalculos").CausalFiniquito;
   fechaTermino: Timestamp;
   indemnizacion: number;
+  /** Ley 21.122 (Art. 163 inc. 3°): 2,5 días por mes en contratos por obra o faena terminados por 159 N°5. */
+  indemnizacionObraFaena?: number;
   feriado: number;
   aviso: number;
   total: number;

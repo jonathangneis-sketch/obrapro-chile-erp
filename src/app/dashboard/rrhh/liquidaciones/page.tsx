@@ -23,7 +23,6 @@ import type {
 } from "@/lib/domain/hr/remuneracionesTypes";
 import {
   getTasaAFP,
-  TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   type TipoContratoCesantia,
   type TasaAFP,
 } from "@/lib/domain/hr/previredIndicadores";
@@ -41,6 +40,15 @@ import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
+import {
+  parametrosEmpleadorDesdePerfil,
+  parametrosLiquidacionTrabajador,
+  type DatosContratoParaLiquidacion,
+  type ParametrosEmpleador,
+} from "@/lib/domain/hr/parametrosLiquidacion";
+import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import type { ContratoTrabajo } from "@/types/rrhh";
 import {
   Plus,
   Search,
@@ -442,6 +450,8 @@ function LiquidacionesInner() {
 
   const [items, setItems] = useState<LiquidacionSueldo[]>([]);
   const [trabajadores, setTrabajadores] = useState<TrabajadorOption[]>([]);
+  /** Mutualidad (DS 67) y CCAF de la empresa, leídas del perfil de empresa. */
+  const [empleador, setEmpleador] = useState<ParametrosEmpleador>(() => parametrosEmpleadorDesdePerfil(null));
   const [loading, setLoading] = useState(true);
   /** true si la UF/UTM del período vinieron del respaldo local y no del cron. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
@@ -697,8 +707,8 @@ function LiquidacionesInner() {
     itemsHaberesImponibles: [],
     itemsHaberesNoImponibles: itemsNoImponiblesPorDefecto(),
     itemsDescuentosAdicionales: [],
-    tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
-    afiliadaCCAF: false,
+    tasaMutualAdicional: empleador.tasaMutualAdicional,
+    afiliadaCCAF: empleador.afiliadaCCAF,
     tasaCCAF: 0,
     estado: "borrador" as EstadoLiquidacion,
     diasVacacionesPeriodo: 0,
@@ -721,12 +731,49 @@ function LiquidacionesInner() {
       // documentos cualesquiera de todo el historial: con ~100 trabajadores,
       // desde el 5.º mes el período actual podía quedar fuera del tope y la
       // pantalla mostraba "Comienza emitiendo la primera liquidación".
-      const [liqDocs, trabDocs] = await Promise.all([
+      const [liqDocs, trabDocs, contratos, perfilEmpresa] = await Promise.all([
         filtroPeriodo
           ? hrRepo.listLiquidacionesPorPeriodo(orgId, filtroPeriodo)
           : hrRepo.listLiquidaciones(orgId),
         rrhhDocumentosApplicationService.listTrabajadores(orgId),
+        // Contratos y perfil son complementarios: si fallan, se liquida igual
+        // con los valores legales por defecto (7%, jornada máxima, referencial).
+        rrhhDocumentosApplicationService.listContratos<ContratoTrabajo>(orgId).catch((err) => {
+          console.error("[Liquidaciones] No se pudieron cargar los contratos:", err);
+          return [] as ContratoTrabajo[];
+        }),
+        organizacionRepository.getPerfil(orgId).catch(() => null),
       ]);
+      setEmpleador(parametrosEmpleadorDesdePerfil(perfilEmpresa as Record<string, unknown> | null));
+      const contratosPorTrabajador = new Map<string, ContratoTrabajo[]>();
+      for (const c of contratos) {
+        const lista = contratosPorTrabajador.get(c.trabajadorId);
+        if (lista) lista.push(c);
+        else contratosPorTrabajador.set(c.trabajadorId, [c]);
+      }
+      const msDe = (f: unknown): number | undefined => {
+        const ts = f as { toMillis?: () => number } | undefined;
+        return typeof ts?.toMillis === "function" ? ts.toMillis() : undefined;
+      };
+      const contratoDelPeriodo = (trabajadorId: string): DatosContratoParaLiquidacion | undefined => {
+        const lista = contratosPorTrabajador.get(trabajadorId) ?? [];
+        const elegido = resolverContratoVigentePorPeriodo(
+          lista.map((c) => ({
+            c,
+            estadoContrato: c.estadoContrato,
+            fechaInicioMs: msDe(c.fechaInicio) ?? 0,
+            fechaTerminoMs: msDe(c.fechaTermino),
+          })),
+          filtroPeriodo,
+        )?.c;
+        if (!elegido) return undefined;
+        return {
+          jornadaTipo: elegido.jornadaTipo,
+          jornadaHorasSemanales: elegido.jornadaHorasSemanales,
+          bonoColacion: elegido.bonoColacion,
+          bonoMovilizacion: elegido.bonoMovilizacion,
+        };
+      };
       setItems(
         [...liqDocs].sort(
           (a, b) =>
@@ -745,6 +792,9 @@ function LiquidacionesInner() {
         proyectoId: t.proyectoId,
         activo: t.estado === "activo",
         fechaIngresoISO: t.fechaIngreso?.toDate ? fechaISOLocal(t.fechaIngreso.toDate()) : undefined,
+        fechaTerminoISO: t.fechaTermino?.toDate ? fechaISOLocal(t.fechaTermino.toDate()) : undefined,
+        valorPlanSaludUF: typeof t.valorPlanSalud === "number" ? t.valorPlanSalud : undefined,
+        contrato: contratoDelPeriodo(t.id),
       }));
       setTrabajadores(trabs);
 
@@ -923,16 +973,41 @@ function LiquidacionesInner() {
           continue;
         }
 
+        // Días según ingreso/término dentro del mes, plan Isapre de la ficha,
+        // jornada y colación/movilización del contrato vigente y mutual/CCAF
+        // de la empresa — los mismos parámetros que usa el modal individual.
+        const params = parametrosLiquidacionTrabajador({
+          periodo: filtroPeriodo,
+          trabajador: {
+            prevision: t.isapre,
+            valorPlanSalud: t.valorPlanSaludUF,
+            fechaIngresoISO: t.fechaIngresoISO,
+            fechaTerminoISO: t.fechaTerminoISO,
+          },
+          contrato: t.contrato,
+          empleador,
+          idSufijo: `-${t.id}`,
+        });
+        if (params.diasTrabajados <= 0) {
+          fallidos.push({ trabajador: t.nombre, motivo: "sin días de contrato vigente en el período" });
+          continue;
+        }
+
         const resultado = calcularLiquidacionCompleta({
           sueldoBase: t.sueldoBase,
-          diasTrabajados: 30,
+          diasTrabajados: params.diasTrabajados,
           horasExtras: 0,
-          itemsHaberesNoImponibles: [],
+          itemsHaberesNoImponibles: params.itemsHaberesNoImponiblesContrato,
           tasaAFP: tasaInfo,
           tipoContrato: t.tipoContrato,
           valorUF: uf,
           utmVigente: utmVigente ?? undefined,
-          tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
+          planIsapreUF: params.planIsapreUF,
+          jornadaSemanalHoras: params.jornadaSemanalHoras,
+          immMensual: params.immMensual,
+          periodo: params.periodo,
+          tasaMutualAdicional: params.tasaMutualAdicional,
+          afiliadaCCAF: params.afiliadaCCAF,
         });
 
         const payload = construirPayloadLiquidacion({
@@ -944,15 +1019,12 @@ function LiquidacionesInner() {
           estado: "borrador",
           sueldoBaseInput: t.sueldoBase,
           resultado,
-          tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
-          afiliadaCCAF: false,
-          // El cierre masivo parte de un cálculo estándar (sin horas extra ni
-          // ítems adicionales, que no se conocen en un cierre agregado) sobre
-          // el mes completo — mismos 30 días que ya se usaban para el
-          // cálculo (línea `diasTrabajados: 30` arriba), ahora también
-          // persistidos explícitamente en vez de perderse. AFP e institución
-          // de salud SÍ deben quedar trazados igual que en el modal.
-          diasTrabajados: 30,
+          tasaMutualAdicional: params.tasaMutualAdicional,
+          afiliadaCCAF: params.afiliadaCCAF,
+          // El cierre masivo no conoce horas extra ni ausencias: parte de los
+          // días de contrato vigente en el mes y queda en borrador para que
+          // RRHH ajuste antes de emitir.
+          diasTrabajados: params.diasTrabajados,
           proyectoId: t.proyectoId,
           institucionSalud: t.isapre,
         });
@@ -1037,6 +1109,18 @@ function LiquidacionesInner() {
           continue;
         }
 
+        const params = parametrosLiquidacionTrabajador({
+          periodo: filtroPeriodo,
+          trabajador: {
+            prevision: t.isapre,
+            valorPlanSalud: t.valorPlanSaludUF,
+            fechaIngresoISO: t.fechaIngresoISO,
+            fechaTerminoISO: t.fechaTerminoISO,
+          },
+          contrato: t.contrato,
+          empleador,
+        });
+
         const itemsHaberesImponibles: import("@/lib/domain/hr/itemsLiquidacion").ItemLiquidacion[] =
           fila.bonoImponible > 0
             ? [
@@ -1096,7 +1180,14 @@ function LiquidacionesInner() {
           tipoContrato: t.tipoContrato,
           valorUF: uf,
           utmVigente: utmVigente ?? undefined,
-          tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
+          // Los días, horas y montos los trae el archivo; plan Isapre,
+          // jornada y mutual/CCAF salen de la ficha, el contrato y la empresa.
+          planIsapreUF: params.planIsapreUF,
+          jornadaSemanalHoras: params.jornadaSemanalHoras,
+          immMensual: params.immMensual,
+          periodo: params.periodo,
+          tasaMutualAdicional: params.tasaMutualAdicional,
+          afiliadaCCAF: params.afiliadaCCAF,
         });
 
         const payload = construirPayloadLiquidacion({
@@ -1108,8 +1199,8 @@ function LiquidacionesInner() {
           estado: "borrador",
           sueldoBaseInput: t.sueldoBase,
           resultado,
-          tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
-          afiliadaCCAF: false,
+          tasaMutualAdicional: params.tasaMutualAdicional,
+          afiliadaCCAF: params.afiliadaCCAF,
           diasTrabajados: fila.diasTrabajados,
           proyectoId: t.proyectoId,
           institucionSalud: t.isapre,
@@ -1497,6 +1588,7 @@ function LiquidacionesInner() {
         initialForm={form}
         saving={saving}
         organizationId={sesion?.organizationId}
+        empleador={empleador}
       />
       <PreCierreModal
         isOpen={showPreCierre}

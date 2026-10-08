@@ -38,6 +38,14 @@ export const CAMPOS_PERFIL_EMPRESA = [
   "logo",
   "representanteLegal",
   "cargoRL",
+  // Agregados 2026-10-08 — menciones del contrato (Art. 10 N°1 CT: RUT de
+  // quien comparece por el empleador) y parámetros previsionales de la
+  // empresa que la liquidación necesita: organismo de la Ley 16.744, tasa
+  // adicional diferenciada (DS 67/DS 110) y Caja de Compensación.
+  "rutRepresentanteLegal",
+  "organismoLey16744",
+  "tasaCotizacionAdicional",
+  "cajaCompensacion",
 ] as const;
 
 export type CampoPerfilEmpresa = (typeof CAMPOS_PERFIL_EMPRESA)[number];

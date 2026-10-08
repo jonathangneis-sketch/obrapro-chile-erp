@@ -247,7 +247,13 @@ export function calcularLiquidacionCompleta(
   const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(input.tipoContrato);
   const descuentoSeguroCesantia = Math.round(baseCotizableAFC * tasaCesantiaTrabajador);
 
-  const baseTributable = totalImponible - montoAFP - montoSalud - descuentoSeguroCesantia;
+  // Rebaja de salud para el impuesto único (Art. 42 N°1 LIR): la cotización
+  // obligatoria más la adicional de Isapre se rebajan solo hasta el 7% del
+  // tope imponible en UF (criterio SII). El exceso de un plan caro se
+  // descuenta igual del líquido, pero tributa. Antes se rebajaba completo.
+  const topeRebajaSalud = Math.round(TASA_SALUD_LEGAL * TOPE_IMPONIBLE_UF * (input.valorUF || 0));
+  const saludRebajable = input.valorUF > 0 ? Math.min(montoSalud, topeRebajaSalud) : montoSalud;
+  const baseTributable = totalImponible - montoAFP - saludRebajable - descuentoSeguroCesantia;
   const impuestoUnico = calcularImpuestoUnico(baseTributable, input.utmVigente);
 
   const itemsDescuentosAdicionales = input.itemsDescuentosAdicionales ?? [];

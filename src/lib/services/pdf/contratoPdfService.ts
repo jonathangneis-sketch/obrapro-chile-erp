@@ -39,7 +39,9 @@ export interface DatosEmpresaContratoPdf {
   nombre: string;
   rut: string;
   representante?: string;
+  rutRepresentante?: string;
   direccion?: string;
+  comuna?: string;
   giro?: string;
 }
 
@@ -85,6 +87,18 @@ function construirPayloadCanonico(c: ContratoTrabajo): string {
     sueldoBase:      c.sueldoBase,
     fechaInicio:     c.fechaInicio?.toMillis?.() ?? String(c.fechaInicio),
     fechaTermino:    c.fechaTermino?.toMillis?.() ?? String(c.fechaTermino ?? ""),
+    // Menciones del Art. 10 persistidas desde 0.19.0. Ausentes en contratos
+    // anteriores → JSON.stringify las omite y su código de verificación no cambia.
+    funciones:              c.funciones,
+    lugarTrabajo:           c.lugarTrabajo,
+    jornadaTipo:            c.jornadaTipo,
+    jornadaHorasSemanales:  c.jornadaHorasSemanales,
+    horario:                c.horario,
+    colacionMinutos:        c.colacionMinutos,
+    formaPago:              c.formaPago,
+    periodoPago:            c.periodoPago,
+    lugarCelebracion:       c.lugarCelebracion,
+    fechaCelebracion:       c.fechaCelebracion,
   });
 }
 

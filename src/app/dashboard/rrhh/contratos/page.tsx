@@ -8,7 +8,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { useRouter } from "next/navigation";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
-import { Trabajador } from "@/types/rrhh";
+import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
+import { evaluarPlazoFijo, plazoEscrituracionDias } from "@/lib/domain/hr/contratoReglas";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import ContratoFormModal from "@/components/rrhh/ContratoFormModal";
 
 export default function ContratosPage() {
@@ -28,13 +30,22 @@ export default function ContratosPage() {
   const [selectedTrabajadorId, setSelectedTrabajadorId] = useState<string | undefined>(undefined);
 
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
+  const [contratos, setContratos] = useState<ContratoTrabajo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const cargarTrabajadores = useCallback(() => {
     if (!organizationId) return;
     setIsLoading(true);
-    RRHHDocumentosRepository.listTrabajadoresActivos(organizationId)
-      .then(res => setTrabajadores(res))
+    Promise.all([
+      RRHHDocumentosRepository.listTrabajadoresActivos(organizationId),
+      // El historial de contratos solo afina la alerta de renovaciones: si
+      // falla, la pantalla sigue con la ficha del trabajador.
+      RRHHDocumentosRepository.listContratos<ContratoTrabajo>(organizationId).catch(() => [] as ContratoTrabajo[]),
+    ])
+      .then(([res, cs]) => {
+        setTrabajadores(res);
+        setContratos(cs);
+      })
       .catch(err => {
         console.error(err);
         toast.error("Error al cargar trabajadores");
@@ -61,6 +72,11 @@ export default function ContratosPage() {
     return new Date(ms).toLocaleDateString("es-CL");
   };
 
+  const isoDe = (t: unknown): string | undefined => {
+    const ms = getMillis(t);
+    return ms ? fechaISOChile(new Date(ms)) : undefined;
+  };
+
   const formatTipoContrato = (tipo: string) => {
     switch(tipo) {
       case "plazo_fijo": return "Plazo Fijo";
@@ -76,9 +92,9 @@ export default function ContratosPage() {
     const docUrl = (t as any).documentos?.contratoUrl || t.urlContratoAdjunto;
     return !docUrl;
   }).map(t => {
-    const isCorto = t.tipoContrato === "por_faena" || t.tipoContrato === "plazo_fijo";
-    const diasLegales = isCorto ? 5 : 15;
-    
+    // Art. 9 CT: 15 días; 5 si es por obra/faena o dura menos de 30 días.
+    const diasLegales = plazoEscrituracionDias(t.tipoContrato, isoDe(t.fechaIngreso), isoDe(t.fechaTermino));
+
     const msIngreso = getMillis(t.fechaIngreso);
     const diasPasados = msIngreso ? Math.floor((Date.now() - msIngreso) / (1000 * 60 * 60 * 24)) : 0;
     const diasRestantes = diasLegales - diasPasados;
@@ -117,31 +133,46 @@ export default function ContratosPage() {
   }).sort((a, b) => a.diasRestantes - b.diasRestantes);
 
   /**
-   * 3. Alerta Legal: Contratos plazo fijo que superan (o están a punto de superar)
-   * los 90 días corridos — Código del Trabajo Art. 159 N°4.
-   * Después de 2 renovaciones o más de 1 año de servicios continuos,
-   * el contrato se entiende por tiempo indefinido (se muestra alerta preventiva).
-   * Aquí mostramos una alerta temprana a los 75 días para dar margen al empleador.
+   * 3. Alerta Legal: plazo fijo que pasa (o pasará) a indefinido — Art. 159 N°4 CT.
+   *
+   * ⚠ CORREGIDO 2026-10-08 — antes alertaba a los 75 días y daba por
+   * "convertido" todo plazo fijo con 90 días de antigüedad. Esa regla no
+   * existe en la ley. Lo que convierte un plazo fijo en indefinido es: seguir
+   * trabajando después del vencimiento, la segunda renovación, o más de dos
+   * contratos a plazo con 12 meses de servicios en 15 meses (presunción).
+   * Se avisa además lo que vence en los próximos 15 días.
    */
-  const alertasConversionIndefinido = trabajadores.filter(t => {
-    if (t.tipoContrato !== "plazo_fijo") return false;
-    const msIngreso = getMillis(t.fechaIngreso);
-    if (!msIngreso) return false;
-    const diasTranscurridos = Math.floor((Date.now() - msIngreso) / (1000 * 60 * 60 * 24));
-    return diasTranscurridos >= 75; // Alerta a 75 días (margen de 15 días antes de los 90)
-  }).map(t => {
-    const msIngreso = getMillis(t.fechaIngreso);
-    const diasTranscurridos = Math.floor((Date.now() - msIngreso) / (1000 * 60 * 60 * 24));
-    const yaConvertido = diasTranscurridos >= 90;
-    return {
-      id: t.id,
-      rut: t.rut,
-      name: `${t.nombres} ${t.apellidos}`,
-      cargo: t.cargoId || "Sin Cargo",
-      diasTranscurridos,
-      yaConvertido,
-    };
-  }).sort((a, b) => b.diasTranscurridos - a.diasTranscurridos);
+  const hoyISO = fechaISOChile();
+  const contratosPlazoPorTrabajador = new Map<string, { fechaInicioISO: string; fechaTerminoISO?: string }[]>();
+  for (const c of contratos) {
+    if (c.tipoContrato !== "plazo_fijo") continue;
+    const inicio = isoDe(c.fechaInicio);
+    if (!inicio) continue;
+    const lista = contratosPlazoPorTrabajador.get(c.trabajadorId) ?? [];
+    lista.push({ fechaInicioISO: inicio, fechaTerminoISO: isoDe(c.fechaTermino) });
+    contratosPlazoPorTrabajador.set(c.trabajadorId, lista);
+  }
+
+  const alertasConversionIndefinido = trabajadores
+    .filter((t) => t.tipoContrato === "plazo_fijo")
+    .map((t) => {
+      const evaluacion = evaluarPlazoFijo({
+        hoyISO,
+        fechaTerminoISO: isoDe(t.fechaTermino),
+        sigueActivo: true,
+        contratosPlazo: contratosPlazoPorTrabajador.get(t.id),
+      });
+      return {
+        id: t.id,
+        rut: t.rut,
+        name: `${t.nombres} ${t.apellidos}`,
+        cargo: t.cargoId || "Sin Cargo",
+        evaluacion,
+        yaConvertido: evaluacion.estado !== "vigente" && evaluacion.estado !== "por_vencer",
+      };
+    })
+    .filter((a) => a.evaluacion.estado !== "vigente")
+    .sort((a, b) => Number(b.yaConvertido) - Number(a.yaConvertido) || (a.evaluacion.diasParaTermino ?? 0) - (b.evaluacion.diasParaTermino ?? 0));
 
   /** FIX: Renovar navega a la ficha del trabajador para crear el anexo desde ahí */
   const handleRenovar = (contrato: { id: string; name: string }) => {
@@ -281,13 +312,13 @@ export default function ContratosPage() {
               </div>
               <div className="p-3 bg-[color-mix(in_srgb,var(--status-warning)_70%,transparent)] border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] shrink-0">
                 <p className="text-[11px] text-[var(--status-warning)] font-medium leading-relaxed">
-                  Art. 159 N°4 CT: Un contrato plazo fijo que supera los 90 días continuos se convierte <strong>automáticamente en indefinido</strong> por ley. Alerta preventiva a los 75 días.
+                  Art. 159 N°4 CT: el plazo fijo pasa a <strong>indefinido</strong> si el trabajador sigue trabajando después del vencimiento, con la segunda renovación, o se presume así con más de dos contratos a plazo y 12 meses de servicios en 15 meses. Se avisa 15 días antes del vencimiento.
                 </p>
               </div>
               <div className="p-4 flex-1 overflow-y-auto space-y-3">
                 {alertasConversionIndefinido.length === 0 && (
                   <div className="text-center p-6 text-[var(--text-muted)] text-sm">
-                    No hay contratos plazo fijo próximos a convertirse en indefinidos.
+                    No hay contratos a plazo fijo por vencer ni convertidos en indefinidos.
                   </div>
                 )}
                 {alertasConversionIndefinido.map((item) => (
@@ -309,9 +340,10 @@ export default function ContratosPage() {
                           ? 'bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] '
                           : 'bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] '
                       }`}>
-                        {item.yaConvertido ? `⚠ ${item.diasTranscurridos} días — Ya es Indefinido` : `${item.diasTranscurridos}/90 días`}
+                        {item.yaConvertido ? "Ya es indefinido" : `Vence en ${Math.max(0, item.evaluacion.diasParaTermino ?? 0)} días`}
                       </div>
                     </div>
+                    <p className="text-[11.5px] text-[var(--text-secondary)]">{item.evaluacion.mensaje}</p>
                     <button
                       onClick={() => router.push(`/dashboard/rrhh/trabajadores/${item.id}`)}
                       className="w-full flex items-center justify-center gap-1.5 text-xs font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] py-1.5 rounded-lg hover:scale-[1.02] transition-transform"

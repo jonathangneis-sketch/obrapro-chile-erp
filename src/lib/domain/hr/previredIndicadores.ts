@@ -476,15 +476,26 @@ export const CODIGO_FONASA_PREVIRED = "07";
 // ---------------------------------------------------------------------------
 
 /**
- * Costo REFERENCIAL de administración que algunas Cajas de Compensación
- * cobran a la empresa afiliada por la gestión de asignación familiar,
- * subsidios y prestaciones adicionales. Se expresa como % de la renta
- * imponible. La afiliación a una CCAF es OPCIONAL para la empresa (Ley
- * 18.833) — si no está afiliada, este costo no aplica. La tasa real depende
- * del convenio que cada empresa pacta con su CCAF: este valor es solo un
- * supuesto de partida, configurable por organización.
+ * Fracción del 7% de salud que, en una empresa afiliada a Caja de
+ * Compensación, se entera a la CCAF en vez de a Fonasa (0,6% de la renta
+ * imponible de los trabajadores Fonasa; Fonasa recibe el 6,4%). Sale de la
+ * cotización de SALUD DEL TRABAJADOR: no es un costo adicional del empleador
+ * ni un descuento extra en la liquidación. Sirve para repartir el 7% en
+ * Previred, no para el costo empresa.
  */
-export const TASA_CCAF_ADMINISTRACION_REFERENCIAL = 0.006;
+export const TASA_CCAF_DESDE_SALUD_FONASA = 0.006;
+
+/**
+ * Costo de cargo del EMPLEADOR por estar afiliado a una CCAF.
+ *
+ * ⚠ CORREGIDO 2026-10-08 — antes valía 0,006 y se sumaba al costo empresa,
+ * confundiéndolo con el 0,6% que la CCAF recibe desde el 7% de salud del
+ * trabajador Fonasa (ver `TASA_CCAF_DESDE_SALUD_FONASA`). La afiliación no
+ * tiene costo legal para el empleador (Ley 18.833): el costo empresa quedaba
+ * sobrestimado en 0,6% del imponible. Se mantiene el parámetro por si una
+ * empresa paga un convenio de prestaciones adicionales a su caja.
+ */
+export const TASA_CCAF_ADMINISTRACION_REFERENCIAL = 0;
 
 /**
  * Costo de cargo del empleador por afiliación a Caja de Compensación, sobre

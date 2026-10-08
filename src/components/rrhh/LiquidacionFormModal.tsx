@@ -9,13 +9,18 @@ import {
   TASA_SALUD_LEGAL,
   getTasaCesantiaTrabajador,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
-  TASA_CCAF_ADMINISTRACION_REFERENCIAL,
   TOPE_IMPONIBLE_UF,
   TOPE_IMPONIBLE_CESANTIA_UF,
   type TipoContratoCesantia,
   type TasaAFP,
 } from "@/lib/domain/hr/previredIndicadores";
 import { calcularLiquidacionCompleta, type ResultadoLiquidacionCompleta } from "@/lib/domain/hr/liquidacionEngine";
+import {
+  parametrosLiquidacionTrabajador,
+  resolverIMMPeriodo,
+  type DatosContratoParaLiquidacion,
+  type ParametrosEmpleador,
+} from "@/lib/domain/hr/parametrosLiquidacion";
 import type { ItemLiquidacion, TipoItemLiquidacion } from "@/lib/domain/hr/itemsLiquidacion";
 import type { EstadoLiquidacion } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ResumenPeriodoAsistencia } from "@/lib/domain/hr/conciliacionJornada";
@@ -57,6 +62,12 @@ export interface TrabajadorOption {
   activo?: boolean;
   /** Fecha de ingreso `YYYY-MM-DD`: el cierre masivo no liquida a quien ingresa después del período. */
   fechaIngresoISO?: string;
+  /** Fecha de término `YYYY-MM-DD`, si la ficha la tiene: el período se paga solo hasta ese día. */
+  fechaTerminoISO?: string;
+  /** `Trabajador.valorPlanSalud`: plan Isapre pactado en UF. */
+  valorPlanSaludUF?: number;
+  /** Datos del contrato vigente que afectan la liquidación (jornada pactada, colación, movilización). */
+  contrato?: DatosContratoParaLiquidacion;
 }
 
 export interface LiquidacionFormState {
@@ -90,6 +101,10 @@ export interface LiquidacionFormState {
    * un trabajador, pero puede ajustarse manualmente. 0 si no hubo vacaciones.
    */
   diasVacacionesPeriodo: number;
+  /** Plan Isapre pactado (UF). Vacío o 0 → 7% legal. Se carga desde la ficha del trabajador. */
+  planIsapreUF?: number;
+  /** Jornada semanal con que se valoriza la hora extra (pactada, con tope legal del período). */
+  jornadaSemanalHoras?: number;
 }
 
 /** Filas de haberes no imponibles con las que parte un formulario nuevo — nombres reconocidos por `camposLegacyDesdeItems` para compatibilidad con lectores antiguos. */
@@ -112,6 +127,53 @@ interface Props {
   saving: boolean;
   /** Requerida para "Calcular desde asistencia real" (consulta `resumen_jornada` por org). Sin ella el botón queda deshabilitado. */
   organizationId?: string | null;
+  /** Mutualidad y CCAF de la empresa (perfil de empresa). Sin él se usan los referenciales. */
+  empleador?: ParametrosEmpleador;
+}
+
+const ES_ITEM_DE_CONTRATO = (id: string) => id.startsWith("col-contrato") || id.startsWith("mov-contrato");
+
+/**
+ * Lo que el formulario toma de la ficha, el contrato y la empresa al elegir
+ * trabajador o cambiar de período. Conserva los ítems que el usuario agregó a
+ * mano y solo reemplaza los que vienen del contrato.
+ */
+function camposDerivados(
+  p: LiquidacionFormState,
+  t: TrabajadorOption,
+  empleador: ParametrosEmpleador | undefined,
+): Partial<LiquidacionFormState> {
+  const params = parametrosLiquidacionTrabajador({
+    periodo: p.periodo,
+    trabajador: {
+      prevision: t.isapre,
+      valorPlanSalud: t.valorPlanSaludUF,
+      fechaIngresoISO: t.fechaIngresoISO,
+      fechaTerminoISO: t.fechaTerminoISO,
+    },
+    contrato: t.contrato,
+    empleador: empleador ?? {
+      tasaMutualAdicional: p.tasaMutualAdicional,
+      tasaMutualConocida: false,
+      afiliadaCCAF: p.afiliadaCCAF,
+    },
+  });
+  const tieneItemsContrato = params.itemsHaberesNoImponiblesContrato.length > 0;
+  const conservados = p.itemsHaberesNoImponibles.filter(
+    (it) =>
+      !ES_ITEM_DE_CONTRATO(it.id) &&
+      // La fila vacía de movilización por defecto sobra si el contrato ya la trae.
+      !(tieneItemsContrato && it.monto === 0 && /movilizaci/i.test(it.concepto)),
+  );
+  return {
+    diasTrabajados: Math.max(1, params.diasTrabajados),
+    planIsapreUF: params.planIsapreUF,
+    jornadaSemanalHoras: params.jornadaSemanalHoras,
+    itemsHaberesNoImponibles: [...params.itemsHaberesNoImponiblesContrato, ...conservados],
+    ...(empleador
+      ? { tasaMutualAdicional: empleador.tasaMutualAdicional, afiliadaCCAF: empleador.afiliadaCCAF }
+      : {}),
+  };
 }
 
 interface EstadoAsistenciaPeriodo {
@@ -183,7 +245,7 @@ function ListaItems({ items, onAdd, onChange, onRemove, colorAcento, etiquetaBot
   );
 }
 
-export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajadores, valorUF, initialForm, saving, organizationId }: Props) {
+export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajadores, valorUF, initialForm, saving, organizationId, empleador }: Props) {
   const [form, setForm] = useState<LiquidacionFormState>({ ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false });
   const [mounted, setMounted] = useState(false);
   const [asistenciaPeriodo, setAsistenciaPeriodo] = useState<EstadoAsistenciaPeriodo>(ASISTENCIA_PERIODO_INICIAL);
@@ -214,11 +276,16 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   }, [isOpen, form.periodo]);
   useEffect(() => {
     if (isOpen) {
-      setForm({ ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false, diasVacacionesPeriodo: initialForm.diasVacacionesPeriodo ?? 0 });
+      const base: LiquidacionFormState = { ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false, diasVacacionesPeriodo: initialForm.diasVacacionesPeriodo ?? 0 };
+      const preseleccionado = trabajadores.find((x) => x.id === initialForm.trabajadorId);
+      setForm(preseleccionado ? { ...base, ...camposDerivados(base, preseleccionado, empleador) } : base);
       // Cada apertura del modal parte sin sugerencia cargada: evita mostrar
       // el resultado de un trabajador/periodo distinto al recién seleccionado.
       setAsistenciaPeriodo(ASISTENCIA_PERIODO_INICIAL);
     }
+    // `trabajadores` y `empleador` se leen solo al abrir: recargarlos no debe
+    // pisar lo que el usuario ya editó con el modal abierto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialForm]);
 
   /**
@@ -249,7 +316,10 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   const handleTrabajadorSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const t = trabajadores.find((x) => x.id === e.target.value);
     if (t) {
-      setForm((p) => ({ ...p, trabajadorId: t.id, trabajadorNombre: t.nombre, rut: t.rut, sueldoBase: t.sueldoBase, afp: t.afp, isapre: t.isapre, tipoContrato: t.tipoContrato, proyectoId: t.proyectoId }));
+      setForm((p) => {
+        const next = { ...p, trabajadorId: t.id, trabajadorNombre: t.nombre, rut: t.rut, sueldoBase: t.sueldoBase, afp: t.afp, isapre: t.isapre, tipoContrato: t.tipoContrato, proyectoId: t.proyectoId };
+        return { ...next, ...camposDerivados(next, t, empleador) };
+      });
       // Cargar vacaciones aprobadas del nuevo trabajador para el período actual
       if (organizationId) {
         void cargarVacacionesPeriodo(t.id, form.periodo, organizationId);
@@ -265,8 +335,17 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
       setForm((p) => ({ ...p, [name]: (e.target as HTMLInputElement).checked }));
       return;
     }
-    const nums = ["sueldoBase", "horasExtra", "diasTrabajados", "diasSinCotizar", "tasaMutualAdicional", "tasaCCAF", "diasVacacionesPeriodo"];
-    setForm((p) => ({ ...p, [name]: nums.includes(name) ? Number(value) : value }));
+    const nums = ["sueldoBase", "horasExtra", "diasTrabajados", "diasSinCotizar", "tasaMutualAdicional", "tasaCCAF", "diasVacacionesPeriodo", "planIsapreUF"];
+    setForm((p) => {
+      const next = { ...p, [name]: nums.includes(name) ? Number(value) : value };
+      // Otro período cambia los días remunerables (ingreso/término), la
+      // jornada legal máxima (Ley 21.561) y la proporción de colación.
+      if (name === "periodo") {
+        const t = trabajadores.find((x) => x.id === p.trabajadorId);
+        if (t) return { ...next, ...camposDerivados(next, t, empleador) };
+      }
+      return next;
+    });
     // Cambiar de periodo invalida la sugerencia: sería del mes equivocado.
     if (name === "periodo") {
       setAsistenciaPeriodo(ASISTENCIA_PERIODO_INICIAL);
@@ -353,6 +432,10 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     // antes si termina en 0 (ver el `disabled` del botón más abajo).
     valorUF: valorUFEfectivo,
     utmVigente: indicadorPeriodo?.utm,
+    planIsapreUF: form.planIsapreUF,
+    jornadaSemanalHoras: form.jornadaSemanalHoras,
+    immMensual: resolverIMMPeriodo(form.periodo),
+    periodo: form.periodo,
     tasaMutualAdicional: form.tasaMutualAdicional,
     afiliadaCCAF: form.afiliadaCCAF,
     tasaCCAF: form.tasaCCAF,
@@ -438,8 +521,21 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 wrap-anywhere animate-in fade-in">
                         <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Contrato</label><div className="text-sm font-bold">{form.tipoContrato.replace("_", " ")}</div></div>
                         <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">AFP</label><div className="text-sm font-bold">{form.afp || "No def"}</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}</div></div>
+                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}{form.planIsapreUF ? ` · plan ${form.planIsapreUF.toLocaleString("es-CL")} UF` : ""}</div></div>
                         <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Cesantía (Trabajador)</label><div className="text-sm font-bold">{(tasaCesantiaTrabajador * 100).toFixed(1)}%</div></div>
+                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Jornada</label><div className="text-sm font-bold">{form.jornadaSemanalHoras ? `${form.jornadaSemanalHoras} h/semana` : "Exenta (Art. 22)"}</div></div>
+                        {form.isapre?.toLowerCase() === "isapre" && (
+                          <div className="col-span-2 md:col-span-3">
+                            <label htmlFor="planIsapreUF" className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Plan Isapre pactado (UF)</label>
+                            <input
+                              id="planIsapreUF" type="number" name="planIsapreUF" min={0} step={0.01}
+                              value={form.planIsapreUF ?? ""}
+                              onChange={handleChange}
+                              placeholder="Sin plan informado: se descuenta el 7%"
+                              className="mt-1 w-full max-w-xs bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-1.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -697,7 +793,9 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
                         />
                         <span className="text-[10px] text-[var(--text-muted)] block">
-                          Referencial construcción: {(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — reemplázala por la tasa real que informe tu mutualidad.
+                          {empleador?.tasaMutualConocida
+                            ? "Tasa informada en el perfil de la empresa."
+                            : `Referencial construcción: ${(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — registra la tasa real de tu mutualidad en Empresa › Perfil.`}
                         </span>
                       </div>
                       <div className="space-y-2">
@@ -706,13 +804,19 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           Empresa afiliada a Caja de Compensación
                         </label>
                         {form.afiliadaCCAF && (
-                          <input
-                            type="number" name="tasaCCAF" min={0} step={0.01}
-                            value={Number((form.tasaCCAF * 100).toFixed(2))}
-                            onChange={(e) => setForm((p) => ({ ...p, tasaCCAF: Number(e.target.value) / 100 }))}
-                            placeholder={`Tasa CCAF % (ref. ${(TASA_CCAF_ADMINISTRACION_REFERENCIAL * 100).toFixed(1)}%)`}
-                            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
-                          />
+                          <>
+                            <span className="text-[10px] text-[var(--text-muted)] block">
+                              Sin costo legal para la empresa: el 0,6% que recibe la Caja sale del 7% de salud de los trabajadores Fonasa.
+                            </span>
+                            <label className="text-[11px] font-bold text-[var(--text-muted)] block">Convenio pagado por la empresa (opcional, %)</label>
+                            <input
+                              type="number" name="tasaCCAF" min={0} step={0.01}
+                              value={Number((form.tasaCCAF * 100).toFixed(2))}
+                              onChange={(e) => setForm((p) => ({ ...p, tasaCCAF: Number(e.target.value) / 100 }))}
+                              placeholder="0"
+                              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
+                            />
+                          </>
                         )}
                       </div>
                     </div>

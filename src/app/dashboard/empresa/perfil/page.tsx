@@ -6,13 +6,19 @@ import {
   organizacionRepository,
   CAMPOS_PERFIL_EMPRESA,
 } from "@/lib/repositories/OrganizacionRepository";
-import { Save, Building2, User, MapPin, Phone, Globe, Loader2, Lock } from "lucide-react";
+import { Save, Building2, User, MapPin, Phone, Globe, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { validarRUT } from "@/lib/security/rut";
 import { formatearRut } from "@/lib/utils";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
+import {
+  CAJAS_COMPENSACION,
+  ORGANISMOS_LEY_16744,
+  porcentajeAFraccion,
+} from "@/lib/domain/hr/parametrosLiquidacion";
+import { TASA_MUTUAL_ADICIONAL_TOPE } from "@/lib/domain/hr/previredIndicadores";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -37,6 +43,15 @@ function validarPerfil(d: EmpresaPerfil): string | null {
   if (d.email.trim() && !EMAIL_REGEX.test(d.email.trim())) return "El correo comercial no es válido.";
   if (d.website.trim() && !esUrlHttp(d.website.trim())) return "El sitio web debe comenzar con http:// o https://.";
   if (d.logo.trim() && !esUrlHttp(d.logo.trim())) return "La URL del logo debe comenzar con http:// o https://.";
+  if (d.rutRepresentanteLegal.trim() && !validarRUT(d.rutRepresentanteLegal)) {
+    return "El RUT del representante legal no es válido (revisa el dígito verificador).";
+  }
+  if (d.tasaCotizacionAdicional.trim()) {
+    const f = porcentajeAFraccion(d.tasaCotizacionAdicional);
+    if (f === null || f < 0 || f > TASA_MUTUAL_ADICIONAL_TOPE) {
+      return `La cotización adicional diferenciada debe estar entre 0% y ${(TASA_MUTUAL_ADICIONAL_TOPE * 100).toLocaleString("es-CL")}% (DS 67).`;
+    }
+  }
   return null;
 }
 
@@ -54,6 +69,10 @@ interface EmpresaPerfil {
   logo: string;
   representanteLegal: string;
   cargoRL: string;
+  rutRepresentanteLegal: string;
+  organismoLey16744: string;
+  tasaCotizacionAdicional: string;
+  cajaCompensacion: string;
 }
 
 const defaultPerfil: EmpresaPerfil = {
@@ -70,6 +89,10 @@ const defaultPerfil: EmpresaPerfil = {
   logo: "",
   representanteLegal: "",
   cargoRL: "",
+  rutRepresentanteLegal: "",
+  organismoLey16744: "",
+  tasaCotizacionAdicional: "",
+  cajaCompensacion: "",
 };
 
 export default function EmpresaPerfilPage() {
@@ -120,7 +143,7 @@ export default function EmpresaPerfilPage() {
     void fetchData();
   }, [user, sesion]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setData({ ...data, [e.target.name]: e.target.value });
   };
 
@@ -136,7 +159,11 @@ export default function EmpresaPerfilPage() {
 
     setSaving(true);
     try {
-      const limpio: EmpresaPerfil = { ...data, rut: formatearRut(data.rut) };
+      const limpio: EmpresaPerfil = {
+        ...data,
+        rut: formatearRut(data.rut),
+        rutRepresentanteLegal: data.rutRepresentanteLegal.trim() ? formatearRut(data.rutRepresentanteLegal) : "",
+      };
       await organizacionRepository.updatePerfil(sesion.organizationId, limpio);
       setData(limpio);
       toast.success("Perfil actualizado exitosamente");
@@ -362,6 +389,22 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div>
+              <label className={labelClass}>RUT Representante Legal</label>
+              <Input
+                name="rutRepresentanteLegal"
+                value={data.rutRepresentanteLegal}
+                onChange={handleChange}
+                placeholder="ej. 12.345.678-9"
+                onBlur={() =>
+                  setData((d) => ({
+                    ...d,
+                    rutRepresentanteLegal: d.rutRepresentanteLegal ? formatearRut(d.rutRepresentanteLegal) : d.rutRepresentanteLegal,
+                  }))
+                }
+                className="h-10 text-[13px] font-medium"
+              />
+            </div>
+            <div>
               <label className={labelClass}>Cargo</label>
               <Input
                 name="cargoRL"
@@ -370,6 +413,72 @@ export default function EmpresaPerfilPage() {
                 placeholder="ej. Gerente General"
                 className="h-10 text-[13px] font-medium"
               />
+            </div>
+          </div>
+          <p className="mt-4 text-[11.5px] text-[var(--text-muted)] font-medium">
+            Nombre y RUT de quien firma por la empresa aparecen en contratos, anexos y finiquitos (Art. 10 N°1 del Código del Trabajo).
+          </p>
+        </div>
+
+        {/* Seguridad social del empleador */}
+        <div className="p-5 @md:p-8 border-t border-[var(--border-subtle)]">
+          <div className="flex items-center gap-3 mb-6 @md:mb-8">
+            <div className="p-2.5 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl text-[var(--primary)]">
+              <ShieldCheck size={22} strokeWidth={2.5} />
+            </div>
+            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
+              Seguridad Social del Empleador
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-8 gap-y-6">
+            <div>
+              <label htmlFor="organismoLey16744" className={labelClass}>Organismo administrador Ley 16.744</label>
+              <select
+                id="organismoLey16744"
+                name="organismoLey16744"
+                value={data.organismoLey16744}
+                onChange={handleChange}
+                className="h-10 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)]"
+              >
+                <option value="">Sin informar</option>
+                {ORGANISMOS_LEY_16744.map((o) => (
+                  <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="tasaCotizacionAdicional" className={labelClass}>Cotización adicional diferenciada (%)</label>
+              <Input
+                id="tasaCotizacionAdicional"
+                name="tasaCotizacionAdicional"
+                value={data.tasaCotizacionAdicional}
+                onChange={handleChange}
+                inputMode="decimal"
+                placeholder="ej. 1,70"
+                className="h-10 text-[13px] font-medium"
+              />
+              <p className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
+                La que fija tu mutualidad o el ISL en su resolución (DS 67). Se suma a la básica de 0,93%. Sin dato, las liquidaciones usan un referencial de construcción.
+              </p>
+            </div>
+            <div className="@xl:col-span-2">
+              <label htmlFor="cajaCompensacion" className={labelClass}>Caja de Compensación (CCAF)</label>
+              <select
+                id="cajaCompensacion"
+                name="cajaCompensacion"
+                value={data.cajaCompensacion}
+                onChange={handleChange}
+                className="h-10 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)]"
+              >
+                <option value="">No afiliada</option>
+                {CAJAS_COMPENSACION.map((c) => (
+                  <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
+                ))}
+              </select>
+              <p className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
+                Con caja, el 0,6% del 7% de salud de los trabajadores Fonasa se entera a la CCAF en Previred. No es un costo adicional para la empresa.
+              </p>
             </div>
           </div>
         </div>

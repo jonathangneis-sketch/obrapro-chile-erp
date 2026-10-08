@@ -13,18 +13,12 @@
  *   5. Declaración de conformidad y advertencia legal Art. 177
  *   6. Espacios de firma + sello electrónico si ya está firmado
  */
+import { CAUSAL_FINIQUITO_LABELS } from "@/lib/domain/hr/finiquitoCalculos";
 import React from "react";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { Finiquito } from "@/types/rrhh";
 
-const CAUSAL_LABEL: Record<Finiquito["causal"], string> = {
-  "159_1": "Art. 159 N°1 — Mutuo acuerdo de las partes",
-  "159_2": "Art. 159 N°2 — Renuncia voluntaria del trabajador",
-  "159_4": "Art. 159 N°4 — Vencimiento del plazo convenido",
-  "159_5": "Art. 159 N°5 — Conclusión del trabajo o servicio que dio origen al contrato",
-  "160": "Art. 160 — Caducidad (falta grave imputable al trabajador)",
-  "161": "Art. 161 — Necesidades de la empresa, establecimiento o servicio",
-};
+const CAUSAL_LABEL = CAUSAL_FINIQUITO_LABELS;
 
 const COLOR = {
   navy:    "#0F2A4A",
@@ -277,10 +271,19 @@ export function FiniquitoPdfDocument({
           </View>
         ) : null}
 
+        {(finiquito.indemnizacionObraFaena || 0) > 0 ? (
+          <View style={S.tableRow}>
+            <Text style={S.tableCell}>
+              Indemnización por término de obra o faena (Art. 163 inc. 3° CT, Ley 21.122)
+            </Text>
+            <Text style={S.tableCellMono}>{fmt(finiquito.indemnizacionObraFaena ?? 0)}</Text>
+          </View>
+        ) : null}
+
         {(finiquito.feriado || 0) > 0 ? (
           <View style={S.tableRow}>
             <Text style={S.tableCell}>
-              Feriado proporcional (Art. 73 CT)
+              Feriado proporcional y pendiente (Art. 73 CT)
             </Text>
             <Text style={S.tableCellMono}>{fmt(finiquito.feriado)}</Text>
           </View>
@@ -289,13 +292,13 @@ export function FiniquitoPdfDocument({
         {tieneAviso ? (
           <View style={S.tableRow}>
             <Text style={S.tableCell}>
-              Indemnización sustitutiva de aviso previo (Art. 161 inc. 2° CT)
+              Indemnización sustitutiva del aviso previo (Art. 162 inc. 4° CT)
             </Text>
             <Text style={S.tableCellMono}>{fmt(finiquito.aviso)}</Text>
           </View>
         ) : null}
 
-        {!tieneIndemnizacion && !(finiquito.feriado) && !tieneAviso ? (
+        {!tieneIndemnizacion && !(finiquito.feriado) && !tieneAviso && !(finiquito.indemnizacionObraFaena) ? (
           <View style={S.tableRow}>
             <Text style={S.tableCell}>
               No corresponde pago de indemnización según causal aplicada.

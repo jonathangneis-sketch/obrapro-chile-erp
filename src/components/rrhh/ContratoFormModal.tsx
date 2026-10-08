@@ -11,6 +11,16 @@ import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { organizacionService } from "@/lib/services/organizacionService";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import type { Organizacion } from "@/types/organizacion";
+import {
+  validarJornadaPactada,
+  validarPlazoContrato,
+  horarioSugerido,
+  plazoEscrituracionDias,
+  JORNADA_PARCIAL_MAXIMA_HORAS,
+  type TipoJornadaContrato,
+} from "@/lib/domain/hr/contratoReglas";
+import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 interface Props {
   isOpen: boolean;
@@ -80,19 +90,28 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
   const [cargo, setCargo] = useState("");
   const [funciones, setFunciones] = useState("");
 
-  // Jornada
-  const [jornadaHoras, setJornadaHoras] = useState("42"); // Ley 21.561: 42 h/semana
+  // Jornada (Art. 10 N°5 CT). La ordinaria toma el máximo legal vigente a la
+  // fecha de inicio (Ley 21.561); la parcial se escribe (≤ 30 h, Art. 40 bis).
+  const [jornadaTipo, setJornadaTipo] = useState<TipoJornadaContrato>("ordinaria");
+  const [horasParcial, setHorasParcial] = useState("30");
   const [distribucionDias, setDistribucionDias] = useState("lunes_a_sabado"); // construcción: L-S
-  const [horario, setHorario] = useState("08:00 a 18:00");
+  const [horario, setHorario] = useState("");
   const [tiempoColacion, setTiempoColacion] = useState("60");
+  const [esProfesional, setEsProfesional] = useState(false);
+  /** Los errores de jornada se muestran recién cuando hay horario escrito o se intentó guardar. */
+  const [intentoGuardar, setIntentoGuardar] = useState(false);
+
+  // Lugar y fecha de celebración (Art. 10 N°1 CT)
+  const [lugarCelebracion, setLugarCelebracion] = useState("");
+  const [fechaCelebracion, setFechaCelebracion] = useState(() => fechaISOChile());
 
   // Economía
   const [sueldoBase, setSueldoBase] = useState("");
   const [bonoColacion, setBonoColacion] = useState("");
   const [bonoMovilizacion, setBonoMovilizacion] = useState("");
   const [viaticos, setViaticos] = useState("");
-  const [formaPago, setFormaPago] = useState("Transferencia Electrónica");
-  const [periodoPago, setPeriodoPago] = useState("Mensual");
+  const [formaPago, setFormaPago] = useState("Transferencia electrónica");
+  const [periodoPago, setPeriodoPago] = useState<NonNullable<ContratoTrabajo["periodoPago"]>>("mensual");
   const [codigoPrevired, setCodigoPrevired] = useState("");
 
   // Cláusulas y Estado
@@ -141,6 +160,30 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
         )
       : 0;
 
+  const jornadaMaximaLegal = resolverJornadaSemanalMaxima(fechaInicio || new Date());
+  const horasSemanales =
+    jornadaTipo === "exenta" ? undefined : jornadaTipo === "parcial" ? Number(horasParcial) || 0 : jornadaMaximaLegal;
+  const diasSemana = distribucionDias === "lunes_a_viernes" ? 5 : distribucionDias === "lunes_a_sabado" ? 6 : undefined;
+  const sugerenciaHorario =
+    horasSemanales && diasSemana ? horarioSugerido(horasSemanales, diasSemana, Number(tiempoColacion) || 0) : "";
+  const validacionJornada = validarJornadaPactada({
+    tipo: jornadaTipo,
+    horasSemanales,
+    dias: diasSemana,
+    horario: horario.trim() || undefined,
+    colacionMinutos: Number(tiempoColacion) || 0,
+    fechaInicioISO: fechaInicio || fechaISOChile(),
+  });
+  const validacionPlazo = fechaInicio
+    ? validarPlazoContrato({
+        tipo: tipoContrato,
+        fechaInicioISO: fechaInicio,
+        fechaTerminoISO: tipoContrato === "indefinido" ? undefined : fechaTermino || undefined,
+        esProfesional,
+      })
+    : { errores: [], advertencias: [] };
+  const diasEscrituracion = plazoEscrituracionDias(tipoContrato, fechaInicio, fechaTermino || undefined);
+
   useEffect(() => {
     if (!isOpen || !organizationId) return;
     setLoadingOpts(true);
@@ -165,7 +208,12 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
         // Antes esta sección mostraba "Constructora ObraPro SpA" / "76.000.000-0"
         // escritos a mano — la razón social de OTRA empresa en el contrato de
         // cualquier organización. Mismo defecto que tenía el PDF de finiquito.
-        if (org) setOrganizacion(org);
+        if (org) {
+          setOrganizacion(org);
+          // Lugar de celebración: la comuna de la casa matriz, editable.
+          const comuna = (org as Organizacion & { comuna?: string }).comuna;
+          if (comuna) setLugarCelebracion((actual) => actual || comuna);
+        }
       })
       .catch((err) => {
         console.error("Error cargando datos del formulario:", err);
@@ -177,6 +225,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIntentoGuardar(true);
     if (!organizationId || !trabajador || !fechaInicio) {
       toast.error("Selecciona el trabajador y la fecha de inicio.");
       return;
@@ -184,6 +233,23 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
     const sueldo = Number(sueldoBase);
     if (!sueldo || sueldo <= 0) {
       toast.error("Ingresa un sueldo base válido.");
+      return;
+    }
+    if (!funciones.trim()) {
+      toast.error("Describe las funciones del cargo: es una mención obligatoria del contrato (Art. 10 N°3 CT).");
+      return;
+    }
+    if (!direccionObra.trim()) {
+      toast.error("Indica el lugar donde se prestarán los servicios (Art. 10 N°3 CT).");
+      return;
+    }
+    if (!lugarCelebracion.trim()) {
+      toast.error("Indica el lugar (comuna) donde se celebra el contrato (Art. 10 N°1 CT).");
+      return;
+    }
+    const erroresLegales = [...validacionPlazo.errores, ...validacionJornada.errores];
+    if (erroresLegales.length > 0) {
+      toast.error(erroresLegales[0]);
       return;
     }
 
@@ -221,6 +287,21 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
         distribucionJornada: (
           distribucionDias === "lunes_a_viernes" || distribucionDias === "lunes_a_sabado" || distribucionDias === "turnos"
         ) ? distribucionDias : undefined,
+        // Menciones del Art. 10 que antes se pedían en pantalla y se perdían
+        // al guardar (el PDF imprimía valores fijos en su lugar).
+        jornadaTipo,
+        jornadaHorasSemanales: horasSemanales,
+        distribucionDias: jornadaTipo === "exenta" ? undefined : diasSemana === 5 || diasSemana === 6 ? diasSemana : undefined,
+        sistemaTurnos: distribucionDias === "turnos" || undefined,
+        horario: jornadaTipo === "exenta" ? undefined : horario.trim() || undefined,
+        colacionMinutos: jornadaTipo === "exenta" ? undefined : Number(tiempoColacion) || undefined,
+        funciones: funciones.trim(),
+        lugarTrabajo: direccionObra.trim(),
+        formaPago,
+        periodoPago,
+        lugarCelebracion: lugarCelebracion.trim(),
+        fechaCelebracion,
+        esProfesional: tipoContrato === "plazo_fijo" && esProfesional ? true : undefined,
       };
       await RRHHDocumentosRepository.crearContrato(organizationId, data);
       toast.success(`Contrato legal de ${data.trabajadorNombre} generado.`);
@@ -229,7 +310,9 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
       setTrabajadorId(""); setProyectoId(""); setFechaInicio(""); setFechaTerminoInput("");
       setSueldoBase(""); setBonoColacion(""); setBonoMovilizacion(""); setViaticos("");
       setCodigoPrevired(""); setEstadoContrato("borrador"); setClausulas("");
-      setFechaTerminoManual(false);
+      setFechaTerminoManual(false); setFunciones(""); setDireccionObra(""); setHorario("");
+      setJornadaTipo("ordinaria"); setEsProfesional(false); setFechaCelebracion(fechaISOChile());
+      setIntentoGuardar(false);
       
       if (onSaved) onSaved();
       onClose();
@@ -291,6 +374,23 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                       <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Giro</label>
                       <div className="text-sm font-medium text-[var(--text-primary)]">{organizacion?.giro || "No registrado"}</div>
                     </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Representante Legal</label>
+                      <div className="text-sm font-medium text-[var(--text-primary)]">
+                        {organizacion?.representanteLegal
+                          ? `${organizacion.representanteLegal}${organizacion.rutRepresentanteLegal ? ` · RUT ${organizacion.rutRepresentanteLegal}` : ""}`
+                          : "No registrado — complétalo en Empresa › Perfil"}
+                      </div>
+                    </div>
+                    <div className="hidden md:block" />
+                    <div className="space-y-1">
+                      <label htmlFor="lugarCelebracion" className="block text-xs font-semibold text-[var(--text-muted)]">Lugar de celebración <span className="text-[var(--status-error)]">*</span></label>
+                      <input id="lugarCelebracion" type="text" value={lugarCelebracion} onChange={(e) => setLugarCelebracion(e.target.value)} placeholder="Comuna o ciudad" className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--status-info)]" />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="fechaCelebracion" className="block text-xs font-semibold text-[var(--text-muted)]">Fecha de celebración <span className="text-[var(--status-error)]">*</span></label>
+                      <input id="fechaCelebracion" type="date" required value={fechaCelebracion} onChange={(e) => setFechaCelebracion(e.target.value)} className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--status-info)]" />
+                    </div>
                   </div>
                 </section>
 
@@ -313,13 +413,18 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     {trabajador && (
                       <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 wrap-anywhere animate-in fade-in zoom-in-95 duration-200">
                         <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">RUT</label><div className="text-sm font-medium">{trabajador.rut}</div></div>
-                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Nacionalidad</label><div className="text-sm font-medium">{trabajador.nacionalidad || "Chilena"}</div></div>
-                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Fec. Nacimiento</label><div className="text-sm font-medium">{toDateString(trabajador.fechaNacimiento) || "No definida"}</div></div>
-                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Estado Civil</label><div className="text-sm font-medium">{trabajador.estadoCivil || "Soltero"}</div></div>
-                        <div className="md:col-span-2"><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Domicilio</label><div className="text-sm font-medium">{trabajador.direccion || "Sin dirección registrada"}, {trabajador.comuna}</div></div>
-                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">AFP</label><div className="text-sm font-medium">{trabajador.afp || "Modelo"}</div></div>
-                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Previsión Salud</label><div className="text-sm font-medium">{trabajador.prevision || "Fonasa"}</div></div>
+                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Nacionalidad</label><div className="text-sm font-medium">{trabajador.nacionalidad || "No registrada"}</div></div>
+                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Fec. Nacimiento</label><div className="text-sm font-medium">{trabajador.fechaNacimiento ? toDateString(trabajador.fechaNacimiento) : "No registrada"}</div></div>
+                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Estado Civil</label><div className="text-sm font-medium">{trabajador.estadoCivil || "No registrado"}</div></div>
+                        <div className="md:col-span-2"><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Domicilio</label><div className="text-sm font-medium">{trabajador.direccion || "Sin dirección registrada"}{trabajador.comuna ? `, ${trabajador.comuna}` : ""}</div></div>
+                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">AFP</label><div className="text-sm font-medium">{trabajador.afp || "No registrada"}</div></div>
+                        <div><label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">Previsión Salud</label><div className="text-sm font-medium">{trabajador.prevision || "No registrada"}</div></div>
                       </div>
+                    )}
+                    {trabajador && (!trabajador.nacionalidad || !trabajador.fechaNacimiento || !trabajador.direccion) && (
+                      <p className="text-[12px] font-medium text-[var(--status-warning)]">
+                        Faltan datos del trabajador que el contrato debe indicar (Art. 10 N°2 CT: nacionalidad, fecha de nacimiento y domicilio). Complétalos en su ficha antes de firmar.
+                      </p>
                     )}
                   </div>
                 </section>
@@ -345,8 +450,8 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                       </select>
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Dirección exacta de la obra</label>
-                      <input type="text" placeholder="Ej. Av. Los Conquistadores 1234, Providencia" value={direccionObra} onChange={e => setDireccionObra(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
+                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Lugar de prestación de los servicios <span className="text-[var(--status-error)]">*</span></label>
+                      <input type="text" required placeholder="Ej. Av. Los Conquistadores 1234, Providencia" value={direccionObra} onChange={e => setDireccionObra(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Fecha de Inicio <span className="text-[var(--status-error)]">*</span></label>
@@ -402,6 +507,23 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                         </p>
                       )}
                     </div>
+                    {tipoContrato === "plazo_fijo" && (
+                      <label className="md:col-span-2 flex items-start gap-2 cursor-pointer text-[13px] font-medium text-[var(--text-primary)]">
+                        <input type="checkbox" checked={esProfesional} onChange={(e) => setEsProfesional(e.target.checked)} className="mt-0.5 w-4 h-4 rounded" />
+                        Gerente, profesional o técnico titulado (permite plazo fijo de hasta 2 años, Art. 159 N°4 CT)
+                      </label>
+                    )}
+                    {(validacionPlazo.errores.length > 0 || validacionPlazo.advertencias.length > 0) && (
+                      <ul className="md:col-span-2 space-y-1 text-[12px] font-medium">
+                        {validacionPlazo.errores.map((m) => <li key={m} className="text-[var(--status-error)]">• {m}</li>)}
+                        {validacionPlazo.advertencias.map((m) => <li key={m} className="text-[var(--status-warning)]">• {m}</li>)}
+                      </ul>
+                    )}
+                    {fechaInicio && (
+                      <p className="md:col-span-2 text-[11.5px] text-[var(--text-muted)]">
+                        Plazo para escriturar y firmar: {diasEscrituracion} días corridos desde el ingreso (Art. 9 CT).
+                      </p>
+                    )}
                   </div>
                 </section>
 
@@ -417,7 +539,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                       <input type="text" required value={cargo} onChange={e => setCargo(e.target.value)} placeholder="Ej. Capataz" className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Descripción de funciones (Legal)</label>
+                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Naturaleza de los servicios / funciones <span className="text-[var(--status-error)]">*</span></label>
                       <textarea value={funciones} onChange={e => setFunciones(e.target.value)} placeholder="Describa de manera precisa las labores a desarrollar según el perfil de cargo..." rows={2} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"></textarea>
                     </div>
                   </div>
@@ -431,32 +553,53 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Duración Semanal</label>
-                      <select value={jornadaHoras} onChange={e => setJornadaHoras(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
-                        <option value="42">42 Horas (Ley 21.561 — vigente)</option>
-                        <option value="40">40 Horas (futura reducción)</option>
-                        <option value="20">Part-Time (20 hrs)</option>
-                        <option value="Exento">Art. 22 (Exento)</option>
+                      <label htmlFor="jornadaTipo" className="text-[13px] font-bold text-[var(--text-secondary)]">Tipo de jornada</label>
+                      <select id="jornadaTipo" value={jornadaTipo} onChange={e => setJornadaTipo(e.target.value as TipoJornadaContrato)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
+                        <option value="ordinaria">Ordinaria · {jornadaMaximaLegal} h</option>
+                        <option value="parcial">Parcial · hasta {JORNADA_PARCIAL_MAXIMA_HORAS} h</option>
+                        <option value="exenta">Exenta · Art. 22</option>
                       </select>
+                      {jornadaTipo === "parcial" && (
+                        <input type="number" min={1} max={JORNADA_PARCIAL_MAXIMA_HORAS} value={horasParcial} onChange={e => setHorasParcial(e.target.value)} aria-label="Horas semanales de la jornada parcial" className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
+                      )}
+                      <p className="text-[10px] text-[var(--text-muted)]">Ley 21.561: 44 h hasta el 25-04-2026, 42 h desde el 26-04-2026 y 40 h desde el 26-04-2028.</p>
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Distribución</label>
-                      <select value={distribucionDias} onChange={e => setDistribucionDias(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
-                        <option value="lunes_a_viernes">Lunes a Viernes (5 días)</option>
-                        <option value="lunes_a_sabado">Lunes a Sábado (6 días)</option>
-                        <option value="turnos">Sistema de Turnos</option>
-                      </select>
-                      <p className="text-[10px] text-[var(--text-muted)]">Determina las horas ordinarias diarias: 8,4 h (L-V) ó 7,0 h (L-S).</p>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Horario</label>
-                      <input type="text" value={horario} onChange={e => setHorario(e.target.value)} placeholder="Ej. 08:00 a 18:00" className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[13px] font-bold text-[var(--text-secondary)]">Colación (Minutos)</label>
-                      <input type="number" value={tiempoColacion} onChange={e => setTiempoColacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
-                    </div>
+                    {jornadaTipo !== "exenta" && (
+                      <>
+                        <div className="space-y-2">
+                          <label htmlFor="distribucionDias" className="text-[13px] font-bold text-[var(--text-secondary)]">Distribución</label>
+                          <select id="distribucionDias" value={distribucionDias} onChange={e => setDistribucionDias(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
+                            <option value="lunes_a_viernes">Lunes a Viernes (5 días)</option>
+                            <option value="lunes_a_sabado">Lunes a Sábado (6 días)</option>
+                            <option value="turnos">Sistema de Turnos (Art. 38)</option>
+                          </select>
+                          {horasSemanales && diasSemana ? (
+                            <p className="text-[10px] text-[var(--text-muted)]">{(horasSemanales / diasSemana).toLocaleString("es-CL", { maximumFractionDigits: 2 })} h ordinarias por día.</p>
+                          ) : null}
+                        </div>
+                        <div className="space-y-2">
+                          <label htmlFor="horario" className="text-[13px] font-bold text-[var(--text-secondary)]">Horario <span className="text-[var(--status-error)]">*</span></label>
+                          <input id="horario" type="text" value={horario} onChange={e => setHorario(e.target.value)} placeholder={sugerenciaHorario || "Ej. 08:00 a 16:00"} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
+                          {sugerenciaHorario && horario.trim() !== sugerenciaHorario && (
+                            <button type="button" onClick={() => setHorario(sugerenciaHorario)} className="text-[11px] font-bold text-[var(--status-info)] hover:underline">
+                              Usar {sugerenciaHorario}
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          <label htmlFor="tiempoColacion" className="text-[13px] font-bold text-[var(--text-secondary)]">Colación (minutos)</label>
+                          <input id="tiempoColacion" type="number" min={30} value={tiempoColacion} onChange={e => setTiempoColacion(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
+                          <p className="text-[10px] text-[var(--text-muted)]">Mínimo 30 min, no imputable a la jornada (Art. 34).</p>
+                        </div>
+                      </>
+                    )}
                   </div>
+                  {(horario.trim() || intentoGuardar) && (validacionJornada.errores.length > 0 || validacionJornada.advertencias.length > 0) && (
+                    <ul className="space-y-1 text-[12px] font-medium">
+                      {validacionJornada.errores.map((m) => <li key={m} className="text-[var(--status-error)]">• {m}</li>)}
+                      {validacionJornada.advertencias.map((m) => <li key={m} className="text-[var(--status-warning)]">• {m}</li>)}
+                    </ul>
+                  )}
                 </section>
 
                 {/* 6. CONDICIONES ECONÓMICAS */}
@@ -497,17 +640,20 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Forma de Pago</label>
                       <select value={formaPago} onChange={e => setFormaPago(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
-                        <option>Transferencia Electrónica</option>
-                        <option>Efectivo / Cheque</option>
+                        <option>Transferencia electrónica</option>
+                        <option>Depósito en cuenta</option>
+                        <option>Cheque</option>
+                        <option>Dinero efectivo</option>
                       </select>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Período de Pago</label>
-                      <select value={periodoPago} onChange={e => setPeriodoPago(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
-                        <option>Mensual</option>
-                        <option>Quincenal</option>
-                        <option>Semanal</option>
+                      <select value={periodoPago} onChange={e => setPeriodoPago(e.target.value as NonNullable<ContratoTrabajo["periodoPago"]>)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]">
+                        <option value="mensual">Mensual</option>
+                        <option value="quincenal">Quincenal</option>
+                        <option value="semanal">Semanal</option>
                       </select>
+                      <p className="text-[10px] text-[var(--text-muted)]">No puede exceder de un mes (Art. 44 CT).</p>
                     </div>
                     <div className="space-y-2 md:col-span-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Código Previred</label>

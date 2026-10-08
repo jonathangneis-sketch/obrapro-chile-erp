@@ -17,7 +17,7 @@
  *  C. Generación de documentos conformes a la DT:
  *     - Contratos Art. 10 CT ✅ (ya implementado)
  *     - Finiquitos Art. 177 CT ✅ (ya implementado)
- *     - Obligación de Informar Art. 21 D.S.40/69 (ODI) — pendiente
+ *     - Obligación de informar los riesgos laborales (D.S. 44/2024, que reemplazó al D.S. 40/69) — pendiente
  *     - Registro de Asistencia Art. 33 CT — pendiente
  *  D. Validación de RUT (algoritmo de módulo 11 — sin llamada externa).
  *
@@ -27,6 +27,8 @@
  * implementa lo que SÍ es posible. Un sello de "Verificado DT" sin conexión
  * real sería el mismo error que se corrigió en el PDF de liquidaciones.
  */
+
+import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 
 const DT_MINDICADOR_BASE = "https://mindicador.cl/api";
 
@@ -185,11 +187,13 @@ export const CAUSALES_TERMINO_CONTRATO = [
 ] as const;
 
 /**
- * Jornadas de trabajo permitidas según la Ley 21.561 ("Ley de 40 horas").
- * La reducción es gradual: 44h (2026) → 42h (2028) → 40h (2030).
+ * Jornada ordinaria semanal máxima según la Ley 21.561.
+ *
+ * ⚠ CORREGIDO 2026-10-08 — el calendario estaba corrido dos años (decía 44 h
+ * hasta 2028 y 42 h hasta 2030). El real es 44 h desde el 26-04-2024, 42 h
+ * desde el 26-04-2026 y 40 h desde el 26-04-2028, y cambia en abril, no en
+ * enero. Delega en `resolverJornadaSemanalMaxima`, la única fuente.
  */
-export function obtenerMaxHorasSemana(año: number = new Date().getFullYear()): number {
-  if (año >= 2030) return 40;
-  if (año >= 2028) return 42;
-  return 44; // 2026 en adelante hasta 2028
+export function obtenerMaxHorasSemana(fecha: Date | string = new Date()): number {
+  return resolverJornadaSemanalMaxima(fecha);
 }

@@ -14,7 +14,8 @@ import { documentosLaboralesAdminRepository } from "@/lib/repositories/Documento
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { notificarFiniquito } from "@/lib/services/email/rrhhNotificaciones";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
-import { CAUSALES_TERMINO_CONTRATO } from "@/lib/services/dtChileService";
+import { CAUSAL_FINIQUITO_LABELS, type CausalFiniquito } from "@/lib/domain/hr/finiquitoCalculos";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import type { Trabajador } from "@/types/rrhh";
@@ -56,9 +57,11 @@ export async function POST(
     }
 
     const org = await liquidacionAdminRepository.getOrganizacionCompleta(sesion.organizationId);
-    const causal = CAUSALES_TERMINO_CONTRATO.find((c) => c.codigo === finiquito.causal);
+    // Mismas etiquetas que el formulario y el PDF del finiquito (incluye las
+    // causales del Art. 160 por numeral, 161 inc. 2° y 163 bis).
+    const causalLabel = CAUSAL_FINIQUITO_LABELS[finiquito.causal as CausalFiniquito];
     const fechaTermino = finiquito.fechaTermino?.toDate?.()
-      ? finiquito.fechaTermino.toDate().toISOString().slice(0, 10)
+      ? fechaISOChile(finiquito.fechaTermino.toDate())
       : "—";
 
     const resultado = await notificarFiniquito({
@@ -66,7 +69,7 @@ export async function POST(
       nombreTrabajador: `${trabajador.nombres} ${trabajador.apellidos}`.trim(),
       empresaNombre: org?.razonSocial ?? org?.nombre ?? "Tu empleador",
       fechaTermino,
-      causalLabel: causal ? `${causal.articulo} — ${causal.descripcion}` : String(finiquito.causal),
+      causalLabel: causalLabel ?? String(finiquito.causal),
       montoTotal: finiquito.total,
       portalUrl: `${resolverAppOrigin(request)}/portal/documentos`,
     });

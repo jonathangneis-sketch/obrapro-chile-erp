@@ -3,9 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
-import { HORAS_JORNADA_DIARIA, type MarcajeAsistencia, type GeoPoint } from "@/types/asistencia";
+import type { GeoPoint } from "@/types/asistencia";
+import { resolverHoraMarcaje } from "@/lib/domain/hr/jornadaDiaria";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { actualizarResumenJornada, datosJornadaTrabajador } from "@/lib/services/resumenJornadaAdminService";
 
 export const runtime = "nodejs";
+
+/** Marcaje que no se registra por una regla de negocio (no es un error del servidor). */
+class MarcajeRechazado extends Error {}
 
 function buildMarcajeHash(
   hashPrevio: string,
@@ -106,16 +112,27 @@ export async function POST(request: NextRequest) {
   try {
     const marcaje = await db.runTransaction(async (tx) => {
       const tailSnap = await tx.get(tailRef);
-      const hashPrevio = tailSnap.exists ? (tailSnap.data() as { hash: string }).hash : "GENESIS";
+      const tail = tailSnap.exists ? (tailSnap.data() as { hash: string; timestamp?: number }) : null;
+      const hashPrevio = tail?.hash ?? "GENESIS";
 
-      // Si viene timestamp offline, lo respetamos (con un tope maximo de 24h para evitar fraude extremo)
-      const now = Date.now();
-      let timestampMs = now;
-      if (body.timestampOffline && now - body.timestampOffline < 86400000) {
-        timestampMs = body.timestampOffline;
-      }
+      // ⚠ CORREGIDO 2026-10-08 — antes se aceptaba cualquier hora del
+      // teléfono con menos de 24 h (y también horas FUTURAS). Ahora: en línea
+      // manda el reloj del servidor; sin conexión, solo una hora de las
+      // últimas 12 h, no futura y no anterior al último marcaje. Ver
+      // `resolverHoraMarcaje`. El marcaje queda como "portal_offline" con la
+      // hora real de recepción, para revisión de RRHH.
+      const recibidoEnMs = Date.now();
+      const hora = resolverHoraMarcaje({
+        ahoraMs: recibidoEnMs,
+        timestampOfflineMs: typeof body.timestampOffline === "number" ? body.timestampOffline : null,
+        ultimoMarcajeMs: tail?.timestamp ?? null,
+      });
+      if (!hora.ok) throw new MarcajeRechazado(hora.error);
+      const timestampMs = hora.timestampMs;
 
-      const fechaISO = new Date(timestampMs).toISOString().slice(0, 10);
+      // Fecha civil de Chile: con toISOString() (UTC) un marcaje después de
+      // las 21:00 quedaba en el día siguiente.
+      const fechaISO = fechaISOChile(new Date(timestampMs));
       const hash = buildMarcajeHash(hashPrevio, trabajadorId, tipo, proyectoId, organizationId, timestampMs);
 
       const marcajePayload = {
@@ -126,7 +143,8 @@ export async function POST(request: NextRequest) {
         tipo,
         timestamp: timestampMs,
         fechaISO,
-        metodo: body.timestampOffline ? "portal_offline" : "portal_online",
+        metodo: hora.offline ? "portal_offline" : "portal_online",
+        recibidoEnMs,
         validadoPor: trabajadorId,
         validadoPorNombre: trabajadorNombre,
         geolocalizacion: body.geolocalizacion || null,
@@ -140,7 +158,7 @@ export async function POST(request: NextRequest) {
       };
 
       tx.set(docRef, { ...marcajePayload, _serverTimestamp: FieldValue.serverTimestamp() });
-      tx.set(tailRef, { hash });
+      tx.set(tailRef, { hash, timestamp: timestampMs });
 
       return { id: docRef.id, ...marcajePayload };
     });
@@ -170,11 +188,21 @@ export async function POST(request: NextRequest) {
       createdAt: FieldValue.serverTimestamp(),
     });
 
-    // Actualizar resumen jornada
-    await actualizarResumenJornada(db, organizationId, proyectoId, trabajadorId, trabajadorNombre, marcaje.fechaISO);
+    // Actualizar resumen jornada con la jornada real del trabajador
+    await actualizarResumenJornada({
+      organizationId,
+      proyectoId,
+      trabajadorId,
+      trabajadorNombre,
+      fechaISO: marcaje.fechaISO,
+      jornada: await datosJornadaTrabajador(organizationId, trabajadorId, trabajadorData, marcaje.fechaISO),
+    });
 
     return NextResponse.json({ ok: true, marcaje });
   } catch (error) {
+    if (error instanceof MarcajeRechazado) {
+      return NextResponse.json({ error: error.message }, { status: 422 });
+    }
     console.error("[api/portal/asistencia] Error registrando marcaje:", error);
     return NextResponse.json({ error: "No se pudo registrar el marcaje." }, { status: 500 });
   }
@@ -217,69 +245,4 @@ export async function GET(request: NextRequest) {
     console.error("[api/portal/asistencia GET] Error", e);
     return NextResponse.json({ error: "Error al cargar historial" }, { status: 500 });
   }
-}
-
-async function actualizarResumenJornada(
-  db: FirebaseFirestore.Firestore,
-  orgId: string,
-  proyectoId: string,
-  trabajadorId: string,
-  trabajadorNombre: string,
-  fechaISO: string,
-): Promise<void> {
-  const orgPath = `organizaciones/${orgId}`;
-  const snap = await db
-    .collection(`${orgPath}/marcajes_asistencia`)
-    .where("trabajadorId", "==", trabajadorId)
-    .where("fechaISO", "==", fechaISO)
-    .where("estado", "==", "valido")
-    .orderBy("timestamp", "asc")
-    .get();
-  
-  const marcajes = snap.docs.map((d) => d.data() as MarcajeAsistencia);
-  const entrada = marcajes.find((m) => m.tipo === "entrada")?.timestamp ?? null;
-  const salida = marcajes.find((m) => m.tipo === "salida")?.timestamp ?? null;
-  const inicioColacion = marcajes.find((m) => m.tipo === "inicio_colacion")?.timestamp ?? null;
-  const finColacion = marcajes.find((m) => m.tipo === "fin_colacion")?.timestamp ?? null;
-
-  let horasOrdinarias = 0;
-  let horasExtra = 0;
-  let minutosColacion = 0;
-
-  if (entrada && salida) {
-    const entradaMs = Number(entrada);
-    const salidaMs = Number(salida);
-
-    if (inicioColacion && finColacion) {
-      minutosColacion = Math.round((Number(finColacion) - Number(inicioColacion)) / 60_000);
-    }
-
-    const horasTotales = (salidaMs - entradaMs) / 3_600_000 - minutosColacion / 60;
-    horasOrdinarias = Math.min(horasTotales, HORAS_JORNADA_DIARIA);
-    horasExtra = Math.max(0, horasTotales - HORAS_JORNADA_DIARIA);
-  }
-
-  const anomalias: string[] = [];
-  const estadoJornada = !entrada ? "ausente" : !salida ? "parcial" : "completa";
-  const id = `${trabajadorId}_${fechaISO}`;
-
-  await db.doc(`${orgPath}/resumen_jornada/${id}`).set({
-    id,
-    organizationId: orgId,
-    proyectoId,
-    trabajadorId,
-    trabajadorNombre,
-    fecha: fechaISO,
-    entrada,
-    salida,
-    inicioColacion,
-    finColacion,
-    horasOrdinarias: Math.round(horasOrdinarias * 100) / 100,
-    horasExtra: Math.round(horasExtra * 100) / 100,
-    minutosAtraso: 0,
-    minutosColacion,
-    estadoJornada,
-    anomalias,
-    _syncedAt: FieldValue.serverTimestamp(),
-  });
 }

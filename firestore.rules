@@ -554,7 +554,7 @@ service cloud.firestore {
 
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
-        'apus', 'asistencia_diaria', 'audit_logs', 'contratos_trabajo',
+        'apus', 'asistencia_diaria', 'audit_logs',
         'cotizaciones',
         // Comité Paritario (DS 54): registro de comités y actas. Tenancy simple.
         'cphs_registro', 'cphs_actas',
@@ -562,14 +562,19 @@ service cloud.firestore {
         // mutual) — ver @/types/documentosEmpresa. Mismo tenancy simple que
         // el resto de documentos de RRHH (contratos_trabajo, finiquitos).
         'documentos_empresa',
-        'finiquitos',
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
         'partes_diarios', 'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
         // Catálogo de recursos (mano de obra/materiales/equipos) para APU —
         // ver APURepository.ts. Tenancy simple, sin gap deliberado.
         'recursos',
-        'resources', 'rrhh_seguridad', 'rrhh_periodos_cerrados', 'liquidaciones_sueldo', 'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
+        // ⚠ 2026-10-08: 'liquidaciones_sueldo' y 'rrhh_periodos_cerrados'
+        // habían vuelto a esta lista (commit 154bd82), con lo que cualquier
+        // miembro de la organización —un jefe de terreno, un bodeguero— podía
+        // leer las remuneraciones de todos. Vuelven a esColeccionSensibleConRol,
+        // junto con contratos, finiquitos y exportaciones del LRE, que también
+        // traen sueldos (Ley 21.719: acceso limitado a quien lo necesita).
+        'resources', 'rrhh_seguridad', 'rrhh_tratos', 'sence_capacitaciones',
         // Solicitudes de materiales y cotizaciones (ago-2026): mismo tenancy
         // simple que ordenes_compra, con la que forman una sola cadena
         // (solicitud → cotización → OC). Acotarlas por rolAplicacion rompería
@@ -594,6 +599,8 @@ service cloud.firestore {
      */
     function esColeccionSensibleConRol(collectionId) {
       return collectionId in [
+        'liquidaciones_sueldo', 'rrhh_periodos_cerrados', 'rrhh_lre_exports',
+        'contratos_trabajo', 'finiquitos',
         'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
         'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
@@ -635,7 +642,13 @@ service cloud.firestore {
     }
 
     function rolesPermitidos(collectionId) {
+      // Nómina: mismo arreglo que ROLES_NOMINA en src/lib/auth/apiSession.ts.
       return collectionId in [
+            'liquidaciones_sueldo', 'rrhh_periodos_cerrados', 'rrhh_lre_exports',
+            'contratos_trabajo', 'finiquitos'
+          ]
+        ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
+        : collectionId in [
             'finanzas_facturacion', 'finanzas_cuentas_bancarias',
             'finanzas_movimientos_bancarios', 'finanzas_presupuestos',
             'cuentas_por_cobrar', 'finanzas_notas_dte'
@@ -657,9 +670,15 @@ service cloud.firestore {
     }
 
     match /{collectionId}/{docId} {
+      // `resource == null`: leer un documento que NO existe (p. ej. el cierre
+      // de un período aún abierto, rrhh_periodos_cerrados/{org}_{periodo}).
+      // Sin esto la regla fallaba con "Null value error" y la pantalla de
+      // liquidaciones bloqueaba todo período abierto. Solo revela que no
+      // existe, y solo a quien ya tiene el rol.
       allow read: if esColeccionSensibleConRol(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && (
+          resource == null ||
           ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
           ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
         );

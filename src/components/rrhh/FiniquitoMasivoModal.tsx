@@ -163,6 +163,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           fechaTermino: termino,
           causal: causales[t.id] ?? "159_5",
           valorUF,
+          tipoContrato: t.tipoContrato,
         }),
       );
     }
@@ -175,7 +176,9 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     const indemnizacion = ov?.indemnizacion ?? sugerido?.indemnizacion ?? 0;
     const aviso = ov?.aviso ?? sugerido?.aviso ?? 0;
     const feriado = ov?.feriado ?? sugerido?.feriado ?? 0;
-    return { indemnizacion, aviso, feriado, total: indemnizacion + aviso + feriado };
+    // Ley 21.122 (fin de obra o faena): se paga lo sugerido; no tiene ajuste manual en el masivo.
+    const obraFaena = sugerido?.indemnizacionObraFaena ?? 0;
+    return { indemnizacion, obraFaena, aviso, feriado, total: indemnizacion + obraFaena + aviso + feriado };
   };
 
   const totalSeleccionado = trabajadores
@@ -222,6 +225,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           causal,
           fechaTermino: Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)),
           indemnizacion: monto.indemnizacion,
+          indemnizacionObraFaena: monto.obraFaena,
           aviso: monto.aviso,
           feriado: monto.feriado,
           total: monto.total,
@@ -351,7 +355,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                       <table className="w-full min-w-[900px] text-left border-collapse">
                         <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                           <tr>
-                            {["", "Trabajador", "Causal", "Indemnización", "Aviso previo", "Feriado", "Total", "Estado"].map((h) => (
+                            {["", "Trabajador", "Causal", "Indemnización", "Obra/faena (Ley 21.122)", "Aviso previo", "Feriado", "Total", "Estado"].map((h) => (
                               <th key={h} className="px-3 py-3 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap">{h}</th>
                             ))}
                           </tr>
@@ -404,6 +408,9 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                     onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], indemnizacion: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
                                     className="w-28 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                                   />
+                                </td>
+                                <td className="px-3 py-2.5 text-[11px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
+                                  {monto.obraFaena > 0 ? fmt(monto.obraFaena) : "—"}
                                 </td>
                                 <td className="px-3 py-2.5">
                                   <input

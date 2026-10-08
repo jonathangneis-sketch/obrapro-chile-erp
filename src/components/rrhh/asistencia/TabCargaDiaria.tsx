@@ -50,7 +50,7 @@ import {
 import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { crearQRTokenAction } from "@/app/actions/asistenciaActions";
 import type { Trabajador } from "@/types/rrhh";
-import { horasOrdinariasDesdeDistribucion } from "@/types/rrhh";
+import { horasOrdinariasDelDia } from "@/lib/domain/hr/jornadaDiaria";
 import type { EstadoAsistencia } from "@/lib/domain/hr/remuneracionesTypes";
 import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
 
@@ -58,11 +58,6 @@ import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
 
 // ─── Constantes de UI (no de dominio) ───────────────────────────────────────
 
-/** Jornada ordinaria semanal vigente — Ley 21.561, 42h desde 26-abr-2026.
- *  Se divide entre los días reales del trabajador (5 ó 6);
- *  el valor por trabajador se deriva en `horasOrdinariasParaTrabajador`.
- *  La regla legal en sí está documentada en `@/types/rrhh.ts`. */
-const JORNADA_SEMANAL = 42;
 
 const ESTADO_OPCIONES: {
   value: EstadoAsistencia;
@@ -99,17 +94,24 @@ interface FilaAsistencia {
   partidaId?: string; // Centro de Costo
 }
 
-function horasOrdinariasParaTrabajador(t: Trabajador): number {
-  return horasOrdinariasDesdeDistribucion(t.distribucionJornada, JORNADA_SEMANAL);
+/**
+ * Horas ordinarias del día para el trabajador: jornada máxima legal vigente
+ * en ESA fecha (Ley 21.561) repartida en sus días pactados — misma regla que
+ * el resumen de los marcajes (`horasOrdinariasDelDia`). Jornada exenta: se
+ * propone la jornada de referencia, sin horas extra.
+ */
+function horasOrdinariasParaTrabajador(t: Trabajador, fechaISO: string): number {
+  const datos = { jornada: t.jornada, distribucionDias: t.distribucionDias, distribucionJornada: t.distribucionJornada };
+  return horasOrdinariasDelDia(datos, fechaISO) ?? horasOrdinariasDelDia({ ...datos, jornada: undefined }, fechaISO) ?? 7;
 }
 
-function filaInicial(t: Trabajador): FilaAsistencia {
+function filaInicial(t: Trabajador, fechaISO: string): FilaAsistencia {
   return {
     trabajadorId: t.id,
     nombre: `${t.nombres} ${t.apellidos}`.trim(),
     cargo: t.cargoId || "—",
     estado: t.estado === "licencia" ? "licencia" : "presente",
-    horasOrdinarias: horasOrdinariasParaTrabajador(t),
+    horasOrdinarias: horasOrdinariasParaTrabajador(t, fechaISO),
     horasExtras: 0,
     atrasoMinutos: 0,
     partidaId: "",
@@ -255,7 +257,7 @@ export default function TabCargaDiaria() {
                 atrasoMinutos: previo.atrasoMinutos,
                 partidaId: previo.partidaId || "",
               }
-            : filaInicial(t);
+            : filaInicial(t, fecha);
         });
         setFilas(nuevasFilas);
       } catch (err) {
@@ -920,7 +922,7 @@ export default function TabCargaDiaria() {
                   </thead>
                   <tbody>
                     {trabajadores.map((t) => {
-                      const fila = filas[t.id] ?? filaInicial(t);
+                      const fila = filas[t.id] ?? filaInicial(t, fecha);
                       const esPresente = fila.estado === "presente";
                       return (
                         <tr key={t.id}>

@@ -11,6 +11,9 @@ import { Timestamp } from "firebase/firestore";
 import {
   calcularFiniquitoSugerido,
   CAUSALES_CON_INDEMNIZACION,
+  CAUSALES_CON_AVISO_PREVIO,
+  CAUSAL_FINIQUITO_LABELS,
+  plazoCartaAviso,
 } from "@/lib/domain/hr/finiquitoCalculos";
 import {
   indicadoresEconomicosService,
@@ -20,17 +23,12 @@ import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresResp
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 
-const CAUSALES: { value: Finiquito["causal"]; label: string }[] = [
-  { value: "159_1", label: "Art. 159 N°1 — Mutuo acuerdo de las partes" },
-  { value: "159_2", label: "Art. 159 N°2 — Renuncia voluntaria del trabajador" },
-  { value: "159_4", label: "Art. 159 N°4 — Vencimiento del plazo convenido" },
-  {
-    value: "159_5",
-    label: "Art. 159 N°5 — Conclusión del trabajo o servicio (fin de obra o faena)",
-  },
-  { value: "160", label: "Art. 160 — Caducidad (sin derecho a indemnización)" },
-  { value: "161", label: "Art. 161 — Necesidades de la empresa" },
-];
+const CAUSALES: { value: Finiquito["causal"]; label: string }[] = (
+  Object.entries(CAUSAL_FINIQUITO_LABELS) as [Finiquito["causal"], string][]
+)
+  // "160" sin numeral queda solo para leer finiquitos antiguos: los nuevos deben indicar el numeral.
+  .filter(([value]) => value !== "160")
+  .map(([value, label]) => ({ value, label }));
 
 interface Props {
   isOpen: boolean;
@@ -61,7 +59,10 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
   // Montos SUGERIDOS por el motor de cálculo, editables — un finiquito real
   // puede incluir negociación u otros ajustes que la fórmula no cubre.
   const [indemnizacion, setIndemnizacion] = useState(0);
+  const [obraFaena, setObraFaena] = useState(0);
   const [aviso, setAviso] = useState(0);
+  /** Días hábiles de feriado de períodos anteriores aún no tomados (se pagan junto al proporcional). */
+  const [feriadoPendiente, setFeriadoPendiente] = useState("");
   const [feriado, setFeriado] = useState(0);
   const [baseSugerida, setBaseSugerida] = useState<"art172" | "solo_sueldo_base">("solo_sueldo_base");
 
@@ -120,6 +121,9 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
     !causalElegidaManualmente && trabajador?.tipoContrato === "por_faena" ? "159_5" : causal;
 
   const tieneDerechoIndemnizacion = CAUSALES_CON_INDEMNIZACION.includes(causalEfectiva);
+  const tieneAvisoPrevio = CAUSALES_CON_AVISO_PREVIO.includes(causalEfectiva);
+  const esObraFaena = causalEfectiva === "159_5" && trabajador?.tipoContrato === "por_faena";
+  const carta = plazoCartaAviso(causalEfectiva);
 
   // Recalcula los montos sugeridos cuando cambian trabajador/causal/fecha.
   // Mismo motor (`calcularFiniquitoSugerido`) que usa el finiquito masivo por
@@ -128,6 +132,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
   useEffect(() => {
     if (!trabajador || !fechaTermino) {
       setIndemnizacion(0);
+      setObraFaena(0);
       setAviso(0);
       setFeriado(0);
       return;
@@ -139,14 +144,17 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
       causal: causalEfectiva,
       valorUF,
       remuneracionMensualArt172: Number(remuneracionArt172) > 0 ? Number(remuneracionArt172) : undefined,
+      tipoContrato: trabajador.tipoContrato,
+      diasFeriadoPendientes: Number(feriadoPendiente) > 0 ? Number(feriadoPendiente) : 0,
     });
     setBaseSugerida(sugerido.baseUsada);
     setIndemnizacion(sugerido.indemnizacion);
+    setObraFaena(sugerido.indemnizacionObraFaena);
     setAviso(sugerido.aviso);
     setFeriado(sugerido.feriado);
-  }, [trabajador, causalEfectiva, fechaTermino, valorUF, remuneracionArt172]);
+  }, [trabajador, causalEfectiva, fechaTermino, valorUF, remuneracionArt172, feriadoPendiente]);
 
-  const total = indemnizacion + aviso + feriado;
+  const total = indemnizacion + obraFaena + aviso + feriado;
 
   const fechaIngresoISO = trabajador ? fechaISOLocal(trabajador.fechaIngreso.toDate()) : null;
   const terminoAntesDeIngreso = Boolean(fechaIngresoISO && fechaTermino && fechaTermino < fechaIngresoISO);
@@ -161,7 +169,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
       toast.error("La fecha de término no puede ser anterior a la fecha de ingreso del trabajador.");
       return;
     }
-    if ([indemnizacion, aviso, feriado].some((n) => !Number.isFinite(n) || n < 0)) {
+    if ([indemnizacion, obraFaena, aviso, feriado].some((n) => !Number.isFinite(n) || n < 0)) {
       toast.error("Los montos no pueden ser negativos.");
       return;
     }
@@ -172,6 +180,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
         causal: causalEfectiva,
         fechaTermino: Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)),
         indemnizacion,
+        indemnizacionObraFaena: obraFaena,
         aviso,
         feriado,
         total,
@@ -193,6 +202,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
       setFechaTermino("");
       setCausalElegidaManualmente(false);
       setRemuneracionArt172("");
+      setFeriadoPendiente("");
       onSaved();
       onClose();
     } catch (error) {
@@ -319,7 +329,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                     )}
                   </div>
 
-                  {tieneDerechoIndemnizacion && (
+                  {(tieneDerechoIndemnizacion || tieneAvisoPrevio || esObraFaena) && (
                     <div className="space-y-1.5">
                       <label className="text-[11px] font-bold text-[var(--text-secondary)]">
                         Última remuneración mensual, Art. 172 (opcional)
@@ -340,7 +350,22 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                      Feriado pendiente de años anteriores (días hábiles, opcional)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      value={feriadoPendiente}
+                      placeholder="0"
+                      onChange={(e) => setFeriadoPendiente(e.target.value)}
+                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <label className="text-[11px] font-bold text-[var(--text-secondary)]">Indemnización años servicio</label>
                       <input
@@ -352,17 +377,27 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                       />
                     </div>
                     <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">Término de obra o faena (Ley 21.122)</label>
+                      <input
+                        type="number"
+                        value={obraFaena}
+                        disabled={!esObraFaena}
+                        onChange={(e) => setObraFaena(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
                       <label className="text-[11px] font-bold text-[var(--text-secondary)]">Aviso previo</label>
                       <input
                         type="number"
                         value={aviso}
-                        disabled={!tieneDerechoIndemnizacion}
+                        disabled={!tieneAvisoPrevio}
                         onChange={(e) => setAviso(Math.max(0, Math.round(Number(e.target.value) || 0)))}
                         className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">Feriado proporcional</label>
+                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">Feriado (proporcional + pendiente)</label>
                       <input
                         type="number"
                         value={feriado}
@@ -380,10 +415,23 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                   </div>
                 </div>
 
+                {carta.requiere && (
+                  <div className="border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 flex items-start gap-3">
+                    <AlertCircle size={16} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
+                    <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                      <strong>Carta de aviso (Art. 162):</strong>{" "}
+                      {carta.anticipacion30
+                        ? "debe entregarse con 30 días de anticipación, o pagarse la indemnización sustitutiva del aviso previo."
+                        : `debe entregarse personalmente o por carta certificada al domicilio del contrato dentro de ${carta.diasHabiles} días hábiles desde la separación, con copia a la Inspección del Trabajo.`}{" "}
+                      Antes del despido hay que acreditar las cotizaciones pagadas hasta el mes anterior: si hay deuda previsional, el despido no termina el contrato (Art. 162 inc. 5°).
+                    </p>
+                  </div>
+                )}
+
                 <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
                   <AlertCircle size={16} className="text-[var(--primary)] shrink-0 mt-0.5" />
                   <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
-                    Estos montos son un <strong>valor sugerido</strong> calculado según Arts. 161, 163, 172 y 73 del Código del Trabajo — revísalos con tu contador o abogado laboral antes de pagar un finiquito real. Al guardar, el trabajador queda marcado como <strong>inactivo</strong> automáticamente.
+                    Estos montos son un <strong>valor sugerido</strong> calculado según Arts. 161, 162, 163, 172 y 73 del Código del Trabajo y la Ley 21.122 — revísalos con tu contador o abogado laboral antes de pagar un finiquito real. Al guardar, el trabajador queda marcado como <strong>inactivo</strong> automáticamente.
                   </p>
                 </div>
               </div>

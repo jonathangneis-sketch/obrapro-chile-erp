@@ -17,28 +17,66 @@
 
 import { aplicarTopeImponible, TOPE_IMPONIBLE_UF } from "./previredIndicadores";
 
-/** Causales de término soportadas por el finiquito (ver `Finiquito.causal` en `@/types/rrhh`). */
-export type CausalFiniquito = "159_1" | "159_2" | "159_4" | "159_5" | "160" | "161";
+/**
+ * Causales de término soportadas por el finiquito (ver `Finiquito.causal` en `@/types/rrhh`).
+ *
+ * Ampliado 2026-10-08: faltaban 159 N°3 (muerte del trabajador), 159 N°6
+ * (caso fortuito o fuerza mayor), los numerales del Art. 160, el desahucio
+ * (161 inc. 2°) y el 163 bis (liquidación concursal del empleador). "160" sin
+ * numeral se mantiene para no romper finiquitos ya guardados.
+ */
+export type CausalFiniquito =
+  | "159_1" | "159_2" | "159_3" | "159_4" | "159_5" | "159_6"
+  | "160" | "160_1" | "160_2" | "160_3" | "160_4" | "160_5" | "160_6" | "160_7"
+  | "161" | "161_2" | "163_bis";
 
 /**
- * Causales que dan derecho a indemnización por años de servicio + aviso
- * previo (Art. 161 CT — necesidades de la empresa). Única fuente: antes vivía
- * duplicada como constante local de `FiniquitoFormModal.tsx`; el finiquito
- * masivo por cierre de obra necesita el mismo criterio para no calcular
- * indemnización donde no corresponde (159 N°5, fin de obra/faena, NO da
- * derecho a indemnización por años de servicio).
+ * Causales que dan derecho a indemnización por años de servicio (Art. 163:
+ * solo el término por el inciso 1° del Art. 161; Art. 163 bis lo extiende a
+ * la liquidación concursal). El desahucio (161 inc. 2°) da aviso previo pero
+ * NO indemnización por años, salvo que se haya pactado.
  */
-export const CAUSALES_CON_INDEMNIZACION: readonly CausalFiniquito[] = ["161"];
+export const CAUSALES_CON_INDEMNIZACION: readonly CausalFiniquito[] = ["161", "163_bis"];
+
+/** Causales que obligan a 30 días de aviso o a pagar la sustitutiva (Arts. 161, 162, 163 bis). */
+export const CAUSALES_CON_AVISO_PREVIO: readonly CausalFiniquito[] = ["161", "161_2", "163_bis"];
 
 /** Etiquetas legales de cada causal — fuente única para todos los selectores de finiquito (individual y masivo). */
 export const CAUSAL_FINIQUITO_LABELS: Record<CausalFiniquito, string> = {
   "159_1": "Art. 159 N°1 — Mutuo acuerdo de las partes",
   "159_2": "Art. 159 N°2 — Renuncia voluntaria del trabajador",
+  "159_3": "Art. 159 N°3 — Muerte del trabajador",
   "159_4": "Art. 159 N°4 — Vencimiento del plazo convenido",
   "159_5": "Art. 159 N°5 — Conclusión del trabajo o servicio (fin de obra o faena)",
-  "160": "Art. 160 — Caducidad (sin derecho a indemnización)",
-  "161": "Art. 161 — Necesidades de la empresa",
+  "159_6": "Art. 159 N°6 — Caso fortuito o fuerza mayor",
+  "160": "Art. 160 — Caducidad (sin numeral)",
+  "160_1": "Art. 160 N°1 — Conductas indebidas de carácter grave",
+  "160_2": "Art. 160 N°2 — Negociaciones prohibidas en el contrato",
+  "160_3": "Art. 160 N°3 — No concurrencia injustificada (2 días seguidos, 2 lunes o 3 días en el mes)",
+  "160_4": "Art. 160 N°4 — Abandono del trabajo",
+  "160_5": "Art. 160 N°5 — Actos u omisiones temerarias que afecten la seguridad",
+  "160_6": "Art. 160 N°6 — Perjuicio material intencional en instalaciones o bienes",
+  "160_7": "Art. 160 N°7 — Incumplimiento grave de las obligaciones del contrato",
+  "161": "Art. 161 inc. 1° — Necesidades de la empresa",
+  "161_2": "Art. 161 inc. 2° — Desahucio (cargos de exclusiva confianza)",
+  "163_bis": "Art. 163 bis — Liquidación concursal del empleador",
 };
+
+/**
+ * Plazo para enviar la carta de aviso del Art. 162: 3 días hábiles desde la
+ * separación (6 en caso fortuito, 159 N°6). En el Art. 161 la carta va con
+ * 30 días de anticipación o se paga la sustitutiva. Renuncia, mutuo acuerdo y
+ * muerte no llevan carta del empleador.
+ */
+export function plazoCartaAviso(causal: CausalFiniquito): { requiere: boolean; diasHabiles: number | null; anticipacion30: boolean } {
+  if (causal === "159_1" || causal === "159_2" || causal === "159_3") {
+    return { requiere: false, diasHabiles: null, anticipacion30: false };
+  }
+  if (CAUSALES_CON_AVISO_PREVIO.includes(causal)) {
+    return { requiere: true, diasHabiles: null, anticipacion30: true };
+  }
+  return { requiere: true, diasHabiles: causal === "159_6" ? 6 : 3, anticipacion30: false };
+}
 
 /**
  * Años de servicio para efectos del Art. 163 CT: años completos + 1 si la
@@ -51,6 +89,11 @@ export function calcularAniosServicioIndemnizables(
   fechaTermino: Date,
 ): number {
   if (fechaTermino <= fechaIngreso) return 0;
+
+  // Art. 163: la indemnización exige que el contrato haya estado vigente
+  // "un año o más". Antes, 7 meses ya daban 1 año (fracción > 6 meses) aunque
+  // el trabajador no tuviera derecho a nada.
+  if (!cumpleAnioDeServicio(fechaIngreso, fechaTermino)) return 0;
 
   let meses =
     (fechaTermino.getFullYear() - fechaIngreso.getFullYear()) * 12 +
@@ -74,6 +117,50 @@ export function calcularAniosServicioIndemnizables(
   const anios = fraccionSuperaSeisMeses ? aniosCompletos + 1 : aniosCompletos;
 
   return Math.min(anios, 11); // Tope Art. 163 CT: 11 años (330 días)
+}
+
+/** true si entre ingreso y término hay al menos un año calendario completo. */
+export function cumpleAnioDeServicio(fechaIngreso: Date, fechaTermino: Date): boolean {
+  const aniversario = new Date(fechaIngreso.getFullYear() + 1, fechaIngreso.getMonth(), fechaIngreso.getDate());
+  return fechaTermino.getTime() >= aniversario.getTime();
+}
+
+/**
+ * Indemnización por término de contrato por obra o faena (Art. 163 inc. 3°,
+ * Ley 21.122): 2,5 días de remuneración por cada mes trabajado y fracción
+ * superior a 15 días, cuando el contrato terminó por la causal 159 N°5, duró
+ * al menos un mes y se celebró desde el 1-ene-2019. Base: la del Art. 172
+ * (tope 90 UF), igual que la de años de servicio. No tiene tope de meses.
+ * El empleador puede descontar su aporte al seguro de cesantía (no se aplica
+ * aquí: se informa aparte).
+ */
+export const INICIO_LEY_21122 = new Date(2019, 0, 1);
+
+export function mesesParaObraFaena(fechaInicio: Date, fechaTermino: Date): number {
+  if (fechaTermino <= fechaInicio) return 0;
+  let meses =
+    (fechaTermino.getFullYear() - fechaInicio.getFullYear()) * 12 +
+    (fechaTermino.getMonth() - fechaInicio.getMonth());
+  if (fechaTermino.getDate() < fechaInicio.getDate()) meses -= 1;
+  if (meses < 0) meses = 0;
+  // Días sobre los meses completos.
+  const ancla = new Date(fechaInicio.getFullYear(), fechaInicio.getMonth() + meses, fechaInicio.getDate());
+  const diasResto = Math.round((fechaTermino.getTime() - ancla.getTime()) / 86_400_000);
+  return meses + (diasResto > 15 ? 1 : 0);
+}
+
+export function calcularIndemnizacionObraFaena(
+  remuneracion: number,
+  fechaInicioContrato: Date,
+  fechaTermino: Date,
+  valorUF: number | null,
+): number {
+  if (fechaInicioContrato < INICIO_LEY_21122) return 0;
+  const unMesDespues = new Date(fechaInicioContrato.getFullYear(), fechaInicioContrato.getMonth() + 1, fechaInicioContrato.getDate());
+  if (fechaTermino < unMesDespues) return 0; // vigente al menos un mes
+  const meses = mesesParaObraFaena(fechaInicioContrato, fechaTermino);
+  const base = calcularBaseIndemnizatoria(remuneracion, valorUF);
+  return Math.round((base / 30) * 2.5 * meses);
 }
 
 /**
@@ -229,9 +316,11 @@ export function calcularFeriadoProporcional(
 export interface FiniquitoSugerido {
   tieneDerechoIndemnizacion: boolean;
   indemnizacion: number;
+  /** Ley 21.122: término de contrato por obra o faena (159 N°5). */
+  indemnizacionObraFaena: number;
   aviso: number;
   feriado: number;
-  /** indemnizacion + aviso + feriado. */
+  /** indemnizacion + obra/faena + aviso + feriado. */
   total: number;
   /**
    * Qué base se usó para las indemnizaciones. "solo_sueldo_base" significa
@@ -275,6 +364,13 @@ export function calcularFiniquitoSugerido(params: {
   avisoPrevioOtorgado?: boolean;
   /** Marca los festivos legales al convertir el feriado a días corridos. */
   esFestivo?: (fecha: Date) => boolean;
+  /** Tipo de contrato: la indemnización de la Ley 21.122 solo aplica a "por_faena". */
+  tipoContrato?: string;
+  /**
+   * Días HÁBILES de feriado de períodos anteriores aún no tomados. Se pagan
+   * junto al proporcional (Art. 73). Antes no se sumaban.
+   */
+  diasFeriadoPendientes?: number;
 }): FiniquitoSugerido {
   const { sueldoBase, fechaIngreso, fechaTermino, causal, valorUF } = params;
   const tieneDerechoIndemnizacion = CAUSALES_CON_INDEMNIZACION.includes(causal);
@@ -284,26 +380,37 @@ export function calcularFiniquitoSugerido(params: {
   const baseUsada: FiniquitoSugerido["baseUsada"] =
     art172 && art172 > 0 ? "art172" : "solo_sueldo_base";
 
-  const feriado = calcularFeriadoProporcional(
+  const feriadoProporcional = calcularFeriadoProporcional(
     sueldoBase,
     fechaIngreso,
     fechaTermino,
     params.esFestivo,
   );
+  const pendientes = Math.max(0, params.diasFeriadoPendientes ?? 0);
+  const feriadoPendiente =
+    pendientes > 0 && sueldoBase > 0
+      ? Math.round((sueldoBase / 30) * diasHabilesFeriadoADiasCorridos(pendientes, fechaTermino, params.esFestivo))
+      : 0;
+  const feriado = feriadoProporcional + feriadoPendiente;
+  const indemnizacionObraFaena =
+    causal === "159_5" && params.tipoContrato === "por_faena"
+      ? calcularIndemnizacionObraFaena(baseRemuneracion, fechaIngreso, fechaTermino, valorUF)
+      : 0;
   const indemnizacion = tieneDerechoIndemnizacion
     ? calcularIndemnizacionAniosServicio(baseRemuneracion, fechaIngreso, fechaTermino, valorUF)
     : 0;
   const aviso =
-    tieneDerechoIndemnizacion && !params.avisoPrevioOtorgado
+    CAUSALES_CON_AVISO_PREVIO.includes(causal) && !params.avisoPrevioOtorgado
       ? calcularIndemnizacionAvisoPrevio(baseRemuneracion, valorUF)
       : 0;
 
   return {
     tieneDerechoIndemnizacion,
     indemnizacion,
+    indemnizacionObraFaena,
     aviso,
     feriado,
-    total: indemnizacion + aviso + feriado,
+    total: indemnizacion + indemnizacionObraFaena + aviso + feriado,
     baseUsada,
   };
 }

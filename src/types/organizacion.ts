@@ -50,6 +50,23 @@ export interface Organizacion {
    */
   codigoActividadSII?: string;
 
+  /** Representante legal que firma contratos y finiquitos (Art. 10 N°1 CT). */
+  representanteLegal?: string;
+  rutRepresentanteLegal?: string;
+  cargoRL?: string;
+
+  /**
+   * Parámetros previsionales del empleador (perfil de empresa), guardados
+   * como texto tal como los escribe RRHH y leídos con
+   * `parametrosEmpleadorDesdePerfil` (`@/lib/domain/hr/parametrosLiquidacion`):
+   *   - organismoLey16744: "achs" | "museg" | "ist" | "isl"
+   *   - tasaCotizacionAdicional: porcentaje, p. ej. "1,70" (DS 67)
+   *   - cajaCompensacion: clave de la CCAF, vacío si no está afiliada
+   */
+  organismoLey16744?: string;
+  tasaCotizacionAdicional?: string;
+  cajaCompensacion?: string;
+
   /** Marca de organizaciones efímeras de sesiones invitadas. */
   esInvitado?: boolean;
 }

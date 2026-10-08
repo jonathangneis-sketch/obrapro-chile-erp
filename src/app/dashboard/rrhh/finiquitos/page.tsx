@@ -1,5 +1,6 @@
 "use client";
 
+import { CAUSAL_FINIQUITO_LABELS } from "@/lib/domain/hr/finiquitoCalculos";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -67,14 +68,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   }
 }
 
-const CAUSAL_LABEL: Record<Finiquito["causal"], string> = {
-  "159_1": "Art. 159 N°1 (Mutuo acuerdo)",
-  "159_2": "Art. 159 N°2 (Renuncia voluntaria)",
-  "159_4": "Art. 159 N°4 (Vencimiento plazo)",
-  "159_5": "Art. 159 N°5 (Conclusión trabajo/servicio — fin de obra o faena)",
-  "160": "Art. 160 (Caducidad)",
-  "161": "Art. 161 (Necesidades empresa)",
-};
+const CAUSAL_LABEL = CAUSAL_FINIQUITO_LABELS;
 
 const fmt = formatCLP;
 
@@ -129,7 +123,7 @@ function FiniquitosModule() {
       return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     }).length;
     const pendientesFirma = finiquitos.filter((f) => !f.firmado).length;
-    const totalIndemnizaciones = finiquitos.reduce((sum, f) => sum + (f.indemnizacion || 0), 0);
+    const totalIndemnizaciones = finiquitos.reduce((sum, f) => sum + (f.indemnizacion || 0) + (f.indemnizacionObraFaena || 0), 0);
     return { esteMes, pendientesFirma, totalIndemnizaciones };
   }, [finiquitos]);
 

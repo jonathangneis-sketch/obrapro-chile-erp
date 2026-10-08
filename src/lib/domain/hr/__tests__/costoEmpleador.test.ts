@@ -71,14 +71,16 @@ describe("calcularCostoEmpleador", () => {
     expect(plazoFijo.afcEmpleador).toBe(30_000);
   });
 
-  it("suma CCAF solo si la empresa está afiliada", () => {
+  it("la afiliación a CCAF no agrega costo legal al empleador (el 0,6% sale del 7% de salud)", () => {
     const noAfiliada = calcularCostoEmpleador({ totalImponible: 1_000_000, totalNoImponible: 0, tipoContrato: "indefinido", afiliadaCCAF: false });
     const afiliada = calcularCostoEmpleador({ totalImponible: 1_000_000, totalNoImponible: 0, tipoContrato: "indefinido", afiliadaCCAF: true });
     expect(noAfiliada.ccaf).toBe(0);
-    expect(afiliada.ccaf).toBe(Math.round(1_000_000 * TASA_CCAF_ADMINISTRACION_REFERENCIAL));
+    expect(TASA_CCAF_ADMINISTRACION_REFERENCIAL).toBe(0);
+    expect(afiliada.ccaf).toBe(0);
+    expect(afiliada.costoTotalEmpleador).toBe(noAfiliada.costoTotalEmpleador);
   });
 
-  it("respeta una tasa CCAF personalizada distinta de la referencial", () => {
+  it("suma un convenio CCAF pagado por la empresa solo si se informa la tasa", () => {
     const r = calcularCostoEmpleador({ totalImponible: 1_000_000, totalNoImponible: 0, tipoContrato: "indefinido", afiliadaCCAF: true, tasaCCAF: 0.01 });
     expect(r.ccaf).toBe(10_000);
   });

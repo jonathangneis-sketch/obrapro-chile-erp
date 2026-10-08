@@ -1,3 +1,4 @@
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import {
   collection,
   doc,
@@ -307,8 +308,11 @@ export class RRHHDocumentosRepository {
     orgId: string,
     data: T,
   ): Promise<string> {
+    // Sin `sinUndefined`, cualquier campo opcional vacío del formulario
+    // (bono de colación, fecha de término de un indefinido…) llegaba como
+    // `undefined` y Firestore rechazaba el contrato completo.
     const docRef = await addDoc(collection(db, "contratos_trabajo"), {
-      ...data,
+      ...sinUndefined(data),
       organizationId: orgId,
       creadoEn: serverTimestamp(),
     });

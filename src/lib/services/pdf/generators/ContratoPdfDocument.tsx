@@ -157,18 +157,36 @@ const fmt = (n?: number) =>
     ? n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 })
     : "—";
 
-const fmtFecha = (val?: any) => {
+const fmtFecha = (val?: unknown): string => {
   if (!val) return "No definida";
-  if (typeof val === "string") return val;
-  if (val.toDate) return val.toDate().toLocaleDateString("es-CL");
+  if (typeof val === "string") {
+    // "YYYY-MM-DD" → "DD-MM-YYYY" sin pasar por Date (evita el corrimiento de zona horaria).
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(val);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : val;
+  }
+  const ts = val as { toDate?: () => Date };
+  if (typeof ts.toDate === "function") return ts.toDate().toLocaleDateString("es-CL", { timeZone: "America/Santiago" });
+  if (val instanceof Date) return val.toLocaleDateString("es-CL", { timeZone: "America/Santiago" });
   return String(val);
 };
 
 const TIPO_LABEL: Record<string, string> = {
-  indefinido:   "Indefinido (Art. 159 N°4 CT)",
-  plazo_fijo:   "Plazo Fijo (Art. 159 N°4 CT)",
-  por_faena:    "Por Obra o Faena (Art. 159 N°5 CT)",
-  subcontrato:  "Subcontrato (Art. 183-A CT)",
+  indefinido:   "Indefinido",
+  plazo_fijo:   "Plazo fijo (Art. 159 N°4 CT)",
+  por_faena:    "Por obra o faena (Arts. 10 bis y 159 N°5 CT)",
+  subcontrato:  "Régimen de subcontratación (Art. 183-A CT)",
+};
+
+const DISTRIBUCION_LABEL: Record<string, string> = {
+  lunes_a_viernes: "5 días, de lunes a viernes",
+  lunes_a_sabado:  "6 días, de lunes a sábado",
+  turnos:          "Sistema de turnos (Art. 38 CT)",
+};
+
+const PERIODO_PAGO_LABEL: Record<string, string> = {
+  mensual:   "Mensual",
+  quincenal: "Quincenal",
+  semanal:   "Semanal",
 };
 
 /* ── Interfaz de Props ───────────────────────────────────────────────────── */
@@ -183,7 +201,7 @@ export interface ContratoPdfProps {
     comuna?: string;
     nacionalidad?: string;
     estadoCivil?: string;
-    fechaNacimiento?: any;
+    fechaNacimiento?: unknown;
     afp?: string;
     prevision?: string;
     correo?: string;
@@ -192,7 +210,9 @@ export interface ContratoPdfProps {
     nombre: string;
     rut: string;
     representante?: string;
+    rutRepresentante?: string;
     direccion?: string;
+    comuna?: string;
     giro?: string;
   };
   /** Código de verificación SHA-256 del contenido del documento. */
@@ -219,6 +239,12 @@ export function ContratoPdfDocument({
     (contrato.bonoColacion ?? 0) +
     (contrato.bonoMovilizacion ?? 0) +
     (contrato.viaticos ?? 0);
+
+  const jornadaExenta = contrato.jornadaTipo === "exenta";
+  const distribucion =
+    (contrato.distribucionJornada && DISTRIBUCION_LABEL[contrato.distribucionJornada]) ||
+    (contrato.distribucionDias ? `${contrato.distribucionDias} días a la semana` : undefined);
+  const lugarTrabajo = contrato.lugarTrabajo || contrato.proyectoNombre;
 
   // Cláusulas adicionales
   const clausulasArr = (contrato.clausulas ?? "")
@@ -249,6 +275,11 @@ export function ContratoPdfDocument({
           </View>
         </View>
 
+        {/* ── LUGAR Y FECHA (Art. 10 N°1) ─────────────────────────────────── */}
+        <Text style={[S.declaracionText, { marginBottom: 10 }]}>
+          En {contrato.lugarCelebracion || empresa.comuna || "________________"}, a {contrato.fechaCelebracion ? fmtFecha(contrato.fechaCelebracion) : "____ de ____________ de ______"}, entre las partes que se individualizan a continuación se celebra el siguiente contrato de trabajo.
+        </Text>
+
         {/* ── PARTES ─────────────────────────────────────────────────────── */}
         <View style={S.partiesRow}>
           {/* Empleador */}
@@ -257,15 +288,20 @@ export function ContratoPdfDocument({
             <Text style={S.partyName}>{empresa.nombre}</Text>
             <Text style={S.partyDetail}>RUT: {empresa.rut}</Text>
             {empresa.giro && <Text style={S.partyDetail}>Giro: {empresa.giro}</Text>}
-            {empresa.direccion && <Text style={S.partyDetail}>Domicilio: {empresa.direccion}</Text>}
-            {empresa.representante && <Text style={S.partyDetail}>Rep. Legal: {empresa.representante}</Text>}
+            {empresa.direccion && <Text style={S.partyDetail}>Domicilio: {empresa.direccion}{empresa.comuna ? `, ${empresa.comuna}` : ""}</Text>}
+            {empresa.representante && (
+              <Text style={S.partyDetail}>
+                Representado por: {empresa.representante}{empresa.rutRepresentante ? `, RUT ${empresa.rutRepresentante}` : ""}
+              </Text>
+            )}
           </View>
           {/* Trabajador */}
           <View style={S.partyBox}>
             <Text style={S.partyTitle}>Trabajador</Text>
             <Text style={S.partyName}>{trabajador.nombres} {trabajador.apellidos}</Text>
             <Text style={S.partyDetail}>RUT: {trabajador.rut}</Text>
-            {trabajador.nacionalidad && <Text style={S.partyDetail}>Nacionalidad: {trabajador.nacionalidad}</Text>}
+            <Text style={S.partyDetail}>Nacionalidad: {trabajador.nacionalidad || "________________"}</Text>
+            <Text style={S.partyDetail}>Fecha de nacimiento: {trabajador.fechaNacimiento ? fmtFecha(trabajador.fechaNacimiento) : "____________"}</Text>
             {trabajador.estadoCivil   && <Text style={S.partyDetail}>Estado Civil: {trabajador.estadoCivil}</Text>}
             {(trabajador.direccion || trabajador.comuna) && (
               <Text style={S.partyDetail}>Domicilio: {trabajador.direccion}{trabajador.comuna ? `, ${trabajador.comuna}` : ""}</Text>
@@ -283,9 +319,20 @@ export function ContratoPdfDocument({
           </View>
           <View style={S.detailRow}><Text style={S.detailLabel}>Tipo de Contrato</Text><Text style={S.detailValue}>{tipoLabel}</Text></View>
           {contrato.proyectoNombre && <View style={S.detailRow}><Text style={S.detailLabel}>Centro de Costo / Obra</Text><Text style={S.detailValue}>{contrato.proyectoNombre}</Text></View>}
-          <View style={S.detailRow}><Text style={S.detailLabel}>Lugar de Trabajo</Text><Text style={S.detailValue}>{(contrato as any).direccionObra || contrato.proyectoNombre || "A definir por RRHH"}</Text></View>
+          <View style={S.detailRow}><Text style={S.detailLabel}>Lugar de Trabajo</Text><Text style={S.detailValue}>{lugarTrabajo || "No pactado"}</Text></View>
           <View style={S.detailRow}><Text style={S.detailLabel}>Fecha de Inicio</Text><Text style={S.detailValue}>{fmtFecha(contrato.fechaInicio)}</Text></View>
-          {contrato.fechaTermino && <View style={S.detailRow}><Text style={S.detailLabel}>Fecha de Término</Text><Text style={S.detailValue}>{fmtFecha(contrato.fechaTermino)}</Text></View>}
+          <View style={S.detailRow}>
+            <Text style={S.detailLabel}>Plazo del Contrato (Art. 10 N°6)</Text>
+            <Text style={S.detailValue}>
+              {contrato.tipoContrato === "indefinido"
+                ? "Indefinido"
+                : contrato.fechaTermino
+                  ? `Hasta el ${fmtFecha(contrato.fechaTermino)}${contrato.tipoContrato === "por_faena" ? " o la conclusión de la obra o faena, lo que ocurra primero" : ""}`
+                  : contrato.tipoContrato === "por_faena"
+                    ? "Hasta la conclusión de la obra o faena"
+                    : "No pactado"}
+            </Text>
+          </View>
         </View>
 
         {/* ── 2. CARGO Y FUNCIONES ────────────────────────────────────────── */}
@@ -294,32 +341,47 @@ export function ContratoPdfDocument({
             <Text style={S.sectionTitle}>2. Cargo y Funciones</Text>
             <Text style={S.sectionArt}>Art. 10 N°3 Código del Trabajo</Text>
           </View>
-          <View style={S.detailRow}><Text style={S.detailLabel}>Cargo</Text><Text style={S.detailValue}>{contrato.cargo || trabajador.cargo || "Operario"}</Text></View>
-          {(contrato as any).funciones && <View style={S.detailRow}><Text style={S.detailLabel}>Funciones Específicas</Text><Text style={S.detailValue}>{(contrato as any).funciones}</Text></View>}
+          <View style={S.detailRow}><Text style={S.detailLabel}>Cargo</Text><Text style={S.detailValue}>{contrato.cargo || trabajador.cargo || "No pactado"}</Text></View>
+          <View style={S.detailRow}><Text style={S.detailLabel}>Naturaleza de los Servicios</Text><Text style={S.detailValue}>{contrato.funciones || "No pactada"}</Text></View>
         </View>
 
         {/* ── 3. JORNADA LABORAL ──────────────────────────────────────────── */}
         <View style={S.section}>
           <View style={S.sectionHeader}>
             <Text style={S.sectionTitle}>3. Jornada de Trabajo</Text>
-            <Text style={S.sectionArt}>Art. 22 CT — Ley 21.561 (Reducción a 40 horas semanales)</Text>
+            <Text style={S.sectionArt}>Art. 10 N°5, 22, 28 y 34 CT — Ley 21.561</Text>
           </View>
-          <View style={S.detailRow}>
-            <Text style={S.detailLabel}>Horas Semanales</Text>
-            <Text style={S.detailValue}>{(contrato as any).jornadaHoras ?? 40} horas semanales (máx. legal)</Text>
-          </View>
-          <View style={S.detailRow}>
-            <Text style={S.detailLabel}>Distribución</Text>
-            <Text style={S.detailValue}>{(contrato as any).distribucionDias ?? 5} días a la semana</Text>
-          </View>
-          <View style={S.detailRow}>
-            <Text style={S.detailLabel}>Horario Referencial</Text>
-            <Text style={S.detailValue}>{(contrato as any).horario ?? "08:00 a 18:00 hrs."}</Text>
-          </View>
-          <View style={S.detailRow}>
-            <Text style={S.detailLabel}>Tiempo de Colación</Text>
-            <Text style={S.detailValue}>{(contrato as any).tiempoColacion ?? "60"} minutos (no imputables a la jornada)</Text>
-          </View>
+          {jornadaExenta ? (
+            <View style={S.detailRow}>
+              <Text style={S.detailLabel}>Jornada</Text>
+              <Text style={S.detailValue}>Excluida de la limitación de jornada (Art. 22 inc. 2° CT)</Text>
+            </View>
+          ) : (
+            <>
+              <View style={S.detailRow}>
+                <Text style={S.detailLabel}>Horas Semanales</Text>
+                <Text style={S.detailValue}>
+                  {contrato.jornadaHorasSemanales
+                    ? `${contrato.jornadaHorasSemanales} horas semanales${contrato.jornadaTipo === "parcial" ? " (jornada parcial, Art. 40 bis CT)" : ""}`
+                    : "No pactado"}
+                </Text>
+              </View>
+              <View style={S.detailRow}>
+                <Text style={S.detailLabel}>Distribución</Text>
+                <Text style={S.detailValue}>{distribucion || "No pactada"}</Text>
+              </View>
+              <View style={S.detailRow}>
+                <Text style={S.detailLabel}>Horario</Text>
+                <Text style={S.detailValue}>{contrato.horario || "No pactado"}</Text>
+              </View>
+              <View style={S.detailRow}>
+                <Text style={S.detailLabel}>Tiempo de Colación</Text>
+                <Text style={S.detailValue}>
+                  {contrato.colacionMinutos ? `${contrato.colacionMinutos} minutos, no imputables a la jornada` : "No pactado"}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
 
         {/* ── 4. REMUNERACIONES ───────────────────────────────────────────── */}
@@ -366,11 +428,15 @@ export function ContratoPdfDocument({
           </View>
           <View style={[S.detailRow, { marginTop: 6 }]}>
             <Text style={S.detailLabel}>Forma de Pago</Text>
-            <Text style={S.detailValue}>{(contrato as any).formaPago ?? "Transferencia Electrónica"}</Text>
+            <Text style={S.detailValue}>{contrato.formaPago || "No pactada"}</Text>
           </View>
           <View style={S.detailRow}>
             <Text style={S.detailLabel}>Período de Pago</Text>
-            <Text style={S.detailValue}>{(contrato as any).periodoPago ?? "Mensual (último día hábil del mes)"}</Text>
+            <Text style={S.detailValue}>{contrato.periodoPago ? PERIODO_PAGO_LABEL[contrato.periodoPago] : "No pactado"}</Text>
+          </View>
+          <View style={S.detailRow}>
+            <Text style={S.detailLabel}>Gratificación</Text>
+            <Text style={S.detailValue}>Art. 50 CT: 25% de lo devengado, con tope anual de 4,75 ingresos mínimos, anticipada mensualmente</Text>
           </View>
           {contrato.codigoPrevired && (
             <View style={S.detailRow}>
@@ -397,16 +463,17 @@ export function ContratoPdfDocument({
           <Text style={S.declaracionText}>
             Las partes declaran haber leído y entendido el contenido de este contrato y aceptan todas sus estipulaciones. Se suscriben {clausulasArr.length > 0 ? "con las cláusulas especiales indicadas, " : ""}en conformidad con las disposiciones del Código del Trabajo de Chile.
             {"\n\n"}
-            El trabajador declara haber recibido una copia íntegra de este instrumento y haber sido informado de sus derechos y obligaciones laborales, incluyendo el Reglamento Interno de la empresa (si existe), las normas de higiene y seguridad en el trabajo (ODI — Art. 21 D.S. 40/69), y el uso obligatorio de Elementos de Protección Personal (EPP).
+            El trabajador declara haber recibido una copia íntegra de este instrumento (Art. 9 CT) y del Reglamento Interno de Orden, Higiene y Seguridad (Art. 156 CT), y haber sido informado de los riesgos laborales de su puesto, las medidas preventivas y el uso obligatorio de los elementos de protección personal (Ley 16.744 y D.S. 44/2024).
           </Text>
         </View>
 
         {/* ── FIRMAS ──────────────────────────────────────────────────────── */}
         <View style={S.firmaRow}>
           <View style={S.firmaBox}>
-            <Text style={S.firmaName}>{empresa.nombre}</Text>
+            <Text style={S.firmaName}>EMPLEADOR</Text>
             <Text style={S.firmaDetail}>{empresa.representante ?? "Representante Legal"}</Text>
-            <Text style={S.firmaDetail}>RUT: {empresa.rut}</Text>
+            <Text style={S.firmaDetail}>RUT: {empresa.rutRepresentante ?? "____________"}</Text>
+            <Text style={S.firmaDetail}>p.p. {empresa.nombre} · RUT {empresa.rut}</Text>
           </View>
           <View style={S.firmaBox}>
             <Text style={S.firmaName}>{trabajador.nombres} {trabajador.apellidos}</Text>

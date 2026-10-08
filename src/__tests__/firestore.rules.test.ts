@@ -335,6 +335,33 @@ describe("ObraPro Firestore Security Rules", () => {
         );
       });
 
+      it("RECHAZA a JEFE_TERRENO leer contratos, finiquitos y periodos cerrados (traen sueldos)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          const db = ctx.firestore();
+          await db.collection("contratos_trabajo").doc("c-priv").set({ organizationId: ORG_A, sueldoBase: 900000 });
+          await db.collection("finiquitos").doc("f-priv").set({ organizationId: ORG_A, total: 2000000 });
+          await db.collection("rrhh_periodos_cerrados").doc("p-priv").set({ organizationId: ORG_A });
+        });
+        await assertFails(ctxJefeTerrenoA().collection("contratos_trabajo").doc("c-priv").get());
+        await assertFails(ctxJefeTerrenoA().collection("finiquitos").doc("f-priv").get());
+        await assertFails(ctxJefeTerrenoA().collection("rrhh_periodos_cerrados").doc("p-priv").get());
+      });
+
+      it("PERMITE a RRHH consultar el cierre de un período que todavía no existe (período abierto)", async () => {
+        await assertSucceeds(ctxRrhhA().collection("rrhh_periodos_cerrados").doc(`${ORG_A}_2026-10`).get());
+        await assertFails(ctxJefeTerrenoA().collection("rrhh_periodos_cerrados").doc(`${ORG_A}_2026-10`).get());
+      });
+
+      it("PERMITE a RRHH leer y listar contratos y finiquitos de su organización", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          const db = ctx.firestore();
+          await db.collection("contratos_trabajo").doc("c-ok").set({ organizationId: ORG_A, sueldoBase: 900000 });
+          await db.collection("finiquitos").doc("f-ok").set({ organizationId: ORG_A, total: 2000000 });
+        });
+        await assertSucceeds(ctxRrhhA().collection("contratos_trabajo").doc("c-ok").get());
+        await assertSucceeds(ctxRrhhA().collection("finiquitos").where("organizationId", "==", ORG_A).get());
+      });
+
       it("PERMITE a CONTADOR leer finanzas_facturacion y liquidaciones_sueldo", async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           await ctx
