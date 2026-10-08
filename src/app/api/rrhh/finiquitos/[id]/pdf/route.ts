@@ -26,6 +26,7 @@ import {
   descargarPdfFiniquito,
   rutaStorageFiniquito,
 } from "@/lib/services/pdf/finiquitoPdfService";
+import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { adminStorage } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
@@ -95,12 +96,10 @@ export async function GET(
         apellidos: trabajador.apellidos,
         rut:       trabajador.rut,
         cargo:     trabajador.cargoId,
+        fechaIngreso: trabajador.fechaIngreso,
       },
-      empresa: {
-        nombre:         org.razonSocial ?? org.nombre ?? "Empresa",
-        rut:            org.rut ?? "—",
-        representante:  (org as any).representanteLegal,
-      },
+      // Membrete completo con el logo que la empresa subió en su perfil.
+      empresa: empresaDocumentoDesdeOrganizacion(org as unknown as Record<string, unknown>),
     });
 
     return new NextResponse(new Uint8Array(resultado.buffer), {

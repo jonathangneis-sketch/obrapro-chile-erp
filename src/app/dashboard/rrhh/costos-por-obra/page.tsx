@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useEmpresaDocumento } from "@/hooks/useEmpresaDocumento";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 import { projectService } from "@/lib/services/projectService";
@@ -41,6 +42,8 @@ interface CostoObra {
 
 export default function CostosPorObraPage() {
   const { user, sesion } = useAuth();
+  /** Membrete con el logo de la empresa para el PDF exportado. */
+  const empresaDoc = useEmpresaDocumento();
   const organizationId = sesion?.organizationId;
 
   const [loading, setLoading] = useState(true);
@@ -145,49 +148,49 @@ export default function CostosPorObraPage() {
 
   const handleExportarPDF = async () => {
     try {
-      const { default: JsPDF } = await import("jspdf");
-      // 
-      const { default: autoTable } = await import("jspdf-autotable").catch(() => ({ default: null }));
-
-      const doc = new JsPDF({ unit: "mm", format: "letter", orientation: "landscape" });
-      const lm = 15;
-      let y = 20;
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(16);
-      doc.text("REPORTE DE COTIZACIONES POR OBRA", doc.internal.pageSize.width / 2, y, { align: "center" });
-      
-      y += 8;
-      doc.setFontSize(11);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Período: ${filtroPeriodo}`, doc.internal.pageSize.width / 2, y, { align: "center" });
-
-      y += 15;
-
-      if (autoTable) {
-        const tableData = filtered.map(c => [
-          c.proyectoNombre,
-          c.totalTrabajadores.toString(),
-          fmt(c.totalAFP),
-          fmt(c.totalSalud),
-          fmt(c.totalCesantia),
-          fmt(c.totalMutualSIS),
-          fmt(c.totalGeneral)
+      const [{ ReporteTablaPdf }, { descargarPdf, numeroDocumentoSimple }, { periodoEnPalabras }, { empresaDocumentoDesdeOrganizacion }] =
+        await Promise.all([
+          import("@/lib/pdf/documentos/ReporteTablaPdf"),
+          import("@/lib/pdf/descargarPdf"),
+          import("@/lib/pdf/marca/tokens"),
+          import("@/lib/pdf/marca/empresaDocumento"),
         ]);
-
-        autoTable(doc, {
-          startY: y,
-          head: [['Proyecto / Obra', 'Nº Trabs.', 'Total AFP', 'Total Salud', 'Total AFC (Trab+Emp)', 'Mutual + SIS', 'Total Cotizaciones']],
-          body: tableData.length > 0 ? tableData : [['Sin registros', '', '', '', '', '', '']],
-          theme: 'grid',
-          headStyles: { fillColor: [37, 99, 235] },
-          margin: { left: lm, right: lm },
-        });
-      } else {
-        doc.text("Para exportar en formato de tabla instale jspdf-autotable.", lm, y);
-      }
-
-      doc.save(`costos_cotizaciones_${filtroPeriodo}.pdf`);
+      const total = (k: "totalAFP" | "totalSalud" | "totalCesantia" | "totalMutualSIS" | "totalGeneral") =>
+        filtered.reduce((acc, c) => acc + (c[k] || 0), 0);
+      await descargarPdf(
+        React.createElement(ReporteTablaPdf, {
+          empresa: empresaDoc ?? empresaDocumentoDesdeOrganizacion(null),
+          tipo: "Remuneraciones · leyes sociales",
+          titulo: "Cotizaciones por obra",
+          subtitulo: periodoEnPalabras(filtroPeriodo),
+          numero: numeroDocumentoSimple("REP"),
+          indicadores: [
+            { etiqueta: "Obras", valor: String(filtered.length) },
+            { etiqueta: "Trabajadores", valor: String(filtered.reduce((a, c) => a + c.totalTrabajadores, 0)) },
+            { etiqueta: "Total cotizaciones", valor: fmt(total("totalGeneral")) },
+          ],
+          columnas: [
+            { titulo: "Obra", ancho: 2.6 },
+            { titulo: "Trab.", ancho: 0.6, alinear: "right", mono: true },
+            { titulo: "AFP", alinear: "right", mono: true },
+            { titulo: "Salud", alinear: "right", mono: true },
+            { titulo: "AFC trab. + emp.", alinear: "right", mono: true },
+            { titulo: "Mutual + SIS", alinear: "right", mono: true },
+            { titulo: "Total", alinear: "right", mono: true },
+          ],
+          filas: filtered.map((c) => [
+            c.proyectoNombre,
+            String(c.totalTrabajadores),
+            fmt(c.totalAFP),
+            fmt(c.totalSalud),
+            fmt(c.totalCesantia),
+            fmt(c.totalMutualSIS),
+            fmt(c.totalGeneral),
+          ]),
+          pie: ["Total", String(filtered.reduce((a, c) => a + c.totalTrabajadores, 0)), fmt(total("totalAFP")), fmt(total("totalSalud")), fmt(total("totalCesantia")), fmt(total("totalMutualSIS")), fmt(total("totalGeneral"))],
+        }),
+        `costos_cotizaciones_${filtroPeriodo}.pdf`,
+      );
     } catch (e) {
       console.error(e);
       toast.error("Error al exportar a PDF.");

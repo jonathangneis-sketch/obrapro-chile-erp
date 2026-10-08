@@ -1,5 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { dibujarMembreteJsPdf, estamparIdentidadJsPdf, ESTILO_TABLA_OBRAPRO } from "@/lib/pdf/marca/jspdfMarca";
+import { empresaDocumentosActual } from "@/lib/pdf/marca/empresaActual";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { Presupuesto } from "@/types/presupuestos";
@@ -75,63 +77,36 @@ export const PDFService = {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
 
-    // Header Institucional (Navy Blue)
-    doc.setFillColor(0, 32, 96); // Institucional Navy
-    doc.rect(0, 0, pageWidth, 45, "F");
-
-    // Borde de acento Rojo
-    doc.setFillColor(225, 29, 72); // Institucional Red
-    doc.rect(0, 43, pageWidth, 2, "F");
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(18);
-    doc.setFont("helvetica", "bold");
-    doc.text(data.titulo || "MEMORIA TÉCNICA EXPLICATIVA", 20, 22);
-
-    doc.setTextColor(200, 200, 200);
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "bold");
-    doc.text(`PROYECTO: ${projectTitle.toUpperCase()}`, 20, 32);
-    doc.text(
-      `CÓDIGO DE AUDITORÍA: OP-SEC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`,
-      20,
-      37,
-    );
-
-    doc.text(`FECHA: ${new Date().toLocaleDateString()}`, pageWidth - 60, 37);
-
-    // Marca de Agua de Seguridad
-    doc.setTextColor(200, 200, 200);
-    doc.setFontSize(60);
-    doc.saveGraphicsState();
-    doc.setGState(
-      new (
-        doc as unknown as {
-          GState: new (options: { opacity: number }) => unknown;
-        }
-      ).GState({ opacity: 0.05 }),
-    );
-    doc.text("DOCUMENTO OFICIAL", 40, 150, { angle: 45 });
-    doc.restoreGraphicsState();
+    // Membrete ObraPro con el logo de la empresa (0.20.0). Antes: banda azul
+    // marino y roja, y una marca de agua "DOCUMENTO OFICIAL" que el documento
+    // no podía respaldar.
+    const yInicio = dibujarMembreteJsPdf(doc, {
+      empresa: empresaDocumentosActual(),
+      tipo: `Proyecto ${projectTitle}`.slice(0, 80),
+      titulo: data.titulo || "Memoria técnica explicativa",
+      numero: `OP-SEC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`,
+    });
 
     // Body
-    doc.setTextColor(0, 32, 96);
-    doc.setFontSize(14);
-    doc.text("1. RESUMEN EJECUTIVO DE INGENIERÍA", 20, 60);
+    doc.setTextColor(10, 10, 10);
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
+    doc.text("1. RESUMEN EJECUTIVO DE INGENIERÍA", 14, yInicio);
 
     doc.setTextColor(60, 60, 60);
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     const resumen =
       data.resumenEjecutivo || data.memo || "Sin resumen ejecutivo.";
-    const splitMemo = doc.splitTextToSize(resumen, pageWidth - 40);
-    doc.text(splitMemo, 20, 70);
+    const splitMemo = doc.splitTextToSize(resumen, pageWidth - 28);
+    doc.text(splitMemo, 14, yInicio + 8);
 
-    let y = 70 + splitMemo.length * 5 + 15;
+    let y = yInicio + 8 + splitMemo.length * 5 + 12;
 
     // Tabla de Cálculos Determinísticos
-    doc.setTextColor(0, 32, 96);
-    doc.setFontSize(14);
+    doc.setTextColor(10, 10, 10);
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
     // Título corregido 07-ago-2026: decía "...Y VALIDACIÓN RIC/OGUC", pero
     // esta tabla no valida contra RIC ni OGUC — sólo lista los parámetros
     // ingresados. La validación normativa real la hacen los motores de
@@ -172,10 +147,8 @@ export const PDFService = {
         ],
       ],
       body: body,
-      theme: "grid",
-      headStyles: { fillColor: [0, 32, 96], textColor: [255, 255, 255] },
-      styles: { fontSize: 8, cellPadding: 3 },
-      margin: { left: 20, right: 20 },
+      ...ESTILO_TABLA_OBRAPRO,
+      margin: { left: 14, right: 14, bottom: 24 },
     });
 
     y =
@@ -185,8 +158,8 @@ export const PDFService = {
     // Hash de Integridad — solo si el llamador entrega un hash REAL.
     // Nunca imprimir un hash inventado: este PDF se presenta como documento
     // oficial y un sello de integridad falso es un riesgo legal.
-    doc.setFillColor(245, 245, 245);
-    doc.rect(20, y, pageWidth - 40, 15, "F");
+    doc.setFillColor(244, 244, 240);
+    doc.rect(14, y, pageWidth - 28, 15, "F");
     doc.setFontSize(7);
     doc.setTextColor(100, 100, 100);
     doc.setFont("courier", "normal");
@@ -206,20 +179,8 @@ export const PDFService = {
       );
     }
 
-    // Footer en TODAS las páginas (autoTable puede haber creado varias)
-    const footerY = 285;
-    const totalPages = doc.getNumberOfPages();
-    for (let page = 1; page <= totalPages; page++) {
-      doc.setPage(page);
-      doc.setFontSize(7);
-      doc.setTextColor(150, 150, 150);
-      doc.text(
-        "Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.",
-        20,
-        footerY,
-      );
-      doc.text(`Página ${page} de ${totalPages}`, pageWidth - 40, footerY);
-    }
+    // Identidad ObraPro y logo de la empresa en todas las páginas.
+    estamparIdentidadJsPdf(doc, { empresa: empresaDocumentosActual() });
 
     // En lugar de forzar descarga, abrimos el PDF en una nueva pestaña
     // para permitir visualización, ajustes de impresión (tamaño hoja), etc.
@@ -231,29 +192,24 @@ export const PDFService = {
    */
   async generateBudgetPDF(presupuesto: Presupuesto, title: string) {
     const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
+    const empresa = empresaDocumentosActual();
 
-    // Header
-    doc.setFillColor(0, 32, 96);
-    doc.rect(0, 0, pageWidth, 45, "F");
-    doc.setFillColor(225, 29, 72);
-    doc.rect(0, 43, pageWidth, 2, "F");
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(18);
-    doc.setFont("helvetica", "bold");
-    doc.text("PRESUPUESTO TÉCNICO DE OBRA", 20, 22);
-
-    doc.setTextColor(200, 200, 200);
-    doc.setFontSize(9);
-    doc.text(`PROYECTO: ${title.toUpperCase()}`, 20, 32);
-    doc.text(`FECHA: ${new Date().toLocaleDateString()}`, pageWidth - 60, 32);
+    // Membrete ObraPro con el logo de la empresa (0.20.0). Antes: banda azul
+    // marino y roja, colores que no eran de ObraPro.
+    const yInicio = dibujarMembreteJsPdf(doc, {
+      empresa,
+      tipo: "Presupuesto · NCh1156",
+      titulo: "Presupuesto de obra",
+      subtitulo: title,
+      numero: undefined,
+    });
 
     // Items Table
     autoTable(doc, {
-      startY: 55,
+      ...ESTILO_TABLA_OBRAPRO,
+      startY: yInicio,
       head: [
-        ["Item", "Descripción Técnica", "Und", "Cant", "P. Unitario", "Total"],
+        ["Ítem", "Descripción técnica", "Und", "Cant", "P. unitario", "Total"],
       ],
       body: presupuesto.items.map((i) => [
         i.item || "-",
@@ -263,15 +219,12 @@ export const PDFService = {
         `$${Math.round(i.precioUnitario).toLocaleString("es-CL")}`,
         `$${Math.round(i.total).toLocaleString("es-CL")}`,
       ]),
-      theme: "striped",
-      headStyles: { fillColor: [0, 32, 96], textColor: [255, 255, 255] },
-      styles: { fontSize: 8 },
       columnStyles: {
         3: { halign: "right" },
-        4: { halign: "right" },
-        5: { halign: "right", fontStyle: "bold" },
+        4: { halign: "right", font: "courier" },
+        5: { halign: "right", fontStyle: "bold", font: "courier" },
       },
-      margin: { left: 20, right: 20 },
+      margin: { left: 14, right: 14, bottom: 24 },
     });
 
     const y =
@@ -300,28 +253,23 @@ export const PDFService = {
       startY: y,
       body: totalsData,
       theme: "plain",
-      styles: { fontSize: 9, cellPadding: 1 },
+      styles: { fontSize: 9, cellPadding: 1.4, textColor: [10, 10, 10] },
       columnStyles: {
         0: { fontStyle: "bold", halign: "right", cellWidth: 140 },
-        1: { halign: "right", fontStyle: "bold", textColor: [225, 29, 72] },
+        1: { halign: "right", fontStyle: "bold", font: "courier" },
       },
-      margin: { left: 20, right: 20 },
+      // La última fila (TOTAL) va en negro con texto blanco, como el bloque
+      // destacado de los demás documentos ObraPro.
+      didParseCell: (data) => {
+        if (data.row.index === totalsData.length - 1) {
+          data.cell.styles.fillColor = [10, 10, 10];
+          data.cell.styles.textColor = [255, 255, 255];
+        }
+      },
+      margin: { left: 14, right: 14, bottom: 24 },
     });
 
-    // Footer paginado en todas las páginas (presupuestos largos crean varias)
-    const footerY = 285;
-    const totalPages = doc.getNumberOfPages();
-    for (let page = 1; page <= totalPages; page++) {
-      doc.setPage(page);
-      doc.setFontSize(7);
-      doc.setTextColor(150, 150, 150);
-      doc.text(
-        "Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.",
-        20,
-        footerY,
-      );
-      doc.text(`Página ${page} de ${totalPages}`, pageWidth - 40, footerY);
-    }
+    estamparIdentidadJsPdf(doc, { empresa, omitirLogoEnPrimera: true });
 
     // En lugar de forzar descarga, abrimos el PDF en una nueva pestaña
     // para permitir visualización, ajustes de impresión (tamaño hoja), etc.
@@ -573,6 +521,8 @@ export const PDFService = {
       });
     }
 
+    // Identidad ObraPro y logo de la empresa (sobre el marco, que parte a 30 pt).
+    estamparIdentidadJsPdf(docApu, { empresa: empresaDocumentosActual(), logoEsquina: { y: 2.4, maxH: 7.2 } });
     window.open(docApu.output("bloburl"), "_blank");
   },
 

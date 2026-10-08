@@ -35,15 +35,8 @@ export interface DatosTrabajadorContratoPdf {
   correo?: string;
 }
 
-export interface DatosEmpresaContratoPdf {
-  nombre: string;
-  rut: string;
-  representante?: string;
-  rutRepresentante?: string;
-  direccion?: string;
-  comuna?: string;
-  giro?: string;
-}
+/** Membrete de la empresa (con su logo) — ver `@/lib/pdf/marca/empresaDocumento`. */
+export type DatosEmpresaContratoPdf = import("@/lib/pdf/marca/empresaDocumento").EmpresaDocumento;
 
 export interface GenerarContratoPdfInput {
   contrato: ContratoTrabajo;

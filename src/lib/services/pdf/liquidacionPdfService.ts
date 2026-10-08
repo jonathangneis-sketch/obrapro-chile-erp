@@ -36,12 +36,11 @@ export interface DatosTrabajadorPdf {
   rut: string;
   cargo?: string;
   proyectoNombre?: string;
+  fechaIngreso?: unknown;
 }
 
-export interface DatosEmpresaPdf {
-  nombre: string;
-  rut: string;
-}
+/** Membrete de la empresa (con su logo) — ver `@/lib/pdf/marca/empresaDocumento`. */
+export type DatosEmpresaPdf = import("@/lib/pdf/marca/empresaDocumento").EmpresaDocumento;
 
 export interface GenerarLiquidacionPdfInput {
   liquidacion: LiquidacionSueldo;

@@ -13,6 +13,7 @@
  *     cargan automáticamente los datos del nuevo contexto.
  */
 
+import { RegistroEmpresaDocumentos } from "@/components/kernel/RegistroEmpresaDocumentos";
 import React, {
   createContext,
   useContext,
@@ -164,6 +165,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         recargar: cargarWorkspaces,
       }}
     >
+      {/* Membrete (logo) de la empresa activa para los PDF del navegador. */}
+      <RegistroEmpresaDocumentos />
       {children}
     </WorkspaceContext.Provider>
   );

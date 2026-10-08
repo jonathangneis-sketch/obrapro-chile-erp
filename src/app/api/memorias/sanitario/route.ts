@@ -14,8 +14,9 @@
  *   6. Devuelve buffer application/pdf
  */
 
+import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth } from "@/lib/firebaseAdmin";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { getPlanWithLimits } from "@/lib/services/planService";
 import {
   SanitarioMemoGenerator,
@@ -93,7 +94,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   // ── 4. Generar PDF ───────────────────────────────────────────────────
   try {
-    const generator = new SanitarioMemoGenerator();
+    // Membrete con el logo de la empresa (en el servidor se pasa explícito).
+    const orgSnap = await adminDb().collection("organizaciones").doc(organizationId).get().catch(() => null);
+    const generator = new SanitarioMemoGenerator().conEmpresa(
+      empresaDocumentoDesdeOrganizacion(orgSnap?.exists ? (orgSnap.data() as Record<string, unknown>) : null),
+    );
     generator.generate(payload);
     const buffer = generator.outputBuffer();
 

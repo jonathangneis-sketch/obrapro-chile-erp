@@ -37,7 +37,13 @@ export interface Organizacion {
   rut?: string; // Ej: "76.543.210-K" — OPCIONAL, no bloquea creación
   razonSocial?: string; // Ej: "Constructora Alfa SpA"
   giro?: string; // Ej: "Construcción de edificios"
-  logo?: string; // URL de imagen
+  logo?: string; // URL de imagen (antigua; los documentos usan logoDocumento)
+  /**
+   * Logo para documentos: PNG/JPEG en base64 procesado al subirlo en Empresa ›
+   * Perfil (`lib/utils/logoEmpresa.ts`). Lo dibujan todos los PDF exportables
+   * vía `empresaDocumentoDesdeOrganizacion`.
+   */
+  logoDocumento?: string;
 
   /**
    * Código de actividad económica del SII a nivel de organización — default

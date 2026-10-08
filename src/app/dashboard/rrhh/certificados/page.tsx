@@ -25,7 +25,15 @@ import {
   X,
 } from "lucide-react";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
-import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { empresaDocumentoDesdeOrganizacion, type EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
+
+const TIPO_CONTRATO: Record<string, string> = {
+  indefinido: "Indefinido",
+  plazo_fijo: "Plazo fijo",
+  por_faena: "Por obra o faena",
+  subcontrato: "Subcontrato",
+};
 
 const hrRepo = new HRRepository();
 
@@ -49,8 +57,8 @@ export default function CertificadosPage() {
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
-  /** Membrete del certificado: quién certifica (razón social y RUT de la empresa). */
-  const [empresa, setEmpresa] = useState<{ nombre: string; rut: string } | null>(null);
+  /** Membrete del certificado (razón social, RUT, representante y logo de la empresa). */
+  const [empresaDoc, setEmpresaDoc] = useState<EmpresaDocumento | null>(null);
   const [search, setSearch] = useState("");
   const [generating, setGenerating] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoCertificado>("antiguedad");
@@ -71,8 +79,7 @@ export default function CertificadosPage() {
       .then(([lista, perfil]) => {
         if (cancelado) return;
         setTrabajadores(lista);
-        const p = perfil as { razonSocial?: string; nombre?: string; rut?: string } | null;
-        setEmpresa(p ? { nombre: p.razonSocial || p.nombre || "", rut: p.rut || "" } : null);
+        setEmpresaDoc(empresaDocumentoDesdeOrganizacion(perfil as Record<string, unknown> | null));
       })
       .catch((err) => {
         console.error("[Certificados] Error cargando trabajadores:", err);
@@ -86,10 +93,6 @@ export default function CertificadosPage() {
     };
   }, [sesion, reintento]);
 
-  /** Línea de identificación del empleador que certifica; vacía si la ficha no tiene datos. */
-  const identificacionEmpresa = () =>
-    empresa?.nombre ? `${empresa.nombre}${empresa.rut ? `, RUT ${empresa.rut}` : ""}` : "";
-
   const filtered = trabajadores.filter((t) => {
     const q = search.toLowerCase();
     return (
@@ -99,65 +102,34 @@ export default function CertificadosPage() {
   });
 
   /**
-   * Genera el Certificado de Antigüedad Laboral en PDF.
-   *
-   * Documento del Art. 67 del Código del Trabajo: el trabajador puede exigirlo
-   * y lo presenta ante terceros (bancos, arriendos), así que el texto debe ser
-   * el mínimo veraz y no incluir datos que la empresa no pueda acreditar.
-   * jsPDF se carga con import diferido para no penalizar el bundle inicial
-   * (mismo patrón que `rrhh/liquidaciones/page.tsx`).
+   * Certificado de Antigüedad Laboral en PDF, con el membrete y el logo de la
+   * empresa (componentes ObraPro, `lib/pdf/documentos/CertificadosRrhhPdf`).
+   * El trabajador lo presenta ante terceros (bancos, arriendos): el texto es
+   * el mínimo veraz, sin datos que la empresa no pueda acreditar. react-pdf
+   * se carga recién al generar (import diferido).
    */
   const handleGenerarAntiguedad = async (t: Trabajador) => {
     setGenerating(t.id);
     try {
-      const { default: JsPDF } = await import("jspdf");
-      const doc = new JsPDF({ unit: "mm", format: "letter" });
-      const lm = 25;
-      let y = 30;
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(15);
-      doc.text("CERTIFICADO DE ANTIGÜEDAD LABORAL", 108, y, { align: "center" });
-
-      y += 18;
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(11);
-      const emp = identificacionEmpresa();
-      const cuerpo =
-        `Quien suscribe, en representación de ${emp || "la empresa"}, certifica que ${nombreCompleto(t)}, cédula de identidad ` +
-        `N° ${t.rut ?? "—"}, se desempeña en esta empresa en el cargo de ` +
-        `${cargoLabel(t.cargoId)}, bajo contrato ${(t.tipoContrato ?? "—").replace(/_/g, " ")}, ` +
-        `desde el ${fechaCL(t.fechaIngreso)}, acumulando a la fecha una antigüedad de ` +
-        `${antiguedadTexto(t.fechaIngreso)}.`;
-      doc.text(doc.splitTextToSize(cuerpo, 160), lm, y);
-
-      y += 40;
-      // CORRECCIÓN 2026-08-13: antes decía "conforme al Art. 67 del Código del
-      // Trabajo". El Art. 67 regula el FERIADO ANUAL, no la emisión de
-      // certificados laborales — era una cita normativa incorrecta impresa en
-      // un documento que el trabajador presenta ante terceros. Se elimina la
-      // referencia en vez de sustituirla: la antigüedad se certifica como
-      // declaración del empleador, sin un artículo específico que invocar.
-      doc.text(
-        doc.splitTextToSize(
-          "Se extiende el presente certificado a solicitud del interesado, para los " +
-            "fines que estime convenientes.",
-          160,
-        ),
-        lm,
-        y,
+      const [{ CertificadoAntiguedadPdf }, { descargarPdf, numeroDocumentoSimple }] = await Promise.all([
+        import("@/lib/pdf/documentos/CertificadosRrhhPdf"),
+        import("@/lib/pdf/descargarPdf"),
+      ]);
+      await descargarPdf(
+        React.createElement(CertificadoAntiguedadPdf, {
+          empresa: empresaDoc ?? empresaDocumentoDesdeOrganizacion(null),
+          numero: numeroDocumentoSimple("CERT"),
+          trabajador: {
+            nombre: nombreCompleto(t),
+            rut: t.rut ?? "—",
+            cargo: cargoLabel(t.cargoId),
+            tipoContrato: TIPO_CONTRATO[t.tipoContrato] ?? (t.tipoContrato ?? "—").replace(/_/g, " "),
+            fechaIngreso: fechaCL(t.fechaIngreso),
+            antiguedad: antiguedadTexto(t.fechaIngreso),
+          },
+        }),
+        `certificado-antiguedad-${t.rut ?? t.id}.pdf`,
       );
-
-      y += 40;
-      doc.setFontSize(10);
-      doc.text(`Fecha de emisión: ${formatFechaCL(new Date())}`, lm, y);
-
-      y += 30;
-      doc.line(lm, y, lm + 65, y);
-      doc.setFontSize(9);
-      doc.text("Firma y timbre del empleador", lm, y + 5);
-
-      doc.save(`certificado-antiguedad-${t.rut ?? t.id}.pdf`);
     } catch (error) {
       console.error("Error generando certificado de antigüedad:", error);
       toast.error("No se pudo generar el certificado de antigüedad. Inténtalo de nuevo.");
@@ -167,13 +139,11 @@ export default function CertificadosPage() {
   };
 
   /**
-   * Genera el Certificado de Cotizaciones Previsionales en PDF — documento
-   * que exige un subsidio habitacional (DS49/DS01) para acreditar cotizaciones
-   * AFP/Salud/AFC EFECTIVAMENTE pagadas de un trabajador en un rango de
-   * periodos. Trae las liquidaciones reales del trabajador y las agrega con
-   * `resumenCotizacionesTrabajador` (`cotizacionesPagadas.ts`) — nunca un
-   * cálculo teórico con tasas vigentes hoy, porque cada liquidación es un
-   * snapshot histórico de lo que realmente se pagó.
+   * Certificado de Cotizaciones Previsionales en PDF — lo exige un subsidio
+   * habitacional (DS49/DS01). Suma las liquidaciones EMITIDAS del trabajador
+   * en el rango (`resumenCotizacionesTrabajador`), nunca un cálculo teórico
+   * con las tasas de hoy. Informa lo DESCONTADO: el pago efectivo lo acreditan
+   * las instituciones (ver nota en CertificadosRrhhPdf).
    */
   const handleGenerarCotizaciones = async (t: Trabajador) => {
     if (!sesion?.organizationId) return;
@@ -183,102 +153,32 @@ export default function CertificadosPage() {
     }
     setGenerating(t.id);
     try {
-      const liquidaciones = await hrRepo.listLiquidacionesPorTrabajador(
-        sesion.organizationId,
-        t.id,
-      );
+      const liquidaciones = await hrRepo.listLiquidacionesPorTrabajador(sesion.organizationId, t.id);
       const resumen = resumenCotizacionesTrabajador(liquidaciones, periodoDesde, periodoHasta);
 
       if (resumen.cantidadPeriodos === 0) {
-        // Nunca se imprime un certificado en blanco como si acreditara algo:
-        // sin liquidaciones emitidas en el rango, no hay nada que certificar.
+        // Nunca se imprime un certificado en blanco como si acreditara algo.
         toast.error(
           `${nombreCompleto(t)} no tiene liquidaciones emitidas entre ${periodoDesde} y ${periodoHasta}. No se generó el certificado.`,
         );
         return;
       }
 
-      const { default: JsPDF } = await import("jspdf");
-      const { default: autoTable } = await import("jspdf-autotable");
-      const doc = new JsPDF({ unit: "mm", format: "letter" });
-      const lm = 20;
-      let y = 25;
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.text("CERTIFICADO DE COTIZACIONES PREVISIONALES", 108, y, { align: "center" });
-      y += 6;
-      doc.setFontSize(9);
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(100, 116, 139);
-      doc.text("Acredita cotizaciones previsionales pagadas — postulación a subsidio habitacional (DS49/DS01)", 108, y, { align: "center" });
-      doc.setTextColor(0, 0, 0);
-
-      y += 12;
-      doc.setFontSize(10.5);
-      const emp = identificacionEmpresa();
-      const cuerpo =
-        `Quien suscribe, en representación de ${emp || "la empresa"}, certifica que ${nombreCompleto(t)}, cédula de identidad N° ${t.rut ?? "—"}, ` +
-        `presenta las siguientes cotizaciones previsionales de AFP, Salud y Seguro de Cesantía ` +
-        `EFECTIVAMENTE PAGADAS, correspondientes a liquidaciones de sueldo emitidas entre los periodos ` +
-        `${periodoDesde} y ${periodoHasta}:`;
-      doc.text(doc.splitTextToSize(cuerpo, 170), lm, y);
-
-      y += 22;
-
-      autoTable(doc, {
-        startY: y,
-        head: [["Periodo", "AFP", "Monto AFP", "Salud", "Monto Salud", "AFC", "Total"]],
-        body: resumen.filas.map((f) => [
-          f.periodo,
-          f.afpInstitucion,
-          f.afpMonto.toLocaleString("es-CL"),
-          f.saludInstitucion,
-          f.saludMonto.toLocaleString("es-CL"),
-          f.afcMonto.toLocaleString("es-CL"),
-          f.totalPeriodo.toLocaleString("es-CL"),
-        ]),
-        foot: [[
-          "TOTAL",
-          "",
-          resumen.totales.afp.toLocaleString("es-CL"),
-          "",
-          resumen.totales.salud.toLocaleString("es-CL"),
-          resumen.totales.afc.toLocaleString("es-CL"),
-          resumen.totales.total.toLocaleString("es-CL"),
-        ]],
-        theme: "grid",
-        headStyles: { fillColor: [225, 29, 72], textColor: [255, 255, 255], fontStyle: "bold" },
-        footStyles: { fillColor: [244, 244, 245], textColor: [0, 0, 0], fontStyle: "bold" },
-        styles: { fontSize: 8.5, font: "helvetica" },
-        margin: { left: lm, right: lm },
-      });
-
-      // jsPDF-autotable extiende `doc` con `lastAutoTable` en runtime, sin
-      // tipar el módulo — se accede vía cast puntual en vez de `any` global.
-      const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-      let y2 = finalY + 12;
-      doc.setFontSize(9);
-      doc.text(
-        doc.splitTextToSize(
-          `Total de periodos con liquidación emitida en el rango: ${resumen.cantidadPeriodos}. ` +
-            "Se extiende el presente certificado a solicitud del interesado, para los fines que estime convenientes.",
-          170,
-        ),
-        lm,
-        y2,
+      const [{ CertificadoCotizacionesPdf }, { descargarPdf, numeroDocumentoSimple }] = await Promise.all([
+        import("@/lib/pdf/documentos/CertificadosRrhhPdf"),
+        import("@/lib/pdf/descargarPdf"),
+      ]);
+      await descargarPdf(
+        React.createElement(CertificadoCotizacionesPdf, {
+          empresa: empresaDoc ?? empresaDocumentoDesdeOrganizacion(null),
+          numero: numeroDocumentoSimple("CERT"),
+          trabajador: { nombre: nombreCompleto(t), rut: t.rut ?? "—", cargo: cargoLabel(t.cargoId) },
+          resumen,
+          periodoDesde,
+          periodoHasta,
+        }),
+        `certificado-cotizaciones-${t.rut ?? t.id}-${periodoDesde}_${periodoHasta}.pdf`,
       );
-
-      y2 += 20;
-      doc.setFontSize(10);
-      doc.text(`Fecha de emisión: ${formatFechaCL(new Date())}`, lm, y2);
-
-      y2 += 25;
-      doc.line(lm, y2, lm + 65, y2);
-      doc.setFontSize(9);
-      doc.text("Firma y timbre del empleador", lm, y2 + 5);
-
-      doc.save(`certificado-cotizaciones-${t.rut ?? t.id}-${periodoDesde}_${periodoHasta}.pdf`);
     } catch (error) {
       console.error("Error generando certificado de cotizaciones:", error);
       toast.error("No se pudo generar el certificado. Inténtalo de nuevo.");

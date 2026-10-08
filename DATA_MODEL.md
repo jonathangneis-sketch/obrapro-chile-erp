@@ -43,6 +43,14 @@ admin/Cloud Functions.
   anulan), `cuentas_por_cobrar`, `finanzas_cuentas_bancarias`,
   `finanzas_movimientos_bancarios`. Los Libros de Compras y Ventas NO son colección:
   se calculan al vuelo (`@/lib/domain/finanzas/libroComprasVentas`).
+- **Perfil de empresa en `organizaciones/{orgId}`** (oct-2026). Además de
+  razón social, RUT, giro y domicilio: `representanteLegal`, `rutRepresentanteLegal`,
+  `cargoRL`, `organismoLey16744` (`achs|museg|ist|isl`), `tasaCotizacionAdicional`
+  (texto, "1,70"), `cajaCompensacion` (clave de la CCAF o vacío) y `logoDocumento`
+  (PNG/JPEG en base64, ≤ 350.000 caracteres, procesado en el navegador al subirlo).
+  Todos los documentos exportables leen el membrete con
+  `empresaDocumentoDesdeOrganizacion` (`@/lib/pdf/marca/empresaDocumento`); ninguno
+  arma el nombre o el logo de la empresa por su cuenta.
 - **Facturación electrónica (DTE) vía proveedor externo certificado** (oct-2026).
   ObraPro NO firma ni envía al SII: delega en un proveedor (hoy OpenFactura/Haulmer;
   código en `src/lib/services/sii/proveedores/`, orquestación idempotente en

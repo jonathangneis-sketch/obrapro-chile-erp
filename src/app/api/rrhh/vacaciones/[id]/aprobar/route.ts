@@ -4,6 +4,8 @@ import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import { generarYSubirComprobanteFeriado } from "@/lib/services/pdf/comprobanteFeriadoPdfService";
+import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { saldoFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { toDate } from "@/lib/shared/trabajador";
@@ -79,7 +81,7 @@ export async function POST(
     // comprobante imprimía "Empresa" / "—" en vez del nombre y RUT reales.
     const [trabajador, org] = await Promise.all([
       liquidacionAdminRepository.getTrabajador(trabajadorId, sesion.organizationId),
-      liquidacionAdminRepository.getOrganizacion(sesion.organizationId),
+      liquidacionAdminRepository.getOrganizacionCompleta(sesion.organizationId),
     ]);
 
     if (!trabajador) {
@@ -108,9 +110,10 @@ export async function POST(
       );
     }
 
+    const empresaDoc = empresaDocumentoDesdeOrganizacion(org as unknown as Record<string, unknown> | null);
     const saldoActual = saldo.disponibles;
     const saldoRestante = saldoActual - diasADescontar;
-    const aprobadoEn = new Date().toLocaleDateString("es-CL");
+    const aprobadoEn = fechaISOChile();
 
     // El PDF se genera ANTES de la transacción: los números que imprime
     // (saldo anterior/restante) tienen que quedar fijos para el documento.
@@ -124,9 +127,12 @@ export async function POST(
       trabajadorNombre: vacacion.trabajadorNombre ?? `${trabajador.nombres} ${trabajador.apellidos}`,
       trabajadorRut: vacacion.trabajadorRut ?? trabajador.rut ?? "",
       cargoId: vacacion.cargoId ?? trabajador.cargoId ?? "",
-      empresaNombre: org.nombre,
-      empresaRut: org.rut || "—",
-      aprobadoPorNombre: sesion.uid,
+      // Membrete con el logo de la empresa.
+      empresa: empresaDoc,
+      empresaNombre: empresaDoc.nombre,
+      empresaRut: empresaDoc.rut || "—",
+      // Antes se imprimía el uid de Firebase de quien aprobaba.
+      aprobadoPorNombre: sesion.email || empresaDoc.representante || "RRHH",
       fechaInicio: vacacion.fechaInicio ?? "—",
       fechaFin: vacacion.fechaFin ?? "—",
       diasHabiles: diasADescontar,

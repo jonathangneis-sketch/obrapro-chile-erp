@@ -6,7 +6,10 @@ import {
   organizacionRepository,
   CAMPOS_PERFIL_EMPRESA,
 } from "@/lib/repositories/OrganizacionRepository";
-import { Save, Building2, User, MapPin, Phone, Globe, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { Save, Building2, User, MapPin, Phone, Globe, Loader2, Lock, ShieldCheck, ImageUp, Trash2, FileText } from "lucide-react";
+import { prepararLogoParaDocumentos, ErrorLogo } from "@/lib/utils/logoEmpresa";
+import { registrarEmpresaDocumentos } from "@/lib/pdf/marca/empresaActual";
+import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
@@ -67,6 +70,8 @@ interface EmpresaPerfil {
   email: string;
   website: string;
   logo: string;
+  /** Logo procesado (PNG base64) que aparece en todos los documentos exportables. */
+  logoDocumento: string;
   representanteLegal: string;
   cargoRL: string;
   rutRepresentanteLegal: string;
@@ -87,6 +92,7 @@ const defaultPerfil: EmpresaPerfil = {
   email: "",
   website: "",
   logo: "",
+  logoDocumento: "",
   representanteLegal: "",
   cargoRL: "",
   rutRepresentanteLegal: "",
@@ -275,6 +281,19 @@ export default function EmpresaPerfilPage() {
           </div>
         </div>
 
+        {/* Logo para documentos */}
+        <LogoDocumentos
+          valor={data.logoDocumento}
+          puedeEditar={puedeEditar}
+          onGuardar={async (nuevo) => {
+            if (!sesion?.organizationId) return;
+            await organizacionRepository.updatePerfil(sesion.organizationId, { logoDocumento: nuevo });
+            setData((d) => ({ ...d, logoDocumento: nuevo }));
+            // Los PDF del navegador toman el logo nuevo sin recargar la página.
+            registrarEmpresaDocumentos(empresaDocumentoDesdeOrganizacion({ ...data, logoDocumento: nuevo }));
+          }}
+        />
+
         {/* Localización y Contacto */}
         <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3 mb-6 @md:mb-8">
@@ -351,17 +370,6 @@ export default function EmpresaPerfilPage() {
                     className="h-10 pl-9 text-[13px] font-medium"
                   />
                 </div>
-              </div>
-              <div className="@xl:col-span-2">
-                <label className={labelClass}>URL del Logo</label>
-                <Input
-                  name="logo"
-                  type="url"
-                  value={data.logo}
-                  onChange={handleChange}
-                  placeholder="https://..."
-                  className="h-10 text-[13px] font-medium"
-                />
               </div>
             </div>
           </div>
@@ -500,6 +508,122 @@ export default function EmpresaPerfilPage() {
           </button>
         </div>
       </motion.form>
+    </div>
+  );
+}
+
+/**
+ * Logo de la empresa para los documentos. Se sube una vez y aparece solo en
+ * todo lo que se exporta: liquidaciones, contratos, finiquitos, comprobantes,
+ * certificados, reportes, memorias y presupuestos. Se guarda al instante
+ * (no espera al botón "Guardar cambios") porque el archivo ya fue procesado.
+ */
+function LogoDocumentos({
+  valor,
+  puedeEditar,
+  onGuardar,
+}: {
+  valor: string;
+  puedeEditar: boolean;
+  onGuardar: (nuevo: string) => Promise<void>;
+}) {
+  const [procesando, setProcesando] = useState(false);
+  const inputId = "logo-documentos-archivo";
+
+  const subir = async (archivo: File | undefined) => {
+    if (!archivo) return;
+    setProcesando(true);
+    try {
+      const png = await prepararLogoParaDocumentos(archivo);
+      await onGuardar(png);
+      toast.success("Logo guardado. Ya aparece en todos los documentos que exportes.");
+    } catch (error) {
+      toast.error(error instanceof ErrorLogo ? error.message : "No se pudo guardar el logo. Inténtalo de nuevo.");
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const quitar = async () => {
+    setProcesando(true);
+    try {
+      await onGuardar("");
+      toast.success("Logo eliminado de los documentos.");
+    } catch {
+      toast.error("No se pudo quitar el logo.");
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const bloqueado = !puedeEditar || procesando;
+
+  return (
+    <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
+      <div className="flex items-center gap-3 mb-6">
+        <div className="p-2.5 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl text-[var(--primary)]">
+          <FileText size={22} strokeWidth={2.5} />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">Logo para documentos</h2>
+          <p className="text-[12.5px] text-[var(--text-secondary)] font-medium">
+            Aparece automáticamente en liquidaciones, contratos, finiquitos, certificados, reportes y memorias.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col @xl:flex-row gap-5 @xl:items-center">
+        {/* Fondo blanco fijo a propósito: es como se verá impreso en el documento. */}
+        <div className="flex h-28 w-full @xl:w-72 shrink-0 items-center justify-center border border-dashed border-[var(--border-default)] rounded-xl p-4 bg-[#FFFFFF]">
+          {valor ? (
+            // eslint-disable-next-line @next/next/no-img-element -- data URL local, no pasa por el optimizador
+            <img src={valor} alt="Logo de la empresa" className="max-h-full max-w-full object-contain" />
+          ) : (
+            <span className="text-[12px] font-medium text-[#55554F] text-center">
+              Sin logo: los documentos muestran el nombre de la empresa
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-3 min-w-0">
+          <div className="flex flex-wrap gap-2">
+            <label
+              htmlFor={inputId}
+              aria-disabled={bloqueado}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] ${
+                bloqueado ? "opacity-50 pointer-events-none" : "cursor-pointer hover:opacity-90"
+              }`}
+            >
+              {procesando ? <Loader2 size={16} className="animate-spin" /> : <ImageUp size={16} />}
+              {valor ? "Cambiar logo" : "Subir logo"}
+            </label>
+            <input
+              id={inputId}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              className="sr-only"
+              disabled={bloqueado}
+              onChange={(e) => {
+                void subir(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            {valor ? (
+              <button
+                type="button"
+                onClick={() => void quitar()}
+                disabled={bloqueado}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-bold border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--status-error)] disabled:opacity-50"
+              >
+                <Trash2 size={16} /> Quitar
+              </button>
+            ) : null}
+          </div>
+          <p className="text-[11.5px] text-[var(--text-muted)] font-medium">
+            PNG, JPG, WEBP o SVG de hasta 5 MB. Se recortan los bordes vacíos y el tamaño se ajusta solo. Recomendado: logo horizontal
+            sobre fondo transparente.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

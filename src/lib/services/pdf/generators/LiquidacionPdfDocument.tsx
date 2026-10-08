@@ -1,268 +1,42 @@
 /**
  * OBRAPRO CHILE — Liquidación de Sueldo (PDF)
  *
- * Documento presentacional puro con @react-pdf/renderer — YA es dependencia
- * del proyecto (ver package.json) y ya se usa server/client-side en
- * PropuestaPDF.tsx. Sin "use client": este componente se renderiza en el
- * servidor con renderToBuffer() (ver ../liquidacionPdfService.ts) para poder
- * adjuntarlo a un correo — @react-pdf/renderer soporta Node sin navegador.
+ * Rediseñado 2026-10-08 (0.20.0) sobre los componentes de documento ObraPro
+ * (`@/lib/pdf/marca`): membrete con el logo de la empresa, tipografías y
+ * colores de ObraPro, y contenido de liquidación chilena completo:
+ *
+ *   - Haberes imponibles y no imponibles separados, cada uno con su total
+ *     (antes había un solo "Total haberes" que mezclaba ambos).
+ *   - Días trabajados, horas extra en horas y valor hora, base de cada
+ *     cotización y base tributable del impuesto único.
+ *   - Período en palabras y líquido en palabras.
+ *   - SIN el costo empleador: es información interna de la empresa y este es
+ *     el ejemplar que recibe el trabajador.
  *
  * ── Sobre el sello de verificación ──────────────────────────────────────────
- * NO dice "Documento Verificado SII". Según la auditoría de integraciones del
- * ERP (docs/audit/12_INTEGRATION_MAP.md), la conexión con el SII es un mock —
- * no existe facturación electrónica en vivo. Estampar un sello que insinúe
- * validación del SII en un documento real sería el mismo error que ya se
- * corrigió en pdfService.ts ("Nunca imprimir un hash inventado" / sello de
- * "normativa vigente" que no verificaba nada). El sello aquí es honesto:
- * "Firmado electrónicamente por ObraPro ERP" + un QR que apunta a la propia
- * página de verificación de hash del sistema (/portal/verificar/[id]),
- * nunca a nada que sugiera una validación gubernamental que no existe.
+ * No dice "verificado SII" ni "verificado DT": el QR apunta a la página de
+ * verificación de ObraPro (/portal/verificar/[id]) y el texto lo aclara.
+ * El código se deriva del contenido de la liquidación, no del archivo (ver
+ * domain/hr/liquidacionVerificacion.ts).
  */
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Svg, Path, Polyline, Rect } from "@react-pdf/renderer";
+import { View, Text } from "@react-pdf/renderer";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import { resolverItemsNoImponibles, resolverItemsDescuentos } from "@/lib/domain/hr/itemsLiquidacion";
-import { matrizARectangulos } from "@/lib/utils/qrMatrix";
-
-const COLOR = {
-  navy: "#0F2A4A",
-  primary: "#2563EB",
-  emerald: "#16A34A",
-  emeraldBg: "#F0FDF4",
-  emeraldBorder: "#22C55E",
-  textDark: "#1E293B",
-  textMuted: "#64748B",
-  line: "#E2E8F0",
-  panelBg: "#F8FAFC",
-};
-
-const styles = StyleSheet.create({
-  page: {
-    flexDirection: "column",
-    backgroundColor: "#FFFFFF",
-    padding: 32,
-    fontFamily: "Helvetica",
-    fontSize: 9,
-    color: COLOR.textDark,
-  },
-  headerBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    backgroundColor: COLOR.navy,
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 14,
-  },
-  headerTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: 700 },
-  headerSub: { color: "#B9C6D9", fontSize: 8, marginTop: 3 },
-  headerDocNum: { color: "#B9C6D9", fontSize: 8, textAlign: "right" },
-  row: { flexDirection: "row", gap: 12 },
-  col: { flexDirection: "column" },
-  panel: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: COLOR.line,
-    borderRadius: 10,
-    padding: 12,
-  },
-  label: {
-    fontSize: 7,
-    color: COLOR.textMuted,
-    textTransform: "uppercase",
-    marginBottom: 2,
-  },
-  value: { fontSize: 9.5, fontWeight: 700, color: COLOR.textDark, marginBottom: 6 },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLOR.panelBg,
-    borderRadius: 6,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    marginBottom: 6,
-  },
-  sectionHeaderText: { fontSize: 8.5, fontWeight: 700, color: COLOR.navy, textTransform: "uppercase" },
-  tableRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 3.5,
-    paddingHorizontal: 8,
-    borderBottomWidth: 0.5,
-    borderBottomColor: COLOR.line,
-  },
-  tableRowLabel: { fontSize: 8.5, color: COLOR.textDark },
-  tableRowValue: { fontSize: 8.5, color: COLOR.textDark, fontWeight: 700 },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-    backgroundColor: COLOR.panelBg,
-    borderRadius: 4,
-    marginTop: 2,
-  },
-  totalLabel: { fontSize: 8.5, fontWeight: 700, color: COLOR.navy },
-  totalValue: { fontSize: 8.5, fontWeight: 700, color: COLOR.navy },
-  sidePanel: {
-    backgroundColor: COLOR.navy,
-    borderRadius: 10,
-    padding: 14,
-  },
-  sidePanelLabel: { fontSize: 7.5, color: "#B9C6D9", textTransform: "uppercase", marginBottom: 4 },
-  sidePanelValue: { fontSize: 20, color: "#FFFFFF", fontWeight: 700 },
-  sidePanelHint: { fontSize: 7, color: "#8FA3BE", marginTop: 4, lineHeight: 1.4 },
-  legendRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 5 },
-  legendDot: { width: 7, height: 7, borderRadius: 3.5, marginRight: 5 },
-  legendText: { fontSize: 7.5, color: COLOR.textDark, flexGrow: 1 },
-  legendValue: { fontSize: 7.5, color: COLOR.textDark, fontWeight: 700 },
-  footerSeal: {
-    marginTop: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: COLOR.line,
-    paddingTop: 10,
-  },
-  sealText: { fontSize: 6.5, color: COLOR.textMuted, lineHeight: 1.5, maxWidth: 330 },
-  sealHash: { fontSize: 6, color: COLOR.textMuted, fontFamily: "Courier", marginTop: 2 },
-  signatureBox: {
-    marginTop: 16,
-    borderTopWidth: 0.5,
-    borderTopColor: COLOR.line,
-    paddingTop: 6,
-    alignItems: "center",
-  },
-});
-
-/** Convierte un ángulo polar (grados, 0 = arriba) a coordenadas cartesianas. */
-function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
-  const rad = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-}
-
-/** Path SVG de un segmento de dona (arco entre dos ángulos, con radio interno). */
-function donutSegmentPath(
-  cx: number,
-  cy: number,
-  rOuter: number,
-  rInner: number,
-  startDeg: number,
-  endDeg: number,
-): string {
-  const largeArc = endDeg - startDeg > 180 ? 1 : 0;
-  const p1 = polarToCartesian(cx, cy, rOuter, endDeg);
-  const p2 = polarToCartesian(cx, cy, rOuter, startDeg);
-  const p3 = polarToCartesian(cx, cy, rInner, startDeg);
-  const p4 = polarToCartesian(cx, cy, rInner, endDeg);
-  return [
-    `M ${p1.x} ${p1.y}`,
-    `A ${rOuter} ${rOuter} 0 ${largeArc} 0 ${p2.x} ${p2.y}`,
-    `L ${p3.x} ${p3.y}`,
-    `A ${rInner} ${rInner} 0 ${largeArc} 1 ${p4.x} ${p4.y}`,
-    "Z",
-  ].join(" ");
-}
-
-interface DonutDatum {
-  label: string;
-  value: number;
-  color: string;
-}
-
-function ResumenDonut({ datos, size = 92 }: { datos: DonutDatum[]; size?: number }) {
-  const total = datos.reduce((s, d) => s + Math.max(d.value, 0), 0) || 1;
-  const cx = size / 2;
-  const cy = size / 2;
-  const rOuter = size / 2;
-  const rInner = size / 2 - 15;
-  const segments = datos
-    .filter((d) => d.value > 0)
-    .reduce<{ cursor: number; items: (DonutDatum & { d: string })[] }>(
-      (acc, d) => {
-        const sweep = (d.value / total) * 360;
-        const startDeg = acc.cursor;
-        const endDeg = acc.cursor + sweep;
-        acc.items.push({ ...d, d: donutSegmentPath(cx, cy, rOuter, rInner, startDeg, endDeg) });
-        return { cursor: endDeg, items: acc.items };
-      },
-      { cursor: 0, items: [] },
-    ).items;
-
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {segments.map((s, i) => (
-        <Path key={i} d={s.d} fill={s.color} />
-      ))}
-    </Svg>
-  );
-}
-
-/** Mini gráfico de línea (histórico), replicando el sparkline del mockup. */
-function Sparkline({ valores, width = 220, height = 46 }: { valores: number[]; width?: number; height?: number }) {
-  if (valores.length < 2) return null;
-  const min = Math.min(...valores);
-  const max = Math.max(...valores);
-  const range = max - min || 1;
-  const stepX = width / (valores.length - 1);
-  const points = valores
-    .map((v, i) => {
-      const x = i * stepX;
-      const y = height - ((v - min) / range) * (height - 8) - 4;
-      return `${x},${y}`;
-    })
-    .join(" ");
-  return (
-    <Svg width={width} height={height}>
-      <Polyline points={points} stroke={COLOR.emerald} strokeWidth={2} fill="none" />
-    </Svg>
-  );
-}
-
-/**
- * Dibuja el QR como rectángulos SVG, con su zona de silencio.
- *
- * Los 4 módulos de margen claro NO son decoración: la norma los exige y sin
- * ellos muchos lectores no encuentran el código, sobre todo cuando el QR queda
- * pegado a un borde o a otro elemento del documento.
- */
-function CodigoQR({
-  matriz,
-  lado,
-  margen = 4,
-  color = COLOR.navy,
-}: {
-  matriz: readonly (readonly boolean[])[];
-  lado: number;
-  margen?: number;
-  color?: string;
-}) {
-  const modulos = matriz.length;
-  const total = modulos + margen * 2;
-  const rects = matrizARectangulos(matriz);
-
-  return (
-    <Svg width={lado} height={lado} viewBox={`0 0 ${total} ${total}`}>
-      <Rect x={0} y={0} width={total} height={total} fill="#FFFFFF" />
-      {rects.map((r, i) => (
-        <Rect
-          key={i}
-          x={r.x + margen}
-          y={r.y + margen}
-          width={r.ancho}
-          height={1}
-          fill={color}
-        />
-      ))}
-    </Svg>
-  );
-}
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(
-    Math.round(n),
-  );
+import {
+  DocumentoObraPro,
+  Seccion,
+  Datos,
+  TablaMontos,
+  Destacado,
+  DosColumnas,
+  SelloVerificacion,
+  Firmas,
+  estilosDoc,
+  type FilaMonto,
+} from "@/lib/pdf/marca/componentes";
+import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
+import { COLOR_DOC, FUENTE, fmtCLP, fmtFechaDoc, montoEnPalabras, periodoEnPalabras } from "@/lib/pdf/marca/tokens";
 
 export interface LiquidacionPdfProps {
   liquidacion: LiquidacionSueldo;
@@ -272,32 +46,27 @@ export interface LiquidacionPdfProps {
     rut: string;
     cargo?: string;
     proyectoNombre?: string;
+    fechaIngreso?: unknown;
   };
-  empresa: {
-    nombre: string;
-    rut: string;
-  };
-  /**
-   * Matriz de módulos del QR (`true` = módulo oscuro), generada por
-   * `@/lib/utils/qrMatrix`. Se recibe la matriz y no una imagen porque el
-   * código se dibuja como vectores: nítido a cualquier zoom y a cualquier
-   * resolución de impresora, que es de lo que depende que una cámara lo lea
-   * desde el papel. Un PNG incrustado se pixela al ampliar y pesa más.
-   */
+  empresa: EmpresaDocumento;
+  /** Matriz de módulos del QR (`@/lib/utils/qrMatrix`), dibujada como vectores. */
   qrMatriz?: readonly (readonly boolean[])[];
   verificationUrl: string;
-  /**
-   * Código de verificación legible derivado del SHA-256 del PAYLOAD CANÓNICO de
-   * la liquidación (ver domain/hr/liquidacionVerificacion.ts) — NO del hash del
-   * archivo PDF. Un archivo no puede contener su propio hash: escribirlo cambia
-   * los bytes y el hash deja de calzar. El hash del archivo se guarda aparte
-   * (Firestore + metadata de Storage) y se muestra en el portal.
-   */
+  /** Código derivado del contenido de la liquidación (no del archivo). */
   codigoVerificacion: string;
-  /** Histórico de líquido a pagar de los últimos meses (opcional, más antiguo primero). */
+  /** Se mantiene por compatibilidad; el diseño 0.20.0 ya no dibuja el gráfico histórico. */
   historico?: { periodo: string; monto: number }[];
   numeroDocumento: string;
 }
+
+const TIPO_CONTRATO: Record<string, string> = {
+  indefinido: "Indefinido",
+  plazo_fijo: "Plazo fijo",
+  por_faena: "Obra o faena",
+  subcontrato: "Subcontrato",
+};
+
+const pct = (n: number) => `${n.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%`;
 
 export function LiquidacionPdfDocument({
   liquidacion: liq,
@@ -306,237 +75,184 @@ export function LiquidacionPdfDocument({
   qrMatriz,
   verificationUrl,
   codigoVerificacion,
-  historico = [],
   numeroDocumento,
 }: LiquidacionPdfProps) {
-  const totalHaberesImponibles = liq.totalImponible;
-  const totalHaberesNoImponibles = liq.totalNoImponible;
-  const totalDescuentos = liq.totalDescuentos;
+  const itemsImponibles = liq.itemsHaberesImponibles ?? [];
+  const itemsNoImponibles = resolverItemsNoImponibles(liq).filter((i) => i.monto > 0);
+  const itemsDescuentos = resolverItemsDescuentos(liq).filter((i) => i.monto > 0);
+  const dias = liq.diasTrabajados ?? 30;
 
-  // Ítems configurables — items propios si la liquidación se emitió con el
-  // esquema nuevo (ago-2026), o reconstruidos desde los campos fijos si es
-  // una liquidación anterior. Ver `itemsLiquidacion.ts`.
-  const itemsImponiblesAdicionales = liq.itemsHaberesImponibles ?? [];
-  const itemsNoImponibles = resolverItemsNoImponibles(liq);
-  const itemsDescuentos = resolverItemsDescuentos(liq);
+  // `sueldoBase` guarda el sueldo PACTADO; lo efectivamente pagado sale del
+  // total imponible menos los demás haberes imponibles (mismo cálculo del motor).
+  const sumaImponiblesAdicionales = itemsImponibles.reduce((s, i) => s + Math.max(0, i.monto || 0), 0);
+  const sueldoEfectivo = Math.max(
+    0,
+    liq.totalImponible - (liq.horasExtrasMonto || 0) - (liq.gratificacionLegal || 0) - sumaImponiblesAdicionales,
+  );
 
-  const donutDatos: DonutDatum[] = [
-    { label: "Haberes Imponibles", value: totalHaberesImponibles, color: COLOR.emerald },
-    { label: "Haberes No Imponibles", value: totalHaberesNoImponibles, color: COLOR.primary },
-    { label: "Descuentos", value: totalDescuentos, color: COLOR.navy },
+  const imponibles: FilaMonto[] = [
+    {
+      concepto: "Sueldo base",
+      detalle:
+        Math.round(sueldoEfectivo) !== Math.round(liq.sueldoBase)
+          ? `${dias} de 30 días · pactado ${fmtCLP(liq.sueldoBase)}`
+          : `${dias} días trabajados`,
+      monto: sueldoEfectivo,
+    },
   ];
+  if ((liq.horasExtrasMonto || 0) > 0) {
+    imponibles.push({
+      concepto: "Horas extraordinarias",
+      detalle:
+        liq.horasExtrasHoras && liq.valorHoraExtra
+          ? `${liq.horasExtrasHoras.toLocaleString("es-CL")} h × ${fmtCLP(liq.valorHoraExtra)} (recargo 50%, Art. 32)`
+          : "Recargo 50%, Art. 32 CT",
+      monto: liq.horasExtrasMonto,
+    });
+  }
+  if ((liq.gratificacionLegal || 0) > 0) {
+    imponibles.push({ concepto: "Gratificación legal", detalle: "Art. 50 CT · 25% con tope de 4,75 IMM anual", monto: liq.gratificacionLegal });
+  }
+  for (const i of itemsImponibles) imponibles.push({ concepto: i.concepto, monto: i.monto });
+
+  const salud = liq.descuentoSalud;
+  const institucionSalud = (salud.institucion || "Fonasa").replace(/^fonasa$/i, "Fonasa").replace(/^isapre$/i, "Isapre");
+  const legales: FilaMonto[] = [
+    {
+      concepto: `AFP ${liq.descuentoAFP.institucion ?? ""}`.trim(),
+      detalle: `${pct(liq.descuentoAFP.porcentaje)} de la renta imponible (incluye comisión)`,
+      monto: liq.descuentoAFP.monto,
+      resta: true,
+    },
+    {
+      concepto: `Salud ${institucionSalud}`,
+      detalle: /isapre/i.test(institucionSalud) ? "Plan pactado (mínimo 7% legal)" : "7% de la renta imponible",
+      monto: salud.monto,
+      resta: true,
+    },
+  ];
+  if (liq.descuentoSeguroCesantia > 0) {
+    legales.push({ concepto: "Seguro de cesantía", detalle: "Aporte del trabajador (Ley 19.728)", monto: liq.descuentoSeguroCesantia, resta: true });
+  }
+  if ((liq.impuestoUnico ?? 0) > 0) {
+    legales.push({ concepto: "Impuesto único de segunda categoría", detalle: "Art. 42 N°1 LIR · tabla del período", monto: liq.impuestoUnico ?? 0, resta: true });
+  }
+  const totalLegales = legales.reduce((s, f) => s + f.monto, 0);
+  const otros: FilaMonto[] = itemsDescuentos.map((i) => ({ concepto: i.concepto, monto: i.monto, resta: true }));
+  const totalOtros = otros.reduce((s, f) => s + f.monto, 0);
+
+  const firmada = Boolean(liq.firmadaEn);
 
   return (
-    <Document
-      title={`Liquidación de Sueldo ${liq.periodo} - ${trabajador.nombres} ${trabajador.apellidos}`}
-      author="ObraPro ERP"
+    <DocumentoObraPro
+      tipo="Remuneraciones · Art. 54 Código del Trabajo"
+      titulo="Liquidación de sueldo"
+      subtitulo={periodoEnPalabras(liq.periodo)}
+      numero={numeroDocumento}
+      empresa={empresa}
+      codigo={codigoVerificacion}
     >
-      <Page size="LETTER" style={styles.page}>
-        {/* ── Encabezado ── */}
-        <View style={styles.headerBar}>
-          <View>
-            <Text style={styles.headerTitle}>LIQUIDACIÓN DE SUELDO</Text>
-            <Text style={styles.headerSub}>{empresa.nombre} · RUT {empresa.rut}</Text>
-          </View>
-          <View>
-            <Text style={styles.headerDocNum}>N° {numeroDocumento}</Text>
-            <Text style={styles.headerDocNum}>Periodo: {liq.periodo}</Text>
-          </View>
+      <Seccion numero="01" titulo="Trabajador">
+        <Datos
+          columnas={4}
+          items={[
+            { etiqueta: "Nombre", valor: `${trabajador.nombres} ${trabajador.apellidos}`.trim(), span: 2 },
+            { etiqueta: "RUT", valor: trabajador.rut },
+            { etiqueta: "Contrato", valor: TIPO_CONTRATO[liq.tipoContrato] ?? liq.tipoContrato },
+            { etiqueta: "Cargo", valor: trabajador.cargo },
+            { etiqueta: "Obra", valor: trabajador.proyectoNombre },
+            { etiqueta: "Fecha de ingreso", valor: trabajador.fechaIngreso ? fmtFechaDoc(trabajador.fechaIngreso) : undefined },
+            { etiqueta: "Días trabajados", valor: String(dias) },
+          ]}
+        />
+      </Seccion>
+
+      <DosColumnas
+        izquierda={
+          <>
+            <Seccion numero="02" titulo="Haberes imponibles">
+              <TablaMontos filas={imponibles} total={{ etiqueta: "Total imponible", monto: liq.totalImponible }} />
+            </Seccion>
+            {itemsNoImponibles.length > 0 ? (
+              <Seccion numero="03" titulo="Haberes no imponibles" nota="Art. 41 inc. 2° CT">
+                <TablaMontos
+                  filas={itemsNoImponibles.map((i) => ({ concepto: i.concepto, monto: i.monto }))}
+                  total={{ etiqueta: "Total no imponible", monto: liq.totalNoImponible }}
+                />
+              </Seccion>
+            ) : null}
+          </>
+        }
+        derecha={
+          <>
+            <Seccion numero={itemsNoImponibles.length > 0 ? "04" : "03"} titulo="Descuentos legales">
+              <TablaMontos filas={legales} total={{ etiqueta: "Total descuentos legales", monto: totalLegales, resta: true }} />
+            </Seccion>
+            {otros.length > 0 ? (
+              <Seccion numero={itemsNoImponibles.length > 0 ? "05" : "04"} titulo="Otros descuentos" nota="Art. 58 CT">
+                <TablaMontos filas={otros} total={{ etiqueta: "Total otros descuentos", monto: totalOtros, resta: true }} />
+              </Seccion>
+            ) : null}
+          </>
+        }
+      />
+
+      <View style={{ flexDirection: "row", gap: 16, marginTop: 2, marginBottom: 14 }} wrap={false}>
+        <View style={{ flex: 1 }}>
+          <Resumen etiqueta="Total imponible" monto={liq.totalImponible} />
+          <Resumen etiqueta="Total no imponible" monto={liq.totalNoImponible} />
+          <Resumen etiqueta="Total haberes" monto={liq.totalHaberes} fuerte />
+          <Resumen etiqueta="Total descuentos" monto={liq.totalDescuentos} resta fuerte />
         </View>
+        <Destacado
+          style={{ flex: 1 }}
+          etiqueta="Líquido a pagar"
+          valor={fmtCLP(liq.alcanceLiquido)}
+          nota={`Son ${montoEnPalabras(liq.alcanceLiquido)}.`}
+        />
+      </View>
 
-        <View style={{ ...styles.row, marginBottom: 12 }}>
-          {/* ── Columna izquierda: datos + tablas ── */}
-          <View style={{ flexGrow: 1, flexBasis: "62%" }}>
-            <View style={{ ...styles.panel, marginBottom: 10 }}>
-              <Text style={{ ...styles.value, fontSize: 12, marginBottom: 8 }}>
-                {trabajador.nombres} {trabajador.apellidos}
-              </Text>
-              <View style={styles.row}>
-                <View style={{ flexGrow: 1 }}>
-                  <Text style={styles.label}>RUT</Text>
-                  <Text style={styles.value}>{trabajador.rut}</Text>
-                </View>
-                <View style={{ flexGrow: 1 }}>
-                  <Text style={styles.label}>Cargo</Text>
-                  <Text style={styles.value}>{trabajador.cargo || "—"}</Text>
-                </View>
-                <View style={{ flexGrow: 1 }}>
-                  <Text style={styles.label}>Proyecto</Text>
-                  <Text style={styles.value}>{trabajador.proyectoNombre || "—"}</Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionHeaderText}>Haberes</Text>
-            </View>
-            <View style={{ marginBottom: 8 }}>
-              <View style={styles.tableRow}>
-                <Text style={styles.tableRowLabel}>Sueldo Base</Text>
-                <Text style={styles.tableRowValue}>{fmt(liq.sueldoBase)}</Text>
-              </View>
-              {liq.horasExtrasMonto > 0 && (
-                <View style={styles.tableRow}>
-                  <Text style={styles.tableRowLabel}>Horas Extras</Text>
-                  <Text style={styles.tableRowValue}>{fmt(liq.horasExtrasMonto)}</Text>
-                </View>
-              )}
-              {liq.gratificacionLegal > 0 && (
-                <View style={styles.tableRow}>
-                  <Text style={styles.tableRowLabel}>Gratificación Legal (Art. 50)</Text>
-                  <Text style={styles.tableRowValue}>{fmt(liq.gratificacionLegal)}</Text>
-                </View>
-              )}
-              {itemsImponiblesAdicionales.map((item) => (
-                <View style={styles.tableRow} key={item.id}>
-                  <Text style={styles.tableRowLabel}>{item.concepto}</Text>
-                  <Text style={styles.tableRowValue}>{fmt(item.monto)}</Text>
-                </View>
-              ))}
-              {itemsNoImponibles.map((item) => (
-                <View style={styles.tableRow} key={item.id}>
-                  <Text style={styles.tableRowLabel}>{item.concepto}</Text>
-                  <Text style={styles.tableRowValue}>{fmt(item.monto)}</Text>
-                </View>
-              ))}
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>TOTAL HABERES</Text>
-                <Text style={styles.totalValue}>{fmt(liq.totalHaberes)}</Text>
-              </View>
-            </View>
-
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionHeaderText}>Descuentos</Text>
-            </View>
-            <View>
-              <View style={styles.tableRow}>
-                <Text style={styles.tableRowLabel}>
-                  Cotización Previsional ({liq.descuentoAFP.institucion || "AFP"} — {liq.descuentoAFP.porcentaje.toFixed(2)}%)
-                </Text>
-                <Text style={styles.tableRowValue}>-{fmt(liq.descuentoAFP.monto)}</Text>
-              </View>
-              <View style={styles.tableRow}>
-                <Text style={styles.tableRowLabel}>
-                  Cotización de Salud ({liq.descuentoSalud.institucion || "Fonasa"} — {liq.descuentoSalud.porcentaje.toFixed(1)}%)
-                </Text>
-                <Text style={styles.tableRowValue}>-{fmt(liq.descuentoSalud.monto)}</Text>
-              </View>
-              {liq.descuentoSeguroCesantia > 0 && (
-                <View style={styles.tableRow}>
-                  <Text style={styles.tableRowLabel}>Seguro de Cesantía</Text>
-                  <Text style={styles.tableRowValue}>-{fmt(liq.descuentoSeguroCesantia)}</Text>
-                </View>
-              )}
-              {(liq.impuestoUnico ?? 0) > 0 && (
-                <View style={styles.tableRow}>
-                  <Text style={styles.tableRowLabel}>Impuesto Único (2da Categoría)</Text>
-                  <Text style={styles.tableRowValue}>-{fmt(liq.impuestoUnico ?? 0)}</Text>
-                </View>
-              )}
-              {itemsDescuentos.map((item) => (
-                <View style={styles.tableRow} key={item.id}>
-                  <Text style={styles.tableRowLabel}>{item.concepto}</Text>
-                  <Text style={styles.tableRowValue}>-{fmt(item.monto)}</Text>
-                </View>
-              ))}
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>TOTAL DESCUENTOS</Text>
-                <Text style={styles.totalValue}>-{fmt(liq.totalDescuentos)}</Text>
-              </View>
-            </View>
-
-            {historico.length >= 2 && (
-              <View style={{ marginTop: 12 }}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionHeaderText}>Histórico Líquido a Pagar</Text>
-                </View>
-                <View style={{ paddingHorizontal: 8, paddingTop: 4 }}>
-                  <Sparkline valores={historico.map((h) => h.monto)} />
-                </View>
-              </View>
-            )}
-          </View>
-
-          {/* ── Columna derecha: total + resumen + adicional ── */}
-          <View style={{ flexGrow: 1, flexBasis: "38%" }}>
-            <View style={{ ...styles.sidePanel, marginBottom: 10 }}>
-              <Text style={styles.sidePanelLabel}>Total Líquido a Pagar</Text>
-              <Text style={styles.sidePanelValue}>{fmt(liq.alcanceLiquido)}</Text>
-              <Text style={styles.sidePanelHint}>
-                Corresponde al periodo {liq.periodo}, tras haberes y descuentos legales.
-              </Text>
-            </View>
-
-            <View style={{ ...styles.panel, marginBottom: 10, alignItems: "center" }}>
-              <ResumenDonut datos={donutDatos} />
-              <View style={{ width: "100%", marginTop: 10 }}>
-                {donutDatos.map((d) => (
-                  <View style={styles.legendRow} key={d.label}>
-                    <View style={{ ...styles.legendDot, backgroundColor: d.color }} />
-                    <Text style={styles.legendText}>{d.label}</Text>
-                    <Text style={styles.legendValue}>{fmt(d.value)}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-
-            <View style={styles.panel}>
-              <Text style={{ ...styles.sectionHeaderText, marginBottom: 8 }}>Información Adicional</Text>
-              <View style={{ ...styles.tableRow, borderBottomWidth: 0 }}>
-                <Text style={styles.tableRowLabel}>Tipo de Contrato</Text>
-                <Text style={styles.tableRowValue}>{liq.tipoContrato}</Text>
-              </View>
-              <View style={{ ...styles.tableRow, borderBottomWidth: 0 }}>
-                <Text style={styles.tableRowLabel}>Estado</Text>
-                <Text style={styles.tableRowValue}>{liq.estado.toUpperCase()}</Text>
-              </View>
-              {liq.firmadaEn && (
-                <View style={{ ...styles.tableRow, borderBottomWidth: 0 }}>
-                  <Text style={styles.tableRowLabel}>Firmada el</Text>
-                  <Text style={styles.tableRowValue}>{new Date(liq.firmadaEn).toLocaleDateString("es-CL")}</Text>
-                </View>
-              )}
-            </View>
-
-            {liq.costoEmpleador && (
-              <View style={{ ...styles.panel, marginTop: 10 }}>
-                <Text style={{ ...styles.sectionHeaderText, marginBottom: 8 }}>Costo Empleador (uso interno)</Text>
-                <View style={{ ...styles.tableRow, borderBottomWidth: 0 }}>
-                  <Text style={styles.tableRowLabel}>SIS + Mutual + AFC{liq.afiliadaCCAF ? " + CCAF" : ""}</Text>
-                  <Text style={styles.tableRowValue}>{fmt(liq.costoEmpleador.totalLeyesSocialesEmpleador)}</Text>
-                </View>
-                <View style={{ ...styles.tableRow, borderBottomWidth: 0 }}>
-                  <Text style={styles.tableRowLabel}>Costo Total Empleador</Text>
-                  <Text style={styles.tableRowValue}>{fmt(liq.costoEmpleador.costoTotalEmpleador)}</Text>
-                </View>
-              </View>
-            )}
-          </View>
+      <View style={{ flexDirection: "row", gap: 16 }} wrap={false}>
+        <View style={{ flex: 1.25 }}>
+          <SelloVerificacion
+            titulo="Verificación del documento"
+            estado={firmada ? `Firmada electrónicamente por el trabajador el ${fmtFechaDoc(liq.firmadaEn)}` : undefined}
+            texto="Escanee el código o abra el enlace para comprobar que este ejemplar no fue alterado. Acredita la integridad del documento emitido con ObraPro; no es una validación del SII ni de la Dirección del Trabajo."
+            codigo={codigoVerificacion}
+            url={verificationUrl}
+            qrMatriz={qrMatriz}
+          />
         </View>
-
-        {/* ── Sello de verificación (honesto) + firma ── */}
-        <View style={styles.footerSeal}>
-          <View>
-            <Text style={styles.sealText}>
-              Firmado electrónicamente por ObraPro ERP. Documento generado por el sistema de gestión de{" "}
-              {empresa.nombre}. Para comprobar que este ejemplar no fue alterado, escanea el código o visita
-              el enlace y verifica que el código de verificación coincida. Este sello acredita la integridad
-              del documento emitido por ObraPro y NO constituye una validación del Servicio de Impuestos
-              Internos ni de la Dirección del Trabajo.
-            </Text>
-            <Text style={styles.sealHash}>Código de verificación: {codigoVerificacion}</Text>
-            <Text style={styles.sealHash}>{verificationUrl}</Text>
-          </View>
-          {qrMatriz ? <CodigoQR matriz={qrMatriz} lado={64} /> : null}
+        <View style={{ flex: 1, justifyContent: "flex-end" }}>
+          <Firmas
+            style={{ marginTop: 0 }}
+            firmas={[
+              {
+                nombre: `${trabajador.nombres} ${trabajador.apellidos}`.trim(),
+                detalle: [`RUT ${trabajador.rut}`, "Recibí conforme el líquido indicado, sin cargos ni reparos que formular."],
+              },
+            ]}
+          />
         </View>
+      </View>
+    </DocumentoObraPro>
+  );
+}
 
-        <View style={styles.signatureBox}>
-          <Text style={{ fontSize: 8, color: COLOR.textDark }}>Firma del Trabajador</Text>
-          <Text style={{ fontSize: 6.5, color: COLOR.textMuted, marginTop: 2 }}>
-            Recibí conforme el alcance líquido indicado, sin tener cargos ni reparos que hacer.
-          </Text>
-        </View>
-      </Page>
-    </Document>
+function Resumen({ etiqueta, monto, resta, fuerte }: { etiqueta: string; monto: number; resta?: boolean; fuerte?: boolean }) {
+  return (
+    <View style={[estilosDoc.fila, fuerte ? { borderBottomColor: COLOR_DOC.tinta } : {}]}>
+      <Text style={[estilosDoc.filaConcepto, fuerte ? { fontWeight: 700 } : {}]}>{etiqueta}</Text>
+      <Text
+        style={[
+          estilosDoc.filaMonto,
+          { fontFamily: FUENTE.mono },
+          fuerte ? { fontWeight: 700 } : {},
+          resta ? { color: COLOR_DOC.negativo } : {},
+        ]}
+      >
+        {resta ? `-${fmtCLP(monto)}` : fmtCLP(monto)}
+      </Text>
+    </View>
   );
 }

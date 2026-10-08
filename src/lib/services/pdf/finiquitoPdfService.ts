@@ -30,13 +30,11 @@ export interface DatosTrabajadorFiniquitoPdf {
   apellidos: string;
   rut: string;
   cargo?: string;
+  fechaIngreso?: unknown;
 }
 
-export interface DatosEmpresaFiniquitoPdf {
-  nombre: string;
-  rut: string;
-  representante?: string;
-}
+/** Membrete de la empresa (con su logo) — ver `@/lib/pdf/marca/empresaDocumento`. */
+export type DatosEmpresaFiniquitoPdf = import("@/lib/pdf/marca/empresaDocumento").EmpresaDocumento;
 
 export interface GenerarFiniquitoPdfInput {
   finiquito: Finiquito;

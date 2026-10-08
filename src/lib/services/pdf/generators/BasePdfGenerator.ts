@@ -1,6 +1,9 @@
 import { PDFPayloadV1 } from "@/types/engineering";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
+import { empresaDocumentosActual } from "@/lib/pdf/marca/empresaActual";
+import { estamparIdentidadJsPdf } from "@/lib/pdf/marca/jspdfMarca";
 
 /** Versión del motor normativo impresa en cada PDF generado. */
 export const ENGINE_VERSION =
@@ -8,9 +11,32 @@ export const ENGINE_VERSION =
 
 export abstract class BasePdfGenerator<TPayload = unknown> {
   protected doc: jsPDF;
+  /** Empresa que emite la memoria (membrete y logo). Ver `conEmpresa`. */
+  protected empresa?: EmpresaDocumento;
+  private identidadEstampada = false;
 
   constructor() {
     this.doc = new jsPDF();
+    // Muchas pantallas llaman `generate()` y luego `doc.save()` directo, sin
+    // pasar por `save()`/`output()` de esta clase: el pie nunca se aplicaba.
+    // Se envuelve `generate` para que TODO documento salga con la identidad,
+    // sea cual sea la forma en que se guarde.
+    const generar = this.generate.bind(this);
+    this.generate = (data: TPayload) => {
+      const doc = generar(data);
+      this.applyDisclaimerFooter();
+      return doc;
+    };
+  }
+
+  /**
+   * Empresa cuyo logo y nombre aparecen en el documento. En el navegador no
+   * hace falta llamarlo: se toma la empresa de la sesión
+   * (`empresaDocumentosActual`). Las rutas de servidor SÍ deben llamarlo.
+   */
+  public conEmpresa(empresa: EmpresaDocumento | undefined): this {
+    this.empresa = empresa;
+    return this;
   }
 
   protected applyHeader(payload: PDFPayloadV1): void {
@@ -83,58 +109,29 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
     });
   }
 
-  // Agrega un footer de disclaimer en TODAS las páginas del documento.
-  // Debe llamarse después de generar todo el contenido, antes de save().
+  /**
+   * Identidad ObraPro en TODAS las páginas (barra naranja, logo de la empresa,
+   * pie con la marca, versión del motor, descargo profesional y numeración).
+   * Se aplica una sola vez, justo antes de guardar o exportar.
+   *
+   * Rediseñado 2026-10-08 (0.20.0): antes el pie era texto Courier sin logo
+   * de la empresa ni marca ObraPro.
+   */
   protected applyDisclaimerFooter(): void {
-    // getNumberOfPages() existe en jspdf 4.x — cast necesario por quirk de
-    // resolución de tipos con moduleResolution: "bundler"
-    const totalPages = (
-      this.doc as unknown as { getNumberOfPages(): number }
-    ).getNumberOfPages();
-    const fecha = new Date().toLocaleDateString("es-CL", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-
+    if (this.identidadEstampada) return;
+    this.identidadEstampada = true;
     const disclaimer =
-      "HERRAMIENTA DE APOYO PROFESIONAL: Este documento fue generado con fines de referencia. " +
-      "Los resultados deben ser revisados y validados por un profesional responsable (Ingeniero o Arquitecto) " +
-      "habilitado para suscribir el proyecto ante los organismos competentes. ObraPro SpA no asume " +
-      "responsabilidad por el uso de estos calculos sin revision profesional independiente.";
-
-    for (let i = 1; i <= totalPages; i++) {
-      this.doc.setPage(i);
-      const pageWidth = this.doc.internal.pageSize.getWidth();
-      const pageHeight = this.doc.internal.pageSize.getHeight();
-
-      // Línea separadora naranja
-      this.doc.setDrawColor(249, 115, 22); // Orange #F97316
-      this.doc.setLineWidth(1);
-      this.doc.line(14, pageHeight - 28, pageWidth - 14, pageHeight - 28);
-
-      // Versión del motor + página
-      this.doc.setFont("courier", "bold");
-      this.doc.setFontSize(6.5);
-      this.doc.setTextColor(0, 0, 0);
-      this.doc.text(ENGINE_VERSION.toUpperCase(), 14, pageHeight - 24);
-      this.doc.text(
-        `GENERADO: ${fecha.toUpperCase()}  |  PÁG. ${i} DE ${totalPages}`,
-        pageWidth - 14,
-        pageHeight - 24,
-        { align: "right" },
-      );
-
-      // Disclaimer en dos líneas
-      this.doc.setFont("courier", "normal");
-      this.doc.setFontSize(6);
-      this.doc.setTextColor(150, 150, 150);
-      const lines = this.doc.splitTextToSize(disclaimer, pageWidth - 28);
-      this.doc.text(lines, 14, pageHeight - 18);
-    }
-
-    // Reset color para no afectar contenido posterior
-    this.doc.setTextColor(0, 0, 0);
+      "Herramienta de apoyo profesional: los resultados deben ser revisados y validados por el profesional responsable " +
+      "(ingeniero o arquitecto) habilitado para suscribir el proyecto ante los organismos competentes. ObraPro SpA no asume " +
+      "responsabilidad por el uso de estos cálculos sin revisión profesional independiente. " +
+      ENGINE_VERSION;
+    estamparIdentidadJsPdf(this.doc, {
+      empresa: this.empresa ?? empresaDocumentosActual(),
+      descargo: disclaimer,
+      // Las portadas de las memorias tienen una caja de 20..186 mm: el logo va
+      // arriba a la derecha dentro de ella, sobre el título.
+      logoPortada: { x: 180, y: 34, maxW: 44, maxH: 11 },
+    });
   }
 
   public abstract generate(data: TPayload): jsPDF;

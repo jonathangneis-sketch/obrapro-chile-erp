@@ -116,6 +116,47 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.20.0] — 2026-10-08
+
+Documentos con la identidad de ObraPro y el logo de cada empresa.
+
+- **Logo de la empresa en todo lo que se exporta.** En Empresa › Perfil hay un nuevo
+  bloque «Logo para documentos»: se sube una vez (PNG, JPG, WEBP o SVG) y aparece solo en
+  liquidaciones, contratos, finiquitos, comprobantes de feriado, certificados, reportes,
+  memorias técnicas, presupuestos y APU. Al subirlo se recortan los bordes vacíos, se ajusta
+  el tamaño y se guarda como PNG (`organizaciones.logoDocumento`).
+- **Sistema de documentos ObraPro** (`src/lib/pdf/marca/`): Sora, Inter y JetBrains Mono
+  incrustadas (OFL), tinta negra y naranja ObraPro, membrete con el logo, secciones
+  numeradas, tablas de montos, bloque destacado, firmas, sello de verificación y pie con la
+  marca y «Pág. X de Y». Versión jsPDF del mismo membrete y pie para memorias y presupuestos.
+- **Liquidación**: haberes imponibles y no imponibles separados con sus totales, días
+  trabajados, horas extra en horas y valor hora, período y líquido en palabras. Sale sin el
+  costo empleador (es información interna). Antes imprimía el ID de la obra en vez del nombre.
+- **Finiquito**: período trabajado, antigüedad, última remuneración y UF del tope;
+  declaración de cotizaciones (Art. 162 inc. 5°); consulta al Registro de Deudores de
+  Pensiones de Alimentos (Ley 21.389); espacio para reserva de derechos. La advertencia decía
+  que la ratificación solo hacía falta con indemnización por años de servicio: el Art. 177 la
+  exige siempre (ante ministro de fe o en el portal de la DT).
+- **Contrato**: redactado en cláusulas (PRIMERO… NOVENO) con todas las menciones del Art. 10;
+  lo no pactado queda como línea para completar, nunca con un valor inventado.
+- **Comprobante de feriado**: decía que los días hábiles se cuentan de lunes a sábado; para
+  el feriado el sábado es siempre inhábil (Art. 69). Imprimía el uid de quien aprobaba.
+- **Certificados de antigüedad y de cotizaciones** y **reportes de cotizaciones/costos por
+  obra**: pasan de texto plano jsPDF (cada uno de otro color) al diseño ObraPro. El
+  certificado de cotizaciones decía «efectivamente pagadas»; el sistema solo conoce lo
+  descontado en las liquidaciones, así que ahora lo dice y remite a los certificados de las
+  instituciones.
+- **Memorias técnicas, presupuesto y APU**: membrete y pie ObraPro con el logo. El APU del
+  presupuesto se exportaba con fondo negro a página completa; el presupuesto y la memoria
+  genérica usaban azul marino y rojo, y la memoria llevaba una marca de agua «DOCUMENTO
+  OFICIAL» que no podía respaldar. Las memorias que se guardaban con `doc.save()` directo no
+  recibían el pie con el descargo profesional; ahora todas lo llevan.
+
+Los PDF ya emitidos no cambian: son documentos firmados o archivados. El diseño nuevo aplica a
+lo que se genere desde esta versión.
+
+---
+
 ## [0.19.0] — 2026-10-08
 
 RRHH, etapa 1 de cumplimiento legal: lo que se calculaba o imprimía mal en finiquitos,

@@ -108,65 +108,42 @@ export function useElectricalPdf({
       const { default: autoTable } = await import("jspdf-autotable");
       const doc = new jsPDF();
 
-      // ── Header ───────────────────────────────────────────────────────────
-      doc.setFont("Helvetica", "bold");
-      doc.setFontSize(16);
-      doc.setTextColor(27, 54, 93);
-      doc.text("PLANILLA DE INSTALACIONES ELÉCTRICAS — SEC CHILE", 14, 20);
+      // ── Membrete ObraPro con el logo de la empresa (0.20.0) ─────────────
+      const { dibujarMembreteJsPdf, estamparIdentidadJsPdf, ESTILO_TABLA_OBRAPRO } = await import("@/lib/pdf/marca/jspdfMarca");
+      const { empresaDocumentosActual } = await import("@/lib/pdf/marca/empresaActual");
+      const empresa = empresaDocumentosActual();
+      let y = dibujarMembreteJsPdf(doc, {
+        empresa,
+        tipo: "SEC · Pliegos técnicos RIC",
+        titulo: "Planilla de instalaciones eléctricas",
+        subtitulo: `Monofásico 220 V · ${new Date().toLocaleDateString("es-CL")}`,
+      });
 
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text("REGULACIÓN: REGLAMENTO DE SEGURIDAD SEC (PLIEGOS RIC)", 14, 26);
-      doc.text(
-        `TIPO DE INSTALACIÓN: MONOFÁSICO 220V // FECHA: ${new Date().toLocaleDateString("es-CL")}`,
-        14,
-        31,
-      );
-
-      doc.setDrawColor(226, 6, 19);
-      doc.setLineWidth(0.5);
-      doc.line(14, 35, 196, 35);
-
-      // ── Project metadata ─────────────────────────────────────────────────
-      doc.setFontSize(9);
-      doc.setFont("Helvetica", "bold");
-      doc.setTextColor(50, 60, 80);
-      doc.text("DATOS DE LA INSTALACIÓN:", 14, 43);
-
-      doc.setFont("Helvetica", "normal");
-      doc.text(`Nombre Proyecto: ${projectInfo.nombre.toUpperCase()}`, 14, 48);
-      doc.text(
-        `Propietario / Mandante: ${projectInfo.propietario.toUpperCase()}`,
-        14,
-        53,
-      );
-      doc.text(
-        `Profesional a Cargo: ${projectInfo.profesional.toUpperCase()}`,
-        110,
-        48,
-      );
-      doc.text(
-        `Dirección / Ubicación: ${projectInfo.ubicacion.toUpperCase()}`,
-        110,
-        53,
-      );
-
-      doc.setDrawColor(220, 220, 220);
-      doc.line(14, 57, 196, 57);
-
-      // ── Summary row ──────────────────────────────────────────────────────
-      doc.setFont("Helvetica", "bold");
-      doc.text(`Potencia Instalada: ${fmtKW(summary.totalInstalledW)}`, 14, 64);
-      doc.text(`Demanda Máxima (RIC 03): ${fmtKW(summary.maxDemandW)}`, 14, 69);
-      doc.text(`Corriente Total: ${fmt(summary.totalCurrentA)} A`, 110, 64);
-      doc.text(
-        `Estado Cumplimiento: ${STATUS_LABEL[summary.overallStatus]}`,
-        110,
-        69,
-      );
-
-      doc.setDrawColor(226, 6, 19);
-      doc.line(14, 73, 196, 73);
+      // ── Datos de la instalación ─────────────────────────────────────────
+      const dato = (etiqueta: string, valor: string, x: number, yy: number) => {
+        doc.setFont("courier", "normal");
+        doc.setFontSize(6.5);
+        doc.setTextColor(85, 85, 79);
+        doc.text(etiqueta.toUpperCase(), x, yy);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(10, 10, 10);
+        doc.text(valor || "—", x, yy + 4);
+      };
+      dato("Proyecto", projectInfo.nombre, 14, y);
+      dato("Profesional a cargo", projectInfo.profesional, 110, y);
+      y += 10;
+      dato("Propietario / mandante", projectInfo.propietario, 14, y);
+      dato("Dirección", projectInfo.ubicacion, 110, y);
+      y += 10;
+      dato("Potencia instalada", fmtKW(summary.totalInstalledW), 14, y);
+      dato("Demanda máxima (RIC 03)", fmtKW(summary.maxDemandW), 62, y);
+      dato("Corriente total", `${fmt(summary.totalCurrentA)} A`, 110, y);
+      dato("Cumplimiento", STATUS_LABEL[summary.overallStatus], 150, y);
+      y += 10;
+      doc.setDrawColor(10, 10, 10);
+      doc.setLineWidth(0.4);
+      doc.line(14, y, 196, y);
 
       // ── Table body ───────────────────────────────────────────────────────
       const tableRows = calculatedCircuits.map((c, idx) => [
@@ -200,17 +177,13 @@ export function useElectricalPdf({
       ];
 
       autoTable(doc, {
+        ...ESTILO_TABLA_OBRAPRO,
         head: headers,
         body: tableRows,
-        startY: 78,
-        theme: "grid",
-        headStyles: {
-          fillColor: [27, 54, 93],
-          textColor: [255, 255, 255],
-          fontStyle: "bold",
-        },
-        styles: { fontSize: 8, font: "Helvetica" },
+        startY: y + 5,
+        margin: { left: 14, right: 14, bottom: 24 },
       });
+      estamparIdentidadJsPdf(doc, { empresa, omitirLogoEnPrimera: true });
 
       const filename = `Planilla_Cargas_Electricas_${
         projectInfo.nombre.replace(/\s+/g, "_") || "SEC"

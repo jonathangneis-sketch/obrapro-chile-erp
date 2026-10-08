@@ -34,6 +34,8 @@ import {
   Users,
 } from "lucide-react";
 import jsPDF from "jspdf";
+import { dibujarMembreteJsPdf, estamparIdentidadJsPdf, ESTILO_TABLA_OBRAPRO } from "@/lib/pdf/marca/jspdfMarca";
+import { empresaDocumentosActual } from "@/lib/pdf/marca/empresaActual";
 import autoTable from "jspdf-autotable";
 import {
   APUEngine,
@@ -341,85 +343,82 @@ export default function APUPage() {
     [setPartidas],
   );
 
-  // ── Export PDF (INTACTO) ──────────────────────────────────────────────────
+  // ── Export PDF ────────────────────────────────────────────────────────────
+  // Rediseñado 0.20.0: antes era una página con fondo negro completo (gasta
+  // tinta y casi no se lee impresa), sin membrete ni logo. Ahora usa la
+  // identidad ObraPro (fondo blanco, cabeceras negras) y el logo de la empresa.
   const exportarPDF = useCallback(() => {
     const doc = new jsPDF({ unit: "mm", format: "a4" });
-    doc.setFillColor(9, 9, 11);
-    doc.rect(0, 0, 210, 297, "F");
-    doc.setTextColor(22, 163, 74);
-    doc.setFontSize(16);
-    doc.setFont("helvetica", "bold");
-    doc.text("ANÁLISIS DE PRECIOS UNITARIOS (APU)", 105, 28, {
-      align: "center",
+    const empresa = empresaDocumentosActual();
+    let y = dibujarMembreteJsPdf(doc, {
+      empresa,
+      tipo: `NCh 1156 · Leyes sociales ${(leyesPct * 100).toFixed(0)}%`,
+      titulo: "Análisis de precios unitarios",
+      subtitulo: `${partidas.length} partida(s)`,
     });
-    doc.setFontSize(8);
-    doc.setTextColor(148, 163, 184);
-    doc.text(
-      `NCh 1156 — Estructuración presupuesto · Leyes Sociales ${(leyesPct * 100).toFixed(0)}% (CT · DL 3.500 · Ley 16.744)`,
-      105,
-      38,
-      { align: "center" },
-    );
 
-    let y = 50;
     for (const p of partidas) {
       const c = APUEngine.calcularAPUDetallado(p, leyesPct);
+      if (y > 250) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.setFillColor(249, 115, 22);
+      doc.rect(14, y - 2.6, 1.6, 1.6, "F");
       doc.setFontSize(9);
-      doc.setTextColor(255, 255, 255);
+      doc.setTextColor(10, 10, 10);
       doc.setFont("helvetica", "bold");
-      doc.text(`${p.codigo} — ${p.descripcion} (${p.unidad})`, 14, y);
-      y += 5;
+      doc.text(`${p.codigo} — ${p.descripcion} (${p.unidad})`, 18, y);
+      y += 3;
 
       autoTable(doc, {
+        ...ESTILO_TABLA_OBRAPRO,
         startY: y,
-        head: [["Ítem", "Descripción", "Precio/Rend.", "Costo Unit."]],
+        head: [["Ítem", "Descripción", "Precio / rendimiento", "Costo unitario"]],
         body: [
           ...c.materiales.map((m) => [
             "Material",
             m.descripcion,
-            `$${m.precioComercial} × ${m.consumo}`,
-            `$${(m.costoUnitario ?? 0).toFixed(0)}`,
+            `${pesos(m.precioComercial)} × ${m.consumo}`,
+            pesos(m.costoUnitario ?? 0),
           ]),
           ...c.manoObra.map((m) => [
-            "MO+LS",
+            "M.O. + L.S.",
             m.cargo,
-            `$${m.sueldoDiarioCLP} × ${m.rendimientoHD} HD`,
-            `$${(m.costoUnitario ?? 0).toFixed(0)}`,
+            `${pesos(m.sueldoDiarioCLP ?? 0)} × ${m.rendimientoHD} HD`,
+            pesos(m.costoUnitario ?? 0),
           ]),
           ...c.herramientas.map((h) => [
-            "Herr.",
+            "Herramientas",
             h.descripcion,
-            `fac.${h.factorDesgaste}`,
-            `$${(h.costoUnitario ?? 0).toFixed(0)}`,
+            `Factor ${h.factorDesgaste}`,
+            pesos(h.costoUnitario ?? 0),
           ]),
-          [
-            "",
-            "",
-            "PRECIO UNITARIO =",
-            `$${(c.precioUnitario ?? 0).toFixed(0)}`,
-          ],
-          [
-            "",
-            `Cant: ${p.cantidad} ${p.unidad}`,
-            "TOTAL NETO =",
-            `$${(c.totalNeto ?? 0).toFixed(0)}`,
-          ],
         ],
-        styles: { fontSize: 7, textColor: [30, 30, 40] },
-        headStyles: { fillColor: [15, 23, 42], textColor: [100, 116, 139] },
+        foot: [
+          ["", "", "Precio unitario", pesos(c.precioUnitario ?? 0)],
+          ["", `Cantidad: ${p.cantidad} ${p.unidad}`, "Total neto", pesos(c.totalNeto ?? 0)],
+        ],
+        columnStyles: { 2: { halign: "right" }, 3: { halign: "right", font: "courier" } },
+        margin: { left: 14, right: 14, bottom: 24 },
       });
-      y =
-        ((doc as unknown as { lastAutoTable?: { finalY: number } })
-          .lastAutoTable?.finalY ?? y) + 8;
-      if (y > 240) {
-        doc.addPage();
-        y = 20;
-      }
+      y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 9;
     }
+
+    if (y > 262) {
+      doc.addPage();
+      y = 20;
+    }
+    doc.setFillColor(10, 10, 10);
+    doc.rect(14, y, 182, 11, "F");
     doc.setFontSize(10);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(22, 163, 74);
-    doc.text(`COSTO DIRECTO TOTAL: ${pesos(totales.costoDirecto)}`, 14, y + 8);
+    doc.setTextColor(255, 255, 255);
+    doc.text("COSTO DIRECTO TOTAL", 18, y + 7.2);
+    doc.setFont("courier", "bold");
+    doc.text(pesos(totales.costoDirecto), 192, y + 7.2, { align: "right" });
+
+    estamparIdentidadJsPdf(doc, { empresa, omitirLogoEnPrimera: true });
     doc.save("APU_Detallado.pdf");
   }, [partidas, totales, leyesPct]);
 

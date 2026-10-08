@@ -19,7 +19,7 @@
  * función pura de dominio → hook); acá solo se presenta.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -33,10 +33,12 @@ import {
   FileDown,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { useEmpresaDocumento } from "@/hooks/useEmpresaDocumento";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCotizacionesPorObra } from "@/hooks/useCotizacionesPorObra";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
+import { fechaISOLocal } from "@/lib/utils/fechaChile";
 
 /**
  * Periodo "YYYY-MM" de hace `mesesAtras` meses respecto de hoy, en hora LOCAL
@@ -52,6 +54,8 @@ const fmt = (n: number) => formatCLP(n);
 
 export default function CotizacionesPorObraPage() {
   const { sesion } = useAuth();
+  /** Membrete con el logo de la empresa para el PDF exportado. */
+  const empresaDoc = useEmpresaDocumento();
   const { canAccess } = usePermissions();
   const organizationId = sesion?.organizationId;
   const puedeVer = canAccess("rrhh");
@@ -84,45 +88,54 @@ export default function CotizacionesPorObraPage() {
   const handleExportarPDF = async () => {
     setExportando(true);
     try {
-      const { default: JsPDF } = await import("jspdf");
-      const { default: autoTable } = await import("jspdf-autotable");
-      const doc = new JsPDF({ unit: "mm", format: "letter", orientation: "landscape" });
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.text("COMPROBANTE DE COTIZACIONES PREVISIONALES PAGADAS POR OBRA", 14, 18);
-      doc.setFontSize(9);
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(100, 116, 139);
-      doc.text(`Periodo ${periodoDesde} — ${periodoHasta} · Emitido el ${formatFechaCL(new Date())}`, 14, 24);
-      doc.setTextColor(0, 0, 0);
-
-      autoTable(doc, {
-        startY: 30,
-        head: [["Obra", "RUT obra", "Periodo", "Trab.", "Cotiz. trabajador", "Cotiz. empleador", "Total"]],
-        body: filas.map((f) => [
-          f.obraNombre,
-          f.rutObra ?? "—",
-          f.periodo,
-          String(f.cantidadTrabajadores),
-          fmt(f.totalTrabajador),
-          f.costoEmpleadorIncompleto ? `${fmt(f.totalEmpleador)} (incompleto)` : fmt(f.totalEmpleador),
-          fmt(f.totalGeneral),
-        ]),
-        foot: [[
-          "TOTAL", "", "", "",
-          fmt(totales.trabajador),
-          fmt(totales.empleador),
-          fmt(totales.general),
-        ]],
-        theme: "grid",
-        headStyles: { fillColor: [16, 185, 129], textColor: [255, 255, 255], fontStyle: "bold" },
-        footStyles: { fillColor: [244, 244, 245], textColor: [0, 0, 0], fontStyle: "bold" },
-        styles: { fontSize: 8.5, font: "helvetica" },
-        margin: { left: 14, right: 14 },
-      });
-
-      doc.save(`cotizaciones-por-obra-${periodoDesde}_${periodoHasta}.pdf`);
+      const [{ ReporteTablaPdf }, { descargarPdf, numeroDocumentoSimple }, { periodoEnPalabras }, { empresaDocumentoDesdeOrganizacion }] =
+        await Promise.all([
+          import("@/lib/pdf/documentos/ReporteTablaPdf"),
+          import("@/lib/pdf/descargarPdf"),
+          import("@/lib/pdf/marca/tokens"),
+          import("@/lib/pdf/marca/empresaDocumento"),
+        ]);
+      await descargarPdf(
+        React.createElement(ReporteTablaPdf, {
+          empresa: empresaDoc ?? empresaDocumentoDesdeOrganizacion(null),
+          tipo: "Leyes sociales por obra",
+          titulo: "Cotizaciones previsionales por obra",
+          subtitulo: `${periodoEnPalabras(periodoDesde)} a ${periodoEnPalabras(periodoHasta)}`,
+          numero: numeroDocumentoSimple("REP"),
+          indicadores: [
+            { etiqueta: "Cotización trabajador", valor: fmt(totales.trabajador) },
+            { etiqueta: "Cotización empleador", valor: fmt(totales.empleador) },
+            { etiqueta: "Total", valor: fmt(totales.general) },
+          ],
+          columnas: [
+            { titulo: "Obra", ancho: 2.4 },
+            { titulo: "RUT obra", ancho: 1.1 },
+            { titulo: "Período", ancho: 1.1 },
+            { titulo: "Trab.", ancho: 0.6, alinear: "right", mono: true },
+            { titulo: "Trabajador", alinear: "right", mono: true },
+            { titulo: "Empleador", alinear: "right", mono: true },
+            { titulo: "Total", alinear: "right", mono: true },
+          ],
+          filas: filas.map((f) => [
+            f.obraNombre,
+            f.rutObra ?? "—",
+            periodoEnPalabras(f.periodo),
+            String(f.cantidadTrabajadores),
+            fmt(f.totalTrabajador),
+            f.costoEmpleadorIncompleto ? `${fmt(f.totalEmpleador)}*` : fmt(f.totalEmpleador),
+            fmt(f.totalGeneral),
+          ]),
+          pie: ["Total", "", "", "", fmt(totales.trabajador), fmt(totales.empleador), fmt(totales.general)],
+          notas: [
+            "Montos según las liquidaciones emitidas. El pago efectivo de cada período se acredita con el comprobante de pago de Previred.",
+            ...(hayIncompletas ? ["* Costo empleador incompleto: hay liquidaciones antiguas sin desglose del aporte del empleador."] : []),
+          ],
+        }),
+        `cotizaciones-por-obra-${periodoDesde}_${periodoHasta}.pdf`,
+      );
+    } catch (e) {
+      console.error("[Cotizaciones por obra] Error exportando PDF:", e);
+      toast.error("No se pudo exportar el PDF. Inténtalo de nuevo.");
     } finally {
       setExportando(false);
     }

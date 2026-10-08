@@ -19,6 +19,20 @@ import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminR
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
+
+/** Nombre de la obra para el documento (nunca el id). Vacío si no se encuentra. */
+async function nombreProyecto(proyectoId: string | undefined): Promise<string | undefined> {
+  if (!proyectoId) return undefined;
+  try {
+    const snap = await adminDb().collection("proyectos").doc(proyectoId).get();
+    const nombre = snap.exists ? (snap.data()?.nombre as string | undefined) : undefined;
+    return nombre?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Cuántos periodos anteriores se grafican en el histórico del documento. */
 const MESES_HISTORICO = 6;
@@ -115,7 +129,7 @@ export const liquidacionEmisionService = {
 
     const [trabajador, empresa, todasDelTrabajador] = await Promise.all([
       liquidacionAdminRepository.getTrabajador(liq.trabajadorId, organizationId),
-      liquidacionAdminRepository.getOrganizacion(organizationId),
+      liquidacionAdminRepository.getOrganizacionCompleta(organizationId),
       liquidacionAdminRepository.listLiquidacionesPorTrabajador(
         organizationId,
         liq.trabajadorId,
@@ -135,9 +149,12 @@ export const liquidacionEmisionService = {
         apellidos: apellidosSnap.join(" "),
         rut: liq.trabajadorRut,
         cargo: trabajador?.cargoId,
-        proyectoNombre: trabajador?.proyectoId,
+        // Antes se imprimía el ID del proyecto en vez de su nombre.
+        proyectoNombre: await nombreProyecto(liq.proyectoId ?? trabajador?.proyectoId),
+        fechaIngreso: trabajador?.fechaIngreso,
       },
-      empresa: { nombre: empresa.nombre, rut: empresa.rut },
+      // Membrete completo con el logo que la empresa subió en su perfil.
+      empresa: empresaDocumentoDesdeOrganizacion(empresa as unknown as Record<string, unknown>),
       historico: construirHistorico(todasDelTrabajador, liq.periodo),
       appOrigin,
     });
@@ -169,7 +186,7 @@ export const liquidacionEmisionService = {
       const envio = await enviarEmailLiquidacion({
         destinatario,
         trabajadorNombre: liq.trabajadorNombre,
-        organizacionNombre: empresa.nombre,
+        organizacionNombre: empresa?.razonSocial ?? empresa?.nombre ?? "Tu empleador",
         periodo: liq.periodo,
         liquidoFormateado: fmtCLP(liq.alcanceLiquido),
         portalUrl: `${appOrigin.replace(/\/+$/, "")}/portal`,

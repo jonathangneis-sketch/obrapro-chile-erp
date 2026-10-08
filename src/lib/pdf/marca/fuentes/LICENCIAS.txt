@@ -1,0 +1,20 @@
+Fuentes incrustadas en los documentos PDF de ObraPro (subconjunto latino, formato WOFF,
+tomadas de los paquetes @fontsource/* 5.3.0):
+
+- Sora — Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+- Inter — Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+- JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+Se les quitó la tabla GSUB (ligaduras y alternativas contextuales) con fontTools:
+los subconjuntos latinos de fontsource dejan ligaduras que apuntan a glifos que no
+vienen en el archivo (p. ej. "//" o "->" en JetBrains Mono) y el motor de PDF se cae
+al dibujarlas. En un documento no se usan.
+
+Las tres se distribuyen bajo la SIL Open Font License, Version 1.1
+(https://openfontlicense.org). La licencia permite incrustarlas en documentos y
+redistribuirlas junto al software.
+
+Si se cambia algún archivo de esta carpeta, regenerar
+`src/lib/pdf/marca/recursos.generated.ts` con:
+
+    node scripts/generar-recursos-pdf.mjs

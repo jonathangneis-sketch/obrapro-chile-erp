@@ -19,6 +19,7 @@
  * trabajador nunca lo ve en su portal. El motor server-side produce el único
  * documento válido.
  */
+import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -133,15 +134,8 @@ export async function POST(
         afp:             trabajador.afp,
         prevision:       trabajador.prevision,
       },
-      empresa: {
-        nombre:           org.razonSocial ?? org.nombre ?? "Empresa",
-        rut:              org.rut ?? "—",
-        representante:    org.representanteLegal,
-        rutRepresentante: org.rutRepresentanteLegal,
-        direccion:        (org as { direccion?: string }).direccion,
-        comuna:           (org as { comuna?: string }).comuna,
-        giro:             org.giro,
-      },
+      // Membrete completo con el logo que la empresa subió en su perfil.
+      empresa: empresaDocumentoDesdeOrganizacion(org as unknown as Record<string, unknown>),
       appOrigin: resolverAppOrigin(request),
     });
 

@@ -46,6 +46,8 @@ export const CAMPOS_PERFIL_EMPRESA = [
   "organismoLey16744",
   "tasaCotizacionAdicional",
   "cajaCompensacion",
+  // Logo procesado para documentos (PNG/JPEG base64, ver lib/utils/logoEmpresa.ts).
+  "logoDocumento",
 ] as const;
 
 export type CampoPerfilEmpresa = (typeof CAMPOS_PERFIL_EMPRESA)[number];
