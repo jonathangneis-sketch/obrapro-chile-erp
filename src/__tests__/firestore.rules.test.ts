@@ -691,6 +691,16 @@ describe("ObraPro Firestore Security Rules", () => {
   });
 
   describe("Modelos paralelos: organizaciones/*/proyectos anidado, empresas/, obras/, alertas/", () => {
+    it("PERMITE consultar (list) una subcolección de la organización que cae en el catch-all (proveedores)", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx.firestore().collection("organizaciones").doc(ORG_A).collection("proveedores").doc("p1").set({ razonSocial: "Áridos SpA", estado: "activo" });
+      });
+      const ref = ctxLectorA().collection("organizaciones").doc(ORG_A).collection("proveedores");
+      await assertSucceeds(ref.get());
+      await assertSucceeds(ref.where("estado", "==", "activo").get());
+      await assertFails(ctxOutsider().collection("organizaciones").doc(ORG_A).collection("proveedores").get());
+    });
+
     it("permite a owner/editor leer/escribir programacion_tareas anidado; RECHAZA a lector escribir", async () => {
       await assertSucceeds(
         ctxOwnerA()

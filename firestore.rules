@@ -400,10 +400,18 @@ service cloud.firestore {
       // resumen_jornada/cost_ledger/obra_forecast — así que aunque esos `match`
       // de más arriba digan `allow delete: if false`, este catch-all seguía
       // dejando borrar a cualquier owner/editor. Se excluyen explícitamente.
-      match /{path=**} {
-        allow read: if isMiembro(orgId) && path[0] != 'integraciones';
+      //
+      // ⚠ CORREGIDO 2026-10-08: usaba `match /{path=**}` con `path[0]`. En una
+      // CONSULTA (list) el comodín recursivo no queda ligado —el id del
+      // documento no existe todavía— y la regla fallaba con "Variable is not
+      // bound in path template": toda lista de una subcolección que dependía
+      // de este catch-all (p. ej. organizaciones/{orgId}/proveedores) quedaba
+      // denegada. Ligando el primer segmento a su propio comodín, `coleccion`
+      // siempre tiene valor, en lecturas sueltas y en consultas.
+      match /{coleccion}/{resto=**} {
+        allow read: if isMiembro(orgId) && coleccion != 'integraciones';
         allow write: if esOwnerOEditor(orgId)
-          && !(path[0] in [
+          && !(coleccion in [
             'marcajes_asistencia', 'asistencia_tails',
             'audit_log_asistencia', 'resumen_jornada', 'audit_log',
             'cost_ledger', 'obra_forecast', 'integraciones'
