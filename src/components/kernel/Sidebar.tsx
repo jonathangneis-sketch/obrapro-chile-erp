@@ -10,6 +10,7 @@ import { sidebarConfig } from "@/config/sidebarConfig";
 import { usePermissions } from "@/hooks/usePermissions";
 import WorkspaceSwitcher from "@/components/kernel/WorkspaceSwitcher";
 import ThemeSelector from "@/components/kernel/ThemeSelector";
+import SidebarToggle from "@/components/kernel/SidebarToggle";
 import {
   Home,
   FolderOpen,
@@ -23,6 +24,7 @@ import {
   Menu,
   X,
   Palette,
+  Search,
   Package,
   Calendar,
   HardHat,
@@ -608,23 +610,21 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               <button
                 onClick={() => toggle(item.id)}
                 className={cn(
-                  "sidebar-item-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-none cursor-pointer transition-all duration-300 group",
+                  "sidebar-item-btn w-full flex items-center gap-3 px-4 py-2 cursor-pointer transition-all duration-300 group",
                   groupActive
-                    ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-none"
-                    : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
+                    ? "text-[var(--text-primary)] font-bold"
+                    : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)]",
                 )}
               >
-                <item.icon
-                  size={18}
-                  className={cn(
-                    "flex-shrink-0 transition-all duration-300",
-                    groupActive
-                      ? "text-[var(--primary)] drop-shadow-none"
-                      : "text-[var(--text-muted)] group-hover:text-[var(--primary)] group-hover:drop-shadow-none",
-                  )}
-                  strokeWidth={groupActive ? 2.5 : 2}
-                />
-                <span className="sidebar-label flex-1 text-[12.5px] text-left font-sora tracking-wide">
+                <div className={cn(
+                   "flex items-center justify-center w-[34px] h-[34px] rounded-xl flex-shrink-0 transition-colors",
+                   groupActive 
+                     ? "bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] text-[var(--primary)]" 
+                     : "bg-[var(--bg-base)] text-[var(--text-muted)] group-hover:bg-[var(--bg-subtle)] group-hover:text-[var(--primary)] border border-[var(--border-subtle)] group-hover:border-[color-mix(in_srgb,var(--primary)_20%,transparent)]"
+                )}>
+                  <item.icon size={17} strokeWidth={groupActive ? 2.5 : 2} className="drop-shadow-sm" />
+                </div>
+                <span className="sidebar-label flex-1 text-[13px] text-left tracking-tight">
                   {item.name}
                 </span>
                 <ChevronDown
@@ -1000,6 +1000,14 @@ export default function Sidebar() {
           letter-spacing: -1px;
         }
 
+        /* Header actions */
+        body.sidebar-collapsed .sidebar-header-row {
+          flex-direction: column !important;
+          gap: 16px !important;
+          align-items: center !important;
+          justify-content: center !important;
+        }
+
         /* Footer actions */
         body.sidebar-collapsed .sidebar-footer-actions {
           flex-direction: column !important;
@@ -1036,17 +1044,42 @@ export default function Sidebar() {
         )}
         style={{ background: "var(--bg-surface)" }}
       >
-        {/* Mobile Sidebar Logo Header */}
-        <div className="lg:hidden flex items-center justify-between px-5 py-4 border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-base)]">
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="text-[var(--text-primary)]" aria-label="Ir al inicio">
-            <ObraProLogo variante="completo" alto={30} />
-          </Link>
-          <button
-            onClick={() => setMobileOpen(false)}
-            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-            aria-label="Cerrar menú"
+        {/* Sidebar Header (Logo + Buscador) */}
+        <div className="flex flex-col border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-surface)] px-4 py-5 gap-5">
+          <div className="sidebar-header-row flex items-center justify-between">
+            <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="text-[var(--text-primary)] flex items-center justify-center overflow-hidden h-7" aria-label="Ir al inicio">
+              <div className="logo-completo block transition-opacity duration-300">
+                <ObraProLogo variante="logotipo" alto={26} />
+              </div>
+              <div className="logo-isotipo hidden transition-opacity duration-300">
+                <ObraProLogo variante="isotipo" alto={26} />
+              </div>
+            </Link>
+            
+            <div className="transition-all duration-300">
+              <SidebarToggle />
+            </div>
+
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="lg:hidden p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label="Cerrar menú"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          
+          <button 
+             className="sidebar-label w-full flex items-center justify-between px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-[var(--text-muted)] hover:border-[var(--border-default)] transition-colors shadow-sm"
+             onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
           >
-            <X size={16} />
+             <div className="flex items-center gap-2.5">
+                <Search size={15} />
+                <span className="text-[12.5px] font-medium tracking-tight">Buscar módulo...</span>
+             </div>
+             <div className="text-[10px] font-mono font-bold bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-md border border-[var(--border-subtle)]">
+                ⌘K
+             </div>
           </button>
         </div>
 

@@ -55,37 +55,23 @@ export default function DashboardLayout({
               <div className="hidden md:block absolute bottom-4 xl:bottom-8 left-4 xl:left-8 w-4 h-4 border-b-2 border-l-2 border-[var(--primary)] pointer-events-none z-50" />
               <div className="hidden md:block absolute bottom-4 xl:bottom-8 right-4 xl:right-8 w-4 h-4 border-b-2 border-r-2 border-[var(--primary)] pointer-events-none z-50" />
 
-              {/* Marco principal */}
-              <div className="w-full h-full flex flex-col bg-[var(--bg-surface)] border-0 md:border border-[var(--text-primary)] shadow-none md:shadow-2xl overflow-hidden relative">
+              {/* Marco principal: Sidebar a la izquierda (full-height), Contenido a la derecha */}
+              <div className="w-full h-full flex bg-[var(--bg-surface)] border-0 md:border border-[var(--text-primary)] shadow-none md:shadow-2xl overflow-hidden relative">
 
-                {/* FILA 1: Top Bar */}
-                <div className="flex h-[4.5rem] w-full border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-base)] overflow-hidden">
-                  {/* Logo y botón colapsar — solo lg+ */}
-                  <div 
-                    className="hidden lg:flex shrink-0 border-r border-[var(--border-default)] items-center px-4 justify-between transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                    style={{ width: "var(--sidebar-width, 270px)" }}
-                  >
-                    <a href="/dashboard" aria-label="ObraPro — Inicio" className="text-[var(--text-primary)] overflow-hidden shrink-0 flex items-center">
-                      <div className="logo-completo block">
-                        <ObraProLogo variante="logotipo" alto={28} />
-                      </div>
-                      <div className="logo-isotipo hidden">
-                        <ObraProLogo variante="isotipo" alto={28} />
-                      </div>
-                    </a>
-                    <SidebarToggle />
-                  </div>
+                {/* COLUMNA 1: Sidebar */}
+                <Sidebar />
 
-                  {/* CommandCenter */}
-                  <div className="flex-1 min-w-0">
+                {/* COLUMNA 2: Barra superior + Contenido Principal */}
+                <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
+                {/* FILA 1: Top Bar (Buscador) */}
+                <div className="flex h-[4.5rem] w-full border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-base)] overflow-hidden px-4 md:px-8">
+                  <div className="flex-1 min-w-0 flex items-center">
                     <CommandCenter />
                   </div>
                 </div>
 
-                {/* FILA 2: Sidebar + Contenido */}
+                {/* FILA 2: Contenido */}
                 <div className="flex flex-1 min-h-0 w-full overflow-hidden">
-                  {/* El Sidebar mismo tiene lógica para mobile (fixed) y desktop (static, w-270px) */}
-                  <Sidebar />
 
                   {/* Contenido principal.
                       `@container/main`: las páginas responden al ANCHO REAL del
