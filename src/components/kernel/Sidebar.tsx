@@ -608,7 +608,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               <button
                 onClick={() => toggle(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-none cursor-pointer transition-all duration-300 group",
+                  "sidebar-item-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-none cursor-pointer transition-all duration-300 group",
                   groupActive
                     ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-none"
                     : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
@@ -624,13 +624,13 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                   )}
                   strokeWidth={groupActive ? 2.5 : 2}
                 />
-                <span className="flex-1 text-[12.5px] text-left font-sora tracking-wide">
+                <span className="sidebar-label flex-1 text-[12.5px] text-left font-sora tracking-wide">
                   {item.name}
                 </span>
                 <ChevronDown
                   size={14}
                   className={cn(
-                    "flex-shrink-0 transition-transform duration-300",
+                    "sidebar-label flex-shrink-0 transition-transform duration-300",
                     isExp
                       ? "rotate-180 text-[var(--text-secondary)]"
                       : "text-[var(--text-muted)]",
@@ -639,7 +639,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               </button>
 
               {isExp && (
-                <div className="ml-[26px] pl-4 border-l-2 border-[var(--border-subtle)] mt-2 mb-3 space-y-1">
+                <div className="sidebar-submenu ml-[26px] pl-4 border-l-2 border-[var(--border-subtle)] mt-2 mb-3 space-y-1">
                   {item.sub!.map((sub) => {
                     const sa = isSubActive(sub.href);
                     return (
@@ -647,11 +647,11 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                         key={sub.href}
                         href={sub.href}
                         onClick={onClose}
-                        className="block group"
+                        className="sidebar-item-btn block group"
                       >
                         <div
                           className={cn(
-                            "relative flex items-center gap-3 px-3 py-2.5 rounded-none transition-all duration-300",
+                            "sidebar-item-btn relative flex items-center gap-3 px-3 py-2.5 rounded-none transition-all duration-300",
                             sa
                               ? "text-[var(--primary)] font-mono font-bold bg-[var(--bg-surface)] border border-[var(--primary)]"
                               : "text-[var(--text-secondary)] font-mono hover:text-[var(--text-primary)] hover:bg-transparent border border-transparent hover:border-[color-mix(in_srgb,var(--text-primary)_10%,transparent)]",
@@ -670,13 +670,15 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                             )}
                             strokeWidth={sa ? 2.5 : 2}
                           />
-                          <span className="flex-1 tracking-wide">
+                          <span className="sidebar-label flex-1 tracking-wide">
                             {sub.name}
                           </span>
-                          {sub.badge && <Badge tipo={sub.badge} />}
-                          {sidebarConfig.pronto.includes(
-                            sub.href as unknown as string,
-                          ) && <Badge tipo="pronto" />}
+                          <span className="sidebar-label flex shrink-0 items-center gap-1">
+                            {sub.badge && <Badge tipo={sub.badge} />}
+                            {sidebarConfig.pronto.includes(
+                              sub.href as unknown as string,
+                            ) && <Badge tipo="pronto" />}
+                          </span>
                         </div>
                       </Link>
                     );
@@ -724,17 +726,17 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 
       {/* Footer: Workspace Switcher */}
       <div
-        className="p-4 bg-[var(--bg-base)]"
+        className="p-4 bg-[var(--bg-base)] transition-all duration-300"
         style={{
           borderTop: "1px solid var(--border-default)",
         }}
       >
         <WorkspaceSwitcher />
-        <div className="flex items-center justify-between mt-4 px-1">
-          <div className="text-[9px] font-bold font-mono uppercase tracking-[0.15em] text-[var(--text-muted)]">
+        <div className="sidebar-footer-actions flex items-center justify-between mt-4 px-1 transition-all duration-300">
+          <div className="sidebar-footer-version text-[9px] font-bold font-mono uppercase tracking-[0.15em] text-[var(--text-muted)]">
             ObraPro Chile v1.0 © 2026
           </div>
-          <div className="flex items-center gap-2">
+          <div className="sidebar-footer-actions flex items-center gap-2">
             <button
               onClick={() => setShowTheme(true)}
               title="Cambiar tema"
@@ -941,11 +943,72 @@ export default function Sidebar() {
       <style
         dangerouslySetInnerHTML={{
           __html: `
-        body.sidebar-collapsed #main-sidebar-aside {
-          width: 0px !important;
+        :root {
+          --sidebar-width: 270px;
+        }
+        body.sidebar-collapsed {
+          --sidebar-width: 76px;
+        }
+        
+        /* Transición de los logos del Top Bar */
+        body.sidebar-collapsed .logo-completo { display: none !important; }
+        body.sidebar-collapsed .logo-isotipo { display: block !important; }
+        
+        /* Sidebar transition */
+        #main-sidebar-aside {
+          width: var(--sidebar-width) !important;
+          transition: width 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+        
+        /* Textos, flechas y medallas: transiciones suaves */
+        #main-sidebar-aside .sidebar-label {
+          transition: opacity 0.2s ease, max-width 0.3s ease, margin 0.3s ease;
+          overflow: hidden;
+          white-space: nowrap;
+          max-width: 200px;
+          opacity: 1;
+        }
+        
+        body.sidebar-collapsed #main-sidebar-aside .sidebar-label {
           opacity: 0 !important;
+          max-width: 0px !important;
           margin-left: 0 !important;
-          transform: translateX(-100%) !important;
+          margin-right: 0 !important;
+          pointer-events: none;
+        }
+
+        /* Submenús: ocultar al colapsar */
+        body.sidebar-collapsed #main-sidebar-aside .sidebar-submenu {
+          display: none !important;
+        }
+        
+        /* Botones: centrar íconos */
+        body.sidebar-collapsed #main-sidebar-aside .sidebar-item-btn {
+          padding-left: 0 !important;
+          padding-right: 0 !important;
+          justify-content: center !important;
+        }
+        
+        /* Títulos de grupos */
+        body.sidebar-collapsed .sidebar-group-title {
+          text-align: center;
+          font-size: 0;
+        }
+        body.sidebar-collapsed .sidebar-group-title::after {
+          content: "—";
+          font-size: 12px;
+          letter-spacing: -1px;
+        }
+
+        /* Footer actions */
+        body.sidebar-collapsed .sidebar-footer-actions {
+          flex-direction: column !important;
+          gap: 12px !important;
+          align-items: center !important;
+          justify-content: center !important;
+        }
+        body.sidebar-collapsed .sidebar-footer-version {
+          display: none !important;
         }
       `,
         }}
@@ -968,10 +1031,8 @@ export default function Sidebar() {
           "lg:static lg:z-auto",
           "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
-          "w-[270px]",
           "h-full rounded-none overflow-hidden border-r border-[var(--border-default)]",
-          "shadow-none backdrop-blur-none",
-          "",
+          "shadow-none backdrop-blur-none"
         )}
         style={{ background: "var(--bg-surface)" }}
       >

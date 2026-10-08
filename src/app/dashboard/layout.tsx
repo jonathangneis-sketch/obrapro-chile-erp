@@ -3,6 +3,7 @@
 
 import type { Metadata } from "next";
 import Sidebar from "@/components/kernel/Sidebar";
+import SidebarToggle from "@/components/kernel/SidebarToggle";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { DashboardShell } from "@/components/kernel/DashboardShell";
 import CommandCenter from "@/components/kernel/CommandCenter";
@@ -59,11 +60,20 @@ export default function DashboardLayout({
 
                 {/* FILA 1: Top Bar */}
                 <div className="flex h-[4.5rem] w-full border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-base)] overflow-hidden">
-                  {/* Logo — solo lg+ */}
-                  <div className="hidden lg:flex w-[270px] shrink-0 border-r border-[var(--border-default)] items-center px-6">
-                    <a href="/dashboard" aria-label="ObraPro — Inicio" className="text-[var(--text-primary)]">
-                      <ObraProLogo variante="completo" alto={36} />
+                  {/* Logo y botón colapsar — solo lg+ */}
+                  <div 
+                    className="hidden lg:flex shrink-0 border-r border-[var(--border-default)] items-center px-4 justify-between transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    style={{ width: "var(--sidebar-width, 270px)" }}
+                  >
+                    <a href="/dashboard" aria-label="ObraPro — Inicio" className="text-[var(--text-primary)] overflow-hidden shrink-0 flex items-center">
+                      <div className="logo-completo block">
+                        <ObraProLogo variante="logotipo" alto={28} />
+                      </div>
+                      <div className="logo-isotipo hidden">
+                        <ObraProLogo variante="isotipo" alto={28} />
+                      </div>
                     </a>
+                    <SidebarToggle />
                   </div>
 
                   {/* CommandCenter */}

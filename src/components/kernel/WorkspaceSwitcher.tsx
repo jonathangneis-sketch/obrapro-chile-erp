@@ -193,7 +193,7 @@ export default function WorkspaceSwitcher() {
         <button
           id="workspace-switcher-btn"
           onClick={() => setAbierto((p) => !p)}
-          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer text-left transition-all duration-200 border ${
+          className={`sidebar-item-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer text-left transition-all duration-300 border ${
             abierto
               ? "bg-[var(--bg-surface)]/10 border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)]"
               : "bg-transparent border-transparent hover:brightness-110/5"
@@ -209,7 +209,7 @@ export default function WorkspaceSwitcher() {
           )}
 
           {/* Nombre + rol */}
-          <div className="flex-1 overflow-hidden">
+          <div className="sidebar-label flex-1 overflow-hidden transition-all duration-300">
             <div className="text-[12px] font-bold text-[var(--text-secondary)] truncate">
               {workspaceActivo?.nombre ?? nombreUsuario}
             </div>
@@ -222,12 +222,12 @@ export default function WorkspaceSwitcher() {
           {cargando ? (
             <Loader2
               size={14}
-              className="text-[var(--text-secondary)] animate-spin flex-shrink-0"
+              className="sidebar-label text-[var(--text-secondary)] animate-spin flex-shrink-0"
             />
           ) : (
             <ChevronDown
               size={14}
-              className={`text-[var(--text-secondary)] flex-shrink-0 transition-transform duration-200 ${abierto ? "rotate-180" : "rotate-0"}`}
+              className={`sidebar-label text-[var(--text-secondary)] flex-shrink-0 transition-transform duration-200 ${abierto ? "rotate-180" : "rotate-0"}`}
             />
           )}
         </button>
