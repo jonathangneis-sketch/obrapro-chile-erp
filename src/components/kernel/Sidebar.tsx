@@ -12,6 +12,20 @@ import WorkspaceSwitcher from "@/components/kernel/WorkspaceSwitcher";
 import ThemeSelector from "@/components/kernel/ThemeSelector";
 import SidebarToggle from "@/components/kernel/SidebarToggle";
 import {
+  Command,
+  LayoutTemplate,
+  Container,
+  Landmark,
+  Activity,
+  Settings2,
+  Shield,
+  Fingerprint,
+  Component,
+  Database,
+  Target,
+  KanbanSquare,
+  Box,
+  BriefcaseBusiness,
   Home,
   FolderOpen,
   DollarSign,
@@ -54,7 +68,7 @@ import {
 type SubItem = {
   name: string;
   href: string;
-  icon: React.ElementType;
+  permission?: string;
   badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
 };
 type SectionAccent = "blue" | "emerald" | "purple" | "amber";
@@ -62,13 +76,11 @@ type SectionAccent = "blue" | "emerald" | "purple" | "amber";
 type NavItem = {
   id: string;
   name: string;
-  icon: React.ElementType;
+  icon?: React.ElementType;
   href?: string;
   permission?: string;
   sub?: SubItem[];
   badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
-  isSection?: boolean;
-  description?: string;
   accent?: SectionAccent;
 };
 
@@ -81,12 +93,14 @@ const SECTION_ACCENT: Record<
   blue: {
     iconBg: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]",
     iconText: "text-[var(--status-info)]",
-    iconBorder: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
+    iconBorder:
+      "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
   },
   emerald: {
     iconBg: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]",
     iconText: "text-[var(--status-success)]",
-    iconBorder: "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
+    iconBorder:
+      "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
   },
   purple: {
     iconBg: "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]",
@@ -96,7 +110,8 @@ const SECTION_ACCENT: Record<
   amber: {
     iconBg: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]",
     iconText: "text-[var(--status-warning)]",
-    iconBorder: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+    iconBorder:
+      "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
   },
 };
 
@@ -155,129 +170,122 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "operations",
     name: "Centro de Operaciones",
-    icon: Home,
+    icon: Command,
     href: "/dashboard",
   },
-
+  {
+    id: "sec_comercial",
+    name: "Desarrollo de Negocios",
+    icon: LayoutTemplate,
+    accent: "blue",
+    sub: [
+      {
+        id: "crm",
+        name: "CRM Comercial",
+        permission: "crm",
+        href: "/dashboard/crm",
+        badge: "core",
+      },
+      {
+        id: "licitacion",
+        name: "Licitaciones y Estudios",
+        permission: "licitaciones",
+        href: "/dashboard/licitaciones-estudios",
+        badge: "core",
+      },
+    ],
+  },
   {
     id: "sec_core",
-    name: "Gestión Operativa",
-    icon: FolderOpen,
-    isSection: true,
-    description: "Proyectos, obras y comerciales",
-    accent: "blue",
+    name: "Gestión de Proyectos",
+    icon: KanbanSquare,
+    accent: "amber",
+    sub: [
+      {
+        id: "proyectos",
+        name: "Portafolio de Proyectos",
+        permission: "proyectos",
+        href: "/dashboard/proyectos",
+        badge: "core",
+      },
+    ],
   },
-  {
-    id: "proyectos",
-    name: "Portafolio de Proyectos",
-    icon: LayoutGrid,
-    permission: "proyectos",
-    href: "/dashboard/proyectos",
-    badge: "core",
-  },
-  {
-    id: "licitacion",
-    name: "Licitaciones y Estudios",
-    icon: Gavel,
-    permission: "licitaciones",
-    href: "/dashboard/licitaciones-estudios",
-    badge: "core",
-  },
-  {
-    id: "crm",
-    name: "CRM Comercial",
-    icon: Briefcase,
-    permission: "crm",
-    href: "/dashboard/crm",
-    badge: "core",
-  },
-
   {
     id: "sec_abastecimiento",
     name: "Cadena de Suministro",
-    icon: Package,
-    isSection: true,
-    description: "Abastecimiento, contratos y activos",
+    icon: Box,
     accent: "amber",
+    sub: [
+      {
+        id: "abastecimiento-hub",
+        name: "Centro de Abastecimiento",
+        permission: "abastecimiento",
+        href: "/dashboard/abastecimiento",
+        badge: "core",
+      },
+    ],
   },
-  {
-    id: "abastecimiento-hub",
-    name: "Centro de Abastecimiento",
-    icon: ShoppingCart,
-    permission: "abastecimiento",
-    href: "/dashboard/abastecimiento",
-    badge: "core",
-  },
-
   {
     id: "sec_empresa",
     name: "Administración y Finanzas",
-    icon: Building2,
-    isSection: true,
-    description: "Personal y finanzas",
+    icon: Landmark,
     accent: "emerald",
+    sub: [
+      {
+        id: "rrhh",
+        name: "Capital Humano",
+        permission: "rrhh",
+        href: "/dashboard/rrhh",
+        badge: "core",
+      },
+      {
+        id: "finanzas",
+        name: "Finanzas y Tesorería",
+        permission: "finanzas",
+        href: "/dashboard/finanzas",
+        badge: "pro",
+      },
+    ],
   },
-  {
-    id: "rrhh",
-    name: "Capital Humano",
-    icon: Users,
-    permission: "rrhh",
-    href: "/dashboard/rrhh",
-    badge: "core",
-  },
-  {
-    id: "finanzas",
-    name: "Finanzas y Tesorería",
-    icon: DollarSign,
-    permission: "finanzas",
-    href: "/dashboard/finanzas",
-    badge: "pro",
-  },
-
   {
     id: "sec_inteligencia",
     name: "Inteligencia y Reportes",
-    icon: Sparkles,
-    isSection: true,
-    description: "Reportes y análisis de datos",
+    icon: Activity,
     accent: "purple",
+    sub: [
+      {
+        id: "reportes",
+        name: "Reportes y BI",
+        permission: "reportes",
+        href: "/dashboard/reportes/dashboard",
+        badge: "pro",
+      },
+    ],
   },
-  {
-    id: "reportes",
-    name: "Reportes y BI",
-    icon: PieChart,
-    permission: "reportes",
-    href: "/dashboard/reportes/dashboard",
-    badge: "pro",
-  },
-
   {
     id: "sec_config",
     name: "Configuración Global",
-    icon: SlidersHorizontal,
-    isSection: true,
-    description: "Cuenta, organización y seguridad",
+    icon: Settings2,
     accent: "amber",
-  },
-  {
-    id: "perfil",
-    name: "Mi Cuenta",
-    icon: Hexagon,
-    href: "/dashboard/perfil",
-  },
-  {
-    id: "empresa-hub",
-    name: "Organización",
-    icon: Building2,
-    permission: "empresa",
-    href: "/dashboard/empresa",
-  },
-  {
-    id: "configuracion",
-    name: "Equipo de Trabajo",
-    icon: Users,
-    permission: "configuracion",
-    href: "/dashboard/configuracion",
+    sub: [
+      {
+        id: "perfil",
+        name: "Mi Cuenta",
+        href: "/dashboard/perfil",
+      },
+      {
+        id: "empresa-hub",
+        name: "Organización",
+        permission: "empresa",
+        href: "/dashboard/empresa",
+      },
+      {
+        id: "configuracion",
+        name: "Equipo de Trabajo",
+        permission: "configuracion",
+        href: "/dashboard/configuracion",
+      },
+    ],
   },
 ];
 
@@ -334,7 +342,11 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
       className="flex items-center justify-between px-5 py-6 relative"
       style={{ borderBottom: "1px solid var(--border-subtle)" }}
     >
-      <Link href="/dashboard" className="min-w-0 text-[var(--text-primary)]" aria-label="Ir al inicio">
+      <Link
+        href="/dashboard"
+        className="min-w-0 text-[var(--text-primary)]"
+        aria-label="Ir al inicio"
+      >
         <ObraProLogo variante="completo" alto={34} />
       </Link>
 
@@ -427,25 +439,23 @@ function MainNav({ onClose }: { onClose?: () => void }) {
   }, [pathname]);
 
   const visibleNav = useMemo(() => {
-    const pasaFiltro = (item: (typeof MAIN_NAV)[number]) => {
-      if (sidebarConfig.hidden.includes(item.id)) return false;
-      return !item.permission || canAccess(item.permission);
-    };
+    return MAIN_NAV.map((item) => {
+      // Si el ítem no tiene subs (ej: Dashboard), chequear permiso directo
+      if (!item.sub) {
+        if (sidebarConfig.hidden.includes(item.id)) return null;
+        if (item.permission && !canAccess(item.permission)) return null;
+        return item;
+      }
 
-    const items = MAIN_NAV.filter(pasaFiltro);
+      // Si tiene subs, filtrar los subs a los que tenga permiso
+      const sub = item.sub.filter((s) => {
+        if (sidebarConfig.hidden.includes(s.id)) return false;
+        return !s.permission || canAccess(s.permission);
+      });
 
-    // Un encabezado de sección no declara `permission`, así que sobrevivía al
-    // filtro aunque TODOS sus módulos quedaran ocultos: se veía el título
-    // ("Administración y Finanzas") sin nada debajo, como si el menú estuviera
-    // roto. Se descarta toda sección que quede sin hijos visibles.
-    return items.filter((item, i) => {
-      if (!item.isSection) return true;
-      const siguiente = items.slice(i + 1);
-      const finDeSeccion = siguiente.findIndex((x) => x.isSection);
-      const hijos =
-        finDeSeccion === -1 ? siguiente : siguiente.slice(0, finDeSeccion);
-      return hijos.length > 0;
-    });
+      if (sub.length === 0) return null;
+      return { ...item, sub };
+    }).filter(Boolean) as NavItem[];
   }, [canAccess]);
 
   /**
@@ -460,17 +470,17 @@ function MainNav({ onClose }: { onClose?: () => void }) {
    * Es la misma clase de falla que este proyecto viene corrigiendo: el sistema
    * toma una decisión razonable y no la comunica. Acá se comunica.
    */
-  const modulosOcultos = useMemo(
-    () =>
-      MAIN_NAV.filter(
+  const modulosOcultos = useMemo(() => {
+    const allItems = MAIN_NAV.flatMap((g) => (g.sub ? g.sub : [g]));
+    return allItems
+      .filter(
         (item) =>
-          !item.isSection &&
           item.permission &&
           !sidebarConfig.hidden.includes(item.id) &&
           !canAccess(item.permission),
-      ).map((item) => item.name),
-    [canAccess],
-  );
+      )
+      .map((item) => item.name);
+  }, [canAccess]);
 
   // ── Secciones colapsables ──────────────────────────────────────────────
   // El menú mostraba 16 módulos con el mismo peso visual y abrumaba: un
@@ -478,16 +488,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
   // (donde vive el flujo de trabajo real) viene abierta; "Empresa" y
   // "Recursos" se abren al hacer clic, o solas si estás dentro de una.
   const sectionOfItem = useMemo(() => {
-    const map: Record<string, string> = {};
-    let current = "";
-    for (const it of MAIN_NAV) {
-      if (it.isSection) {
-        current = it.id;
-        continue;
-      }
-      map[it.id] = current;
-    }
-    return map;
+    return {};
   }, []);
 
   // ⚠ FIX (06-ago-2026): existía un segundo bloque "Ajustes y Sistema"
@@ -500,9 +501,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
   // "Suscripción y Pagos" ahí arriba) y se eliminó este bloque duplicado.
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    sec_estudios_proyectos: true,
-    sec_empresa: false,
-    sec_recursos: false,
+    sec_core: true,
   });
 
   // Si la ruta activa vive dentro de una sección cerrada, se abre sola.
@@ -528,36 +527,12 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 
       {/* El encabezado del menú móvil (logo + cerrar) vive en el <aside> de Sidebar. */}
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
         {visibleNav.map((item) => {
-          if (item.isSection) {
-            const abierta = openSections[item.id] ?? true;
-            return (
-              <button
-                key={item.id}
-                onClick={() => toggleSection(item.id)}
-                aria-expanded={abierta}
-                className="w-full mt-8 mb-3 px-4 group cursor-pointer"
-              >
-                <SectionHeaderContent
-                  icon={item.icon}
-                  accent={item.accent ?? "blue"}
-                  name={item.name}
-                  description={item.description ?? ""}
-                  abierta={abierta}
-                />
-              </button>
-            );
-          }
-
-          // Ítem dentro de una sección cerrada → no se muestra.
-          const seccion = sectionOfItem[item.id];
-          if (seccion && !(openSections[seccion] ?? true)) return null;
-
           const hasSub = !!item.sub?.length;
           const active = isActive(item.href);
-          const isExp = expanded[item.id] ?? false;
-          const groupActive = !!item.sub?.some((s) => isSubActive(s.href));
+          const isExp = openSections[item.id] ?? false;
+          const groupActive = !!item.sub?.some((s) => isActive(s.href));
 
           if (!hasSub && item.href) {
             return (
@@ -565,68 +540,65 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                 key={item.id}
                 href={item.href}
                 onClick={onClose}
-                className="block group mb-1.5"
+                className="block group mb-1.5 px-2"
               >
                 <div
                   className={cn(
-                    "relative flex items-center gap-3.5 px-4 py-3 rounded-none transition-all duration-300 overflow-hidden",
+                    "flex items-center gap-3 py-2 rounded-xl transition-all duration-300",
                     active
-                      ? "text-[var(--primary)] font-mono font-bold bg-[var(--bg-surface)] border border-[var(--primary)]"
-                      : "text-[var(--text-secondary)] font-mono hover:text-[var(--text-primary)] bg-transparent border border-transparent",
+                      ? "text-[var(--text-primary)] font-bold"
+                      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)]",
                   )}
                 >
-                  {active && (
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--primary)] rounded-none" />
-                  )}
                   <item.icon
-                    size={18}
+                    size={17}
                     className={cn(
-                      "flex-shrink-0 transition-all duration-300 relative z-10",
+                      "flex-shrink-0 transition-colors",
                       active
                         ? "text-[var(--primary)]"
                         : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
                     )}
-                    strokeWidth={active ? 2.5 : 2}
+                    strokeWidth={1.5}
                   />
-                  <span className="flex-1 relative z-10 tracking-wide text-xs">
+                  <span className="sidebar-label flex-1 text-[13px] tracking-tight">
                     {item.name}
                   </span>
-                  {/* show 'pronto' badge if configured */}
-                  {(item.badge || sidebarConfig.pronto.includes(item.id)) && (
-                    <Badge
-                      tipo={
-                        item.badge ??
-                        (sidebarConfig.pronto.includes(item.id) ? "pronto" : "")
-                      }
-                    />
-                  )}
                 </div>
               </Link>
             );
           }
 
+          // Es un grupo (acordeón)
+          const a = SECTION_ACCENT[item.accent || "blue"];
+          const isCurrentGroup = groupActive || isExp;
+
           return (
-            <div key={item.id} className="mb-1">
+            <div key={item.id} className="mb-2">
               <button
-                onClick={() => toggle(item.id)}
-                className={cn(
-                  "sidebar-item-btn w-full flex items-center gap-3 px-4 py-2 cursor-pointer transition-all duration-300 group",
-                  groupActive
-                    ? "text-[var(--text-primary)] font-bold"
-                    : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)]",
-                )}
+                onClick={() => toggleSection(item.id)}
+                className="w-full flex items-center justify-between px-2 py-2 cursor-pointer group"
               >
-                <div className={cn(
-                   "flex items-center justify-center w-[34px] h-[34px] rounded-xl flex-shrink-0 transition-colors",
-                   groupActive 
-                     ? "bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] text-[var(--primary)]" 
-                     : "bg-[var(--bg-base)] text-[var(--text-muted)] group-hover:bg-[var(--bg-subtle)] group-hover:text-[var(--primary)] border border-[var(--border-subtle)] group-hover:border-[color-mix(in_srgb,var(--primary)_20%,transparent)]"
-                )}>
-                  <item.icon size={17} strokeWidth={groupActive ? 2.5 : 2} className="drop-shadow-sm" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={cn(
+                      "flex items-center justify-center w-[30px] h-[30px] rounded-lg flex-shrink-0 transition-colors",
+                      a.iconBg,
+                      a.iconText,
+                    )}
+                  >
+                    {item.icon && <item.icon size={16} strokeWidth={1.5} />}
+                  </div>
+                  <span
+                    className={cn(
+                      "sidebar-label flex-1 text-[13px] text-left tracking-tight truncate transition-colors",
+                      isCurrentGroup
+                        ? "text-[var(--text-primary)] font-bold"
+                        : "text-[var(--text-primary)] font-bold",
+                    )}
+                  >
+                    {item.name}
+                  </span>
                 </div>
-                <span className="sidebar-label flex-1 text-[13px] text-left tracking-tight">
-                  {item.name}
-                </span>
                 <ChevronDown
                   size={14}
                   className={cn(
@@ -639,38 +611,25 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               </button>
 
               {isExp && (
-                <div className="sidebar-submenu ml-[26px] pl-4 border-l-2 border-[var(--border-subtle)] mt-2 mb-3 space-y-1">
+                <div className="sidebar-submenu ml-[42px] mt-0.5 mb-3 space-y-0.5">
                   {item.sub!.map((sub) => {
-                    const sa = isSubActive(sub.href);
+                    const sa = isActive(sub.href);
                     return (
                       <Link
                         key={sub.href}
                         href={sub.href}
                         onClick={onClose}
-                        className="sidebar-item-btn block group"
+                        className="block group"
                       >
                         <div
                           className={cn(
-                            "sidebar-item-btn relative flex items-center gap-3 px-3 py-2.5 rounded-none transition-all duration-300",
+                            "sidebar-item-btn relative flex items-center gap-2 px-1 py-1.5 transition-all duration-300",
                             sa
-                              ? "text-[var(--primary)] font-mono font-bold bg-[var(--bg-surface)] border border-[var(--primary)]"
-                              : "text-[var(--text-secondary)] font-mono hover:text-[var(--text-primary)] hover:bg-transparent border border-transparent hover:border-[color-mix(in_srgb,var(--text-primary)_10%,transparent)]",
+                              ? "text-[var(--primary)] font-bold"
+                              : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)]",
                           )}
                         >
-                          {sa && (
-                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--primary)] rounded-none" />
-                          )}
-                          <sub.icon
-                            size={15}
-                            className={cn(
-                              "flex-shrink-0 transition-all duration-300 relative z-10",
-                              sa
-                                ? "text-[var(--primary)]"
-                                : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
-                            )}
-                            strokeWidth={sa ? 2.5 : 2}
-                          />
-                          <span className="sidebar-label flex-1 tracking-wide">
+                          <span className="sidebar-label flex-1 text-[12.5px] tracking-tight truncate text-left">
                             {sub.name}
                           </span>
                           <span className="sidebar-label flex shrink-0 items-center gap-1">
@@ -724,32 +683,44 @@ function MainNav({ onClose }: { onClose?: () => void }) {
         )}
       </nav>
 
-      {/* Footer: Workspace Switcher */}
-      <div
-        className="p-4 bg-[var(--bg-base)] transition-all duration-300"
-        style={{
-          borderTop: "1px solid var(--border-default)",
-        }}
-      >
-        <WorkspaceSwitcher />
-        <div className="sidebar-footer-actions flex items-center justify-between mt-4 px-1 transition-all duration-300">
-          <div className="sidebar-footer-version text-[9px] font-bold font-mono uppercase tracking-[0.15em] text-[var(--text-muted)]">
-            ObraPro Chile v1.0 © 2026
+      {/* Footer: Perfil de Usuario */}
+      <div className="p-4 bg-transparent transition-all duration-300">
+        <button className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-[var(--bg-subtle)] transition-colors text-left group">
+          <div className="w-9 h-9 shrink-0 rounded-full bg-[var(--border-default)] overflow-hidden">
+            {/* Initials placeholder */}
+            <div className="w-full h-full flex items-center justify-center font-bold text-[var(--text-secondary)]">
+              JO
+            </div>
           </div>
-          <div className="sidebar-footer-actions flex items-center gap-2">
+          <div className="sidebar-label flex-1 min-w-0">
+            <div className="text-[13px] font-bold text-[var(--text-primary)] truncate">
+              Jonathan Orellana
+            </div>
+            <div className="text-[11px] font-medium text-[var(--text-muted)] truncate">
+              Administrador
+            </div>
+          </div>
+          <ChevronDown
+            size={14}
+            className="sidebar-label shrink-0 text-[var(--text-muted)]"
+          />
+        </button>
+        <div className="flex items-center justify-between mt-4 px-2 transition-all duration-300 sidebar-footer-actions">
+          <div className="sidebar-footer-version text-[8px] font-bold font-mono uppercase tracking-[0.1em] text-[var(--text-muted)]">
+            OBRAPRO CHILE V1.0 © 2026
+          </div>
+          <div className="flex items-center gap-1">
             <button
               onClick={() => setShowTheme(true)}
-              title="Cambiar tema"
-              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] text-[var(--text-muted)]"
+              className="p-1.5 rounded-xl transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] text-[var(--text-muted)]"
             >
-              <Palette size={15} />
+              <Palette size={14} />
             </button>
             <button
               onClick={() => signOut?.()}
-              title="Cerrar sesión"
-              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] text-[var(--text-muted)]"
+              className="p-1.5 rounded-xl transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] text-[var(--text-muted)]"
             >
-              <LogOut size={15} />
+              <LogOut size={14} />
             </button>
           </div>
         </div>
@@ -836,9 +807,19 @@ const ACCESOS_BARRA_MOVIL: {
   permission?: string;
 }[] = [
   { href: "/dashboard", label: "Inicio", icon: Home },
-  { href: "/dashboard/proyectos", label: "Obras", icon: LayoutGrid, permission: "proyectos" },
+  {
+    href: "/dashboard/proyectos",
+    label: "Obras",
+    icon: LayoutGrid,
+    permission: "proyectos",
+  },
   { href: "/dashboard/rrhh", label: "RRHH", icon: Users, permission: "rrhh" },
-  { href: "/dashboard/finanzas", label: "Finanzas", icon: DollarSign, permission: "finanzas" },
+  {
+    href: "/dashboard/finanzas",
+    label: "Finanzas",
+    icon: DollarSign,
+    permission: "finanzas",
+  },
 ];
 
 function BarraNavegacionMovil({ onAbrirMenu }: { onAbrirMenu: () => void }) {
@@ -888,7 +869,10 @@ function BarraNavegacionMovil({ onAbrirMenu }: { onAbrirMenu: () => void }) {
         type="button"
         onClick={onAbrirMenu}
         aria-label="Abrir menú completo"
-        className={cn(claseItem, "text-[var(--text-muted)] hover:text-[var(--primary)]")}
+        className={cn(
+          claseItem,
+          "text-[var(--text-muted)] hover:text-[var(--primary)]",
+        )}
       >
         <Menu size={20} />
         <span className="text-[10px] font-bold tracking-wide">Menú</span>
@@ -1040,14 +1024,19 @@ export default function Sidebar() {
           "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           "h-full rounded-none overflow-hidden border-r border-[var(--border-default)]",
-          "shadow-none backdrop-blur-none"
+          "shadow-none backdrop-blur-none",
         )}
         style={{ background: "var(--bg-surface)" }}
       >
         {/* Sidebar Header (Logo + Buscador) */}
         <div className="flex flex-col border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-surface)] px-4 py-5 gap-5">
           <div className="sidebar-header-row flex items-center justify-between">
-            <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="text-[var(--text-primary)] flex items-center justify-center overflow-hidden h-7" aria-label="Ir al inicio">
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileOpen(false)}
+              className="text-[var(--text-primary)] flex items-center justify-center overflow-hidden h-7"
+              aria-label="Ir al inicio"
+            >
               <div className="logo-completo block transition-opacity duration-300">
                 <ObraProLogo variante="logotipo" alto={26} />
               </div>
@@ -1055,7 +1044,7 @@ export default function Sidebar() {
                 <ObraProLogo variante="isotipo" alto={26} />
               </div>
             </Link>
-            
+
             <div className="transition-all duration-300">
               <SidebarToggle />
             </div>
@@ -1068,18 +1057,24 @@ export default function Sidebar() {
               <X size={16} />
             </button>
           </div>
-          
-          <button 
-             className="sidebar-label w-full flex items-center justify-between px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-[var(--text-muted)] hover:border-[var(--border-default)] transition-colors shadow-sm"
-             onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
+
+          <button
+            className="sidebar-label w-full flex items-center justify-between px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-[var(--text-muted)] hover:border-[var(--border-default)] transition-colors shadow-sm"
+            onClick={() =>
+              document.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "k", metaKey: true }),
+              )
+            }
           >
-             <div className="flex items-center gap-2.5">
-                <Search size={15} />
-                <span className="text-[12.5px] font-medium tracking-tight">Buscar módulo...</span>
-             </div>
-             <div className="text-[10px] font-mono font-bold bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-md border border-[var(--border-subtle)]">
-                ⌘K
-             </div>
+            <div className="flex items-center gap-2.5">
+              <Search size={15} />
+              <span className="text-[12.5px] font-medium tracking-tight">
+                Buscar módulo...
+              </span>
+            </div>
+            <div className="text-[10px] font-mono font-bold bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-md border border-[var(--border-subtle)]">
+              ⌘K
+            </div>
           </button>
         </div>
 
