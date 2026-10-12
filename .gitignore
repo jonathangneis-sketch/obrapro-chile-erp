@@ -127,3 +127,6 @@ tsconfig.check-*.json
 Claude outputs/
 scratch/
 _legacy_rrhh_stubs/
+capture*.mjs
+*.bundle
+vitest.config.ts.timestamp-*.mjs

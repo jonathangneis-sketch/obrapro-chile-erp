@@ -66,12 +66,22 @@ import {
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
 type SubItem = {
+  id?: string;
   name: string;
   href: string;
+  icon?: React.ElementType;
   permission?: string;
   badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
 };
-type SectionAccent = "blue" | "emerald" | "purple" | "amber";
+type SectionAccent =
+  | "blue"
+  | "emerald"
+  | "purple"
+  | "amber"
+  | "indigo"
+  | "rose"
+  | "teal"
+  | "orange";
 
 type NavItem = {
   id: string;
@@ -82,6 +92,7 @@ type NavItem = {
   sub?: SubItem[];
   badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
   accent?: SectionAccent;
+  isSection?: boolean;
 };
 
 // Clases LITERALES (no armar `bg-${accent}-500/10` por template string: el
@@ -112,6 +123,29 @@ const SECTION_ACCENT: Record<
     iconText: "text-[var(--status-warning)]",
     iconBorder:
       "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+  },
+  indigo: {
+    iconBg: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]",
+    iconText: "text-[var(--status-info)]",
+    iconBorder:
+      "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
+  },
+  rose: {
+    iconBg: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]",
+    iconText: "text-[var(--status-error)]",
+    iconBorder:
+      "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
+  },
+  teal: {
+    iconBg: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]",
+    iconText: "text-[var(--status-success)]",
+    iconBorder:
+      "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
+  },
+  orange: {
+    iconBg: "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]",
+    iconText: "text-[var(--primary)]",
+    iconBorder: "border-[color-mix(in_srgb,var(--primary)_20%,transparent)]",
   },
 };
 
@@ -449,7 +483,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 
       // Si tiene subs, filtrar los subs a los que tenga permiso
       const sub = item.sub.filter((s) => {
-        if (sidebarConfig.hidden.includes(s.id)) return false;
+        if (s.id && sidebarConfig.hidden.includes(s.id)) return false;
         return !s.permission || canAccess(s.permission);
       });
 
@@ -471,12 +505,14 @@ function MainNav({ onClose }: { onClose?: () => void }) {
    * toma una decisión razonable y no la comunica. Acá se comunica.
    */
   const modulosOcultos = useMemo(() => {
-    const allItems = MAIN_NAV.flatMap((g) => (g.sub ? g.sub : [g]));
+    const allItems: (SubItem | NavItem)[] = MAIN_NAV.flatMap(
+      (g) => (g.sub ? g.sub : [g]) as (SubItem | NavItem)[],
+    );
     return allItems
       .filter(
-        (item) =>
+        (item: SubItem | NavItem) =>
           item.permission &&
-          !sidebarConfig.hidden.includes(item.id) &&
+          (!item.id || !sidebarConfig.hidden.includes(item.id)) &&
           !canAccess(item.permission),
       )
       .map((item) => item.name);
@@ -487,7 +523,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
   // usuario nuevo no sabía por dónde empezar. Ahora solo "Preconstrucción"
   // (donde vive el flujo de trabajo real) viene abierta; "Empresa" y
   // "Recursos" se abren al hacer clic, o solas si estás dentro de una.
-  const sectionOfItem = useMemo(() => {
+  const sectionOfItem = useMemo<Record<string, string>>(() => {
     return {};
   }, []);
 
@@ -535,6 +571,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
           const groupActive = !!item.sub?.some((s) => isActive(s.href));
 
           if (!hasSub && item.href) {
+            const ItemIcon = item.icon;
             return (
               <Link
                 key={item.id}
@@ -550,16 +587,18 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                       : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)]",
                   )}
                 >
-                  <item.icon
-                    size={17}
-                    className={cn(
-                      "flex-shrink-0 transition-colors",
-                      active
-                        ? "text-[var(--primary)]"
-                        : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
-                    )}
-                    strokeWidth={1.5}
-                  />
+                  {ItemIcon && (
+                    <ItemIcon
+                      size={17}
+                      className={cn(
+                        "flex-shrink-0 transition-colors",
+                        active
+                          ? "text-[var(--primary)]"
+                          : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
+                      )}
+                      strokeWidth={1.5}
+                    />
+                  )}
                   <span className="sidebar-label flex-1 text-[13px] tracking-tight">
                     {item.name}
                   </span>
