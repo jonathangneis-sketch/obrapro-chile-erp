@@ -105,7 +105,7 @@ function GarantiaCard({
           },
         ].map((f) => (
           <div key={f.label} className="min-w-0">
-            <p className="text-[9px] text-[var(--text-secondary)] uppercase font-bold mb-0.5">{f.label}</p>
+            <p className="text-[9.5px] text-[var(--text-secondary)] uppercase font-bold mb-0.5">{f.label}</p>
             <p className="break-words text-xs font-bold text-[var(--text-muted)]">{f.value}</p>
           </div>
         ))}

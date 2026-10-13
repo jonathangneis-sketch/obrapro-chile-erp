@@ -114,11 +114,11 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
         </div>
         <div className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1.5 mt-0.5">
           {org.tipo === "personal" ? (
-            <span className="bg-[var(--accent)]/20 text-[var(--accent)] px-1.5 py-[1px] rounded-none text-[9px] font-bold">
+            <span className="bg-[var(--accent)]/20 text-[var(--accent)] px-1.5 py-[1px] rounded-none text-[9.5px] font-bold">
               PERSONAL
             </span>
           ) : (
-            <span className="bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)] px-1.5 py-[1px] rounded-none text-[9px] font-bold">
+            <span className="bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)] px-1.5 py-[1px] rounded-none text-[9.5px] font-bold">
               EMPRESA
             </span>
           )}
@@ -244,7 +244,7 @@ export default function WorkspaceSwitcher() {
           >
             {/* Cabecera */}
             <div className="px-3 py-2.5 border-b border-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)]">
-              <div className="text-[9px] font-extrabold text-[var(--text-secondary)] uppercase tracking-[0.12em]">
+              <div className="text-[9.5px] font-extrabold text-[var(--text-secondary)] uppercase tracking-[0.12em]">
                 Mis espacios de trabajo
               </div>
             </div>

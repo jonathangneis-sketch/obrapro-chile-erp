@@ -15,6 +15,7 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { motion } from "framer-motion";
 import type { Proyecto } from "@/lib/domain/proyectos/models";
 import { validarRut, formatearRut } from "@/lib/utils";
@@ -176,35 +177,22 @@ export default function NuevoProyectoPage() {
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)] relative overflow-hidden">
       
-      {/* ── Ethereal Glow ── */}
-      <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[800px] h-[600px] rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] blur-[120px] pointer-events-none" />
+      <div className="relative z-10 mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+        <Link
+          href="/dashboard/proyectos"
+          aria-label="Volver a proyectos"
+          className="mb-4 flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)]"
+        >
+          <ChevronLeft size={18} strokeWidth={2.5} aria-hidden />
+        </Link>
 
-      {/* ── TOP NAV ── */}
-      <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--bg-elevated)_80%,transparent)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex items-center gap-4 min-w-0">
-            <Link 
-              href="/dashboard/proyectos"
-              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              <ChevronLeft size={18} strokeWidth={2.5} />
-            </Link>
-            <div className="h-4 w-px bg-[var(--border-subtle)]" />
-            <h1 className="text-[14px] font-bold tracking-tight flex items-center gap-2">
-              <Building2 size={16} className="text-[var(--status-info)]" />
-              Nuevo Proyecto
-            </h1>
+        <EncabezadoPagina seccion="Proyectos" icono={Building2} titulo="Nuevo proyecto">
+          <div className="mt-3 inline-flex items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5">
+            <div className="h-2 w-2 animate-pulse bg-[var(--status-success)]" aria-hidden />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Conectado a ERP</span>
           </div>
-          
-          <div className="flex items-center gap-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-full shadow-sm">
-            <div className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
-            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Conectado a ERP</span>
-          </div>
-        </div>
-      </header>
+        </EncabezadoPagina>
 
-      <div className="max-w-6xl mx-auto px-4 @xl:px-6 py-10 relative z-10">
-        
         {/* ── TOGGLE TIPO PROYECTO ── */}
         <div className="flex justify-center mb-12">
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1.5 rounded-3xl @xl:rounded-full flex flex-col @xl:inline-flex @xl:flex-row w-full max-w-xs @xl:w-auto @xl:max-w-none relative shadow-sm">
@@ -261,7 +249,7 @@ export default function NuevoProyectoPage() {
               className="@4xl:col-span-8 space-y-6 min-w-0"
             >
               {/* BLOQUE 1: IDENTIFICACIÓN */}
-              <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 md:p-8 shadow-sm">
+              <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 @3xl:p-8 shadow-sm">
                 <h3 className="text-[14px] font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
                   <FileText className="text-[var(--text-muted)]" size={16} />
                   Identificación del Proyecto
@@ -307,7 +295,7 @@ export default function NuevoProyectoPage() {
               </div>
 
               {/* BLOQUE 2: LÍNEA BASE (DINERO Y TIEMPO) */}
-              <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
+              <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 @3xl:p-8 shadow-sm relative overflow-hidden">
                 {!isLicitacion && <div className="absolute top-0 right-0 w-64 h-64 bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)] rounded-full blur-[60px] pointer-events-none" />}
                 
                 <h3 className="text-[14px] font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
@@ -362,7 +350,7 @@ export default function NuevoProyectoPage() {
               </div>
 
               {/* BLOQUE 3: UBICACIÓN */}
-              <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 md:p-8 shadow-sm">
+              <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 @3xl:p-8 shadow-sm">
                 <h3 className="text-[14px] font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
                   <MapPin className="text-[var(--text-muted)]" size={16} />
                   Ubicación y Logística

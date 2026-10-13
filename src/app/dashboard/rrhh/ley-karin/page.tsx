@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { createDenunciaAction } from "@/app/actions/leyKarinActions";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { BandejaDenunciasKarin } from "@/components/rrhh/BandejaDenunciasKarin";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
 
@@ -186,17 +187,13 @@ export default function LeyKarinPage() {
   return (
     <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-12 bg-[var(--bg-base)]">
       <div className="max-w-[800px] mx-auto w-full flex flex-col gap-6">
-        <div className="mt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-full text-xs font-black uppercase tracking-wider mb-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-            <ShieldAlert size={14} /> Canal Confidencial
-          </div>
-          <h1 className="text-3xl @2xl:text-4xl font-black text-[var(--text-primary)] tracking-tight break-words">
-            Portal Ley Karin (Ley 21.643)
-          </h1>
-          <p className="text-[var(--text-muted)] mt-2 text-lg">
-            Canal interno para denuncias por acoso laboral, sexual o violencia en el trabajo.
-          </p>
-        </div>
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          icono={ShieldAlert}
+          className="!mb-0"
+          titulo="Portal Ley Karin (Ley 21.643)"
+          descripcion="Canal interno confidencial para denuncias por acoso laboral, sexual o violencia en el trabajo."
+        />
 
         {puedeInstruir && (
           <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1 rounded-xl w-fit max-w-full overflow-x-auto">

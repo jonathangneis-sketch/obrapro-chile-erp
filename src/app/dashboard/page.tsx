@@ -19,7 +19,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDashboardData } from "@/hooks/useDashboardData";
@@ -27,6 +26,7 @@ import { useFinanzasDashboard } from "@/hooks/useFinanzasDashboard";
 import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
 import { B2BPanel, B2BSectionTitle, B2BBadge } from "@/components/b2b";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatCLP, formatCLPCompacto, formatPorcentaje } from "@/lib/utils/formatoMoneda";
 import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
@@ -311,36 +311,24 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 @xl:px-6 @4xl:px-12 @4xl:py-10">
       {/* ══ Encabezado ══ */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.35 }}
-        className="flex flex-col items-stretch border border-[var(--border-default)] bg-[var(--bg-surface)] @4xl:flex-row"
-      >
-        <div className="flex min-w-0 flex-1 flex-col justify-center p-5 @xl:p-6 @5xl:p-8">
-          <div className="flex items-start gap-4 @xl:gap-5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]">
-              <Box size={24} className="text-[var(--primary)]" strokeWidth={1.5} />
-            </div>
-            <div className="flex min-w-0 flex-col">
-              <h1 className="mb-2 break-words font-mono text-xl font-bold uppercase tracking-tight text-[var(--text-primary)] @md:text-2xl @5xl:text-3xl">
-                Centro de Operaciones
-              </h1>
-              <p className="break-words text-[13px] text-[var(--text-muted)]">
-                {saludo()}, {nombreUsuario}. <span className="text-[var(--text-secondary)]">{lineaOperativa}</span>
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-col justify-center border-t border-[var(--border-default)] p-5 @xl:p-6 @4xl:w-[280px] @4xl:border-l @4xl:border-t-0 @5xl:w-[320px] @5xl:p-8">
+      <EncabezadoPagina
+        seccion="Inicio"
+        icono={Box}
+        titulo="Centro de operaciones"
+        descripcion={
+          <>
+            {saludo()}, {nombreUsuario}. <span className="text-[var(--text-primary)]">{lineaOperativa}</span>
+          </>
+        }
+        acciones={
           <Link
             href="/dashboard/proyectos/nuevo"
-            className="flex w-full items-center justify-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] py-4 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]"
+            className="flex items-center justify-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-5 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]"
           >
-            <Plus size={16} strokeWidth={2.5} /> Nuevo Proyecto
+            <Plus size={16} strokeWidth={2.5} aria-hidden /> Nuevo Proyecto
           </Link>
-        </div>
-      </motion.div>
+        }
+      />
 
       {errorDatos && errorDatos !== "Sin organización asignada" && errorDatos !== "No autenticado" && (
         <div

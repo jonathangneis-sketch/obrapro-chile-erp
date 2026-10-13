@@ -336,34 +336,34 @@ function Badge({
 }) {
   if (tipo === "core") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
+      <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
         CORE
       </span>
     );
   }
   if (tipo === "pro") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
+      <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
         PRO
       </span>
     );
   }
   if (tipo === "beta") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+      <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
         BETA
       </span>
     );
   }
   if (tipo === "nuevo") {
     return (
-      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
+      <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
         NUEVO
       </span>
     );
   }
   return (
-    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+    <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
       {tipo === "pronto" ? "PRONTO" : tipo.toUpperCase()}
     </span>
   );
@@ -745,7 +745,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
           />
         </button>
         <div className="flex items-center justify-between mt-4 px-2 transition-all duration-300 sidebar-footer-actions">
-          <div className="sidebar-footer-version text-[8px] font-bold font-mono uppercase tracking-[0.1em] text-[var(--text-muted)]">
+          <div className="sidebar-footer-version text-[9.5px] font-bold font-mono uppercase tracking-[0.1em] text-[var(--text-muted)]">
             OBRAPRO CHILE V1.0 © 2026
           </div>
           <div className="flex items-center gap-1">

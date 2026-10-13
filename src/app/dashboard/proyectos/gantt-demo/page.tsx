@@ -103,12 +103,12 @@ export default function GanttDemoPage() {
       {/* HEADER NAVBAR */}
       <div className="flex-none bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-4 py-3 flex flex-wrap justify-between items-center gap-3 z-10 shadow-sm">
         <div className="flex items-center gap-4 min-w-0">
-          <Link href="/dashboard" className="p-2 bg-[var(--bg-base)] rounded-lg hover:bg-[var(--border-subtle)] transition-colors">
-            <ChevronLeft size={20} />
+          <Link href="/dashboard" aria-label="Volver al panel" className="p-2 bg-[var(--bg-base)] rounded-lg hover:bg-[var(--border-subtle)] transition-colors">
+            <ChevronLeft size={20} aria-hidden />
           </Link>
           <div>
             <h1 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Clock size={16} className="text-[var(--status-info)]"/> Laboratorio CPM (Gantt)
+              <Clock size={16} className="text-[var(--status-info)]" aria-hidden /> Laboratorio CPM (Gantt)
             </h1>
             <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-muted)]">
               Demo Ruta Crítica Interactiva

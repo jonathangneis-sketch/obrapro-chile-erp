@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { toast } from "sonner";
 import { diasHastaFecha, fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import {
@@ -281,65 +282,37 @@ export default function MantencionesPage() {
   ];
 
   return (
-    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          marginBottom: 24,
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <h1
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8" style={{ background: "transparent" }}>
+      <EncabezadoPagina
+        seccion="Activos y maquinaria"
+        icono={Wrench}
+        titulo="Mantenciones"
+        descripcion="Mantenimiento preventivo y correctivo de maquinaria y equipos"
+        acciones={
+          <button
+            onClick={() => setShowModal(true)}
             style={{
-              fontSize: 22,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              margin: 0,
               display: "flex",
               alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <Wrench size={22} color="var(--primary)" /> Mantenciones
-          </h1>
-          <p
-            style={{
-              color: "var(--text-secondary)",
+              justifyContent: "center",
+              gap: 8,
+              padding: "8px 18px",
+              background: "var(--primary)",
+              color: "var(--text-inverse)",
+              border: "none",
               fontSize: 13,
-              margin: "4px 0 0",
+              fontWeight: 700,
+              cursor: "pointer",
             }}
           >
-            Mantenimiento preventivo y correctivo de maquinaria y equipos
-          </p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "8px 18px",
-            background: "var(--primary)",
-            color: "var(--text-inverse)",
-            border: "none",
-            borderRadius: 8,
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          <Plus size={16} /> Nueva Mantención
-        </button>
-      </div>
+            <Plus size={16} aria-hidden /> Nueva Mantención
+          </button>
+        }
+      />
 
       {/* KPIs */}
       <div
-        className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4"
+        className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4"
         style={{
           gap: 12,
           marginBottom: 24,
@@ -391,14 +364,14 @@ export default function MantencionesPage() {
                 width: 36,
                 height: 36,
                 borderRadius: 9,
-                background: `${color}18`,
+                background: `color-mix(in srgb, ${color} 10%, transparent)`,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
               }}
             >
-              <Icon size={17} color={color} />
+              <Icon size={17} color={color} aria-hidden />
             </div>
             <div style={{ minWidth: 0 }}>
               <div
@@ -430,8 +403,9 @@ export default function MantencionesPage() {
       <div
         style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}
       >
-        <div style={{ position: "relative", flex: "1 1 220px", maxWidth: 260 }}>
+        <div className="w-full @md:w-72" style={{ position: "relative" }}>
           <Search
+            aria-hidden
             size={13}
             color="var(--text-muted)"
             style={{ position: "absolute", left: 10, top: 10 }}
@@ -490,6 +464,7 @@ export default function MantencionesPage() {
           }}
         >
           <Wrench
+            aria-hidden
             size={30}
             color="var(--text-muted)"
             style={{ margin: "0 auto 10px" }}
@@ -531,6 +506,7 @@ export default function MantencionesPage() {
                         textAlign: "left",
                         fontSize: 9.5,
                         fontWeight: 900,
+                        fontFamily: "var(--font-mono)",
                         color: "var(--text-muted)",
                         textTransform: "uppercase",
                         letterSpacing: "0.07em",
@@ -573,7 +549,7 @@ export default function MantencionesPage() {
                             gap: 7,
                           }}
                         >
-                          <Truck size={13} color="var(--text-muted)" />
+                          <Truck size={13} color="var(--text-muted)" aria-hidden />
                           <div>
                             <div
                               style={{
@@ -664,11 +640,11 @@ export default function MantencionesPage() {
                             fontWeight: 800,
                             padding: "3px 9px",
                             borderRadius: 4,
-                            background: `${cfg.color}18`,
+                            background: `color-mix(in srgb, ${cfg.color} 10%, transparent)`,
                             color: cfg.color,
                           }}
                         >
-                          <StatusIcon size={11} />
+                          <StatusIcon size={11} aria-hidden />
                           {estadoVista}
                         </span>
                       </td>
@@ -777,6 +753,7 @@ export default function MantencionesPage() {
                     </h2>
                     <button
                       onClick={() => setShowModal(false)}
+                      aria-label="Cerrar"
                       style={{
                         background: "none",
                         border: "none",

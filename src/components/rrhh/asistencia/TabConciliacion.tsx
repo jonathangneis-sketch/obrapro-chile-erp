@@ -492,7 +492,7 @@ export default function TabConciliacion() {
             >
               Capital Humano — Control de Asistencia
             </p>
-            <h1
+            <h2
               className="text-xl font-bold flex items-center gap-2"
               style={{
                 color: "var(--text-primary)",
@@ -501,7 +501,7 @@ export default function TabConciliacion() {
             >
               <ScanLine size={18} style={{ color: "var(--primary)" }} />
               Conciliación de Jornada
-            </h1>
+            </h2>
           </div>
 
           <div className="flex flex-wrap items-end gap-3 min-w-0">

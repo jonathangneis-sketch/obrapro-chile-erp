@@ -6,6 +6,7 @@ import { APU } from "@/types/apu";
 import { Plus, Search, GitMerge } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { APURepository } from "@/lib/repositories/APURepository";
 
 import { motion } from "framer-motion";
@@ -73,30 +74,22 @@ export default function APUsListPage() {
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[var(--accent)]/30">
-      <header className="sticky top-0 z-40 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 shadow-inner">
-              <GitMerge size={16} strokeWidth={2.5} />
-            </div>
-            <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2 uppercase">
-              Catálogo Maestro APUs
-            </h1>
-          </div>
-          <div className="flex items-center gap-4">
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 space-y-8">
+        <EncabezadoPagina
+          seccion="Maestro de APU"
+          icono={GitMerge}
+          titulo="Catálogo maestro APUs"
+          acciones={
             <button
               onClick={handleCreate}
-              className="flex items-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 rounded-full text-[12px] font-bold transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5"
+              className="flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 text-[12px] font-bold transition-all shadow-md hover:shadow-lg"
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <Plus size={14} strokeWidth={2.5} aria-hidden />
               Nueva Partida
             </button>
-          </div>
-        </div>
-      </header>
+          }
+        />
 
-      <div className="max-w-7xl mx-auto px-4 @xl:px-6 py-8 space-y-8">
-        
         {/* KPIs Bento Grid */}
         <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
@@ -115,7 +108,7 @@ export default function APUsListPage() {
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group flex flex-col justify-center @xl:col-span-2 @4xl:col-span-1">
             <div className="relative w-full">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <Search aria-hidden className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="text"
                 placeholder="Buscar por código o descripción..."
@@ -130,7 +123,7 @@ export default function APUsListPage() {
         {/* Table card */}
         <motion.div
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-          className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden"
+          className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-sm overflow-hidden"
         >
           {loading ? (
             <div className="flex flex-col items-center justify-center p-20 text-[var(--text-muted)] animate-pulse">
@@ -139,7 +132,7 @@ export default function APUsListPage() {
             </div>
           ) : filteredApus.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-20 text-[var(--text-muted)]">
-              <GitMerge size={48} strokeWidth={1} className="mb-4 opacity-30" />
+              <GitMerge size={48} strokeWidth={1} className="mb-4 opacity-30" aria-hidden />
               <p className="text-[15px] font-bold text-[var(--text-primary)] mb-2">No hay partidas maestras</p>
               <p className="text-[13px] text-[var(--text-secondary)]">Crea una Nueva Partida para iniciar la construcción.</p>
             </div>
@@ -148,11 +141,11 @@ export default function APUsListPage() {
               <table className="w-full min-w-[720px] text-left border-collapse">
                 <thead>
                   <tr className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)]">
-                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">Código</th>
-                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">Descripción</th>
-                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-center whitespace-nowrap">Unidad</th>
-                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Rend. Diario</th>
-                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Costo Directo</th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">Código</th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">Descripción</th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-center whitespace-nowrap">Unidad</th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Rend. Diario</th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Costo Directo</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -167,7 +160,7 @@ export default function APUsListPage() {
                           {apu.codigo}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 break-words">
                         <p className="text-[13px] font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">{apu.descripcion}</p>
                       </td>
                       <td className="px-6 py-4 text-center">
@@ -180,7 +173,7 @@ export default function APUsListPage() {
                           {apu.rendimientoDiario}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-right whitespace-nowrap tabular-nums font-mono">
                         <span className="text-[14px] font-black tracking-tight text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
                           ${(apu.costoDirecto || 0).toLocaleString("es-CL")}
                         </span>

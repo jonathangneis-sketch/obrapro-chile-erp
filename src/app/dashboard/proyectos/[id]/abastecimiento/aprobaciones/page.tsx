@@ -21,6 +21,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { subscribeOrdenesCompraPendientes } from "@/lib/repositories/abastecimientoRepository";
@@ -134,40 +135,35 @@ export default function BandejaAprobacionesPage({
     .reduce((acc, curr) => acc + curr.total, 0);
 
   return (
-    <div className="p-4 @xl:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8">
+      <EncabezadoPagina
+        seccion="Abastecimiento"
+        icono={FileText}
+        titulo="Bandeja de aprobaciones"
+        descripcion="Auditoría y control de Órdenes de Compra retenidas por el Escudo Financiero."
+      />
       {errorCarga && (
         <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-sm text-[var(--status-error)]">
           {errorCarga}
         </div>
       )}
-      {/* Header & KPI */}
-      <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-            Bandeja de Aprobaciones
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Auditoría y control de Órdenes de Compra retenidas por el Escudo
-            Financiero.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-4">
-          <Card className="px-4 py-2 bg-[var(--bg-elevated)] border-[var(--border-subtle)]">
-            <div className="text-xs text-[var(--text-muted)] uppercase font-semibold">
-              Pendientes
-            </div>
-            <div className="text-xl font-bold">{ordenes.length}</div>
-          </Card>
-          <Card className="px-4 py-2 border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
-            <div className="text-xs text-[var(--status-error)] uppercase font-semibold flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3" />
-              Monto en Alerta
-            </div>
-            <div className="text-xl font-bold text-[var(--status-error)]">
-              {formatearMonto(montoEnAlerta)}
-            </div>
-          </Card>
-        </div>
+      {/* KPI */}
+      <div className="flex flex-wrap gap-4">
+        <Card className="px-4 py-2 bg-[var(--bg-elevated)] border-[var(--border-subtle)]">
+          <div className="text-xs text-[var(--text-muted)] uppercase font-semibold">
+            Pendientes
+          </div>
+          <div className="text-xl font-bold font-mono">{ordenes.length}</div>
+        </Card>
+        <Card className="px-4 py-2 border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
+          <div className="text-xs text-[var(--status-error)] uppercase font-semibold flex items-center gap-1">
+            <AlertTriangle className="w-3 h-3" aria-hidden />
+            Monto en Alerta
+          </div>
+          <div className="text-xl font-bold font-mono text-[var(--status-error)]">
+            {formatearMonto(montoEnAlerta)}
+          </div>
+        </Card>
       </div>
 
       {/* Listado de OCs */}
@@ -307,7 +303,7 @@ export default function BandejaAprobacionesPage({
 
           <DialogFooter className="sm:justify-between items-center border-t border-[var(--border-subtle)] pt-4">
             {!esGerencia ? (
-              <p className="text-xs text-[var(--text-muted)] italic flex-1">
+              <p className="text-xs text-[var(--text-muted)] flex-1">
                 Requiere permisos de administrador para aprobar.
               </p>
             ) : (

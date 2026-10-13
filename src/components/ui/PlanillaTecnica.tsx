@@ -94,7 +94,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 border: "1px solid rgba(255,255,255,0.25)",
               }}
             >
-              <Icon size={28} color="white" strokeWidth={1.5} />
+              <Icon size={28} color="white" strokeWidth={1.5} aria-hidden />
             </div>
             <div style={{ minWidth: 0 }}>
               <p
@@ -109,7 +109,8 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
               >
                 {meta.label}
               </p>
-              <h1
+              {/* h2: la planilla va incrustada en páginas que ya tienen su <h1>. */}
+              <h2
                 style={{
                   fontSize: 22,
                   fontWeight: 800,
@@ -120,7 +121,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 }}
               >
                 {titulo}
-              </h1>
+              </h2>
             </div>
           </div>
 
@@ -139,7 +140,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
             >
               <div
                 style={{
-                  fontSize: 9,
+                  fontSize: 9.5,
                   fontWeight: 700,
                   letterSpacing: "0.15em",
                   color: "rgba(255,255,255,0.6)",

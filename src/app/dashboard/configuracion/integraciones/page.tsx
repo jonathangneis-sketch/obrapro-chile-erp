@@ -31,7 +31,9 @@ import {
   Users,
   BookOpen,
   Phone,
+  Plug,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   sanitizeString,
   sanitizeRUT,
@@ -468,15 +470,15 @@ function StatusBadge({ status }: { status: IntegStatus }) {
     IntegStatus,
     { label: string; color: string; icon: React.ElementType }
   > = {
-    connected: { label: "Conectado", color: "#22c55e", icon: CheckCircle2 },
+    connected: { label: "Conectado", color: "var(--status-success)", icon: CheckCircle2 },
     not_configured: {
       label: "No configurado",
-      color: "#f59e0b",
+      color: "var(--status-warning)",
       icon: XCircle,
     },
-    error: { label: "Error", color: "#ef4444", icon: AlertCircle },
-    coming_soon: { label: "Próximamente", color: "#6b7280", icon: Zap },
-    manual_export: { label: "Exportación manual disponible", color: "#3b82f6", icon: FileText },
+    error: { label: "Error", color: "var(--status-error)", icon: AlertCircle },
+    coming_soon: { label: "Próximamente", color: "var(--text-muted)", icon: Zap },
+    manual_export: { label: "Exportación manual disponible", color: "var(--status-info)", icon: FileText },
   };
   const { label, color, icon: Icon } = map[status];
   return (
@@ -491,7 +493,7 @@ function StatusBadge({ status }: { status: IntegStatus }) {
         fontWeight: 600,
       }}
     >
-      <Icon size={10} /> {label}
+      <Icon size={10} aria-hidden /> {label}
     </span>
   );
 }
@@ -624,7 +626,7 @@ function ConfigModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.6)",
+        background: "color-mix(in srgb, var(--ink) 60%, transparent)",
         zIndex: 100,
         display: "flex",
         alignItems: "center",
@@ -668,7 +670,7 @@ function ConfigModal({
               flexShrink: 0,
             }}
           >
-            <integ.icon size={20} style={{ color: integ.color }} />
+            <integ.icon size={20} style={{ color: integ.color }} aria-hidden />
           </div>
           <div style={{ minWidth: 0 }}>
             <h3
@@ -711,8 +713,8 @@ function ConfigModal({
               textDecoration: "none",
             }}
           >
-            <ExternalLink size={11} /> Documentación oficial{" "}
-            <ChevronRight size={10} />
+            <ExternalLink size={11} aria-hidden /> Documentación oficial{" "}
+            <ChevronRight size={10} aria-hidden />
           </a>
         )}
 
@@ -748,7 +750,7 @@ function ConfigModal({
                 }}
               >
                 {field.label}{" "}
-                {field.required && <span style={{ color: "#ef4444" }}>*</span>}
+                {field.required && <span style={{ color: "var(--status-error)" }}>*</span>}
               </span>
               {field.type === "select" ? (
                 <select
@@ -826,10 +828,10 @@ function ConfigModal({
               borderRadius: 7,
               fontSize: 11,
               color: testResult.startsWith("✅")
-                ? "#22c55e"
+                ? "var(--status-success)"
                 : testResult.startsWith("⏳")
                   ? "var(--text-muted)"
-                  : "#ef4444",
+                  : "var(--status-error)",
               fontFamily: "JetBrains Mono,monospace",
             }}
           >
@@ -879,8 +881,8 @@ function ConfigModal({
             onClick={handleSave}
             disabled={saving}
             style={{
-              background: saved ? "#22c55e" : "var(--primary)",
-              color: "#fff",
+              background: saved ? "var(--status-success)" : "var(--primary)",
+              color: "var(--bg-surface)",
               border: "none",
               borderRadius: 7,
               padding: "8px 20px",
@@ -922,7 +924,7 @@ function IntegCard({
         background: "var(--bg-surface)",
         borderRadius: 12,
         padding: 18,
-        border: `1px solid ${integ.status === "connected" ? "#22c55e40" : "var(--border-default)"}`,
+        border: `1px solid ${integ.status === "connected" ? "color-mix(in srgb, var(--status-success) 25%, transparent)" : "var(--border-default)"}`,
         display: "flex",
         alignItems: "flex-start",
         gap: 14,
@@ -941,7 +943,7 @@ function IntegCard({
           flexShrink: 0,
         }}
       >
-        <integ.icon size={20} style={{ color: integ.color }} />
+        <integ.icon size={20} style={{ color: integ.color }} aria-hidden />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div
@@ -982,7 +984,7 @@ function IntegCard({
             onClick={() => onConfigure(integ)}
             style={{
               background: "var(--primary)",
-              color: "#fff",
+              color: "var(--bg-surface)",
               border: "none",
               borderRadius: 6,
               padding: "5px 14px",
@@ -994,7 +996,7 @@ function IntegCard({
               gap: 5,
             }}
           >
-            <Settings size={11} /> Configurar
+            <Settings size={11} aria-hidden /> Configurar
           </button>
         )}
         {integ.status === "manual_export" && (
@@ -1003,7 +1005,7 @@ function IntegCard({
               href="/dashboard/rrhh/fiscalizacion-dt"
               style={{
                 background: "var(--primary)",
-                color: "#fff",
+                color: "var(--bg-surface)",
                 border: "none",
                 borderRadius: 6,
                 padding: "5px 14px",
@@ -1016,7 +1018,7 @@ function IntegCard({
                 textDecoration: "none",
               }}
             >
-              <FileText size={11} /> Ir a Portal de Fiscalización
+              <FileText size={11} aria-hidden /> Ir a Portal de Fiscalización
             </a>
           </div>
         )}
@@ -1027,11 +1029,11 @@ function IntegCard({
               alignItems: "center",
               gap: 5,
               fontSize: 11,
-              color: "#22c55e",
+              color: "var(--status-success)",
               fontFamily: "JetBrains Mono,monospace",
             }}
           >
-            <CheckCircle2 size={11} /> Activo y funcionando
+            <CheckCircle2 size={11} aria-hidden /> Activo y funcionando
           </span>
         )}
         {integ.status === "coming_soon" && (
@@ -1130,32 +1132,13 @@ export default function IntegracionesPage() {
   ).length;
 
   return (
-    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <h1
-          style={{
-            color: "var(--text-primary)",
-            fontSize: 20,
-            fontFamily: "Sora,sans-serif",
-            fontWeight: 700,
-            margin: 0,
-          }}
-        >
-          🔌 Integraciones
-        </h1>
-        <p
-          style={{
-            color: "var(--text-muted)",
-            fontSize: 12,
-            margin: "4px 0 0",
-            fontFamily: "Inter,sans-serif",
-          }}
-        >
-          Conecta ObraPro con el ecosistema chileno de servicios — SII,
-          Previred, DT, SENCE y más.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <EncabezadoPagina
+        seccion="Configuración"
+        icono={Plug}
+        titulo="Integraciones"
+        descripcion="Conecta ObraPro con el ecosistema chileno de servicios — SII, Previred, DT, SENCE y más."
+      />
 
       {/* KPIs */}
       <div
@@ -1171,9 +1154,9 @@ export default function IntegracionesPage() {
             label: "Conectadas",
             value:
               connected + (savedConfigs ? Object.keys(savedConfigs).length : 0),
-            color: "#22c55e",
+            color: "var(--status-success)",
           },
-          { label: "Sin configurar", value: configured, color: "#f59e0b" },
+          { label: "Sin configurar", value: configured, color: "var(--status-warning)" },
           {
             label: "Total disponibles",
             value: INTEGRACIONES.filter((i) => i.status !== "coming_soon")
@@ -1225,7 +1208,7 @@ export default function IntegracionesPage() {
             borderRadius: 6,
             border: "1px solid var(--border-default)",
             background: !catActiva ? "var(--primary)" : "transparent",
-            color: !catActiva ? "#fff" : "var(--text-secondary)",
+            color: !catActiva ? "var(--bg-surface)" : "var(--text-secondary)",
             fontSize: 11,
             cursor: "pointer",
           }}
@@ -1241,7 +1224,7 @@ export default function IntegracionesPage() {
               borderRadius: 6,
               border: "1px solid var(--border-default)",
               background: catActiva === cat ? "var(--primary)" : "transparent",
-              color: catActiva === cat ? "#fff" : "var(--text-secondary)",
+              color: catActiva === cat ? "var(--bg-surface)" : "var(--text-secondary)",
               fontSize: 11,
               cursor: "pointer",
             }}

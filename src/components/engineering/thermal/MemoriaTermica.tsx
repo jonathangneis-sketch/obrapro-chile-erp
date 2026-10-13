@@ -739,7 +739,7 @@ function ElementoCard({
           <div>
             <label
               style={{
-                fontSize: 9,
+                fontSize: 9.5,
                 color: "var(--text-muted)",
                 display: "block",
                 marginBottom: 2,
@@ -773,7 +773,7 @@ function ElementoCard({
             <div>
               <label
                 style={{
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   display: "block",
                   marginBottom: 2,
@@ -806,7 +806,7 @@ function ElementoCard({
               />
               <span
                 style={{
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   marginLeft: 4,
                 }}
@@ -898,7 +898,7 @@ function CapasTable({
     <div>
       <div
         style={{
-          fontSize: 9,
+          fontSize: 9.5,
           color: "var(--text-muted)",
           marginBottom: 6,
           textTransform: "uppercase",
@@ -917,7 +917,7 @@ function CapasTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "left",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -928,7 +928,7 @@ function CapasTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "left",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                   width: "40%",
@@ -940,7 +940,7 @@ function CapasTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "right",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -951,7 +951,7 @@ function CapasTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "right",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -962,7 +962,7 @@ function CapasTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "right",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -1027,7 +1027,7 @@ function CapasTable({
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 3,
                           padding: "2px 4px",
-                          fontSize: 9,
+                          fontSize: 9.5,
                         }}
                       >
                         <option value="" disabled>
@@ -1152,7 +1152,7 @@ function SeccionesTable({
     <div>
       <div
         style={{
-          fontSize: 9,
+          fontSize: 9.5,
           color: "var(--text-muted)",
           marginBottom: 6,
           textTransform: "uppercase",
@@ -1183,7 +1183,7 @@ function SeccionesTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "left",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                   width: "35%",
@@ -1195,7 +1195,7 @@ function SeccionesTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "right",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -1206,7 +1206,7 @@ function SeccionesTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "right",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -1217,7 +1217,7 @@ function SeccionesTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "right",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -1228,7 +1228,7 @@ function SeccionesTable({
                 style={{
                   padding: "4px 6px",
                   textAlign: "right",
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: "var(--text-muted)",
                   fontWeight: 600,
                 }}
@@ -1283,7 +1283,7 @@ function SeccionesTable({
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 3,
                           padding: "2px 4px",
-                          fontSize: 9,
+                          fontSize: 9.5,
                         }}
                       >
                         <option value="" disabled>
@@ -1505,7 +1505,7 @@ function TablaVidriazo({
                   key={h}
                   style={{
                     padding: "5px 7px",
-                    fontSize: 9,
+                    fontSize: 9.5,
                     color: "var(--text-muted)",
                     fontWeight: 600,
                     textAlign: "right",

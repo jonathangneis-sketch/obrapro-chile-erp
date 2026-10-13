@@ -19,6 +19,7 @@ import { Boxes, Plus, Search, RotateCcw, Archive } from "lucide-react";
 import type { Resource, ResourceCategory } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAuthToken } from "@/hooks/useAuthToken";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import ResourceTable from "@/components/catalogo/ResourceTable";
 import ResourceModal from "@/components/catalogo/ResourceModal";
 
@@ -157,46 +158,39 @@ export default function CatalogoRecursosPage() {
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
-      <header className="sticky top-0 z-30 bg-[var(--bg-base)]/85 backdrop-blur-md border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20">
-              <Boxes size={16} strokeWidth={2.5} />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-[14px] font-bold tracking-tight uppercase text-[var(--text-primary)]">
-                Catálogo de Recursos
-              </h1>
-              <p className="text-[11px] text-[var(--text-muted)] truncate">
-                {loading
-                  ? "Cargando…"
-                  : `${filtered.length} de ${resources.length} recurso${resources.length === 1 ? "" : "s"} ${status === "active" ? "activos" : "archivados"}`}
-              </p>
-            </div>
-          </div>
+      <div className="mx-auto w-full max-w-7xl space-y-5 p-4 @md:p-6 @3xl:p-8">
+        <EncabezadoPagina
+          seccion="Recursos"
+          icono={Boxes}
+          titulo="Catálogo de recursos"
+          descripcion={
+            loading
+              ? "Cargando…"
+              : `${filtered.length} de ${resources.length} recurso${resources.length === 1 ? "" : "s"} ${status === "active" ? "activos" : "archivados"}`
+          }
+          acciones={
+            <>
+              <button
+                onClick={() => void fetchResources()}
+                disabled={esperandoSesion || loading}
+                title="Recargar catálogo"
+                aria-label="Recargar catálogo"
+                className="h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors disabled:opacity-50"
+              >
+                <RotateCcw size={14} aria-hidden />
+              </button>
+              <button
+                onClick={handleNew}
+                disabled={esperandoSesion}
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                <Plus size={14} strokeWidth={2.5} aria-hidden />
+                Nuevo Recurso
+              </button>
+            </>
+          }
+        />
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => void fetchResources()}
-              disabled={esperandoSesion || loading}
-              title="Recargar catálogo"
-              className="h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors disabled:opacity-50"
-            >
-              <RotateCcw size={14} />
-            </button>
-            <button
-              onClick={handleNew}
-              disabled={esperandoSesion}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90 transition-opacity disabled:opacity-50"
-            >
-              <Plus size={14} strokeWidth={2.5} />
-              Nuevo Recurso
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-7xl mx-auto px-4 @xl:px-6 py-6 space-y-5">
         {/* KPIs por categoría */}
         <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-3">
           {CATEGORIAS.map((cat, i) => (
@@ -226,10 +220,11 @@ export default function CatalogoRecursosPage() {
         </div>
 
         {/* Filtros */}
-        <div className="flex flex-col @xl:flex-row @xl:flex-wrap gap-3">
-          <div className="relative flex-1 min-w-0 @xl:min-w-[220px]">
+        <div className="flex flex-wrap gap-3">
+          <div className="relative w-full min-w-0 @md:w-auto @md:flex-1 @md:min-w-[220px]">
             <Search
               size={14}
+              aria-hidden
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
             <input
@@ -243,7 +238,7 @@ export default function CatalogoRecursosPage() {
           <select
             value={categoria}
             onChange={(e) => setCategoria(toCategoryFilter(e.target.value))}
-            className={fieldCls}
+            className={`${fieldCls} w-full @md:w-auto`}
           >
             <option value="ALL">Todas las categorías</option>
             {CATEGORIAS.map((cat) => (

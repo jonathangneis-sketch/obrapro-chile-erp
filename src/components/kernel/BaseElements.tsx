@@ -133,7 +133,7 @@ export const HUDFrame = ({
           border: `1px solid ${T.border}`,
           borderRadius: 20,
           padding: "2px 10px",
-          fontSize: 9,
+          fontSize: 9.5,
           fontWeight: 700,
           color: T.textMid,
           letterSpacing: "0.12em",

@@ -8,6 +8,7 @@ import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import type { ResumenJornada } from "@/types/asistencia";
 import { motion } from "framer-motion";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 /** Art. 31 inc. 1 Código del Trabajo: las horas extraordinarias no pueden exceder de 2 por día. */
 const LIMITE_HORAS_EXTRA_DIA = 2;
@@ -106,32 +107,26 @@ export default function ConciliacionPage() {
 
   return (
     <div 
-      className="p-4 md:p-8 font-sans transition-colors duration-200"
+      className="p-4 @md:p-6 @3xl:p-8 font-sans transition-colors duration-200"
       style={{ backgroundColor: 'var(--bg-surface)' }}
     >
       <motion.div 
-        className="max-w-6xl mx-auto space-y-6"
+        className="mx-auto w-full max-w-7xl space-y-6"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
         
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] text-xs font-bold rounded-full border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-                Art. 31 y 33 (Código del Trabajo)
-              </span>
-            </div>
-            <h1 className="text-3xl font-black tracking-tight break-words" style={{ color: 'var(--text-primary)' }}>
-              Conciliador de Jornada
-            </h1>
-            <p className="mt-1" style={{ color: 'var(--text-secondary)' }}>
-              Aprobación de horas extraordinarias reales para liquidaciones de sueldo.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          icono={Clock}
+          titulo="Conciliador de jornada"
+          descripcion="Aprobación de horas extraordinarias reales para liquidaciones de sueldo."
+        >
+          <p className="mt-3 inline-flex font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--status-warning)]">
+            Art. 31 y 33 (Código del Trabajo)
+          </p>
+        </EncabezadoPagina>
 
         {/* Resumen */}
         <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-4">
@@ -140,7 +135,7 @@ export default function ConciliacionPage() {
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
             <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] flex items-center justify-center text-[var(--status-info)]">
-              <Clock size={24} />
+              <Clock size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Total Horas Extras</p>
@@ -152,7 +147,7 @@ export default function ConciliacionPage() {
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
             <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] flex items-center justify-center text-[var(--status-warning)]">
-              <AlertTriangle size={24} />
+              <AlertTriangle size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Por Aprobar</p>
@@ -161,7 +156,7 @@ export default function ConciliacionPage() {
           </div>
           <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-5 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] shadow-sm flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] flex items-center justify-center text-[var(--status-error)]">
-              <ShieldAlert size={24} />
+              <ShieldAlert size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-[var(--status-error)] uppercase tracking-wider">Alertas Legales (DT)</p>
@@ -206,11 +201,11 @@ export default function ConciliacionPage() {
                 {registros.map((r) => (
                   <tr key={r.id} className="hover:bg-[var(--bg-surface)] transition-colors">
                     <td className="px-6 py-4">
-                      <p className="font-bold" style={{ color: 'var(--text-primary)' }}>{r.trabajadorNombre}</p>
+                      <p className="font-bold break-words" style={{ color: 'var(--text-primary)' }}>{r.trabajadorNombre}</p>
                       <p className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{formatFechaCL(r.fecha)}</p>
                       {r.horasExtra > LIMITE_HORAS_EXTRA_DIA && (
                         <span className="inline-flex mt-2 items-center gap-1 text-[10px] font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-                          <ShieldAlert size={12} /> Excede 2 hrs/día (Art. 31)
+                          <ShieldAlert size={12} aria-hidden /> Excede 2 hrs/día (Art. 31)
                         </span>
                       )}
                     </td>
@@ -227,10 +222,10 @@ export default function ConciliacionPage() {
                       {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") ? (
                         <div className="flex items-center justify-end gap-2">
                           <button onClick={() => handleRechazar(r.id)} className="p-2 text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-xl transition-colors" title="Rechazar" aria-label="Rechazar horas extras">
-                            <XCircle size={20} />
+                            <XCircle size={20} aria-hidden />
                           </button>
                           <button onClick={() => handleAprobar(r.id, r.horasExtra)} className="p-2 text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] rounded-xl transition-colors" title="Aprobar para pago" aria-label="Aprobar horas extras para pago">
-                            <CheckCircle2 size={20} />
+                            <CheckCircle2 size={20} aria-hidden />
                           </button>
                         </div>
                       ) : (

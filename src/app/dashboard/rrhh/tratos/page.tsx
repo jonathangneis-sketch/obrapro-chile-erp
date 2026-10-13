@@ -34,6 +34,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
@@ -395,7 +396,7 @@ function TratosModule() {
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
-              <Pickaxe size={24} />
+              <Pickaxe size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Tratos en Ejecución</p>
@@ -406,7 +407,7 @@ function TratosModule() {
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
-              <ShieldCheck size={24} />
+              <ShieldCheck size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Pactado</p>
@@ -417,7 +418,7 @@ function TratosModule() {
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
-              <TrendingUp size={24} />
+              <TrendingUp size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Ganado</p>
@@ -428,7 +429,7 @@ function TratosModule() {
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
-              <Clock size={24} />
+              <Clock size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Con F30-1 Pendiente</p>
@@ -440,7 +441,7 @@ function TratosModule() {
 
       {/* Declaración honesta del alcance: qué calcula y qué NO traspasa solo. */}
       <div className="flex gap-3 items-start bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-l-[3px] border-l-[var(--primary)] rounded-xl px-4 py-3">
-        <Info size={15} className="text-[var(--primary)] mt-0.5 shrink-0" />
+        <Info size={15} aria-hidden className="text-[var(--primary)] mt-0.5 shrink-0" />
         <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
           El <strong className="text-[var(--text-primary)]">monto ganado</strong> se calcula como
           precio unitario pactado × cantidad ejecutada, contra la partida del Presupuesto Maestro.
@@ -450,9 +451,9 @@ function TratosModule() {
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div className="relative w-full sm:w-96">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="relative w-full @md:w-96">
+          <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             placeholder="Buscar por contratista, partida o proyecto…"
@@ -465,7 +466,7 @@ function TratosModule() {
           onClick={() => setShowForm((v) => !v)}
           className="flex items-center gap-2 px-4 py-2.5 bg-[var(--status-warning)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
         >
-          {showForm ? <X size={16} /> : <Plus size={16} />}
+          {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           {showForm ? "Cancelar" : "Nuevo Trato"}
         </button>
       </div>
@@ -794,13 +795,12 @@ function TratosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Tratos y Producción</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
-            Trabajo a trato por partida (Art. 42 a) y 44 CT): cantidad ejecutada, monto ganado y saldo.
-          </p>
-        </div>
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          titulo="Tratos y producción"
+          descripcion="Trabajo a trato por partida (Art. 42 a) y 44 CT): cantidad ejecutada, monto ganado y saldo."
+        />
         <TratosModule />
       </div>
     </LocalErrorBoundary>

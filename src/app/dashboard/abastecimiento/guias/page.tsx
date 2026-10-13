@@ -40,6 +40,7 @@ import {
 } from "@/components/kernel/BaseElements";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 /** Timestamp de Firestore (o Date) → "dd-mm-aaaa hh:mm". */
 function fmtFecha(fecha: unknown): string {
@@ -200,7 +201,7 @@ export default function GuiasDespachoPage() {
 
   return (
     <div
-      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
       style={{
         display: "flex",
         flexDirection: "column",
@@ -209,86 +210,35 @@ export default function GuiasDespachoPage() {
     >
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
 
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: "16px",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div
+      <EncabezadoPagina
+        className="mb-0!"
+        seccion="Abastecimiento"
+        icono={Truck}
+        titulo="Guías de despacho"
+        descripcion="Registro de recepciones de material del proyecto activo: qué llegó, cuándo, contra qué orden de compra y quién lo recibió."
+        acciones={
+          <button
+            onClick={handleExportarCSV}
+            disabled={sinProyecto}
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "12px",
-              marginBottom: "8px",
-            }}
-          >
-            <div
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Truck size={20} color="var(--accent)" />
-            </div>
-            <h1
-              style={{
-                fontSize: "24px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.02em",
-                margin: 0,
-              }}
-            >
-              Guías de Despacho
-            </h1>
-          </div>
-          <p
-            style={{
+              justifyContent: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-primary)",
               fontSize: "13px",
-              color: "var(--text-secondary)",
-              paddingLeft: "52px",
-              margin: 0,
-              maxWidth: "760px",
+              fontWeight: 700,
+              cursor: sinProyecto ? "not-allowed" : "pointer",
+              opacity: sinProyecto ? 0.5 : 1,
             }}
           >
-            Registro de recepciones de material del proyecto activo: qué llegó,
-            cuándo, contra qué orden de compra y quién lo recibió.
-          </p>
-        </div>
-        <button
-          onClick={handleExportarCSV}
-          disabled={sinProyecto}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px 16px",
-            background: "var(--bg-elevated)",
-            border: "1px solid var(--border-default)",
-            color: "var(--text-primary)",
-            fontSize: "13px",
-            fontWeight: 700,
-            borderRadius: "12px",
-            cursor: sinProyecto ? "not-allowed" : "pointer",
-            opacity: sinProyecto ? 0.5 : 1,
-          }}
-        >
-          <Download size={16} /> Exportar CSV
-        </button>
-      </div>
+            <Download size={16} aria-hidden /> Exportar CSV
+          </button>
+        }
+      />
 
       {/* Aviso de alcance: qué es y qué NO es esta pantalla. */}
       <div
@@ -302,6 +252,7 @@ export default function GuiasDespachoPage() {
         }}
       >
         <Info
+          aria-hidden
           size={18}
           color="var(--text-muted)"
           style={{ flexShrink: 0, marginTop: "2px" }}
@@ -364,6 +315,7 @@ export default function GuiasDespachoPage() {
           }}
         >
           <AlertTriangle
+            aria-hidden
             size={18}
             color="var(--accent)"
             style={{ flexShrink: 0, marginTop: "2px" }}
@@ -416,7 +368,7 @@ export default function GuiasDespachoPage() {
             background: "var(--bg-base)",
           }}
         >
-          <div style={{ flex: "1 1 280px", maxWidth: "384px", minWidth: 0 }}>
+          <div className="w-full min-w-0 @md:w-80">
             <InputGroup>
               <div
                 style={{
@@ -427,7 +379,7 @@ export default function GuiasDespachoPage() {
                   color: "var(--text-muted)",
                 }}
               >
-                <Search size={16} />
+                <Search size={16} aria-hidden />
               </div>
               <InputGroupInput
                 placeholder="Buscar ítem, OC, guía o responsable..."
@@ -506,7 +458,7 @@ export default function GuiasDespachoPage() {
         </div>
 
         <div style={{ overflowX: "auto" }}>
-          <div className="overflow-x-auto">
+          <div>
             <table
               style={{ width: "100%", minWidth: 820, borderCollapse: "collapse", textAlign: "left" }}
             >

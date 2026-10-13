@@ -210,7 +210,7 @@ export default function MisDatosPage() {
                   </h3>
                   {cat.sensible && (
                     <span
-                      className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md"
+                      className="inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-widest px-2 py-1 rounded-md"
                       style={{ background: "var(--pt-danger-soft)", color: "var(--pt-danger)" }}
                     >
                       <Lock size={10} /> Dato sensible

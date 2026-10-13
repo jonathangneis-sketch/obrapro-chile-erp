@@ -116,6 +116,27 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.21.0] — 2026-10-13
+
+Diseño unificado de extremo a extremo: todas las pantallas del panel se leen y
+se comportan igual, en celular, tablet y escritorio.
+
+- **Un solo encabezado de página** (`EncabezadoPagina`): sección, ícono, título
+  en mono mayúsculas, descripción en Inter, regla inferior y acciones a la
+  derecha (bajan a ancho completo en celular). Reemplaza ~85 encabezados
+  distintos: héroes gigantes, palabras en cursiva serif de colores, cajas
+  "eyebrow", barras sticky y blobs decorativos. `B2BHeader` pasó a ser un alias.
+- **Un solo botón "Volver"**: `BackLink` y el retorno global dibujan lo mismo
+  (alto táctil de 44 px).
+- **Texto mínimo de 9.5 px** en todo el panel (había ~120 usos de 6–9 px).
+- Filtros y buscadores a ancho completo en celular; el encabezado de las tablas
+  de datos puede saltar de línea (memorias de gas y sanitario).
+- Reglas de Firestore: la regla general de la organización permite consultas de
+  listado en subcolecciones (proveedores, documentos de empresa, sucursales).
+  **Requiere desplegar las reglas** (`firebase deploy --only firestore:rules`).
+- Auditoría automática (148 rutas × 360/820/1366 px): sin scroll horizontal, sin
+  elementos fuera de pantalla y sin controles superpuestos.
+
 ## [0.20.0] — 2026-10-08
 
 Documentos con la identidad de ObraPro y el logo de cada empresa.

@@ -203,7 +203,7 @@ export default function VerificacionCondensacion({
         </span>
         <span
           style={{
-            fontSize: 9,
+            fontSize: 9.5,
             color: "var(--text-muted)",
             letterSpacing: "0.04em",
           }}
@@ -260,7 +260,7 @@ export default function VerificacionCondensacion({
             }}
           >
             {resultado.uValue.toFixed(3)}{" "}
-            <span style={{ fontSize: 9, fontWeight: 400 }}>W/m²K</span>
+            <span style={{ fontSize: 9.5, fontWeight: 400 }}>W/m²K</span>
           </span>
         </div>
       </div>
@@ -350,7 +350,7 @@ export default function VerificacionCondensacion({
                 : "Riesgo de moho en superficie interior"}
               <span
                 style={{
-                  fontSize: 9,
+                  fontSize: 9.5,
                   fontWeight: 400,
                   color: "var(--text-muted)",
                   marginLeft: 6,
@@ -391,7 +391,7 @@ export default function VerificacionCondensacion({
             )}
             <div
               style={{
-                fontSize: 9,
+                fontSize: 9.5,
                 color: "var(--text-muted)",
                 marginTop: 4,
                 lineHeight: 1.5,

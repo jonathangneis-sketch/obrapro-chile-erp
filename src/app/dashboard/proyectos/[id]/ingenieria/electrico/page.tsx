@@ -64,7 +64,7 @@ export default function ElectricoPage() {
               className="hidden @5xl:block px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed relative group border-t-2 border-transparent"
             >
               RIC N°13 - S/E
-              <span className="absolute top-1 right-1 text-[8px] text-[var(--text-muted)]">PRÓX.</span>
+              <span className="absolute top-1 right-1 text-[9.5px] text-[var(--text-muted)]">PRÓX.</span>
             </button>
           )}
         </div>

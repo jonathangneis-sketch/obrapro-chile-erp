@@ -6,6 +6,7 @@ import { expedienteService } from "@/lib/services/expedienteService";
 import type { ExpedienteDOM } from "@/lib/domain/permisos/tipos";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { FolderKanban, AlertTriangle } from "lucide-react";
@@ -153,44 +154,43 @@ export default function ExpedienteDOMPage({
   };
 
   return (
-    <div className="p-4 @3xl:p-8 max-w-4xl mx-auto space-y-8 text-[var(--text-primary)] dark:text-[var(--text-primary)]">
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 space-y-6 text-[var(--text-primary)] dark:text-[var(--text-primary)]">
       <Breadcrumbs items={getBreadcrumbs()} />
 
-      <div className="flex flex-col @2xl:flex-row justify-between items-start @2xl:items-center gap-4">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] dark:text-[var(--text-primary)] mb-2">
-            Expediente DOM
-          </h1>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <StatusBadge
-              status={getStatusMap(expediente.estado)}
-              label={expediente.estado.replace("_", " ")}
-            />
-            <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)] font-mono text-xs mt-1 border border-[var(--border-default)] dark:border-[var(--border-default)] px-2 py-0.5 rounded-sm bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)]">
-              {expediente.tipoPermiso.replace("_", " ")}
-            </span>
-          </div>
+      <EncabezadoPagina
+        seccion="Obra"
+        icono={FolderKanban}
+        titulo="Expediente DOM"
+      >
+        <div className="mt-3 flex flex-wrap gap-3 text-sm">
+          <StatusBadge
+            status={getStatusMap(expediente.estado)}
+            label={expediente.estado.replace("_", " ")}
+          />
+          <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)] font-mono text-xs mt-1 border border-[var(--border-default)] dark:border-[var(--border-default)] px-2 py-0.5 rounded-sm bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)]">
+            {expediente.tipoPermiso.replace("_", " ")}
+          </span>
         </div>
+      </EncabezadoPagina>
 
-        <div className="w-full @2xl:w-64 shrink-0 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] border border-[var(--border-default)] dark:border-[var(--border-default)] p-4 rounded-md">
-          <div className="flex justify-between text-sm mb-2">
-            <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)]">
-              Progreso
-            </span>
-            <span className="font-mono tabular-nums font-semibold text-[var(--status-info)]">
-              {progreso}%
-            </span>
-          </div>
-          <div className="w-full bg-[var(--bg-base)] dark:bg-[var(--bg-elevated)] rounded-full h-2 overflow-hidden">
-            <div
-              className="bg-[var(--status-info)] h-2 rounded-full"
-              style={{ width: `${progreso}%` }}
-            ></div>
-          </div>
-          <p className="text-xs text-[var(--text-muted)] mt-2 text-right">
-            {documentosAprobados}/{expediente.documentos.length} listos
-          </p>
+      <div className="w-full @2xl:w-64 shrink-0 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] border border-[var(--border-default)] dark:border-[var(--border-default)] p-4 rounded-md">
+        <div className="flex justify-between text-sm mb-2">
+          <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)]">
+            Progreso
+          </span>
+          <span className="font-mono tabular-nums font-semibold text-[var(--status-info)]">
+            {progreso}%
+          </span>
         </div>
+        <div className="w-full bg-[var(--bg-base)] dark:bg-[var(--bg-elevated)] rounded-full h-2 overflow-hidden">
+          <div
+            className="bg-[var(--status-info)] h-2 rounded-full"
+            style={{ width: `${progreso}%` }}
+          ></div>
+        </div>
+        <p className="text-xs text-[var(--text-muted)] mt-2 text-right">
+          {documentosAprobados}/{expediente.documentos.length} listos
+        </p>
       </div>
 
       {error && (

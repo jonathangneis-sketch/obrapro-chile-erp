@@ -10,6 +10,7 @@ import {
 import { EstadoDePago } from "@/types/finanzas";
 import { useAuth } from "@/contexts/AuthContext";
 
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -109,21 +110,17 @@ export default function AsistenteCrearEDP() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto px-4 @3xl:px-8 py-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-wrap items-center gap-4">
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div>
         <Button variant="outline" onClick={() => router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`)}>
           Volver
         </Button>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-black uppercase text-[var(--text-primary)] break-words">
-            Generador de Estado de Pago{" "}
-            {borrador ? `#${borrador.numeroEdp}` : ""}
-          </h1>
-          <p className="text-[var(--text-secondary)] text-sm">
-            Asistente reactivo de facturación según avance físico
-          </p>
-        </div>
       </div>
+      <EncabezadoPagina
+        seccion="Obra"
+        titulo={`Generador de estado de pago${borrador ? ` #${borrador.numeroEdp}` : ""}`}
+        descripcion="Asistente reactivo de facturación según avance físico"
+      />
 
       <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-6">
         <Card className="@4xl:col-span-2 min-w-0">
@@ -140,7 +137,7 @@ export default function AsistenteCrearEDP() {
                 No hay avances nuevos por cobrar hasta la fecha de corte.
               </div>
             ) : (
-              <div className="rounded-md border overflow-hidden">
+              <div className="rounded-md border overflow-x-auto">
                 <Table className="min-w-[560px]">
                   <TableHeader>
                     <TableRow className="bg-[var(--bg-base)] /50">

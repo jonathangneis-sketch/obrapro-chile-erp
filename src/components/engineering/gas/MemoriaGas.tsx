@@ -732,7 +732,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             {!isToolMode && (
               <button
                 onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-                className="flex items-center gap-1.5 px-3 py-2 mt-1 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all hover:opacity-70"
+                className="flex items-center gap-1.5 px-3 py-2 mt-1 rounded-xl text-[9.5px] font-black uppercase tracking-widest transition-all hover:opacity-70"
                 style={{
                   background: "var(--bg-elevated)",
                   border: "1px solid var(--border-default)",
@@ -744,7 +744,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             )}
             <div className="min-w-0 break-words">
               <p
-                className="text-[8px] font-black uppercase tracking-[0.3em] mb-1"
+                className="text-[9.5px] font-black uppercase tracking-[0.3em] mb-1"
                 style={{ color: "#C2410C" }}
               >
                 DS N°66/2007 SEC · Renouard BP · Motor DDD · {projectName}
@@ -797,7 +797,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 <button
                   key={m}
                   onClick={() => patchEstado({ metodoFittings: m })}
-                  className="px-2.5 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all"
+                  className="px-2.5 py-1.5 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-all"
                   style={{
                     background:
                       metodoFittings === m ? "#F97316" : "transparent",
@@ -944,7 +944,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           <div className="flex items-center gap-1.5 pt-3">
             <MapPin size={11} style={{ color: "#F97316" }} />
             <span
-              className="text-[8px] font-black uppercase tracking-widest"
+              className="text-[9.5px] font-black uppercase tracking-widest"
               style={{ color: "var(--text-muted)" }}
             >
               Comuna:
@@ -961,7 +961,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               }}
             />
             <span
-              className="text-[9px] font-mono font-bold"
+              className="text-[9.5px] font-mono font-bold"
               style={{ color: "#F97316" }}
             >
               T°={tempDiseno}°C
@@ -973,7 +973,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             <>
               <span style={{ color: "var(--border-default)" }}>|</span>
               <span
-                className="text-[9px] pt-3"
+                className="text-[9.5px] pt-3"
                 style={{ color: "var(--text-muted)" }}
               >
                 ΔP:{" "}
@@ -992,7 +992,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 </b>
               </span>
               <span
-                className="text-[9px] pt-3"
+                className="text-[9.5px] pt-3"
                 style={{ color: "var(--text-muted)" }}
               >
                 V.máx:{" "}
@@ -1008,7 +1008,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               </span>
               {resultado.tramoCriticoId && (
                 <span
-                  className="text-[8px] px-2 py-0.5 rounded-full font-black mt-3"
+                  className="text-[9.5px] px-2 py-0.5 rounded-full font-black mt-3"
                   style={{
                     background: "rgba(249,115,22,0.12)",
                     color: "#C2410C",
@@ -1019,7 +1019,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               )}
               <span
                 className={cn(
-                  "text-[8px] px-2 py-0.5 rounded-full font-black mt-3",
+                  "text-[9.5px] px-2 py-0.5 rounded-full font-black mt-3",
                   isCompliant
                     ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]"
                     : "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] animate-pulse",
@@ -1068,7 +1068,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 Red de Tuberías — Renouard BP (DS N°66 Pág. 74 Fórmula 2)
               </p>
               <p
-                className="text-[8px] mt-0.5"
+                className="text-[9.5px] mt-0.5"
                 style={{ color: "var(--text-muted)" }}
               >
                 ΔP (mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82 ·{" "}
@@ -1079,7 +1079,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             </div>
             <button
               onClick={addTramo}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all hover:scale-105"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-all hover:scale-105"
               style={{
                 background: "rgba(249,115,22,0.10)",
                 border: "1px solid rgba(249,115,22,0.25)",
@@ -1130,7 +1130,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                     Caudal Máximo Simultáneo (QMS)
                   </p>
                   <span
-                    className="text-[7px] px-1.5 py-0.5 rounded font-black ml-auto"
+                    className="text-[9.5px] px-1.5 py-0.5 rounded font-black ml-auto"
                     style={{
                       background: "rgba(249,115,22,0.1)",
                       color: "#C2410C",
@@ -1142,7 +1142,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 <div className="p-3 overflow-x-auto">
                   <table
                     className="w-full"
-                    style={{ borderCollapse: "collapse", fontSize: "9px" }}
+                    style={{ borderCollapse: "collapse", fontSize: "9.5px" }}
                   >
                     <thead>
                       <tr style={{ background: "#0F172A" }}>
@@ -1289,7 +1289,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                     Batería / Estanque GLP
                   </p>
                   <span
-                    className="text-[7px] px-1.5 py-0.5 rounded font-black ml-auto"
+                    className="text-[9.5px] px-1.5 py-0.5 rounded font-black ml-auto"
                     style={{
                       background: "rgba(234,88,12,0.1)",
                       color: "#C2410C",
@@ -1337,7 +1337,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                       className="flex justify-between gap-3 py-1 border-b"
                       style={{
                         borderColor: "var(--border-subtle)",
-                        fontSize: "9px",
+                        fontSize: "9.5px",
                       }}
                     >
                       <span style={{ color: "var(--text-muted)" }}>{k}</span>
@@ -1351,7 +1351,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                   ))}
                   {resultado.bateriaResult.warnings.length > 0 && (
                     <div
-                      className="mt-2 text-[8px] font-semibold"
+                      className="mt-2 text-[9.5px] font-semibold"
                       style={{ color: "#DC2626" }}
                     >
                       {resultado.bateriaResult.warnings.map((w, i) => (
@@ -1388,7 +1388,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                   Auditoría Artefactos Tipo A — DS N°66 Art. 61, 62, 63
                 </p>
                 <p
-                  className="text-[8px]"
+                  className="text-[9.5px]"
                   style={{ color: "var(--text-muted)" }}
                 >
                   Sin evacuación propia de humos. Marcar los que apliquen e
@@ -1396,7 +1396,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 </p>
               </div>
               <span
-                className="ml-auto text-[7px] px-2 py-0.5 rounded font-black"
+                className="ml-auto text-[9.5px] px-2 py-0.5 rounded font-black"
                 style={{ background: "rgba(220,38,38,0.1)", color: "#B91C1C" }}
               >
                 RIESGO VITAL
@@ -1405,7 +1405,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             <div className="overflow-x-auto">
               <table
                 className="w-full"
-                style={{ borderCollapse: "collapse", fontSize: "9px" }}
+                style={{ borderCollapse: "collapse", fontSize: "9.5px" }}
               >
                 <thead>
                   <tr style={{ background: "#0F172A" }}>
@@ -1427,7 +1427,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                           padding: "4px 8px",
                           color: "#94A3B8",
                           fontWeight: 900,
-                          fontSize: "7.5px",
+                          fontSize: "9.5px",
                           textTransform: "uppercase",
                           letterSpacing: "0.07em",
                           textAlign: "center",
@@ -1578,7 +1578,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                                   background: "transparent",
                                   border: "1px solid var(--border-subtle)",
                                   borderRadius: 4,
-                                  fontSize: 9,
+                                  fontSize: 9.5,
                                   color: "var(--text-primary)",
                                   padding: "1px 4px",
                                 }}
@@ -1647,7 +1647,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                               <span
                                 style={{
                                   color: "var(--text-muted)",
-                                  fontSize: 8,
+                                  fontSize: 9.5,
                                 }}
                               >
                                 N/A
@@ -1660,7 +1660,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                                   padding: "1px 6px",
                                   borderRadius: 9,
                                   fontWeight: 900,
-                                  fontSize: 8,
+                                  fontSize: 9.5,
                                 }}
                               >
                                 ✓ OK
@@ -1673,14 +1673,14 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                                   padding: "1px 6px",
                                   borderRadius: 9,
                                   fontWeight: 900,
-                                  fontSize: 8,
+                                  fontSize: 9.5,
                                 }}
                                 className="animate-pulse"
                               >
                                 ✗ FALLA
                               </span>
                             ) : (
-                              <span style={{ color: "#F59E0B", fontSize: 8 }}>
+                              <span style={{ color: "#F59E0B", fontSize: 9.5 }}>
                                 Ingresar V
                               </span>
                             )}
@@ -1693,7 +1693,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                               <span
                                 style={{
                                   color: "var(--text-muted)",
-                                  fontSize: 8,
+                                  fontSize: 9.5,
                                 }}
                               >
                                 N/A
@@ -1706,7 +1706,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                                   padding: "1px 6px",
                                   borderRadius: 9,
                                   fontWeight: 900,
-                                  fontSize: 8,
+                                  fontSize: 9.5,
                                 }}
                               >
                                 ✓ OK
@@ -1719,14 +1719,14 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                                   padding: "1px 6px",
                                   borderRadius: 9,
                                   fontWeight: 900,
-                                  fontSize: 8,
+                                  fontSize: 9.5,
                                 }}
                                 className="animate-pulse"
                               >
                                 ✗ FALLA
                               </span>
                             ) : (
-                              <span style={{ color: "#F59E0B", fontSize: 8 }}>
+                              <span style={{ color: "#F59E0B", fontSize: 9.5 }}>
                                 Ingresar A
                               </span>
                             )}
@@ -1748,7 +1748,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                     ? r.warnings.map((w, i) => (
                         <p
                           key={`${tramo.id}-${i}`}
-                          className="text-[8.5px] font-semibold flex items-start gap-1.5"
+                          className="text-[9.5px] font-semibold flex items-start gap-1.5"
                           style={{ color: "#B91C1C" }}
                         >
                           <AlertTriangle
@@ -1769,14 +1769,14 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               className="px-4 pb-3 flex flex-wrap gap-x-4 gap-y-0.5 border-t"
               style={{ borderColor: "var(--border-subtle)", paddingTop: 8 }}
             >
-              <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
                 <b>Art. 62:</b> V_min (m³) = P (kW) − 8 [solo para P &gt; 16 kW]
               </p>
-              <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
                 <b>Art. 63:</b> A_min = P × 4 cm² (directa) / P × 5 cm²
                 (indirecta) [P &gt; 25 kW]
               </p>
-              <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
                 <Home size={8} className="inline mr-0.5" />
                 Tipo A: combustión con aire interior — sin flue propio
                 (calefones murales, calefactores).

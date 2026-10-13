@@ -223,7 +223,7 @@ export default function DocumentosPage() {
                   {doc.estado === "firmado" ? <ShieldCheck size={20} strokeWidth={1.5} /> : <FileText size={20} strokeWidth={1.5} />}
                 </div>
                 
-                <span className={`px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-widest border flex items-center gap-1.5 ${
+                <span className={`px-2.5 py-1 text-[9.5px] font-mono font-bold uppercase tracking-widest border flex items-center gap-1.5 ${
                   doc.estado === "pendiente" ? "bg-[var(--pt-warn-soft)] border-[var(--pt-warn-border)] text-[var(--pt-warn)]" :
                   doc.estado === "firmado" ? "bg-[var(--pt-ok-soft)] border-[var(--pt-ok-border)] text-[var(--pt-ok)]" :
                   "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-text-muted)]"

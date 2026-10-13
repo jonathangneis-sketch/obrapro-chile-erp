@@ -25,6 +25,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import type { Trabajador, ContratoTrabajo, Finiquito } from "@/types/rrhh";
@@ -110,7 +111,7 @@ function SectionCard({
                 className="text-[11px] text-[var(--status-info)] hover:underline flex items-center gap-1 mt-0.5"
               >
                 {referencia.label}
-                <ExternalLink size={10} />
+                <ExternalLink aria-hidden size={10} />
               </a>
             )}
           </div>
@@ -346,7 +347,7 @@ export default function FiscalizacionDTPage() {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center gap-3">
-        <Loader2 className="animate-spin text-[var(--text-muted)]" size={28} />
+        <Loader2 aria-hidden className="animate-spin text-[var(--text-muted)]" size={28} />
         <span className="text-[13px] text-[var(--text-muted)] font-medium">
           Cargando datos de cumplimiento DT...
         </span>
@@ -360,29 +361,11 @@ export default function FiscalizacionDTPage() {
 
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {errorCarga && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-[13px] font-bold">
-          <span className="flex items-center gap-2"><AlertTriangle size={16} className="shrink-0" /> {errorCarga}</span>
-          <button onClick={() => void cargar()} className="px-3 py-1.5 rounded-lg border border-[var(--status-error)] text-[12px] font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]">
-            Reintentar
-          </button>
-        </div>
-      )}
-
-      {empresaSinRut && (
-        <div className="flex items-center gap-2 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] text-[13px] font-bold">
-          <AlertTriangle size={16} className="shrink-0" />
-          Tu empresa no tiene RUT registrado: los XML no se generarán hasta que lo completes en Mi Empresa → Perfil.
-        </div>
-      )}
-
-      {/* Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col @3xl:flex-row @3xl:items-end @3xl:justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-black tracking-tight text-[var(--text-primary)] break-words">
-            Portal Dirección del Trabajo
-          </h1>
-          <p className="text-[13px] text-[var(--text-secondary)] font-medium mt-1">
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        titulo="Portal Dirección del Trabajo"
+        descripcion={
+          <>
             Genera y descarga los archivos legales en el formato oficial de{" "}
             <a
               href="https://midt.dirtrab.cl"
@@ -393,21 +376,37 @@ export default function FiscalizacionDTPage() {
               Mi DT
             </a>{" "}
             para su carga manual.
-          </p>
-        </div>
-
+          </>
+        }
+      >
         {/* Alerta vencimiento LRE */}
         {diasParaVencimiento >= 0 && diasParaVencimiento <= 5 && (
-          <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-4 py-2.5 rounded-xl text-[12px] font-bold shrink-0">
-            <AlertTriangle size={16} className="shrink-0" />
+          <p className="mt-3 inline-flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-3 py-2 text-[12px] font-bold">
+            <AlertTriangle aria-hidden size={16} className="shrink-0" />
             LRE vence en {diasParaVencimiento === 0 ? "HOY" : `${diasParaVencimiento} días`} — día {diaVencimientoLRE()} del mes
-          </div>
+          </p>
         )}
-      </div>
+      </EncabezadoPagina>
+
+      {errorCarga && (
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-[13px] font-bold">
+          <span className="flex items-center gap-2"><AlertTriangle aria-hidden size={16} className="shrink-0" /> {errorCarga}</span>
+          <button onClick={() => void cargar()} className="px-3 py-1.5 rounded-lg border border-[var(--status-error)] text-[12px] font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {empresaSinRut && (
+        <div className="flex items-center gap-2 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] text-[13px] font-bold">
+          <AlertTriangle aria-hidden size={16} className="shrink-0" />
+          Tu empresa no tiene RUT registrado: los XML no se generarán hasta que lo completes en Mi Empresa → Perfil.
+        </div>
+      )}
 
       {/* ── 1. LRE ─────────────────────────────────────────────────────── */}
       <SectionCard
-        icon={<FileSpreadsheet size={20} />}
+        icon={<FileSpreadsheet aria-hidden size={20} />}
         iconColor="bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)]"
         title="Libro de Remuneraciones Electrónico (LRE)"
         badge="Mensual · antes del día 15"
@@ -442,9 +441,9 @@ export default function FiscalizacionDTPage() {
               className="h-10 flex items-center gap-2 px-6 rounded-xl bg-[var(--text-primary)] hover:bg-[var(--text-secondary)] text-[var(--bg-surface)] text-[13px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
             >
               {descargando.lre ? (
-                <Loader2 size={16} className="animate-spin" />
+                <Loader2 aria-hidden size={16} className="animate-spin" />
               ) : (
-                <Download size={16} />
+                <Download aria-hidden size={16} />
               )}
               Generar y Descargar CSV
             </button>
@@ -458,7 +457,7 @@ export default function FiscalizacionDTPage() {
               className="flex flex-wrap gap-6 p-4 bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl"
             >
               <div className="flex items-center gap-2 text-[var(--status-success)] font-bold text-[12px]">
-                <CheckCircle2 size={16} />
+                <CheckCircle2 aria-hidden size={16} />
                 LRE {formatMes(periodoLRE)} generado correctamente
               </div>
               <div className="flex flex-wrap gap-6 pl-2 border-l border-[color-mix(in_srgb,var(--status-success)_50%,transparent)]">
@@ -467,7 +466,7 @@ export default function FiscalizacionDTPage() {
                 <StatChip label="Total Líquido" value={fmtCLP(lreStats.liquido)} />
                 {lreStats.omitidos > 0 && (
                   <div className="flex items-center gap-1.5 text-[var(--status-warning)] text-[11px] font-bold">
-                    <AlertTriangle size={13} />
+                    <AlertTriangle aria-hidden size={13} />
                     {lreStats.omitidos} liquidación(es) en borrador omitidas
                   </div>
                 )}
@@ -477,7 +476,7 @@ export default function FiscalizacionDTPage() {
 
           {/* Instrucción de carga */}
           <div className="flex items-start gap-2 text-[12px] text-[var(--text-muted)] font-medium bg-[var(--bg-elevated)] rounded-xl p-3 border border-[var(--border-subtle)]">
-            <ChevronRight size={14} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" />
+            <ChevronRight aria-hidden size={14} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" />
             Una vez descargado el CSV, ingresa a{" "}
             <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="text-[var(--status-info)] hover:underline font-semibold mx-1">
               midt.dirtrab.cl
@@ -489,7 +488,7 @@ export default function FiscalizacionDTPage() {
 
       {/* ── 2. Libro de Asistencia ─────────────────────────────────────── */}
       <SectionCard
-        icon={<Clock size={20} />}
+        icon={<Clock aria-hidden size={20} />}
         iconColor="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]"
         title="Libro de Asistencia Electrónico"
         referencia={{
@@ -522,9 +521,9 @@ export default function FiscalizacionDTPage() {
               className="h-10 flex items-center gap-2 px-5 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[13px] font-bold shadow-md transition-all disabled:opacity-50"
             >
               {descargando.asistencia ? (
-                <Loader2 size={16} className="animate-spin" />
+                <Loader2 aria-hidden size={16} className="animate-spin" />
               ) : (
-                <Download size={16} />
+                <Download aria-hidden size={16} />
               )}
               Exportar XML
             </button>
@@ -537,7 +536,7 @@ export default function FiscalizacionDTPage() {
 
         {/* Contratos */}
         <SectionCard
-          icon={<Building2 size={20} />}
+          icon={<Building2 aria-hidden size={20} />}
           iconColor="bg-[var(--primary)]/10 text-[var(--primary)]"
           title="Contratos — XML DT"
           referencia={{
@@ -574,7 +573,7 @@ export default function FiscalizacionDTPage() {
                             disabled={!!descargando[c.id] || empresaSinRut}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
                           >
-                            {descargando[c.id] ? <Loader2 size={11} className="animate-spin" /> : <FileText size={11} />}
+                            {descargando[c.id] ? <Loader2 aria-hidden size={11} className="animate-spin" /> : <FileText aria-hidden size={11} />}
                             Exportar
                           </button>
                         </td>
@@ -589,7 +588,7 @@ export default function FiscalizacionDTPage() {
 
         {/* Finiquitos */}
         <SectionCard
-          icon={<BookOpen size={20} />}
+          icon={<BookOpen aria-hidden size={20} />}
           iconColor="bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]"
           title="Finiquitos — XML DT"
           referencia={{
@@ -630,7 +629,7 @@ export default function FiscalizacionDTPage() {
                               disabled={!!descargando[f.id] || empresaSinRut}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--status-warning)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
                             >
-                              {descargando[f.id] ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
+                              {descargando[f.id] ? <Loader2 aria-hidden size={11} className="animate-spin" /> : <Download aria-hidden size={11} />}
                               Exportar
                             </button>
                           </td>

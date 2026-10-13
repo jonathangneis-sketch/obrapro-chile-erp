@@ -18,6 +18,7 @@ import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowRight, Building2, CalendarDays, MapPin, ShieldAlert, TrendingUp, Users, Wallet } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useFichaObra } from "@/hooks/useFichaObra";
 import { FranjaKpi, type CeldaKpi } from "@/components/rrhh/hub/HubRrhh";
 import { AccesosObra, AlertasObra, CostoObra, FichaTecnica } from "@/components/proyectos/ficha/FichaObraPartes";
@@ -99,32 +100,34 @@ export default function FichaObraPage() {
   const lugar = [p.comuna, p.region].filter(Boolean).join(", ");
 
   return (
-    <div className="flex min-h-full flex-col p-4 @md:p-6 @4xl:p-8">
-      <div className="mx-auto w-full max-w-[1400px] space-y-4 @md:space-y-6">
-        {/* Encabezado compacto */}
-        <header className="border-b border-[var(--text-primary)] pb-4">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Ficha de obra</span>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <div className="w-full space-y-4 @md:space-y-6">
+        <EncabezadoPagina
+          seccion="Ficha de obra"
+          titulo={p.nombre}
+          descripcion={
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {lugar && (
+                <span className="inline-flex items-center gap-1.5"><MapPin size={13} className="shrink-0" aria-hidden />{lugar}</span>
+              )}
+              {plazo && (
+                <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="shrink-0" aria-hidden />{plazo.texto}</span>
+              )}
+              {plazo?.diasRestantes != null && (
+                <span className={plazo.diasRestantes < 0 ? "font-bold text-[var(--status-error)]" : ""}>
+                  {plazo.diasRestantes >= 0
+                    ? `Término ${formatFechaCL(p.fechaTermino)} · faltan ${plazo.diasRestantes} días`
+                    : `Venció el ${formatFechaCL(p.fechaTermino)}`}
+                </span>
+              )}
+            </span>
+          }
+        >
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <B2BBadge tono={tonoFase(p.fase)}>{p.etiquetaFase || "Sin estado"}</B2BBadge>
             {p.tipo && <B2BBadge>{p.tipo}</B2BBadge>}
           </div>
-          <h1 className="text-3xl break-words">{p.nombre}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-[var(--text-secondary)]">
-            {lugar && (
-              <span className="inline-flex items-center gap-1.5"><MapPin size={13} className="shrink-0" />{lugar}</span>
-            )}
-            {plazo && (
-              <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="shrink-0" />{plazo.texto}</span>
-            )}
-            {plazo?.diasRestantes != null && (
-              <span className={plazo.diasRestantes < 0 ? "font-bold text-[var(--status-error)]" : ""}>
-                {plazo.diasRestantes >= 0
-                  ? `Término ${formatFechaCL(p.fechaTermino)} · faltan ${plazo.diasRestantes} días`
-                  : `Venció el ${formatFechaCL(p.fechaTermino)}`}
-              </span>
-            )}
-          </p>
-        </header>
+        </EncabezadoPagina>
 
         {/* Celular/tablet: KPI → alertas → accesos → costo → ficha.
             Escritorio ancho: columna principal + columna lateral (alertas y ficha). */}

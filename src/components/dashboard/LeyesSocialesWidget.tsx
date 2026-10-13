@@ -239,7 +239,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
                       {cat.label}
                     </p>
                   </div>
-                  <p className="text-[9px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight line-clamp-1">
+                  <p className="text-[9.5px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight line-clamp-1">
                     {cat.descripcion}
                   </p>
                 </div>
@@ -272,7 +272,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
       {categoriaActual.alerta && (
         <div className="flex items-start gap-2 p-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
           <AlertTriangle size={11} className="text-[var(--status-error)] mt-0.5 shrink-0" />
-          <p className="text-[9px] font-bold font-mono uppercase tracking-wide text-[var(--status-error)] leading-tight">
+          <p className="text-[9.5px] font-bold font-mono uppercase tracking-wide text-[var(--status-error)] leading-tight">
             {categoriaActual.alerta}
           </p>
         </div>
@@ -292,7 +292,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
 
           <div className="space-y-1.5">
             {desglose.map(c => (
-              <div key={c.id} className="flex justify-between items-start gap-2 text-[9px] font-mono">
+              <div key={c.id} className="flex justify-between items-start gap-2 text-[9.5px] font-mono">
                 <div className="flex-1 min-w-0">
                   <p className="font-bold uppercase tracking-wider text-[var(--text-primary)] leading-tight">
                     {c.nombre}
@@ -307,7 +307,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
           </div>
 
           <div className="border-t-2 border-[var(--text-primary)] mt-2 pt-2 flex justify-between items-center">
-            <p className="text-[9px] font-bold uppercase tracking-widest font-mono text-[var(--text-muted)]">
+            <p className="text-[9.5px] font-bold uppercase tracking-widest font-mono text-[var(--text-muted)]">
               Factor final aplicado
             </p>
             <span className="font-black font-mono text-[13px] text-[var(--primary)]">
@@ -315,7 +315,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
             </span>
           </div>
 
-          <p className="text-[8px] font-mono text-[var(--text-muted)] leading-tight mt-2 pt-1.5 border-t border-[var(--border-subtle)]">
+          <p className="text-[9.5px] font-mono text-[var(--text-muted)] leading-tight mt-2 pt-1.5 border-t border-[var(--border-subtle)]">
             Fuentes: CChC Manual Costos 2024 · ONDAC MO-2024 · Ley 16.744 D.S.67 · Ley 19.728 · CT Art.47/67
           </p>
         </div>
@@ -333,7 +333,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
           />
         ))}
       </div>
-      <div className="flex justify-between text-[7px] font-mono text-[var(--text-muted)]">
+      <div className="flex justify-between text-[9.5px] font-mono text-[var(--text-muted)]">
         {BANDAS.map(b => <span key={b.titulo}>{b.titulo}</span>)}
       </div>
     </div>

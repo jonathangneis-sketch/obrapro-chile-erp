@@ -60,7 +60,7 @@ export function KPIGlassCard({
         )}
       </div>
       {description && (
-        <p className="relative text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] mt-2">
+        <p className="relative text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] mt-2">
           {description}
         </p>
       )}

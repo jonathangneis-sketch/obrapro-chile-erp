@@ -6,11 +6,10 @@ import { aFechaLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { useRouter, useParams } from "next/navigation";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador } from "@/types/rrhh";
-import { 
-  ChevronLeft, User, Briefcase, CalendarDays, Loader2, FileText, 
-  CheckCircle2, XCircle, Mail, Phone, MapPin, Building, CreditCard, HeartPulse
+import {
+  User, CalendarDays, Loader2, FileText,
+  CheckCircle2, XCircle, Mail, Phone, Building,
 } from "lucide-react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { formatearRut } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -21,6 +20,7 @@ import TabEPP from "@/components/rrhh/TabEPP";
 import PortalAccesoCard from "@/components/rrhh/PortalAccesoCard";
 import TrabajadorFormDrawer from "@/components/rrhh/TrabajadorFormDrawer";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const ESTADO_CFG = {
   activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]" },
@@ -64,7 +64,7 @@ export default function TrabajadorDetailPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 size={32} className="animate-spin text-[var(--status-info)] mb-4" />
+        <Loader2 size={32} aria-hidden className="animate-spin text-[var(--status-info)] mb-4" />
         <p className="text-[var(--text-secondary)]">Cargando expediente...</p>
       </div>
     );
@@ -73,7 +73,7 @@ export default function TrabajadorDetailPage() {
   if (!trabajador) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <User size={48} className="text-[var(--text-muted)] mb-4" />
+        <User size={48} aria-hidden className="text-[var(--text-muted)] mb-4" />
         <h1 className="text-xl font-bold text-[var(--text-primary)]">Trabajador no encontrado</h1>
         <div className="mt-4">
           <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
@@ -103,19 +103,6 @@ export default function TrabajadorDetailPage() {
           <div className="flex items-center gap-2">
             <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setEditando(true)}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors"
-            >
-              Editar datos
-            </button>
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${cfg.classes}`}>
-              <EstIcon size={14} />
-              {cfg.label}
-            </div>
-          </div>
         </div>
       </div>
 
@@ -132,86 +119,88 @@ export default function TrabajadorDetailPage() {
 
       <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8 space-y-6">
         
-        {/* Banner Superior - Perfil Corto */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-4 @md:p-6 flex flex-col @2xl:flex-row gap-6 items-start">
-          <div className="w-24 h-24 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center text-4xl font-black shrink-0">
-            {trabajador.nombres?.[0]?.toUpperCase() ?? "?"}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-3xl font-bold text-[var(--text-primary)] truncate capitalize">
-              {trabajador.nombres} {trabajador.apellidos}
-            </h1>
-            <p className="text-lg font-medium text-[var(--text-secondary)] mt-1 capitalize break-words">{trabajador.cargoId}</p>
-            <p className="text-sm text-[var(--text-muted)] mt-0.5 capitalize">{trabajador.profesion || "Sin profesión"}</p>
-            <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-[var(--text-secondary)]">
-              <span className="flex items-center gap-1.5 bg-[var(--bg-base)] px-2.5 py-1 rounded-md border border-[var(--border-default)]">
-                <CalendarDays size={14} className="text-[var(--status-info)]" /> Ingreso: {getFecha(trabajador.fechaIngreso)}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2 w-full @2xl:w-auto @2xl:min-w-[220px] min-w-0">
-            <div className="grid grid-cols-2 gap-2">
-              {/* Teléfono Empresa */}
-              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
-                  <Phone size={11}/> Tel. Empresa
-                </p>
-                <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                  {trabajador.telefonoEmpresa || "—"}
-                </p>
-              </div>
-              {/* Teléfono Personal */}
-              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
-                  <Phone size={11}/> Tel. Personal
-                </p>
-                <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                  {trabajador.telefonoPersonal || "—"}
-                </p>
-              </div>
-            </div>
-
-            {/* Email — fila completa para no truncar */}
-            <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
-                <Mail size={11}/> Email
-              </p>
-              <a
-                href={`mailto:${trabajador.emailEmpresa || trabajador.emailPersonal}`}
-                className="text-sm font-semibold text-[var(--status-info)] hover:underline break-all"
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          icono={User}
+          titulo={<span className="capitalize">{trabajador.nombres} {trabajador.apellidos}</span>}
+          descripcion={<span className="capitalize">{trabajador.cargoId} · {trabajador.profesion || "Sin profesión"}</span>}
+          acciones={
+            <>
+              <button
+                type="button"
+                onClick={() => setEditando(true)}
+                className="px-3 py-1.5 text-xs font-bold border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors"
               >
-                {trabajador.emailEmpresa || trabajador.emailPersonal || "—"}
-              </a>
-            </div>
+                Editar datos
+              </button>
+              <div className={`flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold border ${cfg.classes}`}>
+                <EstIcon size={14} aria-hidden />
+                {cfg.label}
+              </div>
+            </>
+          }
+        >
+          <p className="mt-3 inline-flex items-center gap-1.5 bg-[var(--bg-surface)] px-2.5 py-1 border border-[var(--border-default)] text-sm text-[var(--text-secondary)]">
+            <CalendarDays size={14} aria-hidden className="text-[var(--status-info)]" /> Ingreso: <span className="font-mono">{getFecha(trabajador.fechaIngreso)}</span>
+          </p>
+        </EncabezadoPagina>
 
-            <div className="grid grid-cols-2 gap-2">
-              {/* Anexo */}
-              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
-                  <Building size={11}/> Anexo
-                </p>
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  {trabajador.anexo || "—"}
-                </p>
-              </div>
-              {/* Cumpleaños */}
-              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
-                  <CalendarDays size={11}/> Cumpleaños
-                </p>
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  {getMesDia(trabajador.fechaNacimiento)}
-                </p>
-              </div>
-            </div>
+        {/* Contacto rápido */}
+        <div className="grid grid-cols-2 @3xl:grid-cols-5 gap-2">
+          {/* Teléfono Empresa */}
+          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+              <Phone size={11} aria-hidden /> Tel. Empresa
+            </p>
+            <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+              {trabajador.telefonoEmpresa || "—"}
+            </p>
+          </div>
+          {/* Teléfono Personal */}
+          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+              <Phone size={11} aria-hidden /> Tel. Personal
+            </p>
+            <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+              {trabajador.telefonoPersonal || "—"}
+            </p>
+          </div>
+          {/* Email — fila completa para no truncar */}
+          <div className="col-span-2 @3xl:col-span-1 min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+              <Mail size={11} aria-hidden /> Email
+            </p>
+            <a
+              href={`mailto:${trabajador.emailEmpresa || trabajador.emailPersonal}`}
+              className="text-sm font-semibold text-[var(--status-info)] hover:underline break-all"
+            >
+              {trabajador.emailEmpresa || trabajador.emailPersonal || "—"}
+            </a>
+          </div>
+          {/* Anexo */}
+          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+              <Building size={11} aria-hidden /> Anexo
+            </p>
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              {trabajador.anexo || "—"}
+            </p>
+          </div>
+          {/* Cumpleaños */}
+          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+              <CalendarDays size={11} aria-hidden /> Cumpleaños
+            </p>
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              {getMesDia(trabajador.fechaNacimiento)}
+            </p>
           </div>
         </div>
 
         {/* Banner Explicativo (Onboarding ERP) */}
         <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 @md:p-5 flex gap-4 items-start shadow-sm">
           <div className="bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] p-2.5 rounded-xl text-[var(--status-info)] shrink-0 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
-            <FileText size={22} />
+            <FileText size={22} aria-hidden />
           </div>
           <div className="min-w-0">
             <h4 className="text-sm font-bold text-[var(--status-info)]">Expediente Digital Centralizado</h4>
@@ -243,7 +232,7 @@ export default function TrabajadorDetailPage() {
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Básica</h3>
                   </div>
                   <div className="p-4 @md:p-6 grid grid-cols-2 gap-x-4 gap-y-5 wrap-anywhere">
-                    <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm">{trabajador.rut ? formatearRut(trabajador.rut) : "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm font-mono">{trabajador.rut ? formatearRut(trabajador.rut) : "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Profesión</p><p className="font-semibold text-sm capitalize">{trabajador.profesion || "Sin profesión"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargo</p><p className="font-semibold text-sm capitalize">{trabajador.cargoId}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Fecha de Nacimiento</p><p className="font-semibold text-sm">{getFecha(trabajador.fechaNacimiento)}</p></div>
@@ -284,7 +273,7 @@ export default function TrabajadorDetailPage() {
                   <div className="p-4 @md:p-6 grid grid-cols-2 gap-x-4 gap-y-5 wrap-anywhere">
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Banco</p><p className="font-semibold text-sm">{trabajador.datosBancarios?.banco || "—"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Tipo de Cuenta</p><p className="font-semibold text-sm capitalize">{trabajador.datosBancarios?.tipoCuenta?.replace('_', ' ') || "—"}</p></div>
-                    <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Número Cuenta</p><p className="font-semibold text-sm tracking-widest">{trabajador.datosBancarios?.numeroCuenta || "—"}</p></div>
+                    <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Número Cuenta</p><p className="font-semibold text-sm font-mono tracking-widest">{trabajador.datosBancarios?.numeroCuenta || "—"}</p></div>
                   </div>
                 </div>
 

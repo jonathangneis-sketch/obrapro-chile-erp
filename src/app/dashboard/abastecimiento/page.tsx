@@ -28,6 +28,7 @@ import {
   Pie,
   Cell,
 } from "recharts";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import { useOrdenesCompra } from "@/hooks/useOrdenesCompra";
@@ -118,27 +119,15 @@ export default function AbastecimientoHubPage() {
   return (
     <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
-        {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
-              <span className="w-2 h-2 bg-[var(--status-warning)]" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
-                Centro de Operaciones
-              </p>
-            </div>
-            
-            <h1 className="text-3xl @md:text-4xl @3xl:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight break-words">
-              Abastecimiento <span className="text-[var(--status-warning)]">y OC</span>
-            </h1>
-            <p className="text-sm font-mono text-[var(--text-primary)] mt-4 max-w-2xl leading-relaxed">
-              Gestión centralizada de compras para obras, Órdenes de compra, control de proveedores y administración de inventario en tiempo real.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina
+          seccion="Centro de operaciones"
+          icono={ShoppingCart}
+          titulo="Abastecimiento y OC"
+          descripcion="Gestión centralizada de compras para obras: órdenes de compra, control de proveedores y administración de inventario en tiempo real."
+        />
 
         {errorOC && (
-          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm font-mono">
+          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm">
             No se pudieron cargar las órdenes de compra: {errorOC}. Los indicadores de esta página pueden estar incompletos.
           </div>
         )}
@@ -150,7 +139,7 @@ export default function AbastecimientoHubPage() {
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-wrap items-center justify-between gap-4 group hover:bg-[var(--text-primary)] transition-colors duration-300">
             <div className="flex flex-col gap-2 min-w-0">
               <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
-                <Users size={14} /> Proveedores
+                <Users size={14} aria-hidden /> Proveedores
               </span>
               <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
                 {cargando ? "…" : proveedoresActivos}
@@ -165,11 +154,11 @@ export default function AbastecimientoHubPage() {
                 <div className="text-xs font-mono font-bold text-[var(--text-muted)]">Cargando…</div>
               ) : ocConDesviacion > 0 ? (
                 <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-error)] group-hover:border-[var(--status-error)] group-hover:text-[var(--bg-surface)] transition-colors">
-                  <AlertTriangle size={14} /> {ocConDesviacion} Desviaciones
+                  <AlertTriangle size={14} aria-hidden /> {ocConDesviacion} Desviaciones
                 </div>
               ) : (
                 <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-success)] group-hover:border-[var(--status-success)] group-hover:text-[var(--bg-surface)] transition-colors">
-                  <CheckCircle2 size={14} /> Sin desviaciones
+                  <CheckCircle2 size={14} aria-hidden /> Sin desviaciones
                 </div>
               )}
             </div>
@@ -179,7 +168,7 @@ export default function AbastecimientoHubPage() {
           <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300">
             <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">Aprobaciones</span>
             <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
-              <ShoppingCart size={14} /> {cargando ? "…" : ocPendientes} OC Pendientes
+              <ShoppingCart size={14} aria-hidden /> {cargando ? "…" : ocPendientes} OC Pendientes
             </div>
           </div>
           
@@ -244,7 +233,7 @@ export default function AbastecimientoHubPage() {
           <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 flex flex-col min-h-[350px] min-w-0">
             <div className="flex items-center gap-3 mb-8 border-b border-[var(--text-primary)] pb-4">
               <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
-                <TrendingUp size={20} />
+                <TrendingUp size={20} aria-hidden />
               </div>
               <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
                 Órdenes de Compra por Estado
@@ -254,7 +243,7 @@ export default function AbastecimientoHubPage() {
               {cargando ? (
                 <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Cargando…</div>
               ) : ocPorEstado.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Aún no hay Órdenes de Compra.</div>
+                <div className="h-full flex items-center justify-center text-sm text-[var(--text-muted)]">Aún no hay Órdenes de Compra.</div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ocPorEstado} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
@@ -278,7 +267,7 @@ export default function AbastecimientoHubPage() {
             <div className="w-full @6xl:w-1/3 flex flex-col gap-6 min-w-0">
               <div className="flex items-center gap-3 border-b border-[var(--text-primary)] pb-4">
                 <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
-                  <PieChartIcon size={20} />
+                  <PieChartIcon size={20} aria-hidden />
                 </div>
                 <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
                   Proveedores por Especialidad

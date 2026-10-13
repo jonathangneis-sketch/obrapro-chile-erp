@@ -23,6 +23,7 @@ import {
   StatusBadge,
   TelemetryCard,
 } from "@/components/kernel/BaseElements";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import {
   Dialog,
@@ -235,90 +236,42 @@ export default function SubcontratosPage() {
 
   return (
     <div
-      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
       style={{
         display: "flex",
         flexDirection: "column",
-        gap: "32px",
+        gap: "24px",
+        paddingBottom: "96px",
       }}
     >
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: "16px",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div
+      <EncabezadoPagina
+        className="!mb-0"
+        seccion="Abastecimiento"
+        icono={FileText}
+        titulo="Subcontratos"
+        descripcion="Gestión de estados de pago (EDP), retenciones y control laboral (F30/F30-1)."
+        acciones={
+          <button
+            onClick={() => setModalOpen(true)}
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "12px",
-              marginBottom: "8px",
-            }}
-          >
-            <div
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                background: "color-mix(in srgb, var(--accent) 10%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--accent) 20%, transparent)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <FileText size={20} color="var(--accent)" />
-            </div>
-            <h1
-              style={{
-                fontSize: "24px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.02em",
-                margin: 0,
-              }}
-            >
-              Subcontratos
-            </h1>
-          </div>
-          <p
-            style={{
+              justifyContent: "center",
+              gap: "8px",
+              padding: "8px 20px",
+              background: "var(--accent)",
+              color: "var(--text-inverse)",
               fontSize: "13px",
-              color: "var(--text-secondary)",
-              paddingLeft: "52px",
-              margin: 0,
+              fontWeight: 700,
+              borderRadius: "12px",
+              cursor: "pointer",
+              boxShadow: "0 4px 16px color-mix(in srgb, var(--accent) 25%, transparent)",
             }}
           >
-            Gestión de estados de pago (EDP), retenciones y control laboral
-            (F30/F30-1).
-          </p>
-        </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px 20px",
-            background: "var(--accent)",
-            color: "var(--text-inverse)",
-            fontSize: "13px",
-            fontWeight: 700,
-            borderRadius: "12px",
-            cursor: "pointer",
-            boxShadow: "0 4px 16px color-mix(in srgb, var(--accent) 25%, transparent)",
-          }}
-        >
-          <Plus size={16} /> Crear Subcontrato
-        </button>
-      </div>
+            <Plus size={16} aria-hidden /> Crear Subcontrato
+          </button>
+        }
+      />
 
       {/* KPIs */}
       <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-4">

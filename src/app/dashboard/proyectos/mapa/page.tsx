@@ -10,6 +10,7 @@ import { MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import type { Proyecto } from "./MapComponent";
 
 const MapComponent = dynamic(() => import("./MapComponent"), {
@@ -137,36 +138,20 @@ export default function MapaProyectosPage() {
   }
 
   return (
-    <div className="relative flex min-h-full flex-col overflow-hidden bg-[var(--bg-elevated)] p-4 @xl:p-6 @3xl:p-12">
-      {/* Ethereal Background glow */}
-      <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-full max-w-[1000px] -translate-x-1/2 opacity-20">
-        <div className="absolute inset-0 rounded-full bg-gradient-to-b from-[color-mix(in_srgb,var(--status-info)_20%,transparent)] via-transparent to-transparent blur-3xl" />
-      </div>
-
-      <div className="relative z-10 mx-auto flex w-full max-w-[1400px] flex-col gap-6 flex-grow">
+    <div className="flex min-h-full flex-col bg-[var(--bg-elevated)] p-4 @md:p-6 @3xl:p-8">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 flex-grow">
         {/* BACK BUTTON */}
         <div className="mb-2">
           <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
         </div>
 
-        {/* HEADER */}
-        <div className="flex flex-col gap-6">
-          <div className="min-w-0">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ink)_5%,transparent)] bg-[color-mix(in_srgb,var(--ink)_3%,transparent)] px-3 py-1">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--status-info)]" />
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
-                Hub de Operaciones
-              </p>
-            </div>
-
-            <h1 className="m-0 text-4xl @xl:text-5xl font-black tracking-tighter text-[var(--text-primary)] @3xl:text-6xl break-words">
-              Mapa de <span className="font-serif font-normal italic text-[var(--status-info)]">Obras</span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[var(--text-muted)]">
-              Ubicación satelital y distribución geográfica en tiempo real de todos los proyectos activos en el portafolio.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina
+          className="mb-0!"
+          seccion="Hub de operaciones"
+          icono={MapPin}
+          titulo="Mapa de obras"
+          descripcion="Ubicación satelital y distribución geográfica en tiempo real de todos los proyectos activos en el portafolio."
+        />
 
         {error && (
           <div role="alert" className="border border-[var(--status-error)] p-4 text-sm text-[var(--status-error)]">
@@ -175,7 +160,7 @@ export default function MapaProyectosPage() {
         )}
 
         {/* MAP CONTAINER */}
-        <div className="mt-4 flex flex-grow flex-col rounded-none border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] p-2">
+        <div className="flex flex-grow flex-col rounded-none border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] p-2">
           <div className="relative h-full min-h-[420px] @3xl:min-h-[600px] w-full overflow-hidden rounded-none border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] bg-[var(--bg-surface)] shadow-sm">
             <MapComponent proyectos={items} />
           </div>

@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { 
-  ClipboardCheck, Clock, CloudRain, Sun, Cloud, AlertTriangle, 
-  Plus, CheckCircle2, Send, Save, HardHat, Camera, Calendar, User
-} from "lucide-react";
+import { CloudRain, Sun, Cloud, CheckCircle2, Send, HardHat, Camera } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 // MOCK DE TAREAS ACTIVAS DEL GANTT
 const TAREAS_ACTIVAS = [
@@ -41,39 +39,30 @@ export default function ParteDiarioMobilePage() {
   };
 
   return (
-    <div className="min-h-full bg-[var(--bg-base)] font-sans pb-20">
-      
-      {/* HEADER MOBILE-FIRST */}
-      <div className="bg-[var(--status-success)] px-4 @md:px-6 py-8 rounded-b-3xl shadow-lg sticky top-0 z-20">
-        <div className="flex justify-between items-start gap-3 text-[var(--bg-surface)] mb-6">
-          <div>
-            <p className="text-[color-mix(in_srgb,var(--bg-surface)_85%,transparent)] font-bold text-sm uppercase tracking-widest mb-1 flex items-center gap-2">
-              <Calendar size={14}/> {new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' })}
-            </p>
-            <h1 className="text-3xl font-black tracking-tight">Parte Diario</h1>
-          </div>
-          <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--bg-surface)_20%,transparent)] rounded-2xl flex items-center justify-center backdrop-blur-md border border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)]">
-            <HardHat size={24} className="text-[var(--bg-surface)]" />
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-3 bg-[color-mix(in_srgb,var(--ink)_20%,transparent)] p-3 rounded-2xl backdrop-blur-sm border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)]">
-          <div className="w-8 h-8 rounded-full bg-[var(--status-success)] flex items-center justify-center font-bold text-xs shrink-0 border border-[color-mix(in_srgb,var(--status-success)_50%,transparent)]">RC</div>
-          <div className="text-[var(--bg-surface)] text-sm min-w-0 break-words">
-            <p className="font-bold leading-none">Raúl Contardo</p>
-            <p className="text-[color-mix(in_srgb,var(--bg-surface)_75%,transparent)] text-xs">Jefe de Obra • Edificio Los Leones</p>
+    <div className="mx-auto w-full max-w-7xl p-4 pb-20 @md:p-6 @3xl:p-8">
+      <EncabezadoPagina
+        seccion="Construcción"
+        icono={HardHat}
+        titulo="Parte diario"
+        descripcion={new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' })}
+      >
+        <div className="mt-3 flex items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+          <div className="w-8 h-8 rounded-full bg-[var(--status-success)] text-[var(--bg-surface)] flex items-center justify-center font-mono font-bold text-xs shrink-0">RC</div>
+          <div className="text-sm min-w-0 break-words">
+            <p className="font-bold leading-none text-[var(--text-primary)]">Raúl Contardo</p>
+            <p className="text-[var(--text-secondary)] text-xs">Jefe de Obra • Edificio Los Leones</p>
           </div>
         </div>
-      </div>
+      </EncabezadoPagina>
 
       {/* TABS DE PROGRESO */}
-      <div className="flex justify-center -mt-5 relative z-30 px-4 @md:px-6">
-        <div className="bg-[var(--bg-surface)] rounded-2xl shadow-xl flex p-1 border border-[var(--border-subtle)] w-full max-w-md">
+      <div className="flex justify-center">
+        <div className="bg-[var(--bg-surface)] flex p-1 border border-[var(--border-subtle)] w-full max-w-md">
           {[1, 2, 3].map((step) => (
             <button
               key={step}
               onClick={() => setActiveStep(step as 1|2|3)}
-              className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
+              className={`flex-1 py-2 text-xs font-bold transition-all ${
                 activeStep === step 
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-sm" 
                   : "text-[var(--text-muted)] hover:bg-[var(--bg-base)] "
@@ -86,7 +75,7 @@ export default function ParteDiarioMobilePage() {
       </div>
 
       {/* CONTENIDO PRINCIPAL */}
-      <div className="p-4 @md:p-6 max-w-md mx-auto space-y-6 mt-4">
+      <div className="max-w-md mx-auto space-y-6 mt-4">
 
         {/* STEP 1: CONDICIONES */}
         {activeStep === 1 && (
@@ -108,7 +97,7 @@ export default function ParteDiarioMobilePage() {
                         : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-default)]"
                     }`}
                   >
-                    <c.icon size={32} className={`mb-2 ${c.color}`} />
+                    <c.icon size={32} className={`mb-2 ${c.color}`} aria-hidden />
                     <span className={`text-xs font-bold ${clima === c.id ? "text-[var(--status-success)] " : "text-[var(--text-secondary)] "}`}>
                       {c.id}
                     </span>
@@ -209,16 +198,16 @@ export default function ParteDiarioMobilePage() {
                   );
                 })}
                 {avances.filter(a => a.cantidadHoy > 0).length === 0 && (
-                  <li className="text-center text-[color-mix(in_srgb,var(--status-success)_50%,transparent)] text-sm italic">No hay avances reportados.</li>
+                  <li className="text-center text-[color-mix(in_srgb,var(--status-success)_50%,transparent)] text-sm">No hay avances reportados.</li>
                 )}
               </ul>
               
               <div className="space-y-4">
                 <button className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-[color-mix(in_srgb,var(--status-success)_50%,transparent)] rounded-xl text-[var(--status-success)] font-bold hover:bg-[color-mix(in_srgb,var(--status-success)_50%,transparent)] transition-colors">
-                  <Camera size={18} /> Adjuntar Fotografía Real
+                  <Camera size={18} aria-hidden /> Adjuntar Fotografía Real
                 </button>
                 <button onClick={handleEnviar} className="w-full bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] py-4 rounded-xl font-black shadow-lg shadow-[color:color-mix(in_srgb,var(--status-success)_30%,transparent)] flex items-center justify-center gap-2 transition-transform active:scale-95">
-                  <Send size={18} /> FIRMAR Y ENVIAR AL ERP
+                  <Send size={18} aria-hidden /> FIRMAR Y ENVIAR AL ERP
                 </button>
               </div>
             </div>

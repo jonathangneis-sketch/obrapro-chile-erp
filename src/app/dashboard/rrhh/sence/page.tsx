@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { Plus, BookOpen, DollarSign, Calendar, Target, Search, AlertTriangle } from "lucide-react";
@@ -207,78 +208,36 @@ export default function SencePage() {
   }
 
   return (
-    <div style={{ padding: "clamp(20px, 4vw, 40px) clamp(16px, 4vw, 48px) 80px" }}>
-      <div
-        style={{
-          marginBottom: "40px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: "20px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px", minWidth: 0 }}>
-          <div
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 pb-20">
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        icono={BookOpen}
+        titulo="Capacitaciones SENCE"
+        descripcion="Franquicia tributaria 1% planilla · Cursos OTEC homologados"
+        acciones={
+          <button
+            onClick={() => setShowForm(!showForm)}
             style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "16px",
-              background: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
-              border: "1px solid color-mix(in srgb, var(--status-warning) 20%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              flexShrink: 0,
+              gap: "8px",
+              background: "var(--primary)",
+              color: "var(--text-inverse)",
+              border: "none",
+              borderRadius: "999px",
+              padding: "10px 22px",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: "0 4px 16px color-mix(in srgb, var(--primary) 30%, transparent)",
             }}
           >
-            <BookOpen size={22} color="var(--status-warning)" />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <h1
-              style={{
-                fontSize: "30px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.03em",
-                margin: 0,
-              }}
-            >
-              Capacitaciones SENCE
-            </h1>
-            <p
-              style={{
-                color: "var(--text-secondary)",
-                fontSize: "13px",
-                margin: "4px 0 0 0",
-              }}
-            >
-              Franquicia tributaria 1% planilla · Cursos OTEC homologados
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => setShowForm(!showForm)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "var(--primary)",
-            color: "var(--text-inverse)",
-            border: "none",
-            borderRadius: "999px",
-            padding: "10px 22px",
-            fontSize: "13px",
-            fontWeight: 700,
-            cursor: "pointer",
-            boxShadow: "0 4px 16px color-mix(in srgb, var(--primary) 30%, transparent)",
-          }}
-        >
-          <Plus size={16} />
-          Registrar Curso
-        </button>
-      </div>
+            <Plus size={16} aria-hidden />
+            Registrar Curso
+          </button>
+        }
+      />
 
       {errorCarga && (
         <div
@@ -402,7 +361,7 @@ export default function SencePage() {
               marginBottom: "20px",
             }}
           >
-            <div style={{ gridColumn: "span 2" }}>
+            <div className="@xl:col-span-2">
               <label style={labelStyle}>Nombre del Curso</label>
               <input
                 type="text"

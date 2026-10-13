@@ -35,7 +35,7 @@ export default function OCDetalleMobilePage() {
   if (!oc && (!listaCargada || loading)) {
     return (
       <div className="flex items-center justify-center py-24">
-        <Loader2 className="animate-spin text-[var(--primary)]" size={32} />
+        <Loader2 className="animate-spin text-[var(--primary)]" size={32} aria-hidden />
       </div>
     );
   }
@@ -61,7 +61,7 @@ export default function OCDetalleMobilePage() {
           aria-label="Volver a la lista de órdenes de compra"
           className="p-2 -ml-2 shrink-0 rounded-full hover:bg-[var(--bg-subtle)]"
         >
-          <ArrowLeft size={20} className="text-[var(--text-primary)]" />
+          <ArrowLeft size={20} className="text-[var(--text-primary)]" aria-hidden />
         </button>
         <h1 className="text-lg font-bold text-[var(--text-primary)]">Detalle de OC</h1>
       </div>

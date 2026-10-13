@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { AlertCircle, Clock, FileSignature, FileWarning, PenTool, RefreshCw, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -181,31 +182,29 @@ export default function ContratosPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-8 bg-[var(--bg-base)]">
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col gap-5">
+    <div className="flex flex-col gap-6 bg-[var(--bg-base)]">
+      <div className="mx-auto w-full max-w-7xl flex flex-col gap-5 p-4 @md:p-6 @3xl:p-8">
         <BackLink href="/dashboard/rrhh" label="Centro de Operaciones RRHH" />
         
-        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3">
-              <FileSignature className="text-[var(--status-info)] shrink-0" size={28} />
-              Contratos y Anexos
-            </h1>
-            <p className="text-[var(--text-muted)] mt-1 text-sm max-w-2xl">
-              Gestión documental, contratos laborales y anexos legales.
-            </p>
-          </div>
-          <button 
-            onClick={() => {
-              setSelectedTrabajadorId(undefined);
-              setModalOpen(true);
-            }}
-            className="inline-flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
-          >
-            <FileSignature size={18} />
-            Crear Contrato
-          </button>
-        </div>
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          icono={FileSignature}
+          titulo="Contratos y anexos"
+          descripcion="Gestión documental, contratos laborales y anexos legales."
+          className="!mb-0"
+          acciones={
+            <button
+              onClick={() => {
+                setSelectedTrabajadorId(undefined);
+                setModalOpen(true);
+              }}
+              className="inline-flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
+            >
+              <FileSignature size={18} aria-hidden />
+              Crear Contrato
+            </button>
+          }
+        />
 
         {isLoading ? (
           <div className="py-20 text-center text-[var(--text-muted)] font-medium">Cargando nómina de trabajadores...</div>

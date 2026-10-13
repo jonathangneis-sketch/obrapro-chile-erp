@@ -23,6 +23,7 @@ import {
   ChevronLeft,
   TrendingUp,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
@@ -233,7 +234,7 @@ function ModuleCard({
             {String(sheet).padStart(2, "0")}
           </span>
           {mod.isPro ? (
-            <div className="flex items-center gap-1 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--primary)] text-[9px] font-black uppercase tracking-wider">
+            <div className="flex items-center gap-1 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--primary)] text-[9.5px] font-black uppercase tracking-wider">
               <Crown size={8} />
               PRO
             </div>
@@ -323,7 +324,7 @@ export default function IngenieriaHubPage() {
   const progressPct = Math.round((totalCalculados / MODULES.length) * 100);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 @2xl:px-10 pb-20 pt-8">
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 pb-20">
 
       {/* ── Breadcrumb ──────────────────────────────────────────────────────── */}
       <motion.div
@@ -348,33 +349,23 @@ export default function IngenieriaHubPage() {
         transition={{ duration: 0.3 }}
         className="mb-12"
       >
-        {/* Label */}
-        <div className="flex flex-wrap items-center gap-3 mb-4">
-          <div className="w-2 h-2 bg-[var(--primary)]" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
-            Ingeniería y Especialidades
-          </span>
-          <div className="ml-auto flex items-center gap-1.5 px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-            <Crown size={10} className="text-[var(--primary)]" />
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--primary)]">
-              Plan {isPro ? "PRO" : plan.toUpperCase()}
-            </span>
-          </div>
-        </div>
+        <EncabezadoPagina
+          seccion="Obra"
+          titulo="Ingeniería y especialidades"
+          descripcion={`${proyecto?.nombre ? `${proyecto.nombre}. ` : ""}Centro de cálculo y normativa técnica. Gestión de memorias y especificaciones por especialidad.`}
+          acciones={
+            <div className="flex items-center gap-1.5 px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+              <Crown size={10} className="text-[var(--primary)]" aria-hidden />
+              <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--primary)]">
+                Plan {isPro ? "PRO" : plan.toUpperCase()}
+              </span>
+            </div>
+          }
+        />
 
-        {/* Título + progress */}
-        <div className="flex flex-col @4xl:flex-row @4xl:items-end justify-between gap-8 border-b border-[var(--border-subtle)] pb-8">
-          <div className="min-w-0">
-            <h1 className="text-3xl @md:text-4xl @3xl:text-5xl font-mono tracking-tighter text-[var(--text-primary)] mb-4 uppercase break-words">
-              {proyecto?.nombre ?? "Proyecto"}
-            </h1>
-            <p className="font-mono text-[12px] text-[var(--text-muted)] leading-relaxed max-w-xl">
-              CENTRO DE CÁLCULO Y NORMATIVA TÉCNICA. GESTIÓN DE MEMORIAS Y ESPECIFICACIONES POR ESPECIALIDAD.
-            </p>
-          </div>
-
-          {/* Progress block */}
-          <div className="shrink-0 flex flex-col gap-3 @4xl:items-end">
+        {/* Progress block */}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
             {/* Big fraction */}
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-5xl font-bold text-[var(--text-primary)] leading-none">
@@ -383,18 +374,8 @@ export default function IngenieriaHubPage() {
               <span className="font-mono text-xl text-[var(--text-muted)]">/ {String(MODULES.length).padStart(2, '0')}</span>
             </div>
 
-            {/* Progress bar */}
-            <div className="w-64 max-w-full h-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] overflow-hidden">
-              <motion.div
-                className="h-full bg-[var(--primary)]"
-                initial={{ width: 0 }}
-                animate={{ width: `${progressPct}%` }}
-                transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-              />
-            </div>
-
             {/* Chips de estado */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5">
                 <div className="w-2 h-2 bg-[var(--status-success)]" />
                 <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">
@@ -410,6 +391,16 @@ export default function IngenieriaHubPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Progress bar */}
+          <div className="w-64 max-w-full h-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] overflow-hidden">
+            <motion.div
+              className="h-full bg-[var(--primary)]"
+              initial={{ width: 0 }}
+              animate={{ width: `${progressPct}%` }}
+              transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
+            />
           </div>
         </div>
       </motion.div>

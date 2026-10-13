@@ -35,6 +35,7 @@ import {
 } from "@/lib/auth/rolesOrg";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import type { RolObrasPro } from "@/types/core";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 interface Miembro {
   uid: string;
@@ -465,7 +466,7 @@ export default function EquipoPage() {
             onClick={() => void cargar()}
             className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
           >
-            <RefreshCw size={13} /> Reintentar
+            <RefreshCw size={13} aria-hidden /> Reintentar
           </button>
         </div>
       </div>
@@ -473,33 +474,34 @@ export default function EquipoPage() {
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="break-words font-sora text-2xl font-bold text-[var(--text-primary)]">
-            Equipo
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 space-y-8">
+      <EncabezadoPagina
+        seccion="Configuración"
+        icono={Users}
+        titulo="Equipo"
+        descripcion={
+          <>
             Miembros de{" "}
             <strong className="text-[var(--text-primary)]">{orgNombre}</strong>{" "}
             e invitaciones activas.
-          </p>
-        </div>
-        {puedeGestionar && (
-          <button
-            onClick={openModal}
-            className="flex shrink-0 items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
-          >
-            <UserPlus size={16} /> Invitar Miembro
-          </button>
-        )}
-      </div>
+          </>
+        }
+        acciones={
+          puedeGestionar ? (
+            <button
+              onClick={openModal}
+              className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
+            >
+              <UserPlus size={16} aria-hidden /> Invitar Miembro
+            </button>
+          ) : undefined
+        }
+      />
 
       {/* Tabla de miembros activos */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden shadow-[var(--shadow-card)]">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[var(--border-default)]">
-          <Users size={16} className="text-[var(--primary)]" />
+          <Users size={16} className="text-[var(--primary)]" aria-hidden />
           <span className="text-sm font-semibold text-[var(--text-primary)]">
             Miembros activos ({miembros.length})
           </span>
@@ -508,10 +510,10 @@ export default function EquipoPage() {
           <table className="w-full min-w-[520px]">
             <thead>
               <tr className="border-b border-[var(--border-subtle)]">
-                <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                   Usuario
                 </th>
-                <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                   Rol
                 </th>
                 <th className="px-5 py-3" />
@@ -636,7 +638,7 @@ export default function EquipoPage() {
       {/* Invitaciones pendientes */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden shadow-[var(--shadow-card)]">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[var(--border-default)]">
-          <Clock size={16} className="text-[var(--text-muted)]" />
+          <Clock size={16} className="text-[var(--text-muted)]" aria-hidden />
           <span className="text-sm font-semibold text-[var(--text-primary)]">
             Invitaciones pendientes ({pendientes.length})
           </span>
@@ -655,13 +657,13 @@ export default function EquipoPage() {
             <table className="w-full min-w-[520px]">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)]">
-                  <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                     Correo
                   </th>
-                  <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                     Rol Asignado
                   </th>
-                  <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                     Expira
                   </th>
                   <th className="px-5 py-3" />
@@ -678,7 +680,7 @@ export default function EquipoPage() {
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
-                          <Mail size={13} className="shrink-0 text-[var(--text-muted)]" />
+                          <Mail size={13} className="shrink-0 text-[var(--text-muted)]" aria-hidden />
                           <span className="min-w-0 break-all">{p.email || "(Enlace genérico)"}</span>
                         </div>
                       </td>

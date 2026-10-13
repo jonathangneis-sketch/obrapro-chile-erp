@@ -156,7 +156,7 @@ export function AvanceTab() {
                         gap: "4px",
                         background: bg,
                         color: text,
-                        fontSize: "9px",
+                        fontSize: "9.5px",
                         fontWeight: 700,
                         textTransform: "uppercase",
                         letterSpacing: "0.1em",

@@ -32,6 +32,7 @@ import { doc, getDoc, collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 interface MiembroAsignable {
   uid: string;
@@ -311,26 +312,19 @@ export default function PlanSemanalPage() {
 
   return (
     <div className="min-h-full bg-[var(--bg-elevated)] pb-24 font-sans selection:bg-[var(--primary)] selection:text-[var(--bg-surface)]">
-      <div className="max-w-[1600px] mx-auto w-full px-4 @3xl:px-8 pt-8">
+      <div className="max-w-[1600px] mx-auto w-full p-4 @md:p-6 @3xl:p-8">
         
-        {/* HEADER HERO (BRUTALIST) */}
-        <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-6 flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-6">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase tracking-widest mb-4">
-              <Hammer size={14} />
-              <span>LAST PLANNER SYSTEM</span>
-            </div>
-            <h1 className="text-4xl @3xl:text-6xl break-words font-black text-[var(--text-primary)] uppercase tracking-tighter leading-none">
-              PLAN SEMANAL
-            </h1>
-            <p className="font-mono text-xs text-[var(--text-secondary)] uppercase tracking-widest mt-4 max-w-xl border-l-2 border-[var(--primary)] pl-3">
-              GESTIÓN VISUAL DE CUADRILLAS, RESTRICCIONES (CNC) Y LIBERACIÓN DE TERRENO.
-            </p>
-          </div>
-          <button onClick={abrirModalNueva} className="h-12 px-6 shrink-0 self-start @3xl:self-auto whitespace-nowrap bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:brightness-110 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            <Plus size={16} /> NUEVA TAREA
-          </button>
-        </div>
+        <EncabezadoPagina
+          seccion="Last Planner System"
+          icono={Hammer}
+          titulo="Plan semanal"
+          descripcion="Gestión visual de cuadrillas, restricciones (CNC) y liberación de terreno."
+          acciones={
+            <button onClick={abrirModalNueva} className="h-12 px-6 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:brightness-110 transition-colors">
+              <Plus size={16} aria-hidden /> NUEVA TAREA
+            </button>
+          }
+        />
 
         {/* ── BENTO GRID KPIs BRUTALIST ── */}
         <div className="grid grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-3 gap-6 mb-10">
@@ -655,7 +649,7 @@ export default function PlanSemanalPage() {
               <button
                 onClick={handleCrearTarjeta}
                 disabled={guardandoNueva}
-                className="h-11 px-5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase shadow-[4px_4px_0px_0px_#F97316] disabled:opacity-50"
+                className="h-11 px-5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase shadow-[4px_4px_0px_0px_var(--accent)] disabled:opacity-50"
               >
                 {guardandoNueva ? "Guardando..." : "Crear Tarea"}
               </button>

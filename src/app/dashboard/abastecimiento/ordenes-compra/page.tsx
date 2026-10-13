@@ -43,6 +43,7 @@ import { DataGridOC } from "@/components/abastecimiento/oc/DataGridOC";
 import { OCSlideOver } from "@/components/abastecimiento/oc/OCSlideOver";
 import { QuickFiltersBar } from "@/components/abastecimiento/oc/QuickFiltersBar";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 // ── Tipos del wizard ──────────────────────────────────────────────────────────
 
@@ -367,36 +368,19 @@ export default function OrdenesCompraPage() {
   };
 
   return (
-    <div className="p-4 @xl:p-6" style={{ background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8" style={{ background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-          <ShoppingCart size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
-          <h1
-            style={{
-              fontSize: 18,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              fontFamily: "var(--font-display)",
-              margin: 0,
-            }}
-          >
-            Órdenes de Compra
-          </h1>
-        </div>
-        <button onClick={() => setModalOpen(true)} style={btnPrimSt}>
-          <Plus size={14} /> Nueva OC
-        </button>
-      </div>
+      <EncabezadoPagina
+        className="mb-0!"
+        seccion="Abastecimiento"
+        icono={ShoppingCart}
+        titulo="Órdenes de compra"
+        acciones={
+          <button onClick={() => setModalOpen(true)} style={{ ...btnPrimSt, justifyContent: "center" }}>
+            <Plus size={14} aria-hidden /> Nueva OC
+          </button>
+        }
+      />
 
       {/* KPIs */}
       <div
@@ -476,6 +460,7 @@ export default function OrdenesCompraPage() {
       {/* Búsqueda */}
       <div style={{ position: "relative", marginBottom: 16, maxWidth: 400 }}>
         <Search
+          aria-hidden
           size={14}
           style={{
             position: "absolute",
@@ -512,7 +497,7 @@ export default function OrdenesCompraPage() {
             marginBottom: 16,
           }}
         >
-          <AlertCircle size={14} /> {error}
+          <AlertCircle size={14} aria-hidden /> {error}
         </div>
       )}
 

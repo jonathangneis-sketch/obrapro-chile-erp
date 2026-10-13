@@ -33,6 +33,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { esFechaVencida, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } from "@/lib/utils/fechaChile";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 /**
  * La emisión electrónica de DTE se hace vía un PROVEEDOR EXTERNO certificado
@@ -368,7 +369,7 @@ export default function FacturacionPage() {
     return (
       <div className="flex items-center justify-center py-24 px-4 bg-transparent">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" aria-hidden />
           <p className="text-[14px] text-[var(--text-muted)] font-medium">Cargando DTEs y facturación...</p>
         </div>
       </div>
@@ -378,48 +379,42 @@ export default function FacturacionPage() {
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 @6xl:p-12 flex flex-col gap-8 bg-transparent">
       {/* Header */}
-      <div className="flex flex-col @2xl:flex-row justify-between items-start @2xl:items-end gap-6">
-        <div className="min-w-0 w-full @2xl:w-auto">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center shrink-0">
-              <Receipt size={20} className="text-[var(--primary)]" />
-            </div>
-            <h1 className="font-sora text-2xl @md:text-3xl font-black text-[var(--text-primary)] tracking-tight m-0 min-w-0 break-words">
-              Facturación (DTEs)
-            </h1>
-          </div>
-          {/*
+      {/*
             TEXTO CORREGIDO 07-ago-2026: decía "...emitidas (Por Cobrar) y
             recibidas (Por Pagar) del SII". Ninguna factura proviene del SII:
             todas se ingresan a mano en esta misma pantalla. No existe descarga
             del Registro de Compras y Ventas ni conexión con el Servicio.
-          */}
-          <p className="text-[14px] text-[var(--text-secondary)] font-medium max-w-xl mb-4 mt-0">
-            {dteDisponible
-              ? `Facturas emitidas (Por Cobrar) y recibidas (Por Pagar). La emisión electrónica se hace con tu proveedor certificado ante el SII${dteAmbiente === "sandbox" ? " (ambiente de PRUEBAS: los documentos no tienen validez tributaria)" : ""}.`
-              : "Registro manual de facturas emitidas (Por Cobrar) y recibidas (Por Pagar). Sin conexión con el SII — los documentos se ingresan a mano. Para emitir facturas electrónicas conecta tu proveedor en Configuración → Integraciones."}
-          </p>
-
-          <div className="relative w-full @md:w-[320px]">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              placeholder="Buscar folio o entidad..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className={`${inputClasses} pl-11`}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
+      */}
+      <EncabezadoPagina
+        seccion="Finanzas"
+        icono={Receipt}
+        titulo="Facturación (DTEs)"
+        className="mb-0!"
+        descripcion={
+          dteDisponible
+            ? `Facturas emitidas (Por Cobrar) y recibidas (Por Pagar). La emisión electrónica se hace con tu proveedor certificado ante el SII${dteAmbiente === "sandbox" ? " (ambiente de PRUEBAS: los documentos no tienen validez tributaria)" : ""}.`
+            : "Registro manual de facturas emitidas (Por Cobrar) y recibidas (Por Pagar). Sin conexión con el SII — los documentos se ingresan a mano. Para emitir facturas electrónicas conecta tu proveedor en Configuración → Integraciones."
+        }
+        acciones={
           <button
             onClick={() => setShowForm(!showForm)}
             className={`${btnPrimary} shrink-0`}
           >
-            <Plus size={16} /> Registrar DTE Manual
+            <Plus size={16} aria-hidden /> Registrar DTE Manual
           </button>
-        </div>
+        }
+      />
+
+      <div className="relative w-full @md:w-[320px]">
+        <Search size={16} aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <input
+          type="text"
+          placeholder="Buscar folio o entidad..."
+          aria-label="Buscar folio o entidad"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className={`${inputClasses} pl-11`}
+        />
       </div>
 
       {/* Formulario */}
@@ -435,9 +430,10 @@ export default function FacturacionPage() {
             
             <button
               onClick={() => setShowForm(false)}
+              aria-label="Cerrar formulario"
               className="absolute top-4 right-4 @md:top-6 @md:right-6 h-9 w-9 flex items-center justify-center rounded-full hover:bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
-              <X size={20} />
+              <X size={20} aria-hidden />
             </button>
 
             <h2 className="text-xl font-bold text-[var(--text-primary)] mb-8 pr-12 break-words">
@@ -662,7 +658,7 @@ export default function FacturacionPage() {
                         className="peer sr-only"
                       />
                       <div className="w-5 h-5 rounded-none border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-all">
-                        <Check size={14} className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300" />
+                        <Check size={14} className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300" aria-hidden />
                       </div>
                     </div>
                     <div className="flex flex-col min-w-0">
@@ -695,7 +691,7 @@ export default function FacturacionPage() {
                     emitirDteAutomatico ? "Emitiendo DTE..." : "Registrando..."
                   ) : (
                     <>
-                      <Check size={16} /> Guardar Factura
+                      <Check size={16} aria-hidden /> Guardar Factura
                     </>
                   )}
                 </button>
@@ -709,7 +705,7 @@ export default function FacturacionPage() {
       {/* Listado */}
       {items.length === 0 && !showForm ? (
         <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none">
-          <FileText size={40} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
+          <FileText size={40} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" aria-hidden />
           <p className="text-[14px] font-medium text-[var(--text-muted)] uppercase tracking-wider m-0">
             No hay facturas en el sistema contable.
           </p>
@@ -762,17 +758,17 @@ export default function FacturacionPage() {
                             <>F-{item.numeroFactura}</>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                        <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
                           {item.entidad}
                         </td>
                         <td className="px-6 py-4">
                           {item.tipo.includes("Emitida") ? (
                             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-success)]">
-                              <ArrowUpRight size={14} /> Emitida (Por Cobrar)
+                              <ArrowUpRight size={14} aria-hidden /> Emitida (Por Cobrar)
                             </span>
                           ) : (
                             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-error)]">
-                              <ArrowDownLeft size={14} /> Recibida (Por Pagar)
+                              <ArrowDownLeft size={14} aria-hidden /> Recibida (Por Pagar)
                             </span>
                           )}
                         </td>
@@ -781,7 +777,7 @@ export default function FacturacionPage() {
                             flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[12px] font-medium
                             ${vencida ? "text-[var(--status-error)] font-bold" : "text-[var(--text-secondary)]"}
                           `}>
-                            {vencida && <AlertCircle size={14} />}
+                            {vencida && <AlertCircle size={14} aria-hidden />}
                             {formatFechaCL(item.fechaVencimiento)}
                           </span>
                         </td>
@@ -796,7 +792,7 @@ export default function FacturacionPage() {
                               rel="noopener noreferrer"
                               className="mt-1 flex items-center gap-1 text-[11px] text-[var(--status-info)] font-bold hover:underline bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] px-2 py-0.5 rounded-full w-fit"
                             >
-                              <FileText size={12} /> Archivo adjunto
+                              <FileText size={12} aria-hidden /> Archivo adjunto
                             </a>
                           )}
                           {item.estadoDTE && (
@@ -820,7 +816,7 @@ export default function FacturacionPage() {
                                   onClick={() => void verPdfDte(item)}
                                   className="flex items-center gap-1 text-[11px] text-[var(--status-info)] font-bold hover:underline"
                                 >
-                                  <FileText size={12} /> PDF
+                                  <FileText size={12} aria-hidden /> PDF
                                 </button>
                               )}
                               {item.estadoDTE === "pendiente" && (
@@ -830,7 +826,7 @@ export default function FacturacionPage() {
                                   onClick={() => void actualizarEstadoDte(item)}
                                   className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] font-bold hover:underline disabled:opacity-50"
                                 >
-                                  <RefreshCw size={11} /> Actualizar estado
+                                  <RefreshCw size={11} aria-hidden /> Actualizar estado
                                 </button>
                               )}
                               {(item.estadoDTE === "emitiendo" || item.estadoDTE === "error") && (
@@ -840,7 +836,7 @@ export default function FacturacionPage() {
                                   onClick={() => void reintentarEmision(item)}
                                   className="flex items-center gap-1 text-[11px] text-[var(--status-warning)] font-bold hover:underline disabled:opacity-50"
                                 >
-                                  <RefreshCw size={11} /> Reintentar emisión
+                                  <RefreshCw size={11} aria-hidden /> Reintentar emisión
                                 </button>
                               )}
                             </div>

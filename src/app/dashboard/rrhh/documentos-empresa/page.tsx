@@ -30,6 +30,7 @@ import {
   FileWarning, UploadCloud, Loader2, ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { uploadDocumentoEmpresa } from "@/lib/services/storageService";
@@ -130,7 +131,7 @@ function FilaDocumento({
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 flex flex-col @2xl:flex-row @2xl:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
       <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${clases}`}>
-        <Icono size={28} />
+        <Icono size={28} aria-hidden />
       </div>
 
       <div className="flex-1 min-w-0">
@@ -148,7 +149,7 @@ function FilaDocumento({
           </span>
         </div>
         <h3 className="text-lg font-black text-[var(--text-primary)] break-words">{nombre}</h3>
-        <p className="text-sm font-medium text-[var(--text-muted)] mt-1">{descripcion}</p>
+        <p className="text-sm font-medium text-[var(--text-muted)] mt-1 break-words">{descripcion}</p>
 
         <div className="flex flex-wrap items-center gap-2 mt-3">
           <label className="text-xs font-mono text-[var(--text-muted)]">Vencimiento:</label>
@@ -181,7 +182,7 @@ function FilaDocumento({
           onClick={() => inputRef.current?.click()}
           className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50"
         >
-          {subiendo ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
+          {subiendo ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <UploadCloud size={16} aria-hidden />}
           {documento?.documentoUrl ? "Actualizar Versión" : "Subir Archivo"}
         </button>
         {documento?.documentoUrl && (
@@ -191,9 +192,9 @@ function FilaDocumento({
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold rounded-xl text-sm transition-colors border border-[var(--border-subtle)]"
           >
-            <FileText size={16} />
+            <FileText size={16} aria-hidden />
             Ver documento
-            <ExternalLink size={12} />
+            <ExternalLink size={12} aria-hidden />
           </a>
         )}
       </div>
@@ -254,34 +255,29 @@ export default function DocumentosEmpresaPage() {
   );
 
   return (
-    <div className="flex flex-col gap-8 p-4 @md:p-6 @4xl:p-12 bg-[var(--bg-base)]">
+    <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-8 bg-[var(--bg-base)]">
       <div className="max-w-[1400px] mx-auto w-full flex flex-col gap-6">
-        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3">
-              <ShieldCheck className="text-[var(--status-success)] shrink-0" size={32} />
-              Documentos de Empresa
-            </h1>
-            <p className="text-[var(--text-muted)] mt-2 text-sm max-w-3xl">
-              Documentación corporativa obligatoria ante fiscalizaciones de la DT, Seremi y mandantes.
-              Sube la versión vigente de cada documento y su fecha de vencimiento.
-            </p>
-          </div>
-
+        <EncabezadoPagina
+          className="mb-0!"
+          seccion="Recursos humanos"
+          icono={ShieldCheck}
+          titulo="Documentos de empresa"
+          descripcion="Documentación corporativa obligatoria ante fiscalizaciones de la DT, Seremi y mandantes. Sube la versión vigente de cada documento y su fecha de vencimiento."
+        >
           {alertas > 0 && !errorCarga && (
-            <div className="flex items-center gap-2 px-4 py-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl font-bold text-sm">
-              <ShieldAlert size={16} /> {alertas} documento{alertas > 1 ? "s" : ""} vencido{alertas > 1 ? "s" : ""} o sin subir
-            </div>
+            <p className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] font-bold text-sm">
+              <ShieldAlert size={16} aria-hidden /> {alertas} documento{alertas > 1 ? "s" : ""} vencido{alertas > 1 ? "s" : ""} o sin subir
+            </p>
           )}
-        </div>
+        </EncabezadoPagina>
 
         {loading ? (
           <div className="py-20 text-center text-[var(--text-muted)] font-medium">
-            <Loader2 size={20} className="animate-spin inline-block mr-2" /> Cargando documentos...
+            <Loader2 size={20} className="animate-spin inline-block mr-2" aria-hidden /> Cargando documentos...
           </div>
         ) : errorCarga ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
-            <AlertTriangle size={18} /> {errorCarga}
+            <AlertTriangle size={18} aria-hidden /> {errorCarga}
             <button onClick={() => void cargar()} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
               Reintentar
             </button>

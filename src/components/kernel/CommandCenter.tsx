@@ -636,7 +636,7 @@ export default function CommandCenter() {
                                         {item.label}
                                       </p>
                                       {item.badge && (
-                                        <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)]">
+                                        <span className="px-1.5 py-0.5 rounded text-[9.5px] font-black uppercase tracking-widest bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)]">
                                           {item.badge}
                                         </span>
                                       )}

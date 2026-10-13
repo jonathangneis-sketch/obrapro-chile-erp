@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLink } from "@/components/kernel/BackLink";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
@@ -12,9 +13,8 @@ import {
   Activity,
   Ruler,
   Cuboid,
-  ChevronLeft
 } from "lucide-react";
-import Link from "next/link";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -71,40 +71,27 @@ export default function CubicacionesBIMHubPage() {
   }
 
   return (
-    <div className="min-h-full p-4 @xl:p-6 @3xl:p-12 bg-[var(--bg-base)] space-y-8">
+    <div className="min-h-full bg-[var(--bg-base)]">
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8">
       {/* BACK BUTTON */}
-      <div className="max-w-[1200px] mx-auto mb-2">
-        <Link href="/dashboard/proyectos" className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
-          <ChevronLeft size={16} /> Volver a Proyectos
-        </Link>
+      <div>
+        <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
       </div>
 
-      {/* HEADER */}
-      <div className="max-w-[1200px] mx-auto flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] mb-4">
-            <Ruler size={12} className="text-[var(--status-info)]" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--status-info)]">
-              Estudios y Licitación
-            </span>
-          </div>
-          <h1 className="text-3xl @md:text-4xl font-black text-[var(--text-primary)] tracking-tighter flex items-center gap-3 break-words">
-            <Cuboid className="text-[var(--status-info)] shrink-0" size={32} />
-            Cubicaciones BIM
-          </h1>
-          <p className="text-[var(--text-muted)] mt-2 font-medium max-w-xl">
-            Gestión transversal de cubicaciones extraídas de modelos BIM (IFC/Revit) para licitaciones y control de avance de obras activas.
-          </p>
-        </div>
-      </div>
+      <EncabezadoPagina
+        seccion="Estudios y licitación"
+        icono={Cuboid}
+        titulo="Cubicaciones BIM"
+        descripcion="Gestión transversal de cubicaciones extraídas de modelos BIM (IFC/Revit) para licitaciones y control de avance de obras activas."
+      />
 
       {error && (
-        <div role="alert" className="max-w-[1200px] mx-auto border border-[var(--status-error)] p-4 text-sm text-[var(--status-error)]">
+        <div role="alert" className="border border-[var(--status-error)] p-4 text-sm text-[var(--status-error)]">
           No se pudieron cargar los proyectos. Recarga la página para reintentar.
         </div>
       )}
 
-      <div className="max-w-[1200px] mx-auto">
+      <div>
         {/* BÚSQUEDA */}
         <div className="flex flex-col @2xl:flex-row gap-4 mb-8">
           <div className="relative flex-1 min-w-0">
@@ -177,6 +164,7 @@ export default function CubicacionesBIMHubPage() {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

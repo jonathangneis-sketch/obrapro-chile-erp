@@ -25,6 +25,7 @@
  */
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { BackLink } from "@/components/kernel/BackLink";
 import { ShieldCheck } from "lucide-react";
 import TabCargaDiaria from "@/components/rrhh/asistencia/TabCargaDiaria";
@@ -35,7 +36,7 @@ export default function AsistenciaLegalPage() {
   return (
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
           <BackLink href="/dashboard/rrhh/asistencia" label="Volver a Asistencia" />
           <div className="flex min-w-0 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
             <ShieldCheck size={14} className="shrink-0" />
@@ -44,15 +45,13 @@ export default function AsistenciaLegalPage() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8">
-        <div className="mb-6">
-          <h1 className="text-2xl @2xl:text-3xl font-black tracking-tight text-[var(--text-primary)] break-words">
-            Marcaje Legal (QR) vs. Digitado
-          </h1>
-          <p className="text-[var(--text-secondary)] mt-1 text-sm max-w-3xl">
-            Compara el marcaje con respaldo legal (geocerca, hash, timestamp de servidor) contra lo que se digitó para pagar la liquidación, y nombra cada diferencia. Solo informa: no bloquea la nómina ni corrige nada por su cuenta.
-          </p>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 @md:px-6 pt-8">
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          icono={ShieldCheck}
+          titulo="Marcaje legal (QR) vs. digitado"
+          descripcion="Compara el marcaje con respaldo legal (geocerca, hash, timestamp de servidor) contra lo que se digitó para pagar la liquidación, y nombra cada diferencia. Solo informa: no bloquea la nómina ni corrige nada por su cuenta."
+        />
 
         <Tabs defaultValue="conciliacion" className="w-full">
           <TabsList className="mb-6 flex w-full max-w-full justify-start overflow-x-auto @xl:inline-flex @xl:w-auto bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-xl shadow-sm">

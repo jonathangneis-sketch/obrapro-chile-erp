@@ -1,6 +1,7 @@
 "use client";
 
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -216,10 +217,11 @@ export default function Page() {
     <ModuleErrorBoundary>
       <Toaster position="top-right" />
       <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Control Presupuestario</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Presupuestado vs. incurrido real por proyecto, consolidado automáticamente — sin datos manuales.</p>
-        </div>
+        <EncabezadoPagina
+          seccion="Finanzas"
+          titulo="Control presupuestario"
+          descripcion="Presupuestado vs. incurrido real por proyecto, consolidado automáticamente — sin datos manuales."
+        />
         <PresupuestosModule />
       </div>
     </ModuleErrorBoundary>

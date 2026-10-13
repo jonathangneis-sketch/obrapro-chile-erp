@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
@@ -342,46 +343,39 @@ export default function PreviredMutualPage() {
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={periodo} />}
-      <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
-        <div className="flex items-center gap-5 min-w-0">
-          <div className="w-14 h-14 rounded-2xl bg-[var(--primary)]/10 flex items-center justify-center border border-[var(--primary)]/20 shadow-inner shrink-0">
-            <Shield size={26} className="text-[var(--primary)]" strokeWidth={2} />
-          </div>
-          <div>
-            <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">
-              Previred y Mutual
-            </h1>
-            <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
-              Cotizaciones AFP/ISAPRE · Acreditación F30-1 · Ley 20.123
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 shadow-sm">
-            <Calendar size={18} className="text-[var(--text-secondary)]" />
-            <input
-              type="month"
-              value={periodo}
-              onChange={(e) => setPeriodo(e.target.value)}
-              className="border-none bg-transparent text-[var(--text-primary)] outline-none text-[14px] font-bold"
-            />
-          </div>
-          <button
-            onClick={handleDownloadTXT}
-            disabled={fuente !== "liquidaciones" || detalles.length === 0}
-            title={
-              fuente !== "liquidaciones"
-                ? "Emite las liquidaciones del período para poder generar el archivo"
-                : undefined
-            }
-            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-6 py-3 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Download size={18} strokeWidth={2.5} />
-            Descargar TXT (105)
-          </button>
-        </div>
-      </div>
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        icono={Shield}
+        titulo="Previred y Mutual"
+        descripcion="Cotizaciones AFP/ISAPRE · Acreditación F30-1 · Ley 20.123"
+        acciones={
+          <>
+            <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-4 py-2.5 shadow-sm">
+              <Calendar size={18} aria-hidden className="text-[var(--text-secondary)]" />
+              <input
+                type="month"
+                value={periodo}
+                onChange={(e) => setPeriodo(e.target.value)}
+                aria-label="Período"
+                className="min-w-0 border-none bg-transparent text-[var(--text-primary)] outline-none text-[14px] font-bold"
+              />
+            </div>
+            <button
+              onClick={handleDownloadTXT}
+              disabled={fuente !== "liquidaciones" || detalles.length === 0}
+              title={
+                fuente !== "liquidaciones"
+                  ? "Emite las liquidaciones del período para poder generar el archivo"
+                  : undefined
+              }
+              className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] px-6 py-3 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Download size={18} strokeWidth={2.5} aria-hidden />
+              Descargar TXT (105)
+            </button>
+          </>
+        }
+      />
 
       {/* ── Banner: valores estimados ─────────────────────────────────────────── */}
       <div
@@ -393,6 +387,7 @@ export default function PreviredMutualPage() {
         }}
       >
         <AlertCircle
+          aria-hidden
           size={18}
           strokeWidth={2.5}
           style={{ color: "var(--primary)", marginTop: 1, flexShrink: 0 }}
@@ -421,7 +416,7 @@ export default function PreviredMutualPage() {
       {!summary || summary.totalTrabajadores === 0 ? (
         <div className="p-8 @md:p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none flex flex-col items-center">
           <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
-            <ShieldAlert size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
+            <ShieldAlert aria-hidden size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
           </div>
           <p className="text-[var(--text-muted)] text-[14px] font-bold">
             No hay trabajadores activos ni liquidaciones emitidas en este período.
@@ -431,14 +426,14 @@ export default function PreviredMutualPage() {
         <div className="flex flex-col gap-8">
           {summary && summary.trabajadoresAfpNoReconocida > 0 && (
             <div className="flex items-center gap-3 p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-2xl text-[var(--status-error)] text-[13px] font-bold shadow-sm">
-              <AlertCircle size={18} strokeWidth={2.5} />
+              <AlertCircle aria-hidden size={18} strokeWidth={2.5} />
               {summary.trabajadoresAfpNoReconocida} trabajador(es) con AFP no reconocida — su cotización AFP se calculó en $0 en este resumen. Corrige el nombre de la AFP en su ficha.
             </div>
           )}
 
           {fuente === "liquidaciones" && sinLiquidar.length > 0 && (
             <div className="flex items-start gap-3 p-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-2xl text-[var(--status-warning)] text-[13px] font-bold shadow-sm">
-              <AlertCircle size={18} strokeWidth={2.5} className="shrink-0 mt-0.5" />
+              <AlertCircle aria-hidden size={18} strokeWidth={2.5} className="shrink-0 mt-0.5" />
               <span>
                 {sinLiquidar.length} trabajador(es) activo(s) sin liquidación emitida en {periodo} no entran al archivo:{" "}
                 {sinLiquidar.slice(0, 6).join(", ")}
@@ -453,7 +448,7 @@ export default function PreviredMutualPage() {
               <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-4 @md:p-8 shadow-sm">
                 <div className="flex flex-wrap justify-between items-center gap-3 mb-8">
                   <h2 className="text-[16px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-3">
-                    <TrendingUp size={20} strokeWidth={2.5} /> Resumen Periodo
+                    <TrendingUp aria-hidden size={20} strokeWidth={2.5} /> Resumen Periodo
                   </h2>
                   <span className="px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-xl text-[11px] font-extrabold uppercase tracking-[0.1em]">
                     {fuente === "liquidaciones" ? "Según liquidaciones" : "Estimación"}
@@ -504,7 +499,7 @@ export default function PreviredMutualPage() {
               {/* Mutual Card */}
               <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 shadow-sm">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--status-warning)] mb-4 flex items-center gap-2">
-                  <ShieldAlert size={16} strokeWidth={2.5} /> Detalle Mutual
+                  <ShieldAlert aria-hidden size={16} strokeWidth={2.5} /> Detalle Mutual
                 </h3>
                 <p className="text-[13px] text-[var(--text-secondary)] font-medium mb-4 leading-relaxed">
                   La Tasa de Cotización Básica es del {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% de las remuneraciones imponibles. La cotización adicional (DS 67) depende de la siniestralidad de TU empresa — configúrala aquí cuando tu mutualidad te la informe.
@@ -530,7 +525,7 @@ export default function PreviredMutualPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)] text-[12px] font-bold">
-                  <AlertCircle size={16} strokeWidth={2.5} />
+                  <AlertCircle aria-hidden size={16} strokeWidth={2.5} />
                   <span>
                     Tasa actual: {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% + {(tasaMutualAdicional * 100).toFixed(2)}%
                   </span>
@@ -551,7 +546,7 @@ export default function PreviredMutualPage() {
                   <li>Sube el archivo en la opción “Software de Remuneraciones” (formato 105 columnas).</li>
                 </ol>
                 <div className="flex items-start gap-3 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] text-[11px] font-bold mt-4">
-                  <AlertCircle size={16} strokeWidth={2.5} className="flex-shrink-0 mt-0.5" />
+                  <AlertCircle aria-hidden size={16} strokeWidth={2.5} className="flex-shrink-0 mt-0.5" />
                   <span>
                     Trabajadores con previsión Isapre salen con la columna 75 (institución de salud) en blanco —
                     el sistema no registra CUÁL Isapre, solo si es Isapre o Fonasa. Complétala a mano antes de subir el archivo.

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
@@ -374,29 +375,12 @@ function FlujoCajaModule() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
       >
-        <h1
-          className="break-words"
-          style={{
-            fontFamily: "var(--font-display, 'Sora', sans-serif)",
-            fontSize: "22px",
-            fontWeight: 700,
-            color: "var(--text-primary)",
-            margin: 0,
-          }}
+        <EncabezadoPagina
+          seccion="Finanzas"
+          titulo="Flujo de caja"
+          descripcion="Proyección global de ingresos y egresos, incluida la nómina de RRHH proyectada."
+          className="!mb-0"
         >
-          Cerebro Financiero (Flujo de Caja)
-        </h1>
-        <p
-          style={{
-            fontSize: "13px",
-            color: "var(--text-secondary)",
-            marginTop: "4px",
-          }}
-        >
-          Proyección global de ingresos y egresos (Incluye Nómina de RRHH
-          proyectada)
-        </p>
-
         {sinSueldoCount > 0 && (
           <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-3">
             <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0" />
@@ -405,6 +389,7 @@ function FlujoCajaModule() {
             </p>
           </div>
         )}
+        </EncabezadoPagina>
       </motion.div>
 
       {/* ── Resumen proyectado (2 cards) ─────────────────────────────────── */}

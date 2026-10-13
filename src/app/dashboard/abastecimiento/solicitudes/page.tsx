@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/sheet";
 import { TelemetryCard } from "@/components/kernel/BaseElements";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useProject } from "@/contexts/ProjectContext";
 import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
@@ -440,7 +441,7 @@ export default function SolicitudesMaterialesPage() {
 
   return (
     <div
-      className="p-4 @xl:p-6"
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
       style={{
         background: "transparent",
         display: "flex",
@@ -453,58 +454,40 @@ export default function SolicitudesMaterialesPage() {
         label="Volver a Abastecimiento"
       />
 
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-          <ClipboardList size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
-          <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-            <h1
-              style={{
-                fontSize: 18,
-                fontWeight: 700,
-                color: "var(--text-primary)",
-                fontFamily: "var(--font-display)",
-                margin: 0,
-              }}
-            >
-              Solicitudes de Materiales
-            </h1>
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
-              {sinProyecto
-                ? "Sin proyecto activo"
-                : `${activeProject?.nombre ?? ""} · ${solicitudes.length} solicitud${
-                    solicitudes.length !== 1 ? "es" : ""
-                  }`}
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          disabled={sinProyecto || !puedeEscribir}
-          title={
-            !puedeEscribir
-              ? "Tu rol no permite crear solicitudes"
-              : sinProyecto
-                ? "Selecciona un proyecto"
-                : undefined
-          }
-          style={{
-            ...btnPrimSt,
-            cursor: sinProyecto || !puedeEscribir ? "not-allowed" : "pointer",
-            opacity: sinProyecto || !puedeEscribir ? 0.5 : 1,
-          }}
-        >
-          <Plus size={14} /> Nueva Solicitud
-        </button>
-      </div>
+      <EncabezadoPagina
+        className="mb-0!"
+        seccion="Abastecimiento"
+        icono={ClipboardList}
+        titulo="Solicitudes de materiales"
+        descripcion={
+          sinProyecto
+            ? "Sin proyecto activo"
+            : `${activeProject?.nombre ?? ""} · ${solicitudes.length} solicitud${
+                solicitudes.length !== 1 ? "es" : ""
+              }`
+        }
+        acciones={
+          <button
+            onClick={() => setModalOpen(true)}
+            disabled={sinProyecto || !puedeEscribir}
+            title={
+              !puedeEscribir
+                ? "Tu rol no permite crear solicitudes"
+                : sinProyecto
+                  ? "Selecciona un proyecto"
+                  : undefined
+            }
+            style={{
+              ...btnPrimSt,
+              justifyContent: "center",
+              cursor: sinProyecto || !puedeEscribir ? "not-allowed" : "pointer",
+              opacity: sinProyecto || !puedeEscribir ? 0.5 : 1,
+            }}
+          >
+            <Plus size={14} aria-hidden /> Nueva Solicitud
+          </button>
+        }
+      />
 
       {sinProyecto ? (
         /* Igual que bodega-central: las solicitudes son por-obra, sin proyecto
@@ -1012,6 +995,7 @@ export default function SolicitudesMaterialesPage() {
                             )
                           }
                           title="Quitar ítem"
+                          aria-label="Quitar ítem"
                           style={{
                             height: 34,
                             borderRadius: 7,

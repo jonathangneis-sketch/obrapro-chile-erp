@@ -33,6 +33,7 @@ import { motion } from "framer-motion";
 
 
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 
@@ -297,7 +298,7 @@ export default function BodegaCentralPage() {
 
   return (
     <div
-      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
       style={{
         display: "flex",
         flexDirection: "column",
@@ -305,127 +306,77 @@ export default function BodegaCentralPage() {
       }}
     >
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: "16px",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              marginBottom: "8px",
-            }}
-          >
-            <div
+      <EncabezadoPagina
+        className="mb-0!"
+        seccion="Abastecimiento"
+        icono={Package}
+        titulo="Bodega de obra"
+        descripcion="Inventario en tiempo real del proyecto activo: ingresos con guía de despacho y egresos de consumo."
+        acciones={
+          <>
+            <button
+              onClick={handleExportarKardex}
+              disabled={sinProyecto}
               style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Package size={20} color="var(--accent)" />
-            </div>
-            <h1
-              style={{
-                fontSize: "24px",
-                fontWeight: 900,
+                gap: "8px",
+                padding: "8px 16px",
+                background: "var(--bg-elevated)",
+                border: "1px solid var(--border-default)",
                 color: "var(--text-primary)",
-                letterSpacing: "-0.02em",
-                margin: 0,
+                fontSize: "13px",
+                fontWeight: 700,
+                cursor: sinProyecto ? "not-allowed" : "pointer",
+                opacity: sinProyecto ? 0.5 : 1,
               }}
             >
-              Bodega de Obra
-            </h1>
-          </div>
-          <p
-            style={{
-              fontSize: "13px",
-              color: "var(--text-secondary)",
-              paddingLeft: "52px",
-              margin: 0,
-            }}
-          >
-            Inventario en tiempo real del proyecto activo: ingresos con Guía de
-            Despacho y egresos de consumo.
-          </p>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-          <button
-            onClick={handleExportarKardex}
-            disabled={sinProyecto}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              background: "var(--bg-elevated)",
-              border: "1px solid var(--border-default)",
-              color: "var(--text-primary)",
-              fontSize: "13px",
-              fontWeight: 700,
-              borderRadius: "12px",
-              cursor: sinProyecto ? "not-allowed" : "pointer",
-              opacity: sinProyecto ? 0.5 : 1,
-            }}
-          >
-            <Download size={16} /> Kardex
-          </button>
-          <button
-            onClick={() => setModalMaterial(true)}
-            disabled={sinProyecto}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              background: "var(--bg-elevated)",
-              border: "1px solid var(--border-default)",
-              color: "var(--text-primary)",
-              fontSize: "13px",
-              fontWeight: 700,
-              borderRadius: "12px",
-              cursor: sinProyecto ? "not-allowed" : "pointer",
-              opacity: sinProyecto ? 0.5 : 1,
-            }}
-          >
-            <Package size={16} /> Nuevo material
-          </button>
-          <button
-            onClick={() => setModalOpen(true)}
-            disabled={sinProyecto}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 20px",
-              background: "var(--accent)",
-              color: "var(--text-inverse)",
-              fontSize: "13px",
-              fontWeight: 700,
-              borderRadius: "12px",
-              cursor: sinProyecto ? "not-allowed" : "pointer",
-              opacity: sinProyecto ? 0.5 : 1,
-              boxShadow: "0 4px 16px color-mix(in srgb, var(--primary) 25%, transparent)",
-            }}
-          >
-            <Plus size={16} /> Registrar Movimiento
-          </button>
-        </div>
-      </div>
+              <Download size={16} aria-hidden /> Kardex
+            </button>
+            <button
+              onClick={() => setModalMaterial(true)}
+              disabled={sinProyecto}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "8px 16px",
+                background: "var(--bg-elevated)",
+                border: "1px solid var(--border-default)",
+                color: "var(--text-primary)",
+                fontSize: "13px",
+                fontWeight: 700,
+                cursor: sinProyecto ? "not-allowed" : "pointer",
+                opacity: sinProyecto ? 0.5 : 1,
+              }}
+            >
+              <Package size={16} aria-hidden /> Nuevo material
+            </button>
+            <button
+              onClick={() => setModalOpen(true)}
+              disabled={sinProyecto}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "8px 20px",
+                background: "var(--accent)",
+                color: "var(--text-inverse)",
+                fontSize: "13px",
+                fontWeight: 700,
+                cursor: sinProyecto ? "not-allowed" : "pointer",
+                opacity: sinProyecto ? 0.5 : 1,
+                boxShadow: "0 4px 16px color-mix(in srgb, var(--primary) 25%, transparent)",
+              }}
+            >
+              <Plus size={16} aria-hidden /> Registrar Movimiento
+            </button>
+          </>
+        }
+      />
 
       {error && (
         <div
@@ -522,7 +473,7 @@ export default function BodegaCentralPage() {
                     color: "var(--text-muted)",
                   }}
                 >
-                  <Search size={16} />
+                  <Search size={16} aria-hidden />
                 </div>
                 <InputGroupInput
                   placeholder="Buscar material o SKU..."
@@ -544,7 +495,7 @@ export default function BodegaCentralPage() {
                 minWidth: 0,
               }}
             >
-              <Filter size={16} style={{ flexShrink: 0 }} />
+              <Filter size={16} aria-hidden style={{ flexShrink: 0 }} />
               <select
                 aria-label="Filtrar por familia"
                 value={familiaFiltro}

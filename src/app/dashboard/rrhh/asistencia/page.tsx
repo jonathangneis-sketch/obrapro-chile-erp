@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Clock, CheckCircle2, XCircle, AlertCircle, Calendar, MapPin, Search, Save, History, FileText, Download, ArrowRight } from "lucide-react";
+import { Clock, CheckCircle2, XCircle, AlertCircle, Calendar, MapPin, Search, FileText, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
@@ -13,6 +13,7 @@ import { Trabajador } from "@/types/rrhh";
 import { Timestamp } from "firebase/firestore";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 export default function AsistenciaPage() {
   const { sesion, user } = useAuth();
@@ -140,51 +141,48 @@ export default function AsistenciaPage() {
 
   return (
     <div 
-      className="p-4 md:p-8 font-sans transition-colors duration-200"
+      className="font-sans transition-colors duration-200"
       style={{ backgroundColor: 'var(--bg-surface)' }}
     >
       <motion.div 
-        className="max-w-6xl mx-auto space-y-6"
+        className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
         
         {/* Header */}
-        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] text-xs font-bold rounded-full border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
-                Libro Digital (Solo Lectura)
-              </span>
-              <span className="px-3 py-1 bg-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold rounded-full">
-                Cumplimiento DT Res. 38
-              </span>
-            </div>
-            <h1 className="text-3xl font-black tracking-tight break-words" style={{ color: 'var(--text-primary)' }}>
-              Libro de Asistencia Oficial
-            </h1>
-            <p className="mt-1 max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
-              Registro diario automatizado mediante validación QR y geocerca. Los marcajes son inalterables según normativa.
-            </p>
-          </div>
-          
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button 
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          icono={Clock}
+          className="!mb-0"
+          titulo="Libro de asistencia oficial"
+          descripcion="Registro diario automatizado mediante validación QR y geocerca. Los marcajes son inalterables según normativa."
+          acciones={
+            <button
               onClick={() => router.push("/dashboard/rrhh/fiscalizacion-dt")}
-              className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl shadow-sm transition-all"
+              className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl shadow-sm transition-all"
             >
-              Exportar Libro XML DT <ArrowRight size={18} />
+              Exportar Libro XML DT <ArrowRight size={18} aria-hidden />
             </button>
+          }
+        >
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] text-xs font-bold rounded-full border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
+              Libro Digital (Solo Lectura)
+            </span>
+            <span className="px-3 py-1 bg-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold rounded-full">
+              Cumplimiento DT Res. 38
+            </span>
           </div>
-        </div>
+        </EncabezadoPagina>
 
         {/* Filtros Globales */}
         <div 
-          className="p-4 md:p-6 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-12 gap-4"
-          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+          className="p-4 @md:p-6 rounded-2xl shadow-sm border grid grid-cols-1 @3xl:grid-cols-12 gap-4"
+          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
         >
-          <div className="md:col-span-4 space-y-1.5">
+          <div className="@3xl:col-span-4 space-y-1.5">
             <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <MapPin size={16} className="text-[var(--status-info)]"/> Centro de Costo / Obra
             </label>
@@ -193,7 +191,7 @@ export default function AsistenciaPage() {
               onChange={(e) => setObraActiva(e.target.value)}
               disabled={obras.length === 0}
               className="w-full px-4 py-3 rounded-xl outline-none font-medium disabled:opacity-50 border"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
             >
               {obras.length === 0 && <option>Cargando obras...</option>}
               {obras.map(o => (
@@ -202,7 +200,7 @@ export default function AsistenciaPage() {
             </select>
           </div>
 
-          <div className="md:col-span-3 space-y-1.5">
+          <div className="@3xl:col-span-3 space-y-1.5">
             <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <Calendar size={16} className="text-[var(--status-info)]"/> Fecha
             </label>
@@ -211,11 +209,11 @@ export default function AsistenciaPage() {
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
               className="w-full px-4 py-3 rounded-xl outline-none font-medium border"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }} 
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }} 
             />
           </div>
 
-          <div className="md:col-span-5 space-y-1.5">
+          <div className="@3xl:col-span-5 space-y-1.5">
             <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <Search size={16} className="text-[var(--status-info)]"/> Buscar Trabajador
             </label>
@@ -226,7 +224,7 @@ export default function AsistenciaPage() {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 className="w-full pl-10 pr-4 py-3 rounded-xl outline-none border"
-                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }} 
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }} 
               />
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             </div>
@@ -240,10 +238,10 @@ export default function AsistenciaPage() {
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
           >
-            <div className="grid grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5 gap-3 md:gap-4 mb-6">
+            <div className="grid grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5 gap-3 @md:gap-4 mb-6">
               <div 
                 className="p-4 rounded-2xl border flex flex-col items-center justify-center text-center shadow-sm"
-                style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+                style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
               >
                 <span className="text-3xl font-black" style={{ color: 'var(--text-primary)' }}>{stats.total}</span>
                 <span className="text-xs font-bold uppercase tracking-wider mt-1" style={{ color: 'var(--text-secondary)' }}>Dotación Obra</span>
@@ -269,11 +267,11 @@ export default function AsistenciaPage() {
             {/* Lista de Trabajadores */}
             <div 
               className="border rounded-2xl shadow-sm overflow-hidden"
-              style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+              style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
             >
               <div 
                 className="p-4 border-b flex flex-wrap items-center justify-between gap-2"
-                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
               >
                 <h2 className="font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
                   <FileText size={18} style={{ color: 'var(--text-secondary)' }} />
@@ -286,9 +284,9 @@ export default function AsistenciaPage() {
                 )}
               </div>
               
-              <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
+              <div className="divide-y" style={{ borderColor: 'var(--border-default)' }}>
                 {asistenciaDisplay.map((trabajador) => (
-                  <div key={trabajador.id} className="p-4 sm:p-5 flex flex-col @4xl:flex-row @4xl:items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
+                  <div key={trabajador.id} className="p-4 @md:p-5 flex flex-col @4xl:flex-row @4xl:items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
                     
                     {/* Info Trabajador */}
                     <div className="flex items-start gap-4 flex-1 min-w-0">
@@ -360,7 +358,7 @@ export default function AsistenciaPage() {
                         <span className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>Entrada</span>
                         <div 
                           className="px-3 py-1.5 border rounded-md text-sm font-mono min-w-[60px] text-center"
-                          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
                         >
                           {formatHora(trabajador.entrada)}
                         </div>
@@ -369,7 +367,7 @@ export default function AsistenciaPage() {
                         <span className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>Salida</span>
                         <div 
                           className="px-3 py-1.5 border rounded-md text-sm font-mono min-w-[60px] text-center"
-                          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
                         >
                           {formatHora(trabajador.salida)}
                         </div>

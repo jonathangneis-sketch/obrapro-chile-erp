@@ -12,6 +12,8 @@ import { ArrowUpRight, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "luc
 import { calcularResumenCobranza } from "@/lib/domain/finanzas/vencimientoCobranza";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { ajustesPorFactura, montoVigente } from "@/lib/domain/finanzas/notasAjuste";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BKpi } from "@/components/b2b";
 
 
 // Fila normalizada — une facturas emitidas manuales (finanzas_facturacion)
@@ -190,70 +192,54 @@ function CxcModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center shrink-0">
-              <Wallet size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total por Cobrar</p>
-              <p className="text-2xl font-black tracking-tight mt-1 whitespace-nowrap tabular-nums truncate" title={loading ? undefined : fmt(kpis.totalPorCobrar)}>{loading ? "—" : fmt(kpis.totalPorCobrar)}</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
-              <ArrowUpRight size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Documentos Pendientes</p>
-              <p className="text-3xl font-black tracking-tight mt-1 tabular-nums">{loading ? "—" : kpis.cantidadPendiente}</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center shrink-0">
-              <Clock3 size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">
-                Vencidos <span className="font-medium normal-case tracking-normal opacity-70">· plazo legal 30 días</span>
-              </p>
-              {/*
-                El CONTEO solo no basta: dos facturas vencidas pueden ser
-                $200.000 o $200 millones. El monto en mora es la cifra que
-                define si la empresa puede seguir operando, y los días de la
-                más atrasada indican qué tan grave es. La CChC identifica los
-                atrasos de pago a constructoras como uno de los principales
-                riesgos del sector — este es el número que hay que mirar.
-              */}
-              <p className="text-3xl font-black text-[var(--status-error)] tracking-tight mt-1 whitespace-nowrap tabular-nums truncate" title={loading ? undefined : fmt(kpis.montoVencido)}>
-                {loading ? "—" : fmt(kpis.montoVencido)}
-              </p>
-              {!loading && kpis.vencidas > 0 && (
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                  {kpis.vencidas} {kpis.vencidas === 1 ? "documento" : "documentos"}
-                  {kpis.diasMoraMaximo > 0 && (
-                    <> · hasta <b className="text-[var(--status-error)]">{kpis.diasMoraMaximo} días</b> de mora</>
-                  )}
-                </p>
-              )}
-              {!loading && kpis.vencidas === 0 && (
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">Sin documentos en mora</p>
-              )}
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
+        <B2BKpi
+          className="min-w-0"
+          etiqueta="Total por cobrar"
+          icono={Wallet}
+          valor={loading ? "—" : fmt(kpis.totalPorCobrar)}
+        />
+        <B2BKpi
+          className="min-w-0"
+          etiqueta="Documentos pendientes"
+          icono={ArrowUpRight}
+          valor={loading ? "—" : kpis.cantidadPendiente}
+        />
+        {/*
+          El CONTEO solo no basta: dos facturas vencidas pueden ser
+          $200.000 o $200 millones. El monto en mora es la cifra que
+          define si la empresa puede seguir operando, y los días de la
+          más atrasada indican qué tan grave es. La CChC identifica los
+          atrasos de pago a constructoras como uno de los principales
+          riesgos del sector — este es el número que hay que mirar.
+        */}
+        <B2BKpi
+          className="min-w-0"
+          etiqueta="Vencidos · plazo legal 30 días"
+          icono={Clock3}
+          valor={loading ? "—" : fmt(kpis.montoVencido)}
+          alerta={!loading && kpis.vencidas > 0}
+          nota={
+            loading ? undefined : kpis.vencidas > 0 ? (
+              <>
+                {kpis.vencidas} {kpis.vencidas === 1 ? "documento" : "documentos"}
+                {kpis.diasMoraMaximo > 0 && (
+                  <> · hasta <b className="text-[var(--status-error)]">{kpis.diasMoraMaximo} días</b> de mora</>
+                )}
+              </>
+            ) : (
+              "Sin documentos en mora"
+            )
+          }
+        />
       </div>
 
-      <div className="relative w-full sm:w-96">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+      <div className="relative w-full @md:w-96">
+        <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
         <input
           type="text"
           placeholder="Buscar por entidad o referencia…"
+          aria-label="Buscar por entidad o referencia"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
@@ -263,7 +249,7 @@ function CxcModule() {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left min-w-[880px]">
@@ -280,7 +266,7 @@ function CxcModule() {
               {loading && (
                 <tr>
                   <td colSpan={7} className="px-6 py-10 text-center text-[var(--text-muted)]">
-                    <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                    <Loader2 size={18} className="animate-spin inline-block mr-2" aria-hidden />
                     Cargando cuentas por cobrar...
                   </td>
                 </tr>
@@ -295,7 +281,7 @@ function CxcModule() {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">{f.referencia}</td>
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.entidad}</td>
+                  <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.entidad}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
                     {formatFechaCL(f.fecha)}
                   </td>
@@ -316,7 +302,7 @@ function CxcModule() {
                         disabled={marcando === f.id}
                         className="flex items-center gap-1.5 ml-auto whitespace-nowrap px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
                       >
-                        {marcando === f.id ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
+                        {marcando === f.id ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <CheckCircle2 size={12} aria-hidden />}
                         Marcar Cobrado
                       </button>
                     )}
@@ -342,11 +328,13 @@ export default function Page() {
   return (
     <ModuleErrorBoundary>
       <Toaster position="top-right" />
-      <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Cuentas por Cobrar</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Estados de pago emitidos y facturas por cobrar, en un solo lugar.</p>
-        </div>
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+        <EncabezadoPagina
+          seccion="Finanzas"
+          icono={Wallet}
+          titulo="Cuentas por cobrar"
+          descripcion="Estados de pago emitidos y facturas por cobrar, en un solo lugar."
+        />
         <CxcModule />
       </div>
     </ModuleErrorBoundary>

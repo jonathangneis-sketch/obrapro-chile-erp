@@ -21,6 +21,7 @@ import { EmailChangeModal } from "@/components/perfil/EmailChangeModal";
 import { cn } from "@/lib/utils";
 import { formatFechaCL, fechaISOLocal } from "@/lib/utils/fechaChile";
 import { ROL_APLICACION_LABEL, esRolAplicacion } from "@/lib/auth/rolesOrg";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 // Valores por omisión: el idioma es solo Español (no hay otro catálogo de
 // textos) y la zona horaria es la de Chile.
@@ -262,29 +263,14 @@ export default function PerfilPage() {
     <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         
-        {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
-              <span className="w-2 h-2 bg-[var(--primary)]" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
-                Configuración de Cuenta
-              </p>
-            </div>
-            <h1 className="break-words text-3xl @md:text-4xl @3xl:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
-              Mi Perfil
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap gap-4 @3xl:justify-end shrink-0 max-w-lg mb-2">
-            <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--text-primary)] px-4 py-2 max-w-full">
-              <Clock size={14} className="shrink-0 text-[var(--text-primary)]" />
-              <div className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">
-                Último acceso: <span className="text-[var(--text-primary)]">{formatLastLogin()}</span>
-              </div>
+        <EncabezadoPagina seccion="Mi cuenta" icono={User} titulo="Mi perfil">
+          <div className="mt-3 inline-flex max-w-full items-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2">
+            <Clock size={14} className="shrink-0 text-[var(--text-primary)]" aria-hidden />
+            <div className="min-w-0 break-words font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+              Último acceso: <span className="text-[var(--text-primary)]">{formatLastLogin()}</span>
             </div>
           </div>
-        </div>
+        </EncabezadoPagina>
 
         {/* ── ROW 2: Grid Principal ── */}
         <div className="grid grid-cols-1 @6xl:grid-cols-3 gap-6 @xl:gap-8 items-start">
@@ -340,7 +326,7 @@ export default function PerfilPage() {
               <div className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
                 <div className="p-5 @md:p-8 flex flex-col h-full">
                   <div className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest mb-6 flex items-center gap-2 border-b border-[var(--text-primary)] pb-4">
-                    <User size={16} /> Información Personal
+                    <User size={16} aria-hidden /> Información Personal
                   </div>
                   
                   <div className="space-y-6 flex-1">
@@ -350,7 +336,7 @@ export default function PerfilPage() {
                         type="text" 
                         value={personal.displayName} 
                         onChange={(e) => setPersonal({...personal, displayName: e.target.value})}
-                        className="text-sm font-mono font-bold text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full" 
+                        className="text-sm font-bold text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full" 
                         placeholder="Ej. Juan Pérez"
                       />
                     </div>
@@ -359,9 +345,9 @@ export default function PerfilPage() {
                       <label className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Correo Electrónico</label>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-                          <span className="text-sm font-mono font-bold text-[var(--text-primary)] truncate max-w-full">{user?.email || "Sin correo"}</span>
+                          <span className="min-w-0 text-sm font-mono font-bold text-[var(--text-primary)] truncate max-w-full">{user?.email || "Sin correo"}</span>
                           <span className="bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] text-[10px] font-mono font-bold px-2 py-0.5 border border-[var(--status-success)] flex items-center gap-1 uppercase tracking-widest whitespace-nowrap shrink-0">
-                            <CheckCircle2 size={10} /> Verificado
+                            <CheckCircle2 size={10} aria-hidden /> Verificado
                           </span>
                         </div>
                         <button onClick={() => setIsEmailModalOpen(true)} className="text-[10px] font-mono font-bold text-[var(--primary)] hover:text-[var(--primary)] transition-colors uppercase tracking-widest underline underline-offset-4 shrink-0 whitespace-nowrap">
@@ -376,7 +362,7 @@ export default function PerfilPage() {
                         type="text" 
                         value={personal.cargo} 
                         onChange={(e) => setPersonal({...personal, cargo: e.target.value})}
-                        className="text-sm font-mono font-bold text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full" 
+                        className="text-sm font-bold text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full" 
                         placeholder="Ej. Jefe de Operaciones"
                       />
                     </div>
@@ -386,7 +372,7 @@ export default function PerfilPage() {
                       <textarea 
                         value={personal.biography} 
                         onChange={(e) => setPersonal({...personal, biography: e.target.value})}
-                        className="text-xs font-mono text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full resize-none min-h-[60px]" 
+                        className="text-xs text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full resize-none min-h-[60px]" 
                         placeholder="Breve descripción sobre tu rol..."
                       />
                     </div>
@@ -403,14 +389,14 @@ export default function PerfilPage() {
               <div className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] h-full">
                 <div className="p-5 @md:p-8 flex flex-col h-full">
                   <div className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest mb-6 flex items-center gap-2 border-b border-[var(--text-primary)] pb-4">
-                    <LayoutDashboard size={16} /> Entorno de Trabajo
+                    <LayoutDashboard size={16} aria-hidden /> Entorno de Trabajo
                   </div>
                   
                   <div className="space-y-6 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-4 min-w-0">
                         <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
-                          <Globe size={18} />
+                          <Globe size={18} aria-hidden />
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">Idioma</div>
@@ -427,7 +413,7 @@ export default function PerfilPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-4 min-w-0">
                         <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
-                          <Palette size={18} />
+                          <Palette size={18} aria-hidden />
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">Tema Visual</div>
@@ -448,7 +434,7 @@ export default function PerfilPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-4 min-w-0">
                         <div className="w-10 h-10 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
-                          <Bell size={18} />
+                          <Bell size={18} aria-hidden />
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">Notificaciones</div>
@@ -483,10 +469,10 @@ export default function PerfilPage() {
                 <div className="p-5 @md:p-8 flex flex-col h-full">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-6 border-b border-[var(--text-primary)] pb-4">
                     <div className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
-                      <Clock size={16} /> Registro de Actividad
+                      <Clock size={16} aria-hidden /> Registro de Actividad
                     </div>
                     <button onClick={handleDownloadCSV} className="text-[10px] font-mono font-bold text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--text-primary)] px-3 py-1 flex items-center gap-1.5 cursor-pointer uppercase">
-                      <Download size={12} /> CSV
+                      <Download size={12} aria-hidden /> CSV
                     </button>
                   </div>
                   <div className="overflow-hidden flex-1">
@@ -515,14 +501,14 @@ export default function PerfilPage() {
               onClick={() => signOut()}
               className="flex items-center gap-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-base)] text-[var(--text-primary)] px-6 py-3 font-mono font-bold text-sm transition-colors w-full @xl:w-auto justify-center border border-[var(--text-primary)] uppercase"
             >
-              <LogOut size={16} /> Cerrar Sesión
+              <LogOut size={16} aria-hidden /> Cerrar Sesión
             </button>
             <button
               disabled
               title="Todavía no está disponible. Escríbenos y preparamos tu exportación a mano."
               className="flex items-center gap-2 bg-[var(--bg-base)] text-[var(--text-muted)] px-6 py-3 font-mono font-bold text-sm w-full @xl:w-auto justify-center border border-[var(--text-primary)] cursor-not-allowed uppercase"
             >
-              <Download size={16} /> Exportar mis datos
+              <Download size={16} aria-hidden /> Exportar mis datos
             </button>
           </div>
           
@@ -541,7 +527,7 @@ export default function PerfilPage() {
               disabled={isSaving}
               className="flex items-center gap-3 bg-[var(--ink)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-8 py-3 font-mono font-bold text-sm transition-all disabled:opacity-50 w-full @xl:w-auto justify-center border border-[var(--text-primary)] uppercase"
             >
-              <Save size={18} /> {isSaving ? "Guardando..." : "Guardar Cambios"}
+              <Save size={18} aria-hidden /> {isSaving ? "Guardando..." : "Guardar Cambios"}
             </button>
           </div>
         </div>
@@ -558,7 +544,7 @@ export default function PerfilPage() {
             <h3 className="text-lg font-mono font-black text-[var(--text-primary)] mb-2 uppercase">
               ¿Estás completamente seguro?
             </h3>
-            <p className="text-xs font-mono text-[var(--text-secondary)] mb-5 leading-relaxed">
+            <p className="text-xs text-[var(--text-secondary)] mb-5 leading-relaxed">
               Se eliminará tu cuenta de forma permanente. Si eres la única persona de tu
               organización, también se borrarán todos los datos de la organización
               (proyectos, finanzas, RRHH). Si hay más miembros, sus datos se conservan; y si

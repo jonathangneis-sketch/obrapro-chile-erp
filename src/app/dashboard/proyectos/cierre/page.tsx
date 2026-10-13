@@ -1,4 +1,5 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
@@ -16,9 +17,9 @@ import {
   ChevronRight,
   CheckCircle,
   AlertTriangle,
-  ChevronLeft,
 } from "lucide-react";
 import Link from "next/link";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useRouter } from "next/navigation";
 
 interface ItemCierre extends VistaProyecto {
@@ -139,42 +140,18 @@ export default function CierrePage() {
   }
 
   return (
-    <div style={{ padding: "24px", background: "transparent", minHeight: "100%" }}>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8" style={{ minHeight: "100%" }}>
       {/* BACK BUTTON */}
       <div style={{ marginBottom: "16px" }}>
-        <Link
-          href="/dashboard/proyectos"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            color: "var(--text-secondary)",
-            textDecoration: "none",
-            fontSize: "14px",
-            fontWeight: 500,
-          }}
-        >
-          <ChevronLeft size={16} /> Volver a Proyectos
-        </Link>
+        <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
       </div>
 
-      {/* HEADER */}
-      <div style={{ marginBottom: "24px" }}>
-        <h1
-          style={{
-            fontFamily: "Sora, sans-serif",
-            fontSize: "28px",
-            fontWeight: 700,
-            color: "var(--text-primary)",
-            margin: 0,
-          }}
-        >
-          Proyectos en Cierre
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "4px" }}>
-          Obras en etapa de recepción municipal, observaciones y liquidación.
-        </p>
-      </div>
+      <EncabezadoPagina
+        seccion="Proyectos"
+        icono={CheckCircle}
+        titulo="Proyectos en cierre"
+        descripcion="Obras en etapa de recepción municipal, observaciones y liquidación."
+      />
 
       {error && (
         <div

@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, Plus, Trash2, Search, Percent, DollarSign, GripVertical, AlertTriangle, Building, HardHat, FileText, Download, CheckCircle2, Copy, FileCode, Layers, RefreshCcw, LayoutDashboard, Brain, Database, ChevronLeft, Calculator, Settings } from "lucide-react";
+import { Save, Plus, Trash2, Database, ChevronLeft, Calculator, Settings } from "lucide-react";
 import { toast } from "sonner";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { getResourcesAction, createApuAction } from "@/lib/services/apuClientService";
 import { Resource, APU, APUDetail } from "@/types/apu";
 import { APUEngine, APUDetallado, MaterialAPU, ManoObraAPU, HerramientaAPU, LEYES_SOCIALES_PCT } from "@/lib/engines/apuEngine";
@@ -160,43 +161,43 @@ export default function NuevoApuEditorPage() {
   return (
     <div className="min-h-full bg-[var(--bg-elevated)] pb-24">
       
-      {/* Header Sticky con Totales */}
-      <div className="sticky top-0 z-50 bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-xl border-b border-[var(--border-subtle)] p-4 @3xl:px-8 flex flex-col @2xl:flex-row justify-between items-stretch @2xl:items-center gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <Link href="/dashboard/apu" className="p-2 shrink-0 bg-[var(--bg-base)] rounded-lg hover:bg-[var(--border-subtle)] transition-colors">
-            <ChevronLeft size={20} />
-          </Link>
-          <div className="min-w-0">
-            <h1 className="text-lg font-black text-[var(--text-primary)]">Editor Avanzado de APU</h1>
-            <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">Motor Normativo NCh 1156</p>
-          </div>
-        </div>
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+        <Link href="/dashboard/apu" aria-label="Volver al maestro de APU" className="mb-4 inline-flex p-2 bg-[var(--bg-base)] rounded-lg hover:bg-[var(--border-subtle)] transition-colors">
+          <ChevronLeft size={20} aria-hidden />
+        </Link>
 
-        <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2">
-          <div className="text-right hidden @md:block">
-            <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Costo Directo Unitario</p>
-            <p className="text-2xl font-black text-[var(--status-info)] font-mono">
-              {formatMoney(apuCore.precioUnitario || 0)}
-            </p>
-          </div>
-          <button 
-            onClick={guardarAPU}
-            disabled={saving || !apuCore.descripcion}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 disabled:bg-[var(--border-strong)] text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] text-sm"
-          >
-            {saving ? <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" /> : <Save size={16} />}
-            ENSAMBLAR APU
-          </button>
-        </div>
-      </div>
+        <EncabezadoPagina
+          seccion="Motor normativo NCh 1156"
+          icono={Calculator}
+          titulo="Editor avanzado de APU"
+          descripcion="Arma el análisis de precio unitario con materiales, mano de obra y herramientas."
+          acciones={
+            <>
+              <div className="hidden @md:block text-right">
+                <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Costo Directo Unitario</p>
+                <p className="text-2xl font-black text-[var(--status-info)] font-mono">
+                  {formatMoney(apuCore.precioUnitario || 0)}
+                </p>
+              </div>
+              <button
+                onClick={guardarAPU}
+                disabled={saving || !apuCore.descripcion}
+                className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 disabled:bg-[var(--border-strong)] text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] text-sm"
+              >
+                {saving ? <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-[var(--bg-surface)] rounded-full animate-spin" aria-hidden /> : <Save size={16} aria-hidden />}
+                ENSAMBLAR APU
+              </button>
+            </>
+          }
+        />
 
-      <div className="max-w-[1200px] mx-auto w-full p-4 @3xl:p-8 grid grid-cols-1 @4xl:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-8">
         
         {/* COLUMNA IZQUIERDA: CONFIGURACIÓN GENERAL */}
         <div className="@4xl:col-span-1 min-w-0 space-y-6">
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 shadow-sm">
             <h2 className="text-sm font-bold flex items-center gap-2 border-b border-[var(--border-subtle)] pb-4 mb-4">
-              <Settings size={16} className="text-[var(--status-info)]" /> Configuración General
+              <Settings size={16} className="text-[var(--status-info)]" aria-hidden /> Configuración General
             </h2>
             
             <div className="space-y-4">
@@ -230,7 +231,7 @@ export default function NuevoApuEditorPage() {
 
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 shadow-sm">
             <h2 className="text-sm font-bold flex items-center gap-2 border-b border-[var(--border-subtle)] pb-4 mb-4">
-              <Database size={16} className="text-[var(--text-muted)]" /> Catálogo de Materiales
+              <Database size={16} className="text-[var(--text-muted)]" aria-hidden /> Catálogo de Materiales
             </h2>
             <div className="max-h-[300px] overflow-y-auto pr-2 space-y-2">
               {recursosDisponibles.map(r => (
@@ -245,7 +246,7 @@ export default function NuevoApuEditorPage() {
                       <span>{r.categoria}</span> • <span>{formatMoney(r.precioBase)} / {r.unidad}</span>
                     </div>
                   </div>
-                  <Plus size={14} className="shrink-0 text-[var(--text-muted)] group-hover:text-[var(--status-info)]" />
+                  <Plus size={14} aria-hidden className="shrink-0 text-[var(--text-muted)] group-hover:text-[var(--status-info)]" />
                 </button>
               ))}
             </div>
@@ -268,23 +269,23 @@ export default function NuevoApuEditorPage() {
                 <table className="w-full min-w-[520px] text-sm text-left">
                   <thead className="text-xs text-[var(--text-muted)] bg-[var(--bg-elevated)]">
                     <tr>
-                      <th className="px-4 py-2 font-medium">Insumo</th>
-                      <th className="px-4 py-2 font-medium text-center">Consumo (inc. Merma)</th>
-                      <th className="px-4 py-2 font-medium text-right">Precio Un.</th>
-                      <th className="px-4 py-2 font-medium text-right">Total</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium">Insumo</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium text-center">Consumo (inc. Merma)</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium text-right">Precio Un.</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium text-right">Total</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
                     {apuCore.materiales.map((m, idx) => (
                       <tr key={idx} className="hover:bg-[var(--bg-elevated)]">
-                        <td className="px-4 py-3"><p className="font-bold text-xs">{m.descripcion}</p></td>
+                        <td className="px-4 py-3 break-words"><p className="font-bold text-xs">{m.descripcion}</p></td>
                         <td className="px-4 py-3">
                           <input type="number" step="any" value={m.consumo} onChange={e => actualizarMaterial(idx, "consumo", Number(e.target.value))} className="w-20 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-2 py-1 text-xs text-center font-mono mx-auto block" />
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap tabular-nums">{formatMoney(m.precioComercial)}</td>
                         <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap tabular-nums font-bold text-[var(--status-warning)]">{formatMoney(m.costoUnitario || 0)}</td>
-                        <td className="px-4 py-3 text-center"><button onClick={() => eliminarMaterial(idx)} className="text-[var(--status-error)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button></td>
+                        <td className="px-4 py-3 text-center"><button onClick={() => eliminarMaterial(idx)} aria-label={`Quitar ${m.descripcion}`} className="text-[var(--status-error)] hover:text-[var(--status-error)]"><Trash2 size={14} aria-hidden /></button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -306,21 +307,21 @@ export default function NuevoApuEditorPage() {
                 <table className="w-full min-w-[520px] text-sm text-left">
                   <thead className="text-xs text-[var(--text-muted)] bg-[var(--bg-elevated)]">
                     <tr>
-                      <th className="px-4 py-2 font-medium">Cargo</th>
-                      <th className="px-4 py-2 font-medium text-center">Rendimiento (HD)</th>
-                      <th className="px-4 py-2 font-medium text-right">Día Bruto</th>
-                      <th className="px-4 py-2 font-medium text-right">Total (+LS)</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium">Cargo</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium text-center">Rendimiento (HD)</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium text-right">Día Bruto</th>
+                      <th className="px-4 py-2 font-mono text-[10px] uppercase tracking-wider font-medium text-right">Total (+LS)</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
                     {apuCore.manoObra.map((mo, idx) => (
                       <tr key={idx} className="hover:bg-[var(--bg-elevated)]">
-                        <td className="px-4 py-3"><p className="font-bold text-xs">{mo.cargo}</p></td>
+                        <td className="px-4 py-3 break-words"><p className="font-bold text-xs">{mo.cargo}</p></td>
                         <td className="px-4 py-3 text-center font-mono text-xs">{Number(mo.rendimientoHD).toFixed(4)}</td>
                         <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap tabular-nums">{formatMoney(mo.sueldoDiarioCLP || 0)}</td>
                         <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap tabular-nums font-bold text-[var(--primary)]">{formatMoney(mo.costoUnitario || 0)}</td>
-                        <td className="px-4 py-3 text-center"><button onClick={() => eliminarManoObra(idx)} className="text-[var(--status-error)] hover:text-[var(--status-error)]"><Trash2 size={14}/></button></td>
+                        <td className="px-4 py-3 text-center"><button onClick={() => eliminarManoObra(idx)} aria-label={`Quitar ${mo.cargo}`} className="text-[var(--status-error)] hover:text-[var(--status-error)]"><Trash2 size={14} aria-hidden /></button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -332,7 +333,7 @@ export default function NuevoApuEditorPage() {
           {/* TOTALIZADOR */}
           <div className="bg-[var(--primary)] rounded-2xl p-6 text-[var(--bg-surface)] shadow-xl shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] flex flex-col @2xl:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-4 opacity-80 min-w-0">
-              <Calculator size={32} className="shrink-0" />
+              <Calculator size={32} className="shrink-0" aria-hidden />
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-widest mb-1">Costo Directo por {apuCore.unidad.toUpperCase()}</p>
                 <p className="text-sm">Suma normativa NCh 1156</p>
@@ -346,6 +347,7 @@ export default function NuevoApuEditorPage() {
           </div>
 
         </div>
+      </div>
       </div>
     </div>
   );

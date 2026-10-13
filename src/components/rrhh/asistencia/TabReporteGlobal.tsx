@@ -503,7 +503,7 @@ export default function TabReporteGlobal() {
             <ClipboardList size={22} color="var(--primary)" />
           </div>
           <div style={{ minWidth: 0 }}>
-            <h1
+            <h2
               style={{
                 fontSize: 30,
                 fontWeight: 900,
@@ -513,7 +513,7 @@ export default function TabReporteGlobal() {
               }}
             >
               Control de Asistencia
-            </h1>
+            </h2>
             <p
               style={{
                 color: "var(--text-secondary)",

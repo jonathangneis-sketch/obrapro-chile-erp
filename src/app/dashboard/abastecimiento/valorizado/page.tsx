@@ -43,6 +43,7 @@ import {
 } from "@/components/kernel/BaseElements";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 /** Pesos chilenos: sin decimales y con separador de miles local ($1.234.567). */
 const fmtCLP = formatCLP;
@@ -175,7 +176,7 @@ export default function InventarioValorizadoPage() {
 
   return (
     <div
-      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
       style={{
         display: "flex",
         flexDirection: "column",
@@ -184,86 +185,35 @@ export default function InventarioValorizadoPage() {
     >
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
 
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: "16px",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div
+      <EncabezadoPagina
+        className="mb-0!"
+        seccion="Abastecimiento"
+        icono={Wallet}
+        titulo="Inventario valorizado"
+        descripcion="Valor en pesos del material que hay físicamente en la bodega del proyecto activo, calculado con costo promedio ponderado móvil."
+        acciones={
+          <button
+            onClick={handleExportarCSV}
+            disabled={sinProyecto}
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "12px",
-              marginBottom: "8px",
-            }}
-          >
-            <div
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Wallet size={20} color="var(--accent)" />
-            </div>
-            <h1
-              style={{
-                fontSize: "24px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.02em",
-                margin: 0,
-              }}
-            >
-              Inventario Valorizado
-            </h1>
-          </div>
-          <p
-            style={{
+              justifyContent: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-primary)",
               fontSize: "13px",
-              color: "var(--text-secondary)",
-              paddingLeft: "52px",
-              margin: 0,
-              maxWidth: "760px",
+              fontWeight: 700,
+              cursor: sinProyecto ? "not-allowed" : "pointer",
+              opacity: sinProyecto ? 0.5 : 1,
             }}
           >
-            Valor en pesos del material que hay físicamente en la bodega del
-            proyecto activo, calculado con costo promedio ponderado móvil.
-          </p>
-        </div>
-        <button
-          onClick={handleExportarCSV}
-          disabled={sinProyecto}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px 16px",
-            background: "var(--bg-elevated)",
-            border: "1px solid var(--border-default)",
-            color: "var(--text-primary)",
-            fontSize: "13px",
-            fontWeight: 700,
-            borderRadius: "12px",
-            cursor: sinProyecto ? "not-allowed" : "pointer",
-            opacity: sinProyecto ? 0.5 : 1,
-          }}
-        >
-          <Download size={16} /> Exportar CSV
-        </button>
-      </div>
+            <Download size={16} aria-hidden /> Exportar CSV
+          </button>
+        }
+      />
 
       {/* KPIs */}
       <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-4">
@@ -307,6 +257,7 @@ export default function InventarioValorizadoPage() {
           }}
         >
           <AlertTriangle
+            aria-hidden
             size={18}
             color="var(--accent)"
             style={{ flexShrink: 0, marginTop: "2px" }}
@@ -464,7 +415,7 @@ export default function InventarioValorizadoPage() {
                   color: "var(--text-muted)",
                 }}
               >
-                <Search size={16} />
+                <Search size={16} aria-hidden />
               </div>
               <InputGroupInput
                 placeholder="Buscar ítem o categoría..."
@@ -475,7 +426,7 @@ export default function InventarioValorizadoPage() {
             </InputGroup>
           </div>
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-            <Layers size={12} style={{ display: "inline", marginRight: 6 }} />
+            <Layers size={12} aria-hidden style={{ display: "inline", marginRight: 6 }} />
             {lineasFiltradas.length} de {inventario.lineas.length} ítems
           </span>
         </div>
@@ -551,6 +502,7 @@ export default function InventarioValorizadoPage() {
                           fontSize: "13px",
                           fontWeight: 600,
                           color: "var(--text-primary)",
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {l.nombre}

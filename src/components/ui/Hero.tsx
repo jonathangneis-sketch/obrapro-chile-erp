@@ -34,7 +34,7 @@ function TechBadge({ label, value, color = "#FF6B2B" }: { label: string; value: 
       className="flex flex-col items-center"
       style={{ borderLeft: `2px solid ${color}`, paddingLeft: "10px" }}
     >
-      <span className="text-[9px] uppercase tracking-[0.2em] font-bold text-white/40 leading-none mb-1">
+      <span className="text-[9.5px] uppercase tracking-[0.2em] font-bold text-white/40 leading-none mb-1">
         {label}
       </span>
       <span className="text-[14px] font-black leading-none" style={{ color }}>
@@ -115,7 +115,7 @@ export function Hero() {
       {/* === REF LABEL (estilo plano técnico) ============================== */}
       <div className="absolute top-8 left-8 z-10 pointer-events-none">
         <span
-          className="text-[9px] font-bold tracking-[0.25em] uppercase"
+          className="text-[9.5px] font-bold tracking-[0.25em] uppercase"
           style={{ color: "rgba(196,120,58,0.45)", fontFamily: "monospace" }}
         >
           REF: OBRAPRO-CL · GESTIÓN INTEGRAL
@@ -123,7 +123,7 @@ export function Hero() {
       </div>
       <div className="absolute top-8 right-8 z-10 pointer-events-none text-right">
         <span
-          className="text-[9px] font-bold tracking-[0.2em] uppercase"
+          className="text-[9.5px] font-bold tracking-[0.2em] uppercase"
           style={{ color: "rgba(255,255,255,0.2)", fontFamily: "monospace" }}
         >
           ESCALA 1:1 · CICLO COMPLETO DE OBRA

@@ -760,7 +760,7 @@ export default function TabCargaDiaria() {
             >
               Capital Humano — Asistencia Diaria
             </p>
-            <h1
+            <h2
               className="text-xl font-bold break-words"
               style={{
                 color: "var(--text-primary)",
@@ -768,7 +768,7 @@ export default function TabCargaDiaria() {
               }}
             >
               {proyecto?.nombre ?? "Proyecto activo"}
-            </h1>
+            </h2>
           </div>
 
           <label className="flex flex-col gap-1.5">

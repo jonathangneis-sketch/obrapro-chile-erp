@@ -39,6 +39,7 @@ import {
   periodoPosteriorAUltimaTasaVerificada,
   REFORMA_VERIFICADA_HASTA_PERIODO,
 } from "@/lib/domain/hr/previredIndicadores";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const pct = (n: number, dec = 2) =>
   `${(n * 100).toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec })} %`;
@@ -60,12 +61,12 @@ function Tarjeta({
   filas: Fila[];
 }) {
   return (
-    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)] rounded-xl p-5 sm:p-8">
+    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)] rounded-xl p-5 @md:p-8">
       <div className="flex items-center gap-2 mb-6">
         {icono}
         <h2 className="text-base font-semibold text-[var(--text-primary)] m-0">{titulo}</h2>
       </div>
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+      <dl className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-5">
         {filas.map((f) => (
           <div key={f.etiqueta} className="min-w-0">
             <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
@@ -150,22 +151,20 @@ export default function ParametrosPage() {
   ];
 
   return (
-    <div className="min-h-full p-4 sm:p-6 bg-transparent">
-      <div className="mb-8">
-        <h1 className="break-words font-display text-2xl font-semibold text-[var(--text-primary)] m-0">
-          Parámetros Globales (Chile)
-        </h1>
-        <p className="text-[13px] text-[var(--text-secondary)] mt-1">
-          Valores que aplica el motor de RRHH y Finanzas. Solo lectura.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <EncabezadoPagina
+        seccion="Configuración"
+        icono={Settings2}
+        titulo="Parámetros globales (Chile)"
+        descripcion="Valores que aplica el motor de RRHH y Finanzas. Solo lectura."
+      />
 
-      <div className="max-w-[800px] flex flex-col gap-6">
+      <div className="w-full max-w-[800px] flex flex-col gap-6">
         <div
           role="note"
           className="flex items-start gap-3 p-4 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-lg text-[13px] text-[var(--text-primary)] leading-relaxed"
         >
-          <Info size={16} className="text-[var(--status-info)] shrink-0 mt-0.5" />
+          <Info size={16} className="text-[var(--status-info)] shrink-0 mt-0.5" aria-hidden />
           <p className="m-0">
             Estos parámetros son normativos y no se editan desde esta pantalla: los fija el sistema
             tras verificarlos contra la fuente oficial (Previred, Dirección del Trabajo, SII), para
@@ -177,7 +176,7 @@ export default function ParametrosPage() {
         <div
           className="flex items-center gap-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3.5 py-2.5 text-xs text-[var(--text-secondary)]"
         >
-          <RefreshCw size={14} className="text-[var(--text-muted)] shrink-0" />
+          <RefreshCw size={14} className="text-[var(--text-muted)] shrink-0" aria-hidden />
           {cargandoIndicador
             ? "Actualizando UF y UTM..."
             : indicadorHoy
@@ -187,13 +186,13 @@ export default function ParametrosPage() {
 
         <Tarjeta
           titulo="Indicadores Económicos"
-          icono={<Calculator size={20} className="text-[var(--primary)]" />}
+          icono={<Calculator size={20} className="text-[var(--primary)]" aria-hidden />}
           filas={economicos}
         />
 
         <Tarjeta
           titulo="Tasas Legales (RRHH)"
-          icono={<Settings2 size={20} className="text-[var(--status-error)]" />}
+          icono={<Settings2 size={20} className="text-[var(--status-error)]" aria-hidden />}
           filas={tasas}
         />
 

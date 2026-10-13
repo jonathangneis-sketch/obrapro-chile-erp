@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { DropzoneCSV } from "@/components/proyectos/presupuesto/DropzoneCSV";
 import { MappingWizard } from "@/components/proyectos/presupuesto/MappingWizard";
 import { ValidationGrid } from "@/components/proyectos/presupuesto/ValidationGrid";
@@ -40,23 +41,19 @@ export default function ImportadorPresupuestoPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto py-8 px-4">
-      <div className="flex items-center gap-4 mb-8">
-        <button
-          onClick={() => router.push(`/dashboard/proyectos/${proyectoId}?tab=presupuesto`)}
-          className="p-2 -ml-2 rounded-full hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-        >
-          <ArrowLeft size={20} />
-        </button>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-black text-[var(--text-primary)] uppercase tracking-wide break-words">
-            Importar Presupuesto
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Carga tu archivo de Excel o Presto guardado como CSV.
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <button
+        onClick={() => router.push(`/dashboard/proyectos/${proyectoId}?tab=presupuesto`)}
+        className="mb-4 -ml-2 rounded-full p-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+        aria-label="Volver al presupuesto"
+      >
+        <ArrowLeft size={20} aria-hidden />
+      </button>
+      <EncabezadoPagina
+        seccion="Obra"
+        titulo="Importar presupuesto"
+        descripcion="Carga tu archivo de Excel o Presto guardado como CSV."
+      />
 
       <div className="grid grid-cols-1 gap-8">
         {/* Paso 1: Subir Archivo */}

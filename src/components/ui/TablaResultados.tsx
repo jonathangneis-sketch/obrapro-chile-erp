@@ -337,7 +337,7 @@ const EstadoBadge = ({
         background: config.bg,
         border: `1px solid ${config.border}`,
         color: config.color,
-        fontSize: 9,
+        fontSize: 9.5,
         fontWeight: 800,
         letterSpacing: "0.08em",
         whiteSpace: "nowrap",

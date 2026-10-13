@@ -13,6 +13,7 @@ import {
   Download,
   FileArchive,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 interface DocumentoEmpresa {
   id: string;
@@ -170,59 +171,35 @@ export default function DocumentosEmpresaPage() {
   };
 
   return (
-    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
-      <div
-        style={{
-          marginBottom: "24px",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "12px",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <h1
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <EncabezadoPagina
+        seccion="Empresa"
+        icono={FileArchive}
+        titulo="Documentos corporativos"
+        descripcion="Repositorio de escrituras, patentes y permisos de la empresa."
+        acciones={
+          <button
+            onClick={() => setShowForm(!showForm)}
             style={{
-              fontFamily: "Sora, sans-serif",
-              fontSize: "24px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: 0,
-            }}
-          >
-            Documentos Corporativos
-          </h1>
-          <p
-            style={{
-              color: "var(--text-secondary)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              background: "var(--primary)",
+              color: "var(--bg-surface)",
+              border: "none",
+              borderRadius: "6px",
+              padding: "8px 16px",
               fontSize: "13px",
-              marginTop: "4px",
+              fontWeight: 600,
+              cursor: "pointer",
             }}
           >
-            Repositorio de escrituras, patentes y permisos de la empresa.
-          </p>
-        </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "var(--primary)",
-            color: "var(--bg-surface)",
-            border: "none",
-            borderRadius: "6px",
-            padding: "8px 16px",
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          <Plus size={16} />
-          Subir Documento
-        </button>
-      </div>
+            <Plus size={16} aria-hidden />
+            Subir Documento
+          </button>
+        }
+      />
 
       {showForm && (
         <form
@@ -388,6 +365,7 @@ export default function DocumentosEmpresaPage() {
             size={32}
             color="var(--text-muted)"
             style={{ margin: "0 auto 12px" }}
+            aria-hidden
           />
           <p
             style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
@@ -431,6 +409,7 @@ export default function DocumentosEmpresaPage() {
                         style={{
                           padding: "10px 14px",
                           textAlign: "left",
+                          fontFamily: "var(--font-mono)",
                           fontSize: "9.5px",
                           fontWeight: 900,
                           color: "var(--text-secondary)",
@@ -467,7 +446,7 @@ export default function DocumentosEmpresaPage() {
                             gap: "8px",
                           }}
                         >
-                          <FileText size={14} color="var(--primary)" />
+                          <FileText size={14} color="var(--primary)" aria-hidden />
                           {item.nombre}
                         </div>
                       </td>
@@ -513,7 +492,7 @@ export default function DocumentosEmpresaPage() {
                             gap: "6px",
                           }}
                         >
-                          <Calendar size={12} color="var(--text-muted)" />
+                          <Calendar size={12} color="var(--text-muted)" aria-hidden />
                           {formatFechaCL(item.fechaVencimiento, "Indefinido")}
                         </div>
                       </td>
@@ -572,7 +551,7 @@ export default function DocumentosEmpresaPage() {
                             fontWeight: 500,
                           }}
                         >
-                          <ExternalLink size={12} />
+                          <ExternalLink size={12} aria-hidden />
                           Ver
                         </a>
                         ) : (

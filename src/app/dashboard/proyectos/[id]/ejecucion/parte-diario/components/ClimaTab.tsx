@@ -267,7 +267,7 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
                 {c.icon}
                 <span
                   style={{
-                    fontSize: "9px",
+                    fontSize: "9.5px",
                     fontWeight: 700,
                     textTransform: "uppercase",
                     letterSpacing: "0.06em",
@@ -616,7 +616,7 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
                   >
                     <span
                       style={{
-                        fontSize: "9px",
+                        fontSize: "9.5px",
                         fontWeight: 700,
                         textTransform: "uppercase",
                         letterSpacing: "0.08em",

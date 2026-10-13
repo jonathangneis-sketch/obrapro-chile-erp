@@ -36,6 +36,7 @@ import { useScorecardProveedores } from "@/hooks/useScorecardProveedores";
 import { validarRUT, formatearRUT } from "@/lib/services/abastecimientoService";
 import { Proveedor, EspecialidadProveedor, EstadoProveedor, ESPECIALIDAD_LABELS } from "@/types/abastecimiento";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { ScorecardChip, ScorecardDetalle } from "@/components/abastecimiento/proveedores/ScorecardResumen";
 
 // ── Schema Zod ────────────────────────────────────────────────────────────────
@@ -338,42 +339,20 @@ export default function ProveedoresPage() {
   };
 
   return (
-    <div className="p-4 @xl:p-6" style={{ background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8" style={{ background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-          <Building2 size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
-          <div>
-            <h1
-              style={{
-                fontSize: 18,
-                fontWeight: 700,
-                color: "var(--text-primary)",
-                fontFamily: "var(--font-display)",
-                margin: 0,
-              }}
-            >
-              Proveedores
-            </h1>
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
-              {proveedores.length} registrado
-              {proveedores.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-        <button onClick={() => setModalOpen(true)} style={btnPrimSt}>
-          <Plus size={14} /> Nuevo Proveedor
-        </button>
-      </div>
+      <EncabezadoPagina
+        className="mb-0!"
+        seccion="Abastecimiento"
+        icono={Building2}
+        titulo="Proveedores"
+        descripcion={`${proveedores.length} registrado${proveedores.length !== 1 ? "s" : ""}`}
+        acciones={
+          <button onClick={() => setModalOpen(true)} style={{ ...btnPrimSt, justifyContent: "center" }}>
+            <Plus size={14} aria-hidden /> Nuevo Proveedor
+          </button>
+        }
+      />
 
       {/* Filtros */}
       <div
@@ -386,6 +365,7 @@ export default function ProveedoresPage() {
       >
         <div style={{ position: "relative", flex: "2 1 220px", minWidth: 0 }}>
           <Search
+            aria-hidden
             size={14}
             style={{
               position: "absolute",
@@ -456,7 +436,7 @@ export default function ProveedoresPage() {
             marginBottom: 16,
           }}
         >
-          <AlertCircle size={14} /> {error}
+          <AlertCircle size={14} aria-hidden /> {error}
         </div>
       )}
 
@@ -621,9 +601,9 @@ export default function ProveedoresPage() {
                       padding: "3px 8px",
                       borderRadius: 99,
                       flexShrink: 0,
-                      background: `${ESTADO_COLOR[prov.estado]}18`,
+                      background: `color-mix(in srgb, ${ESTADO_COLOR[prov.estado]} 10%, transparent)`,
                       color: ESTADO_COLOR[prov.estado],
-                      border: `1px solid ${ESTADO_COLOR[prov.estado]}30`,
+                      border: `1px solid color-mix(in srgb, ${ESTADO_COLOR[prov.estado]} 20%, transparent)`,
                     }}
                   >
                     {ESTADO_LABEL[prov.estado]}

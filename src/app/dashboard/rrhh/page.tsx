@@ -8,6 +8,7 @@ import {
 } from "@/components/rrhh/hub/HubRrhh";
 import { ACCESOS_MAS_RRHH, ACCESOS_PRINCIPALES_RRHH, resumirProximos } from "@/lib/rrhh/accesos";
 import { useAuth } from "@/contexts/AuthContext";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
@@ -82,20 +83,7 @@ export default function RrhhHubPage() {
   return (
     <div className="flex min-h-full flex-col bg-[var(--bg-surface)] p-4 @md:p-6 @4xl:p-8">
       <div className="mx-auto w-full max-w-[1400px] space-y-4 @md:space-y-6">
-        {/* Encabezado compacto */}
-        <header className="flex items-center gap-3 border-b border-[var(--text-primary)] pb-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--text-primary)] bg-[var(--bg-base)]">
-            <Users size={22} strokeWidth={1.75} className="text-[var(--text-primary)]" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="break-words font-mono text-[22px] @md:text-3xl @4xl:text-4xl font-black uppercase leading-tight tracking-tight text-[var(--text-primary)]">
-              Recursos Humanos
-            </h1>
-            <p className="mt-0.5 font-mono text-[11px] @md:text-[12px] uppercase tracking-widest text-[var(--text-muted)]">
-              Centro de operaciones
-            </p>
-          </div>
-        </header>
+        <EncabezadoPagina icono={Users} titulo="Recursos humanos" descripcion="Centro de operaciones" />
 
         {/* En escritorio ancho: columna principal + columna lateral de alertas.
             En celular y tablet: una columna en orden KPI → alertas → accesos →

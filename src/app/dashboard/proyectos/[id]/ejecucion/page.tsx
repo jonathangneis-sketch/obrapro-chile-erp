@@ -25,6 +25,7 @@ import {
   ReferenceLine
 } from "recharts";
 import Link from "next/link";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
 import { QuickObservation } from "@/components/obra/QuickObservation";
 import { evmService, EVMKpis } from "@/lib/services/evmService";
@@ -91,55 +92,46 @@ export default function EjecucionFisicaPage() {
 
   return (
     <div className="min-h-full bg-[var(--bg-elevated)] pb-24 font-sans selection:bg-[var(--primary)] selection:text-[var(--bg-surface)]">
-      <div className="max-w-[1600px] mx-auto w-full px-4 @3xl:px-8 pt-8">
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
         
-        {/* HEADER HERO (BRUTALIST) */}
-        <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-6 flex flex-col @5xl:flex-row @5xl:items-end justify-between gap-6">
-          <div className="min-w-0">
-            <div className="inline-flex max-w-full items-center gap-2 px-3 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase tracking-widest mb-4">
-              <Activity size={14} className="shrink-0" />
-              <span>CONTROL DE OBRA / FASE EJECUCIÓN</span>
+        {/* HEADER */}
+        <EncabezadoPagina
+          seccion="Control de obra"
+          icono={Activity}
+          titulo="Avance físico"
+          descripcion="Módulo de control en terreno y Earned Value Management (EVM). Alineado a estándares OGUC/LGUC."
+          acciones={
+            <div className="hidden md:flex gap-3 min-w-0 max-w-full overflow-x-auto">
+              <button 
+                onClick={() => setActiveTab("dashboard")}
+                className={cn(
+                  "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
+                  activeTab === "dashboard" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
+                )}
+              >
+                <BarChart3 size={16} /> Dashboards EVM
+              </button>
+              <button 
+                onClick={() => setActiveTab("rdo")}
+                className={cn(
+                  "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
+                  activeTab === "rdo" ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
+                )}
+              >
+                <BookOpen size={16} /> Libro de Obra (RDO)
+              </button>
+              <button 
+                onClick={() => setActiveTab("punchlist")}
+                className={cn(
+                  "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
+                  activeTab === "punchlist" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
+                )}
+              >
+                <Camera size={16} /> Punchlist
+              </button>
             </div>
-            <h1 className="text-4xl @3xl:text-6xl break-words font-black text-[var(--text-primary)] uppercase tracking-tighter leading-none">
-              AVANCE FÍSICO
-            </h1>
-            <p className="font-mono text-xs text-[var(--text-secondary)] uppercase tracking-widest mt-4 max-w-xl border-l-2 border-[var(--primary)] pl-3">
-              MÓDULO DE CONTROL EN TERRENO Y EARNED VALUE MANAGEMENT (EVM). <br/>
-              ALINEADO A ESTÁNDARES OGUC/LGUC.
-            </p>
-          </div>
-          
-          {/* Desktop Tabs */}
-          <div className="hidden md:flex gap-3 min-w-0 max-w-full overflow-x-auto">
-            <button 
-              onClick={() => setActiveTab("dashboard")}
-              className={cn(
-                "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                activeTab === "dashboard" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
-              )}
-            >
-              <BarChart3 size={16} /> Dashboards EVM
-            </button>
-            <button 
-              onClick={() => setActiveTab("rdo")}
-              className={cn(
-                "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                activeTab === "rdo" ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
-              )}
-            >
-              <BookOpen size={16} /> Libro de Obra (RDO)
-            </button>
-            <button 
-              onClick={() => setActiveTab("punchlist")}
-              className={cn(
-                "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                activeTab === "punchlist" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
-              )}
-            >
-              <Camera size={16} /> Punchlist
-            </button>
-          </div>
-        </div>
+          }
+        />
 
         {/* CONTENT RENDERER */}
         {activeTab === "dashboard" && (

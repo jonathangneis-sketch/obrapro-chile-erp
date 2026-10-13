@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { activosRepository } from "@/lib/repositories/ActivosRepository";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   Tractor,
   Box,
@@ -95,7 +96,7 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
 
       <div className="relative z-10 flex items-start justify-between mb-6">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={18} strokeWidth={2} />
+          <Icon size={18} strokeWidth={2} aria-hidden />
         </div>
         <span className="font-mono text-[10px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
           {String(index).padStart(2, "0")}
@@ -112,11 +113,11 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
 
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3.5">
           <div className="flex min-w-0 items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <Tractor size={10} className="text-[var(--text-muted)]" />
+            <Tractor size={10} className="text-[var(--text-muted)]" aria-hidden />
             {mod.normativa}
           </div>
           <div className="w-7 h-7 shrink-0 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-[var(--bg-surface)] transition-colors" />
+            <ArrowRight size={12} aria-hidden className="text-[var(--text-secondary)] group-hover:text-[var(--bg-surface)] transition-colors" />
           </div>
         </div>
       </div>
@@ -159,50 +160,30 @@ export default function ActivosHubPage() {
   }, [authLoading, organizationId, isAnonymous]);
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 @xl:px-6 @3xl:px-12 pb-24 pt-6 @3xl:pt-12">
-      <div className="mb-12 @3xl:mb-20">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex shrink-0 items-center justify-center w-8 h-8 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]">
-            <div className="absolute inset-0 bg-[var(--status-warning)] rounded-xl blur-md opacity-20" />
-            <Tractor size={16} className="text-[var(--status-warning)] relative z-10" />
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <EncabezadoPagina
+        seccion="Centro de operaciones"
+        icono={Tractor}
+        titulo="Activos y maquinaria"
+        descripcion="Control de flota, herramientas pesadas y equipos. Planificación de mantenciones, asignaciones en faena y trazabilidad completa de activos."
+      />
+
+      <div className="mb-12 @3xl:mb-16 flex flex-wrap items-center gap-4 bg-[var(--bg-surface)] p-4 border border-[var(--border-subtle)] w-full @xl:w-fit max-w-full">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Equipos en flota</div>
+          <div className="text-2xl font-mono font-black text-[var(--text-primary)] tabular-nums">
+            {flotaError ? "—" : flota ? flota.total : "…"}
           </div>
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-            Centro de Operaciones / Módulo Principal
-          </span>
         </div>
-
-        <div className="flex flex-col @5xl:flex-row @5xl:items-end justify-between gap-8">
-          <div className="max-w-3xl min-w-0">
-            <h1 className="text-4xl @md:text-5xl @3xl:text-6xl @6xl:text-7xl break-words font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
-              Activos y{" "}
-              <span className="italic font-serif font-normal text-[var(--status-warning)] relative">
-                Maquinaria
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-[var(--status-warning)] to-transparent rounded-full" />
-              </span>
-            </h1>
-            <p className="text-base @3xl:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
-              Control de flota, herramientas pesadas y equipos. Planificación de mantenciones, asignaciones en faena y trazabilidad completa de activos.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4 self-start @5xl:self-auto shrink-0 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm max-w-full">
-            <div className="text-right min-w-0">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Equipos en flota</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">
-                {flotaError ? "—" : flota ? flota.total : "…"}
-              </div>
-            </div>
-            <div className="w-px h-12 shrink-0 bg-[var(--border-subtle)]" />
-            <div className="text-left min-w-0">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Operativos / En taller</div>
-              <div className="text-sm font-bold text-[var(--text-primary)]">
-                {flotaError
-                  ? "No disponible"
-                  : flota
-                  ? `${flota.operativos} operativos · ${flota.enTaller} en taller`
-                  : "Cargando…"}
-              </div>
-            </div>
+        <div className="w-px h-12 shrink-0 bg-[var(--border-subtle)]" aria-hidden />
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Operativos / En taller</div>
+          <div className="text-sm font-bold text-[var(--text-primary)]">
+            {flotaError
+              ? "No disponible"
+              : flota
+              ? `${flota.operativos} operativos · ${flota.enTaller} en taller`
+              : "Cargando…"}
           </div>
         </div>
       </div>

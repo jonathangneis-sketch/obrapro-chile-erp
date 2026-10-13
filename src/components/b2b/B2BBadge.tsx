@@ -29,7 +29,7 @@ export function B2BBadge({ children, tono = "neutro", className }: B2BBadgeProps
   return (
     <span
       className={cn(
-        "inline-flex items-center border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
+        "inline-flex items-center border px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-widest",
         TONOS[tono],
         className,
       )}

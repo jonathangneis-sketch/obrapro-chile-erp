@@ -6,7 +6,6 @@ import {
   Plus,
   Target,
   FileText,
-  ArrowRight,
   TrendingUp,
   CheckCircle2,
   Clock,
@@ -22,6 +21,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -124,6 +124,7 @@ function KPICard({
       </div>
       <BarChart3
         size={24}
+        aria-hidden
         className={cn(
           "transition-colors shrink-0",
           accent ? "text-[var(--text-secondary)]" : "text-[var(--bg-surface)] group-hover:text-[var(--text-secondary)]",
@@ -151,7 +152,7 @@ function PipelineStage({
       {/* Header de columna */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border border-[var(--text-primary)] bg-[var(--bg-elevated)] mb-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className={cn("w-2 h-2 shrink-0 rounded-full", cfg.dot)} />
+          <span className={cn("w-2 h-2 shrink-0 rounded-full", cfg.dot)} aria-hidden />
           <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-primary)]">
             {cfg.label}
           </span>
@@ -192,6 +193,7 @@ function PipelineStage({
                     </div>
                     <IconComponent
                       size={14}
+                      aria-hidden
                       className={cn(
                         "shrink-0 mt-0.5 transition-colors",
                         cfg.color,
@@ -200,7 +202,7 @@ function PipelineStage({
                     />
                   </div>
                   {p.descripcion && (
-                    <p className="text-[11px] font-mono text-[var(--text-muted)] group-hover/card:text-[var(--text-muted)] transition-colors line-clamp-2 mb-3">
+                    <p className="break-words text-[11px] text-[var(--text-muted)] group-hover/card:text-[var(--text-muted)] transition-colors line-clamp-2 mb-3">
                       {p.descripcion}
                     </p>
                   )}
@@ -243,7 +245,7 @@ function EstadoBadge({ estado }: { estado: string }) {
         cfg.border,
       )}
     >
-      <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
+      <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} aria-hidden />
       {cfg.label}
     </span>
   );
@@ -306,31 +308,15 @@ export default function ComercialHubPage() {
     <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── Header ── */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3 }}
-          className="flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6"
-        >
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
-              <span className="w-2 h-2 bg-[var(--primary)]" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
-                Centro Comercial
-              </p>
-            </div>
-            <h1 className="break-words text-3xl @md:text-4xl @4xl:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
-              Cotizador Inteligente
-            </h1>
-            <p className="text-sm font-mono text-[var(--text-muted)] mt-3 max-w-xl leading-relaxed">
-              Motor de propuestas para clientes privados. Crea cotizaciones en
-              minutos con APUs e IA.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <EncabezadoPagina
+          seccion="CRM"
+          icono={Target}
+          titulo="Cotizador inteligente"
+          descripcion="Motor de propuestas para clientes privados. Crea cotizaciones en minutos con APUs e IA."
+          acciones={
+          <>
             {/* Vista toggle */}
-            <div className="hidden md:flex border border-[var(--text-primary)]">
+            <div className="hidden @md:flex border border-[var(--text-primary)]">
               {(["tabla", "pipeline"] as Vista[]).map((v) => (
                 <button
                   key={v}
@@ -351,14 +337,15 @@ export default function ComercialHubPage() {
               href="/dashboard/crm/nueva"
               className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-bold px-6 py-3 border border-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden />
               NUEVA
             </Link>
-          </div>
-        </motion.div>
+          </>
+          }
+        />
 
         {/* ── KPIs ── */}
-        <div className="grid grid-cols-1 @xl:grid-cols-2 @7xl:grid-cols-4 gap-[1px] bg-[var(--text-primary)] border border-[var(--text-primary)]">
+        <div className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-[1px] bg-[var(--text-primary)] border border-[var(--text-primary)]">
           {[
             {
               label: "Total Propuestas",
@@ -398,7 +385,7 @@ export default function ComercialHubPage() {
         {/* ── Content Area ── */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 size={28} className="animate-spin text-[var(--text-muted)]" />
+            <Loader2 size={28} aria-hidden className="animate-spin text-[var(--text-muted)]" />
           </div>
         ) : error ? (
           <div
@@ -415,12 +402,12 @@ export default function ComercialHubPage() {
             className="border border-[var(--text-primary)] p-8 @xl:p-16 text-center flex flex-col items-center bg-[var(--bg-elevated)]"
           >
             <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-surface)] flex items-center justify-center mb-6">
-              <Target size={28} className="text-[var(--text-primary)]" />
+              <Target size={28} aria-hidden className="text-[var(--text-primary)]" />
             </div>
             <p className="text-[var(--text-primary)] font-mono font-black mb-2 uppercase tracking-tight text-lg">
               Aún no hay propuestas comerciales
             </p>
-            <p className="text-xs font-mono text-[var(--text-muted)] mb-8 max-w-xs">
+            <p className="text-xs text-[var(--text-muted)] mb-8 max-w-xs">
               Empieza a enviar cotizaciones a tus clientes privados de forma
               inteligente y profesional.
             </p>
@@ -428,7 +415,7 @@ export default function ComercialHubPage() {
               href="/dashboard/crm/nueva"
               className="flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-bold px-6 py-3 border border-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors text-sm"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden />
               Crear mi primera cotización
             </Link>
           </motion.div>
@@ -451,16 +438,16 @@ export default function ComercialHubPage() {
             animate={{ opacity: 1 }}
             className="border border-[var(--text-primary)] bg-[var(--bg-surface)]"
           >
-            <div className="p-4 md:p-5 border-b border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2 bg-[var(--bg-elevated)]">
+            <div className="p-4 @md:p-5 border-b border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2 bg-[var(--bg-elevated)]">
               <h2 className="text-sm font-mono font-black flex items-center gap-2 text-[var(--text-primary)] uppercase tracking-tight">
-                <FileText size={14} />
+                <FileText size={14} aria-hidden />
                 Historial de Cotizaciones
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-[var(--text-primary)] text-[var(--bg-surface)]">
                   {propuestas.length}
                 </span>
               </h2>
               <div className="flex items-center gap-1">
-                <TrendingUp size={14} className="text-[var(--status-success)]" />
+                <TrendingUp size={14} aria-hidden className="text-[var(--status-success)]" />
                 <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase">
                   {tasaConversion === null ? "Sin propuestas resueltas" : `${tasaConversion}% conversión`}
                 </span>
@@ -472,12 +459,12 @@ export default function ComercialHubPage() {
                 <thead className="text-[10px] font-mono font-black text-[var(--text-muted)] bg-[var(--bg-elevated)] border-b border-[var(--text-primary)] uppercase tracking-widest">
                   <tr>
                     <th className="px-5 py-3.5">Cliente</th>
-                    <th className="px-5 py-3.5 hidden md:table-cell">
+                    <th className="px-5 py-3.5 hidden @2xl:table-cell">
                       Descripción
                     </th>
                     <th className="px-5 py-3.5 text-right">Monto</th>
                     <th className="px-5 py-3.5 text-center">Estado</th>
-                    <th className="px-5 py-3.5 hidden lg:table-cell">Fecha</th>
+                    <th className="px-5 py-3.5 hidden @4xl:table-cell">Fecha</th>
                     <th className="px-5 py-3.5 w-10" />
                   </tr>
                 </thead>
@@ -498,8 +485,8 @@ export default function ComercialHubPage() {
                           {p.cliente.contacto}
                         </p>
                       </td>
-                      <td className="px-5 py-4 hidden md:table-cell">
-                        <p className="line-clamp-2 max-w-xs text-xs font-mono text-[var(--text-muted)]">
+                      <td className="px-5 py-4 hidden @2xl:table-cell">
+                        <p className="line-clamp-2 max-w-xs break-words text-xs text-[var(--text-muted)]">
                           {p.descripcion}
                         </p>
                       </td>
@@ -509,15 +496,16 @@ export default function ComercialHubPage() {
                       <td className="px-5 py-4 text-center">
                         <EstadoBadge estado={p.estado} />
                       </td>
-                      <td className="px-5 py-4 text-xs font-mono text-[var(--text-muted)] hidden lg:table-cell whitespace-nowrap">
+                      <td className="px-5 py-4 text-xs font-mono text-[var(--text-muted)] hidden @4xl:table-cell whitespace-nowrap">
                         {formatearFecha(p.creadoEn)}
                       </td>
                       <td className="px-5 py-4">
                         <Link
                           href="/dashboard/crm/propuestas"
+                          aria-label={`Ver propuesta de ${p.cliente.nombre}`}
                           className="flex items-center justify-center w-9 h-9 border border-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] text-[var(--text-primary)] transition-colors opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                         >
-                          <ChevronRight size={14} />
+                          <ChevronRight size={14} aria-hidden />
                         </Link>
                       </td>
                     </motion.tr>
@@ -534,7 +522,7 @@ export default function ComercialHubPage() {
                 href="/dashboard/crm/nueva"
                 className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-[var(--text-primary)] hover:text-[var(--text-muted)] transition-colors uppercase tracking-widest"
               >
-                <Plus size={12} />
+                <Plus size={12} aria-hidden />
                 Agregar
               </Link>
             </div>

@@ -31,6 +31,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCotizaciones } from "@/hooks/useCotizaciones";
 import { useSolicitudes } from "@/hooks/useSolicitudes";
@@ -1768,7 +1769,7 @@ export default function CotizacionesPage() {
 
   return (
     <div
-      className="p-4 @xl:p-6"
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
       style={{
         background: "transparent",
         display: "flex",
@@ -1778,64 +1779,47 @@ export default function CotizacionesPage() {
     >
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
 
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-          <Scale size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
-          <div style={{ minWidth: 0 }}>
-            <h1
+      <EncabezadoPagina
+        className="!mb-0"
+        seccion="Abastecimiento"
+        icono={Scale}
+        titulo="Cotizaciones"
+        descripcion={
+          <>
+            {cotizaciones.length} cotización
+            {cotizaciones.length !== 1 ? "es" : ""} · comparación de ofertas y
+            adjudicación auditable
+          </>
+        }
+        acciones={
+          <>
+            <select
+              value={filtroEstado}
+              onChange={(e) => cambiarFiltro(e.target.value as EstadoCotizacion | "")}
+              aria-label="Filtrar por estado"
+              style={{ ...inputSt, width: "auto", maxWidth: "100%" }}
+            >
+              <option value="">Todos los estados</option>
+              {ESTADOS.map((e) => (
+                <option key={e} value={e}>
+                  {ESTADO_COTIZACION_LABELS[e]}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => setModalNueva(true)}
+              disabled={!puedeEscribir}
               style={{
-                fontSize: 18,
-                fontWeight: 700,
-                color: "var(--text-primary)",
-                fontFamily: "var(--font-display)",
-                margin: 0,
+                ...btnPrimSt,
+                opacity: puedeEscribir ? 1 : 0.5,
+                cursor: puedeEscribir ? "pointer" : "not-allowed",
               }}
             >
-              Cotizaciones
-            </h1>
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
-              {cotizaciones.length} cotización
-              {cotizaciones.length !== 1 ? "es" : ""} · comparación de ofertas y
-              adjudicación auditable
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <select
-            value={filtroEstado}
-            onChange={(e) => cambiarFiltro(e.target.value as EstadoCotizacion | "")}
-            style={{ ...inputSt, width: "auto", maxWidth: "100%" }}
-          >
-            <option value="">Todos los estados</option>
-            {ESTADOS.map((e) => (
-              <option key={e} value={e}>
-                {ESTADO_COTIZACION_LABELS[e]}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={() => setModalNueva(true)}
-            disabled={!puedeEscribir}
-            style={{
-              ...btnPrimSt,
-              opacity: puedeEscribir ? 1 : 0.5,
-              cursor: puedeEscribir ? "pointer" : "not-allowed",
-            }}
-          >
-            <Plus size={14} /> Nueva cotización
-          </button>
-        </div>
-      </div>
+              <Plus size={14} aria-hidden /> Nueva cotización
+            </button>
+          </>
+        }
+      />
 
       {error && (
         <div

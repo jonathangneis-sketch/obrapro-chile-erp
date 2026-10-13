@@ -5,6 +5,7 @@ import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
 import { BookOpen, Download, Loader2, Info } from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
@@ -108,16 +109,13 @@ function LibrosModule() {
     <div className="space-y-6 text-[var(--text-primary)]">
       <Toaster richColors position="top-right" />
 
-      <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4 pb-5 border-b border-[var(--text-primary)]">
-        <div className="min-w-0">
-          <h1 className="text-2xl @md:text-3xl font-mono font-black uppercase tracking-tight flex items-center gap-3 break-words">
-            <BookOpen size={28} className="shrink-0" /> <span className="min-w-0">Libros de Compras y Ventas</span>
-          </h1>
-          <p className="text-sm font-mono text-[var(--text-secondary)] mt-2 max-w-2xl">
-            Registro mensual de documentos tributarios, calculado desde tus facturas, gastos de proyecto,
-            estados de pago y notas de crédito/débito (Art. 59 DL 825).
-          </p>
-        </div>
+      <EncabezadoPagina
+        seccion="Finanzas"
+        icono={BookOpen}
+        titulo="Libros de compras y ventas"
+        descripcion="Registro mensual de documentos tributarios, calculado desde tus facturas, gastos de proyecto, estados de pago y notas de crédito/débito (Art. 59 DL 825)."
+        className="!mb-0"
+        acciones={
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block mb-1 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
@@ -138,7 +136,8 @@ function LibrosModule() {
             <Download size={14} /> CSV
           </button>
         </div>
-      </div>
+        }
+      />
 
       {/* Resumen IVA del periodo */}
       <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">

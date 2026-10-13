@@ -334,7 +334,7 @@ export default function CatalogoPicker({
                   key={cap}
                   onClick={() => setCapFiltro(cap)}
                   style={{
-                    fontSize: 9,
+                    fontSize: 9.5,
                     fontWeight: 800,
                     letterSpacing: "0.02em",
                     padding: "3px 9px",
@@ -362,7 +362,7 @@ export default function CatalogoPicker({
               <div style={{ borderBottom: "1px solid rgba(226,232,240,0.6)" }}>
                 <p
                   style={{
-                    fontSize: 9,
+                    fontSize: 9.5,
                     fontWeight: 900,
                     color: "#7C3AED",
                     margin: 0,
@@ -418,7 +418,7 @@ export default function CatalogoPicker({
                           <div style={{ flexShrink: 0, width: 52 }}>
                             <span
                               style={{
-                                fontSize: 9,
+                                fontSize: 9.5,
                                 fontWeight: 800,
                                 color: "#fff",
                                 background: "#7C3AED",
@@ -490,7 +490,7 @@ export default function CatalogoPicker({
           {mode === "apu" && (
             <p
               style={{
-                fontSize: 9,
+                fontSize: 9.5,
                 fontWeight: 900,
                 color: "#9CA3AF",
                 margin: 0,
@@ -558,7 +558,7 @@ export default function CatalogoPicker({
                       <div style={{ flexShrink: 0, width: 52 }}>
                         <span
                           style={{
-                            fontSize: 9,
+                            fontSize: 9.5,
                             fontWeight: 800,
                             color: "#fff",
                             background: color,
@@ -603,7 +603,7 @@ export default function CatalogoPicker({
                           </span>
                           {seed.subcapitulo && (
                             <>
-                              <span style={{ fontSize: 9, color: "#D1D5DB" }}>
+                              <span style={{ fontSize: 9.5, color: "#D1D5DB" }}>
                                 ·
                               </span>
                               <span style={{ fontSize: 10, color: "#9CA3AF" }}>
@@ -613,7 +613,7 @@ export default function CatalogoPicker({
                           )}
                           <span
                             style={{
-                              fontSize: 9,
+                              fontSize: 9.5,
                               color: "#9CA3AF",
                               background: "rgba(226,232,240,0.6)",
                               padding: "1px 5px",

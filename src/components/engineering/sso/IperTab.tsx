@@ -114,7 +114,7 @@ export default function IperTab({
                           style={{
                             width: 72,
                             textAlign: "center",
-                            fontSize: "9px",
+                            fontSize: "9.5px",
                             color: "var(--text-muted)",
                             fontWeight: 600,
                           }}
@@ -140,7 +140,7 @@ export default function IperTab({
                         <div
                           style={{
                             width: 70,
-                            fontSize: "9px",
+                            fontSize: "9.5px",
                             color: "var(--text-muted)",
                             fontWeight: 600,
                             textAlign: "right",
@@ -197,7 +197,7 @@ export default function IperTab({
                                     borderRadius: "50%",
                                     width: 16,
                                     height: 16,
-                                    fontSize: "9px",
+                                    fontSize: "9.5px",
                                     fontWeight: 800,
                                     display: "flex",
                                     alignItems: "center",
@@ -214,7 +214,7 @@ export default function IperTab({
                     ))}
                     <div
                       style={{
-                        fontSize: "9px",
+                        fontSize: "9.5px",
                         color: "var(--text-muted)",
                         marginTop: 6,
                         paddingLeft: 70,

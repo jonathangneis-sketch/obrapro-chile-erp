@@ -7,6 +7,7 @@ import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { motion } from "framer-motion";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   BarChart,
   Bar,
@@ -735,34 +736,15 @@ function TesoreriaModule() {
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="mb-8"
       >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-2 h-2 rounded-full bg-[var(--status-success)] shadow-[0_0_10px_color-mix(in srgb, var(--status-success) 80%, transparent)]" />
-          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
-            Dirección de Finanzas
-          </span>
-        </div>
-        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6">
-          <div className="min-w-0">
-            <h1 className="text-4xl @3xl:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none break-words">
-              Control de{" "}
-              <span className="text-[var(--status-success)] italic font-serif font-normal">
-                Tesorería
-              </span>
-            </h1>
-            <p className="text-sm md:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed mt-4">
-              Saldo disponible, conciliación bancaria y registro de movimientos
-              de caja en tiempo real.
-            </p>
-            <p className="text-[11px] text-[var(--text-muted)] max-w-2xl mt-2">
-              Conciliar (CSV): sube la cartola con los montos en formato chileno (1.234.567). Los
-              abonos se cruzan con facturas emitidas y los cargos —con signo negativo— con
-              facturas recibidas, por monto exacto. Nada se marca sin tu confirmación.
-            </p>
-          </div>
+        <EncabezadoPagina
+          seccion="Finanzas"
+          titulo="Control de tesorería"
+          descripcion="Saldo disponible, conciliación bancaria y registro de movimientos de caja en tiempo real."
+          className="!mb-0"
+          acciones={
           <label
-            className="self-start shrink-0 whitespace-nowrap"
+            className="justify-center whitespace-nowrap"
             style={{
               display: "flex",
               alignItems: "center",
@@ -770,13 +752,11 @@ function TesoreriaModule() {
               padding: "10px 20px",
               background: "var(--primary)",
               color: "var(--text-inverse)",
-              borderRadius: "12px",
               fontSize: 13,
               fontWeight: 700,
               cursor: procesandoCSV ? "not-allowed" : "pointer",
               opacity: procesandoCSV ? 0.7 : 1,
               transition: "opacity 0.2s",
-              boxShadow: "0 4px 12px color-mix(in srgb, var(--status-info) 20%, transparent)",
             }}
           >
             <UploadCloud size={18} />
@@ -789,7 +769,14 @@ function TesoreriaModule() {
               onChange={handleImportarCartola}
             />
           </label>
-        </div>
+          }
+        >
+          <p className="mt-2 max-w-2xl text-[11px] text-[var(--text-muted)]">
+            Conciliar (CSV): sube la cartola con los montos en formato chileno (1.234.567). Los
+            abonos se cruzan con facturas emitidas y los cargos —con signo negativo— con
+            facturas recibidas, por monto exacto. Nada se marca sin tu confirmación.
+          </p>
+        </EncabezadoPagina>
       </motion.div>
 
       {/* ── KPI Grid ────────────────────────────────────────────────────── */}

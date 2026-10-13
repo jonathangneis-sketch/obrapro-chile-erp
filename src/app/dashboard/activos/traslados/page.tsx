@@ -10,6 +10,7 @@ import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { MapPin, Search, Plus, X, Loader2, Truck, PackageCheck } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -210,7 +211,7 @@ function TrasladosModule() {
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center">
-              <MapPin size={24} />
+              <MapPin size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Traslados</p>
@@ -221,7 +222,7 @@ function TrasladosModule() {
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
-              <PackageCheck size={24} />
+              <PackageCheck size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">En Faena</p>
@@ -232,7 +233,7 @@ function TrasladosModule() {
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
-              <Truck size={24} />
+              <Truck size={24} aria-hidden />
             </div>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">En Tránsito</p>
@@ -244,7 +245,7 @@ function TrasladosModule() {
 
       <div className="flex flex-col @xl:flex-row gap-4 items-start @xl:items-center justify-between">
         <div className="relative w-full @xl:w-96">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             placeholder="Buscar por máquina o proyecto…"
@@ -257,7 +258,7 @@ function TrasladosModule() {
           onClick={() => setShowForm((v) => !v)}
           className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
         >
-          {showForm ? <X size={16} /> : <Plus size={16} />}
+          {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           {showForm ? "Cancelar" : "Nuevo Traslado"}
         </button>
       </div>
@@ -390,7 +391,7 @@ function TrasladosModule() {
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Máquina", "Proyecto", "Fecha", "Responsable", "Estado"].map((h) => (
-                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="px-6 py-4 font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -400,7 +401,7 @@ function TrasladosModule() {
               {loading && (
                 <tr>
                   <td colSpan={5} className="px-6 py-10 text-center text-[var(--text-muted)]">
-                    <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                    <Loader2 size={18} aria-hidden className="animate-spin inline-block mr-2" />
                     Cargando traslados...
                   </td>
                 </tr>
@@ -408,7 +409,7 @@ function TrasladosModule() {
               {!loading && filtered.map((t) => (
                 <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                   <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] min-w-[160px]">{t.maquinariaLabel}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.proyectoNombre}</td>
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] break-words">{t.proyectoNombre}</td>
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap">
                     {formatFechaCL(t.fechaTraslado)}
                   </td>
@@ -450,11 +451,13 @@ function TrasladosModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-4 @xl:p-6 @3xl:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-2xl @md:text-3xl break-words font-black font-sora text-[var(--text-primary)] tracking-tight">Traslados y Asignaciones</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Control de qué máquina está operando en qué proyecto o faena.</p>
-        </div>
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+        <EncabezadoPagina
+          seccion="Activos y maquinaria"
+          icono={MapPin}
+          titulo="Traslados y asignaciones"
+          descripcion="Control de qué máquina está operando en qué proyecto o faena."
+        />
         <TrasladosModule />
       </div>
     </LocalErrorBoundary>

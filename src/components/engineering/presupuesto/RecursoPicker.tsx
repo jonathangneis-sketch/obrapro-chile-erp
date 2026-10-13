@@ -286,7 +286,7 @@ export default function RecursoPicker({
                       <div style={{ flexShrink: 0, width: 70 }}>
                         <span
                           style={{
-                            fontSize: 9,
+                            fontSize: 9.5,
                             fontWeight: 800,
                             color: "#64748B",
                             background: "#F1F5F9",

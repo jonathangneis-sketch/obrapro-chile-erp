@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { Users, AlertTriangle, FileText } from "lucide-react";
 import { CPHSRepo } from "@/lib/repositories/CPHSRepo";
 import { CPHSRegistro } from "@/types/rrhh/compliance";
@@ -48,13 +48,13 @@ export default function CPHSDashboard() {
   };
 
   return (
-    <div className="p-4 @md:p-6 @3xl:p-8 max-w-[1200px] mx-auto">
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8 flex items-center justify-between">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-black text-[var(--text-primary)] break-words">Comité Paritario (CPHS)</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">Gestión de integrantes, cursos y actas mensuales</p>
-        </div>
-      </motion.div>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        icono={Users}
+        titulo="Comité Paritario (CPHS)"
+        descripcion="Gestión de integrantes, cursos y actas mensuales"
+      />
 
       {loading ? (
         <div className="animate-pulse space-y-4">

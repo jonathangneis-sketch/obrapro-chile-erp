@@ -20,22 +20,26 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  CreditCard,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { toast, Toaster } from "sonner";
 
 // ── Paleta por plan ────────────────────────────────────────────────────────────
 const PLAN_ICON: Record<Plan, React.ReactNode> = {
-  free: <Zap size={20} />,
-  estudio: <Crown size={20} />,
-  pro: <Crown size={20} />,
-  enterprise: <Building2 size={20} />,
+  free: <Zap size={20} aria-hidden />,
+  estudio: <Crown size={20} aria-hidden />,
+  pro: <Crown size={20} aria-hidden />,
+  enterprise: <Building2 size={20} aria-hidden />,
 };
 const PLAN_COLOR: Record<Plan, string> = {
-  free: "#64748B",
-  estudio: "#0EA5E9",
-  pro: "#2D6BE4",
-  enterprise: "#7C3AED",
+  free: "var(--text-muted)",
+  estudio: "var(--status-info)",
+  pro: "var(--primary)",
+  enterprise: "var(--accent)",
 };
+/** Versión translúcida de un color del sistema (reemplaza los sufijos alfa en hex). */
+const tinte = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
 // ── Razones de cancelación (patrón Google/Stripe) ─────────────────────────────
 const CANCEL_REASONS = [
@@ -83,7 +87,7 @@ function CancelModal({
   return (
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
-      style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)" }}
+      style={{ background: tinte("var(--ink)", 75), backdropFilter: "blur(6px)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -101,9 +105,9 @@ function CancelModal({
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: "#EF444415", color: "#EF4444" }}
+              style={{ background: tinte("var(--status-error)", 8), color: "var(--status-error)" }}
             >
-              <XCircle size={18} />
+              <XCircle size={18} aria-hidden />
             </div>
             <div className="min-w-0 break-words">
               <p className="text-[14px] font-bold" style={{ color: "var(--text-primary)" }}>
@@ -116,10 +120,11 @@ function CancelModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="Cerrar"
             className="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
             style={{ color: "var(--text-muted)" }}
           >
-            <X size={16} />
+            <X size={16} aria-hidden />
           </button>
         </div>
 
@@ -137,7 +142,7 @@ function CancelModal({
               <ul className="space-y-1.5">
                 {(planConfig?.features ?? []).map((f) => (
                   <li key={f} className="flex items-center gap-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                    <CheckCircle2 size={12} style={{ color: PLAN_COLOR[plan], flexShrink: 0 }} />
+                    <CheckCircle2 size={12} style={{ color: PLAN_COLOR[plan], flexShrink: 0 }} aria-hidden />
                     {f}
                   </li>
                 ))}
@@ -158,8 +163,8 @@ function CancelModal({
                     key={r.id}
                     className="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all"
                     style={{
-                      background: selectedReason === r.id ? "#EF444410" : "var(--bg-base)",
-                      border: `1px solid ${selectedReason === r.id ? "#EF4444" : "var(--border-subtle)"}`,
+                      background: selectedReason === r.id ? tinte("var(--status-error)", 6) : "var(--bg-base)",
+                      border: `1px solid ${selectedReason === r.id ? "var(--status-error)" : "var(--border-subtle)"}`,
                     }}
                   >
                     <input
@@ -210,8 +215,8 @@ function CancelModal({
                 disabled={!canProceedToConfirm}
                 className="flex-1 py-2.5 rounded-xl text-[13px] font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
-                  background: canProceedToConfirm ? "#EF4444" : "#EF444440",
-                  color: "#fff",
+                  background: canProceedToConfirm ? "var(--status-error)" : tinte("var(--status-error)", 25),
+                  color: "var(--bg-surface)",
                 }}
               >
                 Continuar con la cancelación
@@ -237,12 +242,12 @@ function CancelModal({
           <div className="p-5 sm:p-7 space-y-5">
             <div
               className="rounded-2xl p-4"
-              style={{ background: "#EF444408", border: "1px solid #EF444440" }}
+              style={{ background: tinte("var(--status-error)", 3), border: `1px solid ${tinte("var(--status-error)", 25)}` }}
             >
               <div className="flex items-start gap-3">
-                <AlertTriangle size={16} style={{ color: "#EF4444", flexShrink: 0, marginTop: 1 }} />
+                <AlertTriangle size={16} style={{ color: "var(--status-error)", flexShrink: 0, marginTop: 1 }} aria-hidden />
                 <div className="text-[12px] space-y-1" style={{ color: "var(--text-secondary)" }}>
-                  <p className="font-semibold" style={{ color: "#EF4444" }}>
+                  <p className="font-semibold" style={{ color: "var(--status-error)" }}>
                     Esta acción bajará tu cuenta a plan Gratuito.
                   </p>
                   <p>Perderás acceso inmediato a todas las funciones premium. No hay reembolso proporcional.</p>
@@ -267,13 +272,13 @@ function CancelModal({
                 className="w-full px-4 py-3 rounded-xl text-[13px] outline-none transition-all font-mono"
                 style={{
                   background: "var(--bg-base)",
-                  border: `1px solid ${canConfirmCancel ? "#EF4444" : "var(--border-subtle)"}`,
+                  border: `1px solid ${canConfirmCancel ? "var(--status-error)" : "var(--border-subtle)"}`,
                   color: "var(--text-primary)",
                 }}
                 autoFocus
               />
               {confirmInput && !canConfirmCancel && (
-                <p className="text-[11px]" style={{ color: "#EF4444" }}>
+                <p className="text-[11px]" style={{ color: "var(--status-error)" }}>
                   El texto no coincide. Escribe exactamente: {planNombre}
                 </p>
               )}
@@ -296,13 +301,13 @@ function CancelModal({
                 disabled={!canConfirmCancel || processing}
                 className="flex-1 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
-                  background: canConfirmCancel ? "#EF4444" : "#EF444440",
-                  color: "#fff",
+                  background: canConfirmCancel ? "var(--status-error)" : tinte("var(--status-error)", 25),
+                  color: "var(--bg-surface)",
                 }}
               >
                 {processing ? (
                   <>
-                    <Loader2 size={14} className="animate-spin" />
+                    <Loader2 size={14} className="animate-spin" aria-hidden />
                     Cancelando…
                   </>
                 ) : (
@@ -316,7 +321,7 @@ function CancelModal({
         {/* Step 3: Procesando */}
         {step === "processing" && (
           <div className="p-8 sm:p-12 flex flex-col items-center justify-center gap-4 text-center">
-            <Loader2 size={32} className="animate-spin" style={{ color: "var(--primary)" }} />
+            <Loader2 size={32} className="animate-spin" style={{ color: "var(--primary)" }} aria-hidden />
             <p className="text-[14px] font-medium" style={{ color: "var(--text-primary)" }}>
               Procesando cancelación…
             </p>
@@ -345,18 +350,18 @@ function SupportCallout() {
         <div className="flex items-center gap-3">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ background: "#2D6BE415", color: "#2D6BE4" }}
+            style={{ background: tinte("var(--primary)", 8), color: "var(--primary)" }}
           >
-            <LifeBuoy size={16} />
+            <LifeBuoy size={16} aria-hidden />
           </div>
           <span className="text-[13px] font-semibold" style={{ color: "var(--text-primary)" }}>
             ¿Necesitas ayuda antes de decidir?
           </span>
         </div>
         {open ? (
-          <ChevronUp size={16} style={{ color: "var(--text-muted)" }} />
+          <ChevronUp size={16} style={{ color: "var(--text-muted)" }} aria-hidden />
         ) : (
-          <ChevronDown size={16} style={{ color: "var(--text-muted)" }} />
+          <ChevronDown size={16} style={{ color: "var(--text-muted)" }} aria-hidden />
         )}
       </button>
       {open && (
@@ -371,10 +376,10 @@ function SupportCallout() {
             <a
               href="mailto:soporte@obrapro.cl"
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80"
-              style={{ background: "#2D6BE415", color: "#2D6BE4", border: "1px solid #2D6BE430" }}
+              style={{ background: tinte("var(--primary)", 8), color: "var(--primary)", border: `1px solid ${tinte("var(--primary)", 19)}` }}
             >
               Escribir a soporte
-              <ArrowRight size={13} />
+              <ArrowRight size={13} aria-hidden />
             </a>
             <a
               href="https://docs.obrapro.cl"
@@ -488,7 +493,7 @@ function BillingContent() {
   const puedeCancel = planActual !== "free" && estadoActivo;
 
   return (
-    <div className="px-4 py-8 @md:px-6" style={{ background: "transparent" }}>
+    <div className="w-full p-4 @md:p-6 @3xl:p-8">
       <Toaster richColors position="top-right" />
 
       {/* Cancel Modal */}
@@ -500,25 +505,20 @@ function BillingContent() {
         />
       )}
 
-      <div style={{ maxWidth: 900, margin: "0 auto" }}>
+      <div className="mx-auto w-full max-w-[900px]">
 
         {/* ── Header ── */}
-        <div className="mb-8 min-w-0">
-          <h1
-            className="text-[24px] font-bold mb-1.5 break-words"
-            style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)" }}
-          >
-            Suscripción y Pagos
-          </h1>
-          <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
-            Gestiona tu plan ObraPro. Los pagos se procesan de forma segura a través de Flow (Webpay Plus / débito / prepago).
-          </p>
-        </div>
+        <EncabezadoPagina
+          seccion="Cuenta"
+          icono={CreditCard}
+          titulo="Suscripción y pagos"
+          descripcion="Gestiona tu plan ObraPro. Los pagos se procesan de forma segura a través de Flow (Webpay Plus / débito / prepago)."
+        />
 
         {/* ── Estado actual ── */}
         {cargando ? (
           <div className="flex items-center gap-2 mb-8" style={{ color: "var(--text-muted)" }}>
-            <Loader2 size={16} className="animate-spin" />
+            <Loader2 size={16} className="animate-spin" aria-hidden />
             <span className="text-[13px]">Cargando estado de suscripción…</span>
           </div>
         ) : (
@@ -526,12 +526,12 @@ function BillingContent() {
             className="flex flex-wrap items-center gap-4 p-5 rounded-2xl mb-8"
             style={{
               background: "var(--bg-surface)",
-              border: `1.5px solid ${PLAN_COLOR[planActual]}33`,
+              border: `1.5px solid ${tinte(PLAN_COLOR[planActual], 20)}`,
             }}
           >
             <div
               className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: `${PLAN_COLOR[planActual]}18`, color: PLAN_COLOR[planActual] }}
+              style={{ background: tinte(PLAN_COLOR[planActual], 9), color: PLAN_COLOR[planActual] }}
             >
               {PLAN_ICON[planActual]}
             </div>
@@ -553,11 +553,11 @@ function BillingContent() {
               <div
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold"
                 style={{
-                  color: estadoActivo ? "#16A34A" : "#D97706",
-                  background: estadoActivo ? "#16A34A18" : "#D9770618",
+                  color: estadoActivo ? "var(--status-success)" : "var(--status-warning)",
+                  background: estadoActivo ? tinte("var(--status-success)", 9) : tinte("var(--status-warning)", 9),
                 }}
               >
-                {estadoActivo ? <ShieldCheck size={12} /> : <AlertTriangle size={12} />}
+                {estadoActivo ? <ShieldCheck size={12} aria-hidden /> : <AlertTriangle size={12} aria-hidden />}
                 {estadoActivo ? "Activo" : sub?.estado === "past_due" ? "Vencido" : "Cancelado"}
               </div>
 
@@ -567,12 +567,12 @@ function BillingContent() {
                   onClick={() => setShowCancelModal(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all hover:opacity-80"
                   style={{
-                    background: "#EF444412",
-                    color: "#EF4444",
-                    border: "1px solid #EF444430",
+                    background: tinte("var(--status-error)", 7),
+                    color: "var(--status-error)",
+                    border: `1px solid ${tinte("var(--status-error)", 19)}`,
                   }}
                 >
-                  <XCircle size={12} />
+                  <XCircle size={12} aria-hidden />
                   Cancelar plan
                 </button>
               )}
@@ -596,7 +596,7 @@ function BillingContent() {
                 style={{
                   background: "var(--bg-surface)",
                   border: `1.5px solid ${esActual ? PLAN_COLOR[plan.id] : "var(--border-default)"}`,
-                  boxShadow: esActual ? `0 0 0 3px ${PLAN_COLOR[plan.id]}18` : "none",
+                  boxShadow: esActual ? `0 0 0 3px ${tinte(PLAN_COLOR[plan.id], 9)}` : "none",
                   padding: "24px 20px",
                 }}
               >
@@ -604,7 +604,7 @@ function BillingContent() {
                 {plan.id === "pro" && !esActual && (
                   <div
                     className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full tracking-wide"
-                    style={{ background: "#2D6BE4", color: "#fff" }}
+                    style={{ background: "var(--primary)", color: "var(--bg-surface)" }}
                   >
                     RECOMENDADO
                   </div>
@@ -613,7 +613,7 @@ function BillingContent() {
                 {/* Ícono */}
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center mb-4"
-                  style={{ background: `${PLAN_COLOR[plan.id]}15`, color: PLAN_COLOR[plan.id] }}
+                  style={{ background: tinte(PLAN_COLOR[plan.id], 8), color: PLAN_COLOR[plan.id] }}
                 >
                   {PLAN_ICON[plan.id]}
                 </div>
@@ -644,7 +644,7 @@ function BillingContent() {
                 <ul className="flex-1 space-y-2 mb-6">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                      <CheckCircle2 size={13} style={{ color: PLAN_COLOR[plan.id], flexShrink: 0, marginTop: 1 }} />
+                      <CheckCircle2 size={13} style={{ color: PLAN_COLOR[plan.id], flexShrink: 0, marginTop: 1 }} aria-hidden />
                       {f}
                     </li>
                   ))}
@@ -656,8 +656,8 @@ function BillingContent() {
                     className="text-center text-[12px] font-semibold py-2.5 rounded-xl"
                     style={{
                       color: PLAN_COLOR[plan.id],
-                      background: `${PLAN_COLOR[plan.id]}12`,
-                      border: `1px solid ${PLAN_COLOR[plan.id]}30`,
+                      background: tinte(PLAN_COLOR[plan.id], 7),
+                      border: `1px solid ${tinte(PLAN_COLOR[plan.id], 19)}`,
                     }}
                   >
                     ✓ Plan actual
@@ -668,8 +668,8 @@ function BillingContent() {
                     className="block text-center py-2.5 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80 no-underline"
                     style={{
                       color: PLAN_COLOR["enterprise"],
-                      background: `${PLAN_COLOR["enterprise"]}12`,
-                      border: `1px solid ${PLAN_COLOR["enterprise"]}30`,
+                      background: tinte(PLAN_COLOR["enterprise"], 7),
+                      border: `1px solid ${tinte(PLAN_COLOR["enterprise"], 19)}`,
                     }}
                   >
                     Contactar ventas →
@@ -679,17 +679,17 @@ function BillingContent() {
                     onClick={() => void handleUpgrade(plan.id)}
                     disabled={pagando !== null}
                     className="w-full py-2.5 rounded-xl text-[13px] font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-                    style={{ background: PLAN_COLOR[plan.id], color: "#fff" }}
+                    style={{ background: PLAN_COLOR[plan.id], color: "var(--bg-surface)" }}
                   >
                     {pagando === plan.id ? (
                       <>
-                        <Loader2 size={14} className="animate-spin" />
+                        <Loader2 size={14} className="animate-spin" aria-hidden />
                         Redirigiendo…
                       </>
                     ) : (
                       <>
                         Suscribirse ahora
-                        <ArrowRight size={13} />
+                        <ArrowRight size={13} aria-hidden />
                       </>
                     )}
                   </button>

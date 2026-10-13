@@ -1,6 +1,7 @@
 "use client";
 
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
@@ -220,10 +221,11 @@ export default function Page() {
     <ModuleErrorBoundary>
       <Toaster position="top-right" />
       <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Tributario / F29</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Consolidación de IVA, PPM y retenciones para el pago mensual de impuestos.</p>
-        </div>
+        <EncabezadoPagina
+          seccion="Finanzas"
+          titulo="Tributario / F29"
+          descripcion="Consolidación de IVA, PPM y retenciones para el pago mensual de impuestos."
+        />
         <TributarioModule />
       </div>
     </ModuleErrorBoundary>

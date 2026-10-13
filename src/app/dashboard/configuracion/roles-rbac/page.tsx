@@ -39,6 +39,7 @@ import React from "react";
 import Link from "next/link";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import type { RolObrasPro } from "@/types/core";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   ShieldCheck,
   Crown,
@@ -239,42 +240,30 @@ function CeldaAcceso({ nivel }: { nivel: NivelAcceso }) {
 
 export default function RolesRBACPage() {
   return (
-    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
       {/* Header — el título NO promete administración */}
-      <div style={{ marginBottom: "20px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px", flexWrap: "wrap" }}>
-          <ShieldCheck size={20} color="var(--primary)" style={{ flexShrink: 0 }} />
-          <h1
-            style={{
-              fontSize: "18px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: 0,
-            }}
-          >
-            Matriz de permisos por rol
-          </h1>
-          <span
-            style={{
-              fontSize: "9.5px",
-              fontWeight: 700,
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              padding: "2px 7px",
-              borderRadius: "4px",
-              background: "var(--bg-elevated)",
-              border: "1px solid var(--border-subtle)",
-              color: "var(--text-muted)",
-            }}
-          >
-            Referencia
-          </span>
-        </div>
-        <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: 0 }}>
-          Documenta qué ve cada rol. Esta pantalla no asigna roles — la asignación
-          se hace en Equipo.
-        </p>
-      </div>
+      <EncabezadoPagina
+        seccion="Configuración"
+        icono={ShieldCheck}
+        titulo="Matriz de permisos por rol"
+        descripcion="Documenta qué ve cada rol. Esta pantalla no asigna roles — la asignación se hace en Equipo."
+      >
+        <span
+          className="mt-3 inline-block font-mono"
+          style={{
+            fontSize: "9.5px",
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            padding: "2px 7px",
+            background: "var(--bg-elevated)",
+            border: "1px solid var(--border-subtle)",
+            color: "var(--text-muted)",
+          }}
+        >
+          Referencia
+        </span>
+      </EncabezadoPagina>
 
       {/* Cómo se asigna de verdad */}
       <div
@@ -325,7 +314,7 @@ export default function RolesRBACPage() {
             whiteSpace: "nowrap",
           }}
         >
-          Ir a Equipo <ArrowRight size={13} />
+          Ir a Equipo <ArrowRight size={13} aria-hidden />
         </Link>
       </div>
 
@@ -420,7 +409,7 @@ export default function RolesRBACPage() {
                             flexShrink: 0,
                           }}
                         >
-                          <rol.icon size={14} color={rol.color} />
+                          <rol.icon size={14} color={rol.color} aria-hidden />
                         </div>
                         <div style={{ minWidth: 0 }}>
                           <div
@@ -508,14 +497,14 @@ export default function RolesRBACPage() {
             }}
           >
             <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Check size={13} color="var(--primary)" /> Acceso de lectura y escritura
+              <Check size={13} color="var(--primary)" aria-hidden /> Acceso de lectura y escritura
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Eye size={13} color="var(--text-secondary)" /> Solo lectura (el rol nunca
+              <Eye size={13} color="var(--text-secondary)" aria-hidden /> Solo lectura (el rol nunca
               escribe, aunque su tenancy lo permitiera)
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Minus size={13} color="var(--text-muted)" /> El módulo no aparece para ese rol
+              <Minus size={13} color="var(--text-muted)" aria-hidden /> El módulo no aparece para ese rol
             </li>
           </ul>
         </div>

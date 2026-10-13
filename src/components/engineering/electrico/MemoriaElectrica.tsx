@@ -504,7 +504,7 @@ export default function MemoriaElectrica({
                         <span className="font-mono text-[10px] bg-[var(--border-subtle)] text-[var(--text-secondary)] px-2 py-1 rounded">
                           {rule.ref}
                         </span>
-                        <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-muted)] border border-[var(--border-default)] px-2 py-1 rounded">
+                        <span className="font-mono text-[9.5px] uppercase tracking-widest text-[var(--text-muted)] border border-[var(--border-default)] px-2 py-1 rounded">
                           {rule.ambito}
                         </span>
                       </div>

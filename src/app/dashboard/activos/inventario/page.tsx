@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { activosRepository } from "@/lib/repositories/ActivosRepository";
-import { Plus, Search, Box, AlertTriangle, ArrowRight } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { Plus, Search, Box, AlertTriangle } from "lucide-react";
 
 // Tipos consolidados en @/types/activos (07-ago-2026). Antes cada página del
 // módulo declaraba los suyos en línea: `maquinaria` tenía su `Maquinaria`
@@ -173,76 +174,50 @@ export default function InventarioPage() {
   }
 
   return (
-    <div className="p-4 @xl:p-6" style={{ background: "transparent" }}>
-      <div
-        style={{
-          marginBottom: "24px",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "12px",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <h1
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8" style={{ background: "transparent" }}>
+      <EncabezadoPagina
+        seccion="Activos y maquinaria"
+        icono={Box}
+        titulo="Inventario y bodegas"
+        descripcion="Control de stock de materiales, herramientas e insumos por recintos."
+        acciones={
+          <button
+            onClick={() => setShowForm(!showForm)}
             style={{
-              fontFamily: "Sora, sans-serif",
-              fontSize: "24px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: 0,
-            }}
-          >
-            Inventario y Bodegas
-          </h1>
-          <p
-            style={{
-              color: "var(--text-secondary)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              background: "var(--primary)",
+              color: "var(--text-inverse)",
+              border: "none",
+              padding: "8px 16px",
               fontSize: "13px",
-              marginTop: "4px",
-              marginBottom: "16px",
+              fontWeight: 600,
+              cursor: "pointer",
+              height: "36px",
             }}
           >
-            Control de stock de materiales, herramientas e insumos por recintos.
-          </p>
+            <Plus size={16} aria-hidden />
+            Nuevo Artículo
+          </button>
+        }
+      />
 
-          <div style={{ position: "relative", width: "min(300px, 100%)" }}>
-            <Search
-              size={14}
-              color="var(--text-muted)"
-              style={{ position: "absolute", left: "10px", top: "10px" }}
-            />
-            <input
-              type="text"
-              placeholder="Buscar por código o descripción..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ ...inputStyle, paddingLeft: "32px" }}
-            />
-          </div>
-        </div>
-
-        <button
-          onClick={() => setShowForm(!showForm)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "var(--primary)",
-            color: "var(--text-inverse)",
-            border: "none",
-            borderRadius: "6px",
-            padding: "8px 16px",
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: "pointer",
-            height: "36px",
-          }}
-        >
-          <Plus size={16} />
-          Nuevo Artículo
-        </button>
+      <div className="mb-6 w-full @md:w-72" style={{ position: "relative" }}>
+        <Search
+          aria-hidden
+          size={14}
+          color="var(--text-muted)"
+          style={{ position: "absolute", left: "10px", top: "10px" }}
+        />
+        <input
+          type="text"
+          placeholder="Buscar por código o descripción..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ ...inputStyle, paddingLeft: "32px" }}
+        />
       </div>
 
       {showForm && (
@@ -415,6 +390,7 @@ export default function InventarioPage() {
           }}
         >
           <Box
+            aria-hidden
             size={32}
             color="var(--text-muted)"
             style={{ margin: "0 auto 12px" }}
@@ -455,6 +431,7 @@ export default function InventarioPage() {
                           textAlign: "left",
                           fontSize: "9.5px",
                           fontWeight: 900,
+                          fontFamily: "var(--font-mono)",
                           color: "var(--text-muted)",
                           textTransform: "uppercase",
                           letterSpacing: "0.08em",
@@ -497,6 +474,7 @@ export default function InventarioPage() {
                             fontSize: "13px",
                             color: "var(--text-primary)",
                             fontWeight: 600,
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {item.descripcion}
@@ -547,7 +525,7 @@ export default function InventarioPage() {
                                 gap: "4px",
                               }}
                             >
-                              <AlertTriangle size={10} /> Quiebre Inminente
+                              <AlertTriangle size={10} aria-hidden /> Quiebre Inminente
                             </span>
                           ) : (
                             <span
@@ -569,6 +547,7 @@ export default function InventarioPage() {
                           <div style={{ display: "flex", gap: "4px" }}>
                             <button
                               onClick={() => adjustStock(item.id, -1)}
+                              aria-label={`Restar 1 a ${item.descripcion}`}
                               style={{
                                 width: "24px",
                                 height: "24px",
@@ -584,6 +563,7 @@ export default function InventarioPage() {
                             </button>
                             <button
                               onClick={() => adjustStock(item.id, 1)}
+                              aria-label={`Sumar 1 a ${item.descripcion}`}
                               style={{
                                 width: "24px",
                                 height: "24px",

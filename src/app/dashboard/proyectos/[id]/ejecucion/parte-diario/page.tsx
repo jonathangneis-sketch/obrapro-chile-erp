@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
@@ -171,41 +172,41 @@ export default function ParteDiarioPage() {
   ] as const;
 
   return (
-    <div className="max-w-4xl mx-auto pb-24 px-4 @3xl:px-8 pt-4">
-      {/* ── HEADER ── */}
-      <div className="flex flex-col gap-4 @xl:flex-row @xl:items-start @xl:justify-between mb-8">
-        <div className="min-w-0">
-          <Link
-            href={`/dashboard/proyectos/${id}/ejecucion`}
-            className="inline-flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] uppercase tracking-wider mb-4 transition-colors"
-          >
-            <ChevronLeft size={14} strokeWidth={2.5} />
-            Volver a Ejecución
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
-            Parte Diario de Obra
-          </h1>
-          <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-            <Calendar size={14} />
-            <span className="text-[13px] font-medium capitalize">
-              {format(fechaHoy, "EEEE dd 'de' MMMM, yyyy", { locale: es })}
-            </span>
-          </div>
-        </div>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 pb-24">
+      <Link
+        href={`/dashboard/proyectos/${id}/ejecucion`}
+        className="inline-flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] uppercase tracking-wider mb-4 transition-colors"
+      >
+        <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+        Volver a Ejecución
+      </Link>
 
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="h-10 px-6 shrink-0 self-start whitespace-nowrap rounded-xl bg-[var(--text-primary)] text-[var(--bg-base)] text-[12px] font-bold uppercase tracking-widest hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {saving ? (
-            <div className="w-4 h-4 border-2 border-[var(--bg-base)]/30 border-t-[var(--bg-base)] rounded-full animate-spin" />
-          ) : (
-            <Save size={14} />
-          )}
-          {saving ? "Guardando..." : "Guardar Parte"}
-        </button>
-      </div>
+      {/* ── HEADER ── */}
+      <EncabezadoPagina
+        seccion="Obra"
+        titulo="Parte diario de obra"
+        acciones={
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="h-10 px-6 justify-center whitespace-nowrap rounded-xl bg-[var(--text-primary)] text-[var(--bg-base)] text-[12px] font-bold uppercase tracking-widest hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {saving ? (
+              <div className="w-4 h-4 border-2 border-[var(--bg-base)]/30 border-t-[var(--bg-base)] rounded-full animate-spin" />
+            ) : (
+              <Save size={14} aria-hidden />
+            )}
+            {saving ? "Guardando..." : "Guardar Parte"}
+          </button>
+        }
+      >
+        <div className="mt-2 flex items-center gap-2 text-[var(--text-secondary)]">
+          <Calendar size={14} aria-hidden />
+          <span className="text-[13px] font-medium capitalize">
+            {format(fechaHoy, "EEEE dd 'de' MMMM, yyyy", { locale: es })}
+          </span>
+        </div>
+      </EncabezadoPagina>
 
       {/* ── TABS NAV ── */}
       <div className="flex items-center gap-1 overflow-x-auto bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-2xl mb-6">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Database, Loader2, AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 export default function DevSeedPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -34,17 +35,13 @@ export default function DevSeedPage() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Database className="w-6 h-6 text-[var(--status-info)]" />
-          Herramientas de Desarrollo: Sembrado RRHH
-        </h1>
-        <p className="mt-2 text-[var(--text-secondary)]">
-          Esta herramienta genera datos de prueba masivos para el módulo de Recursos Humanos,
-          incluyendo trabajadores, asistencia diaria y vacaciones.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-4xl p-4 @md:p-6 @3xl:p-8 space-y-6">
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        icono={Database}
+        titulo="Herramientas de desarrollo: sembrado RRHH"
+        descripcion="Esta herramienta genera datos de prueba masivos para el módulo de Recursos Humanos, incluyendo trabajadores, asistencia diaria y vacaciones."
+      />
 
       <div className="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-l-4 border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] p-4 rounded-md">
         <div className="flex">
@@ -80,11 +77,11 @@ export default function DevSeedPage() {
         <button
           onClick={handleSeed}
           disabled={isLoading}
-          className="inline-flex items-center justify-center px-4 py-2 border border-transparent font-medium rounded-md text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--status-info)] sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center justify-center px-4 py-2 border border-transparent font-medium rounded-md text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--status-info)] text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {isLoading ? (
             <>
-              <Loader2 className="animate-spin -ml-1 mr-2 h-4 w-4" />
+              <Loader2 className="animate-spin -ml-1 mr-2 h-4 w-4" aria-hidden />
               Generando datos...
             </>
           ) : (

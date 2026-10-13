@@ -383,13 +383,13 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
               {auditResult.warnings.length > 0 && (
                 <div className="space-y-1">
-                  <h4 className="text-[9px] font-bold uppercase text-[var(--status-error)] flex items-center gap-1"><AlertTriangle size={10}/> Advertencias</h4>
+                  <h4 className="text-[9.5px] font-bold uppercase text-[var(--status-error)] flex items-center gap-1"><AlertTriangle size={10}/> Advertencias</h4>
                   {auditResult.warnings.map((w,i) => <p key={i} className="text-[10px] font-mono text-[var(--text-secondary)]">• {w}</p>)}
                 </div>
               )}
               {auditResult.tips.length > 0 && (
                 <div className="space-y-1">
-                  <h4 className="text-[9px] font-bold uppercase text-[var(--status-info)] flex items-center gap-1"><Lightbulb size={10}/> Recomendaciones</h4>
+                  <h4 className="text-[9.5px] font-bold uppercase text-[var(--status-info)] flex items-center gap-1"><Lightbulb size={10}/> Recomendaciones</h4>
                   {auditResult.tips.map((t,i) => <p key={i} className="text-[10px] font-mono text-[var(--text-secondary)]">• {t}</p>)}
                 </div>
               )}
@@ -444,7 +444,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
                   >
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold text-[var(--text-primary)] uppercase font-mono line-clamp-1">{r.descripcion}</p>
-                      <div className="flex flex-wrap gap-x-2 text-[9px] font-bold text-[var(--text-muted)] mt-1 uppercase font-mono tracking-widest">
+                      <div className="flex flex-wrap gap-x-2 text-[9.5px] font-bold text-[var(--text-muted)] mt-1 uppercase font-mono tracking-widest">
                         <span>{r.categoria.substring(0,3)}</span> • <span>{formatMoney(r.precioBase)}/{r.unidad}</span>
                       </div>
                     </div>
@@ -463,7 +463,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">1. Materiales</h2>
-                  <button onClick={agregarMaterialManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
+                  <button onClick={agregarMaterialManual} className="text-[9.5px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
@@ -474,7 +474,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[700px] text-left font-mono">
-                    <thead className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                    <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                       <tr>
                         <th className="px-4 py-3">Insumo</th>
                         <th className="px-4 py-3 text-center">Unidad</th>
@@ -520,7 +520,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">2. Maquinarias y Equipos</h2>
-                  <button onClick={agregarHerramientaManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
+                  <button onClick={agregarHerramientaManual} className="text-[9.5px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
@@ -531,7 +531,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-left font-mono">
-                    <thead className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                    <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                       <tr>
                         <th className="px-4 py-3">Equipo</th>
                         <th className="px-4 py-3 text-center">Unidad</th>
@@ -573,7 +573,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">3. Mano de Obra (+{leyesSociales*100}% LS)</h2>
-                  <button onClick={agregarManoObraManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
+                  <button onClick={agregarManoObraManual} className="text-[9.5px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
@@ -584,7 +584,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-left font-mono">
-                    <thead className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                    <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                       <tr>
                         <th className="px-4 py-3">Cargo</th>
                         <th className="px-4 py-3 text-center">Unidad</th>
@@ -626,7 +626,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">4. Sub-Contratos</h2>
-                  <button onClick={agregarSubcontratoManual} className="text-[9px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
+                  <button onClick={agregarSubcontratoManual} className="text-[9.5px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 uppercase hover:opacity-80">
                     + Manual
                   </button>
                 </div>
@@ -637,7 +637,7 @@ export default function NuevaPartidaAPUModal({ proyectoId, onClose, onSave }: Pr
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-left font-mono">
-                    <thead className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                    <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                       <tr>
                         <th className="px-4 py-3">Descripción</th>
                         <th className="px-4 py-3 text-center">Unidad</th>

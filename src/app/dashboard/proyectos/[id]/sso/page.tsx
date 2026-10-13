@@ -869,7 +869,7 @@ export default function SSOPage() {
                         <div key={item.label}>
                           <div
                             style={{
-                              fontSize: "9px",
+                              fontSize: "9.5px",
                               color: "var(--text-muted)",
                               fontWeight: 600,
                             }}

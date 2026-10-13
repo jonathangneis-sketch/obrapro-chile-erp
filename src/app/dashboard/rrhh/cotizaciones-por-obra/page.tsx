@@ -32,6 +32,7 @@ import {
   ShieldOff,
   FileDown,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useEmpresaDocumento } from "@/hooks/useEmpresaDocumento";
@@ -170,63 +171,57 @@ export default function CotizacionesPorObraPage() {
   return (
     <div style={{ background: "transparent" }}>
 
-      <div className="max-w-[1400px] mx-auto px-4 @md:px-6 py-8 space-y-6">
+      <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8">
         {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5" style={{ color: "var(--text-muted)" }}>
-              Recursos Humanos — Remuneraciones
-            </p>
-            <h1 className="flex items-center gap-3 break-words">
-              <ShieldCheck size={26} className="shrink-0" aria-hidden />
-              <span className="min-w-0">Cotizaciones Previsionales Pagadas por Obra</span>
-            </h1>
-            <p className="text-[11.5px] mt-1" style={{ color: "var(--text-secondary)" }}>
-              AFP, Salud y AFC efectivamente enterados (trabajador + empleador) por obra y periodo, desde liquidaciones reales.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-              Desde
-              <input
-                type="month"
-                value={periodoDesde}
-                onChange={(e) => setPeriodoDesde(e.target.value)}
-                className="rounded-lg py-1.5 px-3 text-xs"
-                style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-              Hasta
-              <input
-                type="month"
-                value={periodoHasta}
-                onChange={(e) => setPeriodoHasta(e.target.value)}
-                className="rounded-lg py-1.5 px-3 text-xs"
-                style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
-              />
-            </label>
-            <button
-              onClick={() => void cargar(organizationId, periodoDesde, periodoHasta)}
-              disabled={loading}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-all disabled:opacity-50"
-              style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" }}
-            >
-              {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-              Actualizar
-            </button>
-            <button
-              onClick={handleExportarPDF}
-              disabled={loading || exportando || filas.length === 0}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-all disabled:opacity-50"
-              style={{ background: "var(--primary)", color: "var(--text-inverse)" }}
-            >
-              {exportando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
-              Exportar PDF
-            </button>
-          </div>
-        </div>
+        <EncabezadoPagina
+          seccion="Recursos humanos"
+          icono={ShieldCheck}
+          titulo="Cotizaciones previsionales pagadas por obra"
+          descripcion="AFP, Salud y AFC efectivamente enterados (trabajador + empleador) por obra y periodo, desde liquidaciones reales."
+          className="!mb-0"
+          acciones={
+              <div className="flex w-full flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                  Desde
+                  <input
+                    type="month"
+                    value={periodoDesde}
+                    onChange={(e) => setPeriodoDesde(e.target.value)}
+                    className="rounded-lg py-1.5 px-3 text-xs"
+                    style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                  Hasta
+                  <input
+                    type="month"
+                    value={periodoHasta}
+                    onChange={(e) => setPeriodoHasta(e.target.value)}
+                    className="rounded-lg py-1.5 px-3 text-xs"
+                    style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
+                  />
+                </label>
+                <button
+                  onClick={() => void cargar(organizationId, periodoDesde, periodoHasta)}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-all disabled:opacity-50"
+                  style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" }}
+                >
+                  {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+                  Actualizar
+                </button>
+                <button
+                  onClick={handleExportarPDF}
+                  disabled={loading || exportando || filas.length === 0}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-all disabled:opacity-50"
+                  style={{ background: "var(--primary)", color: "var(--text-inverse)" }}
+                >
+                  {exportando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
+                  Exportar PDF
+                </button>
+              </div>
+          }
+        />
 
         {/* Honestidad sobre fuente y cobertura */}
         <div

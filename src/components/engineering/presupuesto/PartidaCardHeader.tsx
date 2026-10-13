@@ -156,7 +156,7 @@ export default function PartidaCardHeader({
             }}
           />
         </div>
-        <div className="flex gap-2 text-[9px]" style={{ color: "#64748B" }}>
+        <div className="flex gap-2 text-[9.5px]" style={{ color: "#64748B" }}>
           <span style={{ color: "#0EA5E9" }}>{pctMat.toFixed(0)}%</span>
           <span style={{ color: "#F97316" }}>{pctMO.toFixed(0)}%</span>
           <span style={{ color: "#A855F7" }}>{pctHerr.toFixed(0)}%</span>

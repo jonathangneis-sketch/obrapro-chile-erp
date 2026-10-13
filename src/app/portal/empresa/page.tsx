@@ -208,7 +208,7 @@ export default function EmpresaPage() {
                     return (
                       <div key={c.id} className={`flex items-center gap-4 p-3 border transition-colors ${esHoy ? 'bg-[var(--pt-warn-soft)] border-[var(--pt-warn-border)]' : 'bg-[var(--pt-bg)] border-[var(--pt-border)] hover:border-[var(--pt-accent-ring)]'}`}>
                         <div className={`w-12 h-12 flex flex-col items-center justify-center border shrink-0 ${esHoy ? 'bg-[var(--pt-warn)] border-[var(--pt-warn)] text-[#000]' : 'pt-card border-[var(--pt-border)] text-[var(--pt-text)]'}`}>
-                          <span className="text-[9px] font-mono font-bold uppercase tracking-widest mb-0.5">DÍA</span>
+                          <span className="text-[9.5px] font-mono font-bold uppercase tracking-widest mb-0.5">DÍA</span>
                           <span className="text-[16px] font-black leading-none font-mono pt-num">{dia}</span>
                         </div>
                         <div>
@@ -216,7 +216,7 @@ export default function EmpresaPage() {
                             {c.nombres} {c.apellidos}
                           </div>
                           <div className="text-[10px] text-[var(--pt-text-muted)] font-mono uppercase tracking-wide mt-1">{c.cargo}</div>
-                          {esHoy && <div className="text-[9px] font-mono font-bold text-[var(--pt-warn)] uppercase tracking-widest mt-1">¡CUMPLEAÑOS HOY! 🎉</div>}
+                          {esHoy && <div className="text-[9.5px] font-mono font-bold text-[var(--pt-warn)] uppercase tracking-widest mt-1">¡CUMPLEAÑOS HOY! 🎉</div>}
                         </div>
                       </div>
                     );

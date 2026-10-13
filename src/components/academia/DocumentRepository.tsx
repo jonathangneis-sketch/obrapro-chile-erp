@@ -221,13 +221,13 @@ export default function DocumentRepository({
             ? "Cargando archivo..."
             : "Arrastra o selecciona archivo"}
         </p>
-        <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1 text-center">
+        <p className="text-[9.5px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1 text-center">
           Soporta PDF, PPTX y XLSX
         </p>
       </div>
 
       {errorMsg && (
-        <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-2">
+        <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] rounded-xl text-[9.5px] font-black uppercase tracking-wider flex items-center gap-2">
           <AlertCircle size={12} className="shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -238,13 +238,13 @@ export default function DocumentRepository({
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-[var(--border-subtle)]/80">
-              <th className="py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+              <th className="py-2.5 text-left text-[9.5px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                 Nombre
               </th>
-              <th className="py-2.5 text-right text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)] w-20">
+              <th className="py-2.5 text-right text-[9.5px] font-black uppercase tracking-widest text-[var(--text-muted)] w-20">
                 Tamaño
               </th>
-              <th className="py-2.5 text-center text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)] w-24">
+              <th className="py-2.5 text-center text-[9.5px] font-black uppercase tracking-widest text-[var(--text-muted)] w-24">
                 Estado
               </th>
               <th className="py-2.5 w-10"></th>
@@ -272,14 +272,14 @@ export default function DocumentRepository({
                     </div>
                   </td>
                   <td className="py-3 text-right">
-                    <span className="text-[9px] font-mono font-bold text-[var(--text-muted)]">
+                    <span className="text-[9.5px] font-mono font-bold text-[var(--text-muted)]">
                       {formatSize(doc.size)}
                     </span>
                   </td>
                   <td className="py-3 text-center">
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider inline-block",
+                        "px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider inline-block",
                         doc.status === "SUCCESS" &&
                           "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]",
                         doc.status === "PROCESSING" &&
@@ -304,7 +304,7 @@ export default function DocumentRepository({
             {documents.length === 0 && (
               <tr>
                 <td colSpan={4} className="py-12 text-center">
-                  <p className="text-[8px] font-black text-[var(--text-secondary)] uppercase tracking-widest">
+                  <p className="text-[9.5px] font-black text-[var(--text-secondary)] uppercase tracking-widest">
                     Sin documentos subidos en esta unidad
                   </p>
                 </td>

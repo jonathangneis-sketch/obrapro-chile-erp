@@ -336,7 +336,7 @@ export default function MemoriaSanitaria({
       width: "12%",
     },
     { key: "cantidad", label: "Cant.", type: "number", width: "6%" },
-    { key: "longitudCm", label: "Long.(cm)", type: "number", width: "8%" },
+    { key: "longitudCm", label: "Long. (cm)", type: "number", width: "8%" },
     {
       key: "material",
       label: "Material",
@@ -349,35 +349,35 @@ export default function MemoriaSanitaria({
     { key: "tees", label: "Tees", type: "number", width: "8%" },
     {
       key: "longTotal",
-      label: "L.Total(m)",
+      label: "L. total (m)",
       type: "number",
       readOnly: true,
       width: "10%",
     },
     {
       key: "diametro",
-      label: "Ø(mm)",
+      label: "Ø (mm)",
       type: "number",
       readOnly: true,
       width: "8%",
     },
     {
       key: "velocidad",
-      label: "Vel(m/s)",
+      label: "Vel. (m/s)",
       type: "number",
       readOnly: true,
       width: "8%",
     },
     {
       key: "perdida",
-      label: "Pérdida(mca)",
+      label: "Pérdida (mca)",
       type: "number",
       readOnly: true,
       width: "8%",
     },
     {
       key: "p_res",
-      label: "P.Res(mca)",
+      label: "P. res. (mca)",
       type: "number",
       readOnly: true,
       width: "8%",
@@ -468,25 +468,25 @@ export default function MemoriaSanitaria({
     { key: "nombre", label: "Cámara", type: "text", width: "15%" },
     {
       key: "cotaTerreno",
-      label: "Cota Terreno(m)",
+      label: "Cota terreno (m)",
       type: "number",
       width: "20%",
     },
     {
       key: "longitudM",
-      label: "L. a Siguiente(m)",
+      label: "L. a siguiente (m)",
       type: "number",
       width: "20%",
     },
     {
       key: "pendientePercent",
-      label: "Pendiente(%)",
+      label: "Pendiente (%)",
       type: "number",
       width: "20%",
     },
     {
       key: "diametroMm",
-      label: "Ø Salida(mm)",
+      label: "Ø salida (mm)",
       type: "select",
       options: ["110", "160"],
       width: "25%",
@@ -892,7 +892,7 @@ export default function MemoriaSanitaria({
                   onClick={() =>
                     setSewerCamaras((prev) => [...prev, buildDefaultCamara()])
                   }
-                  className="flex items-center gap-2 px-4 py-2.5 bg-[var(--status-success)] text-[var(--bg-surface)] rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
+                  className="flex items-center gap-2 px-4 py-2.5 bg-[var(--status-success)] text-[var(--bg-surface)] rounded-xl text-[9.5px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
                 >
                   <Plus size={12} /> Agregar Cámara
                 </button>

@@ -23,6 +23,7 @@ import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { Building2, Search, Filter, Loader2, Info, Download, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const hrRepo = new HRRepository();
 
@@ -200,34 +201,30 @@ export default function CostosPorObraPage() {
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8 font-sans pb-24">
       {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
-      {/* HEADER */}
-      <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 mb-2">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">
-            Costos de Cotizaciones por Obra
-          </h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
-            Desglose de aportes patronales y retenciones a trabajadores por centro de costo
-            <span className="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] text-xs font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
-              UF del período: {valorUF ? fmt(valorUF) : "No disponible"}
-            </span>
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button 
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        icono={Building2}
+        titulo="Costos de cotizaciones por obra"
+        descripcion="Desglose de aportes patronales y retenciones a trabajadores por centro de costo."
+        acciones={
+          <button
             onClick={handleExportarPDF}
-            className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all"
+            className="flex items-center justify-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all"
           >
-            <Download size={16} /> Exportar Reporte
+            <Download size={16} aria-hidden /> Exportar Reporte
           </button>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-3 inline-flex items-center gap-1.5 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] font-mono text-xs font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
+          UF del período: {valorUF ? fmt(valorUF) : "No disponible"}
+        </p>
+      </EncabezadoPagina>
 
       {/* FILTROS */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-col md:flex-row gap-4 justify-between items-center shadow-sm">
-        <div className="flex items-center gap-3 w-full md:w-auto">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-wrap gap-2 justify-between items-center shadow-sm">
+        <div className="flex items-center gap-3 w-full @md:w-auto">
           <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
-            <Filter size={14} className="text-[var(--text-muted)]"/>
+            <Filter size={14} aria-hidden className="text-[var(--text-muted)]"/>
             <input 
               type="month" 
               value={filtroPeriodo} 
@@ -236,8 +233,8 @@ export default function CostosPorObraPage() {
             />
           </div>
         </div>
-        <div className="relative w-full md:w-80">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <div className="relative w-full @md:w-80">
+          <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input 
             type="text" 
             placeholder="Buscar obra..." 
@@ -250,7 +247,7 @@ export default function CostosPorObraPage() {
 
       {/* INFO CARD */}
       <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 flex gap-4">
-        <Info className="text-[var(--status-info)] shrink-0" size={24} />
+        <Info aria-hidden className="text-[var(--status-info)] shrink-0" size={24} />
         <div className="text-sm text-[var(--status-info)]">
           <p className="font-bold mb-1">Sobre el cálculo de costos</p>
           <p>
@@ -266,19 +263,19 @@ export default function CostosPorObraPage() {
       {/* TABLE */}
       {loading ? (
         <div className="min-h-[30vh] flex flex-col items-center justify-center text-[var(--text-secondary)]">
-          <Loader2 className="animate-spin mb-4" size={32} />
+          <Loader2 aria-hidden className="animate-spin mb-4" size={32} />
           <p>Calculando costos por obra...</p>
         </div>
       ) : errorCarga ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
-          <AlertTriangle size={18} /> {errorCarga}
+          <AlertTriangle size={18} aria-hidden /> {errorCarga}
           <button onClick={() => void cargar()} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
             Reintentar
           </button>
         </div>
       ) : filtered.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none">
-          <Building2 size={48} className="text-[var(--text-muted)] opacity-50 mx-auto mb-4" />
+          <Building2 size={48} aria-hidden className="text-[var(--text-muted)] opacity-50 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">No hay datos para {filtroPeriodo}</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
             Asegúrate de que haya liquidaciones en estado &quot;Emitida&quot; o &quot;Pagada&quot; para este período.

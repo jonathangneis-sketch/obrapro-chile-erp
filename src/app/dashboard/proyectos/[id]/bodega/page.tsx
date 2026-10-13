@@ -17,6 +17,7 @@ import {
   Activity,
   Warehouse
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useBodega } from "@/hooks/useBodega";
 import {
   Dialog,
@@ -92,43 +93,32 @@ export default function BodegaPage() {
   };
 
   return (
-    <div className="min-h-full bg-[var(--bg-base)] selection:bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] font-inter relative overflow-hidden">
-      
-      {/* ── AMBIENT GLOW (Teal/Emerald for Inventory) ── */}
-      <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] rounded-full bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] blur-[120px] pointer-events-none" />
-      <div className="absolute top-[20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] blur-[100px] pointer-events-none" />
-
-      {/* ── TOP NAV ── */}
-      <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--bg-elevated)_80%,transparent)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 @xl:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex items-center gap-3 @md:gap-4 min-w-0">
-            <Link 
-              href={`/dashboard/proyectos/${id}/resumen`}
-              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
-            >
-              <ChevronLeft size={18} strokeWidth={2.5} />
-            </Link>
-            <div className="h-4 w-px bg-[var(--border-subtle)]" />
-            <div className="flex items-center gap-2 min-w-0">
-              <Warehouse size={16} className="text-[var(--status-success)] shrink-0" />
-              <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] truncate">
-                Bodega y Pañol
-              </h1>
-            </div>
-          </div>
-          
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <Link
+        href={`/dashboard/proyectos/${id}/resumen`}
+        className="mb-4 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent text-[var(--text-muted)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)]"
+        aria-label="Volver al resumen de la obra"
+      >
+        <ChevronLeft size={18} strokeWidth={2.5} aria-hidden />
+      </Link>
+      <EncabezadoPagina
+        seccion="Obra"
+        icono={Warehouse}
+        titulo="Bodega y pañol"
+        descripcion="Inventario de materiales y movimientos de entrada y salida de la obra."
+        acciones={
           <button
             onClick={() => setModalOpen(true)}
-            className="h-9 px-4 shrink-0 whitespace-nowrap rounded-full bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[12px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-[0_4px_14px_rgba(20,184,166,0.3)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] hover:scale-105 active:scale-95"
+            className="h-9 px-4 justify-center whitespace-nowrap rounded-full bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[12px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95"
           >
-            <Plus size={14} strokeWidth={2.5} />
+            <Plus size={14} strokeWidth={2.5} aria-hidden />
             Movimiento
           </button>
-        </div>
-      </header>
+        }
+      />
 
-      <main className="max-w-7xl mx-auto px-4 @xl:px-6 py-8 space-y-8 relative z-10">
-        
+      <main className="space-y-8">
+
         {/* ── BENTO GRID METRICS ── */}
         <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-4">
           

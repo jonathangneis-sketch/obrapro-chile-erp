@@ -1,5 +1,6 @@
 "use client";
 
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useEffect, useState } from "react";
 import {
   FolderOpen,
@@ -53,25 +54,12 @@ export default function ProyectosHubPage() {
     <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 border-b border-[var(--border-subtle)] pb-6">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] mb-4 rounded-md shadow-sm">
-              <span className="w-2 h-2 bg-[var(--status-warning)] rounded-full animate-pulse" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-secondary)]">
-                Control de Ejecución
-              </p>
-            </div>
-
-            <h1 className="text-3xl @xl:text-4xl @3xl:text-5xl font-bold text-[var(--text-primary)] tracking-tight break-words">
-              Dirección de Proyectos
-            </h1>
-            <p className="text-[14px] text-[var(--text-muted)] mt-3 max-w-2xl leading-relaxed">
-              Hub de Operaciones. Administra la ejecución física, avance
-              financiero, gestión documental y calidad de todas las obras en
-              terreno.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina
+          seccion="Control de ejecución"
+          titulo="Dirección de proyectos"
+          descripcion="Hub de operaciones. Administra la ejecución física, avance financiero, gestión documental y calidad de todas las obras en terreno."
+          className="!mb-0"
+        />
 
         {errorCarga && (
           <div

@@ -180,26 +180,26 @@ export default function MemoriaAlimentador({ projectId, licencia = "D" }: { proj
 
           <div className="grid grid-cols-1 @sm:grid-cols-2 @6xl:grid-cols-4 gap-4">
             <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
-              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Potencia Demandada</span>
+              <span className="text-[9.5px] text-[var(--text-muted)] font-bold uppercase font-mono block">Potencia Demandada</span>
               <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.potenciaDemandadaW)} <span className="text-xs text-[var(--text-muted)] font-normal">W</span>
               </div>
-              <span className="text-[9px] text-[var(--status-info)] block mt-1">F.D. = {formatNumber(result.factorDemanda)}</span>
+              <span className="text-[9.5px] text-[var(--status-info)] block mt-1">F.D. = {formatNumber(result.factorDemanda)}</span>
             </div>
             <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
-              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Corriente Diseño (Id)</span>
+              <span className="text-[9.5px] text-[var(--text-muted)] font-bold uppercase font-mono block">Corriente Diseño (Id)</span>
               <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.corrienteA)} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>
             </div>
             <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
-              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Disyuntor Gral. (In)</span>
+              <span className="text-[9.5px] text-[var(--text-muted)] font-bold uppercase font-mono block">Disyuntor Gral. (In)</span>
               <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {result.disyuntorAmp} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>
             </div>
             <div className="min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3">
-              <span className="text-[9px] text-[var(--text-muted)] font-bold uppercase font-mono block">Ampacidad Cond. (Iz)</span>
+              <span className="text-[9.5px] text-[var(--text-muted)] font-bold uppercase font-mono block">Ampacidad Cond. (Iz)</span>
               <div className="text-lg font-black text-[var(--text-primary)] font-mono break-all">
                 {formatNumber(result.izCorregidaA)} <span className="text-xs text-[var(--text-muted)] font-normal">A</span>
               </div>

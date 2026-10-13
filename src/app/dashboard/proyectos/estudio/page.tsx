@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 /** Documento con `creadoEn` para ordenar (Timestamp, ISO o ausente). */
 type ItemEstudio = VistaProyecto & { creadoMs: number };
@@ -114,70 +115,42 @@ export default function EstudioLicitacionesPage() {
   }
 
   return (
-    <div
-      style={{ padding: "24px", background: "transparent", minHeight: "100%" }}
-    >
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
       {/* BACK BUTTON */}
       <div style={{ marginBottom: "16px" }}>
         <Link href="/dashboard/proyectos" style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", textDecoration: "none", fontSize: "14px", fontWeight: 500 }}>
-          <ChevronLeft size={16} /> Volver a Proyectos
+          <ChevronLeft size={16} aria-hidden /> Volver a Proyectos
         </Link>
       </div>
 
-      {/* HEADER & ACTIONS */}
-      <div
-        style={{
-          marginBottom: "24px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <h1
+      <EncabezadoPagina
+        seccion="Proyectos"
+        icono={Calculator}
+        titulo="Estudio y licitaciones"
+        descripcion="Presupuestos en evaluación y propuestas comerciales."
+        acciones={
+          <Link
+            href="/dashboard/proyectos/nuevo"
             style={{
-              fontFamily: "Sora, sans-serif",
-              fontSize: "28px",
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              margin: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              background: "var(--primary)",
+              color: "var(--primary-foreground, #fff)",
+              textDecoration: "none",
+              padding: "10px 20px",
+              fontSize: "13px",
+              fontWeight: 600,
+              cursor: "pointer",
+              height: "40px",
             }}
           >
-            Estudio y Licitaciones
-          </h1>
-          <p
-            style={{
-              color: "var(--text-secondary)",
-              fontSize: "14px",
-              marginTop: "4px",
-            }}
-          >
-            Presupuestos en evaluación y propuestas comerciales.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/proyectos/nuevo"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "var(--primary)",
-            color: "var(--primary-foreground, #fff)",
-            textDecoration: "none",
-            borderRadius: "6px",
-            padding: "10px 20px",
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: "pointer",
-            height: "40px",
-          }}
-        >
-          <Plus size={16} />
-          Nueva Licitación
-        </Link>
-      </div>
+            <Plus size={16} aria-hidden />
+            Nueva Licitación
+          </Link>
+        }
+      />
 
       {error && (
         <div
@@ -199,7 +172,7 @@ export default function EstudioLicitacionesPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
           gap: "20px",
           marginBottom: "32px",
         }}
@@ -351,8 +324,8 @@ export default function EstudioLicitacionesPage() {
       </div>
 
       {/* FILTROS */}
-      <div style={{ display: "flex", gap: "16px", marginBottom: "24px" }}>
-        <div style={{ position: "relative", width: "100%", maxWidth: "300px" }}>
+      <div className="mb-6 flex flex-wrap gap-2">
+        <div className="relative w-full @md:w-72">
           <Search
             size={14}
             color="var(--text-muted)"

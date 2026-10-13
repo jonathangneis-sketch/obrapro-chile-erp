@@ -22,6 +22,7 @@ import {
   porcentajeAFraccion,
 } from "@/lib/domain/hr/parametrosLiquidacion";
 import { TASA_MUTUAL_ADICIONAL_TOPE } from "@/lib/domain/hr/previredIndicadores";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -192,39 +193,37 @@ export default function EmpresaPerfilPage() {
   const labelClass = "block mb-2 text-[11px] font-extrabold uppercase tracking-[0.05em] text-[var(--text-secondary)]";
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 @xl:px-6 py-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <EncabezadoPagina
+        seccion="Empresa"
+        icono={Building2}
+        titulo="Perfil de empresa"
+        descripcion="Administra la información corporativa principal de tu organización."
+      />
+
       {!puedeEditar && (
         <div
           role="note"
-          className="mb-6 flex items-center gap-2 p-3 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[13px] text-[var(--text-secondary)] rounded-lg"
+          className="mb-6 flex max-w-4xl items-center gap-2 p-3 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[13px] text-[var(--text-secondary)] rounded-lg"
         >
-          <Lock size={14} className="shrink-0" />
+          <Lock size={14} className="shrink-0" aria-hidden />
           Solo un administrador de la organización puede modificar el perfil de empresa.
         </div>
       )}
-
-      <div className="mb-8">
-        <h1 className="break-words text-2xl @md:text-3xl font-black tracking-tight text-[var(--text-primary)] mb-2">
-          Perfil de Empresa
-        </h1>
-        <p className="text-[14px] text-[var(--text-secondary)] font-medium">
-          Administra la información corporativa principal de tu organización.
-        </p>
-      </div>
 
       <motion.form
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
         onSubmit={handleSave}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
+        className="max-w-4xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
       >
         <fieldset disabled={!puedeEditar || saving} className="contents">
         {/* Identificación Corporativa */}
         <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3 mb-6 @md:mb-8">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] rounded-xl text-[var(--status-info)]">
-              <Building2 size={22} strokeWidth={2.5} />
+              <Building2 size={22} strokeWidth={2.5} aria-hidden />
             </div>
             <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
               Identificación Corporativa
@@ -298,7 +297,7 @@ export default function EmpresaPerfilPage() {
         <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3 mb-6 @md:mb-8">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl text-[var(--status-success)]">
-              <MapPin size={22} strokeWidth={2.5} />
+              <MapPin size={22} strokeWidth={2.5} aria-hidden />
             </div>
             <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
               Localización y Contacto
@@ -336,7 +335,7 @@ export default function EmpresaPerfilPage() {
             <div>
               <label className={labelClass}>Teléfono Principal</label>
               <div className="relative">
-                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
                 <Input
                   name="telefono"
                   type="tel"
@@ -360,7 +359,7 @@ export default function EmpresaPerfilPage() {
               <div>
                 <label className={labelClass}>Sitio Web</label>
                 <div className="relative">
-                  <Globe size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                  <Globe size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
                   <Input
                     name="website"
                     type="url"
@@ -379,7 +378,7 @@ export default function EmpresaPerfilPage() {
         <div className="p-5 @md:p-8">
           <div className="flex items-center gap-3 mb-6 @md:mb-8">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] rounded-xl text-[var(--status-warning)]">
-              <User size={22} strokeWidth={2.5} />
+              <User size={22} strokeWidth={2.5} aria-hidden />
             </div>
             <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
               Representante Legal
@@ -432,7 +431,7 @@ export default function EmpresaPerfilPage() {
         <div className="p-5 @md:p-8 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-3 mb-6 @md:mb-8">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl text-[var(--primary)]">
-              <ShieldCheck size={22} strokeWidth={2.5} />
+              <ShieldCheck size={22} strokeWidth={2.5} aria-hidden />
             </div>
             <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
               Seguridad Social del Empleador

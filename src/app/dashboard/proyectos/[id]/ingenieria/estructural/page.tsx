@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { ChevronLeft, Box, Loader2, CheckCircle2, AlertTriangle, Save } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { IngenieriaRepository } from "@/lib/repositories/IngenieriaRepository";
 import {
@@ -161,57 +162,53 @@ export default function EstructuralPage() {
   }, [form, sesion, id]);
 
   return (
-    <div className="h-full flex flex-col bg-[var(--bg-base)]">
-      {/* Header */}
-      <div className="border-b border-[var(--border-default)] px-4 @xl:px-6 py-4 flex flex-wrap items-center justify-between gap-4 bg-[var(--bg-surface)] shrink-0">
-        <div className="flex items-center gap-4 min-w-0 flex-1">
-          <Link
-            href={`/dashboard/proyectos/${id}/ingenieria`}
-            className="h-9 w-9 shrink-0 flex items-center justify-center hover:bg-[var(--bg-elevated)] rounded-md text-[var(--text-secondary)] transition-colors"
-            title="Volver al Hub de Ingeniería"
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+      <Link
+        href={`/dashboard/proyectos/${id}/ingenieria`}
+        className="mb-4 inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
+        title="Volver al Hub de Ingeniería"
+        aria-label="Volver al Hub de Ingeniería"
+      >
+        <ChevronLeft size={18} aria-hidden />
+      </Link>
+      <EncabezadoPagina
+        seccion="Obra"
+        icono={Box}
+        titulo="Ingeniería estructural — análisis sísmico"
+        descripcion="Coeficiente sísmico y cortante basal (Ec. 6-2) — herramienta de prediseño, no reemplaza el modelo 3D definitivo."
+        acciones={
+          <button
+            onClick={handleCalcular}
+            disabled={guardando || loading}
+            type="button"
+            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] rounded-lg transition-all shadow-sm bg-[var(--primary)] hover:opacity-90 disabled:opacity-50"
           >
-            <ChevronLeft size={18} />
-          </Link>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl font-bold text-[var(--text-primary)] break-words">
-                Ingeniería Estructural — Análisis Sísmico
-              </h1>
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
-                NCh 433
-              </span>
-              {resultado && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
-                  <CheckCircle2 size={13} />
-                  Calculado
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-              Coeficiente sísmico y cortante basal (Ec. 6-2) — herramienta de prediseño, no reemplaza el modelo 3D definitivo.
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={handleCalcular}
-          disabled={guardando || loading}
-          type="button"
-          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] rounded-lg transition-all shadow-sm bg-[var(--primary)] hover:opacity-90 disabled:opacity-50"
-        >
-          {guardando ? (
-            <>
-              <Loader2 size={16} className="animate-spin" /> Guardando...
-            </>
-          ) : (
-            <>
-              <Save size={16} /> Calcular y Guardar
-            </>
+            {guardando ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden /> Guardando...
+              </>
+            ) : (
+              <>
+                <Save size={16} aria-hidden /> Calcular y Guardar
+              </>
+            )}
+          </button>
+        }
+      >
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
+            NCh 433
+          </span>
+          {resultado && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
+              <CheckCircle2 size={13} aria-hidden />
+              Calculado
+            </span>
           )}
-        </button>
-      </div>
+        </div>
+      </EncabezadoPagina>
 
-      <div className="flex-1 overflow-auto p-4 @xl:p-6">
-        <div className="max-w-5xl mx-auto flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
           {/* Formulario */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -332,7 +329,6 @@ export default function EstructuralPage() {
           )}
 
           <PredimensionamientoPanel />
-        </div>
       </div>
     </div>
   );

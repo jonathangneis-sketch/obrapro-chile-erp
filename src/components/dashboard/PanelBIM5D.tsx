@@ -150,7 +150,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                 />
                 <div className="flex-1 overflow-hidden">
                   <p className="text-xs font-bold truncate">{node.name}</p>
-                  <p className="text-[9px] font-mono opacity-60 uppercase">
+                  <p className="text-[9.5px] font-mono opacity-60 uppercase">
                     {node.type}
                   </p>
                 </div>
@@ -281,7 +281,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
 
               <div className="space-y-3">
                 <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg p-3">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                  <p className="text-[9.5px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                     Nombre
                   </p>
                   <p className="text-xs font-medium text-[var(--text-primary)]">
@@ -290,7 +290,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                 </div>
                 <div className="flex gap-3">
                   <div className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg p-3">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                    <p className="text-[9.5px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                       Clase
                     </p>
                     <p className="text-xs font-mono text-[var(--text-primary)]">
@@ -298,7 +298,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                     </p>
                   </div>
                   <div className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg p-3">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                    <p className="text-[9.5px] font-black uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                       Volumen
                     </p>
                     <p className="text-xs font-mono font-bold text-[var(--status-info)]">
@@ -397,7 +397,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
                               <ChevronRight size={12} />
                             </div>
                             <div className="flex-1 overflow-hidden">
-                              <p className="text-[9px] font-mono text-[var(--text-secondary)]">
+                              <p className="text-[9.5px] font-mono text-[var(--text-secondary)]">
                                 {p.codigo}
                               </p>
                               <p className="text-[11px] font-bold text-[var(--text-primary)] truncate">

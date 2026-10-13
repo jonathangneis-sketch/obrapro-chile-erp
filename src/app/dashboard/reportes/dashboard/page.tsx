@@ -11,6 +11,8 @@ import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import { BarChart3, TrendingUp, Users, AlertTriangle, FileWarning, Clock } from "lucide-react";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import { diasHastaFecha, esFechaVencida, formatFechaCL } from "@/lib/utils/fechaChile";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BKpi } from "@/components/b2b";
 
 interface ProyectoDashboard {
   id: string;
@@ -177,6 +179,14 @@ export default function DashboardReportesPage() {
     <div className="min-h-full bg-[var(--bg-base)] pb-24 pt-8 @3xl:pt-12">
       <div className="max-w-[1400px] mx-auto px-4 @md:px-6 @4xl:px-12 flex flex-col gap-8">
 
+        <EncabezadoPagina
+          seccion="Reportes"
+          icono={BarChart3}
+          titulo="Centro de reportes"
+          descripcion="Métricas consolidadas de la empresa en tiempo real."
+          className="mb-0!"
+        />
+
         {fuentesFallidas.length > 0 && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-[13px] font-medium">
             <span className="min-w-0">
@@ -192,86 +202,13 @@ export default function DashboardReportesPage() {
           </div>
         )}
 
-        {/* Header Ethereal */}
-        <div className="relative mb-6">
-          <div className="absolute -top-20 -left-20 w-64 h-64 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] blur-[100px] pointer-events-none rounded-full" />
-          
-          <div className="flex items-center gap-3 mb-6 relative z-10">
-            <div className="relative flex items-center justify-center w-8 h-8 rounded-xl border bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
-              <BarChart3 size={16} className="text-[var(--status-success)] relative z-10" />
-            </div>
-            <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-              Inteligencia y Reportes
-            </span>
-          </div>
-          <h1 className="text-4xl @3xl:text-5xl font-black tracking-tighter break-words leading-[1.1] text-[var(--text-primary)] mb-4 font-sora relative z-10">
-            Centro de <span className="italic font-serif font-normal text-[var(--status-success)]">Reportes</span>
-          </h1>
-          <p className="text-base text-[var(--text-secondary)] leading-relaxed font-medium max-w-3xl relative z-10">
-            Métricas consolidadas de la empresa en tiempo real.
-          </p>
+        {/* KPIs */}
+        <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @5xl:grid-cols-4">
+          <B2BKpi className="min-w-0" etiqueta="Proyectos activos" icono={BarChart3} valor={activosProyectos.length} />
+          <B2BKpi className="min-w-0" etiqueta="Ppto. comprometido" icono={TrendingUp} valor={formatCLP(presuTotal)} />
+          <B2BKpi className="min-w-0" etiqueta="Trabajadores activos" icono={Users} valor={puedeVerRRHH ? trabActivos : "—"} />
+          <B2BKpi className="min-w-0" etiqueta="Subcontratos vigentes" icono={FileWarning} valor={subVigentes} />
         </div>
-
-        {/* KPIs BentoGrid */}
-        <BentoGrid className="grid-cols-1 @md:grid-cols-2 @6xl:grid-cols-4">
-          <BentoGridItem>
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-[var(--bg-surface)] rounded-none h-full p-5 @md:p-6 flex flex-col gap-4 min-w-0 border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center shrink-0">
-                    <BarChart3 size={20} />
-                  </div>
-                  <p className="text-sm font-bold text-[var(--text-secondary)] tracking-tight min-w-0">Proyectos Activos</p>
-                </div>
-                <p className="text-4xl font-black text-[var(--text-primary)] mt-auto font-sora">{activosProyectos.length}</p>
-              </div>
-            </div>
-          </BentoGridItem>
-          
-          <BentoGridItem>
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-[var(--bg-surface)] rounded-none h-full p-5 @md:p-6 flex flex-col gap-4 min-w-0 border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0">
-                    <TrendingUp size={20} />
-                  </div>
-                  <p className="text-sm font-bold text-[var(--text-secondary)] tracking-tight min-w-0">Ppto. Comprometido</p>
-                </div>
-                <p className="text-2xl @md:text-3xl @6xl:text-2xl font-black text-[var(--status-info)] mt-auto tracking-tighter whitespace-nowrap tabular-nums truncate" title={formatCLP(presuTotal)}>{formatCLP(presuTotal)}</p>
-              </div>
-            </div>
-          </BentoGridItem>
-
-          <BentoGridItem>
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-[var(--bg-surface)] rounded-none h-full p-5 @md:p-6 flex flex-col gap-4 min-w-0 border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
-                    <Users size={20} />
-                  </div>
-                  <p className="text-sm font-bold text-[var(--text-secondary)] tracking-tight min-w-0">Trabajadores Activos</p>
-                </div>
-                <p className="text-4xl font-black text-[var(--text-primary)] mt-auto font-sora">
-                  {puedeVerRRHH ? trabActivos : "—"}
-                </p>
-              </div>
-            </div>
-          </BentoGridItem>
-
-          <BentoGridItem>
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-[var(--bg-surface)] rounded-none h-full p-5 @md:p-6 flex flex-col gap-4 min-w-0 border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center shrink-0">
-                    <FileWarning size={20} />
-                  </div>
-                  <p className="text-sm font-bold text-[var(--text-secondary)] tracking-tight min-w-0">Subcontratos Vigentes</p>
-                </div>
-                <p className="text-4xl font-black text-[var(--text-primary)] mt-auto font-sora">{subVigentes}</p>
-              </div>
-            </div>
-          </BentoGridItem>
-        </BentoGrid>
 
         {/* Data Tables Bento */}
         <BentoGrid className="grid-cols-1 @5xl:grid-cols-3">
@@ -305,9 +242,9 @@ export default function DashboardReportesPage() {
                           const avance = clampAvance(Number(p.avance || p.avanceFisico || 0));
                           return (
                             <tr key={p.id} className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors">
-                              <td className="p-4 text-[13px] font-bold text-[var(--text-primary)]">{p.nombre}</td>
+                              <td className="max-w-[280px] break-words p-4 text-[13px] font-bold text-[var(--text-primary)]">{p.nombre}</td>
                               <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">{p.tipo || "N/A"}</td>
-                              <td className="p-4 text-[13px] font-medium text-[var(--text-primary)]">{p.cliente || "N/A"}</td>
+                              <td className="max-w-[220px] break-words p-4 text-[13px] font-medium text-[var(--text-primary)]">{p.cliente || "N/A"}</td>
                               <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">{formatCLP(p.presupuestoTotal || p.presupuesto || 0)}</td>
                               <td className="p-4">
                                 <div className="flex items-center gap-3">
@@ -364,8 +301,8 @@ export default function DashboardReportesPage() {
                         trabajadores.slice(0, 10).map((t) => (
                           <tr key={t.id} className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors">
                             <td className="p-4">
-                              <div className="text-[13px] font-bold text-[var(--text-primary)]">{`${t.nombres} ${t.apellidos}`.trim()}</div>
-                              <div className="text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">{t.rut || "N/A"}</div>
+                              <div className="break-words text-[13px] font-bold text-[var(--text-primary)]">{`${t.nombres} ${t.apellidos}`.trim()}</div>
+                              <div className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">{t.rut || "N/A"}</div>
                             </td>
                             <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">{t.cargoId || "N/A"}</td>
                             <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">{formatCLP(t.sueldoBase)}</td>
@@ -384,13 +321,13 @@ export default function DashboardReportesPage() {
             <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col h-full">
               <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-4 @md:p-6 border-b border-[var(--border-subtle)] flex items-center gap-3">
-                  <AlertTriangle size={20} className="text-[var(--status-warning)] shrink-0" />
+                  <AlertTriangle size={20} aria-hidden className="text-[var(--status-warning)] shrink-0" />
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Alertas Activas</h2>
                 </div>
                 <div className="p-4 flex flex-col gap-3 flex-1 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
                   {alertSubcontratos.length === 0 && alertProyectos.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl">
-                      <Clock size={24} className="mb-2 opacity-50" />
+                      <Clock size={24} className="mb-2 opacity-50" aria-hidden />
                       <p className="text-sm font-bold">Todo en orden</p>
                       <p className="text-xs mt-1 opacity-70">No hay alertas financieras u operativas pendientes.</p>
                     </div>
@@ -398,7 +335,7 @@ export default function DashboardReportesPage() {
                     <>
                       {alertSubcontratos.map((s) => (
                         <div key={s.id} className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
-                          <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-error)]" />
+                          <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-error)]" aria-hidden />
                           <p className="text-[12px] font-black uppercase text-[var(--status-error)] mb-1">Subcontrato Riesgoso</p>
                           <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
                             <span className="font-bold">{s.razonSocial}</span> tiene F30/F30-1 vencido
@@ -409,7 +346,7 @@ export default function DashboardReportesPage() {
 
                       {alertProyectos.map((p) => (
                         <div key={p.id} className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
-                          <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-warning)]" />
+                          <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-warning)]" aria-hidden />
                           <p className="text-[12px] font-black uppercase text-[var(--status-warning)] mb-1">
                             {esFechaVencida(p.fechaTermino) ? "Plazo Vencido" : "Cierre Próximo"}
                           </p>

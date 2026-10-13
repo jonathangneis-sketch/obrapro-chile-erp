@@ -5,6 +5,7 @@ import { toast, Toaster } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileMinus2, Plus, X, Loader2, Info, RefreshCw, FileText } from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
@@ -292,23 +293,21 @@ function NotasModule() {
     <div className="space-y-6 text-[var(--text-primary)]">
       <Toaster richColors position="top-right" />
 
-      <div className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-4 pb-5 border-b border-[var(--text-primary)]">
-        <div className="min-w-0">
-          <h1 className="text-2xl @md:text-3xl font-mono font-black uppercase tracking-tight flex items-center gap-3 break-words">
-            <FileMinus2 size={28} className="shrink-0" /> <span className="min-w-0">Notas de Crédito y Débito</span>
-          </h1>
-          <p className="text-sm font-mono text-[var(--text-secondary)] mt-2 max-w-2xl">
-            Correcciones a facturas ya emitidas o recibidas. Cada nota referencia su factura de origen, ajusta el
-            monto vigente y se refleja en el libro correspondiente.
-          </p>
-        </div>
+      <EncabezadoPagina
+        seccion="Finanzas"
+        icono={FileMinus2}
+        titulo="Notas de crédito y débito"
+        descripcion="Correcciones a facturas ya emitidas o recibidas. Cada nota referencia su factura de origen, ajusta el monto vigente y se refleja en el libro correspondiente."
+        className="!mb-0"
+        acciones={
         <button
           onClick={() => setShowForm((v) => !v)}
           className="flex items-center gap-2 self-start shrink-0 whitespace-nowrap px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
         >
           {showForm ? <X size={14} /> : <Plus size={14} />} {showForm ? "Cerrar" : "Nueva nota"}
         </button>
-      </div>
+        }
+      />
 
       <AnimatePresence>
         {showForm && (

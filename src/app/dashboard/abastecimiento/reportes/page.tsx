@@ -55,6 +55,7 @@ import {
   TelemetryCard,
 } from "@/components/kernel/BaseElements";
 import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatCLP, formatCLPCompacto } from "@/lib/utils/formatoMoneda";
 import { aFechaLocal, aInicioDeDia, fechaISOChile, fechaISOLocal } from "@/lib/utils/fechaChile";
 
@@ -200,7 +201,7 @@ export default function ReportesAbastecimientoPage() {
 
   return (
     <div
-      className="px-4 pt-4 pb-24 @xl:px-8 @xl:pt-8"
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
       style={{
         display: "flex",
         flexDirection: "column",
@@ -209,87 +210,42 @@ export default function ReportesAbastecimientoPage() {
     >
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
 
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: "16px",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-            <div
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                background: "color-mix(in srgb, var(--primary) 10%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <BarChart3 size={20} color="var(--accent)" />
-            </div>
-            <h1
-              style={{
-                fontSize: "24px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.02em",
-                margin: 0,
-              }}
-            >
-              Reportes de Gasto
-            </h1>
-          </div>
-          <p
+      <EncabezadoPagina
+        className="mb-0!"
+        seccion="Abastecimiento"
+        icono={BarChart3}
+        titulo="Reportes de gasto"
+        descripcion="Gasto real en órdenes de compra: por categoría de material, por proveedor y en el tiempo. Calculado en vivo desde las OC de la organización, sin datos simulados."
+        acciones={
+          <button
+            onClick={handleExportarCSV}
+            disabled={ordenesReportables.length === 0}
             style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-primary)",
               fontSize: "13px",
-              color: "var(--text-secondary)",
-              paddingLeft: "52px",
-              margin: 0,
-              maxWidth: "760px",
+              fontWeight: 700,
+              cursor: ordenesReportables.length === 0 ? "not-allowed" : "pointer",
+              opacity: ordenesReportables.length === 0 ? 0.5 : 1,
             }}
           >
-            Gasto real en Órdenes de Compra: por categoría de material, por
-            proveedor y en el tiempo. Calculado en vivo desde las OC de la
-            organización, sin datos simulados.
-          </p>
-        </div>
-        <button
-          onClick={handleExportarCSV}
-          disabled={ordenesReportables.length === 0}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px 16px",
-            background: "var(--bg-elevated)",
-            border: "1px solid var(--border-default)",
-            color: "var(--text-primary)",
-            fontSize: "13px",
-            fontWeight: 700,
-            borderRadius: "12px",
-            cursor: ordenesReportables.length === 0 ? "not-allowed" : "pointer",
-            opacity: ordenesReportables.length === 0 ? 0.5 : 1,
-          }}
-        >
-          <Download size={16} /> Exportar CSV
-        </button>
-      </div>
+            <Download size={16} aria-hidden /> Exportar CSV
+          </button>
+        }
+      />
 
       {/* Filtros */}
       <EngineeringCard title="Filtros" subtitle="Rango de fecha y estados de OC a incluir" variant="navy">
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
             <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-              <Calendar size={14} color="var(--text-muted)" />
+              <Calendar size={14} color="var(--text-muted)" aria-hidden />
               <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>
                 Desde
               </label>
@@ -300,7 +256,7 @@ export default function ReportesAbastecimientoPage() {
                 style={inputSt}
               />
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
               <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>
                 Hasta
               </label>
@@ -391,7 +347,7 @@ export default function ReportesAbastecimientoPage() {
             border: "1px solid color-mix(in srgb, var(--primary) 28%, transparent)",
           }}
         >
-          <AlertTriangle size={18} color="var(--accent)" style={{ flexShrink: 0, marginTop: "1px" }} />
+          <AlertTriangle aria-hidden size={18} color="var(--accent)" style={{ flexShrink: 0, marginTop: "1px" }} />
           <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.6 }}>
             {ordenesOtraMoneda.length} OC del rango filtrado están en USD o UF y{" "}
             <strong>no se incluyen en los totales</strong> de esta pantalla: sumarlas junto
@@ -556,6 +512,7 @@ export default function ReportesAbastecimientoPage() {
                               style={{
                                 padding: "8px 12px",
                                 fontSize: "10px",
+                                fontFamily: "var(--font-mono)",
                                 textTransform: "uppercase",
                                 letterSpacing: "0.1em",
                                 color: "var(--text-muted)",
@@ -571,7 +528,7 @@ export default function ReportesAbastecimientoPage() {
                       <tbody>
                         {proveedoresTop.map((p) => (
                           <tr key={p.proveedorId} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                            <td style={{ padding: "10px 12px", fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", overflowWrap: "anywhere" }}>
                               {p.proveedorNombre}
                             </td>
                             <td style={{ padding: "10px 12px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>

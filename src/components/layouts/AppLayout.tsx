@@ -68,7 +68,7 @@ function NavItem({ module, collapsed, active }: {
             className="flex-1 flex items-center justify-between whitespace-nowrap overflow-hidden">
             <span className="font-medium text-[14px]">{module.label}</span>
             {module.badge && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: `${module.badgeColor ?? colors.primary}20`, color: module.badgeColor ?? colors.primary }}>
+              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: `${module.badgeColor ?? colors.primary}20`, color: module.badgeColor ?? colors.primary }}>
                 {module.badge}
               </span>
             )}

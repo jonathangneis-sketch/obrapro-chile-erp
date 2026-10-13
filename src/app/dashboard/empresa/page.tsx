@@ -13,6 +13,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { EmpresaCompliancePanel } from "@/components/empresa/EmpresaCompliancePanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
@@ -109,7 +110,7 @@ function PerfilEmpresaEstado() {
         </p>
       )}
       {estado === "error" && (
-        <p role="alert" className="@3xl:col-span-3 text-[11px] font-mono font-bold text-[var(--status-error)]">
+        <p role="alert" className="@3xl:col-span-3 text-[11px] font-bold text-[var(--status-error)]">
           No se pudo leer el perfil de la empresa. Recarga la página.
         </p>
       )}
@@ -121,16 +122,16 @@ function PerfilEmpresaEstado() {
             <Link
               key={b.titulo}
               href="/dashboard/empresa/perfil"
-              className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-col gap-3 hover:bg-[var(--bg-elevated)] transition-colors"
+              className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @md:p-5 flex flex-col gap-3 hover:bg-[var(--bg-elevated)] transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
                   {b.titulo}
                 </span>
                 {completo ? (
-                  <CheckCircle2 size={16} className="text-[var(--status-success)] shrink-0" />
+                  <CheckCircle2 size={16} className="text-[var(--status-success)] shrink-0" aria-hidden />
                 ) : (
-                  <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0" />
+                  <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0" aria-hidden />
                 )}
               </div>
               <p className="text-sm font-mono font-black text-[var(--text-primary)]">
@@ -139,7 +140,7 @@ function PerfilEmpresaEstado() {
                   : `${b.requisitos.length - faltan.length} de ${b.requisitos.length} datos`}
               </p>
               {!completo && (
-                <p className="break-words text-[10px] font-mono text-[var(--text-secondary)] leading-relaxed">
+                <p className="break-words text-[11px] text-[var(--text-secondary)] leading-relaxed">
                   Falta: {faltan.map((f) => f.etiqueta).join(" · ")}
                 </p>
               )}
@@ -154,24 +155,12 @@ export default function EmpresaHubPage() {
   return (
     <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
-        {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col @3xl:flex-row @3xl:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] mb-4">
-              <span className="w-2 h-2 bg-[var(--border-strong)]" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
-                Centro de Operaciones / Módulo Principal
-              </p>
-            </div>
-            
-            <h1 className="break-words text-3xl @md:text-4xl @3xl:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
-              Gestión Corporativa
-            </h1>
-            <p className="text-sm font-mono text-[var(--text-primary)] mt-4 max-w-2xl leading-relaxed">
-              Control general de la empresa. Planificación estratégica, gestión de directorio, auditoría interna y cumplimiento de normativas de calidad.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina
+          seccion="Empresa"
+          icono={Building2}
+          titulo="Gestión corporativa"
+          descripcion="Control general de la empresa. Planificación estratégica, gestión de directorio, auditoría interna y cumplimiento de normativas de calidad."
+        />
 
         {/* ── ROW 2: Estado real del perfil de empresa ── */}
         <PerfilEmpresaEstado />

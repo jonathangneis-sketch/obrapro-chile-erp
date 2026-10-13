@@ -7,6 +7,8 @@ import { esFechaVencida } from "@/lib/utils/fechaChile";
 import { motion } from "framer-motion";
 import { empresaRepository } from "@/lib/repositories/EmpresaRepository";
 import { Target, Search, Plus, X, Loader2, TrendingUp, CheckCircle2 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BKpi } from "@/components/b2b";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -151,47 +153,23 @@ function EstrategiaModule() {
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-4 @xl:gap-6">
-        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
-              <Target size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="break-words text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Objetivos Activos</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
-            </div>
-          </div>
-        </div>
-        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
-              <CheckCircle2 size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="break-words text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Cumplidos</p>
-              <p className="text-3xl font-black tracking-tight mt-1">{loading ? "—" : kpis.cumplidos}</p>
-            </div>
-          </div>
-        </div>
-        <div className="min-w-0 bg-[var(--bg-surface)] p-5 @md:p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
-              <TrendingUp size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="break-words text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Atrasados</p>
-              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.atrasados}</p>
-            </div>
-          </div>
-        </div>
+        <B2BKpi etiqueta="Objetivos activos" valor={loading ? "—" : kpis.total} icono={Target} />
+        <B2BKpi etiqueta="Cumplidos" valor={loading ? "—" : kpis.cumplidos} icono={CheckCircle2} />
+        <B2BKpi
+          etiqueta="Atrasados"
+          valor={loading ? "—" : kpis.atrasados}
+          icono={TrendingUp}
+          alerta={!loading && kpis.atrasados > 0}
+        />
       </div>
 
       <div className="flex flex-col @2xl:flex-row gap-4 items-start @2xl:items-center justify-between">
         <div className="relative w-full @2xl:w-96 @2xl:max-w-[60%]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
           <input
             type="text"
             placeholder="Buscar objetivo…"
+            aria-label="Buscar objetivo"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
@@ -201,7 +179,7 @@ function EstrategiaModule() {
           onClick={() => setShowForm((v) => !v)}
           className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
         >
-          {showForm ? <X size={16} /> : <Plus size={16} />}
+          {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           {showForm ? "Cancelar" : "Nuevo Objetivo"}
         </button>
       </div>
@@ -297,7 +275,7 @@ function EstrategiaModule() {
             >
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{o.categoria}</span>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{o.categoria}</span>
                   <h3 className="break-words text-[15px] font-bold text-[var(--text-primary)] mt-0.5">{o.titulo}</h3>
                 </div>
                 <span className={`shrink-0 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md border ${
@@ -310,7 +288,7 @@ function EstrategiaModule() {
                   {o.estado}
                 </span>
               </div>
-              <div className="mb-2 flex items-center justify-between text-[12px] text-[var(--text-secondary)] font-mono">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-[12px] text-[var(--text-secondary)] font-mono">
                 <span>{o.valorActual} / {o.metaValor} {o.unidad}</span>
                 <span>{pct}%</span>
               </div>
@@ -326,6 +304,7 @@ function EstrategiaModule() {
                 }}
                 className="w-full px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                 placeholder="Actualizar valor actual…"
+                aria-label={`Valor actual de ${o.titulo}`}
               />
             </motion.div>
           );
@@ -345,11 +324,13 @@ function EstrategiaModule() {
 export default function Page() {
   return (
     <LocalErrorBoundary>
-      <div className="p-4 @xl:p-6 @3xl:p-8 max-w-7xl mx-auto">
-        <div className="mb-6 @xl:mb-8">
-          <h1 className="break-words text-2xl @md:text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Estrategia y Metas</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">OKRs, KPIs de la compañía y planificación estratégica.</p>
-        </div>
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+        <EncabezadoPagina
+          seccion="Empresa"
+          icono={Target}
+          titulo="Estrategia y metas"
+          descripcion="OKRs, KPIs de la compañía y planificación estratégica."
+        />
         <EstrategiaModule />
       </div>
     </LocalErrorBoundary>

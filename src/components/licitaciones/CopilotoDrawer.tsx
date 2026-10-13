@@ -361,7 +361,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
             key={f.label}
             className="min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 text-center"
           >
-            <p className="text-[9px] font-black text-[var(--text-muted)] uppercase mb-1">{f.label}</p>
+            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase mb-1">{f.label}</p>
             <p className="break-words text-base font-black text-[var(--text-primary)]">{f.value}</p>
             <p className="text-[10px] text-[var(--text-muted)] mt-1">{f.badge}</p>
           </div>
@@ -604,7 +604,7 @@ export default function CopilotoDrawer({
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
                     <div>
-                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
+                      <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
                         Presupuesto Oficial
                       </p>
                       <p className="font-black font-mono text-[var(--text-primary)]">
@@ -613,7 +613,7 @@ export default function CopilotoDrawer({
                     </div>
                     <div className="w-px h-8 bg-[var(--border-subtle)]" />
                     <div>
-                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
+                      <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
                         Match Score
                       </p>
                       <div className="flex items-center gap-1.5">
@@ -630,7 +630,7 @@ export default function CopilotoDrawer({
                     </div>
                     <div className="w-px h-8 bg-[var(--border-subtle)]" />
                     <div>
-                      <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
+                      <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
                         Cierre
                       </p>
                       <p className="text-sm font-black font-mono text-[var(--text-primary)]">
@@ -715,7 +715,7 @@ export default function CopilotoDrawer({
                     >
                       <tab.icon size={14} /> {tab.label}
                       {tab.badge && (
-                        <span className="ml-1 text-[9px] font-black bg-[var(--primary)] text-[var(--bg-surface)] px-1.5 py-0.5 rounded-full">
+                        <span className="ml-1 text-[9.5px] font-black bg-[var(--primary)] text-[var(--bg-surface)] px-1.5 py-0.5 rounded-full">
                           {tab.badge}
                         </span>
                       )}

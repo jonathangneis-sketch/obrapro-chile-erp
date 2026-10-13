@@ -76,7 +76,7 @@ export function FinalCTA() {
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="h-px w-16" style={{ background: "rgba(196,120,58,0.4)" }} />
             <span
-              className="text-[9px] font-bold tracking-[0.3em] uppercase font-mono"
+              className="text-[9.5px] font-bold tracking-[0.3em] uppercase font-mono"
               style={{ color: "rgba(196,120,58,0.7)" }}
             >
               FASE FINAL · COMENZAR HOY

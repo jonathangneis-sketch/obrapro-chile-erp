@@ -249,7 +249,7 @@ function BentoSection() {
           <div className="flex items-center gap-4 mb-6">
             <div className="h-px flex-1" style={{ background: "rgba(255,255,255,0.1)" }} />
             <span
-              className="text-[9px] font-bold tracking-[0.3em] uppercase font-mono"
+              className="text-[9.5px] font-bold tracking-[0.3em] uppercase font-mono"
               style={{ color: "rgba(255,107,43,0.6)" }}
             >
               MOD-001 · ARQUITECTURA DEL SISTEMA
@@ -318,7 +318,7 @@ function BentoSection() {
                   {/* Tag técnico */}
                   <div className="flex items-center justify-between mb-6">
                     <span
-                      className="text-[9px] font-bold tracking-[0.25em] uppercase font-mono"
+                      className="text-[9.5px] font-bold tracking-[0.25em] uppercase font-mono"
                       style={{
                         color: mod.textLight ? "rgba(200,191,181,0.4)" : "rgba(26,24,21,0.4)",
                       }}

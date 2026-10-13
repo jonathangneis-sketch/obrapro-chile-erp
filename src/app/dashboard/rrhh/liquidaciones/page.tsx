@@ -36,6 +36,7 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
@@ -1285,45 +1286,41 @@ function LiquidacionesInner() {
 
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8">
-      {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        titulo="Liquidaciones de sueldo"
+        descripcion="Cálculo y archivo de liquidaciones · Normativa laboral chilena"
+        acciones={
+          <>
+              <button
+                disabled={periodoCerrado}
+                onClick={() => requirePro(() => setShowImportCSV(true), "pro")}
+                className="flex items-center justify-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Upload size={16} /> Importar CSV
+              </button>
+              <button
+                disabled={periodoCerrado}
+                onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
+                className="flex items-center justify-center gap-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] hover:bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <CheckCircle2 size={16} /> Pre-cierre
+              </button>
+              <button
+                disabled={periodoCerrado}
+                onClick={() => {
+                  setShowModal(true);
+                  setForm(emptyForm);
+                }}
+                className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] px-5 py-2.5 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Plus size={16} strokeWidth={2.5} /> Nueva Liquidación
+              </button>
+          </>
+        }
+      />
 
-      {/* HEADER */}
-      <div className="flex flex-col @4xl:flex-row @4xl:items-end justify-between gap-6 mb-2">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">
-            Liquidaciones de Sueldo
-          </h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
-            Cálculo y archivo de liquidaciones · Normativa laboral chilena
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button
-            disabled={periodoCerrado}
-            onClick={() => requirePro(() => setShowImportCSV(true), "pro")}
-            className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Upload size={16} /> Importar CSV
-          </button>
-          <button
-            disabled={periodoCerrado}
-            onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
-            className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] hover:bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <CheckCircle2 size={16} /> Pre-cierre
-          </button>
-          <button
-            disabled={periodoCerrado}
-            onClick={() => {
-              setShowModal(true);
-              setForm(emptyForm);
-            }}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Plus size={16} strokeWidth={2.5} /> Nueva Liquidación
-          </button>
-        </div>
-      </div>
+      {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
 
       {/* FILTROS NAV BAR */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center shadow-sm">

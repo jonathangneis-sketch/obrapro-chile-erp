@@ -1,5 +1,6 @@
 "use client";
 
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useState, useTransition, useEffect, useMemo } from "react";
 import {
   useLicitacionesStore,
@@ -219,7 +220,7 @@ function KanbanCard({
           {op.id}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[9px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-muted)]">
+          <span className="text-[9.5px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-muted)]">
             {op.tipo}
           </span>
           <span
@@ -273,7 +274,7 @@ function KanbanCard({
       {/* Footer */}
       <div className="flex flex-wrap items-end justify-between pt-3 border-t border-[var(--border-subtle)] gap-2 mt-auto">
         <div className="min-w-0">
-          <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold tracking-[0.15em] mb-0.5">
+          <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold tracking-[0.15em] mb-0.5">
             Presupuesto
           </p>
           <p className="text-[13px] font-black text-[var(--text-primary)] font-mono tracking-tight truncate">
@@ -659,18 +660,22 @@ export default function LicitacionesEstudiosPage() {
   return (
     <div className="flex flex-col gap-6 p-4 @xl:p-6 @3xl:p-8 min-h-full bg-[var(--bg-base)]">
       {/* ── HEADER ── */}
-      <div className="flex flex-col @3xl:flex-row justify-between items-start @3xl:items-end gap-6 border-b border-[var(--border-subtle)] pb-6 mt-2 mb-2">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 text-[var(--text-muted)] text-[11px] font-black uppercase tracking-[0.2em] mb-3">
-            <div className="w-6 h-6 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center">
-              <Radar size={12} className="text-[var(--text-primary)]" />
-            </div>
-            <span>Inteligencia & Mercado</span>
-          </div>
-          <h1 className="text-3xl @md:text-4xl @3xl:text-5xl font-black text-[var(--text-primary)] tracking-tighter font-sora leading-none">
-            Estudios &{" "}
-            <span className="text-[var(--text-muted)]">Licitaciones</span>
-          </h1>
+      <EncabezadoPagina
+        seccion="Inteligencia y mercado"
+        icono={Radar}
+        titulo="Estudios y licitaciones"
+        className="!mb-0"
+        acciones={
+          <button
+            onClick={handleSyncAPI}
+            disabled={isSyncing}
+            className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] hover:text-[var(--primary)] transition-all disabled:opacity-50"
+          >
+            <RefreshCw size={15} className={isSyncing ? "animate-spin" : ""} />
+            {isSyncing ? "Sincronizando..." : "Radar MercadoPúblico"}
+          </button>
+        }
+      >
           {urgentes > 0 && (
             <div className="flex items-center gap-2 mt-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-lg w-fit max-w-full">
               <AlertOctagon size={13} className="shrink-0 animate-pulse" />
@@ -680,20 +685,7 @@ export default function LicitacionesEstudiosPage() {
               </span>
             </div>
           )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handleSyncAPI}
-            disabled={isSyncing}
-            className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] hover:text-[var(--primary)] transition-all disabled:opacity-50"
-          >
-            <RefreshCw size={15} className={isSyncing ? "animate-spin" : ""} />
-            {isSyncing ? "Sincronizando..." : "Radar MercadoPúblico"}
-          </button>
-          {/* "Nueva Manual" no tenía handler: se quita hasta que exista el formulario. */}
-        </div>
-      </div>
+      </EncabezadoPagina>
 
       {/* ── KPIs ── */}
       <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 @min-[1500px]:grid-cols-6 gap-4">
@@ -767,7 +759,7 @@ export default function LicitacionesEstudiosPage() {
               {tab.label}
               {tab.badge && (
                 <span
-                  className={`text-[9px] font-black px-1.5 py-0.5 rounded ml-1 uppercase tracking-widest ${
+                  className={`text-[9.5px] font-black px-1.5 py-0.5 rounded ml-1 uppercase tracking-widest ${
                     tab.badge === "Pro"
                       ? "bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)]"
                       : tab.badge === "!"

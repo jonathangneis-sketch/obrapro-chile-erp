@@ -12,6 +12,8 @@ import type { ThreeWayMatchResult } from "@/lib/domain/finanzas/threeWayMatch";
 import { ArrowDownLeft, Search, Wallet, Clock3, CheckCircle2, Loader2, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react";
 import { esFechaVencida, formatFechaCL } from "@/lib/utils/fechaChile";
 import { ajustesPorFactura, montoVigente } from "@/lib/domain/finanzas/notasAjuste";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BKpi } from "@/components/b2b";
 
 
 interface FacturaRecibida {
@@ -50,7 +52,7 @@ function MatchBadge({ r }: { r: ThreeWayMatchResult | undefined }) {
         borderColor: `color-mix(in srgb, var(${cfg.tok}) 25%, transparent)`,
       }}
     >
-      <cfg.Icon size={12} />
+      <cfg.Icon size={12} aria-hidden />
       {cfg.label}
     </span>
   );
@@ -151,47 +153,24 @@ function CxpModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center shrink-0">
-              <Wallet size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total por Pagar</p>
-              <p className="text-2xl font-black tracking-tight mt-1 whitespace-nowrap tabular-nums truncate" title={loading ? undefined : fmt(kpis.totalPorPagar)}>{loading ? "—" : fmt(kpis.totalPorPagar)}</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
-              <ArrowDownLeft size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Facturas Pendientes</p>
-              <p className="text-3xl font-black tracking-tight mt-1 tabular-nums">{loading ? "—" : kpis.cantidadPendiente}</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
-              <Clock3 size={24} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Vencidas</p>
-              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums">{loading ? "—" : kpis.vencidas}</p>
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
+        <B2BKpi className="min-w-0" etiqueta="Total por pagar" icono={Wallet} valor={loading ? "—" : fmt(kpis.totalPorPagar)} />
+        <B2BKpi className="min-w-0" etiqueta="Facturas pendientes" icono={ArrowDownLeft} valor={loading ? "—" : kpis.cantidadPendiente} />
+        <B2BKpi
+          className="min-w-0"
+          etiqueta="Vencidas"
+          icono={Clock3}
+          valor={loading ? "—" : kpis.vencidas}
+          alerta={!loading && kpis.vencidas > 0}
+        />
       </div>
 
-      <div className="relative w-full sm:w-96">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+      <div className="relative w-full @md:w-96">
+        <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
         <input
           type="text"
           placeholder="Buscar por proveedor o folio…"
+          aria-label="Buscar por proveedor o folio"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
@@ -201,7 +180,7 @@ function CxpModule() {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left min-w-[900px]">
@@ -218,7 +197,7 @@ function CxpModule() {
               {loading && (
                 <tr>
                   <td colSpan={7} className="px-6 py-10 text-center text-[var(--text-muted)]">
-                    <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                    <Loader2 size={18} className="animate-spin inline-block mr-2" aria-hidden />
                     Cargando cuentas por pagar...
                   </td>
                 </tr>
@@ -228,7 +207,7 @@ function CxpModule() {
                 return (
                   <tr key={f.id} className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors ${vencida ? "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]" : ""}`}>
                     <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">F-{f.numeroFactura}</td>
-                    <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                    <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
                       {f.entidad}
                       {f.origen === "nomina" && (
                         <span
@@ -275,7 +254,7 @@ function CxpModule() {
                           disabled={pagando === f.id}
                           className="flex items-center gap-1.5 ml-auto whitespace-nowrap px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
                         >
-                          {pagando === f.id ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
+                          {pagando === f.id ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <CheckCircle2 size={12} aria-hidden />}
                           Marcar Pagada
                         </button>
                       )}
@@ -302,11 +281,13 @@ export default function Page() {
   return (
     <ModuleErrorBoundary>
       <Toaster position="top-right" />
-      <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight break-words">Cuentas por Pagar</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Facturas recibidas de proveedores y control de deuda.</p>
-        </div>
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+        <EncabezadoPagina
+          seccion="Finanzas"
+          icono={ArrowDownLeft}
+          titulo="Cuentas por pagar"
+          descripcion="Facturas recibidas de proveedores y control de deuda."
+        />
         <CxpModule />
       </div>
     </ModuleErrorBoundary>

@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Link2,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import {
   PiePresupuestoEngine,
@@ -261,64 +262,53 @@ export default function PiePresupuestoPage() {
 
   // ── Render ──
   return (
-    <div className="bg-[var(--bg-base)] text-[var(--text-primary)] font-mono">
-      {/* HEADER */}
-      <div className="border-b-4 border-[var(--text-primary)] px-4 @xl:px-6 py-4 flex items-center justify-between flex-wrap gap-3">
-        <div className="flex flex-wrap items-center gap-4 min-w-0">
-          <Link
-            href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-            className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-[var(--status-warning)] transition-colors"
-          >
-            <ChevronLeft size={14} />
-            Presupuesto
-          </Link>
-          <div className="w-px h-5 bg-[var(--text-primary)]" />
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-surface)] flex items-center justify-center shrink-0">
-              <Calculator size={14} />
-            </div>
-            <div className="min-w-0 break-words">
-              <h1 className="text-sm font-bold uppercase tracking-widest">
-                Pie de Presupuesto
-              </h1>
-              <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-widest">
-                {proyecto?.nombre ?? "Proyecto"} — NCh 1156
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => setConfigOpen((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 border-2 border-[var(--text-primary)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors"
-          >
-            <Settings2 size={12} />
-            Configurar %
-          </button>
-          <button
-            onClick={guardarConfig}
-            disabled={isSaving}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--status-warning)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50"
-          >
-            {isSaving ? (
-              <RefreshCw size={12} className="animate-spin" />
-            ) : (
-              <Save size={12} />
-            )}
-            Guardar Config
-          </button>
-          <button
-            onClick={() => window.print()}
-            disabled={!resultado}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--text-primary)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-40"
-          >
-            <Printer size={12} />
-            Imprimir
-          </button>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 bg-[var(--bg-base)] text-[var(--text-primary)]">
+      <Link
+        href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
+        className="mb-4 inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest hover:text-[var(--status-warning)] transition-colors"
+      >
+        <ChevronLeft size={14} aria-hidden />
+        Presupuesto
+      </Link>
+      <EncabezadoPagina
+        seccion="Obra"
+        icono={Calculator}
+        titulo="Pie de presupuesto"
+        descripcion={`${proyecto?.nombre ?? "Proyecto"} — NCh 1156`}
+        acciones={
+          <>
+            <button
+              onClick={() => setConfigOpen((v) => !v)}
+              className="flex items-center justify-center gap-1.5 px-3 py-1.5 border-2 border-[var(--text-primary)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors"
+            >
+              <Settings2 size={12} aria-hidden />
+              Configurar %
+            </button>
+            <button
+              onClick={guardarConfig}
+              disabled={isSaving}
+              className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[var(--status-warning)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50"
+            >
+              {isSaving ? (
+                <RefreshCw size={12} className="animate-spin" aria-hidden />
+              ) : (
+                <Save size={12} aria-hidden />
+              )}
+              Guardar Config
+            </button>
+            <button
+              onClick={() => window.print()}
+              disabled={!resultado}
+              className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[var(--text-primary)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-40"
+            >
+              <Printer size={12} aria-hidden />
+              Imprimir
+            </button>
+          </>
+        }
+      />
 
-      <div className="max-w-7xl mx-auto px-4 @xl:px-6 py-8 grid grid-cols-12 gap-6">
+      <div className="font-mono grid grid-cols-12 gap-6">
         {/* ── COLUMNA IZQUIERDA ── */}
         <div className="col-span-12 @4xl:col-span-4 min-w-0 flex flex-col gap-4">
 
@@ -617,7 +607,7 @@ export default function PiePresupuestoPage() {
                               disabled={!linea.editable}
                             />
                             {linea.notas && (
-                              <p className="text-[9px] text-[var(--text-muted)] mt-0.5">
+                              <p className="text-[9.5px] text-[var(--text-muted)] mt-0.5">
                                 {linea.notas}
                               </p>
                             )}
@@ -671,7 +661,7 @@ export default function PiePresupuestoPage() {
                       ) > 100 && (
                         <div className="flex items-center gap-1 text-[var(--status-warning)]">
                           <AlertTriangle size={11} />
-                          <span className="text-[9px]">
+                          <span className="text-[9.5px]">
                             El detalle no cuadra con el {config.gastosGeneralesPct}% GG
                           </span>
                         </div>
@@ -701,7 +691,7 @@ export default function PiePresupuestoPage() {
           {/* Nota legal */}
           <div className="border border-[var(--border-subtle)] px-4 py-3 flex gap-3 bg-[var(--bg-elevated)]">
             <Info size={14} className="text-[var(--text-muted)] mt-0.5 shrink-0" />
-            <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">
+            <p className="font-sans text-[10px] text-[var(--text-muted)] leading-relaxed">
               <strong>NCh 1156 / CChC 2024:</strong> El Costo Directo incluye
               materiales + mano de obra (con leyes sociales) + maquinaria. Los
               Gastos Generales cubren costos indirectos (profesionales, seguros,

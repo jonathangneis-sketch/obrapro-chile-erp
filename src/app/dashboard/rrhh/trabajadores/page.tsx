@@ -13,6 +13,7 @@ import {
   UserPlus, Download, ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatearRut } from "@/lib/utils";
 
 const ESTADO_CFG = {
@@ -103,42 +104,40 @@ export default function DirectorioTrabajadoresPage() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto p-4 md:p-8">
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto w-full p-4 @md:p-6 @3xl:p-8">
 
-      {/* Header */}
-      <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight uppercase break-words">Directorio de Trabajadores</h1>
-          <p className="text-[var(--text-muted)] text-[11px] mt-1 font-mono uppercase tracking-widest">
-            {loading ? "Cargando nómina..." : `${totales.activos} ACTIVOS DE ${totales.total} EN NÓMINA`}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            onClick={() => exportarNominaCSV(filtered)}
-            disabled={loading || filtered.length === 0}
-            title={
-              filtered.length === 0
-                ? "No hay trabajadores que exportar con los filtros actuales."
-                : `Exporta ${filtered.length} trabajador(es) a CSV`
-            }
-            className="flex items-center gap-2 text-[10px] font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-widest"
-          >
-            <Download size={14} /> EXPORTAR
-          </button>
-          <Link
-            href="/dashboard/rrhh/trabajadores/nuevo"
-            className="flex items-center gap-2 text-[10px] font-mono font-bold bg-[var(--text-primary)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-4 py-2 border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
-          >
-            <UserPlus size={14} /> NUEVO TRABAJADOR
-          </Link>
-        </div>
-      </div>
+      <EncabezadoPagina
+        seccion="Recursos humanos"
+        titulo="Directorio de trabajadores"
+        descripcion={loading ? "Cargando nómina…" : `${totales.activos} activos de ${totales.total} en nómina`}
+        acciones={
+          <>
+            <button
+              onClick={() => exportarNominaCSV(filtered)}
+              disabled={loading || filtered.length === 0}
+              title={
+                filtered.length === 0
+                  ? "No hay trabajadores que exportar con los filtros actuales."
+                  : `Exporta ${filtered.length} trabajador(es) a CSV`
+              }
+              className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-widest"
+            >
+              <Download size={14} aria-hidden /> EXPORTAR
+            </button>
+            <Link
+              href="/dashboard/rrhh/trabajadores/nuevo"
+              className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold bg-[var(--text-primary)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-4 py-2 border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
+            >
+              <UserPlus size={14} aria-hidden /> NUEVO TRABAJADOR
+            </Link>
+          </>
+        }
+      />
 
       {/* Toolbar */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-4 flex flex-col md:flex-row gap-3 items-center">
-        <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
+      <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-4 flex flex-wrap gap-2 items-center">
+        <div className="relative w-full @md:w-auto @md:flex-1 @md:min-w-64">
+          <Search aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
           <input
             type="text"
             placeholder="BUSCAR POR NOMBRE, RUT O CARGO..."
@@ -147,12 +146,12 @@ export default function DirectorioTrabajadoresPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto shrink-0">
-          <div className="relative w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+          <div className="relative w-full @md:w-auto">
             <select
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
-              className="w-full sm:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
+              className="w-full @md:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
             >
               <option value="todos">TODOS LOS ESTADOS</option>
               <option value="activo">ACTIVOS</option>
@@ -160,19 +159,19 @@ export default function DirectorioTrabajadoresPage() {
               <option value="finiquitado">FINIQUITADOS</option>
               <option value="licencia">CON LICENCIA</option>
             </select>
-            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
+            <ChevronDown size={12} aria-hidden className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
           </div>
           {obras.length > 0 && (
-            <div className="relative w-full sm:w-auto">
+            <div className="relative w-full @md:w-auto">
               <select
                 value={filtroObra}
                 onChange={(e) => setFiltroObra(e.target.value)}
-                className="w-full sm:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
+                className="w-full @md:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
               >
                 <option value="todas">TODAS LAS OBRAS</option>
                 {obras.map((o) => <option key={o} value={o}>{(nombresObra[o] ?? o).toUpperCase()}</option>)}
               </select>
-              <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
+              <ChevronDown size={12} aria-hidden className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
             </div>
           )}
         </div>
@@ -192,17 +191,17 @@ export default function DirectorioTrabajadoresPage() {
 
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <Loader2 size={22} className="animate-spin text-[var(--text-primary)]" />
+            <Loader2 size={22} aria-hidden className="animate-spin text-[var(--text-primary)]" />
           </div>
         ) : errorCarga ? (
-          <div role="alert" className="text-center py-16 text-[var(--status-error)] text-[11px] font-mono uppercase tracking-widest">
-            NO SE PUDO CARGAR LA NÓMINA. RECARGA LA PÁGINA O REVISA TU CONEXIÓN.
+          <div role="alert" className="text-center px-4 py-16 text-[var(--status-error)] text-sm">
+            No se pudo cargar la nómina. Recarga la página o revisa tu conexión.
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-[var(--text-muted)] text-[11px] font-mono uppercase tracking-widest">
+          <div className="text-center px-4 py-16 text-[var(--text-muted)] text-sm">
             {trabajadores.length === 0
-              ? "AÚN NO HAY TRABAJADORES REGISTRADOS. COMIENZA AGREGANDO EL PRIMERO."
-              : "NO HAY RESULTADOS PARA ESTE FILTRO."}
+              ? "Aún no hay trabajadores registrados. Comienza agregando el primero."
+              : "No hay resultados para este filtro."}
           </div>
         ) : (
           <div className="divide-y divide-[var(--text-primary)]">
@@ -222,7 +221,7 @@ export default function DirectorioTrabajadoresPage() {
                     <div className="min-w-0">
                       <Link
                         href={`/dashboard/rrhh/trabajadores/${t.id}`}
-                        className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover:underline transition-colors truncate block uppercase"
+                        className="text-[13px] font-bold text-[var(--text-primary)] group-hover:underline transition-colors truncate block"
                       >
                         {t.nombres} {t.apellidos}
                       </Link>
@@ -230,27 +229,27 @@ export default function DirectorioTrabajadoresPage() {
                     </div>
                   </div>
 
-                  <div className="min-w-0 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] truncate uppercase">
-                    <span className="@4xl:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">EMAIL</span>
+                  <div className="min-w-0 flex items-center gap-2 text-xs text-[var(--text-secondary)] truncate">
+                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">EMAIL</span>
                     <span className="truncate">{t.emailEmpresa || t.emailPersonal || "—"}</span>
                   </div>
 
-                  <div className="min-w-0 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] truncate uppercase">
-                    <span className="@4xl:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">CARGO</span>
-                    <Briefcase size={12} className="hidden @4xl:block text-[var(--text-muted)] shrink-0" />
+                  <div className="min-w-0 flex items-center gap-2 text-xs text-[var(--text-secondary)] truncate">
+                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">CARGO</span>
+                    <Briefcase size={12} aria-hidden className="hidden @4xl:block text-[var(--text-muted)] shrink-0" />
                     <span className="truncate">{t.cargoId ? cargoLabel(t.cargoId) : "—"}</span>
                   </div>
 
                   <div className="min-w-0 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] uppercase">
                     <span className="@4xl:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">INGRESO</span>
-                    <CalendarDays size={12} className="hidden @4xl:block text-[var(--text-muted)] shrink-0" />
+                    <CalendarDays size={12} aria-hidden className="hidden @4xl:block text-[var(--text-muted)] shrink-0" />
                     {formatFecha(t.fechaIngreso)}
                   </div>
 
                   <div className="min-w-0 flex items-center gap-2">
-                    <span className="@4xl:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">ESTADO</span>
+                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">ESTADO</span>
                     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[9.5px] font-mono font-bold border uppercase tracking-widest whitespace-nowrap ${cfg.classes}`}>
-                      <EstIcon size={9} />
+                      <EstIcon size={9} aria-hidden />
                       {cfg.label}
                     </span>
                   </div>
@@ -260,7 +259,7 @@ export default function DirectorioTrabajadoresPage() {
                       href={`/dashboard/rrhh/trabajadores/${t.id}`}
                       className="inline-flex w-full @4xl:w-auto items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold text-[var(--text-primary)] hover:text-[var(--bg-surface)] hover:bg-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--text-primary)] transition-all uppercase tracking-widest"
                     >
-                      <Eye size={12} />
+                      <Eye size={12} aria-hidden />
                       VER FICHA
                     </Link>
                   </div>

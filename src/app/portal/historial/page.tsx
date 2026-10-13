@@ -207,7 +207,7 @@ export default function HistorialPage() {
                               <div className="flex items-center gap-2 mb-0.5">
                                 <span className="text-[13px] font-mono font-bold uppercase tracking-wider text-[var(--pt-text)]">{etiquetaMarca(marca.tipo)}</span>
                                 {isOffline && (
-                                  <span className="bg-[var(--pt-warn-soft)] text-[var(--pt-warn)] border border-[var(--pt-warn-border)] text-[9px] font-mono font-bold px-2 py-0.5 uppercase tracking-widest flex items-center gap-1">
+                                  <span className="bg-[var(--pt-warn-soft)] text-[var(--pt-warn)] border border-[var(--pt-warn-border)] text-[9.5px] font-mono font-bold px-2 py-0.5 uppercase tracking-widest flex items-center gap-1">
                                     <WifiOff size={10} /> OFFLINE
                                   </span>
                                 )}

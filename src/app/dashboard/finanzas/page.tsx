@@ -20,6 +20,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { esFechaVencida } from "@/lib/utils/fechaChile";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BKpi } from "@/components/b2b";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", {
@@ -97,49 +99,17 @@ export default function FinanzasHubPage() {
     >
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
-        <div
-          className="flex flex-col @2xl:flex-row @2xl:items-end justify-between gap-6 pb-6"
-          style={{ borderBottom: "1px solid var(--text-primary)" }}
-        >
-          <div className="min-w-0">
-            <div
-              className="inline-flex items-center gap-2 px-3 py-1 mb-4"
-              style={{
-                background: "var(--bg-elevated)",
-                border: "1px solid var(--text-primary)",
-              }}
-            >
-              <span className="w-2 h-2" style={{ background: "var(--primary)" }} />
-              <p
-                className="text-[10px] font-mono font-bold uppercase tracking-widest"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Centro de Operaciones
-              </p>
-            </div>
-
-            <h1
-              className="text-3xl @md:text-4xl @3xl:text-5xl font-mono font-black uppercase tracking-tight break-words"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Dirección de Finanzas
-            </h1>
-            <p
-              className="text-sm font-mono mt-4 max-w-2xl leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Facturación, cuentas por cobrar y pagar, notas de crédito y débito,
-              libros de compras y ventas, presupuestos, flujo de caja y
-              consolidación tributaria en una sola vista.
-            </p>
-          </div>
-        </div>
+        <EncabezadoPagina
+          seccion="Finanzas"
+          titulo="Dirección de finanzas"
+          descripcion="Facturación, cuentas por cobrar y pagar, notas de crédito y débito, libros de compras y ventas, presupuestos, flujo de caja y consolidación tributaria en una sola vista."
+        />
 
         {/* ── ROW 2: Métricas (datos reales de facturación) ── */}
         {errorCarga && (
           <p
             role="alert"
-            className="text-[11px] font-mono px-4 py-2"
+            className="text-[12px] px-4 py-2"
             style={{
               color: "var(--status-error)",
               border: "1px solid var(--status-error)",
@@ -150,91 +120,30 @@ export default function FinanzasHubPage() {
           </p>
         )}
         <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
-          <div
-            className="p-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-w-0"
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid var(--text-primary)",
-            }}
-          >
-            <div className="flex flex-col gap-2 min-w-0">
-              <span
-                className="text-[10px] font-mono font-black uppercase tracking-widest flex items-center gap-2"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <Receipt size={14} /> Por cobrar
-              </span>
-              <div
-                className="text-4xl font-mono font-black whitespace-nowrap tabular-nums"
-                style={{ color: "var(--text-primary)" }}
-              >
-                {val(resumen.pendientesCobro)}
-                <span className="text-lg" style={{ color: "var(--text-muted)" }}>
-                  {" "}
-                  fact.
-                </span>
-              </div>
-            </div>
-            <span
-              className="text-[10px] font-mono font-bold uppercase tracking-widest"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Emitidas pendientes
-            </span>
-          </div>
-
-          <div
-            className="p-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-w-0"
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid var(--text-primary)",
-            }}
-          >
-            <div className="flex flex-col gap-2 min-w-0">
-              <span
-                className="text-[10px] font-mono font-black uppercase tracking-widest flex items-center gap-2"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <CreditCard size={14} /> Por pagar
-              </span>
-              <div
-                className="text-4xl font-mono font-black whitespace-nowrap tabular-nums"
-                style={{ color: "var(--text-primary)" }}
-              >
-                {val(resumen.pendientesPago)}
-                <span className="text-lg" style={{ color: "var(--text-muted)" }}>
-                  {" "}
-                  fact.
-                </span>
-              </div>
-            </div>
-            <span
-              className="text-[10px] font-mono font-bold uppercase tracking-widest"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Recibidas pendientes
-            </span>
-          </div>
-
-          {/* Tarjeta invertida: texto/fondo intercambiados para funcionar en todos los temas */}
-          <div
-            className="p-6 flex items-center gap-6 min-w-0"
-            style={{
-              background: "var(--text-primary)",
-              border: "1px solid var(--text-primary)",
-              color: "var(--bg-surface)",
-            }}
-          >
-            <div className="text-5xl font-mono font-black shrink-0 tabular-nums">{val(resumen.vencidas)}</div>
-            <div className="flex flex-col gap-1 min-w-0">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1">
-                <AlertOctagon size={12} /> Vencidas
-              </span>
-              <span className="text-[11px] font-mono uppercase tracking-wider opacity-70 whitespace-nowrap tabular-nums truncate">
-                {loading || errorCarga ? "--" : fmt(resumen.montoVencido)}
-              </span>
-            </div>
-          </div>
+          <B2BKpi
+            className="min-w-0"
+            etiqueta="Por cobrar"
+            icono={Receipt}
+            valor={val(resumen.pendientesCobro)}
+            unidad="fact."
+            nota="Emitidas pendientes"
+          />
+          <B2BKpi
+            className="min-w-0"
+            etiqueta="Por pagar"
+            icono={CreditCard}
+            valor={val(resumen.pendientesPago)}
+            unidad="fact."
+            nota="Recibidas pendientes"
+          />
+          <B2BKpi
+            className="min-w-0"
+            etiqueta="Vencidas"
+            icono={AlertOctagon}
+            valor={val(resumen.vencidas)}
+            nota={loading || errorCarga ? "--" : fmt(resumen.montoVencido)}
+            alerta={!loading && !errorCarga && resumen.vencidas > 0}
+          />
         </div>
 
         {/* ── ROW 3: Módulos del Sistema ── */}

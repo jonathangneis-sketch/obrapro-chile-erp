@@ -29,6 +29,7 @@ import {
 } from "@/lib/services/tramitesService";
 import { useAuth } from "@/contexts/AuthContext";
 import { TechnicalGlass, StatusBadge } from "@/components/kernel/BaseElements";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 let _uid = 0;
 function uid() {
@@ -241,12 +242,8 @@ export default function PermisosPage() {
   ];
 
   return (
-    <div
-      className="min-h-full p-4 @3xl:p-8 pb-24"
-      style={{ background: "transparent" }}
-    >
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-8 flex-wrap">
+    <div className="mx-auto w-full max-w-7xl p-4 pb-24 @md:p-6 @3xl:p-8">
+      <div className="flex items-center gap-3 mb-6 flex-wrap">
         <Link
           href={`/dashboard/proyectos/${proyectoId}`}
           className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105"
@@ -256,29 +253,8 @@ export default function PermisosPage() {
             color: "var(--text-secondary)",
           }}
         >
-          <ChevronLeft size={14} /> Dashboard
+          <ChevronLeft size={14} aria-hidden /> Dashboard
         </Link>
-        <div
-          className="h-4 w-px"
-          style={{ background: "var(--border-default)" }}
-        />
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <ShieldCheck size={16} className="shrink-0" style={{ color: "var(--status-success)" }} />
-          <span
-            className="text-[10px] font-black uppercase tracking-widest"
-            style={{ color: "var(--text-tertiary)" }}
-          >
-            Permisos y Normativa
-          </span>
-          {proyectoActivo?.nombre && (
-            <span
-              className="text-[10px] font-semibold"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              · {proyectoActivo.nombre}
-            </span>
-          )}
-        </div>
 
         {guardando && (
           <div className="ml-auto flex items-center gap-2">
@@ -287,8 +263,8 @@ export default function PermisosPage() {
               style={{ background: "var(--status-warning)" }}
             />
             <span
-              className="text-[9.5px] font-black uppercase tracking-widest"
-              style={{ color: "var(--text-tertiary)" }}
+              className="font-mono text-[9.5px] font-black uppercase tracking-widest"
+              style={{ color: "var(--text-muted)" }}
             >
               Sincronizando Firestore...
             </span>
@@ -296,30 +272,22 @@ export default function PermisosPage() {
         )}
       </div>
 
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div className="min-w-0">
-          <h1
-            className="text-2xl font-black tracking-tight"
-            style={{ color: "var(--text-primary)" }}
+      <EncabezadoPagina
+        seccion={proyectoActivo?.nombre ? `Permisos y normativa · ${proyectoActivo.nombre}` : "Permisos y normativa"}
+        icono={ShieldCheck}
+        titulo="Expediente DOM"
+        descripcion="Control normativo centralizado Ley 20.016"
+        acciones={
+          <button
+            onClick={agregar}
+            disabled={!proyectoId || cargando}
+            className="flex items-center justify-center gap-2 px-4 py-2 font-mono text-[10px] font-black uppercase tracking-widest transition-all hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ background: "var(--primary)", color: "var(--text-inverse)" }}
           >
-            Expediente DOM
-          </h1>
-          <p
-            className="text-xs mt-0.5"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Control normativo centralizado Ley 20.016
-          </p>
-        </div>
-        <button
-          onClick={agregar}
-          disabled={!proyectoId || cargando}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ background: "var(--brand-primary)", color: "#fff" }}
-        >
-          <Plus size={13} /> Nuevo Trámite
-        </button>
-      </div>
+            <Plus size={13} aria-hidden /> Nuevo Trámite
+          </button>
+        }
+      />
 
       <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3 mb-6">
         {kpis.map((k, i) => (
@@ -327,7 +295,7 @@ export default function PermisosPage() {
             <TechnicalGlass className="p-4 h-full min-w-0 break-words">
               <p
                 className="text-[9.5px] font-black uppercase tracking-widest mb-2"
-                style={{ color: "var(--text-tertiary)" }}
+                style={{ color: "var(--text-muted)" }}
               >
                 {k.label}
               </p>
@@ -372,11 +340,11 @@ export default function PermisosPage() {
           <ShieldCheck
             size={36}
             className="mx-auto mb-4 opacity-20"
-            style={{ color: "var(--text-tertiary)" }}
+            style={{ color: "var(--text-muted)" }}
           />
           <p
             className="text-xs font-black uppercase tracking-widest mb-2"
-            style={{ color: "var(--text-tertiary)" }}
+            style={{ color: "var(--text-muted)" }}
           >
             Expediente Vacío
           </p>
@@ -451,9 +419,9 @@ export default function PermisosPage() {
 
                   {t.fechaIngreso && (
                     <span
-                      className="text-[9.5px] flex-shrink-0 hidden md:block"
+                      className="text-[9.5px] flex-shrink-0 hidden @md:block"
                       style={{
-                        color: "var(--text-tertiary)",
+                        color: "var(--text-muted)",
                         fontFamily: "JetBrains Mono",
                       }}
                     >
@@ -464,12 +432,12 @@ export default function PermisosPage() {
                   {isOpen ? (
                     <ChevronUp
                       size={14}
-                      style={{ color: "var(--text-tertiary)" }}
+                      style={{ color: "var(--text-muted)" }}
                     />
                   ) : (
                     <ChevronDown
                       size={14}
-                      style={{ color: "var(--text-tertiary)" }}
+                      style={{ color: "var(--text-muted)" }}
                     />
                   )}
                 </div>
@@ -489,7 +457,7 @@ export default function PermisosPage() {
                         <div className="@md:col-span-2 flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-tertiary)" }}
+                            style={{ color: "var(--text-muted)" }}
                           >
                             Trámite
                           </label>
@@ -516,7 +484,7 @@ export default function PermisosPage() {
                         <div className="flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-tertiary)" }}
+                            style={{ color: "var(--text-muted)" }}
                           >
                             Estado
                           </label>
@@ -552,7 +520,7 @@ export default function PermisosPage() {
                         <div className="flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-tertiary)" }}
+                            style={{ color: "var(--text-muted)" }}
                           >
                             Entidad Revisora
                           </label>
@@ -579,7 +547,7 @@ export default function PermisosPage() {
                         <div className="flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-tertiary)" }}
+                            style={{ color: "var(--text-muted)" }}
                           >
                             N° Expediente
                           </label>
@@ -601,7 +569,7 @@ export default function PermisosPage() {
                         <div className="flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-tertiary)" }}
+                            style={{ color: "var(--text-muted)" }}
                           >
                             Ingreso DOM
                           </label>
@@ -623,7 +591,7 @@ export default function PermisosPage() {
                         <div className="@md:col-span-2 @3xl:col-span-3 flex flex-col gap-1.5">
                           <label
                             className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-tertiary)" }}
+                            style={{ color: "var(--text-muted)" }}
                           >
                             Registro de Observaciones
                           </label>
@@ -666,7 +634,7 @@ export default function PermisosPage() {
         <TechnicalGlass className="mt-8 p-5">
           <p
             className="text-[9.5px] font-black uppercase tracking-widest mb-3"
-            style={{ color: "var(--text-tertiary)" }}
+            style={{ color: "var(--text-muted)" }}
           >
             Base Normativa
           </p>
@@ -679,7 +647,7 @@ export default function PermisosPage() {
               <span
                 key={label}
                 className="flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-widest"
-                style={{ color: "var(--brand-primary)" }}
+                style={{ color: "var(--primary)" }}
               >
                 <Icon size={11} /> {label}
               </span>
