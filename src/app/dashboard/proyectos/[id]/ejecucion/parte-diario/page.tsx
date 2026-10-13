@@ -1,4 +1,5 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -10,10 +11,8 @@ import {
   TrendingUp,
   Save,
   CheckCircle2,
-  ChevronLeft,
   Calendar,
 } from "lucide-react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -173,13 +172,7 @@ export default function ParteDiarioPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 pb-24">
-      <Link
-        href={`/dashboard/proyectos/${id}/ejecucion`}
-        className="inline-flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] uppercase tracking-wider mb-4 transition-colors"
-      >
-        <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
-        Volver a Ejecución
-      </Link>
+      <BackLink href={`/dashboard/proyectos/${id}/ejecucion`} label="Volver a Ejecución" />
 
       {/* ── HEADER ── */}
       <EncabezadoPagina

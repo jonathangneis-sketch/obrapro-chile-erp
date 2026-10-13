@@ -1,4 +1,5 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -20,7 +21,6 @@ import {
   AlertTriangle,
   Shield,
   Crown,
-  ChevronLeft,
   TrendingUp,
 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -333,13 +333,7 @@ export default function IngenieriaHubPage() {
         transition={{ duration: 0.2 }}
         className="mb-8"
       >
-        <Link
-          href={`/dashboard/proyectos/${id}`}
-          className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-        >
-          <ChevronLeft size={14} strokeWidth={2.5} />
-          Volver al Proyecto
-        </Link>
+        <BackLink href={`/dashboard/proyectos/${id}`} label="Volver al Proyecto" />
       </motion.div>
 
       {/* ── Header + Stats ─────────────────────────────────────────────────── */}

@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { ChevronLeft, Box, Loader2, CheckCircle2, AlertTriangle, Save } from "lucide-react";
+import { Box, Loader2, CheckCircle2, AlertTriangle, Save } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { IngenieriaRepository } from "@/lib/repositories/IngenieriaRepository";
@@ -163,14 +162,6 @@ export default function EstructuralPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-      <Link
-        href={`/dashboard/proyectos/${id}/ingenieria`}
-        className="mb-4 inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
-        title="Volver al Hub de Ingeniería"
-        aria-label="Volver al Hub de Ingeniería"
-      >
-        <ChevronLeft size={18} aria-hidden />
-      </Link>
       <EncabezadoPagina
         seccion="Obra"
         icono={Box}

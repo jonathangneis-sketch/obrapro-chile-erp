@@ -1,9 +1,9 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Save, Plus, Trash2, Database, ChevronLeft, Calculator, Settings } from "lucide-react";
+import { Save, Plus, Trash2, Database, Calculator, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { getResourcesAction, createApuAction } from "@/lib/services/apuClientService";
@@ -162,9 +162,7 @@ export default function NuevoApuEditorPage() {
     <div className="min-h-full bg-[var(--bg-elevated)] pb-24">
       
       <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-        <Link href="/dashboard/apu" aria-label="Volver al maestro de APU" className="mb-4 inline-flex p-2 bg-[var(--bg-base)] rounded-lg hover:bg-[var(--border-subtle)] transition-colors">
-          <ChevronLeft size={20} aria-hidden />
-        </Link>
+        <BackLink href="/dashboard/apu" label="Volver al Maestro de APU" />
 
         <EncabezadoPagina
           seccion="Motor normativo NCh 1156"

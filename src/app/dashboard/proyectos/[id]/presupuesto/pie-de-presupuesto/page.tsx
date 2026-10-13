@@ -1,9 +1,8 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useState, useMemo, useCallback, useEffect } from "react";
-import Link from "next/link";
 import {
-  ChevronLeft,
   Calculator,
   Settings2,
   ChevronDown,
@@ -263,13 +262,7 @@ export default function PiePresupuestoPage() {
   // ── Render ──
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 bg-[var(--bg-base)] text-[var(--text-primary)]">
-      <Link
-        href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-        className="mb-4 inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest hover:text-[var(--status-warning)] transition-colors"
-      >
-        <ChevronLeft size={14} aria-hidden />
-        Presupuesto
-      </Link>
+      <BackLink href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`} label="Volver al presupuesto" />
       <EncabezadoPagina
         seccion="Obra"
         icono={Calculator}

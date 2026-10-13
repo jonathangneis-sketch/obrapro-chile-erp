@@ -1,10 +1,10 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 import { toast } from "sonner";
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { 
   Building2, 
-  ChevronLeft, 
   Target,
   FileText,
   DollarSign,
@@ -13,7 +13,6 @@ import {
   Briefcase
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { motion } from "framer-motion";
@@ -178,13 +177,7 @@ export default function NuevoProyectoPage() {
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)] relative overflow-hidden">
       
       <div className="relative z-10 mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-        <Link
-          href="/dashboard/proyectos"
-          aria-label="Volver a proyectos"
-          className="mb-4 flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)]"
-        >
-          <ChevronLeft size={18} strokeWidth={2.5} aria-hidden />
-        </Link>
+        <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
 
         <EncabezadoPagina seccion="Proyectos" icono={Building2} titulo="Nuevo proyecto">
           <div className="mt-3 inline-flex items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5">

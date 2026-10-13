@@ -1,9 +1,10 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 
 import { toast } from "sonner";
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { DropzoneCSV } from "@/components/proyectos/presupuesto/DropzoneCSV";
 import { MappingWizard } from "@/components/proyectos/presupuesto/MappingWizard";
@@ -42,13 +43,7 @@ export default function ImportadorPresupuestoPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-      <button
-        onClick={() => router.push(`/dashboard/proyectos/${proyectoId}?tab=presupuesto`)}
-        className="mb-4 -ml-2 rounded-full p-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-        aria-label="Volver al presupuesto"
-      >
-        <ArrowLeft size={20} aria-hidden />
-      </button>
+      <BackLink href={`/dashboard/proyectos/${proyectoId}?tab=presupuesto`} label="Volver al presupuesto" />
       <EncabezadoPagina
         seccion="Obra"
         titulo="Importar presupuesto"

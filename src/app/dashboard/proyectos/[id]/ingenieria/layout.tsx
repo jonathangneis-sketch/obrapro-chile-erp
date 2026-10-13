@@ -3,8 +3,7 @@
 import React from "react";
 import { ProjectGuard } from "@/components/kernel/ProjectGuard";
 import { usePathname, useParams } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { BackLink } from "@/components/kernel/BackLink";
 
 export default function EspecialidadesLayout({
   children,
@@ -26,20 +25,8 @@ export default function EspecialidadesLayout({
     <ProjectGuard>
       <div className="flex flex-col min-h-full">
         {showBackButton && (
-          <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-8 pb-2">
-            <Link
-              href={`/dashboard/proyectos/${id}/ingenieria`}
-              className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              style={{
-                fontSize: "11px",
-                fontWeight: 800,
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-              }}
-            >
-              <ChevronLeft size={14} strokeWidth={2.5} />
-              Volver a Ingeniería
-            </Link>
+          <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">
+            <BackLink href={`/dashboard/proyectos/${id}/ingenieria`} label="Volver a Ingeniería" />
           </div>
         )}
         <div className="flex-1">{children}</div>

@@ -1,12 +1,11 @@
 "use client";
+import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ChevronLeft,
   Package,
   Search,
   Plus,
@@ -94,13 +93,7 @@ export default function BodegaPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-      <Link
-        href={`/dashboard/proyectos/${id}/resumen`}
-        className="mb-4 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent text-[var(--text-muted)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)]"
-        aria-label="Volver al resumen de la obra"
-      >
-        <ChevronLeft size={18} strokeWidth={2.5} aria-hidden />
-      </Link>
+      <BackLink href={`/dashboard/proyectos/${id}/resumen`} label="Volver a la obra" />
       <EncabezadoPagina
         seccion="Obra"
         icono={Warehouse}
