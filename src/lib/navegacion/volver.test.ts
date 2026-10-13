@@ -35,9 +35,8 @@ describe("resolverVolver", () => {
     expect(resolverVolver("/dashboard/finanzas")?.href).toBe("/dashboard");
   });
 
-  it("las tres rutas con padre inexistente ya no llevan a un 404", () => {
+  it("las rutas con padre inexistente ya no llevan a un 404", () => {
     expect(resolverVolver("/dashboard/apu/recursos/nuevo")).toBeNull(); // trae su propio botón
-    expect(resolverVolver("/dashboard/construccion/parte-diario")?.href).toBe("/dashboard");
   });
 
   it("deja el retorno al layout de proyectos/[id] y no lo duplica", () => {

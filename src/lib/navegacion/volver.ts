@@ -2,9 +2,9 @@
  * Botón "Volver" del panel — lógica pura (sin React) para poder probarla.
  *
  * Reglas:
- *  - Cada ruta de /dashboard sube a su ruta padre REAL. Tres rutas tenían un
- *    padre sin página (apu/recursos/nuevo, construccion/parte-diario y
- *    aprobaciones de abastecimiento del proyecto) y llevaban a un 404:
+ *  - Cada ruta de /dashboard sube a su ruta padre REAL. Las rutas con un
+ *    padre sin página (apu/recursos/nuevo y aprobaciones de abastecimiento
+ *    del proyecto) llevaban a un 404:
  *    PADRE_ESPECIAL las redirige a una pantalla que existe.
  *  - No se muestra en /dashboard (raíz).
  *  - No se muestra dentro de un proyecto concreto: el layout de
@@ -30,10 +30,6 @@ export const PADRE_ESPECIAL: Record<string, { href: string; label: string }> = {
   "/dashboard/apu/recursos/nuevo": {
     href: "/dashboard/apu",
     label: "Volver al Maestro de APU",
-  },
-  "/dashboard/construccion/parte-diario": {
-    href: "/dashboard",
-    label: "Volver al Panel",
   },
 };
 

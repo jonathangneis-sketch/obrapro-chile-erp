@@ -41,7 +41,6 @@ src/
 │   │   ├── billing/            # Suscripción y facturación (Flow)
 │   │   ├── catalogo/           # Catálogo de partidas
 │   │   ├── configuracion/      # Equipo, roles, parámetros maestros
-│   │   ├── construccion/       # (sin enlaces: parte diario vive en proyectos/[id]; pendiente de borrar)
 │   │   ├── crm/                # Clientes, pipeline comercial
 │   │   ├── empresa/            # Legal y societario
 │   │   ├── finanzas/           # Cuentas por pagar/cobrar, flujo de caja

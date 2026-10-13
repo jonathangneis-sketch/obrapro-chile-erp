@@ -36,9 +36,9 @@ describe("accesos del Centro de Operaciones de RRHH", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it("ninguna página de RRHH queda sin acceso desde el hub (salvo dev-seed y los «nuevo», que se abren desde su listado)", () => {
+  it("ninguna página de RRHH queda sin acceso desde el hub (salvo los «nuevo», que se abren desde su listado)", () => {
     const alcanzables = new Set(todos.map((a) => a.href));
-    const huerfanas = rutasReales().filter((r) => !r.endsWith("/dev-seed") && !r.endsWith("/nuevo") && !alcanzables.has(r));
+    const huerfanas = rutasReales().filter((r) => !r.endsWith("/nuevo") && !alcanzables.has(r));
     expect(huerfanas).toEqual([]);
   });
 

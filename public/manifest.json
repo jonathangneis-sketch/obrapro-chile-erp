@@ -26,13 +26,6 @@
   ],
   "shortcuts": [
     {
-      "name": "Parte Diario",
-      "short_name": "Terreno",
-      "description": "Registrar avance en terreno",
-      "url": "/dashboard/construccion/parte-diario",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
-    },
-    {
       "name": "Mis Proyectos",
       "short_name": "Proyectos",
       "description": "Ver estado de proyectos activos",
