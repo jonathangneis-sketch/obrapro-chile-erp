@@ -1,5 +1,4 @@
 "use client";
-import { BackLink } from "@/components/kernel/BackLink";
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -112,7 +111,6 @@ export default function AsistenteCrearEDP() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <BackLink href={`/dashboard/proyectos/${proyectoId}/finanzas/edp`} label="Volver a estados de pago" />
       <EncabezadoPagina
         seccion="Obra"
         titulo={`Generador de estado de pago${borrador ? ` #${borrador.numeroEdp}` : ""}`}

@@ -1,5 +1,4 @@
 "use client";
-import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import {
@@ -262,7 +261,6 @@ export default function PiePresupuestoPage() {
   // ── Render ──
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 bg-[var(--bg-base)] text-[var(--text-primary)]">
-      <BackLink href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`} label="Volver al presupuesto" />
       <EncabezadoPagina
         seccion="Obra"
         icono={Calculator}

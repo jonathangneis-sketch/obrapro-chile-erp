@@ -1,5 +1,4 @@
 "use client";
-import { BackLink } from "@/components/kernel/BackLink";
 
 import { toast } from "sonner";
 import React from "react";
@@ -43,7 +42,6 @@ export default function ImportadorPresupuestoPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-      <BackLink href={`/dashboard/proyectos/${proyectoId}?tab=presupuesto`} label="Volver al presupuesto" />
       <EncabezadoPagina
         seccion="Obra"
         titulo="Importar presupuesto"

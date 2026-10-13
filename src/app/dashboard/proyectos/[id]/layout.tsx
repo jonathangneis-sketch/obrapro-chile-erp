@@ -112,7 +112,17 @@ export default function ProjectLayout({ children, params }: Props) {
         const segs = pathname.split("/").filter(Boolean);
         const parent = "/" + segs.slice(0, -1).join("/");
         backHref = parent;
-        backLabel = parent === base ? "Volver al Proyecto" : "Volver";
+        const NOMBRE_PADRE: Record<string, string> = {
+          ejecucion: "Volver a Ejecución",
+          presupuesto: "Volver al Presupuesto",
+          finanzas: "Volver a Finanzas",
+          edp: "Volver a Estados de Pago",
+          rrhh: "Volver a RRHH de la obra",
+        };
+        backLabel =
+          parent === base
+            ? "Volver al Proyecto"
+            : (NOMBRE_PADRE[segs[segs.length - 2]] ?? "Volver");
       }
     }
   }

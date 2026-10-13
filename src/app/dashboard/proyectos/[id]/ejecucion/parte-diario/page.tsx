@@ -1,5 +1,4 @@
 "use client";
-import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -172,7 +171,6 @@ export default function ParteDiarioPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 pb-24">
-      <BackLink href={`/dashboard/proyectos/${id}/ejecucion`} label="Volver a Ejecución" />
 
       {/* ── HEADER ── */}
       <EncabezadoPagina

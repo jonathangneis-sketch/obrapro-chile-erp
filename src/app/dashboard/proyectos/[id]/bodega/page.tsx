@@ -1,5 +1,4 @@
 "use client";
-import { BackLink } from "@/components/kernel/BackLink";
 
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
@@ -93,7 +92,6 @@ export default function BodegaPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-      <BackLink href={`/dashboard/proyectos/${id}/resumen`} label="Volver a la obra" />
       <EncabezadoPagina
         seccion="Obra"
         icono={Warehouse}
