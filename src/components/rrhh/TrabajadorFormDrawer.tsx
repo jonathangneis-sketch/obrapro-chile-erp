@@ -46,6 +46,8 @@ const ESTADO_INICIAL = {
   prevision: "fonasa" as Trabajador["prevision"],
   planSalud: "",
   valorPlanSalud: "",
+  aniosTrabajoPrevios: "",
+  aniosTrabajoPreviosRespaldo: "",
   mutual: "achs" as Trabajador["mutual"],
   banco: "",
   tipoCuenta: "vista" as NonNullable<Trabajador["datosBancarios"]>["tipoCuenta"],
@@ -95,6 +97,8 @@ function formDesdeTrabajador(t: Trabajador): typeof ESTADO_INICIAL {
     prevision: t.prevision ?? "fonasa",
     planSalud: t.planSalud ?? "",
     valorPlanSalud: t.valorPlanSalud != null ? String(t.valorPlanSalud) : "",
+    aniosTrabajoPrevios: t.aniosTrabajoPrevios != null ? String(t.aniosTrabajoPrevios) : "",
+    aniosTrabajoPreviosRespaldo: t.aniosTrabajoPreviosRespaldo ?? "",
     mutual: t.mutual ?? "achs",
     banco: t.datosBancarios?.banco ?? "",
     tipoCuenta: t.datosBancarios?.tipoCuenta ?? "vista",
@@ -180,6 +184,8 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
           prevision: form.prevision,
           planSalud: sanitizeString(form.planSalud, 100) || null,
           valorPlanSalud: form.valorPlanSalud ? Number(form.valorPlanSalud) : null,
+          aniosTrabajoPrevios: form.aniosTrabajoPrevios ? Math.min(10, Math.max(0, Math.round(Number(form.aniosTrabajoPrevios)))) : null,
+          aniosTrabajoPreviosRespaldo: sanitizeString(form.aniosTrabajoPreviosRespaldo, 120) || null,
           mutual: form.mutual,
           nacionalidad: form.nacionalidad.trim() ? sanitizeString(form.nacionalidad, 60) : null,
           fechaNacimiento: form.fechaNacimiento ? `${form.fechaNacimiento}T00:00:00` : null,
@@ -267,6 +273,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
         ...(form.ciudad.trim() && { ciudad: sanitizeString(form.ciudad, 60) }),
         ...(form.planSalud.trim() && { planSalud: sanitizeString(form.planSalud, 100) }),
         ...(form.valorPlanSalud && { valorPlanSalud: Number(form.valorPlanSalud) }),
+        ...(form.aniosTrabajoPrevios && {
+          aniosTrabajoPrevios: Math.min(10, Math.max(0, Math.round(Number(form.aniosTrabajoPrevios)))),
+        }),
+        ...(form.aniosTrabajoPreviosRespaldo.trim() && {
+          aniosTrabajoPreviosRespaldo: sanitizeString(form.aniosTrabajoPreviosRespaldo, 120),
+        }),
         ...(form.numeroCuenta.trim() && {
           datosBancarios: {
             banco: sanitizeString(form.banco, 60),
@@ -719,6 +731,49 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       </div>
                     </div>
                   )}
+                </section>
+
+                {/* FERIADO PROGRESIVO (Art. 68) */}
+                <section className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
+                  <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+                    <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+                      Feriado progresivo
+                    </h3>
+                    <span className="text-[10px] font-bold text-[var(--text-muted)] normal-case tracking-normal">
+                      (Art. 68 — opcional)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="space-y-2">
+                      <label htmlFor="anios-previos" className="text-[12px] font-bold text-[var(--text-secondary)]">Años con empleadores anteriores</label>
+                      <input
+                        id="anios-previos"
+                        type="number"
+                        min={0}
+                        max={10}
+                        step={1}
+                        placeholder="0 a 10"
+                        value={form.aniosTrabajoPrevios}
+                        onChange={(e) => set("aniosTrabajoPrevios", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)]"
+                      />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <label htmlFor="anios-previos-respaldo" className="text-[12px] font-bold text-[var(--text-secondary)]">Acreditado con</label>
+                      <input
+                        id="anios-previos-respaldo"
+                        type="text"
+                        placeholder="Ej. certificado de cotizaciones AFP del 10-03-2026"
+                        value={form.aniosTrabajoPreviosRespaldo}
+                        onChange={(e) => set("aniosTrabajoPreviosRespaldo", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2.5 text-[14px] focus:outline-none focus:border-[var(--primary)]"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[12px] text-[var(--text-secondary)]">
+                    Con 10 años de trabajo se gana un día más de feriado por cada 3 años nuevos. De otros empleadores se pueden hacer valer
+                    hasta 10 años, siempre acreditados. El saldo de vacaciones lo suma solo.
+                  </p>
                 </section>
 
                 {/* FILA INFERIOR: DATOS BANCARIOS + CONTACTO DE EMERGENCIA + ASIGNACIÓN FAMILIAR (Art. 10) */}

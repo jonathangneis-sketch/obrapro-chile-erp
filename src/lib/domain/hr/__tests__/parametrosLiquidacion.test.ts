@@ -15,6 +15,7 @@ import {
   TASA_MUTUAL_ADICIONAL_TOPE,
 } from "../previredIndicadores";
 import { calcularLiquidacionCompleta } from "../liquidacionEngine";
+import { resumenAusenciasPeriodo } from "../ausencias";
 import { getTasaAFP } from "../previredIndicadores";
 
 describe("porcentajeAFraccion", () => {
@@ -156,6 +157,44 @@ describe("parametrosLiquidacionTrabajador → motor", () => {
     expect(r.descuentoSalud.monto).toBe(5 * uf);
     expect(r.totalNoImponible).toBe(50_000);
     expect(p.tasaMutualAdicional).toBeCloseTo(0.0095);
+  });
+});
+
+describe("licencias y permisos en la liquidación", () => {
+  it("una licencia de 10 días deja 20 días pagados y prorratea la colación", () => {
+    const empleador = parametrosEmpleadorDesdePerfil({});
+    const ausencias = resumenAusenciasPeriodo(
+      [{ organizationId: "o", trabajadorId: "t1", tipo: "licencia_medica", fechaInicio: "2026-10-05", fechaFin: "2026-10-14", dias: 10, estado: "registrada" }],
+      "t1",
+      "2026-10",
+    );
+    const p = parametrosLiquidacionTrabajador({
+      periodo: "2026-10",
+      trabajador: { fechaIngresoISO: "2024-03-01" },
+      contrato: { bonoColacion: 60_000 },
+      empleador,
+      ausencias,
+    });
+    expect(p.diasVigentes).toBe(30);
+    expect(p.diasTrabajados).toBe(20);
+    expect(p.ausencias.diasLicencia).toBe(10);
+    expect(p.itemsHaberesNoImponiblesContrato[0].monto).toBe(40_000);
+  });
+
+  it("un permiso legal pagado no descuenta días", () => {
+    const ausencias = resumenAusenciasPeriodo(
+      [{ organizationId: "o", trabajadorId: "t1", tipo: "permiso_matrimonio", fechaInicio: "2026-10-05", fechaFin: "2026-10-09", dias: 5, estado: "registrada" }],
+      "t1",
+      "2026-10",
+    );
+    const p = parametrosLiquidacionTrabajador({
+      periodo: "2026-10",
+      trabajador: { fechaIngresoISO: "2024-03-01" },
+      empleador: parametrosEmpleadorDesdePerfil({}),
+      ausencias,
+    });
+    expect(p.diasTrabajados).toBe(30);
+    expect(p.ausencias.diasPermisoPagado).toBe(5);
   });
 });
 

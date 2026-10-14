@@ -4,13 +4,17 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Calendar as CalendarIcon, CheckCircle2, XCircle, FileText, RefreshCw, AlertTriangle, InfoIcon } from "lucide-react";
 import { toast } from "sonner";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
-import { useProyectoActivo } from "@/hooks/useProyectoActivo";
+import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService as RRHHDocumentosService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { motion, AnimatePresence } from "framer-motion";
 import { B2BHeader, B2BButton, B2BTable, B2BTableHeader, B2BTableBody, B2BTableRow } from "@/components/b2b";
 
 export default function VacacionesPage() {
-  const { proyectoId } = useProyectoActivo();
+  // Las solicitudes viven por organización (colección `vacaciones` con
+  // organizationId). Antes se consultaban con el id del proyecto activo y la
+  // pantalla salía siempre vacía.
+  const { sesion } = useAuth();
+  const orgId = sesion?.organizationId;
   const [solicitudes, setSolicitudes] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -29,14 +33,14 @@ export default function VacacionesPage() {
   });
 
   const cargarSolicitudes = useCallback(async () => {
-    if (!proyectoId) return;
+    if (!orgId) return;
     setCargando(true);
     try {
-      const data = await RRHHDocumentosService.listVacaciones(proyectoId);
+      const data = await RRHHDocumentosService.listVacaciones(orgId);
       
       const ordenadas = data.sort((a: any, b: any) => {
-        const timeA = a.createdAt?.seconds || 0;
-        const timeB = b.createdAt?.seconds || 0;
+        const timeA = a.creadoEn?.seconds || 0;
+        const timeB = b.creadoEn?.seconds || 0;
         return timeB - timeA;
       });
 
@@ -47,7 +51,7 @@ export default function VacacionesPage() {
     } finally {
       setCargando(false);
     }
-  }, [proyectoId]);
+  }, [orgId]);
 
   useEffect(() => {
     cargarSolicitudes();
@@ -64,7 +68,7 @@ export default function VacacionesPage() {
   };
 
   const handleAprobar = async (id: string) => {
-    if (!proyectoId) return;
+    if (!orgId) return;
     
     confirmAction(
       "APROBAR SOLICITUD",
@@ -99,7 +103,7 @@ export default function VacacionesPage() {
   };
 
   const handleRechazar = async (id: string) => {
-    if (!proyectoId) return;
+    if (!orgId) return;
     confirmAction(
       "RECHAZAR SOLICITUD",
       "¿ESTÁS SEGURO DE RECHAZAR ESTA SOLICITUD?",

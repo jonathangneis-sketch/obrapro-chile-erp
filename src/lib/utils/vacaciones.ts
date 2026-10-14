@@ -20,10 +20,23 @@ const CHILEAN_HOLIDAYS_2026 = [
   "2026-12-25"  // Navidad
 ];
 
+// Feriados nacionales 2027 (calendario oficial; los regionales de Arica y
+// Chillán no se incluyen). Con los traslados a lunes de la Ley 19.668.
+const CHILEAN_HOLIDAYS_2027 = [
+  "2027-01-01", "2027-03-26", "2027-03-27", "2027-05-01", "2027-05-21",
+  "2027-06-20", "2027-06-28", "2027-07-16", "2027-08-15", "2027-09-18",
+  "2027-09-19", "2027-10-11", "2027-10-31", "2027-11-01", "2027-12-08",
+  "2027-12-25",
+];
+
+/** Feriados nacionales conocidos (2026 y 2027), sin consultar la base. */
+export const FERIADOS_NACIONALES: readonly string[] = [...CHILEAN_HOLIDAYS_2026, ...CHILEAN_HOLIDAYS_2027];
+
 export const getFeriados = async (db?: FirebaseFirestore.Firestore) => {
   // Podríamos cargar de db.collection('config').doc('feriados')
   // Por ahora devolvemos la constante harcodeada para máxima velocidad.
-  return CHILEAN_HOLIDAYS_2026;
+  void db;
+  return [...FERIADOS_NACIONALES];
 };
 
 /**

@@ -23,17 +23,28 @@
  * misma convención de tasa (días/30 × 1,25) para no divergir en la cifra,
  * pero resuelven preguntas distintas y no se pueden fusionar en una sola.
  *
- * ── Qué NO calcula (a propósito) ─────────────────────────────────────────────
- * El feriado progresivo del Art. 68 (+1 día cada 3 años trabajados, después
- * de los primeros 10 años, pudiendo sumar antigüedad de empleadores
- * anteriores) NO está modelado: requeriría el historial laboral previo del
- * trabajador, que el sistema no tiene. Omitirlo sub-cuenta el saldo real
- * (un error reversible: se corrige a favor del trabajador el día que se
- * cargue ese dato) en vez de sobre-acreditar días que la empresa no debe
- * (un error tipo Art. 32: una vez pagado o autorizado, no se puede deshacer).
+ * ── Feriado progresivo (Art. 68) ─────────────────────────────────────────────
+ * Con 10 años de trabajo, para uno o más empleadores, se gana un día adicional
+ * por cada 3 nuevos años trabajados. De empleadores anteriores solo se pueden
+ * hacer valer hasta 10 años, y deben estar acreditados (certificado de
+ * cotizaciones, Inspección del Trabajo, etc.) — Dictamen 4551/222.
+ * El dato vive en `Trabajador.aniosTrabajoPrevios`; si no está cargado se
+ * cuentan solo los años con la empresa (error a favor de la empresa que se
+ * corrige al cargar el dato, nunca un día otorgado de más).
+ * Los días progresivos se ganan al cumplir cada año de servicio, igual que el
+ * feriado básico de ese año.
  */
 
 export const DIAS_FERIADO_ANUAL = 15;
+
+/**
+ * true si una solicitud de la colección `vacaciones` es de feriado. Las
+ * solicitudes antiguas no traen `tipo` y todas eran de vacaciones. Cualquier
+ * otro tipo (permisos, licencias) NO descuenta saldo de feriado.
+ */
+export function esSolicitudDeFeriado(tipo: unknown): boolean {
+  return tipo === undefined || tipo === null || tipo === "" || (typeof tipo === "string" && /vacaci|feriado/i.test(tipo));
+}
 
 /** Art. 70 CT: el empleador puede acordar con el trabajador acumular hasta
  *  dos períodos completos de feriado. Sobre ese tope, la ley obliga a la
@@ -51,10 +62,42 @@ const TASA_DEVENGO_DIARIA = DIAS_FERIADO_ANUAL / 12 / 30;
  * Devuelve 0 si las fechas son inválidas o `fechaCorte` es anterior al
  * ingreso (evita saldos negativos por datos corruptos).
  */
-export function diasFeriadoDevengados(fechaIngreso: Date, fechaCorte: Date): number {
+export function diasFeriadoDevengados(fechaIngreso: Date, fechaCorte: Date, aniosTrabajoPrevios = 0): number {
   const diasServicio = (fechaCorte.getTime() - fechaIngreso.getTime()) / (1000 * 60 * 60 * 24);
   if (!Number.isFinite(diasServicio) || diasServicio <= 0) return 0;
-  return diasServicio * TASA_DEVENGO_DIARIA;
+  return diasServicio * TASA_DEVENGO_DIARIA + diasFeriadoProgresivoGanados(fechaIngreso, fechaCorte, aniosTrabajoPrevios);
+}
+
+/** Tope de años con empleadores anteriores que se pueden hacer valer (Art. 68). */
+export const TOPE_ANIOS_PREVIOS_ART68 = 10;
+
+/** Días adicionales del feriado de un año en que el trabajador suma `aniosTotales` de trabajo. */
+export function diasProgresivosPorAnio(aniosTotales: number): number {
+  if (!Number.isFinite(aniosTotales) || aniosTotales < 13) return 0;
+  return Math.floor((aniosTotales - 10) / 3);
+}
+
+/** Años de servicio cumplidos con la empresa entre dos fechas. */
+export function aniosCumplidos(desde: Date, hasta: Date): number {
+  if (!(hasta > desde)) return 0;
+  let anios = hasta.getFullYear() - desde.getFullYear();
+  const aniversario = new Date(desde);
+  aniversario.setFullYear(desde.getFullYear() + anios);
+  if (aniversario > hasta) anios--;
+  return Math.max(0, anios);
+}
+
+/**
+ * Días progresivos ganados desde el ingreso hasta la fecha de corte: al
+ * cumplir cada año k con la empresa se suman los días que corresponden a
+ * k + años previos acreditados (con tope de 10).
+ */
+export function diasFeriadoProgresivoGanados(fechaIngreso: Date, fechaCorte: Date, aniosTrabajoPrevios = 0): number {
+  const previos = Math.min(TOPE_ANIOS_PREVIOS_ART68, Math.max(0, Math.floor(Number(aniosTrabajoPrevios) || 0)));
+  const cumplidos = aniosCumplidos(fechaIngreso, fechaCorte);
+  let total = 0;
+  for (let k = 1; k <= cumplidos; k++) total += diasProgresivosPorAnio(k + previos);
+  return total;
 }
 
 export interface SaldoFeriado {
@@ -76,8 +119,10 @@ export function saldoFeriado(params: {
   fechaIngreso: Date;
   fechaCorte: Date;
   diasUsados: number;
+  /** Años trabajados con empleadores anteriores, acreditados (Art. 68). */
+  aniosTrabajoPrevios?: number;
 }): SaldoFeriado {
-  const devengados = diasFeriadoDevengados(params.fechaIngreso, params.fechaCorte);
+  const devengados = diasFeriadoDevengados(params.fechaIngreso, params.fechaCorte, params.aniosTrabajoPrevios);
   const usados = Number.isFinite(params.diasUsados) ? Math.max(0, params.diasUsados) : 0;
   const disponibles = Math.max(0, Math.floor(devengados - usados));
   const periodosAcumulados = disponibles / DIAS_FERIADO_ANUAL;

@@ -25,6 +25,7 @@
  * para que el modal individual, el cierre masivo y la importación CSV
  * calculen exactamente igual. Funciones puras, sin I/O.
  */
+import { diasRemunerablesConAusencias, type ResumenAusenciasPeriodo } from "./ausencias";
 import {
   IMM_VIGENTE,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
@@ -259,6 +260,10 @@ export interface DatosContratoParaLiquidacion {
 
 export interface ParametrosLiquidacionTrabajador {
   periodo: string;
+  /** Días de contrato vigente en el mes, antes de descontar ausencias. */
+  diasVigentes: number;
+  /** Licencias y permisos del mes que se usaron (ceros si no se informaron). */
+  ausencias: Pick<ResumenAusenciasPeriodo, "diasLicencia" | "diasSinGoce" | "diasPermisoPagado" | "diasNoRemunerados">;
   planIsapreUF?: number;
   jornadaSemanalHoras?: number;
   diasTrabajados: number;
@@ -275,11 +280,27 @@ export function parametrosLiquidacionTrabajador(params: {
   contrato?: DatosContratoParaLiquidacion;
   empleador: ParametrosEmpleador;
   idSufijo?: string;
+  /**
+   * Licencias médicas y permisos del trabajador en el período (ver
+   * `resumenAusenciasPeriodo`). La licencia y el permiso sin goce no los
+   * remunera el empleador y se descuentan de los días; la colación y la
+   * movilización se pagan solo por los días efectivamente remunerados.
+   */
+  ausencias?: ResumenAusenciasPeriodo;
 }): ParametrosLiquidacionTrabajador {
   const { periodo, trabajador, contrato, empleador } = params;
-  const diasTrabajados = diasRemunerablesEnPeriodo(periodo, trabajador.fechaIngresoISO, trabajador.fechaTerminoISO);
+  const diasVigentes = diasRemunerablesEnPeriodo(periodo, trabajador.fechaIngresoISO, trabajador.fechaTerminoISO);
+  const ausencias = params.ausencias ?? { diasLicencia: 0, diasSinGoce: 0, diasPermisoPagado: 0, diasNoRemunerados: 0, tramos: [] };
+  const diasTrabajados = diasRemunerablesConAusencias(diasVigentes, ausencias);
   return {
     periodo,
+    diasVigentes,
+    ausencias: {
+      diasLicencia: ausencias.diasLicencia,
+      diasSinGoce: ausencias.diasSinGoce,
+      diasPermisoPagado: ausencias.diasPermisoPagado,
+      diasNoRemunerados: ausencias.diasNoRemunerados,
+    },
     planIsapreUF: planIsapreUFDe(trabajador.prevision, trabajador.valorPlanSalud),
     jornadaSemanalHoras: jornadaSemanalParaPeriodo(periodo, contrato?.jornadaHorasSemanales, contrato?.jornadaTipo),
     diasTrabajados,

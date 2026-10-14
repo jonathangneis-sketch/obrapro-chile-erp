@@ -165,7 +165,8 @@ service cloud.firestore {
         'liquidaciones_sueldo', 'contratos_trabajo', 'finiquitos',
         'trabajadores', 'vacaciones', 'asistencia_diaria', 'rrhh_seguridad',
         'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
-        'documentos_empresa', 'rrhh_periodos_cerrados', 'cphs_registro', 'cphs_actas'
+        'documentos_empresa', 'rrhh_periodos_cerrados', 'cphs_registro', 'cphs_actas',
+        'rrhh_ausencias'
       ] ? 'rrhh'
       : collectionId in [
         'finanzas_facturacion', 'finanzas_cuentas_bancarias',
@@ -608,7 +609,7 @@ service cloud.firestore {
     function esColeccionSensibleConRol(collectionId) {
       return collectionId in [
         'liquidaciones_sueldo', 'rrhh_periodos_cerrados', 'rrhh_lre_exports',
-        'contratos_trabajo', 'finiquitos',
+        'contratos_trabajo', 'finiquitos', 'rrhh_ausencias',
         'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
         'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
@@ -653,7 +654,9 @@ service cloud.firestore {
       // Nómina: mismo arreglo que ROLES_NOMINA en src/lib/auth/apiSession.ts.
       return collectionId in [
             'liquidaciones_sueldo', 'rrhh_periodos_cerrados', 'rrhh_lre_exports',
-            'contratos_trabajo', 'finiquitos'
+            'contratos_trabajo', 'finiquitos',
+            // Licencias médicas: dato de salud (Ley 21.719), mismo círculo que la nómina.
+            'rrhh_ausencias'
           ]
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
         : collectionId in [

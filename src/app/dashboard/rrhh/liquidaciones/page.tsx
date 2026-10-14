@@ -50,6 +50,8 @@ import {
 import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import type { ContratoTrabajo } from "@/types/rrhh";
+import { resumenAusenciasPeriodo, type AusenciaRRHH } from "@/lib/domain/hr/ausencias";
+import { ausenciasApplicationService } from "@/lib/services/ausenciasApplicationService";
 import {
   Plus,
   Search,
@@ -137,6 +139,8 @@ function construirPayloadLiquidacion(params: {
    * Isapre (columna 75 del archivo 105).
    */
   institucionSalud?: string;
+  /** Licencias y permisos del período ya descontados de `diasTrabajados` (snapshot). */
+  ausencias?: { diasLicencia: number; diasSinGoce: number; diasPermisoPagado: number };
 }): Omit<LiquidacionSueldo, "id" | "organizationId" | "generadaEn"> {
   const { resultado } = params;
   const legacy = camposLegacyDesdeItems(resultado);
@@ -183,6 +187,9 @@ function construirPayloadLiquidacion(params: {
         : undefined,
     montoVacaciones:
       resultado.montoVacaciones > 0 ? resultado.montoVacaciones : undefined,
+    diasLicencia: params.ausencias?.diasLicencia || undefined,
+    diasPermisoSinGoce: params.ausencias?.diasSinGoce || undefined,
+    diasPermisoPagado: params.ausencias?.diasPermisoPagado || undefined,
   };
 }
 
@@ -864,6 +871,11 @@ function LiquidacionesInner() {
         diasTrabajados: formData.diasTrabajados,
         proyectoId: formData.proyectoId,
         institucionSalud: formData.isapre,
+        ausencias: {
+          diasLicencia: formData.diasLicencia ?? 0,
+          diasSinGoce: formData.diasPermisoSinGoce ?? 0,
+          diasPermisoPagado: formData.diasPermisoPagado ?? 0,
+        },
       });
       const saved = await hrRepo.saveLiquidacion(payload, user);
       setItems((prev) => [saved, ...prev.filter((i) => i.id !== saved.id)]);
@@ -963,6 +975,17 @@ function LiquidacionesInner() {
     const fallidos: { trabajador: string; motivo: string }[] = [];
     let count = 0;
 
+    // Licencias y permisos del mes: la licencia y el permiso sin goce no los
+    // remunera el empleador. Si no se pueden leer, se avisa y se sigue con los
+    // días de contrato (los borradores se revisan antes de emitir).
+    let ausenciasOrg: AusenciaRRHH[] = [];
+    try {
+      ausenciasOrg = await ausenciasApplicationService.listar(organizationId);
+    } catch (errAus) {
+      console.error("[Liquidaciones] No se pudieron leer licencias y permisos:", errAus);
+      toast.warning("No se pudieron leer las licencias y permisos del mes: revisa los días de cada borrador.");
+    }
+
     for (const t of aLiquidar) {
       try {
         const tasaInfo = getTasaAFP(t.afp);
@@ -988,9 +1011,18 @@ function LiquidacionesInner() {
           contrato: t.contrato,
           empleador,
           idSufijo: `-${t.id}`,
+          ausencias: resumenAusenciasPeriodo(ausenciasOrg, t.id, filtroPeriodo),
         });
         if (params.diasTrabajados <= 0) {
-          fallidos.push({ trabajador: t.nombre, motivo: "sin días de contrato vigente en el período" });
+          fallidos.push({
+            trabajador: t.nombre,
+            motivo:
+              params.diasVigentes <= 0
+                ? "sin días de contrato vigente en el período"
+                : params.ausencias.diasLicencia > 0
+                  ? "licencia médica todo el mes: el subsidio lo paga la entidad de salud, no corresponde liquidación"
+                  : "permiso sin goce todo el mes: no hay días que remunerar",
+          });
           continue;
         }
 
@@ -1022,12 +1054,13 @@ function LiquidacionesInner() {
           resultado,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,
-          // El cierre masivo no conoce horas extra ni ausencias: parte de los
-          // días de contrato vigente en el mes y queda en borrador para que
-          // RRHH ajuste antes de emitir.
+          // El cierre masivo no conoce horas extra: parte de los días de
+          // contrato vigente menos licencias y permisos sin goce, y queda en
+          // borrador para que RRHH ajuste antes de emitir.
           diasTrabajados: params.diasTrabajados,
           proyectoId: t.proyectoId,
           institucionSalud: t.isapre,
+          ausencias: params.ausencias,
         });
 
         const saved = await hrRepo.saveLiquidacion(payload, user);

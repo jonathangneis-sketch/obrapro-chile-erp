@@ -16,7 +16,7 @@ import Link from "next/link";
 import {
   AlertTriangle, Award, BarChart3, CalendarClock, CalendarDays, CheckCircle2,
   ChevronDown, ChevronRight, Clock, Cake, FileSignature, FileText, FolderOpen,
-  GraduationCap, HardHat, HeartPulse, LayoutGrid, Landmark, ScanLine,
+  GraduationCap, HardHat, HeartPulse, LayoutGrid, Landmark, ScanLine, Stethoscope,
   ScrollText, ShieldAlert, ShieldCheck, Umbrella, Users, ArrowRightLeft,
   Banknote, Gavel, Handshake, type LucideIcon,
 } from "lucide-react";
@@ -46,6 +46,7 @@ const ICONOS: Record<IconoRrhh, LucideIcon> = {
   sence: GraduationCap,
   cumpleanos: Cake,
   cotizaciones: Landmark,
+  licencias: Stethoscope,
 };
 
 /* ───────────────────────── KPI ───────────────────────── */

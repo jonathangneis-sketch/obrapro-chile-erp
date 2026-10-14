@@ -35,6 +35,16 @@ admin/Cloud Functions.
   la colección `liquidaciones` quedó deprecada)
 - `asistencia_diaria` — id `${trabajadorId}_${fecha}`, vía `HRRepository`
 - `contratos_trabajo`, `finiquitos`, `vacaciones`, `sence_capacitaciones`
+- `rrhh_ausencias` — licencias médicas y permisos legales (`AusenciaRRHH` de
+  `@/lib/domain/hr/ausencias`): `tipo`, `fechaInicio`/`fechaFin` (YYYY-MM-DD,
+  inclusive), `dias` (hábiles o corridos según el tipo), `folioLicencia`,
+  `tipoLicencia` (1-7, DS 3/1984), `estado` `registrada|anulada` (no se borran).
+  Dato de salud: mismas reglas de rol que la nómina. La liquidación descuenta la
+  licencia y el permiso sin goce y guarda `diasLicencia`, `diasPermisoSinGoce` y
+  `diasPermisoPagado`. `vacaciones` solo descuenta saldo de feriado si `tipo` es
+  de vacaciones (o no tiene tipo).
+- `trabajadores.aniosTrabajoPrevios` (0-10) y `aniosTrabajoPreviosRespaldo`:
+  años acreditados con otros empleadores para el feriado progresivo (Art. 68).
 - Finanzas: `finanzas_facturacion` (facturas emitidas y recibidas; `origen` distingue
   factura real, CxP provisoria de recepción de OC `recepcion_oc` y obligaciones de
   nómina `nomina` — estas dos últimas nunca entran al Libro de Compras),

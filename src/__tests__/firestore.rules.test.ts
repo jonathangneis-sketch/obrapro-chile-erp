@@ -362,6 +362,22 @@ describe("ObraPro Firestore Security Rules", () => {
         await assertSucceeds(ctxRrhhA().collection("finiquitos").where("organizationId", "==", ORG_A).get());
       });
 
+      it("licencias médicas (rrhh_ausencias): RRHH las lista y registra; JEFE_TERRENO no las ve", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx.firestore().collection("rrhh_ausencias").doc("a-1").set({
+            organizationId: ORG_A, trabajadorId: "t1", tipo: "licencia_medica", estado: "registrada",
+          });
+        });
+        await assertSucceeds(ctxRrhhA().collection("rrhh_ausencias").where("organizationId", "==", ORG_A).get());
+        await assertSucceeds(
+          ctxRrhhA().collection("rrhh_ausencias").add({
+            organizationId: ORG_A, trabajadorId: "t1", tipo: "permiso_matrimonio", estado: "registrada",
+          }),
+        );
+        await assertFails(ctxJefeTerrenoA().collection("rrhh_ausencias").doc("a-1").get());
+        await assertFails(ctxJefeTerrenoA().collection("rrhh_ausencias").where("organizationId", "==", ORG_A).get());
+      });
+
       it("PERMITE a CONTADOR leer finanzas_facturacion y liquidaciones_sueldo", async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           await ctx

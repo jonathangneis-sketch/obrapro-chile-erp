@@ -79,6 +79,7 @@ const MODULO_POR_COLECCION: Record<string, ModuloPlan> = {
   sence_capacitaciones: "rrhh",
   documentos_empresa: "rrhh",
   rrhh_periodos_cerrados: "rrhh",
+  rrhh_ausencias: "rrhh",
   cphs_registro: "rrhh",
   cphs_actas: "rrhh",
   // Finanzas y Tesorería

@@ -81,6 +81,12 @@ export function LiquidacionPdfDocument({
   const itemsNoImponibles = resolverItemsNoImponibles(liq).filter((i) => i.monto > 0);
   const itemsDescuentos = resolverItemsDescuentos(liq).filter((i) => i.monto > 0);
   const dias = liq.diasTrabajados ?? 30;
+  // Licencia y permiso sin goce: días que el empleador no remunera (Art. 54 y DFL 44).
+  const ausencias = [
+    (liq.diasLicencia ?? 0) > 0 ? `${liq.diasLicencia} de licencia médica` : "",
+    (liq.diasPermisoSinGoce ?? 0) > 0 ? `${liq.diasPermisoSinGoce} de permiso sin goce` : "",
+  ].filter(Boolean);
+  const detalleAusencias = ausencias.length ? ` · ${ausencias.join(", ")}` : "";
 
   // `sueldoBase` guarda el sueldo PACTADO; lo efectivamente pagado sale del
   // total imponible menos los demás haberes imponibles (mismo cálculo del motor).
@@ -95,8 +101,8 @@ export function LiquidacionPdfDocument({
       concepto: "Sueldo base",
       detalle:
         Math.round(sueldoEfectivo) !== Math.round(liq.sueldoBase)
-          ? `${dias} de 30 días · pactado ${fmtCLP(liq.sueldoBase)}`
-          : `${dias} días trabajados`,
+          ? `${dias} de 30 días · pactado ${fmtCLP(liq.sueldoBase)}${detalleAusencias}`
+          : `${dias} días trabajados${detalleAusencias}`,
       monto: sueldoEfectivo,
     },
   ];

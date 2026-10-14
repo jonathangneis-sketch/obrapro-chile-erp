@@ -34,6 +34,8 @@ export const CAMPOS_EDITABLES_TRABAJADOR = [
   "fechaIngreso", "estado", "proyectoId",
   // Previsión y salud
   "afp", "prevision", "mutual", "planSalud", "valorPlanSalud", "asignacionFamiliar",
+  // Feriado progresivo (Art. 68)
+  "aniosTrabajoPrevios", "aniosTrabajoPreviosRespaldo",
   // Bancario
   "datosBancarios",
   // Adicional
@@ -93,6 +95,15 @@ export function validarCambiosTrabajador(cambios: CambiosTrabajador): string | n
     // contaminaba la liquidación, el costo de obra y el archivo Previred.
     if (typeof valor !== "number" || !Number.isFinite(valor) || valor < 0) {
       return `El campo "${campo}" debe ser un número mayor o igual a cero.`;
+    }
+  }
+
+  // Art. 68: los años con empleadores anteriores se cuentan enteros, de 0 a
+  // 10 (lo que la ley permite hacer valer).
+  const previos = cambios.aniosTrabajoPrevios;
+  if (previos !== undefined && previos !== null) {
+    if (typeof previos !== "number" || !Number.isInteger(previos) || previos < 0 || previos > 10) {
+      return "Los años con empleadores anteriores deben ser un número entero entre 0 y 10 (Art. 68).";
     }
   }
 

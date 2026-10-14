@@ -116,6 +116,32 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.22.0] — 2026-10-14
+
+RRHH etapa 2, primera parte: licencias médicas, permisos legales y feriado
+progresivo, conectados a la liquidación de sueldo.
+
+- **Licencias y permisos** (RRHH → Licencias y permisos, nueva pantalla):
+  licencia médica con folio y tipo (DS 3/1984), permisos del Art. 66 por
+  fallecimiento (Ley 21.441: hijo 10 días corridos, cónyuge 7 corridos, hijo en
+  gestación 7 hábiles, padre/madre/hermano 4 hábiles), nacimiento (Art. 195,
+  5 días), matrimonio o AUC (Art. 207 bis, 5 hábiles) y permisos con o sin goce.
+  Propone la fecha de término legal, avisa si se exceden los días legales y no
+  deja registrar dos ausencias que se crucen. No se borran: se anulan.
+- **Liquidación**: el modal y el cierre masivo descuentan los días de licencia
+  (los paga la COMPIN, la Isapre, la CCAF o la mutual) y de permiso sin goce;
+  colación y movilización se pagan por los días remunerados. La liquidación
+  guarda los días de licencia y permiso y el PDF los muestra. Un mes completo
+  de licencia ya no genera borrador.
+- **Feriado progresivo (Art. 68)**: la ficha del trabajador registra los años
+  acreditados con otros empleadores (tope 10) y el saldo de vacaciones suma un
+  día por cada 3 años nuevos sobre los 10.
+- **Correcciones**: la pantalla de Vacaciones consultaba con el id del proyecto
+  y salía vacía; ahora lee por organización. El saldo de feriado ya no descuenta
+  solicitudes que no son de vacaciones. Feriados nacionales 2027 cargados.
+- Reglas de Firestore: `rrhh_ausencias` solo para SUPER_ADMIN, ADMIN, RRHH y
+  CONTADOR (dato de salud, Ley 21.719). **Requiere desplegar las reglas.**
+
 ## [0.21.0] — 2026-10-13
 
 Diseño unificado de extremo a extremo: todas las pantallas del panel se leen y

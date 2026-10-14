@@ -173,6 +173,15 @@ export interface Trabajador {
   trabajoPesado?: boolean;
 
   /**
+   * Años trabajados con empleadores anteriores, ACREDITADOS (certificado de
+   * cotizaciones, Inspección del Trabajo, etc.). Alimenta el feriado
+   * progresivo del Art. 68; la ley permite hacer valer hasta 10.
+   */
+  aniosTrabajoPrevios?: number;
+  /** Con qué documento se acreditaron (`aniosTrabajoPrevios`). */
+  aniosTrabajoPreviosRespaldo?: string;
+
+  /**
    * Acreditaciones técnicas (SEC, SISS, Licencia D, etc.)
    */
   acreditaciones?: {

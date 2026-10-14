@@ -258,7 +258,7 @@ export function alertasDeTrabajador(
   {
     const fechaIngreso = toDate(t.fechaIngreso);
     if (fechaIngreso) {
-      const saldo = saldoFeriado({ fechaIngreso, fechaCorte: hoy, diasUsados: diasFeriadoUsados });
+      const saldo = saldoFeriado({ fechaIngreso, fechaCorte: hoy, diasUsados: diasFeriadoUsados, aniosTrabajoPrevios: t.aniosTrabajoPrevios });
       if (saldo.excedeTopeLegal) {
         alertas.push({
           ...base,

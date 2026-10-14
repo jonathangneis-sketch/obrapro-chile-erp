@@ -33,7 +33,12 @@ async function saldoDelTrabajador(
   const fechaIngreso = toDate(trabajadorData?.fechaIngreso);
   if (!fechaIngreso) return null;
   const diasUsados = await liquidacionAdminRepository.diasFeriadoUsados(trabajadorId, organizationId);
-  return saldoFeriado({ fechaIngreso, fechaCorte: new Date(), diasUsados });
+  return saldoFeriado({
+    fechaIngreso,
+    fechaCorte: new Date(),
+    diasUsados,
+    aniosTrabajoPrevios: Number(trabajadorData?.aniosTrabajoPrevios) || 0,
+  });
 }
 
 export async function GET(request: NextRequest) {

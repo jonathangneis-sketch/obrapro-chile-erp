@@ -31,6 +31,8 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { resumenAusenciasPeriodo, describirAusenciasPeriodo, type AusenciaRRHH } from "@/lib/domain/hr/ausencias";
+import { ausenciasApplicationService } from "@/lib/services/ausenciasApplicationService";
 import { diasFeriadoEnPeriodo, type SolicitudFeriado } from "@/lib/domain/hr/vacacionesPeriodo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
@@ -101,6 +103,12 @@ export interface LiquidacionFormState {
    * un trabajador, pero puede ajustarse manualmente. 0 si no hubo vacaciones.
    */
   diasVacacionesPeriodo: number;
+  /** Licencia médica del período (días ya descontados de `diasTrabajados`). Se carga de `rrhh_ausencias`. */
+  diasLicencia?: number;
+  /** Permiso sin goce del período (días ya descontados de `diasTrabajados`). */
+  diasPermisoSinGoce?: number;
+  /** Permisos legales pagados del período (informativo). */
+  diasPermisoPagado?: number;
   /** Plan Isapre pactado (UF). Vacío o 0 → 7% legal. Se carga desde la ficha del trabajador. */
   planIsapreUF?: number;
   /** Jornada semanal con que se valoriza la hora extra (pactada, con tope legal del período). */
@@ -142,8 +150,10 @@ function camposDerivados(
   p: LiquidacionFormState,
   t: TrabajadorOption,
   empleador: ParametrosEmpleador | undefined,
+  ausencias?: readonly AusenciaRRHH[] | null,
 ): Partial<LiquidacionFormState> {
   const params = parametrosLiquidacionTrabajador({
+    ausencias: ausencias ? resumenAusenciasPeriodo(ausencias, t.id, p.periodo) : undefined,
     periodo: p.periodo,
     trabajador: {
       prevision: t.isapre,
@@ -167,6 +177,9 @@ function camposDerivados(
   );
   return {
     diasTrabajados: Math.max(1, params.diasTrabajados),
+    diasLicencia: params.ausencias.diasLicencia,
+    diasPermisoSinGoce: params.ausencias.diasSinGoce,
+    diasPermisoPagado: params.ausencias.diasPermisoPagado,
     planIsapreUF: params.planIsapreUF,
     jornadaSemanalHoras: params.jornadaSemanalHoras,
     itemsHaberesNoImponibles: [...params.itemsHaberesNoImponiblesContrato, ...conservados],
@@ -259,8 +272,34 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   /** Vacaciones del trabajador en el período, cargadas desde Firestore al seleccionar trabajador+período. */
   const [loadingVacaciones, setLoadingVacaciones] = useState(false);
   const vacacionesClaveRef = useRef("");
+  /** Licencias y permisos de la organización (`rrhh_ausencias`), leídos al abrir. null = aún no cargan. */
+  const [ausencias, setAusencias] = useState<AusenciaRRHH[] | null>(null);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (!isOpen || !organizationId) return;
+    let cancelado = false;
+    ausenciasApplicationService
+      .listar(organizationId)
+      .then((lista) => {
+        if (cancelado) return;
+        setAusencias(lista);
+        // Recalcula los días del trabajador ya elegido con las ausencias recién leídas.
+        setForm((p) => {
+          const t = trabajadores.find((x) => x.id === p.trabajadorId);
+          return t ? { ...p, ...camposDerivados(p, t, empleador, lista) } : p;
+        });
+      })
+      .catch((err) => {
+        console.error("[LiquidacionFormModal] Error cargando licencias y permisos:", err);
+        if (!cancelado) toast.warning("No se pudieron leer las licencias y permisos: revisa los días a mano.");
+      });
+    return () => {
+      cancelado = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, organizationId]);
 
   useEffect(() => {
     if (!isOpen || !form.periodo) return;
@@ -278,7 +317,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     if (isOpen) {
       const base: LiquidacionFormState = { ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false, diasVacacionesPeriodo: initialForm.diasVacacionesPeriodo ?? 0 };
       const preseleccionado = trabajadores.find((x) => x.id === initialForm.trabajadorId);
-      setForm(preseleccionado ? { ...base, ...camposDerivados(base, preseleccionado, empleador) } : base);
+      setForm(preseleccionado ? { ...base, ...camposDerivados(base, preseleccionado, empleador, ausencias) } : base);
       // Cada apertura del modal parte sin sugerencia cargada: evita mostrar
       // el resultado de un trabajador/periodo distinto al recién seleccionado.
       setAsistenciaPeriodo(ASISTENCIA_PERIODO_INICIAL);
@@ -318,7 +357,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     if (t) {
       setForm((p) => {
         const next = { ...p, trabajadorId: t.id, trabajadorNombre: t.nombre, rut: t.rut, sueldoBase: t.sueldoBase, afp: t.afp, isapre: t.isapre, tipoContrato: t.tipoContrato, proyectoId: t.proyectoId };
-        return { ...next, ...camposDerivados(next, t, empleador) };
+        return { ...next, ...camposDerivados(next, t, empleador, ausencias) };
       });
       // Cargar vacaciones aprobadas del nuevo trabajador para el período actual
       if (organizationId) {
@@ -342,7 +381,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
       // jornada legal máxima (Ley 21.561) y la proporción de colación.
       if (name === "periodo") {
         const t = trabajadores.find((x) => x.id === p.trabajadorId);
-        if (t) return { ...next, ...camposDerivados(next, t, empleador) };
+        if (t) return { ...next, ...camposDerivados(next, t, empleador, ausencias) };
       }
       return next;
     });
@@ -574,6 +613,26 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         </label>
                       </div>
                     </div>
+                    {form.trabajadorId &&
+                      ((form.diasLicencia ?? 0) > 0 || (form.diasPermisoSinGoce ?? 0) > 0 || (form.diasPermisoPagado ?? 0) > 0) && (
+                        <div className="border border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] p-3 text-[12px] text-[var(--text-primary)]">
+                          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-info)]">Licencias y permisos del mes</p>
+                          <ul className="mt-1 space-y-0.5">
+                            {describirAusenciasPeriodo({
+                              diasLicencia: form.diasLicencia ?? 0,
+                              diasSinGoce: form.diasPermisoSinGoce ?? 0,
+                              diasPermisoPagado: form.diasPermisoPagado ?? 0,
+                              diasNoRemunerados: 0,
+                              tramos: [],
+                            }).map((linea) => (
+                              <li key={linea}>{linea}</li>
+                            ))}
+                          </ul>
+                          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                            Los días trabajados ya los descuentan. Se registran en Recursos humanos → Licencias y permisos.
+                          </p>
+                        </div>
+                      )}
                     {form.diasSinCotizar > 0 && (
                       <div className="text-[11px] font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-md p-2">
                         ⚠️ Alerta Legal: Los {form.diasSinCotizar} días sin cotizar obligan al ajuste de los topes imponibles.

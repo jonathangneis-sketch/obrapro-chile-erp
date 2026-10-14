@@ -7,7 +7,7 @@ import { generarYSubirComprobanteFeriado } from "@/lib/services/pdf/comprobanteF
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
-import { saldoFeriado } from "@/lib/domain/hr/feriadoLegal";
+import { saldoFeriado, esSolicitudDeFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { toDate } from "@/lib/shared/trabajador";
 import { notificarVacacionesAprobadas } from "@/lib/services/email/rrhhNotificaciones";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
@@ -101,7 +101,7 @@ export async function POST(
     // misma solicitud (todavía no está "Aprobado", así que la consulta ya la
     // deja fuera sola).
     const diasUsadosPrevios = await liquidacionAdminRepository.diasFeriadoUsados(trabajadorId, sesion.organizationId);
-    const saldo = saldoFeriado({ fechaIngreso, fechaCorte: new Date(), diasUsados: diasUsadosPrevios });
+    const saldo = saldoFeriado({ fechaIngreso, fechaCorte: new Date(), diasUsados: diasUsadosPrevios, aniosTrabajoPrevios: trabajador.aniosTrabajoPrevios });
 
     if (saldo.disponibles < diasADescontar) {
       return NextResponse.json(
@@ -159,10 +159,11 @@ export async function POST(
       const aprobadasSnap = await t.get(aprobadasQuery);
       let diasUsadosAlCommit = 0;
       for (const doc of aprobadasSnap.docs) {
+        if (!esSolicitudDeFeriado(doc.data().tipo)) continue;
         const dias = Number(doc.data().dias);
         if (Number.isFinite(dias) && dias > 0) diasUsadosAlCommit += dias;
       }
-      const saldoAlCommit = saldoFeriado({ fechaIngreso, fechaCorte: new Date(), diasUsados: diasUsadosAlCommit });
+      const saldoAlCommit = saldoFeriado({ fechaIngreso, fechaCorte: new Date(), diasUsados: diasUsadosAlCommit, aniosTrabajoPrevios: trabajador.aniosTrabajoPrevios });
       if (saldoAlCommit.disponibles < diasADescontar) {
         throw new ErrorAprobacion(
           `El trabajador ya no tiene saldo suficiente (Saldo: ${saldoAlCommit.disponibles} días, Solicita: ${diasADescontar} días). Es posible que se haya aprobado otra solicitud en paralelo.`,

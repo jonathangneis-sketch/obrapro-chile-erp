@@ -11,7 +11,7 @@ export type IconoRrhh =
   | "personas" | "asistencia" | "contratos" | "liquidaciones" | "documentos"
   | "vacaciones" | "cumplimiento" | "previred" | "finiquitos" | "costos"
   | "trato" | "mas" | "certificados" | "conciliacion" | "marcaje" | "arcop"
-  | "karin" | "fiscalizacion" | "cphs" | "sence" | "cumpleanos" | "cotizaciones";
+  | "karin" | "fiscalizacion" | "cphs" | "sence" | "cumpleanos" | "cotizaciones" | "licencias";
 
 export interface AccesoRrhh {
   href: string;
@@ -33,11 +33,12 @@ export const ACCESOS_PRINCIPALES_RRHH: AccesoRrhh[] = [
   { href: "/dashboard/rrhh/previred-mutual", etiqueta: "Previred", icono: "previred", nota: "Ley 16.744" },
   { href: "/dashboard/rrhh/finiquitos", etiqueta: "Finiquitos", icono: "finiquitos" },
   { href: "/dashboard/rrhh/costos-por-obra", etiqueta: "Costos por obra", icono: "costos" },
-  { href: "/dashboard/rrhh/tratos", etiqueta: "Trato", icono: "trato", nota: "Art. 44 CT" },
+  { href: "/dashboard/rrhh/ausencias", etiqueta: "Licencias y permisos", icono: "licencias", nota: "Art. 66 CT" },
 ];
 
 /** El resto de los módulos, tras el botón «Más». */
 export const ACCESOS_MAS_RRHH: AccesoRrhh[] = [
+  { href: "/dashboard/rrhh/tratos", etiqueta: "Trato", icono: "trato", nota: "Art. 44 CT" },
   { href: "/dashboard/rrhh/certificados", etiqueta: "Certificados laborales", icono: "certificados" },
   { href: "/dashboard/rrhh/conciliacion", etiqueta: "Control y conciliación", icono: "conciliacion", nota: "Art. 33 CT" },
   { href: "/dashboard/rrhh/asistencia/legal", etiqueta: "Marcaje legal (QR)", icono: "marcaje", nota: "Res. Ex. 38" },

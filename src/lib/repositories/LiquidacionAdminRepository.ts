@@ -17,6 +17,7 @@
  * multi-tenant, confiar en que "el id ya venía filtrado" es cómo se filtran
  * datos entre empresas.
  */
+import { esSolicitudDeFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { adminDb } from "@/lib/firebaseAdmin";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
@@ -260,6 +261,7 @@ export class LiquidacionAdminRepository {
 
     let total = 0;
     for (const doc of snap.docs) {
+      if (!esSolicitudDeFeriado(doc.data().tipo)) continue;
       const dias = Number(doc.data().dias);
       if (Number.isFinite(dias) && dias > 0) total += dias;
     }
@@ -282,6 +284,7 @@ export class LiquidacionAdminRepository {
     const porTrabajador = new Map<string, number>();
     for (const doc of snap.docs) {
       const data = doc.data();
+      if (!esSolicitudDeFeriado(data.tipo)) continue;
       const trabajadorId = data.trabajadorId as string | undefined;
       const dias = Number(data.dias);
       if (!trabajadorId || !Number.isFinite(dias) || dias <= 0) continue;

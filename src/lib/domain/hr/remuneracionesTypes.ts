@@ -277,6 +277,16 @@ export interface LiquidacionSueldo {
    */
   diasVacacionesPeriodo?: number;
   /**
+   * Días del período cubiertos por licencia médica (no los paga el empleador:
+   * los paga la COMPIN, la Isapre, la CCAF o la mutual). Ya descontados de
+   * `diasTrabajados`. Snapshot al emitir.
+   */
+  diasLicencia?: number;
+  /** Días de permiso sin goce de sueldo del período, ya descontados de `diasTrabajados`. */
+  diasPermisoSinGoce?: number;
+  /** Días de permisos legales pagados del período (Art. 66, 195, 207 bis): informativo. */
+  diasPermisoPagado?: number;
+  /**
    * Monto pagado por concepto de feriado legal = sueldoPactado / 30 × días.
    * Incluido en `totalNoImponible` y visible en el ítem "Feriado Legal" de
    * `itemsHaberesNoImponibles`. Ausente en liquidaciones anteriores a esta versión.
