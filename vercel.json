@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/indicadores-chile",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/reporte-semanal",
+      "schedule": "0 22 * * 0"
     }
   ]
 }

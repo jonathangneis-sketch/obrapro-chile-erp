@@ -1,0 +1,102 @@
+"use client";
+
+import { useState } from "react";
+import { FileDown, Loader2 } from "lucide-react";
+import { B2BBadge, B2BPanel } from "@/components/b2b";
+import type { EstadoAsistente } from "@/lib/ai/asistentes/tipos";
+import { botonPrimarioClase, botonSecundarioClase } from "./estilos";
+
+const TEXTO_ESTADO: Record<EstadoAsistente, string> = {
+  borrador: "Borrador",
+  revisado: "Revisado",
+  emitido: "Emitido",
+};
+
+interface Props {
+  estado: EstadoAsistente;
+  analizada: boolean;
+  desactualizada: boolean;
+  noVerificadas: number;
+  trabajando: boolean;
+  generandoPdf: boolean;
+  onEstado: (estado: EstadoAsistente, reconoce?: boolean) => Promise<unknown>;
+  onInforme: () => void;
+}
+
+/** Estado del informe (borrador → revisado → emitido) y descarga del PDF. Pasar a «revisado» exige reconocer las citas no verificadas. */
+export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerificadas, trabajando, generandoPdf, onEstado, onInforme }: Props) {
+  const [reconoce, setReconoce] = useState(false);
+  const [confirmarEmitir, setConfirmarEmitir] = useState(false);
+  const bloqueado = !analizada || desactualizada;
+
+  return (
+    <B2BPanel className="space-y-3 p-4 @md:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">Estado del informe</h3>
+        <B2BBadge tono={estado === "borrador" ? "neutro" : "ok"}>{TEXTO_ESTADO[estado]}</B2BBadge>
+      </div>
+      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+        {estado === "borrador" && "Es un borrador generado con ayuda de IA. Revisa los riesgos y sus citas; cuando estés conforme, márcalo como revisado."}
+        {estado === "revisado" && "Una persona revisó este informe. Puedes emitirlo (queda sin cambios) o volver a borrador para seguir editando."}
+        {estado === "emitido" && "Informe emitido: ya no admite cambios. Para otra versión, crea una nueva revisión."}
+      </p>
+
+      {estado === "borrador" && analizada && (
+        <div className="space-y-2">
+          {noVerificadas > 0 && (
+            <label className="flex min-h-11 cursor-pointer items-start gap-2 border border-[var(--status-error)] p-3 text-[13px] leading-relaxed text-[var(--text-primary)]">
+              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[var(--ink)]" checked={reconoce} onChange={(e) => setReconoce(e.target.checked)} />
+              <span>
+                Hay <strong>{noVerificadas}</strong> cita(s) vigentes <strong>no verificadas</strong>. Las revisé en el documento original (o descarté esos riesgos) y quiero continuar.
+              </span>
+            </label>
+          )}
+          <button
+            type="button"
+            className={botonPrimarioClase}
+            disabled={trabajando || bloqueado || (noVerificadas > 0 && !reconoce)}
+            onClick={() => onEstado("revisado", noVerificadas > 0 ? reconoce : undefined)}
+          >
+            Marcar como revisado
+          </button>
+          {desactualizada && <p className="text-xs text-[var(--text-secondary)]">Actualiza el análisis antes de marcarlo como revisado.</p>}
+        </div>
+      )}
+
+      {estado === "revisado" && (
+        <div className="flex flex-wrap items-center gap-2">
+          {confirmarEmitir ? (
+            <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Confirmar emisión">
+              <span className="text-xs text-[var(--text-secondary)]">Emitir es definitivo: el informe queda sin cambios.</span>
+              <button type="button" className={botonPrimarioClase} disabled={trabajando} onClick={() => onEstado("emitido")}>
+                Sí, emitir
+              </button>
+              <button type="button" className={botonSecundarioClase} onClick={() => setConfirmarEmitir(false)}>
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <>
+              <button type="button" className={botonPrimarioClase} disabled={trabajando || bloqueado} onClick={() => setConfirmarEmitir(true)}>
+                Emitir informe
+              </button>
+              <button type="button" className={botonSecundarioClase} disabled={trabajando} onClick={() => onEstado("borrador")}>
+                Volver a borrador
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="border-t border-[var(--border-subtle)] pt-3">
+        <button type="button" className={botonSecundarioClase} disabled={generandoPdf || trabajando} onClick={onInforme}>
+          {generandoPdf ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <FileDown size={14} aria-hidden />}
+          Informe PDF
+        </button>
+        <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+          El PDF lleva la marca ObraPro, el logo de tu empresa, el aviso de IA y de que no es asesoría legal. Un borrador sale marcado como «no emitido».
+        </p>
+      </div>
+    </B2BPanel>
+  );
+}

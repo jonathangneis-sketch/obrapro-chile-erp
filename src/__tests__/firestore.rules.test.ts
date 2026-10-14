@@ -670,6 +670,47 @@ describe("ObraPro Firestore Security Rules", () => {
     });
   });
 
+  describe("proyectos/{id}/asistente_* — Asistentes de obra (solo el servidor escribe)", () => {
+    async function seedProyecto(id = "pa", org = ORG_A) {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await db.collection("proyectos").doc(id).set({ organizationId: org });
+        await db
+          .collection("proyectos")
+          .doc(id)
+          .collection("asistente_contratos")
+          .doc("r1")
+          .set({ citas: [{ verificada: true }] });
+      });
+    }
+    const ref = (ctx: ReturnType<typeof ctxOwnerA>, id = "pa", col = "asistente_contratos") =>
+      ctx.collection("proyectos").doc(id).collection(col).doc("r1");
+
+    it("PERMITE leer a cualquier miembro de la organización dueña del proyecto", async () => {
+      await seedProyecto();
+      await assertSucceeds(ref(ctxLectorA()).get());
+      await assertSucceeds(ref(ctxEditorA()).get());
+    });
+
+    it("RECHAZA que owner o editor escriban desde el cliente (no pueden marcar citas como verificadas)", async () => {
+      await seedProyecto();
+      await assertFails(ref(ctxOwnerA()).update({ "citas": [{ verificada: true, cita: "inventada" }] }));
+      await assertFails(ref(ctxEditorA()).set({ citas: [] }));
+      await assertFails(ref(ctxOwnerA()).delete());
+      await assertFails(ref(ctxOwnerA(), "pa", "asistente_reuniones").set({ acta: "x" }));
+    });
+
+    it("RECHAZA leer a otra organización", async () => {
+      await seedProyecto();
+      await assertFails(ref(ctxOutsider()).get());
+    });
+
+    it("las demás subcolecciones del proyecto siguen escribibles por owner/editor", async () => {
+      await seedProyecto();
+      await assertSucceeds(ref(ctxEditorA(), "pa", "presupuesto_partidas").set({ codigo: "1.1" }));
+    });
+  });
+
   describe("tramites_dom (resuelve organizationId vía el proyecto padre)", () => {
     it("permite leer un trámite cuyo proyecto es de su organización", async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -1043,6 +1084,80 @@ describe("ObraPro Firestore Security Rules", () => {
           .collection("resumen_jornada")
           .doc("r1")
           .get(),
+      );
+    });
+  });
+
+  describe("organizaciones/{orgId}/uso_ia — contador de cuota de IA (solo servidor escribe)", () => {
+    const usoRef = (ctx: ReturnType<typeof ctxOwnerA>, orgId = ORG_A) =>
+      ctx
+        .collection("organizaciones")
+        .doc(orgId)
+        .collection("uso_ia")
+        .doc("2026-10");
+
+    async function seedUso(orgId = ORG_A) {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("organizaciones")
+          .doc(orgId)
+          .collection("uso_ia")
+          .doc("2026-10")
+          .set({ mes: "2026-10", consultas: 42, porAsistente: { lookahead: 42 } });
+      });
+    }
+
+    it("PERMITE leer el contador a un miembro con rol de aplicación ADMIN/SUPER_ADMIN", async () => {
+      await seedUso();
+      await assertSucceeds(usoRef(ctxOwnerA()).get()); // SUPER_ADMIN
+      await assertSucceeds(usoRef(ctxEditorA()).get()); // ADMIN
+    });
+
+    it("RECHAZA leer el contador a un miembro sin rol admin (lector/CLIENTE, GERENTE_PROYECTO)", async () => {
+      await seedUso();
+      await assertFails(usoRef(ctxLectorA()).get());
+      const ctxGerente = testEnv
+        .authenticatedContext("user-gerente", {
+          organizationId: ORG_A,
+          role: "editor",
+          rolAplicacion: "GERENTE_PROYECTO",
+        })
+        .firestore();
+      await assertFails(usoRef(ctxGerente).get());
+    });
+
+    it("RECHAZA a un usuario de otra organización o sin claim leer el contador de ORG_A", async () => {
+      await seedUso();
+      await assertFails(usoRef(ctxOutsider()).get());
+      await assertFails(usoRef(ctxNoClaim()).get());
+      await assertFails(usoRef(ctxAnon()).get());
+    });
+
+    it("RECHAZA a un usuario de ORG_A leer el contador de ORG_B (aislamiento entre tenants)", async () => {
+      await seedUso(ORG_B);
+      await assertFails(usoRef(ctxOwnerA(), ORG_B).get());
+    });
+
+    it("RECHAZA que el cliente escriba el contador, incluso owner/SUPER_ADMIN (no se puede reiniciar la cuota)", async () => {
+      await seedUso();
+      await assertFails(usoRef(ctxOwnerA()).set({ mes: "2026-10", consultas: 0 }));
+      await assertFails(usoRef(ctxOwnerA()).update({ consultas: 0 }));
+      await assertFails(usoRef(ctxOwnerA()).delete());
+      await assertFails(usoRef(ctxEditorA()).set({ mes: "2026-10", consultas: 0 }));
+    });
+
+    it("RECHAZA crear el documento del mes desde el cliente (no hay doc previo)", async () => {
+      await assertFails(usoRef(ctxOwnerA()).set({ mes: "2026-10", consultas: 0 }));
+    });
+
+    it("RECHAZA listar la colección a un miembro sin rol admin", async () => {
+      await seedUso();
+      await assertFails(
+        ctxLectorA().collection("organizaciones").doc(ORG_A).collection("uso_ia").get(),
+      );
+      await assertSucceeds(
+        ctxOwnerA().collection("organizaciones").doc(ORG_A).collection("uso_ia").get(),
       );
     });
   });

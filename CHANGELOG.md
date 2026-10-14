@@ -116,6 +116,69 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.24.0] — 2026-10-14
+
+Cinco asistentes de obra, un centro de asistentes dentro de cada proyecto y
+limpieza de la identidad visual (temas, componentes sobrantes, enlaces rotos).
+Regla común: el código calcula las cifras; la IA solo redacta o clasifica, y
+toda cita a un documento se comprueba contra su texto. Todo lo que genera la IA
+nace como borrador y pasa por revisado y emitido; nada se envía solo.
+
+**Asistentes de obra** (`/dashboard/proyectos/[id]/asistentes`)
+- Centro de asistentes con el uso de IA del mes y acceso a los cinco; ítem
+  «Asistentes» en el menú de la obra (el antiguo «Asistente IA» pasó a «Copiloto IA»).
+- **Lookahead de 3 a 6 semanas**: cruza cronograma, compras (solicitudes y OC),
+  consultas de diseño (RDI), cuadrillas y permisos. «Lista» significa «sin
+  restricciones registradas», no «verificada en terreno». Funciona con cualquier
+  plan; solo el resumen redactado exige plan con IA. Importa cronogramas desde
+  Excel (formatos tipo MS Project y P6), exporta Excel y PDF y crea tarjetas en
+  el Plan semanal desde una restricción.
+- **Secretario de reuniones**: agenda armada con los datos de la obra (incluye
+  las restricciones abiertas del Lookahead), acta con citas verificadas contra
+  la transcripción (.txt, .vtt, .srt, .docx o texto pegado; no transcribe
+  audio), compromisos con seguimiento, PPC semanal calculado por el sistema,
+  correo en borrador y PDF del acta.
+- **Reporte del domingo**: informe semanal con curva S, SPI, PPC, partidas
+  atrasadas, fotos e incidencias; borrador automático los domingos desde las
+  18:00 hora de Chile (cron, exige `CRON_SECRET`); PDF y envío por correo apagado
+  por defecto.
+- **Revisor de contratos**: riesgos con cláusula y página, multas calculadas por
+  código, conflictos entre documentos y lo que no está; informe en PDF. Máximo
+  4 MB por archivo, 8 documentos y 400 páginas por revisión; PDF escaneado
+  queda excluido (no hay OCR).
+- **Cerebro del expediente**: preguntas y comparaciones sobre los PDF de la obra
+  con cita verificada, versionado de documentos y chat por usuario. Sin
+  embeddings: búsqueda léxica (BM25) con sinónimos.
+- Infraestructura común (`src/lib/ai/asistentes/`): salida estructurada,
+  verificación de citas, cuota mensual por organización (`uso_ia`), defensa
+  contra instrucciones ocultas en documentos y reintento con devolución de
+  cuota si el modelo falla.
+- Reglas de Firestore: `asistente_*` y `uso_ia` solo se escriben desde el
+  servidor. La regla comodín de `proyectos/{id}/{coleccion}` ahora excluye
+  `asistente_*` desde dentro (con reglas en OR, un bloque aparte no restringía).
+
+**Identidad y limpieza**
+- Solo dos temas (ObraPro claro y Grafito); los temas antiguos guardados se
+  convierten solos. Sin sombras ni esquinas redondeadas por defecto; el estado
+  «info» pasa a gris.
+- Se eliminaron 55 archivos sin uso (componentes huérfanos, maquetas, capturas,
+  la ruta `licitacion/`) y 7 reportes de junio pasaron a `docs/archivo/`.
+- El centro de Proyectos ya no tiene enlaces a páginas inexistentes
+  (alertas/reportes/recursos); se quitó la tarjeta «Supervisión Global» (no tenía
+  datos) y las etiquetas BI/Pro.
+- Se quitaron del menú de la obra «Calidad» y «Documentación» (eran páginas
+  «no disponible») y la mención del proveedor de IA en el Copiloto.
+- `analizar-bases` de Licitaciones lee los PDF por página con el mismo lector
+  de los asistentes: las bases ya analizadas se vuelven a analizar una vez.
+
+**Sin validar contra servicios reales** (solo con simulaciones y emulador):
+modelo de IA real, envío de correo, cron en Vercel, exports reales de P6/MS
+Project, revisión visual de los PDF, y los asistentes con documentos reales.
+Antes de ofrecerlos a clientes hay que probar cada uno con una obra real.
+
+**Variables de entorno necesarias:** `GEMINI_API_KEY` (y opcional `GEMINI_MODEL`),
+`CRON_SECRET`, clave de Resend para correos.
+
 ## [0.23.0] — 2026-10-14
 
 Rediseño del panel y de la página pública con la identidad ObraPro: tinta,

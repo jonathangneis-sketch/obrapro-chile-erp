@@ -168,6 +168,10 @@ const jsonLd = {
  * Script anti-FOUC — se ejecuta SINCRONAMENTE en el navegador antes del primer paint.
  * Escrito como string literal para evitar que TypeScript o PowerShell lo interpole.
  * Lee localStorage, aplica data-theme y data-mode en <html> antes de React hidratar.
+ * Solo existen dos temas (canvas claro y graphite oscuro): los ids retirados se
+ * migran con LG (oscuros → graphite, light-enterprise → canvas) y cualquier
+ * valor desconocido cae al default. Mantener DK/LG alineados con THEMES y
+ * LEGACY_THEME_MAP de src/lib/theme/_definitions.ts.
  *
  * En las páginas públicas (/, /login, /portal/login) NO se aplica el tema
  * guardado del ERP: usan siempre el tema por defecto. Además la landing y el
@@ -176,12 +180,15 @@ const jsonLd = {
 const antiFlashScript: string = [
   "(function(){",
   "  var K='obrapro:theme',D='obrapro-canvas',",
-  "      DK=['graphite','midnight','ingenieria-clasica','ocean','emerald','royal','sunset','obrapro-industrial'],",
+  "      DK=['graphite'],",
+  "      LG={'midnight':'graphite','ingenieria-clasica':'graphite','ocean':'graphite','emerald':'graphite','royal':'graphite','sunset':'graphite','obrapro-industrial':'graphite','light-enterprise':'obrapro-canvas'},",
   "      P=location.pathname,",
   "      PUB=(P==='/'||P==='/login'||P.indexOf('/login/')===0||P==='/portal/login'||P.indexOf('/portal/login/')===0);",
   "  try{",
   "    var s=PUB?null:localStorage.getItem(K);",
   "    var t=s||D;",
+  "    if(Object.prototype.hasOwnProperty.call(LG,t))t=LG[t];",
+  "    if(t!==D&&DK.indexOf(t)===-1)t=D;",
   "    var m=DK.indexOf(t)!==-1?'dark':'light';",
   "    document.documentElement.setAttribute('data-theme',t);",
   "    document.documentElement.setAttribute('data-mode',m);",

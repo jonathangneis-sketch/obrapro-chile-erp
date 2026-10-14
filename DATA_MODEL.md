@@ -116,6 +116,22 @@ admin/Cloud Functions.
     tercero. Anular en ObraPro NO anula el DTE ante el SII: se hace con una nota
     de crédito. Si la emisión es incierta (timeout) el documento queda `emitiendo`
     y se reintenta con la MISMA clave.
+- **Cuota mensual de IA de los Asistentes de obra** (oct-2026):
+  `organizaciones/{orgId}/uso_ia/{yyyy-mm}` (el id es el mes calendario en hora de
+  Chile, `America/Santiago`). Es el medidor del límite `iaConsultasMes` de
+  `planLimits(plan)` (`Infinity` = sin tope; los planes con `ia:false` ni llegan a
+  contar). Campos: `mes` (`"2026-10"`), `consultas` (total del mes; es lo que se
+  compara con el límite), `porAsistente` (`{ lookahead: n, reuniones: n,
+  "reporte-semanal": n, "revisor-contratos": n, expediente: n }`), `actualizadoEn`
+  (ISO 8601) y `ultimoUid`. Una consulta = una solicitud de generación del usuario
+  (no cada reintento interno de validación); si el modelo falla, la consulta se
+  devuelve. Lo escribe SOLO el servidor (`src/lib/ai/asistentes/cuota.ts`: Admin
+  SDK, transacción + `FieldValue.increment`, así dos solicitudes simultáneas no
+  pasan el tope). Reglas: lectura solo para miembros con `rolAplicacion`
+  `SUPER_ADMIN`/`ADMIN`, escritura `false` para todo cliente (bloque propio
+  `match /uso_ia/{mes}` y exclusión del catch-all de subcolecciones de
+  organización; si el cliente pudiera escribirlo, un owner/editor reiniciaría su
+  cuota desde la consola). No es un documento legal: no hay snapshot inmutable.
 - `crm_*`, `legal_*`, `activos_maquinaria`, `configuracion_*`, …
 - CRM comercial: `crm_clientes`, `crm_oportunidades` (pipeline) y `crm_propuestas`
   (cotizaciones). Estados de propuesta en el vocabulario del dominio
@@ -257,3 +273,180 @@ Ninguno se cablea en esta pasada — es trabajo de UI nuevo, no limpieza de
 deuda. Prioridad sugerida si se retoma: `cev`/`condensation` (menor
 esfuerzo, forms simples) antes que el editor matricial.
 
+## Asistente 01 · Lookahead de 4 semanas — `proyectos/{id}/asistente_lookahead/{fecha}_{N}s`
+
+Snapshot opcional del cálculo del día (id determinístico: fecha en
+America/Santiago + semanas de la ventana, p. ej. `2026-10-14_4s`; un snapshot
+por día y ventana, se sobrescribe). **Escritura solo desde el servidor**
+(Admin SDK, `/api/asistentes/lookahead/snapshot`); las reglas ya cubren
+`proyectos/{id}/asistente_*`. El cálculo en sí NO se persiste: es una función
+pura (`src/lib/domain/asistentes/lookahead/lookaheadEngine.ts`) sobre datos que
+ya existen, y se recalcula en cada GET.
+
+Campos: `fecha`, `semanas`, `versionMotor`, `resultado` (el `ResultadoLookahead`
+completo; si supera ~700 KB se guarda sin el detalle y `resultadoOmitido=true`),
+`resumen` (`texto`, `accionesSugeridas`, `estado` borrador|revisado|emitido,
+`generadoConIA`, `trazabilidad{modelo,versionPrompt,creadoPor,creadoEn,entradasHash}`,
+`cifrasNoRespaldadas`, `editadoPor`, `editadoEn`) o `null`, `guardadoPor`, `guardadoEn`.
+
+Fuentes que lee (no crea colecciones nuevas):
+- Cronograma: `herramientas/programacion` (`NodoGantt`, preferido) o, si no existe,
+  `cronograma` (`TareaGantt`); cruce con partidas por `presupuesto_partidas`.
+  Hay dos cronogramas independientes en el repo; si ambos existen se usa el primero y se avisa.
+- Materiales: `solicitudes_materiales` + `ordenes_compra` (por `partidaId`).
+- Planos / diseño: `rdis` (vínculo por actividad o partida si el registro lo trae).
+- Cuadrillas: `plan_semanal` (`TarjetaLean`).
+- Permisos: `herramientas/expediente-dom` + `tramites_dom`.
+- Importación de cronograma desde Excel (P6 / MS Project): escribe en
+  `herramientas/programacion` por `estadoHerramientaService` (con historial);
+  `partidaId` guarda el NOMBRE de la actividad (la pantalla Programación lo muestra así).
+- Tarjetas creadas desde una restricción: `proyectos/{id}/plan_semanal/{id determinístico}`
+  con `tareaGanttId: "sin-vincular"` y `origen{asistente:"lookahead",actividadId,restriccionId,tipo}`.
+
+Sin dato estructurado hoy: responsable por restricción en `rdis`, vínculo
+`rdis` → actividad/partida, y fecha comprometida de planos. El motor lo declara
+como `dato_faltante` / "responsable no registrado" en vez de suponerlo.
+
+## Asistente 02 · Secretario de reuniones — `proyectos/{id}/asistente_reuniones/{reunionId}` y `proyectos/{id}/asistente_compromisos/{compromisoId}`
+
+Dos colecciones bajo `proyectos/{id}/asistente_*` (las reglas ya las cubren:
+**escritura solo desde el servidor**, Admin SDK, rutas `/api/asistentes/reuniones/**`).
+Dominio puro en `src/lib/domain/asistentes/reuniones/`; repositorio
+`ReunionesAdminRepository`.
+
+`asistente_reuniones/{uuid}`: `titulo`, `fecha` (YYYY-MM-DD, Chile), `hora`, `lugar`,
+`tipo` (coordinacion_semanal|cliente|subcontratistas), `asistentes[{nombre,cargo,empresa,email,presente}]`,
+`agenda[ItemAgenda]` (se recalcula por código; los ítems `manual:*` se conservan),
+`transcripcion` (solo el resumen: formato, nombre, nº de segmentos, hablantes, `hash`,
+advertencias), `acta` (asistentes, acuerdos, compromisos, riesgos, causasPropuestas,
+noEncontrado; cada ítem con `cita{segmento,cita,verificada,motivo?}` verificada por el
+servidor), `ppc` (foto CONFIRMADA: semana, planificadas, cumplidas, ppc, tarjetas,
+causas confirmadas, pareto), `estado` borrador|revisado|emitido, `trazabilidad`
+(modelo, versionPrompt, entradasHash), `envios[]` (correos enviados), auditoría
+(`creadoPor/En`, `revisadoEn`, `emitidoEn/Por`, `actualizadoEn`), `organizationId`.
+El texto completo de la transcripción vive aparte, en
+`asistente_reuniones/{id}/transcripcion/segmentos` (`{segmentos:[{n,inicio?,hablante?,texto}]}`),
+para que el documento principal no crezca; el segmento `n` es la «página» citable.
+
+`asistente_compromisos/{reunionId}_{itemId}` (los del acta; id determinístico, re-guardar el
+acta no duplica) o `{uuid}` (manuales): `reunionId|null`, `descripcion`, `responsable`,
+`fechaCompromiso|null`, `estado` **abierto|cumplido**, `cumplidoEn/Por`, `nota`,
+`origen` acta|manual, `actaItemId`, `cita`. **`vencido` NO se guarda**: se calcula por código
+(fecha < hoy en Chile y sigue abierto; sin fecha nunca vence). Los compromisos del acta solo
+existen mientras el acta está `revisado`/`emitido`; volver a borrador retira los abiertos.
+
+Reglas: el PPC es SIEMPRE cumplidas ÷ planificadas sobre `plan_semanal` (tarjetas cuyo
+`fechaFinPropuesta` cae en la semana lunes–domingo; cumplida = `TERMINADA`; sin
+planificadas → `null`, no 0 ni 100). La IA solo propone causas (taxonomía fija: materiales,
+mano_de_obra, equipos, diseno_rfi, permisos, coordinacion, clima, previos, otras); quedan
+registradas al confirmarlas una persona. La fecha de un compromiso la resuelve el código
+desde el plazo dicho; si es ambigua queda `null`. El correo de seguimiento es un borrador
+y solo se envía con confirmación explícita y acta revisada. Lee, sin escribir:
+`plan_semanal`, `cronograma`, nombre del proyecto y datos de la organización.
+Sin audio: la entrada es texto (.txt/.vtt/.srt/.docx/pegado).
+
+## Asistente 05 · Cerebro del expediente — `proyectos/{id}/asistente_expediente_docs`, `…_chats`, `…_cache`
+
+**No confundir con `expediente_docs`** (raíz, expediente LEGAL de la organización): son
+cosas distintas. Las cuatro rutas siguientes son **solo-servidor** (regla `asistente_*`;
+escribe el Admin SDK desde `/api/asistentes/expediente/**`). Dominio puro en
+`src/lib/domain/asistentes/expediente/`; repositorio `expedienteRepository.ts`.
+
+- `asistente_expediente_docs/{docId}` — `docId = doc_` + 20 hex del SHA-256 del archivo
+  (mismo archivo = mismo id = duplicado rechazado). Campos: `organizationId`, `tipo`
+  (especificacion|plano|memoria|consulta|norma|otro), `titulo`, `nombreArchivo`, `grupoId`
+  (`tipo:titulo-normalizado`, clave de versionado), `version` (etiqueta libre: "1", "Rev. B"),
+  `vigente` (la versión más alta del grupo; solo ésta se consulta por defecto; se recalcula
+  al subir y al borrar), `hash`, `bytes`, `paginas`, `paginasConTexto`, `paginasSinTexto[]`,
+  `paginasRecortadas[]`, `paginasSospechosas[]` (texto dirigido a la IA: alerta, no bloqueo),
+  `estadoTexto` con_texto|parcial|sin_texto (**sin_texto = escaneado, requiere OCR; se guarda
+  pero queda excluido de las respuestas**), `storagePath`, `creadoPor`, `creadoEn`.
+- `asistente_expediente_docs/{docId}/paginas/{n}` — `{pagina, texto, recortada, caracteres}`.
+  Una por página con texto (las vacías no se guardan). El texto se recorta a 900 KiB UTF-8
+  (límite de 1 MiB de Firestore) y `recortada:true` lo avisa. El texto es el original: las
+  citas se verifican contra él.
+- `asistente_expediente_chats/{uid}` — una conversación por persona y obra:
+  `{id, mensajes[], actualizadoEn}`; se guardan solo los últimos 12 mensajes (y ≤ 700 KB).
+  Cada respuesta guarda sus citas YA verificadas (`verificada`, `extracto`, `motivo`),
+  `noEncontrado`, `seguimientoSugerido`, `alcance` (documentos consultados y excluidos) y
+  `modelo`. Lectura/escritura concurrente sin transacción: dos preguntas simultáneas del
+  mismo usuario pueden perder un mensaje del historial.
+- `asistente_expediente_cache/{sha256}` — respuesta ya verificada. Clave = SHA-256 de
+  (modo, consulta normalizada, id+hash de cada documento consultado, historial, presupuesto,
+  `VERSION_PROMPT`): al subir/borrar un documento la clave cambia sola. `expiraEn` (ISO,
+  30 días) se respeta al leer; `expiraTtl` (Timestamp) permite activar una política TTL de
+  Firestore sobre ese campo (no está activada; sin ella las entradas vencidas quedan).
+- Storage: `proyectos/{id}/asistente_expediente/{docId}.pdf` (original). Cerrado a todo
+  cliente por el "default deny" de `storage.rules`; se sirve por
+  `/api/asistentes/expediente/documentos/{docId}/archivo`.
+
+Reglas: el código recupera (BM25 + términos extra de la expansión de consulta), empaqueta
+dentro de 60 000 caracteres y verifica; el modelo solo propone sinónimos de búsqueda (ve
+únicamente la pregunta) y redacta afirmaciones con cita. Sin coincidencias léxicas no se
+llama al modelo. Límites por defecto: 4 MB por archivo (tope de cuerpo de Vercel; ajustable
+con `EXPEDIENTE_MAX_BYTES` hasta 15 MB), 300 páginas por documento, 40 documentos y 2 000
+páginas con texto por obra. Cuota: 1 consulta por pregunta o comparación que use el modelo;
+un acierto de caché, la falta de documentos y las validaciones previas no consumen. Sin
+embeddings: `Recuperador` (`src/lib/ai/asistentes/recuperacion.ts`) es el punto de extensión.
+
+## Asistente 04 · Revisor de contratos — `proyectos/{id}/asistente_contratos/{revisionId}`
+
+**Un solo hogar: bajo el proyecto** (decisión: no existe `organizaciones/{org}/revisiones_contrato`;
+una licitación previa a la obra se revisa dentro del proyecto/estudio que la contiene). Solo-servidor
+(regla `asistente_*`; Admin SDK desde `/api/asistentes/contratos/**`). Dominio puro en
+`src/lib/domain/asistentes/contratos/`; repositorio `contratosRepository.ts`; servicio
+`revisorContratosService.ts`. El análisis de bases de Licitaciones (`licitaciones/{id}`) no se toca.
+
+- `asistente_contratos/{rev_<16 hex>}` — `titulo`, `estado` (borrador|revisado|emitido),
+  `documentos[{id:"d1".., nombre, rol(bases|tdr|contrato|expediente|adenda|consultas), origen(pdf|texto),
+  hash, paginas, paginasConTexto, escaneado, paginasSinTexto[], excluido, motivoExclusion, caracteres}]`
+  (máx. 8; **un PDF escaneado queda registrado y `excluido:true`: sin OCR no se lee**), `analizada`,
+  `cacheKey` (SHA-256 de documentos + `VERSION_PROMPT`), `hashEntradas`, `analizandoDesde` (bloqueo
+  anti doble clic, 6 min), `trazabilidad` (modelo, versionPrompt, creadoPor, creadoEn, entradasHash)
+  y el análisis: `riesgos[]` (categoria, clausula, titulo, descripcion, severidad alta|media|baja,
+  accionSugerida, impacto{tipo,descripcion,penalidadId}, `cita{documentoId,documento,pagina,cita,
+  verificada,extracto,motivo}`, `estado` pendiente|revisado|descartado, `editado`), `conflictos[]`
+  (`citaA` y `citaB`), `noEncontrado[]` (con `posiblesApariciones`), `penalidades[]` (parámetros
+  extraídos + `impacto` **calculado por el código** + `incluidaEnTotales`), `datosContrato`, `impacto`
+  (resumen), `resumenVerificacion`, `advertencias[]`, `cobertura`. Las citas no verificadas se guardan
+  con `verificada:false` y se muestran como «No verificada». Tamaño: ≤ 40 riesgos, 15 conflictos,
+  12 penalidades: muy por debajo de 1 MiB.
+- `asistente_contratos/{id}/paginas/{docId}_{n:0000}` — `{documentoId, pagina, texto}` (texto original; las
+  citas se verifican contra él; los textos pegados se parten en secciones de ~3.000 caracteres).
+- `asistente_contratos/{id}/resultado/base` — análisis tal como salió del modelo, sin ediciones
+  humanas, con su `cacheKey`: una revisión con los mismos documentos y la misma versión de prompt lo
+  reutiliza sin llamar al modelo (la consulta de cuota se devuelve).
+
+Límites: 8 documentos y 400 páginas por revisión; 4 MB por archivo (tope de cuerpo de Vercel); sobre
+300.000 caracteres se envía una selección léxica de páginas y la cobertura parcial queda declarada
+(`cobertura`, `advertencias`). Cuota: 1 consulta por análisis solicitado (sin consumo en caché, en
+validaciones previas ni en fallas del modelo). El informe PDF (`/api/asistentes/contratos/pdf`) se genera
+al pedirlo, no se archiva.
+
+### Asistente 03 · Reporte del domingo — `proyectos/{id}/asistente_reportes/{yyyy-Www}` y `_config`
+
+Solo-servidor (Admin SDK desde `/api/asistentes/reporte-semanal/**` y el cron
+`/api/cron/reporte-semanal`). Dominio puro en `src/lib/domain/asistentes/reporteSemanal/`; servicio
+`reporteSemanalService.ts`; repositorio `ReporteSemanalAdminRepository.ts`. Un documento por proyecto y
+semana ISO (id = clave natural `yyyy-Www`, semana lunes-domingo en America/Santiago); el cron solo
+crea (`crear` es create-only, idempotente) y **solo borradores**.
+
+- `ReporteSemanalDoc`: `clave`, `proyectoId`, `organizationId`, `semana{inicio,fin,...}`, `estado`
+  (borrador|revisado|emitido), `origen` (manual|cron), `version`, `cifras` (**snapshot inmutable** de los
+  números de la semana: avance real vs. programado, curva S, partidas atrasadas, metrados, incidencias,
+  fotos y `faltantes[]`), `cifrasHash` (SHA-256 de `cifras`; `integridadOk` se calcula al leer, no se
+  guarda), `resumen{texto, puntosAtencion[], origen (ia|plantilla), editado, iaNoUsada{motivo}}`,
+  `trazabilidad`, `revisadoPor/En`, `emitidoPor/En`, `envios[]` (máx. 20: destinatarios, quién, cuándo,
+  resultado), `creadoEn`, `actualizadoEn`. Solo el `resumen` es editable; las `cifras` no. El texto
+  con IA se valida contra las cifras (cualquier número no presente se rechaza y cae a la plantilla).
+- `proyectos/{id}/asistente_reportes/_config` — `envioHabilitado`, `envioAutomatico`, `destinatarios[]`,
+  más quién/cuándo lo activó (`automaticoPor`, `actualizadoPor/En`). El correo está apagado por
+  defecto; el envío manual exige reporte revisado y confirmación; el cron nunca envía salvo activación
+  explícita guardada por un usuario con permiso «configuracion».
+- Fuentes leídas (solo lectura): `presupuesto_partidas`, `herramientas/programacion`, `partes_diarios`
+  (solo `fecha` y `avance` en la consulta histórica; de la semana, además `clima.fotosUrls`),
+  `plan_semanal`, `rdis`, `no_conformidades` (raíz y subcolección), `sso_accidentes`. Las fotos se
+  **cuentan** y solo se guardan enlaces `https://` (máx. 12); las incrustadas `data:`/`blob:` no entran al
+  snapshot (`fotos.sinEnlace`), para no acercarse a 1 MiB.
+- No es documento legal ni se firma; sí se conserva inmutable (`cifras` + hash) para poder reconstruir
+  lo que se informó. El PDF (`/api/asistentes/reporte-semanal/pdf`) se genera al pedirlo, no se archiva.

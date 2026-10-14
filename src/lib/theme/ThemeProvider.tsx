@@ -28,8 +28,7 @@ import {
   THEME_STORAGE_KEY,
   getThemeDefinition,
   applyThemeToDOM,
-  isValidThemeId,
-  resolveInitialTheme,
+  normalizeThemeId,
 } from "./_definitions";
 import { persistThemePreference, loadThemeFromFirestore } from "./persistTheme";
 
@@ -57,7 +56,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   theme: DEFAULT_THEME,
   themeDefinition: getThemeDefinition(DEFAULT_THEME),
   themes: THEMES,
-  isDark: true,
+  isDark: false,
   setTheme: () => {},
 });
 
@@ -82,8 +81,10 @@ export function ThemeProvider({ children, uid = null }: ThemeProviderProps) {
    */
   const [theme, setThemeState] = useState<ThemeId>(() => {
     if (typeof document !== "undefined") {
-      const fromDOM = document.documentElement.getAttribute("data-theme");
-      if (isValidThemeId(fromDOM)) return fromDOM;
+      const fromDOM = normalizeThemeId(
+        document.documentElement.getAttribute("data-theme"),
+      );
+      if (fromDOM) return fromDOM;
     }
     return DEFAULT_THEME;
   });
@@ -112,8 +113,8 @@ export function ThemeProvider({ children, uid = null }: ThemeProviderProps) {
   // Sin preferencia guardada se usa SIEMPRE el tema oficial (DEFAULT_THEME),
   // sin seguir el modo claro/oscuro del sistema operativo. Antes, un sistema
   // oscuro aterrizaba en "graphite" y uno claro en "light-enterprise" (azul
-  // marino): ningún usuario nuevo veía el diseño oficial. Los temas oscuros
-  // siguen disponibles como elección explícita en el selector.
+  // marino): ningún usuario nuevo veía el diseño oficial. El oscuro (graphite)
+  // sigue disponible como elección explícita en el selector.
 
   const setTheme = useCallback(
     (id: ThemeId) => {

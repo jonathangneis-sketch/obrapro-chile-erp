@@ -1,11 +1,10 @@
 export const DS = {
   colors: {
-    // Marca ObraPro — UNIFICADA con globals.css (Blueprint Blue + ObraPro Orange).
-    // Antes navy/rojo (#1B365D/#E20613); se alineó al brand que ve el usuario en
-    // landing, sidebar y login para una sola fuente de verdad de color.
-    primary: "#2D6BE4", // Blueprint Blue
-    primaryLight: "#1D5BD4", // Azul para hover
-    accent: "#FF6B2B", // ObraPro Orange
+    // Marca ObraPro: tinta y papel; el naranja es el único acento.
+    // (Antes "Blueprint Blue" #2D6BE4: el azul ya no es parte de la identidad.)
+    primary: "#050505", // Tinta
+    primaryLight: "#27272A", // Tinta suave (hover)
+    accent: "#F97316", // ObraPro Orange
     accentLight: "#FFF1EA", // Naranja muy suave para fondos
 
     // Status
@@ -18,20 +17,21 @@ export const DS = {
     danger: "#dc2626",
     dangerBg: "#fef2f2",
     dangerBorder: "#fecaca",
-    info: "#0369a1",
-    infoBg: "#f0f9ff",
-    infoBorder: "#bae6fd",
+    // Informativo: gris neutro (no azul).
+    info: "#475569",
+    infoBg: "#f4f4f5",
+    infoBorder: "#d4d4d8",
 
     // Neutrals (low-stress palette)
     surface: "#ffffff",
     surfaceAlt: "#fafafa",
-    surfaceMuted: "#f4f6f9",
-    border: "#e5e9f0",
-    borderLight: "#f0f3f8",
-    borderStrong: "#c8d1e0",
+    surfaceMuted: "#f4f4f0",
+    border: "#e4e4e7",
+    borderLight: "#f4f4f5",
+    borderStrong: "#cbd5e1",
 
     // Typography
-    text: "#111827",
+    text: "#050505",
     textSecondary: "#374151",
     textMuted: "#6b7280",
     textFaint: "#9ca3af",
@@ -52,35 +52,37 @@ export const DS = {
     md: "0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)",
     lg: "0 8px 24px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.04)",
   },
-  // Specialty colors per engineering discipline
+  // Especialidades: se distinguen por rótulo e ícono, NO por color de marca.
+  // La forma de los datos se conserva (PlanillaTecnica y TablaResultados la
+  // leen); los cuatro valores son iguales: tinta sobre papel y grises.
   specialty: {
     electrico: {
-      bg: "#eff6ff",
-      border: "#bfdbfe",
-      text: "#1e40af",
-      icon: "#3b82f6",
-      header: "#1e3a8a",
+      bg: "#fafafa",
+      border: "#d4d4d8",
+      text: "#27272a",
+      icon: "#52525b",
+      header: "#050505",
     },
     sanitario: {
-      bg: "#ecfdf5",
-      border: "#a7f3d0",
-      text: "#065f46",
-      icon: "#10b981",
-      header: "#064e3b",
+      bg: "#fafafa",
+      border: "#d4d4d8",
+      text: "#27272a",
+      icon: "#52525b",
+      header: "#050505",
     },
     gas: {
-      bg: "#fff7ed",
-      border: "#fed7aa",
-      text: "#9a3412",
-      icon: "#f97316",
-      header: "#7c2d12",
+      bg: "#fafafa",
+      border: "#d4d4d8",
+      text: "#27272a",
+      icon: "#52525b",
+      header: "#050505",
     },
     termico: {
-      bg: "#fdf4ff",
-      border: "#e9d5ff",
-      text: "#6b21a8",
-      icon: "#a855f7",
-      header: "#4a044e",
+      bg: "#fafafa",
+      border: "#d4d4d8",
+      text: "#27272a",
+      icon: "#52525b",
+      header: "#050505",
     },
   },
 } as const;

@@ -1,0 +1,78 @@
+/**
+ * Reporte del domingo — partidas más atrasadas.
+ *
+ * Para cada tarea de la Carta Gantt se compara el avance que el programa exigía
+ * al domingo de la semana con el avance real de su partida:
+ *
+ *   planificado = clamp( (corte − inicio) ÷ (término − inicio) , 0, 1 ) × 100
+ *   desvío      = planificado − real                       (puntos porcentuales)
+ *   días        = round( desvío ÷ 100 × duración en días )  (equivalente de atraso)
+ *
+ * El avance programado es lineal entre inicio y término (el mismo supuesto con
+ * que el motor CPM arma la curva S). Solo se listan tareas con desvío ≥ 1 punto
+ * (el ruido de redondeo no es atraso), de mayor a menor número de días.
+ */
+import { diasEntre, esFechaISO, sumarDias } from "./semana";
+import { avanceRealPartida, redondear } from "./curvaS";
+import type { PartidaAtrasada, PartidaFuente, TareaGanttFuente } from "./tipos";
+
+export const UMBRAL_DESVIO_PCT = 1;
+export const MAX_PARTIDAS_ATRASADAS = 8;
+
+/** Fecha de término efectiva de una tarea (la guardada o inicio + duración). */
+export function terminoEfectivo(t: TareaGanttFuente): string | null {
+  if (t.termino && esFechaISO(t.termino)) return t.termino;
+  if (t.inicio && esFechaISO(t.inicio) && t.duracionDias > 0) return sumarDias(t.inicio, Math.round(t.duracionDias));
+  return null;
+}
+
+/** Avance planificado (0–100) de una tarea a una fecha de corte. `null` si no tiene fechas. */
+export function planificadoTarea(t: TareaGanttFuente, corte: string): number | null {
+  if (!t.inicio || !esFechaISO(t.inicio)) return null;
+  const fin = terminoEfectivo(t);
+  if (!fin) return null;
+  if (corte <= t.inicio) return 0;
+  if (corte >= fin) return 100;
+  const total = diasEntre(t.inicio, fin);
+  if (total <= 0) return 100;
+  return (diasEntre(t.inicio, corte) / total) * 100;
+}
+
+export function calcularPartidasAtrasadas(
+  tareas: TareaGanttFuente[] | null,
+  partidas: PartidaFuente[],
+  corte: string,
+  maximo = MAX_PARTIDAS_ATRASADAS,
+): PartidaAtrasada[] {
+  if (!tareas || tareas.length === 0) return [];
+  const porId = new Map(partidas.map((p) => [p.id, p]));
+  const out: PartidaAtrasada[] = [];
+  for (const t of tareas) {
+    const planificado = planificadoTarea(t, corte);
+    if (planificado === null) continue;
+    const partida = porId.get(t.partidaId);
+    const real = partida
+      ? (() => {
+          const a = avanceRealPartida(partida);
+          // Sin avance en el presupuesto, se respeta el de la tarea.
+          return a.fuente === "ninguna" ? Math.min(100, Math.max(0, t.avanceReal || 0)) : a.pct;
+        })()
+      : Math.min(100, Math.max(0, t.avanceReal || 0));
+    if (real >= 100) continue;
+    const desvio = planificado - real;
+    if (desvio < UMBRAL_DESVIO_PCT) continue;
+    const dur = t.duracionDias > 0 ? t.duracionDias : (terminoEfectivo(t) && t.inicio ? diasEntre(t.inicio, terminoEfectivo(t)!) : 0);
+    out.push({
+      partidaId: t.partidaId || t.tareaId,
+      codigo: partida?.codigo ?? null,
+      nombre: partida?.descripcion?.trim() || t.tareaId,
+      planificadoPct: redondear(planificado, 1),
+      realPct: redondear(real, 1),
+      desvioPct: redondear(desvio, 1),
+      diasAtraso: Math.round((desvio / 100) * dur),
+    });
+  }
+  return out
+    .sort((a, b) => b.diasAtraso - a.diasAtraso || b.desvioPct - a.desvioPct || a.nombre.localeCompare(b.nombre, "es"))
+    .slice(0, maximo);
+}

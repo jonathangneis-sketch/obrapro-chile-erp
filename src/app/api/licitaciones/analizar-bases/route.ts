@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
-// pdf-parse no trae tipos ESM-friendly para el import por defecto en algunos
-// bundlers; se usa require dinámico vía import estándar (funciona en Node
-// runtime, que es el que exige este route).
-import pdfParse from "pdf-parse";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { extraerPaginasPdf } from "@/lib/ai/asistentes/documentos";
 import {
   checkRateLimit,
   getClientIp,
@@ -97,11 +94,18 @@ export async function POST(req: Request) {
     const licData = licSnap.data() ?? {};
 
     // ── Extraer texto del PDF ────────────────────────────────────────────
-    const bytes = Buffer.from(await file.arrayBuffer());
+    // `extraerPaginasPdf` copia a un Uint8Array plano antes de parsear:
+    // pdf-parse (pdf.js 1.x) con un Buffer de Node falla en frío ("bad XRef
+    // entry") o devuelve páginas vacías. No pasar el Buffer directo.
+    const bytes = new Uint8Array(await file.arrayBuffer());
     let texto: string;
     try {
-      const parsed = await pdfParse(bytes);
-      texto = (parsed.text ?? "").trim();
+      // Sin tope práctico de páginas: el límite real es MAX_BYTES_PDF (15 MB).
+      const paginas = await extraerPaginasPdf(bytes, { maxPaginas: 2000, maxBytes: MAX_BYTES_PDF });
+      texto = paginas
+        .map((p) => p.texto)
+        .join("\n\n")
+        .trim();
     } catch {
       return NextResponse.json(
         { error: "No se pudo leer el PDF. ¿Está dañado o protegido con contraseña?" },

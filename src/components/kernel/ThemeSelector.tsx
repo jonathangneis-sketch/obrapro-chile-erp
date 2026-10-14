@@ -28,17 +28,17 @@ export default function ThemeSelector({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] backdrop-blur-sm"
+        className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_50%,transparent)]"
       />
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 16 }}
         transition={{ duration: 0.2 }}
-        className="w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden relative z-10 border"
+        className="w-full max-w-xl overflow-hidden relative z-10 border"
         style={{
           background: "var(--bg-surface)",
-          borderColor: "var(--border-default)",
+          borderColor: "var(--border-strong)",
         }}
       >
         {/* Header */}
@@ -48,10 +48,10 @@ export default function ThemeSelector({
         >
           <div className="flex items-center gap-3">
             <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center"
+              className="w-8 h-8 flex items-center justify-center border"
               style={{
-                background: "var(--primary-muted)",
-                color: "var(--primary)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-primary)",
               }}
             >
               <Palette size={16} />
@@ -73,7 +73,7 @@ export default function ThemeSelector({
           </div>
           <button
             onClick={onClose}
-            className="p-2 transition-colors rounded-lg"
+            className="p-2 transition-colors"
             style={{ color: "var(--text-muted)" }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.color = "var(--text-primary)")
@@ -102,22 +102,20 @@ export default function ThemeSelector({
                   key={t.id}
                   onClick={() => setTheme(t.id as ThemeId)}
                   className={cn(
-                    "flex items-center gap-3 p-4 rounded-xl border text-left transition-all",
-                    isActive ? "ring-1" : "hover:brightness-110",
+                    "flex items-center gap-3 p-4 border text-left transition-colors",
+                    !isActive && "hover:border-[var(--border-strong)]",
                   )}
+                  aria-pressed={isActive}
                   style={{
-                    background: isActive
-                      ? "var(--primary-muted)"
-                      : "var(--bg-elevated)",
+                    background: "var(--bg-elevated)",
                     borderColor: isActive
-                      ? "var(--primary)"
-                      : "var(--border-subtle)",
-                    ...(isActive ? { ringColor: "var(--primary)" } : {}),
+                      ? "var(--text-primary)"
+                      : "var(--border-default)",
                   }}
                 >
                   {/* Swatch */}
                   <div
-                    className="w-10 h-10 rounded-lg shrink-0 border overflow-hidden"
+                    className="w-10 h-10 shrink-0 border overflow-hidden"
                     style={{
                       borderColor: "var(--border-subtle)",
                       backgroundColor: t.preview.bg,
@@ -141,11 +139,11 @@ export default function ThemeSelector({
                     </p>
                     <div className="flex gap-1 mt-1.5">
                       <div
-                        className="w-2.5 h-2.5 rounded-full"
+                        className="w-2.5 h-2.5"
                         style={{ backgroundColor: t.preview.primary }}
                       />
                       <div
-                        className="w-2.5 h-2.5 rounded-full"
+                        className="w-2.5 h-2.5"
                         style={{ backgroundColor: t.preview.accent }}
                       />
                     </div>
@@ -153,7 +151,7 @@ export default function ThemeSelector({
                   {isActive && (
                     <Check
                       size={14}
-                      style={{ color: "var(--primary)" }}
+                      style={{ color: "var(--text-primary)" }}
                       className="shrink-0"
                     />
                   )}

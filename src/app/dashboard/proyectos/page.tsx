@@ -9,7 +9,6 @@ import {
   Archive,
   CheckCircle,
   HardHat,
-  ShieldCheck,
   AlertTriangle,
   ClipboardList,
   KanbanSquare,
@@ -157,29 +156,6 @@ export default function ProyectosHubPage() {
               ]}
             />
 
-            {/* Supervisión y Alertas Globales */}
-            <PremiumModuleCard
-              title="Supervisión Global"
-              icon={<AlertTriangle size={20} strokeWidth={1.5} />}
-              links={[
-                {
-                  label: "Alertas de Retraso",
-                  href: "/dashboard/proyectos/alertas/retrasos",
-                  icon: <KanbanSquare size={16} strokeWidth={1.5} />,
-                },
-                {
-                  label: "RDI y Pendientes Críticos",
-                  href: "/dashboard/proyectos/alertas/rdi",
-                  icon: <AlertTriangle size={16} strokeWidth={1.5} />,
-                },
-                {
-                  label: "Incidentes SSOMA Globales",
-                  href: "/dashboard/proyectos/alertas/ssoma",
-                  icon: <ShieldCheck size={16} strokeWidth={1.5} />,
-                },
-              ]}
-            />
-
             {/* Consolidado Operativo */}
             <PremiumModuleCard
               title="Consolidado Operativo"
@@ -187,20 +163,18 @@ export default function ProyectosHubPage() {
               links={[
                 {
                   label: "Control de Avance Global",
-                  href: "/dashboard/proyectos/reportes/avance",
+                  href: "/dashboard/reportes",
                   icon: <KanbanSquare size={16} strokeWidth={1.5} />,
-                  badge: "BI",
                 },
                 {
                   label: "Asignación de Maquinaria",
-                  href: "/dashboard/proyectos/recursos",
+                  href: "/dashboard/activos/maquinaria",
                   icon: <HardHat size={16} strokeWidth={1.5} />,
                 },
                 {
                   label: "Rentabilidad Consolidada",
-                  href: "/dashboard/proyectos/reportes/financiero",
+                  href: "/dashboard/reportes/dashboard",
                   icon: <ClipboardList size={16} strokeWidth={1.5} />,
-                  badge: "Pro",
                 },
               ]}
             />

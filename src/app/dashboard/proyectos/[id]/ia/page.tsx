@@ -9,7 +9,7 @@
  * ✅ Alertas IA proactivas (auto-generadas al cargar)
  * ✅ Acciones rápidas (6 botones predefinidos)
  * ✅ Chat streaming tipo ChatGPT
- * ✅ Marca de agua Gemini 2.5 Flash
+ * ✅ Sin marca de proveedor en la interfaz
  * ✅ CSS variables — sin colores estáticos Tailwind
  */
 
@@ -461,7 +461,7 @@ export default function ProyectoIAPage({
               Copiloto IA
             </div>
             <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-              {proyecto?.nombre ?? "Proyecto"} · Gemini 2.5 Flash
+              {proyecto?.nombre ?? "Proyecto"}
             </div>
           </div>
         </div>
@@ -486,21 +486,6 @@ export default function ProyectoIAPage({
               <RefreshCw size={12} /> Nueva sesión
             </button>
           )}
-          {/* Badge Gemini */}
-          <div
-            style={{
-              padding: "4px 10px",
-              borderRadius: 20,
-              background: "linear-gradient(90deg, #4285f430, #34a85330)",
-              border: "1px solid #4285f440",
-              fontSize: 10,
-              color: "#4285f4",
-              fontWeight: 600,
-              letterSpacing: 0.5,
-            }}
-          >
-            ⚡ GEMINI 2.5 FLASH
-          </div>
         </div>
       </div>
 
@@ -737,7 +722,7 @@ export default function ProyectoIAPage({
                 }}
               />
               <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
-                Gemini 2.5 Flash · Free tier
+                Copiloto en línea
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -965,7 +950,7 @@ export default function ProyectoIAPage({
                     }}
                   />
                   <span style={{ fontSize: 12, color: "var(--primary)" }}>
-                    Gemini está respondiendo…
+                    El copiloto está respondiendo…
                   </span>
                 </div>
                 <button

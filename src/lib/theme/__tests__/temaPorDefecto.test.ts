@@ -10,7 +10,14 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { DEFAULT_THEME, THEMES, getThemeDefinition } from "../_definitions";
+import {
+  DEFAULT_THEME,
+  LEGACY_THEME_MAP,
+  THEMES,
+  getThemeDefinition,
+  isValidThemeId,
+  normalizeThemeId,
+} from "../_definitions";
 
 const layout = readFileSync(path.resolve(__dirname, "../../../app/layout.tsx"), "utf8");
 const globals = readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
@@ -38,5 +45,63 @@ describe("tema por defecto = diseño oficial (canvas)", () => {
       const enLista = dk.includes(`'${t.id}'`);
       expect({ tema: t.id, enListaOscuros: enLista }).toEqual({ tema: t.id, enListaOscuros: t.mode === "dark" });
     }
+  });
+});
+
+describe("solo dos temas: canvas (claro) y graphite (oscuro)", () => {
+  it("THEMES expone exactamente canvas y graphite", () => {
+    expect(THEMES.map((t) => t.id)).toEqual(["obrapro-canvas", "graphite"]);
+  });
+
+  it("cada tema (salvo canvas, que vive en :root) tiene su bloque [data-theme] en globals.css", () => {
+    for (const t of THEMES) {
+      if (t.id === DEFAULT_THEME) continue;
+      expect(globals).toContain(`[data-theme="${t.id}"]`);
+    }
+  });
+
+  it("globals.css no conserva bloques de temas retirados", () => {
+    const bloques = [...globals.matchAll(/\[data-theme="([^"]+)"\]/g)].map((m) => m[1]);
+    for (const id of new Set(bloques)) {
+      expect(isValidThemeId(id), `bloque huérfano [data-theme="${id}"]`).toBe(true);
+    }
+  });
+
+  it("los temas retirados migran: oscuros → graphite, light-enterprise → canvas", () => {
+    for (const id of ["midnight", "ingenieria-clasica", "ocean", "emerald", "royal", "sunset", "obrapro-industrial"]) {
+      expect(normalizeThemeId(id)).toBe("graphite");
+    }
+    expect(normalizeThemeId("light-enterprise")).toBe("obrapro-canvas");
+    expect(normalizeThemeId("graphite")).toBe("graphite");
+    expect(normalizeThemeId("obrapro-canvas")).toBe("obrapro-canvas");
+    expect(normalizeThemeId("tema-inexistente")).toBeNull();
+    expect(normalizeThemeId("constructor")).toBeNull();
+    expect(normalizeThemeId(null)).toBeNull();
+  });
+
+  it("el mapa LG del script anti-parpadeo coincide con LEGACY_THEME_MAP", () => {
+    const lg = layout.match(/LG=\{([^}]*)\}/)?.[1] ?? "";
+    const delScript = Object.fromEntries(
+      [...lg.matchAll(/'([^']+)':'([^']+)'/g)].map((m) => [m[1], m[2]]),
+    );
+    expect(delScript).toEqual(LEGACY_THEME_MAP);
+  });
+
+  it("graphite conserva el naranja de marca, sin sombras y con --status-info neutro", () => {
+    const grafito = globals.match(/\[data-theme="graphite"\]\s*\{([^}]*)\}/)?.[1] ?? "";
+    const claro = globals.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(grafito).toMatch(/--primary:\s*#F97316/i);
+    expect(grafito).toMatch(/--shadow-card:\s*none/);
+    expect(grafito).toMatch(/--shadow-lifted:\s*none/);
+    // Informativo = gris, no azul (#2D6BE4 / #3b82f6 / #0ea5e9 / #6366f1).
+    expect(claro).toMatch(/--status-info:\s*#475569/i);
+    expect(grafito).toMatch(/--status-info:\s*#A1A1AA/i);
+  });
+
+  it("el @theme anula sombras y radios (identidad sin elevación)", () => {
+    for (const token of ["--shadow-md", "--shadow-2xl", "--shadow-inner", "--radius", "--radius-xs"]) {
+      expect(globals).toMatch(new RegExp(`${token}\\s*:\\s*(none|0px)`));
+    }
+    expect(globals).toMatch(/--shadow-modal:\s*0 0 0 1px var\(--border-strong\)/);
   });
 });

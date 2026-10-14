@@ -410,13 +410,30 @@ service cloud.firestore {
       // denegada. Ligando el primer segmento a su propio comodín, `coleccion`
       // siempre tiene valor, en lecturas sueltas y en consultas.
       match /{coleccion}/{resto=**} {
-        allow read: if isMiembro(orgId) && coleccion != 'integraciones';
+        allow read: if isMiembro(orgId)
+          && !(coleccion in ['integraciones', 'uso_ia']);
         allow write: if esOwnerOEditor(orgId)
           && !(coleccion in [
             'marcajes_asistencia', 'asistencia_tails',
             'audit_log_asistencia', 'resumen_jornada', 'audit_log',
-            'cost_ledger', 'obra_forecast', 'integraciones'
+            'cost_ledger', 'obra_forecast', 'integraciones', 'uso_ia'
           ]);
+      }
+
+      /**
+       * uso_ia/{yyyy-mm} — contador mensual de consultas de los Asistentes de
+       * obra (src/lib/ai/asistentes/cuota.ts). Es el medidor de un límite
+       * COMERCIAL (`iaConsultasMes` del plan): si el cliente pudiera escribirlo,
+       * cualquier owner/editor lo pondría en 0 desde la consola del navegador y
+       * se saltaría la cuota. Por eso escribe SOLO el servidor (Admin SDK,
+       * transacción + FieldValue.increment, que ignora estas reglas) y la
+       * lectura queda para administradores. Debe excluirse del catch-all de
+       * arriba (OR, no "el más específico gana").
+       */
+      match /uso_ia/{mes} {
+        allow read: if isMiembro(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']);
+        allow write: if false; // Solo Admin SDK (cuota.ts)
       }
 
       /**
@@ -813,13 +830,22 @@ service cloud.firestore {
         && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'JEFE_TERRENO']);
     }
 
-    match /proyectos/{proyectoId}/{path=**} {
+    // Subcolecciones del proyecto. Las que empiezan con `asistente_` (Asistentes
+    // de obra: lookahead, reuniones, reportes, contratos, expediente) son
+    // SOLO-SERVIDOR: se escriben únicamente por las rutas /api/asistentes/* con
+    // Admin SDK (que validan plan, cuota, rol y verifican las citas). Si el
+    // cliente pudiera escribirlas, podría marcar `verificada:true` a mano o
+    // reiniciar el historial. La exclusión va DENTRO del comodín porque en
+    // Firestore las reglas que coinciden se combinan con OR: una regla más
+    // específica no restringe a una más general.
+    match /proyectos/{proyectoId}/{coleccion}/{resto=**} {
       allow read: if isMiembro(
         get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
       );
-      allow write: if esOwnerOEditor(
-        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
-      );
+      allow write: if !coleccion.matches('asistente_.*')
+        && esOwnerOEditor(
+          get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+        );
     }
 
     // ── tramites_dom — sin campo organizationId propio, se filtra por proyectoId ──

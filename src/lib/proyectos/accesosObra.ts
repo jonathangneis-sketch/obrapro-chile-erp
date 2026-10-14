@@ -41,5 +41,6 @@ export const ACCESOS_MAS_OBRA: AccesoObra[] = [
   { ruta: "permisos", etiqueta: "Permisos", icono: "permisos" },
   { ruta: "ejecucion/expediente-dom", etiqueta: "Expediente DOM", icono: "expediente" },
   { ruta: "documentacion", etiqueta: "Documentación", icono: "documentos" },
+  { ruta: "asistentes", etiqueta: "Asistentes", icono: "ia" },
   { ruta: "ia", etiqueta: "Copiloto IA", icono: "ia" },
 ];

@@ -15,8 +15,11 @@
 
 /* ══════════════════════════════════════════════════════════════════
    ObraPro Chile — SISTEMA DE DISEÑO
-   Default: Blueprint Glass UI | Temas: Ingenieria Clasica / Ocean / Emerald
-             Royal / Sunset / Light Enterprise / Midnight / Graphite
+   Identidad sobria: tinta, papel y grises. El naranja (#F97316) es el
+   único acento. Esquinas rectas, sin sombras, sin degradados.
+   Dos temas: claro "obrapro-canvas" (default, bloque :root) y oscuro
+   "graphite" (bloque [data-theme="graphite"]). Los temas guardados antes
+   de esta simplificación se migran en layout.tsx y src/lib/theme.
    Tipografia: Sora (titulos) + Inter (contenido) + JetBrains Mono (numeros)
    ══════════════════════════════════════════════════════════════════ */
 
@@ -28,11 +31,17 @@
 @custom-variant theme-light (&:where([data-mode="light"], [data-mode="light"] *));
 
 @theme {
-  /* ── Branding fijo ──────────────────────────────────────────── */
-  --color-engineering-red:    #E20613;
-  --color-engineering-navy:   #1B365D;
-  --color-engineering-cyan:   #0ea5e9;
-  --color-engineering-orange: #f59e0b;
+  /* ── Compatibilidad: Toast y DataBridgeButton usan estas utilidades.
+        Navy pasa a tinta; el rojo queda solo como color de error. ───── */
+  --color-engineering-red:    #DC2626;
+  --color-engineering-navy:   #050505;
+
+  /* ── Superficies flotantes de shadcn (dialog, sheet, popover, select) ──
+        Usan bg-popover / text-popover-foreground / ring-foreground, que no
+        estaban definidos: el panel salía transparente. ──────────────── */
+  --color-popover:            var(--bg-surface);
+  --color-popover-foreground: var(--text-primary);
+  --color-foreground:         var(--text-primary);
 
   /* ── Tipografia Enterprise (Tailwind v4) ─────────────────────── */
   --font-sora:      var(--font-sora), "Inter", ui-sans-serif, system-ui;
@@ -44,19 +53,40 @@
   --font-display: var(--font-sora), "Inter", ui-sans-serif, system-ui;
   --font-mono:    var(--font-jetbrains), "Fira Code", monospace;
 
-  /* ── Bordes ─────────────────────────────────────────────────── */
+  /* ── Bordes: todo recto ─────────────────────────────────────── */
+  --radius:     0px;
+  --radius-xs:  0px;
   --radius-sm:  0px;
   --radius-md:  0px;
   --radius-lg:  0px;
   --radius-xl:  0px;
   --radius-2xl: 0px;
-  /* 3xl y 4xl faltaban en esta lista. Tailwind v4 cae a su valor por
-     defecto (1.5rem / 2rem) cuando el token no está declarado, así que
-     cada `rounded-3xl` del proyecto se redondeaba pese a que el sistema
-     entero es de esquina recta. Declararlos acá corrige todos los usos
-     sin tocar un solo componente — auditoría de diseño 22-sep-2026. */
+  /* 3xl y 4xl: si falta el token Tailwind v4 cae a su valor por defecto
+     (1.5rem / 2rem) y el componente se redondea. Declarados a propósito
+     (auditoría de diseño 22-sep-2026; lo vigila sistemaDiseno.test.ts). */
   --radius-3xl: 0px;
   --radius-4xl: 0px;
+
+  /* ── Sombras: ninguna. La separación entre capas la hacen los bordes ── */
+  --shadow-2xs:  none;
+  --shadow-xs:   none;
+  --shadow-sm:   none;
+  --shadow-md:   none;
+  --shadow-lg:   none;
+  --shadow-xl:   none;
+  --shadow-2xl:  none;
+  --shadow:      none;
+  --shadow-inner: none;
+  --inset-shadow-2xs: none;
+  --inset-shadow-xs:  none;
+  --inset-shadow-sm:  none;
+  --drop-shadow-xs:  0 0 #0000;
+  --drop-shadow-sm:  0 0 #0000;
+  --drop-shadow-md:  0 0 #0000;
+  --drop-shadow-lg:  0 0 #0000;
+  --drop-shadow-xl:  0 0 #0000;
+  --drop-shadow-2xl: 0 0 #0000;
+  --drop-shadow:     0 0 #0000;
 
   /* ── Duraciones ─────────────────────────────────────────────── */
   --duration-fast:   100ms;
@@ -67,11 +97,12 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   PREDETERMINADO: BLUEPRINT GLASS UI — ObraPro Chile
-   Fondo #F4F6F9 · Cards glass rgba(255,255,255,0.92) · blur(12px)
-   Azul blueprint #1E3A5F · Acento #2D6BE4 · Naranja #FF6B2B
+   TEMA CLARO "obrapro-canvas" (predeterminado) — papel, tinta y grises
+   Fondo #F4F4F0 · Paneles #FFFFFF · Tinta #050505 · Naranja #F97316
    ══════════════════════════════════════════════════════════════════ */
 :root {
+  color-scheme: light;
+
   /* Superficies */
   --bg-base:        #F4F4F0;
   --bg-surface:     #FFFFFF;
@@ -90,439 +121,117 @@
   --text-secondary: #475569; 
   --text-muted:     #606f86; 
   --text-inverse:   #FFFFFF;
-  /* Tinta de marca: bloques/botones negros con texto blanco. Se define SOLO
-     aquí a propósito: ningún tema la sobreescribe, así que un bloque de tinta
-     sigue negro con texto blanco en cualquier tema (claro u oscuro). */
+  /* Tinta de marca: bloques/botones negros con texto blanco, y base de los
+     velos (color-mix) de modales. Se define SOLO aquí a propósito: ningún
+     tema la sobreescribe, así que un bloque de tinta sigue negro y un velo
+     sigue oscuro en cualquier tema. En oscuro, las reglas de
+     [data-mode="dark"] más abajo le dan borde y texto claro. */
   --ink:            #050505;
 
-  /* Acento primario (ObraPro Orange) */
+  /* Acento primario (ObraPro Orange): único acento de marca */
   --primary:        #F97316;
   --primary-hover:  #EA580C;
   --primary-muted:  rgba(249,115,22,0.1);
-  --primary-glow:   rgba(249,115,22,0.2);
+  /* Solo lo usa un anillo de foco; neutro, sin brillo de color. */
+  --primary-glow:   rgba(5,5,5,0.15);
 
-  /* Acento secundario (Slate) */
+  /* Acento secundario (gris pizarra) */
   --accent:         #475569;
   --accent-hover:   #334155;
   --accent-muted:   rgba(71,85,105,0.1);
 
-  /* Sombras Glass UI -> Eliminadas para Brutalism */
+  /* Sombras: ninguna. Un modal se separa con borde, no con elevación. */
   --shadow-card:    none;
   --shadow-lifted:  none;
-  --shadow-modal:   0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  --shadow-glow:    none;
+  --shadow-modal:   0 0 0 1px var(--border-strong);
 
-  /* Sidebar ObraPro */
-  --sidebar-bg:          #FFFFFF;
-  --sidebar-border:      #CBD5E1;
-  --sidebar-text:        #475569;
-  --sidebar-active:      rgba(249,115,22,0.1);
-  --sidebar-active-text: #F97316;
-
-  /* Status */
+  /* Status: SOLO para estados reales (éxito / alerta / error). */
   --status-success: #16A34A;
   --status-warning: #D97706;
   --status-error:   #DC2626;
-  --status-info:    #2D6BE4;
-
-  /* HUD Terminal (versión light) */
-  --color-hud-bg:         #EFF3F9;
-  --color-hud-grid:       #E2E8F0;
-  --color-hud-primary:    #2D6BE4;
-  --color-hud-text:       #1E3A5F;
-  --color-hud-text-muted: #94A3B8;
-  --color-hud-warning:    #D97706;
-  --color-hud-danger:     #DC2626;
-  --color-hud-accent:     #7C3AED;
+  /* Informativo: gris neutro (igual a --text-secondary), no azul. */
+  --status-info:    #475569;
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   TEMA 1: INGENIERIA CLASICA (Oscuro Tecnico)
-   Inspiracion: Autodesk, ETAP, Bentley
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="ingenieria-clasica"] {
-  /* Superficies (NO NEGRO) */
-  --bg-base:        #12141a;
-  --bg-surface:     #1a1d26;
-  --bg-elevated:    #222632;
-  --bg-overlay:     #2b3140;
-  --bg-subtle:      rgba(255,255,255,0.03);
-
-  /* Bordes */
-  --border-subtle:  rgba(255,255,255,0.06);
-  --border-default: rgba(255,255,255,0.10);
-  --border-strong:  rgba(255,255,255,0.18);
-  --border-focus:   rgba(0,180,216,0.6);
-
-  /* Texto */
-  --text-primary:   #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted:     #78879c;
-  --text-inverse:   #0f1117;
-
-  /* Acento primario (Cyan tecnico) */
-  --primary:        #00B4D8;
-  --primary-hover:  #0096c7;
-  --primary-muted:  rgba(0,180,216,0.12);
-  --primary-glow:   rgba(0,180,216,0.20);
-
-  /* Acento secundario (Rojo marca) */
-  --accent:         #E20613;
-  --accent-hover:   #c70510;
-  --accent-muted:   rgba(226,6,19,0.12);
-
-  /* Sombras oscuras con tinte */
-  --shadow-card:    0 0 0 1px rgba(255,255,255,0.06), 0 2px 8px rgba(0,0,0,0.4);
-  --shadow-lifted:  0 0 0 1px rgba(255,255,255,0.08), 0 8px 24px rgba(0,0,0,0.5);
-  --shadow-modal:   0 0 0 1px rgba(255,255,255,0.10), 0 24px 56px rgba(0,0,0,0.7);
-  --shadow-glow:    0 0 20px rgba(0,180,216,0.15), 0 0 40px rgba(0,180,216,0.08);
-
-  /* Sidebar */
-  --sidebar-bg:          #08090c;
-  --sidebar-border:      rgba(255,255,255,0.07);
-  --sidebar-text:        #64748b;
-  --sidebar-active:      rgba(0,180,216,0.12);
-  --sidebar-active-text: #00B4D8;
-
-  /* Status */
-  --status-success: #22c55e;
-  --status-warning: #f59e0b;
-  --status-error:   #ef4444;
-  --status-info:    #00B4D8;
-
-  /* HUD Terminal Colors */
-  --color-hud-bg:         #0f172a;
-  --color-hud-grid:       #1e293b;
-  --color-hud-primary:    #38bdf8;
-  --color-hud-text:       #e2e8f0;
-  --color-hud-text-muted: #64748b;
-  --color-hud-warning:    #fcd34d;
-  --color-hud-danger:     #ef4444;
-  --color-hud-accent:     #a78bfa;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 2: OCEAN
-   Primary: #00B8D9  Secondary: #3B82F6
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="ocean"] {
-  --bg-base:        #030d1a;
-  --bg-surface:     #071525;
-  --bg-elevated:    #0d2040;
-  --bg-overlay:     #112a52;
-  --bg-subtle:      rgba(0,184,217,0.04);
-
-  --border-subtle:  rgba(0,184,217,0.08);
-  --border-default: rgba(0,184,217,0.15);
-  --border-strong:  rgba(0,184,217,0.25);
-  --border-focus:   rgba(0,184,217,0.7);
-
-  --text-primary:   #f0f9ff;
-  --text-secondary: #94a3b8;
-  --text-muted:     #728195;
-
-  --primary:        #00B8D9;
-  --primary-hover:  #0284c7;
-  --primary-muted:  rgba(0,184,217,0.15);
-  --primary-glow:   rgba(0,184,217,0.25);
-
-  --accent:         #3B82F6;
-  --accent-hover:   #2563eb;
-  --accent-muted:   rgba(59,130,246,0.15);
-
-  --shadow-card:    0 0 0 1px rgba(0,184,217,0.08), 0 2px 8px rgba(0,0,20,0.5);
-  --shadow-lifted:  0 0 0 1px rgba(0,184,217,0.12), 0 8px 24px rgba(0,0,20,0.6);
-  --shadow-glow:    0 0 20px rgba(0,184,217,0.20), 0 0 40px rgba(59,130,246,0.10);
-
-  --sidebar-bg:       #030d1a;
-  --sidebar-border:   rgba(0,184,217,0.10);
-  --sidebar-text:     #38bdf8;
-  --sidebar-active:   rgba(0,184,217,0.15);
-  --sidebar-active-text: #00B8D9;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 3: EMERALD (BIM Verde / Sustentabilidad)
-   Primary: #10B981  Secondary: #34D399
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="emerald"] {
-  --bg-base:        #020d09;
-  --bg-surface:     #041510;
-  --bg-elevated:    #072218;
-  --bg-overlay:     #0a2e21;
-  --bg-subtle:      rgba(16,185,129,0.04);
-
-  --border-subtle:  rgba(16,185,129,0.08);
-  --border-default: rgba(16,185,129,0.15);
-  --border-strong:  rgba(16,185,129,0.25);
-  --border-focus:   rgba(16,185,129,0.7);
-
-  --text-primary:   #f0fdf4;
-  --text-secondary: #94a3b8;
-  --text-muted:     #717f94;
-
-  --primary:        #10B981;
-  --primary-hover:  #059669;
-  --primary-muted:  rgba(16,185,129,0.15);
-  --primary-glow:   rgba(16,185,129,0.25);
-
-  --accent:         #34D399;
-  --accent-hover:   #10b981;
-  --accent-muted:   rgba(52,211,153,0.15);
-
-  --shadow-card:    0 0 0 1px rgba(16,185,129,0.08), 0 2px 8px rgba(0,10,5,0.5);
-  --shadow-lifted:  0 0 0 1px rgba(16,185,129,0.12), 0 8px 24px rgba(0,10,5,0.6);
-  --shadow-glow:    0 0 20px rgba(16,185,129,0.20), 0 0 40px rgba(52,211,153,0.10);
-
-  --sidebar-bg:       #020d09;
-  --sidebar-border:   rgba(16,185,129,0.10);
-  --sidebar-text:     #34d399;
-  --sidebar-active:   rgba(16,185,129,0.15);
-  --sidebar-active-text: #10B981;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 4: ROYAL (Premium / Linear / Arc)
-   Primary: #7C3AED  Secondary: #A855F7
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="royal"] {
-  --bg-base:        #060311;
-  --bg-surface:     #0d061e;
-  --bg-elevated:    #150a2d;
-  --bg-overlay:     #1e0f3d;
-  --bg-subtle:      rgba(124,58,237,0.05);
-
-  --border-subtle:  rgba(124,58,237,0.10);
-  --border-default: rgba(124,58,237,0.18);
-  --border-strong:  rgba(168,85,247,0.30);
-  --border-focus:   rgba(168,85,247,0.7);
-
-  --text-primary:   #faf5ff;
-  --text-secondary: #94a3b8;
-  --text-muted:     #747b8a;
-
-  --primary:        #7C3AED;
-  --primary-hover:  #6d28d9;
-  --primary-muted:  rgba(124,58,237,0.15);
-  --primary-glow:   rgba(124,58,237,0.30);
-
-  --accent:         #A855F7;
-  --accent-hover:   #9333ea;
-  --accent-muted:   rgba(168,85,247,0.15);
-
-  --shadow-card:    0 0 0 1px rgba(124,58,237,0.10), 0 2px 8px rgba(5,0,15,0.5);
-  --shadow-lifted:  0 0 0 1px rgba(168,85,247,0.15), 0 8px 24px rgba(5,0,15,0.6);
-  --shadow-glow:    0 0 20px rgba(124,58,237,0.25), 0 0 40px rgba(168,85,247,0.15);
-
-  --sidebar-bg:       #060311;
-  --sidebar-border:   rgba(124,58,237,0.12);
-  --sidebar-text:     #a78bfa;
-  --sidebar-active:   rgba(124,58,237,0.18);
-  --sidebar-active-text: #A855F7;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 5: SUNSET (Moderno / Creativo)
-   Primary: #F97316  Secondary: #FB7185
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="sunset"] {
-  --bg-base:        #0f0805;
-  --bg-surface:     #1a0e08;
-  --bg-elevated:    #26160d;
-  --bg-overlay:     #321e12;
-  --bg-subtle:      rgba(249,115,22,0.05);
-
-  --border-subtle:  rgba(249,115,22,0.10);
-  --border-default: rgba(249,115,22,0.18);
-  --border-strong:  rgba(251,113,133,0.28);
-  --border-focus:   rgba(249,115,22,0.7);
-
-  --text-primary:   #fafaf9;
-  --text-secondary: #a8a29e;
-  --text-muted:     #827d78;
-
-  --primary:        #F97316;
-  --primary-hover:  #ea6c0a;
-  --primary-muted:  rgba(249,115,22,0.15);
-  --primary-glow:   rgba(249,115,22,0.25);
-
-  --accent:         #FB7185;
-  --accent-hover:   #f43f5e;
-  --accent-muted:   rgba(251,113,133,0.15);
-
-  --shadow-card:    0 0 0 1px rgba(249,115,22,0.10), 0 2px 8px rgba(15,5,0,0.5);
-  --shadow-lifted:  0 0 0 1px rgba(249,115,22,0.15), 0 8px 24px rgba(15,5,0,0.6);
-  --shadow-glow:    0 0 20px rgba(249,115,22,0.20), 0 0 40px rgba(251,113,133,0.12);
-
-  --sidebar-bg:       #0f0805;
-  --sidebar-border:   rgba(249,115,22,0.12);
-  --sidebar-text:     #fb923c;
-  --sidebar-active:   rgba(249,115,22,0.15);
-  --sidebar-active-text: #F97316;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 6: LIGHT ENTERPRISE
-   Inspiracion: Autodesk Construction Cloud, Procore, ClickUp
-   Sidebar oscura + contenido claro + cards blancas
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="light-enterprise"] {
-  --bg-base:        #f8fafc;
-  --bg-surface:     #ffffff;
-  --bg-elevated:    #f1f5f9;
-  --bg-overlay:     #e8eef7;
-  --bg-subtle:      rgba(27,54,93,0.03);
-
-  --border-subtle:  rgba(27,54,93,0.08);
-  --border-default: rgba(27,54,93,0.14);
-  --border-strong:  rgba(27,54,93,0.25);
-  --border-focus:   rgba(226,6,19,0.5);
-
-  --text-primary:   #0f172a;
-  --text-secondary: #475569;
-  --text-muted:     #657388;
-  --text-inverse:   #ffffff;
-
-  --primary:        #1B365D;
-  --primary-hover:  #122645;
-  --primary-muted:  rgba(27,54,93,0.08);
-  --primary-glow:   rgba(27,54,93,0.15);
-
-  /* ⚠ COHERENCIA DE MARCA (22-jul-2026): este tema usaba rojo #E20613 como
-     acento. Es el tema que la app auto-aplica cuando el sistema está en modo
-     claro (ver ThemeProvider: prefers-color-scheme), así que un usuario que
-     venía del landing NARANJA entraba a un producto ROJO — la marca se rompía
-     justo en el login. Se alinea al acento oficial ObraPro Orange #FF6B2B
-     (CLAUDE.md §Variables). El rojo sigue disponible como elección explícita
-     en el tema "Ingeniería Clásica". */
-  --accent:         #FF6B2B;
-  --accent-hover:   #E55A1B;
-  --accent-muted:   rgba(255,107,43,0.08);
-
-  --shadow-card:    0 1px 3px rgba(27,54,93,0.08), 0 4px 16px rgba(27,54,93,0.05);
-  --shadow-lifted:  0 4px 12px rgba(27,54,93,0.12), 0 12px 32px rgba(27,54,93,0.08);
-  --shadow-modal:   0 8px 32px rgba(27,54,93,0.16), 0 24px 56px rgba(27,54,93,0.10);
-  --shadow-glow:    0 0 20px rgba(255,107,43,0.10), 0 0 40px rgba(27,54,93,0.08);
-
-  /* Sidebar SIEMPRE oscura en Light Enterprise */
-  --sidebar-bg:       #1B365D;
-  --sidebar-border:   rgba(255,255,255,0.08);
-  --sidebar-text:     rgba(255,255,255,0.55);
-  --sidebar-active:   rgba(255,107,43,0.15);
-  --sidebar-active-text: #FF6B2B;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 7: MIDNIGHT (Linear / Raycast style)
-   Neutro oscuro total — acento indigo limpio
-   Sin color en superficies. El color viene del acento, no del fondo.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="midnight"] {
-  /* Superficies: zinc neutro, sin tinte de color */
-  --bg-base:        #09090b;   /* zinc-950 */
-  --bg-surface:     #111113;   /* zinc-900 */
-  --bg-elevated:    #1c1c1f;   /* zinc-850 */
-  --bg-overlay:     #27272a;   /* zinc-800 */
-  --bg-subtle:      rgba(255,255,255,0.03);
-
-  /* Bordes: grises muy sutiles, sin acento en bordes normales */
-  --border-subtle:  rgba(255,255,255,0.06);
-  --border-default: rgba(255,255,255,0.09);
-  --border-strong:  rgba(255,255,255,0.15);
-  --border-focus:   rgba(99,102,241,0.75);
-
-  /* Texto: escala de grises real — nada de colorear el texto */
-  --text-primary:   #fafafa;   /* zinc-50 */
-  --text-secondary: #a1a1aa;   /* zinc-400 */
-  --text-muted:     #7d7d86;   /* zinc-600 */
-  --text-inverse:   #09090b;
-
-  /* Acento: indigo — único color de interacción */
-  --primary:        #6366f1;   /* indigo-500 */
-  --primary-hover:  #4f46e5;   /* indigo-600 */
-  --primary-muted:  rgba(99,102,241,0.12);
-  --primary-glow:   rgba(99,102,241,0.25);
-
-  /* Secundario: violet */
-  --accent:         #8b5cf6;
-  --accent-hover:   #7c3aed;
-  --accent-muted:   rgba(139,92,246,0.12);
-
-  /* Sombras: profundas, sin glow agresivo */
-  --shadow-card:    0 0 0 1px rgba(255,255,255,0.06), 0 2px 6px rgba(0,0,0,0.45);
-  --shadow-lifted:  0 0 0 1px rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.55);
-  --shadow-modal:   0 0 0 1px rgba(255,255,255,0.10), 0 24px 48px rgba(0,0,0,0.75);
-  --shadow-glow:    0 0 20px rgba(99,102,241,0.20), 0 0 40px rgba(139,92,246,0.10);
-
-  /* Sidebar */
-  --sidebar-bg:          #09090b;
-  --sidebar-border:      rgba(255,255,255,0.07);
-  --sidebar-text:        #71717a;   /* zinc-500 */
-  --sidebar-active:      rgba(99,102,241,0.14);
-  --sidebar-active-text: #818cf8;   /* indigo-400 */
-
-  /* Status */
-  --status-success: #22c55e;
-  --status-warning: #f59e0b;
-  --status-error:   #ef4444;
-  --status-info:    #6366f1;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 8: GRAPHITE (Vercel / GitHub Copilot style)
-   Negro puro · grises · acento blanco + azul sutil
-   Máximo contraste · minimalismo absoluto
+   TEMA OSCURO "graphite" (único oscuro) — negro, grises y naranja
+   Fusiona el antiguo "obrapro-industrial". Sin sombras: las capas se
+   separan por luminosidad (#050505 → #111111 → #171717) y por borde.
    ══════════════════════════════════════════════════════════════════ */
 [data-theme="graphite"] {
-  /* Superficies: oscuro grafito elegante (NO NEGRO) */
-  --bg-base:        #121214;   /* gris oscuro muy suave */
-  --bg-surface:     #1c1c1f;   /* panel gris elevado */
-  --bg-elevated:    #27272a;   /* modal gris */
-  --bg-overlay:     #3f3f46;
+  color-scheme: dark;
+
+  /* Superficies */
+  --bg-base:        #050505;
+  --bg-surface:     #111111;
+  --bg-elevated:    #171717;
+  --bg-overlay:     #1C1C1F;
   --bg-subtle:      rgba(255,255,255,0.04);
 
-  /* Bordes: blancos muy atenuados */
-  --border-subtle:  rgba(255,255,255,0.07);
-  --border-default: rgba(255,255,255,0.11);
-  --border-strong:  rgba(255,255,255,0.18);
-  --border-focus:   rgba(255,255,255,0.55);
+  /* Bordes: con 0 sombras, el borde fuerte es lo que separa un modal */
+  --border-subtle:  rgba(255,255,255,0.08);
+  --border-default: rgba(255,255,255,0.14);
+  --border-strong:  rgba(255,255,255,0.26);
+  --border-focus:   #F97316;
 
-  /* Texto: monocromático */
-  --text-primary:   #f4f4f5;   /* zinc-100 */
-  --text-secondary: #a1a1aa;   /* zinc-400 */
-  --text-muted:     #85858e;   /* zinc-500 */
-  --text-inverse:   #09090b;
+  /* Texto */
+  --text-primary:   #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted:     #8A8A93;
+  --text-inverse:   #050505;
 
-  /* Acento primario: naranja de la marca */
-  --primary:        #FF6B00;
-  --primary-hover:  #e66000;
-  --primary-muted:  rgba(255,107,0,0.12);
-  --primary-glow:   rgba(255,107,0,0.20);
+  /* Acento primario: el mismo naranja de la marca */
+  --primary:        #F97316;
+  --primary-hover:  #FB8A3C;
+  --primary-muted:  rgba(249,115,22,0.14);
+  --primary-glow:   rgba(255,255,255,0.15);
 
-  /* Secundario: azul sutil para CTAs secundarios */
-  --accent:         #FF6B00;
-  --accent-hover:   #e66000;
-  --accent-muted:   rgba(255,107,0,0.12);
+  /* Acento secundario: gris */
+  --accent:         #A1A1AA;
+  --accent-hover:   #D4D4D8;
+  --accent-muted:   rgba(161,161,170,0.12);
 
-  /* Sombras: profundas y oscuras */
-  --shadow-card:    0 0 0 1px rgba(255,255,255,0.07), 0 2px 6px rgba(0,0,0,0.55);
-  --shadow-lifted:  0 0 0 1px rgba(255,255,255,0.09), 0 8px 20px rgba(0,0,0,0.65);
-  --shadow-modal:   0 0 0 1px rgba(255,255,255,0.12), 0 24px 48px rgba(0,0,0,0.85);
-  --shadow-glow:    0 0 20px rgba(255,255,255,0.06), 0 0 40px rgba(59,130,246,0.08);
-
-  /* Sidebar: ligeramente más clara que el base */
-  --sidebar-bg:          #0a0a0a;
-  --sidebar-border:      rgba(255,255,255,0.08);
-  --sidebar-text:        #555555;
-  --sidebar-active:      rgba(255,255,255,0.08);
-  --sidebar-active-text: #ededed;
+  /* Sombras: ninguna */
+  --shadow-card:    none;
+  --shadow-lifted:  none;
+  --shadow-modal:   0 0 0 1px var(--border-strong);
 
   /* Status */
-  --status-success: #22c55e;
-  --status-warning: #f59e0b;
-  --status-error:   #ef4444;
-  --status-info:    #3b82f6;
+  --status-success: #22C55E;
+  --status-warning: #F59E0B;
+  --status-error:   #EF4444;
+  --status-info:    #A1A1AA;
 }
+
+/* --ink es fija (#050505): sirve de base de los velos de modal y de
+   "bloque de tinta". En oscuro un bloque de tinta se fundiría con el fondo
+   (#050505 sobre #050505/#111111) y su texto (que en claro es --bg-surface)
+   quedaría oscuro sobre oscuro; por eso aquí se le da borde y texto claro.
+   Los velos (color-mix con --ink) no se tocan: siguen oscuros. */
+[data-mode="dark"] [class*="bg-[var(--ink)]"],
+[data-mode="dark"] [style*="background: var(--ink)"] {
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+  color: var(--text-primary);
+}
+/* Reglas de 1 px hechas con tinta (h-px / w-px): deben verse, no enmarcarse. */
+[data-mode="dark"] [class*="bg-[var(--ink)]"][class~="h-px"],
+[data-mode="dark"] [class*="bg-[var(--ink)]"][class~="w-px"] {
+  background-color: var(--border-strong);
+  outline: none;
+}
+/* Trazos de SVG dibujados con tinta (gráficos): invisibles sobre fondo negro. */
+[data-mode="dark"] [stroke="var(--ink)"] { stroke: var(--text-primary); }
+[data-mode="dark"] [fill="var(--ink)"] { fill: var(--text-primary); }
+
+/* Sin sombras, un modal/popover se separa del fondo con borde firme. */
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="select-content"] {
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+[data-slot="sheet-content"] { border-color: var(--border-strong); }
 
 /* ══════════════════════════════════════════════════════════════════
    ESTILOS BASE GLOBALES
@@ -569,7 +278,7 @@
   /* Scrollbar enterprise */
   ::-webkit-scrollbar        { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track  { background: transparent; }
-  ::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 20px; }
+  ::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 0; }
   ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
   /* Seleccion de texto */
@@ -589,7 +298,7 @@
   :focus:not(:focus-visible) { outline: none; }
 
   /* Respeta la preferencia del sistema de reducir movimiento.
-     Atenua animaciones/glow — ayuda a usuarios con fatiga visual o vestibular. */
+     Atenua animaciones — ayuda a usuarios con fatiga visual o vestibular. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -605,88 +314,37 @@
    ══════════════════════════════════════════════════════════════════ */
 @layer components {
 
-  /* ── Card Enterprise ──────────────────────────────────────── */
-  .card-enterprise {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-card);
-    transition: box-shadow 175ms ease, border-color 175ms ease, transform 175ms ease;
-  }
-  .card-enterprise:hover {
-    border-color: var(--border-default);
-    box-shadow: var(--shadow-lifted);
-  }
-
-  /* ── KPI Card con glow ────────────────────────────────────── */
+  /* ── Clases heredadas (las usa TabCargaDiaria): sobrias ───────────────
+     Sin degradado, sin brillo, sin elevación ni desplazamiento. */
+  .card-enterprise,
   .kpi-card {
     background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid var(--border-default);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-card);
-    position: relative;
-    overflow: hidden;
-    transition: all 175ms var(--ease-smooth);
+    box-shadow: none;
   }
-  .kpi-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 0% 0%, var(--primary-glow) 0%, transparent 60%);
-    opacity: 0;
-    transition: opacity 200ms ease;
-  }
-  .kpi-card:hover::before { opacity: 1; }
+  .card-enterprise:hover,
   .kpi-card:hover {
-    border-color: var(--border-default);
-    box-shadow: var(--shadow-lifted), var(--shadow-glow);
-    transform: translateY(-1px);
+    border-color: var(--border-strong);
   }
 
-  /* ── Cyber Button primario ────────────────────────────────── */
   .btn-primary {
-    background: var(--primary);
-    color: var(--text-inverse, #fff);
+    background: var(--text-primary);
+    color: var(--bg-surface);
+    border: 1px solid var(--text-primary);
     border-radius: var(--radius-lg);
-    font-family: "Sora", sans-serif;
+    font-family: var(--font-mono);
     font-weight: 700;
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     padding: 10px 20px;
-    border: none;
     cursor: pointer;
-    transition: all 150ms var(--ease-smooth);
-    box-shadow: 0 0 0 0 var(--primary-glow);
+    transition: background-color 150ms var(--ease-smooth);
   }
   .btn-primary:hover {
-    background: var(--primary-hover);
-    box-shadow: 0 4px 14px var(--primary-muted);
-    transform: translateY(-1px);
-  }
-  .btn-primary:active {
-    transform: translateY(0);
-    box-shadow: none;
-  }
-
-  /* ── Ghost Button ─────────────────────────────────────────── */
-  .btn-ghost {
-    background: var(--bg-subtle);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 10px 20px;
-    cursor: pointer;
-    transition: all 150ms ease;
-  }
-  .btn-ghost:hover {
-    background: var(--bg-elevated);
-    border-color: var(--border-default);
-    color: var(--text-primary);
+    background: var(--text-secondary);
+    border-color: var(--text-secondary);
   }
 
   /* ── Input Enterprise ─────────────────────────────────────── */
@@ -699,69 +357,14 @@
     font-size: 12px;
     height: 34px;
     padding: 0 10px;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: border-color 150ms ease;
     outline: none;
     width: 100%;
   }
   .input-enterprise:focus {
     border-color: var(--border-focus);
-    box-shadow: 0 0 0 3px var(--primary-muted);
   }
   .input-enterprise::placeholder { color: var(--text-muted); }
-
-  /* ── Badge status ─────────────────────────────────────────── */
-  .badge-success {
-    background: rgba(34,197,94,0.12);
-    color: #22c55e;
-    border: 1px solid rgba(34,197,94,0.20);
-    border-radius: 99px;
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-  }
-  .badge-warning {
-    background: rgba(245,158,11,0.12);
-    color: #f59e0b;
-    border: 1px solid rgba(245,158,11,0.20);
-    border-radius: 99px;
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-  }
-  .badge-error {
-    background: rgba(239,68,68,0.12);
-    color: #ef4444;
-    border: 1px solid rgba(239,68,68,0.20);
-    border-radius: 99px;
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-  }
-
-  /* ── Sidebar enterprise ───────────────────────────────────── */
-  .sidebar-enterprise {
-    background: var(--sidebar-bg);
-    border-right: 1px solid var(--sidebar-border);
-  }
-  .sidebar-item {
-    color: var(--sidebar-text);
-    border-radius: var(--radius-lg);
-    transition: all 150ms ease;
-  }
-  .sidebar-item:hover {
-    color: var(--text-primary);
-    background: var(--bg-subtle);
-  }
-  .sidebar-item.active {
-    color: var(--sidebar-active-text);
-    background: var(--sidebar-active);
-  }
 
   /* ── Data table enterprise ────────────────────────────────── */
   .table-enterprise th {
@@ -792,46 +395,10 @@
     color: var(--text-primary);
   }
 
-  /* ── Glow accent line ─────────────────────────────────────── */
-  .glow-line {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: var(--primary);
-    border-radius: 0 2px 2px 0;
-    box-shadow: 0 0 8px var(--primary-glow);
-  }
-
-  /* ── Progress bar enterprise ──────────────────────────────── */
-  .progress-enterprise {
-    height: 4px;
-    background: var(--bg-elevated);
-    border-radius: 99px;
-    overflow: hidden;
-  }
-  .progress-enterprise-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--primary), var(--accent));
-    border-radius: 99px;
-    transition: width 500ms var(--ease-spring);
-    box-shadow: 0 0 6px var(--primary-glow);
-  }
-
-  /* ── Separador visual ─────────────────────────────────────── */
-  .divider-enterprise {
-    border: none;
-    height: 1px;
-    background: var(--border-subtle);
-    margin: 0;
-  }
-
   /* ── Custom scrollbar para tablas ─────────────────────────── */
   .custom-scrollbar::-webkit-scrollbar        { width: 4px; height: 4px; }
   .custom-scrollbar::-webkit-scrollbar-track  { background: var(--bg-elevated); }
-  .custom-scrollbar::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 0; }
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -841,23 +408,12 @@
   .animate-in {
     animation: fadeSlideIn 175ms var(--ease-smooth) both;
   }
-  .animate-glow-pulse {
-    animation: glowPulse 2s ease-in-out infinite;
-  }
 }
 
 @keyframes fadeSlideIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
-@keyframes glowPulse {
-  0%, 100% { box-shadow: 0 0 6px var(--primary-muted); }
-  50%       { box-shadow: 0 0 16px var(--primary-glow), 0 0 30px var(--primary-muted); }
-}
-
-/* Compatibilidad con sistema anterior (no borrar) */
-.carbon-overlay { display: none; }
 
 /* ══════════════════════════════════════════════════════════════════
    GLOBAL TYPOGRAPHY & HIGH-END UI RESETS
@@ -893,76 +449,11 @@
   }
   ::-webkit-scrollbar-thumb {
     background: var(--border-strong);
-    border-radius: 10px;
+    border-radius: 0;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--text-muted);
   }
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   TEMA 9: OBRAPRO INDUSTRIAL (Identidad Oficial)
-   Inspiración: Dark Tech / Ingeniería de Precisión
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="obrapro-industrial"] {
-  /* Superficies OLED / Grafito */
-  --bg-base:        #050505;
-  --bg-surface:     #111111;
-  --bg-elevated:    #171717;
-  --bg-overlay:     rgba(17, 17, 17, 0.9);
-  --bg-subtle:      rgba(255, 255, 255, 0.03);
-
-  /* Bordes metálicos */
-  --border-subtle:  rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.12);
-  --border-strong:  rgba(255, 255, 255, 0.20);
-  --border-focus:   rgba(255, 107, 0, 0.6);
-
-  /* Texto alto contraste */
-  --text-primary:   #f9fafb;
-  --text-secondary: #a1a1aa;
-  --text-muted:     #7d7d86;
-  --text-inverse:   #050505;
-
-  /* Acento primario (Acero / Charcoal) */
-  --primary:        #3f3f46;
-  --primary-hover:  #52525b;
-  --primary-muted:  rgba(63, 63, 70, 0.2);
-  --primary-glow:   rgba(63, 63, 70, 0.3);
-
-  /* Acento secundario (Safety Orange) */
-  --accent:         #FF4500;
-  --accent-hover:   #ff571a;
-  --accent-muted:   rgba(255, 69, 0, 0.12);
-
-  /* Sombras precisas */
-  --shadow-card:    0 0 0 1px rgba(255,255,255,0.08), 0 4px 16px rgba(0,0,0,0.6);
-  --shadow-lifted:  0 0 0 1px rgba(255,255,255,0.12), 0 8px 32px rgba(0,0,0,0.8);
-  --shadow-modal:   0 0 0 1px rgba(255,255,255,0.15), 0 24px 64px rgba(0,0,0,0.9);
-  --shadow-glow:    0 0 40px rgba(255,69,0,0.10);
-
-  /* Sidebar */
-  --sidebar-bg:          #09090b;
-  --sidebar-border:      rgba(255,255,255,0.08);
-  --sidebar-text:        #71717a;
-  --sidebar-active:      rgba(255, 69, 0, 0.1);
-  --sidebar-active-text: #FF4500;
-
-  /* Status */
-  --status-success: #10b981;
-  --status-warning: #f59e0b;
-  --status-error:   #ef4444;
-  --status-info:    #0ea5e9;
-
-  /* HUD */
-  --color-hud-bg:         #000000;
-  --color-hud-grid:       #18181b;
-  --color-hud-primary:    #FF4500;
-  --color-hud-text:       #e4e4e7;
-  --color-hud-text-muted: #52525b;
-  --color-hud-warning:    #f59e0b;
-  --color-hud-danger:     #ef4444;
-  --color-hud-accent:     #0ea5e9;
 }
 
 /* ══════════════════════════════════════════════════════════════════

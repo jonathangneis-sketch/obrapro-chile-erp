@@ -213,6 +213,19 @@ Entidades canónicas: `Trabajador` (`@/types/rrhh`, colección `trabajadores`) y
 `LiquidacionSueldo` (`@/lib/domain/hr/remuneracionesTypes`, colección
 `liquidaciones_sueldo` vía `HRRepository`).
 
+### Asistentes de obra (IA)
+
+Cinco asistentes bajo `/dashboard/proyectos/[id]/asistentes` (catálogo único en
+`src/config/asistentes.ts`; infraestructura común en `src/lib/ai/asistentes/`,
+ver su `LEEME.md`). Reglas que no se negocian:
+
+- El código calcula toda cifra; el modelo solo redacta o clasifica sobre cifras ya calculadas.
+- Toda cita a un documento se verifica en el servidor contra su texto; «No verificada» nunca se oculta.
+- Lo generado nace como borrador → revisado → emitido; nada se envía solo.
+- Las colecciones `asistente_*` y `organizaciones/{id}/uso_ia` se escriben solo desde el servidor (Admin SDK).
+- La cuota mensual se consume justo antes de llamar al modelo y se devuelve si falla.
+- Sin marca de IA en la interfaz; el modelo se configura con `GEMINI_MODEL`.
+
 ### TypeScript
 
 - Tipos globales en `src/types/`

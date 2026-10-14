@@ -11,9 +11,7 @@ import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db, isFirebaseReady } from "@/lib/firebase";
 import {
   ThemeId,
-  THEME_STORAGE_KEY,
-  THEME_FIRESTORE_FIELD,
-  isValidThemeId,
+  normalizeThemeId,
   writeThemeToStorage,
 } from "./_definitions";
 
@@ -66,7 +64,8 @@ export async function loadThemeFromFirestore(
     const snap = await getDoc(doc(db, "usuarios", uid));
     if (!snap.exists()) return null;
     const raw = snap.data()?.preferences?.theme;
-    return isValidThemeId(raw) ? raw : null;
+    // Migra temas retirados (midnight, ocean, …) a graphite / canvas.
+    return normalizeThemeId(raw);
   } catch (err) {
     console.warn(
       "[ObraPro Theme] No se pudo cargar tema desde Firestore:",

@@ -21,4 +21,10 @@ describe("accesos de la ficha de obra", () => {
     const rutas = todos.map((a) => a.ruta);
     expect(new Set(rutas).size).toBe(rutas.length);
   });
+
+  it("incluye el índice de Asistentes (detrás de «Más»)", () => {
+    const a = ACCESOS_MAS_OBRA.find((x) => x.ruta === "asistentes");
+    expect(a?.etiqueta).toBe("Asistentes");
+    expect(ACCESOS_PRINCIPALES_OBRA.some((x) => x.ruta === "asistentes")).toBe(false);
+  });
 });

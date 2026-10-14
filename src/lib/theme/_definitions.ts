@@ -5,17 +5,7 @@
  * 0 dependencias: sin React, sin Firebase, sin DOM.
  */
 
-export type ThemeId =
-  | "obrapro-canvas"
-  | "graphite"
-  | "midnight"
-  | "ingenieria-clasica"
-  | "ocean"
-  | "emerald"
-  | "royal"
-  | "sunset"
-  | "light-enterprise"
-  | "obrapro-industrial";
+export type ThemeId = "obrapro-canvas" | "graphite";
 
 export type ThemeMode = "dark" | "light";
 
@@ -41,78 +31,32 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
     tags: ["Light", "Oficial", "Default"],
   },
   {
-    id: "obrapro-industrial",
-    name: "ObraPro Industrial",
-    description: "Identidad oficial Dark Tech. OLED Black, Acero y Safety Orange.",
-    preview: { bg: "#050505", primary: "#3f3f46", accent: "#FF4500" },
-    mode: "dark",
-    tags: ["Dark", "Tech"],
-  },
-  {
+    // Único tema oscuro. Fusiona el antiguo "obrapro-industrial".
     id: "graphite",
     name: "Graphite",
-    description: "Negro puro + grises. Minimalismo de alto contraste.",
-    preview: { bg: "#000000", primary: "#ffffff", accent: "#3b82f6" },
+    description: "Oscuro: negro, grises y naranja de seguridad.",
+    preview: { bg: "#050505", primary: "#F4F4F5", accent: "#F97316" },
     mode: "dark",
-    tags: ["Dark", "Minimal"],
-  },
-  {
-    id: "midnight",
-    name: "Midnight",
-    description: "Neutro oscuro absoluto. Inspirado en Linear y Raycast.",
-    preview: { bg: "#09090b", primary: "#6366f1", accent: "#8b5cf6" },
-    mode: "dark",
-    tags: ["Dark", "Software"],
-  },
-  {
-    id: "ingenieria-clasica",
-    name: "Ingenieria Clasica",
-    description: "Oscuro tecnico. Inspirado en Autodesk, ETAP y Bentley.",
-    preview: { bg: "#08090c", primary: "#00B4D8", accent: "#E20613" },
-    mode: "dark",
-    tags: ["Dark", "Tecnico"],
-  },
-  {
-    id: "ocean",
-    name: "Ocean",
-    description: "Tecnologia y agua. Azul profundo con acentos cyan.",
-    preview: { bg: "#030d1a", primary: "#00B8D9", accent: "#3B82F6" },
-    mode: "dark",
-    tags: ["Dark", "Moderno"],
-  },
-  {
-    id: "emerald",
-    name: "Emerald",
-    description: "Sustentabilidad y BIM verde. Energia renovable.",
-    preview: { bg: "#020d09", primary: "#10B981", accent: "#34D399" },
-    mode: "dark",
-    tags: ["Dark", "BIM"],
-  },
-  {
-    id: "royal",
-    name: "Royal",
-    description: "Premium y futurista. Inspirado en Linear y Arc Browser.",
-    preview: { bg: "#060311", primary: "#7C3AED", accent: "#A855F7" },
-    mode: "dark",
-    tags: ["Dark", "Premium"],
-  },
-  {
-    id: "sunset",
-    name: "Sunset",
-    description: "Moderno y creativo. Mas amigable y calido.",
-    preview: { bg: "#0f0805", primary: "#F97316", accent: "#FB7185" },
-    mode: "dark",
-    tags: ["Dark", "Creativo"],
-  },
-  {
-    id: "light-enterprise",
-    name: "Light Enterprise",
-    description: "Sidebar oscura + contenido claro. Inspirado en Procore.",
-    preview: { bg: "#f8fafc", primary: "#1B365D", accent: "#E20613" },
-    mode: "light",
-    tags: ["Light", "Enterprise"],
+    tags: ["Dark", "Oficial"],
   },
 ] as const;
+
+/**
+ * Temas que existieron antes de reducir el sistema a dos. Un usuario puede
+ * tenerlos guardados en localStorage o en Firestore (preferences.theme).
+ * Todos los oscuros pasan a "graphite"; "light-enterprise" (claro) a canvas.
+ * Debe coincidir con el mapa LG del script anti-parpadeo de app/layout.tsx.
+ */
+export const LEGACY_THEME_MAP: Readonly<Record<string, ThemeId>> = {
+  midnight: "graphite",
+  "ingenieria-clasica": "graphite",
+  ocean: "graphite",
+  emerald: "graphite",
+  royal: "graphite",
+  sunset: "graphite",
+  "obrapro-industrial": "graphite",
+  "light-enterprise": "obrapro-canvas",
+};
 
 export const DEFAULT_THEME: ThemeId = "obrapro-canvas";
 export const THEME_STORAGE_KEY = "obrapro:theme";
@@ -127,6 +71,21 @@ export function getThemeDefinition(id: ThemeId | string): ThemeDefinition {
 
 export function isValidThemeId(value: unknown): value is ThemeId {
   return typeof value === "string" && THEMES.some((t) => t.id === value);
+}
+
+/**
+ * Convierte un valor guardado en un ThemeId vigente: lo devuelve si ya lo es,
+ * migra los ids retirados (LEGACY_THEME_MAP) y devuelve null si es desconocido.
+ */
+export function normalizeThemeId(value: unknown): ThemeId | null {
+  if (isValidThemeId(value)) return value;
+  if (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(LEGACY_THEME_MAP, value)
+  ) {
+    return LEGACY_THEME_MAP[value];
+  }
+  return null;
 }
 
 export function applyThemeToDOM(id: ThemeId): void {
@@ -145,7 +104,7 @@ export function applyThemeToDOM(id: ThemeId): void {
 export function readThemeFromStorage(): ThemeId | null {
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    return isValidThemeId(raw) ? raw : null;
+    return normalizeThemeId(raw);
   } catch {
     return null;
   }
