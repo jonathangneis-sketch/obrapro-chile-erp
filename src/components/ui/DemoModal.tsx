@@ -1,171 +1,295 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { X, CheckCircle2, Loader2 } from "lucide-react"
-import { z } from "zod"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-
-const formSchema = z.object({
-  email: z.string().email({ message: "Ingresa un email corporativo válido." }),
-  company: z.string().min(2, { message: "El nombre de la empresa es muy corto." }),
-})
-
-type FormData = z.infer<typeof formSchema>
+import { useCallback, useId, useRef, useState, type FormEvent } from "react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { CheckCircle2, Loader2, X } from "lucide-react"
+import {
+  LEAD_LIMITES,
+  erroresPorCampo,
+  leadSchema,
+  type LeadOrigen,
+} from "@/components/landing/leadSchema"
+import { useDialogo } from "@/components/landing/useDialogo"
 
 interface DemoModalProps {
   isOpen: boolean
   onClose: () => void
   initialEmail?: string
+  /** Botón de la landing que abrió el formulario (se guarda con el lead). */
+  origen?: LeadOrigen
 }
 
-export function DemoModal({ isOpen, onClose, initialEmail = "" }: DemoModalProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isSuccess, setIsSuccess] = useState(false)
+type Estado = "idle" | "enviando" | "exito" | "error"
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    formState: { errors },
-  } = useForm<FormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: { email: initialEmail, company: "" }
-  })
+/**
+ * "Agenda una demo". Envía a POST /api/leads (validación zod, rate limit y
+ * honeypot en el servidor). Estados reales: el éxito solo se muestra si el
+ * servidor confirmó el guardado; si falla, el usuario lo ve y puede reintentar o
+ * escribir al correo de contacto.
+ */
+export function DemoModal({ isOpen, onClose, initialEmail = "", origen = "otro" }: DemoModalProps) {
+  const idBase = useId()
+  const tituloId = `${idBase}-titulo`
+  const descId = `${idBase}-desc`
+  const reducir = useReducedMotion()
+  const panel = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (initialEmail) {
-      setValue("email", initialEmail)
+  const [email, setEmail] = useState(initialEmail)
+  const [empresa, setEmpresa] = useState("")
+  const [nombre, setNombre] = useState("")
+  const [website, setWebsite] = useState("") // honeypot
+  const [estado, setEstado] = useState<Estado>("idle")
+  const [errores, setErrores] = useState<Record<string, string>>({})
+  const [mensajeError, setMensajeError] = useState("")
+
+  const cerrar = useCallback(() => {
+    if (estado === "enviando") return
+    onClose()
+  }, [estado, onClose])
+
+  useDialogo(isOpen, panel, cerrar)
+
+  // Al terminar la animación de salida el formulario vuelve a su estado inicial,
+  // así cada apertura parte limpia (salvo el correo, que puede venir precargado).
+  const reiniciar = useCallback(() => {
+    setEstado("idle")
+    setErrores({})
+    setMensajeError("")
+    setEmail(initialEmail)
+    setEmpresa("")
+    setNombre("")
+    setWebsite("")
+  }, [initialEmail])
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (estado === "enviando") return
+
+    const parsed = leadSchema.safeParse({ email, empresa, nombre, origen, website })
+    if (!parsed.success) {
+      setErrores(erroresPorCampo(parsed.error))
+      setEstado("idle")
+      return
     }
-  }, [initialEmail, setValue])
+    setErrores({})
+    setMensajeError("")
+    setEstado("enviando")
 
-  const onSubmit = async (data: FormData) => {
-    setIsSubmitting(true)
-    // Simulating API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    console.log("Lead captured:", data)
-    // Analytics event
-    if (typeof window !== "undefined" && (window as any).dataLayer) {
-      ;(window as any).dataLayer.push({
-        event: "demo_requested",
-        company: data.company,
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, empresa, nombre, origen, website }),
       })
+      if (res.ok) {
+        setEstado("exito")
+        return
+      }
+      const cuerpo: { error?: string; campos?: Record<string, string> } = await res.json().catch(() => ({}))
+      if (res.status === 400 && cuerpo.campos) setErrores(cuerpo.campos)
+      setMensajeError(
+        cuerpo.error ?? "No pudimos registrar tu solicitud. Escríbenos a contacto@obrapro.cl.",
+      )
+      setEstado("error")
+    } catch {
+      setMensajeError("No pudimos conectar. Revisa tu conexión o escríbenos a contacto@obrapro.cl.")
+      setEstado("error")
     }
-    setIsSubmitting(false)
-    setIsSuccess(true)
-    setTimeout(() => {
-      onClose()
-      setIsSuccess(false)
-    }, 3000)
   }
 
+  const campo = (nombreCampo: string) => ({
+    "aria-invalid": errores[nombreCampo] ? (true as const) : undefined,
+    "aria-describedby": errores[nombreCampo] ? `${idBase}-${nombreCampo}-error` : undefined,
+  })
+
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={reiniciar}>
       {isOpen && (
         <>
           <motion.div
-            initial={{ opacity: 0 }}
+            key="fondo"
+            initial={reducir ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-            onClick={onClose}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-[210]"
+            style={{ background: "rgba(10,10,10,0.6)" }}
+            onClick={cerrar}
+            aria-hidden="true"
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+            key="dialogo"
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={tituloId}
+            aria-describedby={descId}
+            initial={reducir ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="fixed left-1/2 top-1/2 z-[211] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-5 sm:p-6"
+            style={{
+              maxHeight: "calc(100dvh - 2rem)",
+              background: "var(--lp-surface)",
+              color: "var(--lp-text)",
+              border: "2px solid var(--lp-rule)",
+            }}
           >
             <button
-              onClick={onClose}
-              className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              type="button"
+              onClick={cerrar}
+              aria-label="Cerrar"
+              className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center"
+              style={{ color: "var(--lp-ink)" }}
             >
-              <X className="h-5 w-5" />
+              <X size={20} aria-hidden="true" />
             </button>
 
-            {!isSuccess ? (
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                    Solicita una Demo VIP
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                    Déjanos tus datos y un especialista en construcción pesada se pondrá en contacto contigo en menos de 24 horas.
+            {estado !== "exito" ? (
+              <form onSubmit={enviar} noValidate className="space-y-5">
+                <div className="pr-10">
+                  <p className="lp-label mb-3">Demo</p>
+                  <h2 id={tituloId} className="lp-h3" style={{ fontSize: "1.375rem" }}>
+                    Agenda una demo
+                  </h2>
+                  <p id={descId} className="lp-body mt-2">
+                    Déjanos tus datos y el equipo de ObraPro se pondrá en contacto contigo para
+                    coordinar una conversación de 30 minutos.
                   </p>
                 </div>
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                  <div className="space-y-2">
-                    <label htmlFor="email" className="text-sm font-medium text-slate-900 dark:text-white">
-                      Email Corporativo
-                    </label>
-                    <input
-                      {...register("email")}
-                      type="email"
-                      id="email"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-white/50"
-                      placeholder="nombre@empresa.com"
-                    />
-                    {errors.email && (
-                      <p className="text-xs text-red-500">{errors.email.message}</p>
-                    )}
-                  </div>
+                <div>
+                  <label htmlFor={`${idBase}-email`} className="lp-field-label">
+                    Correo
+                  </label>
+                  <input
+                    id={`${idBase}-email`}
+                    name="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    required
+                    maxLength={LEAD_LIMITES.email}
+                    value={email}
+                    onChange={(ev) => setEmail(ev.target.value)}
+                    placeholder="nombre@empresa.cl"
+                    className="lp-field"
+                    {...campo("email")}
+                  />
+                  {errores.email && (
+                    <p id={`${idBase}-email-error`} className="lp-error-text mt-1.5">
+                      {errores.email}
+                    </p>
+                  )}
+                </div>
 
-                  <div className="space-y-2">
-                    <label htmlFor="company" className="text-sm font-medium text-slate-900 dark:text-white">
-                      Empresa
-                    </label>
-                    <input
-                      {...register("company")}
-                      type="text"
-                      id="company"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-white/50"
-                      placeholder="Constructora ABC"
-                    />
-                    {errors.company && (
-                      <p className="text-xs text-red-500">{errors.company.message}</p>
-                    )}
-                  </div>
+                <div>
+                  <label htmlFor={`${idBase}-empresa`} className="lp-field-label">
+                    Empresa
+                  </label>
+                  <input
+                    id={`${idBase}-empresa`}
+                    name="empresa"
+                    type="text"
+                    autoComplete="organization"
+                    required
+                    maxLength={LEAD_LIMITES.empresa}
+                    value={empresa}
+                    onChange={(ev) => setEmpresa(ev.target.value)}
+                    placeholder="Constructora ABC SpA"
+                    className="lp-field"
+                    {...campo("empresa")}
+                  />
+                  {errores.empresa && (
+                    <p id={`${idBase}-empresa-error`} className="lp-error-text mt-1.5">
+                      {errores.empresa}
+                    </p>
+                  )}
+                </div>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="flex w-full items-center justify-center rounded-lg bg-white text-black px-4 py-2.5 text-sm font-bold hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:opacity-90"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Enviando...
-                      </>
-                    ) : (
-                      "Solicitar Demo"
-                    )}
-                  </button>
+                <div>
+                  <label htmlFor={`${idBase}-nombre`} className="lp-field-label">
+                    Tu nombre <span style={{ color: "var(--lp-muted)", fontWeight: 400 }}>(opcional)</span>
+                  </label>
+                  <input
+                    id={`${idBase}-nombre`}
+                    name="nombre"
+                    type="text"
+                    autoComplete="name"
+                    maxLength={LEAD_LIMITES.nombre}
+                    value={nombre}
+                    onChange={(ev) => setNombre(ev.target.value)}
+                    className="lp-field"
+                    {...campo("nombre")}
+                  />
+                  {errores.nombre && (
+                    <p id={`${idBase}-nombre-error`} className="lp-error-text mt-1.5">
+                      {errores.nombre}
+                    </p>
+                  )}
+                </div>
 
-                  <p className="text-[11px] text-slate-500 text-center mt-4">
-                    Tus datos se usan solo para contactarte. Ver <a href="/legal/privacidad" className="underline hover:text-slate-300">Política de Privacidad</a>.
+                {/* Honeypot: invisible y fuera del orden de tabulación. Solo un bot lo rellena. */}
+                <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+                  <label htmlFor={`${idBase}-website`}>Sitio web</label>
+                  <input
+                    id={`${idBase}-website`}
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(ev) => setWebsite(ev.target.value)}
+                  />
+                </div>
+
+                {estado === "error" && (
+                  <p role="alert" className="lp-error-text" style={{ borderLeft: "3px solid var(--lp-error)", paddingLeft: "0.75rem" }}>
+                    {mensajeError}
                   </p>
-                </form>
-              </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={estado === "enviando"}
+                  aria-busy={estado === "enviando"}
+                  className="lp-btn lp-btn--primary w-full"
+                >
+                  {estado === "enviando" ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                      Enviando…
+                    </>
+                  ) : estado === "error" ? (
+                    "Reintentar"
+                  ) : (
+                    "Solicitar demo"
+                  )}
+                </button>
+
+                <p className="text-[0.8125rem] leading-snug" style={{ color: "var(--lp-muted)" }}>
+                  Usamos tus datos solo para contactarte por esta solicitud. Revisa nuestra{" "}
+                  <a href="/legal/privacidad" className="underline underline-offset-2" style={{ color: "var(--lp-text)" }}>
+                    Política de Privacidad
+                  </a>
+                  .
+                </p>
+              </form>
             ) : (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center justify-center space-y-4 py-8 text-center"
-              >
-                <div className="rounded-full bg-green-100 p-3 dark:bg-green-900/30">
-                  <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                    ¡Solicitud recibida!
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                    Nos pondremás en contacto contigo pronto.
-                  </p>
-                </div>
-              </motion.div>
+              <div role="status" className="space-y-4 py-4 pr-10">
+                <CheckCircle2 size={32} style={{ color: "var(--lp-ok)" }} aria-hidden="true" />
+                <h2 id={tituloId} className="lp-h3" style={{ fontSize: "1.375rem" }}>
+                  Recibimos tu solicitud
+                </h2>
+                <p id={descId} className="lp-body">
+                  Te escribiremos a <strong style={{ color: "var(--lp-text)" }}>{email.trim().toLowerCase()}</strong> para
+                  coordinar la demo.
+                </p>
+                <button type="button" onClick={onClose} className="lp-btn lp-btn--secondary w-full">
+                  Cerrar
+                </button>
+              </div>
             )}
           </motion.div>
         </>

@@ -1,10 +1,10 @@
 "use client";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
-import React, { useState, useEffect } from "react";
+import React, { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
 import { orgPersonalId } from "@/types/organizacion";
 import { AuthRepository } from "@/lib/repositories/AuthRepository";
@@ -16,8 +16,9 @@ import {
   ArrowLeft,
   Zap,
   Building,
-  User as UserIcon
+  User as UserIcon,
 } from "lucide-react";
+import "@/app/landing.css";
 import { validarRUT } from "@/lib/security/rut";
 
 // ── Rate Limiting Local ─────────────────────────────────────────────────
@@ -54,7 +55,13 @@ function passwordEsSegura(pass: string): boolean {
   );
 }
 
-export default function LoginPage() {
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  // /login?tab=register abre directamente el registro (lo usan los botones de la landing).
+  const { tab } = use(searchParams);
   const router = useRouter();
   const {
     user,
@@ -67,7 +74,7 @@ export default function LoginPage() {
     resetPassword,
   } = useAuth();
   
-  const [activeTab, setActiveTab] = useState<"login" | "register">("login");
+  const [activeTab, setActiveTab] = useState<"login" | "register">(tab === "register" ? "register" : "login");
   const [tipoCuenta, setTipoCuenta] = useState<"empresa" | "personal">("empresa");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -80,6 +87,7 @@ export default function LoginPage() {
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
   const [regPasswordConfirm, setRegPasswordConfirm] = useState("");
+  const [aceptaLegal, setAceptaLegal] = useState(false);
   
   const [segundosBloqueo, setSegundosBloqueo] = useState(0);
 
@@ -150,6 +158,7 @@ export default function LoginPage() {
     if (tipoCuenta === "empresa" && (!empresa || !rut)) { toast.error("Faltan datos de empresa"); return; }
     if (tipoCuenta === "empresa" && !validarRUT(rut)) { toast.error("RUT inválido"); return; }
     if (regPassword !== regPasswordConfirm) { toast.error("Contraseñas no coinciden"); return; }
+    if (!aceptaLegal) { toast.error("Debes aceptar los Términos y la Política de Privacidad."); return; }
     if (!passwordEsSegura(regPassword)) { toast.error(`Mínimo ${PASSWORD_MIN_LENGTH} caracteres, 1 mayúscula y 1 número.`); return; }
     
     try {
@@ -195,7 +204,7 @@ export default function LoginPage() {
     try {
       setLoading(true);
       await signInWithGoogle();
-    } catch (err: unknown) {
+    } catch {
       toast.error("Error conectando con Google.");
     } finally {
       setLoading(false);
@@ -206,250 +215,369 @@ export default function LoginPage() {
     try {
       setLoading(true);
       await signInAsGuest();
-    } catch (err: unknown) {
+    } catch {
       toast.error("Error al iniciar modo demo.");
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen w-full flex bg-[#030303] text-zinc-100 selection:bg-[#FF6B2B]/30 font-sans">
-      <Toaster theme="dark" richColors position="top-center" />
-      
-      {/* ── Left Panel (Brand / Asset) ── */}
-      <div className="hidden lg:flex lg:w-1/2 relative border-r border-zinc-800/50 flex-col justify-between p-12 overflow-hidden">
-        {/* Background Image with elegant overlay */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-40 grayscale"
-          style={{ backgroundImage: "url('/assets/landing/hero-concrete-bg.jpg')" }}
-        />
-        {/* Gradient fade to black at the right edge */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#030303]/30 to-[#030303]" />
-        
-        {/* Top: Back Link */}
-        <div className="relative z-10">
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 hover:text-zinc-300 transition-colors">
-            <ArrowLeft size={14} />
-            Volver al inicio
-          </Link>
-        </div>
 
-        {/* Bottom: Brand Identity */}
-        <div className="relative z-10 mb-8">
-          <div className="mb-6 text-zinc-100">
-            <h2 className="sr-only">ObraPro Chile</h2>
+  return (
+    <div className="lp flex min-h-dvh w-full">
+      {/* ── Panel de marca (solo escritorio): tinta, sin fotos ni degradados ── */}
+      <aside
+        className="lp-section--inverse hidden lg:flex lg:w-1/2 flex-col justify-between p-12"
+        style={{ borderRight: "2px solid var(--lp-rule)" }}
+      >
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 text-[0.875rem] font-medium"
+          style={{ color: "var(--lp-inverse-muted)" }}
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Volver al inicio
+        </Link>
+
+        <div>
+          <div className="flex items-center gap-2" style={{ color: "var(--lp-inverse-text)" }}>
             <ObraProLogo variante="completo" alto={56} />
+            <span className="lp-dot" aria-hidden="true" />
           </div>
-          
-          <p className="text-zinc-400 text-sm max-w-sm leading-relaxed">
-            Sistema operativo de gestión integral para constructoras chilenas.
+          <p className="lp-body mt-6 max-w-sm">
+            El ERP para constructoras chilenas, de la cubicación al estado de pago.
           </p>
         </div>
-      </div>
+      </aside>
 
-      {/* ── Right Panel (Form) ── */}
-      <div className="flex-1 flex flex-col justify-center items-center p-6 relative bg-gradient-to-br from-[#111111] via-[#050505] to-[#010101]">
+      {/* ── Formulario ── */}
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6">
+        <div className="w-full max-w-[24rem]">
+          {/* Móvil: logo en el flujo normal (antes iba absoluto y se montaba sobre el título) */}
+          <div className="mb-8 flex items-center justify-between lg:hidden">
+            <div className="flex items-center gap-2" style={{ color: "var(--lp-ink)" }}>
+              <ObraProLogo variante="logotipo" alto={28} />
+              <span className="lp-dot" aria-hidden="true" />
+            </div>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center gap-1.5 text-[0.875rem] font-medium"
+              style={{ color: "var(--lp-muted)" }}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              Volver al inicio
+            </Link>
+          </div>
 
-        {/* Mobile Header */}
-        <div className="lg:hidden absolute top-6 left-6 flex items-center gap-3">
-          <span className="text-zinc-100"><ObraProLogo variante="logotipo" alto={30} /></span>
-        </div>
-
-        <div className="w-full max-w-[360px]">
-          
-          {/* Header */}
-          <div className="mb-8 text-center lg:text-left">
-            <h1 className="text-2xl font-semibold tracking-tight text-white mb-2">
+          <div className="mb-6">
+            <h1 className="lp-h2" style={{ fontSize: "1.75rem" }}>
               {activeTab === "login" ? "Ingresar a tu cuenta" : "Crear una cuenta"}
             </h1>
-            <p className="text-sm text-zinc-500">
+            <p className="lp-body mt-2">
               {activeTab === "login" ? "Ingresa tus credenciales para continuar." : "Comienza a gestionar tus obras hoy."}
             </p>
           </div>
 
-          {/* Custom Tabs */}
-          <div className="flex p-1 bg-zinc-900/50 rounded-lg mb-8 border border-zinc-800">
-            <button
-              type="button"
-              onClick={() => setActiveTab("login")}
-              className={`flex-1 py-2 text-xs font-medium rounded-md transition-all ${
-                activeTab === "login" 
-                  ? "bg-zinc-800 text-white shadow-sm" 
-                  : "text-zinc-400 hover:text-zinc-300"
-              }`}
-            >
-              Ingresar
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("register")}
-              className={`flex-1 py-2 text-xs font-medium rounded-md transition-all ${
-                activeTab === "register" 
-                  ? "bg-zinc-800 text-white shadow-sm" 
-                  : "text-zinc-400 hover:text-zinc-300"
-              }`}
-            >
-              Registrarse
-            </button>
+          {/* Pestañas */}
+          <div role="tablist" aria-label="Ingresar o registrarse" className="mb-6 grid grid-cols-2" style={{ border: "2px solid var(--lp-ink)" }}>
+            {(["login", "register"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                id={`tab-${t}`}
+                aria-selected={activeTab === t}
+                aria-controls={`panel-${t}`}
+                onClick={() => setActiveTab(t)}
+                className="min-h-11 text-[0.9375rem] font-semibold"
+                style={{
+                  background: activeTab === t ? "var(--lp-btn-bg)" : "transparent",
+                  color: activeTab === t ? "var(--lp-btn-text)" : "var(--lp-ink)",
+                }}
+              >
+                {t === "login" ? "Ingresar" : "Registrarse"}
+              </button>
+            ))}
           </div>
 
-          {/* Form */}
-          <div className="min-h-[320px]">
-            {activeTab === "login" && (
-              <form onSubmit={handleLogin} className="flex flex-col gap-4 animate-in fade-in duration-300">
-                
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-zinc-400">Correo electrónico</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
-                      <Mail size={14} />
-                    </div>
+          {activeTab === "login" && (
+            <form
+              onSubmit={handleLogin}
+              id="panel-login"
+              role="tabpanel"
+              aria-labelledby="tab-login"
+              className="flex flex-col gap-4"
+            >
+              <div>
+                <label htmlFor="login-email" className="lp-field-label">Correo electrónico</label>
+                <div className="relative">
+                  <Mail size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--lp-muted)" }} aria-hidden="true" />
+                  <input
+                    id="login-email"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="nombre@empresa.cl"
+                    className="lp-field lp-field--icon"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label htmlFor="login-password" className="lp-field-label" style={{ marginBottom: 0 }}>Contraseña</label>
+                  <button
+                    type="button"
+                    onClick={handleResetPassword}
+                    className="inline-flex min-h-11 items-center text-[0.8125rem] underline underline-offset-2"
+                    style={{ color: "var(--lp-muted)" }}
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--lp-muted)" }} aria-hidden="true" />
+                  <input
+                    id="login-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="lp-field lp-field--icon lp-field--eye"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center"
+                    style={{ color: "var(--lp-muted)" }}
+                  >
+                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+
+              {segundosBloqueo > 0 && (
+                <p role="alert" className="lp-error-text" style={{ borderLeft: "3px solid var(--lp-error)", paddingLeft: "0.75rem" }}>
+                  Demasiados intentos. Espera {segundosBloqueo}s.
+                </p>
+              )}
+
+              <button type="submit" disabled={loading || segundosBloqueo > 0} className="lp-btn lp-btn--primary mt-1 w-full">
+                {loading ? <Spinner /> : "Ingresar"}
+              </button>
+            </form>
+          )}
+
+          {activeTab === "register" && (
+            <form
+              onSubmit={handleRegister}
+              id="panel-register"
+              role="tabpanel"
+              aria-labelledby="tab-register"
+              className="flex flex-col gap-4"
+            >
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de cuenta">
+                <button
+                  type="button"
+                  onClick={() => setTipoCuenta("empresa")}
+                  aria-pressed={tipoCuenta === "empresa"}
+                  className={`lp-btn ${tipoCuenta === "empresa" ? "lp-btn--primary" : "lp-btn--secondary"}`}
+                >
+                  <Building size={16} aria-hidden="true" /> Empresa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTipoCuenta("personal")}
+                  aria-pressed={tipoCuenta === "personal"}
+                  className={`lp-btn ${tipoCuenta === "personal" ? "lp-btn--primary" : "lp-btn--secondary"}`}
+                >
+                  <UserIcon size={16} aria-hidden="true" /> Personal
+                </button>
+              </div>
+
+              {tipoCuenta === "empresa" && (
+                <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+                  <div>
+                    <label htmlFor="reg-empresa" className="lp-field-label">Razón social</label>
                     <input
-                      type="email"
+                      id="reg-empresa"
+                      name="organization"
+                      type="text"
+                      autoComplete="organization"
                       required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nombre@empresa.cl"
-                      className="w-full h-10 pl-9 pr-3 text-sm bg-zinc-900/50 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2B]/50 focus:ring-1 focus:ring-[#FF6B2B]/50 transition-all"
+                      value={empresa}
+                      onChange={(e) => setEmpresa(e.target.value)}
+                      placeholder="Constructora SpA"
+                      className="lp-field"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="reg-rut" className="lp-field-label">RUT</label>
+                    <input
+                      id="reg-rut"
+                      name="rut"
+                      type="text"
+                      autoComplete="off"
+                      required
+                      value={rut}
+                      onChange={(e) => setRut(e.target.value)}
+                      placeholder="76.000.000-K"
+                      className="lp-field"
                     />
                   </div>
                 </div>
+              )}
 
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-zinc-400">Contraseña</label>
-                    <button type="button" onClick={handleResetPassword} className="text-[11px] text-zinc-500 hover:text-[#FF6B2B] transition-colors">
-                      ¿Olvidaste tu contraseña?
-                    </button>
-                  </div>
+              <div>
+                <label htmlFor="reg-email" className="lp-field-label">Correo administrador</label>
+                <input
+                  id="reg-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="admin@empresa.cl"
+                  className="lp-field"
+                />
+              </div>
+
+              {/* Una columna en móvil: dos de ~150 px dejaban la contraseña ilegible */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="reg-password" className="lp-field-label">Contraseña</label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
-                      <Lock size={14} />
-                    </div>
                     <input
+                      id="reg-password"
+                      name="new-password"
                       type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full h-10 pl-9 pr-10 text-sm bg-zinc-900/50 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2B]/50 focus:ring-1 focus:ring-[#FF6B2B]/50 transition-all"
+                      className="lp-field lp-field--eye"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors"
-                      tabIndex={-1}
+                      aria-label={showPassword ? "Ocultar contraseñas" : "Mostrar contraseñas"}
+                      aria-pressed={showPassword}
+                      className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center"
+                      style={{ color: "var(--lp-muted)" }}
                     >
-                      {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                      {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
-
-                {segundosBloqueo > 0 && (
-                  <div className="p-3 bg-red-950/30 border border-red-900/50 rounded-lg">
-                    <p className="text-xs text-red-400 text-center">Demasiados intentos. Espera {segundosBloqueo}s.</p>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading || segundosBloqueo > 0}
-                  className="w-full h-10 mt-2 bg-zinc-100 hover:bg-white text-zinc-900 font-medium text-sm rounded-lg transition-colors flex items-center justify-center disabled:opacity-50"
-                >
-                  {loading ? <div className="w-4 h-4 border-2 border-zinc-900/20 border-t-zinc-900 rounded-full animate-spin" /> : "Ingresar"}
-                </button>
-              </form>
-            )}
-
-            {activeTab === "register" && (
-              <form onSubmit={handleRegister} className="flex flex-col gap-4 animate-in fade-in duration-300">
-                
-                {/* Tipo de cuenta toggler visualizado como pills pequeños */}
-                <div className="flex gap-2 mb-2">
-                  <button type="button" onClick={() => setTipoCuenta("empresa")} className={`flex-1 py-1.5 text-[11px] font-medium rounded-md border flex items-center justify-center gap-1.5 transition-all ${tipoCuenta === "empresa" ? "bg-[#FF6B2B]/10 border-[#FF6B2B]/30 text-[#FF6B2B]" : "bg-transparent border-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>
-                    <Building size={12} /> Empresa
-                  </button>
-                  <button type="button" onClick={() => setTipoCuenta("personal")} className={`flex-1 py-1.5 text-[11px] font-medium rounded-md border flex items-center justify-center gap-1.5 transition-all ${tipoCuenta === "personal" ? "bg-[#FF6B2B]/10 border-[#FF6B2B]/30 text-[#FF6B2B]" : "bg-transparent border-zinc-800 text-zinc-500 hover:text-zinc-300"}`}>
-                    <UserIcon size={12} /> Personal
-                  </button>
+                <div>
+                  <label htmlFor="reg-password-confirm" className="lp-field-label">Confirmar</label>
+                  <input
+                    id="reg-password-confirm"
+                    name="confirm-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    value={regPasswordConfirm}
+                    onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                    placeholder="••••••••"
+                    className="lp-field"
+                  />
                 </div>
+              </div>
+              <p className="text-[0.8125rem]" style={{ color: "var(--lp-muted)" }}>
+                Mínimo {PASSWORD_MIN_LENGTH} caracteres, con una mayúscula y un número.
+              </p>
 
-                {tipoCuenta === "empresa" && (
-                  <div className="flex gap-3">
-                    <div className="flex-1 flex flex-col gap-1.5">
-                      <label className="text-[11px] font-medium text-zinc-400">Razón Social</label>
-                      <input type="text" required value={empresa} onChange={(e) => setEmpresa(e.target.value)} placeholder="Constructora SPA" className="w-full h-9 px-3 text-sm bg-zinc-900/50 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2B]/50 transition-all" />
-                    </div>
-                    <div className="w-1/2 flex flex-col gap-1.5">
-                      <label className="text-[11px] font-medium text-zinc-400">RUT</label>
-                      <input type="text" required value={rut} onChange={(e) => setRut(e.target.value)} placeholder="76.000.000-K" className="w-full h-9 px-3 text-sm bg-zinc-900/50 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2B]/50 transition-all" />
-                    </div>
-                  </div>
-                )}
+              <div className="flex items-start gap-3">
+                <input
+                  id="reg-legal"
+                  type="checkbox"
+                  required
+                  checked={aceptaLegal}
+                  onChange={(e) => setAceptaLegal(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0"
+                  style={{ accentColor: "var(--lp-ink)" }}
+                />
+                <label htmlFor="reg-legal" className="text-[0.875rem] leading-snug" style={{ color: "var(--lp-text)" }}>
+                  Acepto los{" "}
+                  <Link href="/legal/terminos" target="_blank" className="underline underline-offset-2">
+                    Términos legales
+                  </Link>{" "}
+                  y la{" "}
+                  <Link href="/legal/privacidad" target="_blank" className="underline underline-offset-2">
+                    Política de Privacidad
+                  </Link>
+                  .
+                </label>
+              </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] font-medium text-zinc-400">Correo administrador</label>
-                  <input type="email" required value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="admin@empresa.cl" className="w-full h-9 px-3 text-sm bg-zinc-900/50 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2B]/50 transition-all" />
-                </div>
+              <button type="submit" disabled={loading} className="lp-btn lp-btn--primary mt-1 w-full">
+                {loading ? <Spinner /> : "Crear cuenta"}
+              </button>
+            </form>
+          )}
 
-                <div className="flex gap-3">
-                  <div className="flex-1 flex flex-col gap-1.5 relative">
-                    <label className="text-[11px] font-medium text-zinc-400">Contraseña</label>
-                    <input type={showPassword ? "text" : "password"} required value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="••••••••" className="w-full h-9 pl-3 pr-8 text-sm bg-zinc-900/50 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2B]/50 transition-all" />
-                  </div>
-                  <div className="flex-1 flex flex-col gap-1.5">
-                    <label className="text-[11px] font-medium text-zinc-400">Confirmar</label>
-                    <input type={showPassword ? "text" : "password"} required value={regPasswordConfirm} onChange={(e) => setRegPasswordConfirm(e.target.value)} placeholder="••••••••" className="w-full h-9 px-3 text-sm bg-zinc-900/50 border border-zinc-800 rounded-lg text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2B]/50 transition-all" />
-                  </div>
-                </div>
+          {/* Separador: el texto toma el mismo fondo que la página, sin franja */}
+          <div className="my-6 flex items-center gap-3" role="separator" aria-label="o">
+            <span className="h-px flex-1" style={{ background: "var(--lp-line)" }} />
+            <span className="text-[0.8125rem]" style={{ color: "var(--lp-muted)" }}>o continúa con</span>
+            <span className="h-px flex-1" style={{ background: "var(--lp-line)" }} />
+          </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full h-10 mt-4 bg-zinc-100 hover:bg-white text-zinc-900 font-medium text-sm rounded-lg transition-colors flex items-center justify-center disabled:opacity-50"
-                >
-                  {loading ? <div className="w-4 h-4 border-2 border-zinc-900/20 border-t-zinc-900 rounded-full animate-spin" /> : "Crear cuenta"}
-                </button>
-              </form>
-            )}
+          <button type="button" onClick={handleGoogleLogin} disabled={loading} className="lp-btn lp-btn--secondary w-full">
+            {/* “G” de una sola tinta: la identidad de ObraPro no lleva colores de terceros */}
+            <svg viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="currentColor">
+              <path d="M23.7449 12.27C23.7449 11.48 23.6749 10.73 23.5549 10H12.2549V14.51H18.7249C18.4349 15.99 17.5849 17.24 16.3249 18.09V21.09H20.1849C22.4449 19.01 23.7449 15.92 23.7449 12.27Z" />
+              <path d="M12.2549 24C15.4949 24 18.2049 22.92 20.1849 21.09L16.3249 18.09C15.2449 18.81 13.8749 19.25 12.2549 19.25C9.1249 19.25 6.4749 17.14 5.5249 14.29H1.54492V17.38C3.51492 21.3 7.5649 24 12.2549 24Z" />
+              <path d="M5.5249 14.29C5.2749 13.57 5.1449 12.8 5.1449 12C5.1449 11.2 5.2749 10.43 5.5249 9.71V6.62H1.54492C0.72492 8.24 0.254902 10.06 0.254902 12C0.254902 13.94 0.72492 15.76 1.54492 17.38L5.5249 14.29Z" />
+              <path d="M12.2549 4.75C14.0249 4.75 15.6049 5.36 16.8549 6.55L20.2749 3.13C18.2049 1.19 15.4949 0 12.2549 0C7.5649 0 3.51492 2.7 1.54492 6.62L5.5249 9.71C6.4749 6.86 9.1249 4.75 12.2549 4.75Z" />
+            </svg>
+            Continuar con Google
+          </button>
 
-            {/* Separator & OAuth */}
-            <div className="mt-8 mb-6 relative flex items-center justify-center">
-              <div className="absolute inset-x-0 h-px bg-zinc-800" />
-              <span className="relative bg-[#030303] px-3 text-[11px] text-zinc-500">O ingresa con</span>
-            </div>
-
+          <div className="mt-6 flex flex-col items-start gap-1 pt-4" style={{ borderTop: "1px solid var(--lp-line)" }}>
             <button
               type="button"
-              onClick={handleGoogleLogin}
+              onClick={handleGuestLogin}
               disabled={loading}
-              className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg text-zinc-300 transition-all disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 text-[0.875rem] font-medium"
+              style={{ color: "var(--lp-text)" }}
             >
-              <svg viewBox="0 0 24 24" width="14" height="14" xmlns="http://www.w3.org/2000/svg">
-                <path fill="#4285F4" d="M23.7449 12.27C23.7449 11.48 23.6749 10.73 23.5549 10H12.2549V14.51H18.7249C18.4349 15.99 17.5849 17.24 16.3249 18.09V21.09H20.1849C22.4449 19.01 23.7449 15.92 23.7449 12.27Z" />
-                <path fill="#34A853" d="M12.2549 24C15.4949 24 18.2049 22.92 20.1849 21.09L16.3249 18.09C15.2449 18.81 13.8749 19.25 12.2549 19.25C9.1249 19.25 6.4749 17.14 5.5249 14.29H1.54492V17.38C3.51492 21.3 7.5649 24 12.2549 24Z" />
-                <path fill="#FBBC05" d="M5.5249 14.29C5.2749 13.57 5.1449 12.8 5.1449 12C5.1449 11.2 5.2749 10.43 5.5249 9.71V6.62H1.54492C0.72492 8.24 0.254902 10.06 0.254902 12C0.254902 13.94 0.72492 15.76 1.54492 17.38L5.5249 14.29Z" />
-                <path fill="#EA4335" d="M12.2549 4.75C14.0249 4.75 15.6049 5.36 16.8549 6.55L20.2749 3.13C18.2049 1.19 15.4949 0 12.2549 0C7.5649 0 3.51492 2.7 1.54492 6.62L5.5249 9.71C6.4749 6.86 9.1249 4.75 12.2549 4.75Z" />
-              </svg>
-              Continuar con Google
-            </button>
-          </div>
-
-          {/* Footer Actions */}
-          <div className="mt-8 pt-6 border-t border-zinc-900 flex flex-col items-center gap-4">
-            <button 
-              type="button" 
-              onClick={handleGuestLogin} 
-              className="group flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors"
-            >
-              <Zap size={12} className="group-hover:text-[#FF6B2B] transition-colors" />
+              <Zap size={16} aria-hidden="true" />
               Ingresar al entorno de demostración
             </button>
+            <Link
+              href="/portal/login"
+              className="inline-flex min-h-11 items-center text-[0.875rem] underline underline-offset-2"
+              style={{ color: "var(--lp-muted)" }}
+            >
+              ¿Eres trabajador? Ve al Portal de Trabajadores
+            </Link>
           </div>
-
         </div>
-      </div>
+      </main>
     </div>
+  );
+}
+
+/** Indicador de carga de una sola tinta (hereda el color del botón). */
+function Spinner() {
+  return (
+    <span
+      role="status"
+      aria-label="Cargando"
+      className="inline-block h-4 w-4 animate-spin"
+      style={{ border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%" }}
+    />
   );
 }

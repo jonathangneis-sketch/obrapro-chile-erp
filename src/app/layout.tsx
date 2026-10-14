@@ -5,6 +5,7 @@ import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
 import { CookieNotice } from "@/components/ui/CookieNotice";
 import { Toaster } from "sonner";
+import { FranjaMarca } from "@/components/landing/FranjaMarca";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 import Script from "next/script";
@@ -30,10 +31,10 @@ import Script from "next/script";
  * font-extrabold) se queda sin su peso. `display`, `fallback` y `preload` se
  * conservan tal cual estaban.
  */
-const outfit = localFont({
-  src: "../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",
+const sora = localFont({
+  src: "../../node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2",
   variable: "--font-sora",
-  weight: "300 800",
+  weight: "100 800",
   display: "swap",
   fallback: ["Inter", "ui-sans-serif", "system-ui"],
   preload: true,
@@ -63,7 +64,7 @@ const jetbrains = localFont({
  * `viewportFit: "cover"` activa env(safe-area-inset-*) para la barra inferior.
  */
 export const viewport: Viewport = {
-  themeColor: "#001f3f",
+  themeColor: "#0A0A0A",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -92,31 +93,31 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(siteUrl),
-    title: { template: "%s — ObraPro Chile", default: "ObraPro Chile — El ERP de Ingeniería y Construcción" },
+    title: { template: "%s — ObraPro Chile", default: "ObraPro Chile — El ERP para constructoras chilenas" },
     description:
-      "Sistema Operativo de la Construcción — ERP integral para proyectos de ingeniería, cálculo estructural, instalaciones (SEC/RIDDA) y presupuestos en Chile.",
-    keywords: ["construcción", "ingeniería", "erp", "arquitectura", "chile", "cálculo estructural", "presupuestos", "bim", "sec", "ridda"],
+      "ERP para constructoras chilenas: cubicación, APU, presupuesto con NCh 1156, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema.",
+    keywords: ["construcción", "ingeniería", "erp", "chile", "cubicación", "presupuestos", "estados de pago", "remuneraciones", "ric", "ridaa"],
     authors: [{ name: "ObraPro" }],
     openGraph: {
       type: "website",
       locale: "es_CL",
       url: siteUrl,
       siteName: "ObraPro Chile",
-      title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
-      description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
+      title: "ObraPro Chile — El ERP para constructoras chilenas",
+      description: "De la cubicación al estado de pago: presupuesto, Gantt, terreno, remuneraciones y finanzas en un solo sistema.",
       images: [
         {
           url: "/og-image.png",
           width: 1200,
           height: 630,
-          alt: "ObraPro Chile Dashboard",
+          alt: "ObraPro Chile",
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
-      description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
+      title: "ObraPro Chile — El ERP para constructoras chilenas",
+      description: "De la cubicación al estado de pago: presupuesto, Gantt, terreno, remuneraciones y finanzas en un solo sistema.",
       images: ["/og-image.png"],
     },
     manifest: "/manifest.json",
@@ -149,7 +150,7 @@ const jsonLd = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: jsonLdSiteUrl,
-      description: "ERP integral para gestion de proyectos.",
+      description: "ERP para constructoras chilenas: de la cubicación al estado de pago.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "CLP" },
       inLanguage: "es-CL",
     },
@@ -157,7 +158,7 @@ const jsonLd = {
       "@type": "Organization",
       name: "ObraPro Chile",
       url: jsonLdSiteUrl,
-      description: "Software ERP para construccion.",
+      description: "Software ERP para construcción en Chile.",
       areaServed: { "@type": "Country", name: "Chile" },
     },
   ],
@@ -167,13 +168,19 @@ const jsonLd = {
  * Script anti-FOUC — se ejecuta SINCRONAMENTE en el navegador antes del primer paint.
  * Escrito como string literal para evitar que TypeScript o PowerShell lo interpole.
  * Lee localStorage, aplica data-theme y data-mode en <html> antes de React hidratar.
+ *
+ * En las páginas públicas (/, /login, /portal/login) NO se aplica el tema
+ * guardado del ERP: usan siempre el tema por defecto. Además la landing y el
+ * login cuelgan de `.lp` (tokens --lp-* propios), así que no dependen del tema.
  */
 const antiFlashScript: string = [
   "(function(){",
   "  var K='obrapro:theme',D='obrapro-canvas',",
-  "      DK=['graphite','midnight','ingenieria-clasica','ocean','emerald','royal','sunset','obrapro-industrial'];",
+  "      DK=['graphite','midnight','ingenieria-clasica','ocean','emerald','royal','sunset','obrapro-industrial'],",
+  "      P=location.pathname,",
+  "      PUB=(P==='/'||P==='/login'||P.indexOf('/login/')===0||P==='/portal/login'||P.indexOf('/portal/login/')===0);",
   "  try{",
-  "    var s=localStorage.getItem(K);",
+  "    var s=PUB?null:localStorage.getItem(K);",
   "    var t=s||D;",
   "    var m=DK.indexOf(t)!==-1?'dark':'light';",
   "    document.documentElement.setAttribute('data-theme',t);",
@@ -196,7 +203,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={cn(
         inter.variable,
-        outfit.variable,
+        sora.variable,
         jetbrains.variable,
         "font-sans",
       )}
@@ -205,27 +212,16 @@ export default function RootLayout({
       <head>
         {/* CRITICO: primer elemento — bloquea el render hasta resolver el tema */}
         <Script id="anti-flash" dangerouslySetInnerHTML={{ __html: antiFlashScript }} suppressHydrationWarning />
-        <Script id="json-ld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-          suppressHydrationWarning
-        />
+        <script id="json-ld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body
         className="antialiased min-h-screen relative"
         suppressHydrationWarning
       >
-        {/* Franja superior de marca. ⚠ FIX (22-jul-2026): usaba un degradado
-            azul→índigo→MORADO con colores estáticos de Tailwind (prohibidos por
-            CLAUDE.md §1) que aparecía en TODAS las páginas del ERP — landing,
-            login, onboarding y dashboard. Rompía la identidad ObraPro
-            (Blueprint Blue + Naranja obra) en cada pantalla. Ahora usa los
-            tokens del sistema, así que respeta el tema activo. */}
-        <div
-          className="fixed top-0 left-0 right-0 h-1 z-50"
-          style={{
-            background:
-              "linear-gradient(to right, var(--primary), var(--accent))",
-          }}
-        />
+        {/* Franja superior de marca: solo dentro del ERP (/dashboard). Antes
+            aparecía en TODAS las páginas, incluida la landing, y con un
+            degradado; ahora es un color sólido y solo en el dashboard. */}
+        <FranjaMarca />
         <AuthProvider>
           <ThemeBootstrap>
             <DebugErrorBoundary>{children}</DebugErrorBoundary>

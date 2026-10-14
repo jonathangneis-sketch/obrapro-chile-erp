@@ -1,0 +1,131 @@
+/*
+ * Shell del panel (menú lateral, barra superior, barra inferior móvil, riel
+ * del proyecto). Vivía en un <style dangerouslySetInnerHTML> dentro de
+ * Sidebar.tsx; acá es una hoja normal, importada desde el layout del
+ * dashboard.
+ *
+ * Todo en variables del sistema (`var(--…)`); sin colores propios.
+ */
+
+:root {
+  /* Cabecera del menú y barra superior miden lo mismo: sus bordes inferiores
+     forman una sola línea horizontal. */
+  --shell-header-h: 72px;
+  --bottom-nav-h: 76px;
+  --sidebar-width: 270px;
+}
+
+body.sidebar-collapsed {
+  --sidebar-width: 76px;
+}
+
+/* ── Menú lateral ───────────────────────────────────────────────────────── */
+
+/* Bajo lg es un cajón: ancho fijo, sin colapso. */
+#main-sidebar-aside {
+  width: min(300px, 86vw);
+}
+
+#main-sidebar-aside .sb-logo-isotipo,
+#main-sidebar-aside .sb-toggle-foot,
+#main-sidebar-aside .sb-linea-rotulo {
+  display: none;
+}
+
+#main-sidebar-aside nav {
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 1024px) {
+  #main-sidebar-aside {
+    width: var(--sidebar-width);
+    transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Etiquetas: se esconden en vez de desmontarse, para que el ancho anime. */
+  #main-sidebar-aside .sidebar-label {
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 220px;
+    opacity: 1;
+    transition: opacity 0.15s ease, max-width 0.25s ease;
+  }
+
+  body.sidebar-collapsed #main-sidebar-aside .sidebar-label {
+    opacity: 0;
+    max-width: 0;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  /* Filas (ítems, usuario): solo el ícono, centrado. */
+  body.sidebar-collapsed #main-sidebar-aside .sb-fila {
+    justify-content: center;
+    gap: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* Rótulos de sección: texto fuera, una regla corta en su lugar. */
+  body.sidebar-collapsed #main-sidebar-aside .sb-linea-rotulo {
+    display: block;
+    width: 24px;
+    height: 1px;
+    margin: 0 auto;
+    background: var(--border-default);
+  }
+
+  /* Cabecera: solo el isotipo; el botón de colapsar baja al pie. */
+  body.sidebar-collapsed #main-sidebar-aside .sb-cabecera {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  body.sidebar-collapsed #main-sidebar-aside .sb-logo-completo,
+  body.sidebar-collapsed #main-sidebar-aside .sb-toggle-cabecera {
+    display: none;
+  }
+  body.sidebar-collapsed #main-sidebar-aside .sb-logo-isotipo {
+    display: block;
+  }
+  body.sidebar-collapsed #main-sidebar-aside .sb-toggle-foot {
+    display: flex;
+    margin: 0 auto;
+  }
+  body.sidebar-collapsed #main-sidebar-aside .sb-version {
+    display: none;
+  }
+}
+
+/* ── Riel del proyecto ──────────────────────────────────────────────────── */
+/* El riel es `sticky` dentro del área de contenido, que mide la ventana menos
+   la barra superior. Desde md y bajo lg la barra inferior fija también le
+   quita altura (antes quedaba tapado "Documentación" y "Asistente IA"). */
+.riel-proyecto {
+  height: calc(
+    100dvh - var(--shell-header-h) - var(--bottom-nav-h) -
+      env(safe-area-inset-bottom)
+  );
+}
+
+@media (min-width: 1024px) {
+  .riel-proyecto {
+    height: calc(100dvh - var(--shell-header-h));
+  }
+}
+
+/* Pestañas del proyecto en móvil: scroll horizontal sin barra visible. */
+.pestanas-proyecto {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pestanas-proyecto::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #main-sidebar-aside,
+  #main-sidebar-aside .sidebar-label {
+    transition: none !important;
+  }
+}

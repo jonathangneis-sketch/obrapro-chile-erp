@@ -1,153 +1,72 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { ChevronDown } from "lucide-react"
+import { useId, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Minus, Plus } from "lucide-react";
+import { FAQS } from "@/components/landing/faqData";
+import { SectionHeader } from "@/components/landing/SectionHeader";
 
-const FAQS_COL1 = [
-  {
-    q: "¿Qué diferencia a ObraPro de un ERP administrativo?",
-    a: "Los ERP administrativos (SAP, Softland, Defontana) parten en la factura. ObraPro parte en la obra: cubica, calcula el presupuesto con NCh 1156, programa el Gantt y genera la propuesta. La ingeniería y el dinero viven en el mismo sistema.",
-  },
-  {
-    q: "¿Cumple con la normativa chilena (RIC, NCh, Ley Karin)?",
-    a: "Absolutamente. Este es nuestro diferencial principal. ObraPro incluye motores de cálculo nativos para RIC (SEC), NCh 853, RIDAA y DS 66. El módulo de RRHH tiene portal nativo para Ley Karin (Ley 21.643).",
-  },
-  {
-    q: "¿Los Estados de Pago se conectan con el avance real?",
-    a: "Sí. El avance físico reportado desde terreno se encadena a los APUs para generar el EDP del período, con retenciones y respaldo documental automático. Nada se actualiza manualmente.",
-  },
-]
-
-const FAQS_COL2 = [
-  {
-    q: "¿Puedo controlar licitaciones de Mercado Público?",
-    a: "Sí. El auditor de bases analiza los requisitos de la licitación — capital mínimo, anexos F30, equipo técnico — para reducir el riesgo de que tu oferta quede inadmisible.",
-  },
-  {
-    q: "¿Se integra con Previred o factura electrónica?",
-    a: "El módulo de RRHH genera los archivos listos para Previred y la Mutual. La integración directa con SII está en roadmap. Hoy el sistema cubre desde la cubicación hasta el EDP con respaldo documental completo.",
-  },
-  {
-    q: "¿Cuánto tiempo toma la implementación?",
-    a: "Al ser 100% cloud-native (SaaS), no hay instalación de servidores. Constructoras pequeñas operan en menos de 24 horas. Para empresas medianas ofrecemos onboarding guiado de 2 a 3 semanas.",
-  },
-]
-
-function AccordionItem({
-  faq,
-  index,
-  openKey,
-  onToggle,
-}: {
-  faq: { q: string; a: string }
-  index: string
-  openKey: string | null
-  onToggle: (k: string) => void
-}) {
-  const isOpen = openKey === index
-
-  return (
-    <div
-      className="rounded-2xl overflow-hidden mb-3 transition-all duration-300"
-      style={{
-        background: isOpen ? "rgba(255,107,43,0.06)" : "rgba(255,255,255,0.02)",
-        border: isOpen ? "1px solid rgba(255,107,43,0.25)" : "1px solid rgba(255,255,255,0.08)",
-      }}
-    >
-      <button
-        className="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none"
-        onClick={() => onToggle(index)}
-      >
-        <span
-          className="text-[15px] font-semibold pr-4 leading-snug"
-          style={{ color: isOpen ? "#FF6B2B" : "#F4F6F9" }}
-        >
-          {faq.q}
-        </span>
-        <motion.div
-          animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.25 }}
-          className="shrink-0 w-7 h-7 rounded-2xl flex items-center justify-center"
-          style={{
-            background: isOpen ? "#FF6B2B" : "rgba(255,255,255,0.05)",
-            color: isOpen ? "#111827" : "#F4F6F9",
-          }}
-        >
-          <ChevronDown size={14} strokeWidth={2.5} />
-        </motion.div>
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.28 }}
-            className="overflow-hidden"
-          >
-            <p
-              className="px-6 pb-6 text-[14.5px] leading-relaxed"
-              style={{ color: "rgba(200,191,181,0.7)" }}
-            >
-              {faq.a}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
+/** Acordeón de preguntas. Las mismas de `faqData.ts` alimentan el JSON-LD de la página. */
 export function FAQ() {
-  const [openKey, setOpenKey] = useState<string | null>("col1-0")
-
-  const toggle = (k: string) => setOpenKey(openKey === k ? null : k)
+  const [abierta, setAbierta] = useState<number | null>(0);
+  const reducir = useReducedMotion();
+  const base = useId();
 
   return (
-    <section className="py-28 px-4" style={{ background: "#111827" }}>
-      <div className="mx-auto max-w-6xl">
+    <section id="preguntas" className="lp-section lp-section--surface" aria-labelledby="titulo-preguntas">
+      <div className="lp-container">
+        <SectionHeader etiqueta="08 · Preguntas" id="titulo-preguntas" titulo="Respuestas directas">
+          Lo que el equipo de ingeniería, finanzas y TI suele preguntar antes de partir.
+        </SectionHeader>
 
-        {/* Header */}
-        <div className="text-center mb-16">
-          <h2
-            className="text-3xl md:text-5xl font-black tracking-tight mb-5 leading-none"
-            style={{ color: "#F4F6F9" }}
-          >
-            Respuestas directas
-          </h2>
-          <p className="text-[16px] max-w-xl mx-auto" style={{ color: "rgba(200,191,181,0.7)" }}>
-            Todo lo que el equipo de TI, Finanzas e Ingeniería necesita saber antes de implementar.
-          </p>
+        <div className="max-w-3xl" style={{ borderTop: "2px solid var(--lp-rule)" }}>
+          {FAQS.map((faq, i) => {
+            const estaAbierta = abierta === i;
+            const idBoton = `${base}-q-${i}`;
+            const idPanel = `${base}-a-${i}`;
+            return (
+              <div key={faq.q} style={{ borderBottom: "1px solid var(--lp-line)" }}>
+                <h3>
+                  <button
+                    type="button"
+                    id={idBoton}
+                    aria-expanded={estaAbierta}
+                    aria-controls={idPanel}
+                    onClick={() => setAbierta(estaAbierta ? null : i)}
+                    className="flex min-h-14 w-full items-center justify-between gap-4 py-4 text-left"
+                    style={{ color: "var(--lp-text)" }}
+                  >
+                    <span className="text-[1rem] font-semibold leading-snug sm:text-[1.0625rem]">{faq.q}</span>
+                    <span
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center"
+                      style={{ border: "2px solid var(--lp-ink)" }}
+                      aria-hidden="true"
+                    >
+                      {estaAbierta ? <Minus size={16} /> : <Plus size={16} />}
+                    </span>
+                  </button>
+                </h3>
+                <AnimatePresence initial={false}>
+                  {estaAbierta && (
+                    <motion.div
+                      id={idPanel}
+                      role="region"
+                      aria-labelledby={idBoton}
+                      initial={reducir ? false : { height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={reducir ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      style={{ overflow: "hidden" }}
+                    >
+                      <p className="lp-body pb-5 pr-12">{faq.a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
         </div>
-
-        {/* Two-column accordion grid (like Vambe) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
-          <div>
-            {FAQS_COL1.map((faq, i) => (
-              <AccordionItem
-                key={faq.q}
-                faq={faq}
-                index={`col1-${i}`}
-                openKey={openKey}
-                onToggle={toggle}
-              />
-            ))}
-          </div>
-          <div>
-            {FAQS_COL2.map((faq, i) => (
-              <AccordionItem
-                key={faq.q}
-                faq={faq}
-                index={`col2-${i}`}
-                openKey={openKey}
-                onToggle={toggle}
-              />
-            ))}
-          </div>
-        </div>
-
       </div>
     </section>
-  )
+  );
 }

@@ -36,13 +36,12 @@ function LoadingScreen() {
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
-          boxShadow: "4px 4px 0px var(--border-default)",
         }}
       >
         <div className="relative">
           <div
             className="w-20 h-20 flex items-center justify-center"
-            style={{ background: "var(--primary)" }}
+            style={{ background: "var(--text-primary)" }}
           >
             <ShieldCheck className="text-[var(--bg-surface)]" size={36} strokeWidth={1.5} />
           </div>
@@ -55,7 +54,7 @@ function LoadingScreen() {
                 key={delay}
                 className="w-2 h-2 animate-bounce"
                 style={{
-                  background: "var(--primary)",
+                  background: "var(--text-primary)",
                   opacity: delay === 0 ? 1 : delay === 150 ? 0.5 : 0.25,
                   animationDelay: delay + "ms",
                 }}
@@ -63,10 +62,10 @@ function LoadingScreen() {
             ))}
           </div>
           <p
-            className="text-xs font-black uppercase tracking-[0.4em] mt-2 font-mono"
+            className="text-xs font-medium uppercase tracking-[0.2em] mt-2 font-mono"
             style={{ color: "var(--text-muted)" }}
           >
-            Iniciando Sistema...
+            Cargando…
           </p>
         </div>
       </div>
@@ -99,16 +98,15 @@ function VerificacionCorreoScreen({
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
-          boxShadow: "4px 4px 0px var(--border-default)",
         }}
       >
         <div
           className="w-16 h-16 flex items-center justify-center mb-6"
-          style={{ background: "var(--primary)" }}
+          style={{ background: "var(--text-primary)" }}
         >
           <MailCheck className="text-[var(--bg-surface)]" size={28} strokeWidth={2} />
         </div>
-        <h1 className="text-lg font-black text-[var(--text-primary)] mb-2 font-mono uppercase">
+        <h1 className="text-lg font-semibold text-[var(--text-primary)] mb-2 font-display">
           Verifica tu correo
         </h1>
         <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-1 font-mono">
@@ -125,21 +123,21 @@ function VerificacionCorreoScreen({
         <button
           onClick={onYaVerifique}
           disabled={verificando}
-          className="w-full h-[46px] mb-3 bg-[var(--primary)] text-[var(--bg-surface)] font-bold text-[13px] font-mono uppercase disabled:opacity-60 transition-all hover:bg-[var(--bg-surface)] hover:text-[var(--primary)] border border-transparent hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
+          className="w-full h-[46px] mb-3 bg-[var(--text-primary)] text-[var(--text-inverse)] font-semibold text-[13px] disabled:opacity-60 transition-colors hover:bg-[var(--text-secondary)] border border-transparent"
         >
           {verificando ? "Comprobando…" : "Ya verifiqué, continuar"}
         </button>
         <button
           onClick={onReenviar}
           disabled={reenviando}
-          className="w-full h-[42px] mb-4 border font-bold text-[12.5px] font-mono uppercase text-[var(--text-secondary)] disabled:opacity-60 transition-all hover:bg-[var(--primary)] hover:text-[var(--bg-surface)] hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
+          className="w-full h-[42px] mb-4 border font-semibold text-[12.5px] text-[var(--text-secondary)] disabled:opacity-60 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
           style={{ borderColor: "var(--border-default)" }}
         >
           {reenviando ? "Enviando…" : "Reenviar verificación"}
         </button>
         <button
           onClick={onCerrarSesion}
-          className="flex items-center gap-1.5 text-[12px] font-bold font-mono uppercase text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors mt-4"
+          className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mt-4"
         >
           <LogOut size={13} /> Cerrar sesión
         </button>
@@ -153,11 +151,10 @@ function OfflineBanner({ queueLength }: { queueLength: number }) {
   return (
     <div
       className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium"
+      role="status"
       style={{
-        background: "rgba(255,107,43,0.95)",
-        color: "#fff",
-        backdropFilter: "blur(8px)",
-        borderBottom: "1px solid rgba(255,255,255,0.15)",
+        background: "var(--status-warning)",
+        color: "var(--text-inverse)",
       }}
     >
       <WifiOff size={12} strokeWidth={2.5} />
@@ -178,11 +175,10 @@ function SyncNotification({ synced }: { synced: number }) {
   return (
     <div
       className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium animate-pulse"
+      role="status"
       style={{
-        background: "rgba(16,185,129,0.92)",
-        color: "#fff",
-        backdropFilter: "blur(8px)",
-        borderBottom: "1px solid rgba(255,255,255,0.15)",
+        background: "var(--status-success)",
+        color: "var(--text-inverse)",
       }}
     >
       <RefreshCw size={12} strokeWidth={2.5} />
@@ -213,7 +209,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     user?.providerData?.[0]?.providerId === "password";
   const [verificadoManualmente, setVerificadoManualmente] = useState(false);
   const emailVerificado =
-    user?.email === "jonathan.gneis@gmail.com" ||
     !esCuentaConContrasena || !!user?.emailVerified || verificadoManualmente;
   const [reenviandoVerificacion, setReenviandoVerificacion] = useState(false);
   const [comprobandoVerificacion, setComprobandoVerificacion] = useState(false);

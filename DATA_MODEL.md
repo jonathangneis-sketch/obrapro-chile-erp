@@ -24,6 +24,19 @@ admin/Cloud Functions.
 - `indicadores/*` — UF, UTM, sueldo mínimo, códigos AFP/Previred con vigencia
 - Constantes normativas que **no cambian por decreto** (RIC, NCh433) viven en
   código, en `src/lib/engines/` — no en Firestore.
+- `leads` — solicitudes de demo de la landing pública (oct-2026). Es la
+  excepción a "solo lectura para tenants": **ningún cliente la lee ni la
+  escribe** (no hay regla propia y el catch-all final de `firestore.rules`
+  `match /{document=**}` lo niega todo; solo el Admin SDK). Se escribe únicamente
+  desde `POST /api/leads` vía `LeadsRepository` (server-only), con validación zod,
+  rate limit por IP y honeypot. Sin `organizationId`: quien pide una demo todavía
+  no es cliente. Id determinístico = sha256 del correo normalizado (truncado a 32
+  caracteres), así reenviar el formulario actualiza el mismo documento.
+  Campos: `email`, `empresa`, `nombre` (nullable), `mensaje` (nullable),
+  `origen` (`hero|nav|precios|cierre|otro`), `estado`
+  (`nuevo|contactado|descartado`), `solicitudes` (contador de envíos),
+  `creadoEn`, `ultimaSolicitudEn` (Timestamp). No hay pantalla que los lea: se
+  consultan desde la consola de Firebase hasta que exista un aviso o un panel.
 
 ### 2. Organización (tenant)
 **Patrón canónico: colecciones planas en raíz + campo `organizationId`**

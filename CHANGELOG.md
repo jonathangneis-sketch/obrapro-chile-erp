@@ -116,6 +116,43 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.23.0] — 2026-10-14
+
+Rediseño del panel y de la página pública con la identidad ObraPro: tinta,
+papel y grises, con el naranja como único acento. Sin colores por sección, sin
+etiquetas CORE/PRO y sin afirmaciones que el producto no cumple.
+
+**Menú y barra del panel**
+- Menú plano de 11 ítems (Inicio · Comercial · Obras · Administración) con una
+  sola fuente: `src/config/navegacion.ts`. Lo usan el menú lateral, la barra
+  inferior móvil y el buscador ⌘K. El rol oculta ítems; el plan los muestra con
+  candado y lleva a Facturación.
+- "Maquinaria y activos" aparece por primera vez en el menú (el módulo existía
+  sin entrada).
+- El buscador del menú, que no hacía nada, ahora abre ⌘K. El usuario del pie
+  viene de la sesión (antes decía "Jonathan Orellana" para todos).
+- Barra superior que cabe a 360 px; menú móvil con Escape, foco atrapado y sin
+  scroll de fondo; riel de obra con pestañas horizontales en teléfono y altura
+  correcta en tablet; app a ventana completa (sin marco decorativo).
+- Se quita el correo del dueño escrito en el código de verificación de email.
+
+**Landing y login**
+- Nueva landing sobria con tokens propios (`landing.css`, `--lp-*`) que no
+  depende del tema guardado del ERP; Sora real (reemplaza a Outfit).
+- Contenido honesto: sin SII, uptime, backups, firma avanzada, testimonios,
+  teléfono ni dirección no verificados; precios desde `CATALOGO_PLANES`.
+- El formulario de demo ahora guarda los contactos de verdad: `POST /api/leads`
+  (zod, límite de uso, honeypot) → colección `leads` (ver `DATA_MODEL.md`).
+- Login: sin avisos duplicados, aceptación de Términos en el registro, enlaces
+  al Portal y de vuelta al inicio, etiquetas accesibles.
+- Se eliminan componentes sin uso (Navbar, MetricsStrip, SocialProof,
+  Integrations, GlassCard, PageBackground, AuthLayout, WorkspaceSwitcher).
+
+**Pendiente conocido:** `e2e/tests/landing.spec.ts` busca textos de la landing
+anterior; nadie lee aún los contactos de `leads` (falta aviso por correo).
+
+---
+
 ## [0.22.0] — 2026-10-14
 
 RRHH etapa 2, primera parte: licencias médicas, permisos legales y feriado

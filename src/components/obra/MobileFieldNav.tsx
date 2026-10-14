@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Camera, CheckSquare, HardHat } from "lucide-react";
+import { BookOpen, Camera, CheckSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MobileFieldNavProps {
@@ -36,8 +36,8 @@ export function MobileFieldNav({ projectId }: MobileFieldNavProps) {
 
   return (
     // Se apoya SOBRE la barra de navegación inferior global (Sidebar.tsx, lg:hidden,
-    // z-[60], ~48 px + área segura); en bottom-0 quedaba tapada por ella.
-    <div className="md:hidden fixed bottom-[calc(48px+env(safe-area-inset-bottom))] left-0 right-0 z-50 bg-[var(--bg-elevated)] border-t border-[var(--text-primary)]">
+    // z-[60], --bottom-nav-h = 76 px + área segura); en bottom-0 quedaba tapada por ella.
+    <div className="md:hidden fixed bottom-[calc(var(--bottom-nav-h,76px)+env(safe-area-inset-bottom))] left-0 right-0 z-50 bg-[var(--bg-elevated)] border-t border-[var(--text-primary)]">
       <div className="flex items-center justify-around h-16">
         {navItems.map((item, idx) => {
           const Icon = item.icon;

@@ -129,12 +129,16 @@ export default function ProjectLayout({ children, params }: Props) {
 
   return (
     <ProjectProvider proyectoActivo={proyecto as ProjectRecord}>
-      {/* Riel de navegación contextual del proyecto + contenido. */}
-      <div className="flex flex-1 min-h-0 w-full">
+      {/* Navegación contextual del proyecto + contenido. Bajo md las pestañas
+          van arriba (columna); desde md el riel va al costado (fila). */}
+      <div className="flex min-h-0 w-full flex-1 flex-col md:flex-row">
         <ProjectSidebar proyectoId={resolvedParams.id} />
-        {/* `@container`: el riel del proyecto (240 px desde md) le quita ancho
-            al área de `@container/main`; las páginas de [id] deben medir este
-            ancho real y no el de main (a 1024 px quedan ~448 px útiles). */}
+        {/* `@container`: el riel del proyecto (240 px desde md, 64 colapsado)
+            le quita ancho al área de `@container/main`; las páginas de [id]
+            deben medir este ancho real y no el de main. A 1024 px de ventana,
+            dentro de una obra el menú global se repliega a 76 px, así que
+            quedan ~708 px útiles con el riel abierto (~884 con el riel
+            colapsado); a 768 px, ~528 px. */}
         <div className="@container flex flex-col flex-1 min-w-0">
           {backHref && (
             <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">

@@ -2,10 +2,20 @@
 
 /**
  * ProjectSidebar — navegación contextual dentro de un proyecto.
- * Rediseño Brutalista B2B.
+ *
+ * Mismo lenguaje visual que el menú global: Inter, rótulos de sección de 10 px,
+ * íconos grises sin fondo y una barra de 2 px en `--primary` como ÚNICA marca
+ * del ítem activo. Desde md es un riel lateral (colapsable); bajo md es una
+ * fila de pestañas con scroll horizontal pegada bajo la barra superior.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,16 +31,16 @@ import {
   ShieldAlert,
   Package,
   Receipt,
-  ShoppingCart,
+  ShoppingBag,
+  ClipboardCheck,
   Stamp,
   FolderOpen,
   Sparkles,
   PanelLeftClose,
   PanelLeftOpen,
-  Box,
-  ChevronLeft
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { leerPreferenciaColapso } from "@/components/kernel/sidebarColapso";
 
 // ── Modelo de navegación ───────────────────────────────────────────────────
 
@@ -80,7 +90,12 @@ const NAV_SECTIONS: ProjectNavSection[] = [
     label: "Administración",
     items: [
       { suffix: "/finanzas", label: "Finanzas", icon: Receipt },
-      { suffix: "/abastecimiento/aprobaciones", label: "Aprobaciones OC", icon: ShoppingCart },
+      { suffix: "/compras", label: "Compras", icon: ShoppingBag },
+      {
+        suffix: "/abastecimiento/aprobaciones",
+        label: "Aprobaciones OC",
+        icon: ClipboardCheck,
+      },
       { suffix: "/permisos", label: "Permisos", icon: Stamp },
       { suffix: "/documentacion", label: "Documentación", icon: FolderOpen },
       { suffix: "/ia", label: "Asistente IA", icon: Sparkles },
@@ -94,7 +109,7 @@ const ANCHO_CERRADO = 64;
 const DUR_NORMAL = 0.2;
 const DUR_FAST = 0.1;
 
-// ── Ítem ───────────────────────────────────────────────────────────────────
+// ── Ítem del riel ──────────────────────────────────────────────────────────
 
 function NavLink({
   href,
@@ -113,23 +128,33 @@ function NavLink({
     <Link
       href={href}
       title={colapsado ? label : undefined}
+      aria-label={colapsado ? label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-3 transition-colors outline-none",
-        colapsado ? "justify-center px-0 py-3 mx-1" : "px-4 py-2 mx-2",
+        "group relative flex items-center text-[13px] outline-none transition-colors",
+        "focus-visible:bg-[var(--bg-subtle)]",
+        colapsado ? "h-11 justify-center" : "h-10 gap-3 px-4",
         active
-          ? "bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold border-l-[3px] border-[var(--primary)]"
-          : "text-[var(--text-muted)] border-l-[3px] border-transparent hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]",
+          ? "bg-[var(--bg-subtle)] font-semibold text-[var(--text-primary)]"
+          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
       )}
     >
-      <div className="flex items-center justify-center">
-        <Icon
-          size={16}
-          strokeWidth={active ? 2.5 : 2}
-          className="flex-shrink-0"
+      {active && (
+        <span
+          aria-hidden
+          className="absolute inset-y-0 left-0 w-[2px] bg-[var(--primary)]"
         />
-      </div>
-
+      )}
+      <Icon
+        size={18}
+        strokeWidth={1.5}
+        className={cn(
+          "shrink-0 transition-colors",
+          active
+            ? "text-[var(--text-primary)]"
+            : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
+        )}
+      />
       <AnimatePresence initial={false}>
         {!colapsado && (
           <motion.span
@@ -138,7 +163,7 @@ function NavLink({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -5 }}
             transition={{ duration: DUR_FAST }}
-            className="truncate text-[12px] uppercase tracking-wider font-mono font-medium"
+            className="truncate"
           >
             {label}
           </motion.span>
@@ -154,6 +179,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
   const pathname = usePathname();
   const [colapsado, setColapsado] = useState(false);
   const [hidratado, setHidratado] = useState(false);
+  const pestanasRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     try {
@@ -163,7 +189,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
       } else {
         const globalOculto =
           document.body.classList.contains("sidebar-collapsed") ||
-          window.localStorage.getItem("obrapro_sidebar_collapsed_v2") === "true";
+          leerPreferenciaColapso();
         setColapsado(!globalOculto);
       }
     } catch {
@@ -204,115 +230,135 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
     return mejor;
   }, [pathname, base]);
 
-  return (
-    <motion.aside
-      initial={false}
-      animate={{ width: colapsado ? ANCHO_CERRADO : ANCHO_ABIERTO }}
-      transition={hidratado ? { duration: DUR_NORMAL, ease: "circOut" } : { duration: 0 }}
-      // Alto = el del área de contenido que lo contiene (no 100vh): ventana −
-      // barra superior (4.5rem) − marco del layout (md:p-4 / xl:p-8 + borde).
-      // Con h-screen el riel era más alto que su contenedor y, al ser sticky,
-      // sus últimos módulos y el botón de colapsar quedaban fuera de alcance.
-      className="sticky top-0 z-20 hidden shrink-0 self-start overflow-hidden md:block md:h-[calc(100dvh-6.5rem-2px)] xl:h-[calc(100dvh-8.5rem-2px)] bg-[var(--bg-surface)] border-r border-[var(--border-default)]"
-      aria-label="Navegación del proyecto"
-    >
-      <div className="flex h-full flex-col">
-        
-        {/* Cabecera Brutalista */}
-        <div
-          className={cn(
-            "flex items-center gap-3 px-4 py-4 min-h-[72px] border-b border-[var(--border-default)] bg-[var(--bg-surface)]",
-            colapsado && "justify-center px-0",
-          )}
-        >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-default)]">
-            <Box size={15} className="text-[var(--text-muted)]" />
-          </div>
-          
-          <AnimatePresence initial={false}>
-            {!colapsado && (
-              <motion.div
-                key="titulo"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: DUR_FAST }}
-                className="min-w-0 flex-1 flex flex-col justify-center"
-              >
-                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
-                  Módulos
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+  // Bajo md: deja a la vista la pestaña activa dentro de la fila con scroll.
+  useEffect(() => {
+    const fila = pestanasRef.current;
+    const activa = fila?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!fila || !activa) return;
+    fila.scrollTo({
+      left: activa.offsetLeft - (fila.clientWidth - activa.clientWidth) / 2,
+    });
+  }, [sufijoActivo]);
 
-          <button
-            type="button"
-            onClick={alternar}
+  return (
+    <>
+      {/* Bajo md: pestañas horizontales con scroll, pegadas bajo la barra superior. */}
+      <nav
+        aria-label="Secciones de la obra"
+        className="sticky top-0 z-20 w-full border-b border-[var(--border-default)] bg-[var(--bg-surface)] md:hidden"
+      >
+        <ul
+          ref={pestanasRef}
+          className="pestanas-proyecto flex overflow-x-auto overscroll-x-contain"
+        >
+          {NAV_SECTIONS.flatMap((seccion) => seccion.items).map((item) => {
+            const activo = sufijoActivo === item.suffix;
+            const Icono = item.icon;
+            return (
+              <li key={item.suffix} className="shrink-0">
+                <Link
+                  href={`${base}${item.suffix}`}
+                  aria-current={activo ? "page" : undefined}
+                  className={cn(
+                    "relative flex h-11 items-center gap-2 whitespace-nowrap px-4 text-[13px] outline-none transition-colors",
+                    "focus-visible:bg-[var(--bg-subtle)]",
+                    activo
+                      ? "font-semibold text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                  )}
+                >
+                  <Icono
+                    size={16}
+                    strokeWidth={1.5}
+                    className={
+                      activo
+                        ? "text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)]"
+                    }
+                  />
+                  {item.label}
+                  {activo && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--primary)]"
+                    />
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* Desde md: riel lateral. Su alto (ventana − barra superior, y − barra
+          inferior bajo lg) está en shell.css (`.riel-proyecto`). */}
+      <motion.aside
+        initial={false}
+        animate={{ width: colapsado ? ANCHO_CERRADO : ANCHO_ABIERTO }}
+        transition={
+          hidratado ? { duration: DUR_NORMAL, ease: "circOut" } : { duration: 0 }
+        }
+        className="riel-proyecto sticky top-0 z-20 hidden shrink-0 self-start overflow-hidden border-r border-[var(--border-default)] bg-[var(--bg-surface)] md:block"
+        aria-label="Navegación del proyecto"
+      >
+        <div className="flex h-full flex-col">
+          {/* Cabecera */}
+          <div
             className={cn(
-              "flex h-7 w-7 flex-shrink-0 items-center justify-center border border-transparent text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-secondary)]",
-              colapsado && "h-10 w-10 border-[var(--border-default)] rounded-none"
+              "flex h-12 shrink-0 items-center border-b border-[var(--border-default)]",
+              colapsado ? "justify-center" : "justify-between pl-4 pr-2",
             )}
           >
-            {colapsado ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={14} />}
-          </button>
-        </div>
-
-        {/* Navegación */}
-        <nav
-          className={cn(
-            "flex-1 overflow-y-auto overflow-x-hidden py-6 custom-scrollbar bg-[var(--bg-surface)]",
-          )}
-        >
-          <div className="mb-8">
-            <Link
-              href="/dashboard/proyectos"
-              title={colapsado ? "Volver a Proyectos" : undefined}
-              className={cn(
-                "group flex items-center gap-3 transition-colors outline-none mx-2 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-muted)] hover:bg-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
-                colapsado ? "justify-center px-0 mx-1" : "px-4",
+            <AnimatePresence initial={false}>
+              {!colapsado && (
+                <motion.span
+                  key="titulo"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: DUR_FAST }}
+                  className="truncate text-[13px] font-semibold text-[var(--text-primary)]"
+                >
+                  Módulos de la obra
+                </motion.span>
               )}
+            </AnimatePresence>
+            <button
+              type="button"
+              onClick={alternar}
+              aria-label={
+                colapsado ? "Expandir módulos de la obra" : "Colapsar módulos de la obra"
+              }
+              aria-expanded={!colapsado}
+              title={colapsado ? "Expandir" : "Colapsar"}
+              className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
             >
-              <div className="flex items-center justify-center">
-                <ChevronLeft
-                  size={16}
-                  strokeWidth={2.5}
-                  className="flex-shrink-0"
-                />
-              </div>
-
-              <AnimatePresence initial={false}>
-                {!colapsado && (
-                  <motion.span
-                    initial={{ opacity: 0, x: -5 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -5 }}
-                    transition={{ duration: DUR_FAST }}
-                    className="truncate text-[12px] uppercase tracking-wider font-mono font-black"
-                  >
-                    PORTAFOLIO
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </Link>
+              {colapsado ? (
+                <PanelLeftOpen size={18} strokeWidth={1.5} />
+              ) : (
+                <PanelLeftClose size={18} strokeWidth={1.5} />
+              )}
+            </button>
           </div>
 
-          {NAV_SECTIONS.map((seccion, indice) => (
-            <div key={seccion.id} className={indice === 0 ? "" : "mt-8"}>
-              {colapsado ? (
-                indice === 0 ? null : (
-                  <div
-                    className="mx-auto mb-4 h-px w-6 bg-[var(--text-primary)]"
-                  />
-                )
-              ) : (
-                <div className="px-5 pb-3 pt-1 flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-black uppercase tracking-[0.15em] text-[var(--text-muted)]">
+          {/* Navegación */}
+          <nav className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-2 custom-scrollbar">
+            {NAV_SECTIONS.map((seccion, indice) => (
+              <div key={seccion.id}>
+                {colapsado ? (
+                  indice === 0 ? null : (
+                    <div className="mx-auto my-2 h-px w-6 bg-[var(--border-default)]" />
+                  )
+                ) : (
+                  <p
+                    className={cn(
+                      "px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]",
+                      indice === 0 ? "pt-3" : "pt-5",
+                    )}
+                  >
                     {seccion.label}
-                  </span>
-                </div>
-              )}
-              <div className="space-y-1">
+                  </p>
+                )}
                 {seccion.items.map((item) => (
                   <NavLink
                     key={item.suffix}
@@ -324,11 +370,10 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
                   />
                 ))}
               </div>
-            </div>
-          ))}
-        </nav>
-        
-      </div>
-    </motion.aside>
+            ))}
+          </nav>
+        </div>
+      </motion.aside>
+    </>
   );
 }

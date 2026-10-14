@@ -55,9 +55,9 @@ src/
 │   └── api/                    # API Routes
 ├── components/
 │   ├── kernel/                 # Componentes base del sistema (usar siempre)
-│   │   ├── BaseElements.tsx    # Botones, inputs, badges primitivos
+│   │   ├── BaseElements.tsx    # StatusBadge, HUDFrame, DataMetric y tarjetas técnicas (los botones y KPI canónicos están en components/b2b)
 │   │   ├── DashboardShell.tsx  # Layout principal con Sidebar
-│   │   ├── Sidebar.tsx         # Navegación lateral
+│   │   ├── Sidebar.tsx         # Navegación lateral (se dibuja desde src/config/navegacion.ts, fuente única)
 │   │   ├── CommandCenter.tsx   # Paleta de comandos
 │   │   └── ThemeSelector.tsx   # Selector de temas
 │   ├── ui/                     # Shadcn UI components
@@ -123,13 +123,15 @@ verificar.
 | `--text-muted` | Texto terciario |
 | `--border-default` | Borde estándar |
 | `--border-subtle` | Borde suave |
-| `--primary` | Acción principal (Blueprint Blue #2D6BE4) |
-| `--accent` | Acento secundario (ObraPro Orange #FF6B2B) |
+| `--primary` | Naranja ObraPro #F97316: único acento. Solo marca de ítem activo, punto del logo y un subrayado por sección; no como relleno grande |
+| `--accent` | Gris pizarra (secundario neutro) |
+| `--ink` | Tinta #050505 para botones y bloques negros con texto blanco |
 
 ### 2. Componentes base — no reinventar
 
 Antes de crear un contenedor desde cero, revisar:
-- `src/components/kernel/BaseElements.tsx` — botones, badges, inputs
+- `src/components/b2b/` — `B2BButton`, `B2BKpi`, `B2BPanel`, `B2BBadge`, `B2BInput`, `B2BTable` (canónicos)
+- `src/components/kernel/BaseElements.tsx` — `StatusBadge` y tarjetas técnicas
 - `src/components/kernel/DashboardShell.tsx` — layout de página
 - Componentes Shadcn en `src/components/ui/`
 
@@ -144,13 +146,10 @@ Antes de crear un contenedor desde cero, revisar:
 - No usar `transition` CSS crudo para animaciones de componentes principales
 - Duraciones del sistema: `var(--duration-fast)` 100ms · `var(--duration-normal)` 175ms · `var(--duration-slow)` 250ms
 
-### 5. Especialidades — colores semánticos
+### 5. Identidad ObraPro y especialidades
 
-Cada especialidad tiene su paleta en `src/lib/design-system.ts` (`DS.specialty`):
-- `electrico` → azul
-- `sanitario` → verde
-- `gas` → naranja
-- `termico` → violeta
+- Identidad ObraPro: tinta, papel y grises con el naranja como único acento (ver `docs/archivo/` y `src/lib/pdf/marca/tokens.ts`). No usar azul, violeta ni verde como decoración; los `--status-*` son solo para estados reales.
+- Las especialidades se distinguen por rótulo e ícono, no por color de marca.
 
 ---
 
