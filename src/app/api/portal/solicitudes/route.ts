@@ -7,8 +7,31 @@ import { format } from "date-fns";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { saldoFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { toDate } from "@/lib/shared/trabajador";
+import { aFecha, claveDia } from "@/lib/portal/fechas";
 
 export const runtime = "nodejs";
+
+/** Respuesta JSON que nunca se guarda en caché: son datos personales del trabajador. */
+function responder(cuerpo: unknown, status = 200) {
+  return NextResponse.json(cuerpo, { status, headers: { "Cache-Control": "private, no-store, max-age=0" } });
+}
+
+const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Día calendario `yyyy-mm-dd`: un texto que ya empieza así se respeta; el resto (Timestamp, ms) se lleva a hora de Chile. */
+function diaCalendario(valor: unknown): string | null {
+  if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}/.test(valor.trim())) return valor.trim().slice(0, 10);
+  return claveDia(valor);
+}
+
+/**
+ * Estado de la solicitud en minúscula (`pendiente`, `aprobado`, `rechazado`).
+ * En la base está como lo escribe RRHH («Pendiente», «Aprobado»); el portal no
+ * debería depender de las mayúsculas.
+ */
+function estadoSolicitud(valor: unknown): string {
+  return typeof valor === "string" && valor.trim() ? valor.trim().toLowerCase() : "pendiente";
+}
 
 /**
  * Saldo real de feriado (Art. 67/70 CT) de un trabajador.
@@ -43,7 +66,7 @@ async function saldoDelTrabajador(
 
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
@@ -61,45 +84,50 @@ export async function GET(request: NextRequest) {
       .where("trabajadorId", "==", sesion.trabajadorId)
       .get();
 
-    const solicitudes: {
-      id: string;
-      tipo: string;
-      fechaInicio: unknown;
-      fechaFin: unknown;
-      dias: unknown;
-      estado: string;
-      creadoEn: string | null;
-    }[] = [];
-    solicitudesSnap.forEach(doc => {
+    const solicitudes = solicitudesSnap.docs.map((doc) => {
       const data = doc.data();
-      solicitudes.push({
+      const dias = Number(data.dias);
+      return {
         id: doc.id,
-        tipo: data.tipo ?? "Vacaciones",
-        fechaInicio: data.fechaInicio,
-        fechaFin: data.fechaFin,
-        dias: data.dias,
-        estado: data.estado ?? "Pendiente",
-        creadoEn: data.creadoEn ? data.creadoEn.toDate().toISOString() : null,
-      });
+        tipo: typeof data.tipo === "string" && data.tipo.trim() ? data.tipo : "Vacaciones",
+        // `yyyy-mm-dd`, venga como texto, Timestamp o milisegundos.
+        fechaInicio: diaCalendario(data.fechaInicio),
+        fechaFin: diaCalendario(data.fechaFin),
+        dias: Number.isFinite(dias) ? dias : null,
+        estado: estadoSolicitud(data.estado),
+        creadoEn: aFecha(data.creadoEn)?.toISOString() ?? null,
+      };
     });
 
-    // Ordenar por más recientes
+    // Ordenar por más recientes (las que no tienen fecha de creación, al final)
     solicitudes.sort((a, b) => {
       if (!a.creadoEn) return 1;
       if (!b.creadoEn) return -1;
-      return new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime();
+      return b.creadoEn.localeCompare(a.creadoEn);
     });
 
-    return NextResponse.json({ ok: true, solicitudes, diasDisponibles });
+    return responder({
+      ok: true,
+      solicitudes,
+      diasDisponibles,
+      saldo: saldo
+        ? {
+            devengados: Math.round(saldo.devengados * 10) / 10,
+            usados: saldo.usados,
+            disponibles: saldo.disponibles,
+            advertencia: saldo.advertencia,
+          }
+        : null,
+    });
   } catch (error) {
     console.error("[api/portal/solicitudes GET] Error:", error);
-    return NextResponse.json({ error: "No se pudieron cargar las solicitudes." }, { status: 500 });
+    return responder({ error: "No se pudieron cargar las solicitudes." }, 500);
   }
 }
 
 export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
@@ -107,27 +135,34 @@ export async function POST(request: NextRequest) {
     const { fechaInicio, fechaFin, observaciones } = body;
 
     if (!fechaInicio || !fechaFin) {
-      return NextResponse.json({ error: "Faltan campos requeridos." }, { status: 400 });
+      return responder({ error: "Indica desde qué día y hasta qué día quieres tus vacaciones." }, 400);
+    }
+    // Solo `yyyy-mm-dd` (lo que manda el selector de fecha): cualquier otra cosa
+    // daba una fecha inválida que rompía el cálculo de días.
+    const inicio = typeof fechaInicio === "string" && SOLO_FECHA.test(fechaInicio) ? aFecha(fechaInicio) : null;
+    const fin = typeof fechaFin === "string" && SOLO_FECHA.test(fechaFin) ? aFecha(fechaFin) : null;
+    if (!inicio || !fin) {
+      return responder({ error: "Las fechas no son válidas. Elígelas de nuevo." }, 400);
     }
 
     const db = adminDb();
     const feriados = await getFeriados();
 
-    let realStartDate = new Date(fechaInicio);
-    const endDate = new Date(fechaFin);
+    let realStartDate = inicio;
+    const endDate = fin;
 
     // VIVEZA CRIOLLA: Efecto Inicio Inhábil. Si eligió fin de semana, empujar al lunes.
     realStartDate = pushToNextBusinessDay(realStartDate, feriados);
 
     if (endDate < realStartDate) {
-      return NextResponse.json({ error: "La fecha de término no puede ser anterior a la de inicio hábil." }, { status: 400 });
+      return responder({ error: "La fecha de término no puede ser anterior a la de inicio hábil." }, 400);
     }
 
     // Calcular días hábiles
     const diasHabiles = calculateChileanVacationDays(realStartDate, endDate, feriados);
 
     if (diasHabiles === 0) {
-      return NextResponse.json({ error: "El rango seleccionado no contiene días hábiles." }, { status: 400 });
+      return responder({ error: "El rango seleccionado no contiene días hábiles." }, 400);
     }
 
     // Validación contra el saldo real (Art. 67/70 CT) — solo si el trabajador
@@ -141,13 +176,13 @@ export async function POST(request: NextRequest) {
       // Art. 67 del Código del Trabajo: el feriado principal debe tomarse en un
       // bloque de al menos 10 días hábiles continuos.
       if (diasHabiles < 10 && saldo.disponibles >= 10) {
-        return NextResponse.json({
+        return responder({
           error: "Por ley (Art. 67), tus vacaciones principales deben ser de mínimo 10 días hábiles continuos."
-        }, { status: 400 });
+        }, 400);
       }
 
       if (diasHabiles > saldo.disponibles) {
-        return NextResponse.json({ error: `Solo tienes ${saldo.disponibles} días de vacaciones disponibles.` }, { status: 400 });
+        return responder({ error: `Solo tienes ${saldo.disponibles} días de vacaciones disponibles.` }, 400);
       }
     }
 
@@ -161,16 +196,16 @@ export async function POST(request: NextRequest) {
       fechaInicio: format(realStartDate, 'yyyy-MM-dd'),
       fechaFin: format(endDate, 'yyyy-MM-dd'),
       dias: diasHabiles,
-      observaciones: observaciones ?? "",
+      observaciones: typeof observaciones === "string" ? observaciones.trim().slice(0, 500) : "",
       estado: "Pendiente",
       creadoEn: FieldValue.serverTimestamp(),
     };
 
     const docRef = await db.collection("vacaciones").add(nuevaSolicitud);
 
-    return NextResponse.json({ ok: true, id: docRef.id, diasCobrados: diasHabiles, startDateAdjusted: format(realStartDate, 'yyyy-MM-dd') });
+    return responder({ ok: true, id: docRef.id, diasCobrados: diasHabiles, startDateAdjusted: format(realStartDate, 'yyyy-MM-dd') });
   } catch (error) {
     console.error("[api/portal/solicitudes POST] Error:", error);
-    return NextResponse.json({ error: "No se pudo crear la solicitud." }, { status: 500 });
+    return responder({ error: "No se pudo crear la solicitud." }, 500);
   }
 }

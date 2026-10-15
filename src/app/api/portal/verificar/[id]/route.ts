@@ -20,10 +20,21 @@
  * Sin `?c=`, responde solo si el id existe, sin datos. Así el enlace sirve a
  * quien tiene el papel en la mano y no se convierte en un buscador de
  * liquidaciones ajenas probando identificadores.
+ *
+ * ── Contratos (`&t=contrato`) ───────────────────────────────────────────────
+ * El QR del PDF del contrato trae `t=contrato`. Aquí solo se comprueba que el
+ * código impreso sea el que el sistema guardó al generar el PDF (`integro: null`,
+ * "no comprobado"): recalcular el contenido exigiría cargar el generador de PDF
+ * en esta ruta pública. La respuesta lo dice, y la pantalla no afirma que los
+ * datos no hayan cambiado.
+ *
+ * Las fechas salen como texto ISO o `null`.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { aIso } from "@/lib/portal/documentos/fechasApi";
 import {
   construirPayloadCanonico,
   formatearCodigoVerificacion,
@@ -43,6 +54,64 @@ function enmascararRut(rut: string): string {
   return `•••••${limpio.slice(-5)}`;
 }
 
+/** Quita guiones y espacios y pasa a mayúsculas, para comparar códigos pegados a mano. */
+const normalizarCodigo = (c: string) => c.replace(/[\s-]/g, "").toUpperCase();
+
+async function verificarContrato(id: string, codigoRecibido: string): Promise<NextResponse> {
+  const snap = await adminDb().collection("contratos_trabajo").doc(id).get();
+  const c = snap.exists ? (snap.data() as Record<string, unknown>) : null;
+  const codigoEmitido = typeof c?.codigoVerificacion === "string" ? c.codigoVerificacion : "";
+
+  if (!c || c.estadoContrato === "borrador" || !codigoEmitido) {
+    return NextResponse.json(
+      { encontrado: false, mensaje: "No existe un documento emitido con ese identificador." },
+      { status: 404 },
+    );
+  }
+
+  if (!codigoRecibido) {
+    return NextResponse.json({
+      encontrado: true,
+      requiereCodigo: true,
+      mensaje: "Ingresa el código de verificación impreso al pie del documento para ver sus datos.",
+    });
+  }
+
+  if (!hashesCoinciden(normalizarCodigo(codigoRecibido), normalizarCodigo(codigoEmitido))) {
+    return NextResponse.json(
+      {
+        encontrado: true,
+        valido: false,
+        mensaje:
+          "El código no corresponde a este documento. Verifica que lo hayas copiado completo, " +
+          "tal como aparece al pie del PDF.",
+      },
+      { status: 200 },
+    );
+  }
+
+  const empresa = await liquidacionAdminRepository.getOrganizacion(String(c.organizationId ?? ""));
+  return NextResponse.json({
+    encontrado: true,
+    valido: true,
+    // No se recalcula el contenido: ver la cabecera de esta ruta.
+    integro: null,
+    documento: {
+      tipo: "contrato",
+      periodo: null,
+      empresa: empresa.nombre,
+      rutTrabajador: enmascararRut(String(c.trabajadorRut ?? "")),
+      emitidaEn: aIso(c.pdfGeneradoEn),
+      firmada: Boolean(c.firmadaEn || c.firmado),
+      firmadaEn: aIso(c.firmadaEn),
+      codigoVerificacion: codigoEmitido,
+    },
+    aviso:
+      "Esta verificación acredita que el código corresponde a un contrato emitido por ObraPro. " +
+      "No constituye una validación del Servicio de Impuestos Internos ni de la Dirección del Trabajo.",
+  });
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -59,6 +128,10 @@ export async function GET(
   }
 
   try {
+    if (request.nextUrl.searchParams.get("t") === "contrato") {
+      return await verificarContrato(id, codigoRecibido);
+    }
+
     const liq = await liquidacionAdminRepository.getLiquidacionParaVerificacion(id);
 
     if (!liq || liq.estado === "borrador" || !liq.contenidoHash) {
@@ -104,12 +177,13 @@ export async function GET(
       documento: {
         // Datos suficientes para confirmar que el papel es el que dice ser,
         // sin publicar remuneraciones ni el nombre completo del trabajador.
+        tipo: "liquidacion",
         periodo: liq.periodo,
         empresa: empresa.nombre,
         rutTrabajador: enmascararRut(liq.trabajadorRut),
-        emitidaEn: liq.emitidaEn ?? null,
+        emitidaEn: aIso(liq.emitidaEn),
         firmada: Boolean(liq.firmadaEn),
-        firmadaEn: liq.firmadaEn ?? null,
+        firmadaEn: aIso(liq.firmadaEn),
         codigoVerificacion: codigoEmitido,
       },
       aviso:

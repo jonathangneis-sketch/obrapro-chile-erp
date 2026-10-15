@@ -17,7 +17,7 @@
  * del cron): el plazo legal corre desde el instante de la solicitud, así que
  * un aviso que llegara un día después ya restaría un día de margen real.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
@@ -31,19 +31,16 @@ import {
 } from "@/lib/domain/legal/derechosArcop";
 import { notificarSolicitudArcopRecibida } from "@/lib/services/email/rrhhNotificaciones";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
+import { aFecha, fechaCorta } from "@/lib/portal/fechas";
+import { json } from "@/lib/portal/perfil/respuesta";
 
 export const runtime = "nodejs";
 
 const COLECCION = "solicitudes_arcop";
 
-function comoFecha(valor: unknown): Date | null {
-  const conToDate = valor as { toDate?: () => Date } | undefined;
-  return typeof conToDate?.toDate === "function" ? conToDate.toDate() : null;
-}
-
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
@@ -58,7 +55,7 @@ export async function GET(request: NextRequest) {
       const d = doc.data();
       const derecho = d.derecho as DerechoArcop;
       const estado = d.estado as EstadoSolicitudArcop;
-      const fechaSolicitud = comoFecha(d.creadoEn) ?? hoy;
+      const fechaSolicitud = aFecha(d.creadoEn) ?? hoy;
       const plazo = calcularPlazoArcop(fechaSolicitud, derecho, estado, hoy);
       return {
         id: doc.id,
@@ -74,24 +71,23 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    solicitudes.sort(
-      (a, b) => new Date(b.fechaSolicitud).getTime() - new Date(a.fechaSolicitud).getTime(),
-    );
+    // `fechaSolicitud` es ISO propio de esta ruta: el orden por texto ISO es el cronológico.
+    solicitudes.sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud));
 
-    return NextResponse.json({ ok: true, solicitudes });
+    return json({ ok: true, solicitudes });
   } catch (error) {
     console.error("[api/portal/derechos-arcop GET] Error:", error);
-    return NextResponse.json({ error: "No se pudieron cargar tus solicitudes." }, { status: 500 });
+    return json({ error: "No se pudieron cargar tus solicitudes." }, 500);
   }
 }
 
 export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
-    const body = await request.json();
+    const body = (await request.json().catch(() => ({}))) ?? {};
     const derecho = body.derecho as string;
     const detalle = typeof body.detalle === "string" ? body.detalle.trim() : "";
     const campoObjetado =
@@ -100,16 +96,10 @@ export async function POST(request: NextRequest) {
         : null;
 
     if (!DERECHOS_CON_SOLICITUD.includes(derecho as DerechoArcop)) {
-      return NextResponse.json(
-        { error: "Derecho no válido. Por esta vía solo se tramitan Rectificación y Oposición." },
-        { status: 400 },
-      );
+      return json({ error: "Derecho no válido. Por esta vía solo se tramitan Rectificación y Oposición." }, 400);
     }
     if (detalle.length < 10) {
-      return NextResponse.json(
-        { error: "Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 caracteres)." },
-        { status: 400 },
-      );
+      return json({ error: "Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 caracteres)." }, 400);
     }
 
     const db = adminDb();
@@ -119,7 +109,7 @@ export async function POST(request: NextRequest) {
     ]);
 
     if (!trabajadorSnap.exists) {
-      return NextResponse.json({ error: "No encontramos tu ficha." }, { status: 404 });
+      return json({ error: "No encontramos tu ficha." }, 404);
     }
     const trabajador = trabajadorSnap.data()!;
     const orgData = orgSnap.data();
@@ -161,7 +151,7 @@ export async function POST(request: NextRequest) {
           trabajadorRut: trabajador.rut ?? "",
           derechoLabel: LABEL_DERECHO[derecho as DerechoArcop],
           detalle,
-          fechaLimiteTexto: plazo.fechaLimite.toLocaleDateString("es-CL"),
+          fechaLimiteTexto: fechaCorta(plazo.fechaLimite),
           panelUrl: `${appOrigin}/dashboard/rrhh/derechos-arcop`,
         });
       } catch (err) {
@@ -175,9 +165,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ ok: true, id: docRef.id });
+    return json({ ok: true, id: docRef.id });
   } catch (error) {
     console.error("[api/portal/derechos-arcop POST] Error:", error);
-    return NextResponse.json({ error: "No se pudo registrar tu solicitud." }, { status: 500 });
+    return json({ error: "No se pudo registrar tu solicitud." }, 500);
   }
 }

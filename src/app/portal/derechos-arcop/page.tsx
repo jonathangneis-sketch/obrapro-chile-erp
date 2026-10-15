@@ -1,25 +1,25 @@
 "use client";
 
 /**
- * SOLICITAR CORRECCIÓN U OPOSICIÓN — derechos de Rectificación y Oposición
- * (Ley 21.719).
+ * CORRECCIÓN U OPOSICIÓN — derechos de Rectificación y Oposición (Ley 21.719).
  *
- * Complementa a `/portal/mis-datos` (Acceso y Portabilidad, servidos al
+ * Complementa a `/portal/mis-datos` (Acceso y Portabilidad, que se sirven al
  * instante): esto es lo que pasa cuando el trabajador SÍ necesita que alguien
- * decida algo. La decisión no es de ObraPro — es de tu empleador, el
- * Responsable del Tratamiento — así que lo que hace esta pantalla es
- * presentar la solicitud y mostrar el plazo legal (30 días corridos,
- * prorrogables una vez) mientras se resuelve.
+ * decida algo. La decisión no es de ObraPro: es de tu empleador, el responsable
+ * del tratamiento. Esta pantalla presenta la solicitud y muestra el plazo legal
+ * (30 días corridos, prorrogables una vez) mientras se resuelve.
  */
 
-import React, { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  ArrowLeft, FileEdit, Ban, Send, RefreshCw, AlertCircle, Clock, CheckCircle2, XCircle,
-} from "lucide-react";
-import { usePortalSession } from "@/hooks/usePortalSession";
+import React, { useState } from "react";
+import { Ban, FileEdit, Send } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Aviso, Boton, BotonActualizar, CargandoPagina, ErrorCarga, Esqueleto, Estado, PortalPagina, Seccion, Tarjeta, Vacio,
+  type TonoEstado,
+} from "@/components/portal/ui";
+import { AreaTexto, CampoTexto } from "@/components/portal/perfil/CampoTexto";
+import { useCargaPortal } from "@/components/portal/perfil/useCargaPortal";
+import { fechaCorta } from "@/lib/portal/fechas";
 
 type Derecho = "rectificacion" | "oposicion";
 
@@ -36,263 +36,172 @@ interface SolicitudDTO {
   severidad: "ok" | "por_vencer" | "vencido";
 }
 
-const SEVERIDAD_CFG: Record<SolicitudDTO["severidad"], { color: string; bg: string }> = {
-  ok: { color: "var(--pt-ok)", bg: "var(--pt-ok-soft)" },
-  por_vencer: { color: "var(--pt-warn)", bg: "var(--pt-warn-soft)" },
-  vencido: { color: "var(--pt-danger)", bg: "var(--pt-danger-soft)" },
-};
-
-const ESTADO_LABEL: Record<SolicitudDTO["estado"], string> = {
+const ESTADO_TEXTO: Record<SolicitudDTO["estado"], string> = {
   pendiente: "En trámite",
   prorrogada: "En trámite (prorrogada)",
   respondida: "Acogida",
   rechazada: "Rechazada",
 };
 
-export default function DerechosArcopPage() {
-  const router = useRouter();
-  const { user, authFetch, salir } = usePortalSession();
+/** El tono sale del estado real; en trámite solo se pone en rojo si el plazo ya venció. */
+function tonoDe(s: SolicitudDTO): TonoEstado {
+  if (s.estado === "respondida") return "ok";
+  if (s.estado === "rechazada") return "alerta";
+  return s.severidad === "vencido" ? "alerta" : s.severidad === "por_vencer" ? "pendiente" : "neutro";
+}
 
-  const [solicitudes, setSolicitudes] = useState<SolicitudDTO[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const OPCIONES: { derecho: Derecho; titulo: string; ayuda: string; icono: typeof FileEdit }[] = [
+  {
+    derecho: "rectificacion",
+    titulo: "Corregir un dato",
+    ayuda: "Úsalo cuando un dato tuyo está incorrecto, desactualizado o incompleto.",
+    icono: FileEdit,
+  },
+  {
+    derecho: "oposicion",
+    titulo: "Oponerme a un uso",
+    ayuda: "Úsalo cuando no quieres que se siga tratando un dato tuyo y no hay una obligación legal que lo impida.",
+    icono: Ban,
+  },
+];
+
+export default function DerechosArcopPage() {
+  const { cargandoSesion, authFetch, datos, cargando, error, recargar } = useCargaPortal<{ solicitudes: SolicitudDTO[] }>(
+    "/api/portal/derechos-arcop",
+    "No se pudieron cargar tus solicitudes.",
+  );
 
   const [mostrarForm, setMostrarForm] = useState(false);
   const [derecho, setDerecho] = useState<Derecho>("rectificacion");
   const [campoObjetado, setCampoObjetado] = useState("");
   const [detalle, setDetalle] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [errorForm, setErrorForm] = useState<string | null>(null);
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    setError(null);
-    try {
-      const res = await authFetch("/api/portal/derechos-arcop");
-      if (res.status === 401) { await salir(); router.replace("/portal/login"); return; }
-      if (!res.ok) throw new Error("No se pudieron cargar tus solicitudes.");
-      const json = await res.json();
-      setSolicitudes(json.solicitudes ?? []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar tus solicitudes.");
-    } finally {
-      setCargando(false);
-    }
-  }, [authFetch, salir, router]);
+  if (cargandoSesion) return <CargandoPagina />;
 
-  useEffect(() => { if (user) void cargar(); }, [user, cargar]);
+  const solicitudes = datos?.solicitudes ?? [];
+  const opcion = OPCIONES.find((o) => o.derecho === derecho) ?? OPCIONES[0];
 
-  const enviarSolicitud = async () => {
+  const enviar = async () => {
     if (detalle.trim().length < 10) {
-      toast.error("Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 caracteres).");
+      setErrorForm("Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 letras).");
       return;
     }
     setEnviando(true);
+    setErrorForm(null);
     try {
       const res = await authFetch("/api/portal/derechos-arcop", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          derecho,
-          detalle: detalle.trim(),
-          campoObjetado: campoObjetado.trim() || undefined,
-        }),
+        body: JSON.stringify({ derecho, detalle: detalle.trim(), campoObjetado: campoObjetado.trim() || undefined }),
       });
       const cuerpo = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo enviar tu solicitud.");
-      toast.success("Solicitud enviada. Tu empleador tiene 30 días corridos para responder.");
+      toast.success("Enviamos tu solicitud. Tu empleador tiene 30 días corridos para responder.");
       setDetalle("");
       setCampoObjetado("");
       setMostrarForm(false);
-      await cargar();
+      await recargar();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo enviar tu solicitud.");
+      setErrorForm(e instanceof TypeError ? "Revisa tu conexión e inténtalo de nuevo." : e instanceof Error ? e.message : "No se pudo enviar tu solicitud.");
     } finally {
       setEnviando(false);
     }
   };
 
   return (
-    <div className="min-h-screen pb-28" style={{ background: "var(--pt-bg)" }}>
-      <header className="px-5 pt-6 pb-5 border-b" style={{ borderColor: "var(--pt-border)" }}>
-        <Link
-          href="/portal/mis-datos"
-          className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest mb-4 opacity-70"
-          style={{ color: "var(--pt-text)" }}
-        >
-          <ArrowLeft size={14} /> Mis datos personales
-        </Link>
-        <div className="flex items-start gap-3">
-          <FileEdit size={26} style={{ color: "var(--pt-accent)" }} />
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tight" style={{ color: "var(--pt-text)" }}>
-              Corrección u oposición
-            </h1>
-            <p className="text-[13px] mt-1 opacity-75" style={{ color: "var(--pt-text)" }}>
-              Pide corregir un dato incorrecto o oponte a un tratamiento. Tu empleador
-              (el Responsable del Tratamiento) tiene 30 días corridos para responder.
-            </p>
-          </div>
-        </div>
-      </header>
-
-      <div className="px-5 py-6 space-y-5">
-        {!mostrarForm ? (
-          <button
-            onClick={() => setMostrarForm(true)}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl py-3.5 font-bold text-sm uppercase tracking-wide"
-            style={{ background: "var(--pt-accent)", color: "var(--pt-bg)" }}
-          >
-            <Send size={17} /> Nueva solicitud
-          </button>
-        ) : (
-          <section className="rounded-2xl border p-4 space-y-4" style={{ borderColor: "var(--pt-border)" }}>
-            <div className="flex gap-2">
-              {(["rectificacion", "oposicion"] as Derecho[]).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => setDerecho(d)}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-[12px] font-bold uppercase tracking-wide border"
-                  style={
-                    derecho === d
-                      ? { background: "var(--pt-accent-soft)", color: "var(--pt-accent)", borderColor: "var(--pt-accent-ring)" }
-                      : { background: "var(--pt-bg)", color: "var(--pt-text)", borderColor: "var(--pt-border)" }
-                  }
+    <PortalPagina
+      titulo="Corrección u oposición"
+      descripcion="Pide corregir un dato incorrecto u oponerte a un uso de tus datos. Tu empleador tiene 30 días corridos para responder."
+      volver={{ href: "/portal/mis-datos", etiqueta: "Mis datos personales" }}
+      acciones={<BotonActualizar onClick={() => void recargar()} cargando={cargando} />}
+    >
+      {!mostrarForm ? (
+        <Boton icono={Send} completo onClick={() => setMostrarForm(true)}>Nueva solicitud</Boton>
+      ) : (
+        <Seccion titulo="Nueva solicitud">
+          <Tarjeta className="flex flex-col gap-4">
+            <div role="group" aria-label="Qué quieres pedir" className="grid gap-2 sm:grid-cols-2">
+              {OPCIONES.map((o) => (
+                <Boton
+                  key={o.derecho}
+                  variante={derecho === o.derecho ? "primario" : "secundario"}
+                  icono={o.icono}
+                  aria-pressed={derecho === o.derecho}
+                  onClick={() => setDerecho(o.derecho)}
                 >
-                  {d === "rectificacion" ? <FileEdit size={14} /> : <Ban size={14} />}
-                  {d === "rectificacion" ? "Rectificación" : "Oposición"}
-                </button>
+                  {o.titulo}
+                </Boton>
               ))}
             </div>
-            <p className="text-[11px] opacity-65 leading-relaxed" style={{ color: "var(--pt-text)" }}>
-              {derecho === "rectificacion"
-                ? "Usa Rectificación cuando un dato está incorrecto, desactualizado o incompleto."
-                : "Usa Oposición cuando no quieres que se siga tratando un dato, y no hay una obligación legal que lo impida."}
-            </p>
+            <p className="text-[14px] leading-relaxed text-[var(--pt-text-soft)]">{opcion.ayuda}</p>
 
             {derecho === "rectificacion" && (
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-wide opacity-70 block mb-1.5" style={{ color: "var(--pt-text)" }}>
-                  Dato a corregir (opcional)
-                </label>
-                <input
-                  type="text"
-                  value={campoObjetado}
-                  onChange={(e) => setCampoObjetado(e.target.value)}
-                  placeholder="Ej: dirección, nacionalidad, estado civil"
-                  className="w-full rounded-xl px-3 py-2.5 text-[13px] border outline-none"
-                  style={{ background: "var(--pt-bg)", borderColor: "var(--pt-border)", color: "var(--pt-text)" }}
-                />
+              <CampoTexto
+                etiqueta="Dato a corregir (opcional)"
+                placeholder="Por ejemplo: dirección, nacionalidad, estado civil"
+                value={campoObjetado}
+                onChange={(e) => setCampoObjetado(e.target.value)}
+              />
+            )}
+            <AreaTexto
+              etiqueta="Explica tu solicitud"
+              placeholder={
+                derecho === "rectificacion"
+                  ? "Por ejemplo: mi dirección registrada es la antigua, me mudé en marzo de 2026 a…"
+                  : "Por ejemplo: no quiero que se siga usando mi número personal para…"
+              }
+              value={detalle}
+              onChange={(e) => setDetalle(e.target.value)}
+            />
+
+            {errorForm && <Aviso tono="peligro" titulo="No pudimos enviar tu solicitud">{errorForm}</Aviso>}
+
+            <div className="flex flex-col gap-2 sm:flex-row-reverse">
+              <Boton icono={Send} cargando={enviando} onClick={() => void enviar()}>Enviar solicitud</Boton>
+              <Boton variante="secundario" disabled={enviando} onClick={() => { setMostrarForm(false); setErrorForm(null); }}>Cancelar</Boton>
+            </div>
+          </Tarjeta>
+        </Seccion>
+      )}
+
+      <Seccion titulo="Tus solicitudes">
+        {!datos && (error ? <ErrorCarga mensaje={error} onReintentar={() => void recargar()} /> : <Esqueleto filas={2} alto={110} />)}
+
+        {datos && solicitudes.length === 0 && (
+          <Vacio
+            titulo="Todavía no has hecho solicitudes"
+            texto="Si un dato tuyo está mal, o no quieres que se use para algo, pídelo con «Nueva solicitud»."
+          />
+        )}
+
+        {solicitudes.map((s) => (
+          <Tarjeta key={s.id}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="min-w-0 text-[15px] font-semibold text-[var(--pt-text)]">
+                {s.derechoLabel}
+                {s.campoObjetado ? ` · ${s.campoObjetado}` : ""}
+              </p>
+              <Estado tono={tonoDe(s)}>{ESTADO_TEXTO[s.estado]}</Estado>
+            </div>
+            <p className="mt-2 whitespace-pre-line break-words text-[14px] leading-relaxed text-[var(--pt-text-soft)]">{s.detalle}</p>
+            {s.respuesta && (
+              <div className="mt-3 border-l-[3px] border-l-[var(--pt-ink)] bg-[var(--pt-elevated)] p-3">
+                <p className="text-[13px] font-semibold text-[var(--pt-text)]">Respuesta de tu empleador</p>
+                <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-[var(--pt-text-soft)]">{s.respuesta}</p>
               </div>
             )}
+            <p className="mt-3 text-[13px] text-[var(--pt-text-muted)]">
+              {fechaCorta(s.fechaSolicitud)} · {s.plazoTexto}
+            </p>
+          </Tarjeta>
+        ))}
+      </Seccion>
 
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wide opacity-70 block mb-1.5" style={{ color: "var(--pt-text)" }}>
-                Explica tu solicitud
-              </label>
-              <textarea
-                value={detalle}
-                onChange={(e) => setDetalle(e.target.value)}
-                rows={4}
-                placeholder={
-                  derecho === "rectificacion"
-                    ? "Ej: mi dirección registrada es la antigua, me mudé en marzo de 2026 a..."
-                    : "Ej: no quiero que se siga usando mi número personal para..."
-                }
-                className="w-full rounded-xl px-3 py-2.5 text-[13px] border outline-none resize-none"
-                style={{ background: "var(--pt-bg)", borderColor: "var(--pt-border)", color: "var(--pt-text)" }}
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => setMostrarForm(false)}
-                disabled={enviando}
-                className="flex-1 rounded-xl py-2.5 text-[12px] font-bold uppercase tracking-wide border"
-                style={{ borderColor: "var(--pt-border)", color: "var(--pt-text)" }}
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => void enviarSolicitud()}
-                disabled={enviando}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-[12px] font-bold uppercase tracking-wide"
-                style={{ background: "var(--pt-accent)", color: "var(--pt-bg)" }}
-              >
-                {enviando ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
-                Enviar solicitud
-              </button>
-            </div>
-          </section>
-        )}
-
-        {cargando && (
-          <div className="flex items-center gap-3 py-10 opacity-70" style={{ color: "var(--pt-text)" }}>
-            <RefreshCw size={16} className="animate-spin" />
-            <span className="text-sm">Cargando tus solicitudes…</span>
-          </div>
-        )}
-
-        {error && !cargando && (
-          <div className="p-4 rounded-2xl flex items-start gap-3" style={{ background: "var(--pt-danger-soft)", color: "var(--pt-danger)" }}>
-            <AlertCircle size={18} />
-            <div className="text-sm">
-              <p className="font-bold">{error}</p>
-              <button onClick={() => void cargar()} className="underline mt-1">Reintentar</button>
-            </div>
-          </div>
-        )}
-
-        {!cargando && !error && solicitudes.length === 0 && (
-          <div className="text-center py-10 opacity-60 text-[13px]" style={{ color: "var(--pt-text)" }}>
-            No has presentado ninguna solicitud todavía.
-          </div>
-        )}
-
-        {!cargando && solicitudes.length > 0 && (
-          <div className="space-y-3">
-            <h2 className="text-[11px] font-black uppercase tracking-widest opacity-60 px-1" style={{ color: "var(--pt-text)" }}>
-              Tus solicitudes
-            </h2>
-            {solicitudes.map((s) => {
-              const cfg = SEVERIDAD_CFG[s.severidad];
-              const cerrado = s.estado === "respondida" || s.estado === "rechazada";
-              return (
-                <div key={s.id} className="rounded-2xl border p-4" style={{ borderColor: "var(--pt-border)" }}>
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <span className="text-[13px] font-bold" style={{ color: "var(--pt-text)" }}>
-                      {s.derechoLabel}{s.campoObjetado ? ` · ${s.campoObjetado}` : ""}
-                    </span>
-                    <span
-                      className="inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-widest px-2 py-1 rounded-md"
-                      style={{ background: cfg.bg, color: cfg.color }}
-                    >
-                      {cerrado ? (s.estado === "respondida" ? <CheckCircle2 size={11} /> : <XCircle size={11} />) : <Clock size={11} />}
-                      {ESTADO_LABEL[s.estado]}
-                    </span>
-                  </div>
-                  <p className="text-[12px] opacity-75 leading-relaxed mb-2" style={{ color: "var(--pt-text)" }}>
-                    {s.detalle}
-                  </p>
-                  {s.respuesta && (
-                    <div className="mt-2 p-3 rounded-xl text-[12px] leading-relaxed" style={{ background: "var(--pt-bg)", color: "var(--pt-text)" }}>
-                      <span className="font-bold block mb-1 opacity-70">Respuesta:</span>
-                      {s.respuesta}
-                    </div>
-                  )}
-                  <p className="text-[10.5px] mt-2 opacity-55" style={{ color: "var(--pt-text)" }}>
-                    {new Date(s.fechaSolicitud).toLocaleDateString("es-CL")} · {s.plazoTexto}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        <p className="text-[11px] leading-relaxed opacity-55 px-1 pt-2" style={{ color: "var(--pt-text)" }}>
-          Si no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de
-          Protección de Datos Personales.
-        </p>
-      </div>
-    </div>
+      <p className="text-[13px] leading-relaxed text-[var(--pt-text-muted)]">
+        Si no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales.
+      </p>
+    </PortalPagina>
   );
 }

@@ -7,11 +7,22 @@ import type { GeoPoint } from "@/types/asistencia";
 import { resolverHoraMarcaje } from "@/lib/domain/hr/jornadaDiaria";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { actualizarResumenJornada, datosJornadaTrabajador } from "@/lib/services/resumenJornadaAdminService";
+import { claveDia } from "@/lib/portal/fechas";
+import { marcaADto, TIPOS_MARCA, type MarcaDTO } from "./marcaDto";
 
 export const runtime = "nodejs";
 
 /** Marcaje que no se registra por una regla de negocio (no es un error del servidor). */
 class MarcajeRechazado extends Error {}
+
+/** Respuesta JSON que nunca se guarda en caché: son las marcas del trabajador. */
+function responder(cuerpo: unknown, status = 200) {
+  return NextResponse.json(cuerpo, { status, headers: { "Cache-Control": "private, no-store, max-age=0" } });
+}
+
+/** Cuántas marcas devuelve el GET: 100 por defecto, hasta 300 con `?limite=`. */
+const LIMITE_POR_DEFECTO = 100;
+const LIMITE_MAXIMO = 300;
 
 function buildMarcajeHash(
   hashPrevio: string,
@@ -42,7 +53,7 @@ function getDistanceFromLatLonInM(lat1: number, lon1: number, lat2: number, lon2
 
 export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
   const organizationId = sesion.organizationId;
   const trabajadorId = sesion.trabajadorId;
@@ -51,12 +62,12 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Cuerpo de la petición inválido." }, { status: 400 });
+    return responder({ error: "Cuerpo de la petición inválido." }, 400);
   }
 
   const tipo = body.tipo;
-  if (!tipo || !["entrada", "salida", "inicio_colacion", "fin_colacion"].includes(tipo)) {
-    return NextResponse.json({ error: "Tipo de marcaje inválido." }, { status: 400 });
+  if (!tipo || !(TIPOS_MARCA as readonly string[]).includes(tipo)) {
+    return responder({ error: "Tipo de marcaje inválido." }, 400);
   }
 
   const db = adminDb();
@@ -64,21 +75,25 @@ export async function POST(request: NextRequest) {
   // Obtener trabajador para saber su proyecto actual y nombre completo
   const trabajadorSnap = await db.collection("trabajadores").doc(trabajadorId).get();
   if (!trabajadorSnap.exists) {
-    return NextResponse.json({ error: "Trabajador no encontrado." }, { status: 404 });
+    return responder({ error: "Trabajador no encontrado." }, 404);
   }
-  const trabajadorData = trabajadorSnap.data() as any;
+  const trabajadorData = trabajadorSnap.data() as Record<string, unknown>;
   if (trabajadorData.organizationId !== organizationId) {
-    return NextResponse.json({ error: "Trabajador no autorizado." }, { status: 403 });
+    return responder({ error: "Trabajador no autorizado." }, 403);
   }
 
-  const proyectoId = trabajadorData.proyectoId;
+  const proyectoId = typeof trabajadorData.proyectoId === "string" ? trabajadorData.proyectoId : "";
   if (!proyectoId) {
-    return NextResponse.json({ error: "El trabajador no tiene proyecto asignado." }, { status: 422 });
+    return responder(
+      { error: "Aún no tienes una obra asignada. Avísale a tu jefatura o a Recursos Humanos para poder marcar." },
+      422,
+    );
   }
   const trabajadorNombre = `${trabajadorData.nombres || ""} ${trabajadorData.apellidos || ""}`.trim();
 
   const proyectoSnap = await db.collection("proyectos").doc(proyectoId).get();
   const proyectoData = proyectoSnap.exists ? proyectoSnap.data() : null;
+  const nombreObra = typeof proyectoData?.nombre === "string" ? proyectoData.nombre : null;
 
   const orgPath = `organizaciones/${organizationId}`;
   const tailRef = db.doc(`${orgPath}/asistencia_tails/${trabajadorId}`);
@@ -106,7 +121,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (errorGPS) {
-    return NextResponse.json({ error: errorGPS }, { status: 400 });
+    return responder({ error: errorGPS }, 400);
   }
 
   try {
@@ -198,51 +213,71 @@ export async function POST(request: NextRequest) {
       jornada: await datosJornadaTrabajador(organizationId, trabajadorId, trabajadorData, marcaje.fechaISO),
     });
 
-    return NextResponse.json({ ok: true, marcaje });
+    return responder({ ok: true, marcaje: marcaADto(marcaje.id, marcaje, nombreObra) });
   } catch (error) {
     if (error instanceof MarcajeRechazado) {
-      return NextResponse.json({ error: error.message }, { status: 422 });
+      return responder({ error: error.message }, 422);
     }
     console.error("[api/portal/asistencia] Error registrando marcaje:", error);
-    return NextResponse.json({ error: "No se pudo registrar el marcaje." }, { status: 500 });
+    return responder({ error: "No se pudo registrar el marcaje." }, 500);
   }
 }
 
+/**
+ * Marcas del trabajador de la sesión, más recientes primero. Cada una trae su
+ * comprobante: hora, tipo, obra y código corto de verificación (Res. Exenta
+ * N°38 de la DT). Las fechas salen siempre como milisegundos + día de Chile,
+ * sea cual sea la forma en que estén guardadas.
+ */
 export async function GET(request: NextRequest) {
-  // Obtener historial de asistencia (últimos 5 marcajes)
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
+
+  const pedido = Number(request.nextUrl.searchParams.get("limite"));
+  const limite = Number.isFinite(pedido) && pedido > 0 ? Math.min(Math.floor(pedido), LIMITE_MAXIMO) : LIMITE_POR_DEFECTO;
 
   const db = adminDb();
   try {
-    const snap = await db.collection(`organizaciones/${sesion.organizationId}/marcajes_asistencia`)
+    const snap = await db
+      .collection(`organizaciones/${sesion.organizationId}/marcajes_asistencia`)
       .where("trabajadorId", "==", sesion.trabajadorId)
       .orderBy("timestamp", "desc")
-      .limit(50)
+      .limit(limite)
       .get();
-      
-    const marcajes = snap.docs
-      // Filtro de estado en memoria — más simple y sin índice compuesto.
-      // El portal solo ve sus propios marcajes, el volumen es pequeño.
-      .filter(doc => (doc.data().estado ?? "valido") !== "anulado")
-      .map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        tipo: data.tipo,
-        timestamp: data.timestamp,
-        fechaISO: data.fechaISO,
-        // El front (historial) usa estos dos para mostrar los badges
-        // "Offline" y "Con GPS" — sin ellos el indicador nunca aparecía.
-        timestampOffline: data.metodo === "portal_offline" ? data.timestamp : null,
-        geolocalizacion: data.geolocalizacion ?? null,
-      };
-    });
 
-    return NextResponse.json({ ok: true, marcajes });
-  } catch(e) {
+    // Filtro de estado en memoria — más simple y sin índice compuesto.
+    // El portal solo ve sus propios marcajes, el volumen es pequeño.
+    const docs = snap.docs.filter((d) => (d.data().estado ?? "valido") !== "anulado");
+
+    // Nombre de cada obra (una lectura por obra distinta), solo si es de la misma organización.
+    const ids = [...new Set(docs.map((d) => d.data().proyectoId).filter((p): p is string => typeof p === "string" && p !== ""))];
+    const nombres = new Map<string, string | null>();
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const p = await db.collection("proyectos").doc(id).get();
+          const datos = p.exists ? p.data() : undefined;
+          nombres.set(id, datos?.organizationId === sesion.organizationId && typeof datos?.nombre === "string" ? datos.nombre : null);
+        } catch {
+          nombres.set(id, null);
+        }
+      }),
+    );
+
+    const marcajes = docs
+      .map((d) => {
+        const data = d.data();
+        const proyectoId = typeof data.proyectoId === "string" ? data.proyectoId : "";
+        return marcaADto(d.id, data, nombres.get(proyectoId) ?? null);
+      })
+      .filter((m): m is MarcaDTO => m !== null)
+      // Orden por la hora ya normalizada: si hay datos mezclados (ms y Timestamp), `orderBy` no los ordena entre sí.
+      .sort((a, b) => b.timestamp - a.timestamp);
+
+    return responder({ ok: true, marcajes, hoy: claveDia(new Date()) });
+  } catch (e) {
     console.error("[api/portal/asistencia GET] Error", e);
-    return NextResponse.json({ error: "Error al cargar historial" }, { status: 500 });
+    return responder({ error: "No pudimos cargar tus marcas. Inténtalo de nuevo en un momento." }, 500);
   }
 }

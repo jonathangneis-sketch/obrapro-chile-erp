@@ -1,29 +1,52 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { 
-  User, Briefcase, ShieldCheck, Landmark, Info, Wallet, RefreshCw,
-  PhoneCall, HeartPulse, FileText, Calendar, Lock, KeyRound, Pencil, Save, X, AlertCircle
-} from "lucide-react";
-import { usePortalSession } from "@/hooks/usePortalSession";
-import { FirmaSeguraModal } from "@/components/portal/FirmaSeguraModal";
+/**
+ * MI PERFIL — la ficha del trabajador.
+ *
+ * Qué puede cambiar el trabajador: sus datos de contacto, su contacto de
+ * emergencia y las enfermedades o alergias que declara. Contrato, previsión y
+ * banco los cambia Recursos Humanos (la pantalla lo dice y a quién pedirlo).
+ *
+ * La firma de los documentos del portal es una firma electrónica SIMPLE
+ * (Ley 19.799): identidad por sesión + PIN de 4 dígitos, con registro de quién,
+ * qué y cuándo. No exige el certificado de un prestador acreditado, por eso
+ * en pantalla nunca se la presenta con un nombre más fuerte que «simple».
+ */
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { KeyRound, Pencil, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
+import { FirmaSeguraModal } from "@/components/portal/FirmaSeguraModal";
+import {
+  Aviso, Boton, BotonActualizar, CargandoPagina, ErrorCarga, Esqueleto, Estado, FilaDato, FilaEnlace,
+  Lista, PortalPagina, Seccion, Tarjeta, Vacio, pesos,
+} from "@/components/portal/ui";
+import { AreaTexto, CampoTexto } from "@/components/portal/perfil/CampoTexto";
+import { useCargaPortal } from "@/components/portal/perfil/useCargaPortal";
+import { fechaLarga } from "@/lib/portal/fechas";
+import {
+  capitalizar, etiquetaEstadoCivil, etiquetaJornada, etiquetaSalud, etiquetaTipoContrato,
+} from "@/lib/portal/perfil/formato";
+import { validarCambiosPerfil } from "@/lib/portal/perfil/validarPerfil";
 
 interface PerfilDTO {
+  pinConfigurado: boolean;
   trabajador: {
-    nombres: string; apellidos: string; rut: string; cargo: string | null; estado: string;
-    tipoContrato: string; fechaIngreso: string | null; 
-    
-    // Información Básica
+    nombres: string;
+    apellidos: string;
+    rut: string;
+    cargo: string | null;
+    estado: string;
+    tipoContrato: string;
+    jornada: string | null;
+    fechaIngreso: string | null;
     profesion: string | null;
     fechaNacimiento: string | null;
     nacionalidad: string | null;
     estadoCivil: string | null;
     sexo: string | null;
     genero: string | null;
-    
-    // Contacto
     emailEmpresa: string | null;
     emailPersonal: string | null;
     telefonoEmpresa: string | null;
@@ -32,509 +55,352 @@ interface PerfilDTO {
     direccion: string | null;
     comuna: string | null;
     ciudad: string | null;
-    contactoEmergencia: { nombre: string; telefono: string; parentesco: string } | null;
-
-    // Sueldo base — ver nota en la sección "INFORMACIÓN BANCARIA": se muestra
-    // acá aunque no sea editable porque ya es visible en /portal/remuneraciones.
+    contactoEmergencia: { nombre?: string; telefono?: string; parentesco?: string } | null;
     sueldoBase: number | null;
-
-    // Previsión y Salud
     afp: string | null;
     prevision: string | null;
-    mutual: string | null;
     planSalud: string | null;
     valorPlanSalud: number | null;
     cargasFamiliares: number;
-
-    // Información Adicional
     alergiasEnfermedades: string | null;
     acercaDe: string | null;
-
     cuentaDeposito: { banco: string; tipoCuenta: string; numeroCuenta: string } | null;
   };
-  empresa: { nombre: string; rut: string };
+  empresa: {
+    nombre: string;
+    rut: string;
+    organismo: { clave: string; nombre: string } | null;
+    cajaCompensacion: string | null;
+  };
+}
+
+interface Formulario {
+  emailPersonal: string;
+  telefonoPersonal: string;
+  direccion: string;
+  comuna: string;
+  ciudad: string;
+  contactoNombre: string;
+  contactoParentesco: string;
+  contactoTelefono: string;
+  alergiasEnfermedades: string;
+}
+
+function formularioDesde(t: PerfilDTO["trabajador"]): Formulario {
+  return {
+    emailPersonal: t.emailPersonal ?? "",
+    telefonoPersonal: t.telefonoPersonal ?? "",
+    direccion: t.direccion ?? "",
+    comuna: t.comuna ?? "",
+    ciudad: t.ciudad ?? "",
+    contactoNombre: t.contactoEmergencia?.nombre ?? "",
+    contactoParentesco: t.contactoEmergencia?.parentesco ?? "",
+    contactoTelefono: t.contactoEmergencia?.telefono ?? "",
+    alergiasEnfermedades: t.alergiasEnfermedades ?? "",
+  };
 }
 
 export default function PerfilPage() {
-  const router = useRouter();
-  const { user, cargando: cargandoSesion, authFetch, salir } = usePortalSession();
+  const { cargandoSesion, authFetch, datos, cargando, error, recargar } = useCargaPortal<PerfilDTO>(
+    "/api/portal/perfil",
+    "No se pudo cargar tu perfil.",
+  );
 
-  const [perfil, setPerfil] = useState<PerfilDTO | null>(null);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
-  // PIN State
-  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
-  const [hasPin, setHasPin] = useState(false);
-
-  // Edit State
-  const [isEditing, setIsEditing] = useState(false);
+  const [modalPin, setModalPin] = useState(false);
+  const [pinGuardado, setPinGuardado] = useState(false);
+  // Cambiar un PIN existente son dos pasos: primero el actual, luego el nuevo.
+  const [pasoPin, setPasoPin] = useState<"actual" | "nuevo">("nuevo");
+  const [pinActual, setPinActual] = useState<string | null>(null);
+  const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [formData, setFormData] = useState({
-    emailPersonal: "",
-    telefonoPersonal: "",
-    direccion: "",
-    comuna: "",
-    ciudad: "",
-    contactoEmergenciaNombre: "",
-    contactoEmergenciaParentesco: "",
-    contactoEmergenciaTelefono: "",
-    alergiasEnfermedades: "",
-  });
+  const [errorForm, setErrorForm] = useState<string | null>(null);
+  const [form, setForm] = useState<Formulario | null>(null);
 
-  useEffect(() => {
-    if (!cargandoSesion && !user) router.replace("/portal/login");
-  }, [cargandoSesion, user, router]);
+  if (cargandoSesion) return <CargandoPagina />;
 
-  const cargarDatos = useCallback(async () => {
-    setCargando(true);
-    setError(null);
-    try {
-      const res = await authFetch("/api/portal/perfil");
-      if (res.status === 401) { await salir(); router.replace("/portal/login"); return; }
-      if (!res.ok) {
-        const errorText = await res.text();
-        console.error("Error del API:", errorText);
-        throw new Error("No se pudieron cargar tus datos: " + errorText);
-      }
-      const json = await res.json();
-      setPerfil(json);
+  if (!datos) {
+    return (
+      <PortalPagina titulo="Mi perfil" volver={{ href: "/portal/mas", etiqueta: "Más" }}>
+        {error ? <ErrorCarga mensaje={error} onReintentar={() => void recargar()} /> : <Esqueleto filas={4} alto={96} />}
+      </PortalPagina>
+    );
+  }
 
-      // Populate Form Data
-      setFormData({
-        emailPersonal: json.trabajador.emailPersonal || "",
-        telefonoPersonal: json.trabajador.telefonoPersonal || "",
-        direccion: json.trabajador.direccion || "",
-        comuna: json.trabajador.comuna || "",
-        ciudad: json.trabajador.ciudad || "",
-        contactoEmergenciaNombre: json.trabajador.contactoEmergencia?.nombre || "",
-        contactoEmergenciaParentesco: json.trabajador.contactoEmergencia?.parentesco || "",
-        contactoEmergenciaTelefono: json.trabajador.contactoEmergencia?.telefono || "",
-        alergiasEnfermedades: json.trabajador.alergiasEnfermedades || "",
-      });
+  const t = datos.trabajador;
+  const tienePin = datos.pinConfigurado || pinGuardado;
+  const cambiar = (campo: keyof Formulario) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => (f ? { ...f, [campo]: e.target.value } : f));
 
-      // El servidor es la única fuente de verdad de si hay PIN configurado —
-      // antes esto se leía de `localStorage`, que no dice nada sobre lo que
-      // el servidor realmente tiene guardado (ni sobrevive a cambiar de
-      // dispositivo).
-      setHasPin(Boolean(json.pinConfigurado));
-    } catch (e) {
-      console.error(e);
-      setError(e instanceof Error ? e.message : "No se pudo cargar tu perfil.");
-    } finally { setCargando(false); }
-  }, [authFetch, router, salir]);
+  const abrirPin = () => {
+    setPinActual(null);
+    setPasoPin(tienePin ? "actual" : "nuevo");
+    setModalPin(true);
+  };
 
-  useEffect(() => { if (user) void cargarDatos(); }, [user, cargarDatos]);
-
-  const handleSetPin = async (pin: string) => {
+  const guardarPin = async (pin: string) => {
+    if (pasoPin === "actual") {
+      setPinActual(pin);
+      setPasoPin("nuevo");
+      return;
+    }
     const res = await authFetch("/api/portal/perfil/pin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin }),
+      body: JSON.stringify({ pin, ...(pinActual ? { pinActual } : {}) }),
     });
     const cuerpo = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error(cuerpo?.error ?? "No se pudo guardar el PIN.");
-      throw new Error(cuerpo?.error ?? "No se pudo guardar el PIN.");
+      const mensaje = cuerpo?.error ?? "No se pudo guardar el PIN.";
+      toast.error(mensaje);
+      if (cuerpo?.requierePinActual) {
+        setPinActual(null);
+        setPasoPin("actual");
+      }
+      throw new Error(mensaje);
     }
-    setHasPin(true);
-    setIsPinModalOpen(false);
-    toast.success("PIN de Firma Electrónica configurado correctamente.");
+    setPinGuardado(true);
+    setModalPin(false);
+    toast.success("Tu PIN de firma quedó guardado.");
   };
 
-  const handleGuardar = async () => {
-    setGuardando(true);
-    try {
-      const payload = {
-        emailPersonal: formData.emailPersonal,
-        telefonoPersonal: formData.telefonoPersonal,
-        direccion: formData.direccion,
-        comuna: formData.comuna,
-        ciudad: formData.ciudad,
-        contactoEmergencia: {
-          nombre: formData.contactoEmergenciaNombre,
-          parentesco: formData.contactoEmergenciaParentesco,
-          telefono: formData.contactoEmergenciaTelefono
-        },
-        alergiasEnfermedades: formData.alergiasEnfermedades
-      };
+  const empezarEdicion = () => {
+    setForm(formularioDesde(t));
+    setErrorForm(null);
+    setEditando(true);
+  };
 
+  const guardar = async () => {
+    if (!form) return;
+    const payload = {
+      emailPersonal: form.emailPersonal,
+      telefonoPersonal: form.telefonoPersonal,
+      direccion: form.direccion,
+      comuna: form.comuna,
+      ciudad: form.ciudad,
+      alergiasEnfermedades: form.alergiasEnfermedades,
+      contactoEmergencia: { nombre: form.contactoNombre, parentesco: form.contactoParentesco, telefono: form.contactoTelefono },
+    };
+    const revisado = validarCambiosPerfil(payload);
+    if (!revisado.ok) {
+      setErrorForm(revisado.error);
+      return;
+    }
+    setGuardando(true);
+    setErrorForm(null);
+    try {
       const res = await authFetch("/api/portal/perfil", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(revisado.cambios),
       });
-
-      if (!res.ok) throw new Error("Error al guardar");
-      toast.success("Perfil actualizado correctamente");
-      setIsEditing(false);
-      await cargarDatos();
+      const cuerpo = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudieron guardar tus datos.");
+      toast.success("Guardamos tus datos.");
+      setEditando(false);
+      await recargar();
     } catch (e) {
-      toast.error("Hubo un error al actualizar tus datos");
+      setErrorForm(e instanceof TypeError ? "Revisa tu conexión e inténtalo de nuevo." : e instanceof Error ? e.message : "No se pudieron guardar tus datos.");
     } finally {
       setGuardando(false);
     }
   };
 
-  if (cargandoSesion || (cargando && !perfil)) {
-    return (
-      <div className="flex-1 flex items-center justify-center min-h-[50vh]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-[var(--pt-accent-ring)] border-t-[var(--pt-accent)] rounded-full animate-spin" />
-          <p className="text-[14px] text-[var(--pt-text-muted)] font-medium">Cargando tu perfil...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Antes acá la guardia era `|| !perfil` sin estado de error, y el `catch` de
-  // `cargarDatos` solo hacía `console.error`: ante cualquier fallo de red o un
-  // 500 quedaba `cargando=false` + `perfil=null`, el spinner giraba para
-  // siempre y el trabajador no tenía forma de saber qué pasó ni de reintentar.
-  if (!perfil) {
-    return (
-      <div className="flex-1 flex items-center justify-center min-h-[50vh] p-6">
-        <div className="max-w-sm w-full text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-[var(--pt-danger-soft)] text-[var(--pt-danger)] flex items-center justify-center mx-auto">
-            <AlertCircle size={26} />
-          </div>
-          <h3 className="text-[17px] font-bold text-[var(--pt-text)]">No pudimos cargar tu perfil</h3>
-          <p className="text-[14px] text-[var(--pt-text-muted)] leading-relaxed">
-            {error ?? "Revisa tu conexión e inténtalo de nuevo."}
-          </p>
-          <button
-            onClick={() => void cargarDatos()}
-            className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--pt-text)] bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] rounded-xl px-5 py-2.5 transition-colors"
-          >
-            <RefreshCw size={15} /> Reintentar
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const t = perfil.trabajador;
-  const parseDate = (d: string | null) => d ? new Date(d).toLocaleDateString("es-CL") : "No registrada";
+  const hayContactoEmergencia = Boolean(t.contactoEmergencia?.nombre || t.contactoEmergencia?.telefono);
+  const cuenta = t.cuentaDeposito;
 
   return (
-    <div className="flex-1 p-4 sm:p-8 max-w-5xl mx-auto w-full space-y-6 sm:space-y-8 animate-in fade-in duration-500">
-      
+    <PortalPagina
+      titulo="Mi perfil"
+      descripcion={<>Tus datos en {datos.empresa.nombre}.</>}
+      volver={{ href: "/portal/mas", etiqueta: "Más" }}
+      acciones={<BotonActualizar onClick={() => void recargar()} cargando={cargando} />}
+    >
       <FirmaSeguraModal
-        isOpen={isPinModalOpen}
-        onClose={() => setIsPinModalOpen(false)}
-        onSuccess={handleSetPin}
-        title="Configurar PIN de Firma"
-        subtitle="Ingresa un PIN de 4 dígitos. Lo usarás para firmar contratos y liquidaciones de sueldo."
-        actionText="GUARDANDO PIN..."
+        key={pasoPin}
+        isOpen={modalPin}
+        onClose={() => setModalPin(false)}
+        onSuccess={guardarPin}
+        title={pasoPin === "actual" ? "Ingresa tu PIN actual" : tienePin ? "Elige tu PIN nuevo" : "Crea tu PIN de firma"}
+        subtitle={
+          pasoPin === "actual"
+            ? "Para cambiarlo, primero confirma que eres tú."
+            : "Elige 4 números que recuerdes. Con ellos firmas tus contratos y liquidaciones."
+        }
+        actionText={pasoPin === "actual" ? "Revisando…" : "Guardando tu PIN…"}
       />
 
-      {/* HEADER FICHA */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-[var(--pt-border)]">
-        <div>
-          <h2 className="text-[28px] sm:text-[34px] font-black font-sora text-[var(--pt-text)] tracking-widest uppercase">
-            FICHA DEL EMPLEADO
-          </h2>
-          <p className="text-[12px] font-mono text-[var(--pt-text-muted)] mt-2 uppercase tracking-wide">
-            REVISA TUS DATOS PERSONALES Y LABORALES REGISTRADOS EN <strong className="text-[var(--pt-text)]">{perfil.empresa.nombre}</strong>.
-          </p>
-        </div>
-        <div className="flex items-center gap-3 self-start md:self-auto">
-          {isEditing ? (
-            <>
-              <button
-                onClick={() => setIsEditing(false)}
-                disabled={guardando}
-                className="flex items-center justify-center gap-2 text-[12px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] hover:text-[var(--pt-text)] bg-[var(--pt-bg)] hover:pt-card border border-[var(--pt-border)] h-12 px-4 transition-all"
-              >
-                <X size={16} /> CANCELAR
-              </button>
-              <button
-                onClick={() => void handleGuardar()}
-                disabled={guardando}
-                className="flex items-center justify-center gap-2 text-[12px] font-mono font-bold uppercase tracking-widest text-[#000] bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] border border-[var(--pt-accent-ring)] h-12 px-5 transition-all"
-              >
-                {guardando ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />}
-                GUARDAR
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => setIsEditing(true)}
-                className="flex items-center justify-center gap-2 text-[12px] font-mono font-bold uppercase tracking-widest text-[var(--pt-accent)] bg-[var(--pt-accent-soft)] hover:pt-card border border-[var(--pt-accent-ring)] h-12 px-5 transition-all"
-              >
-                <Pencil size={16} /> EDITAR MIS DATOS
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* ALERT BOX */}
-      <div className="bg-[var(--pt-warn-soft)] border border-[var(--pt-warn-border)] p-5 flex gap-4">
-        <Info size={24} className="text-[var(--pt-warn)] shrink-0" />
-        <p className="text-[11px] font-mono text-[var(--pt-text-muted)] leading-relaxed uppercase tracking-wide font-bold">
-          <strong className="text-[var(--pt-text)]">MANTÉN TUS DATOS DE CONTACTO ACTUALIZADOS.</strong> LOS DATOS LEGALES, PREVISIONALES Y BANCARIOS SOLO PUEDEN SER MODIFICADOS POR RECURSOS HUMANOS. SI ENCUENTRAS UN ERROR EN ELLOS, COMUNÍCATE CON TU ADMINISTRADOR.
+      <Tarjeta>
+        <p className="font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-[var(--pt-text)]">
+          {t.nombres} {t.apellidos}
         </p>
-      </div>
+        <p className="mt-1 text-[15px] text-[var(--pt-text-soft)]">{t.cargo ?? "Sin cargo registrado"}</p>
+        <p className="mt-2 font-mono text-[13px] text-[var(--pt-text-muted)] pt-num">RUT {t.rut}</p>
+      </Tarjeta>
 
-      {/* TOP SUMMARY CARD */}
-      <div className="pt-card border border-[var(--pt-border)] p-6 sm:p-8 flex flex-col md:flex-row gap-8 items-start md:items-center relative">
-        <div className="absolute top-0 right-0 w-4 h-4 border-t border-r border-[var(--pt-accent)]" />
-        <div className="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-[var(--pt-accent)]" />
-        
-        <div className="w-24 h-24 bg-[var(--pt-accent-soft)] flex items-center justify-center shrink-0 border border-[var(--pt-accent-ring)] relative">
-          <div className="absolute top-0 right-0 w-2 h-2 border-t border-r border-[var(--pt-accent)]" />
-          <div className="absolute bottom-0 left-0 w-2 h-2 border-b border-l border-[var(--pt-accent)]" />
-          <User size={40} className="text-[var(--pt-accent)]" strokeWidth={1.5} />
-        </div>
-        <div className="flex-1 space-y-2">
-          <h3 className="text-[24px] font-black font-sora text-[var(--pt-text)] uppercase tracking-widest">
-            {t.nombres} {t.apellidos}
-          </h3>
-          <div className="flex items-center gap-3 text-[12px] font-mono uppercase tracking-widest text-[var(--pt-text-muted)]">
-            <Briefcase size={14} className="text-[var(--pt-accent)]" /> {t.cargo ?? "SIN CARGO"}
+      <Seccion titulo="Firma con PIN">
+        <Tarjeta>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[15px] font-semibold text-[var(--pt-text)]">Tu PIN de firma</p>
+            {tienePin ? <Estado tono="ok">PIN activo</Estado> : <Estado tono="pendiente">Sin PIN</Estado>}
           </div>
-          <div className="flex items-center gap-3 text-[12px] font-mono uppercase tracking-widest text-[var(--pt-text-muted)] mt-1">
-            <Calendar size={14} className="text-[var(--pt-accent)]" /> INGRESO: {parseDate(t.fechaIngreso)}
+          <p className="mt-2 text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
+            Con un PIN de 4 números firmas contratos, anexos y liquidaciones desde el celular. Es una firma electrónica
+            simple (Ley 19.799): queda registrado quién firmó, qué documento y cuándo. No le des tu PIN a nadie.
+          </p>
+          <div className="mt-4">
+            <Boton variante={tienePin ? "secundario" : "primario"} icono={KeyRound} onClick={() => abrirPin}>
+              {tienePin ? "Cambiar PIN" : "Crear mi PIN"}
+            </Boton>
           </div>
-        </div>
-        <div className="w-full md:w-auto bg-[var(--pt-bg)] border border-[var(--pt-border)] p-4 flex flex-col gap-2 min-w-[250px]">
-          <DataRowInline label="EMAIL EMPRESA" value={t.emailEmpresa ?? "NO REGISTRADO"} />
-          <DataRowInline label="TEL. EMPRESA" value={t.telefonoEmpresa ?? "NO REGISTRADO"} />
-          <DataRowInline label="ANEXO" value={t.anexo ?? "-"} />
-        </div>
-      </div>
+        </Tarjeta>
+      </Seccion>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        
-        {/* SEGURIDAD Y FIRMA ELECTRÓNICA */}
-        <div className="lg:col-span-2">
-          <SectionCard icon={ShieldCheck} title="SEGURIDAD Y FIRMA ELECTRÓNICA" colorClass="bg-[var(--pt-text)] text-[var(--pt-bg)] border-[var(--pt-border)]">
-            <div className="col-span-2 flex flex-col sm:flex-row items-center gap-6 p-2">
-              <div className="flex-1 space-y-2">
-                <h4 className="text-[14px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text)]">FIRMA ELECTRÓNICA AVANZADA</h4>
-                <p className="text-[11px] font-mono uppercase tracking-wide text-[var(--pt-text-muted)] leading-relaxed">
-                  PARA FIRMAR CONTRATOS, ANEXOS Y LIQUIDACIONES DE SUELDO DIRECTAMENTE DESDE TU CELULAR, 
-                  NECESITAS CONFIGURAR UN PIN DE SEGURIDAD DE 4 DÍGITOS.
-                </p>
-                {hasPin && (
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--pt-ok)] bg-[var(--pt-ok-soft)] border border-[var(--pt-ok-border)] px-3 py-1 mt-2">
-                    <ShieldCheck size={14} /> PIN CONFIGURADO Y ACTIVO
-                  </div>
-                )}
-              </div>
-              <button
-                onClick={() => setIsPinModalOpen(true)}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[var(--pt-text)] hover:bg-[var(--pt-accent)] text-[#000] border border-transparent hover:border-[var(--pt-accent)] px-6 h-12 font-mono font-bold uppercase tracking-widest text-[12px] transition-all active:scale-95"
-              >
-                <KeyRound size={16} />
-                {hasPin ? "CAMBIAR PIN" : "CONFIGURAR PIN"}
-              </button>
-            </div>
-          </SectionCard>
-        </div>
-
-        {/* INFORMACIÓN BÁSICA (Bloqueada) */}
-        <SectionCard icon={User} title="INFORMACIÓN BÁSICA" colorClass="pt-card border-[var(--pt-border)] text-[var(--pt-text)]">
-          <DataRow label="RUT" value={t.rut} />
-          <DataRow label="PROFESIÓN" value={t.profesion ?? "SIN PROFESIÓN"} />
-          <DataRow label="CARGO" value={t.cargo ?? "SIN CARGO"} />
-          <DataRow label="FECHA NAC." value={parseDate(t.fechaNacimiento)} />
-          <DataRow label="NACIONALIDAD" value={t.nacionalidad ?? "NO REGISTRADA"} />
-          <DataRow label="ESTADO CIVIL" value={t.estadoCivil ? capitalize(t.estadoCivil) : "NO REGISTRADO"} />
-          <DataRow label="SEXO" value={t.sexo ? capitalize(t.sexo) : "NO REGISTRADO"} />
-          <DataRow label="GÉNERO" value={t.genero ? capitalize(t.genero) : "NO REGISTRADO"} />
-        </SectionCard>
-
-        {/* INFORMACIÓN DE CONTACTO (Editable) */}
-        <SectionCard icon={PhoneCall} title="INFORMACIÓN DE CONTACTO" colorClass="pt-card border-[var(--pt-border)] text-[var(--pt-text)]">
-          <DataRow 
-            label="EMAIL PERSONAL" 
-            value={t.emailPersonal ?? "NO REGISTRADO"} 
-            isEditing={isEditing} name="emailPersonal" formData={formData} setFormData={setFormData} 
-          />
-          <DataRow 
-            label="TEL. PERSONAL" 
-            value={t.telefonoPersonal ?? "NO REGISTRADO"} 
-            isEditing={isEditing} name="telefonoPersonal" formData={formData} setFormData={setFormData} 
-          />
-          <DataRow 
-            label="DIRECCIÓN" 
-            value={t.direccion ?? "NO REGISTRADA"} 
-            isEditing={isEditing} name="direccion" formData={formData} setFormData={setFormData} 
-          />
-          <DataRow 
-            label="COMUNA" 
-            value={t.comuna ?? "NO REGISTRADA"} 
-            isEditing={isEditing} name="comuna" formData={formData} setFormData={setFormData} 
-          />
-          <DataRow 
-            label="CIUDAD" 
-            value={t.ciudad ?? "NO REGISTRADA"} 
-            isEditing={isEditing} name="ciudad" formData={formData} setFormData={setFormData} 
-          />
-          
-          <div className="col-span-2 pt-4 border-t border-[var(--pt-border)] mt-2">
-            <span className="text-[12px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] block mb-3">CONTACTO DE EMERGENCIA</span>
-            {isEditing ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] mb-1 block">NOMBRE</label>
-                  <input className="w-full bg-[var(--pt-bg)] border border-[var(--pt-border)] px-3 py-2 text-[12px] font-mono uppercase" value={formData.contactoEmergenciaNombre} onChange={e => setFormData({...formData, contactoEmergenciaNombre: e.target.value})} placeholder="NOMBRE COMPLETO" />
-                </div>
-                <div>
-                  <label className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] mb-1 block">PARENTESCO</label>
-                  <input className="w-full bg-[var(--pt-bg)] border border-[var(--pt-border)] px-3 py-2 text-[12px] font-mono uppercase" value={formData.contactoEmergenciaParentesco} onChange={e => setFormData({...formData, contactoEmergenciaParentesco: e.target.value})} placeholder="EJ: MADRE, PAREJA" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] mb-1 block">TELÉFONO</label>
-                  <input className="w-full bg-[var(--pt-bg)] border border-[var(--pt-border)] px-3 py-2 text-[12px] font-mono uppercase pt-num" value={formData.contactoEmergenciaTelefono} onChange={e => setFormData({...formData, contactoEmergenciaTelefono: e.target.value})} placeholder="+56 9..." />
-                </div>
-              </div>
-            ) : (
-              t.contactoEmergencia ? (
-                <div className="bg-[var(--pt-bg)] p-4 border border-[var(--pt-border)] flex flex-col gap-1">
-                  <div className="font-bold text-[14px] font-mono uppercase tracking-widest text-[var(--pt-text)]">{t.contactoEmergencia.nombre}</div>
-                  <div className="text-[11px] text-[var(--pt-text-muted)] font-mono uppercase tracking-widest">{t.contactoEmergencia.parentesco}</div>
-                  <div className="text-[11px] text-[var(--pt-text-muted)] font-mono uppercase tracking-widest mt-1 pt-num">TEL: {t.contactoEmergencia.telefono}</div>
-                </div>
-              ) : (
-                <div className="text-[11px] text-[var(--pt-text-muted)] font-mono uppercase tracking-widest bg-[var(--pt-bg)] p-4 border border-[var(--pt-border)]">
-                  NO HAY CONTACTO DE EMERGENCIA REGISTRADO.
-                </div>
-              )
-            )}
-          </div>
-        </SectionCard>
-
-        {/* INFORMACIÓN BANCARIA (Bloqueada) */}
-        <SectionCard icon={Landmark} title="INFORMACIÓN BANCARIA" colorClass="pt-card border-[var(--pt-border)] text-[var(--pt-text)]">
-          {/* Antes este dato se ocultaba acá "por seguridad", pero
-              /portal/remuneraciones ya muestra el sueldo base de cada
-              liquidación — esconderlo solo en esta pantalla no protegía nada
-              y daba la impresión de que el sistema le escondía al trabajador
-              su propio sueldo. */}
-          <DataRow
-            label="SUELDO BASE"
-            value={
-              t.sueldoBase != null
-                ? t.sueldoBase.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 })
-                : "NO REGISTRADO"
-            }
-          />
-          {t.cuentaDeposito ? (
-            <>
-              <DataRow label="BANCO" value={t.cuentaDeposito.banco.toUpperCase()} />
-              <DataRow label="TIPO DE CUENTA" value={capitalize(t.cuentaDeposito.tipoCuenta).toUpperCase()} />
-              <DataRow label="NÚMERO CUENTA" value={t.cuentaDeposito.numeroCuenta} />
-              <div className="col-span-2 mt-2 pt-4 border-t border-[var(--pt-border)]">
-                <p className="text-[10px] text-[var(--pt-warn)] font-mono uppercase tracking-wide font-bold flex items-start gap-2 leading-relaxed">
-                  <Lock size={12} className="text-[var(--pt-warn)] shrink-0 mt-0.5" /> SOLO TÚ VES ESTOS DATOS EN TU PORTAL. SI ESTÁN ERRADOS, AVISA A RECURSOS HUMANOS.
-                </p>
-              </div>
-            </>
-          ) : (
-            <div className="col-span-2 flex flex-col items-center justify-center py-6 text-center">
-              <Wallet size={32} className="text-[var(--pt-text-muted)] mb-3" strokeWidth={1.5} />
-              <p className="text-[12px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)]">NO HAY CUENTA BANCARIA REGISTRADA.</p>
-              <p className="text-[10px] font-mono uppercase tracking-wide text-[var(--pt-text-soft)] mt-2">AVISA A RECURSOS HUMANOS PARA REGISTRAR TU CUENTA Y RECIBIR TU PAGO POR TRANSFERENCIA.</p>
-            </div>
-          )}
-        </SectionCard>
-
-        {/* PREVISIÓN Y SALUD (Bloqueada) */}
-        <SectionCard icon={HeartPulse} title="PREVISIÓN Y SALUD" colorClass="pt-card border-[var(--pt-border)] text-[var(--pt-text)]">
-          <DataRow label="AFP" value={t.afp ? t.afp.toUpperCase() : "NO REGISTRADO"} />
-          <DataRow label="MUTUAL" value={t.mutual ? t.mutual.toUpperCase() : "NO REGISTRADA"} />
-          <DataRow label="SALUD" value={t.prevision ? t.prevision.toUpperCase() : "NO REGISTRADA"} />
-          <DataRow label="PLAN DE SALUD" value={t.planSalud ? t.planSalud.toUpperCase() : "NO REGISTRADO"} />
-          <DataRow label="VALOR PLAN" value={t.valorPlanSalud ? `${t.valorPlanSalud} UF` : "NO REGISTRADO"} />
-          <DataRow label="CARGAS FAMILIARES" value={String(t.cargasFamiliares)} />
-        </SectionCard>
-        
-        {/* INFORMACIÓN ADICIONAL (Alergias Editable) */}
-        <div className="lg:col-span-2">
-          <SectionCard icon={FileText} title="INFORMACIÓN ADICIONAL" colorClass="pt-card border-[var(--pt-border)] text-[var(--pt-text)]">
-            <div className="col-span-2 grid lg:grid-cols-2 gap-6">
-              <div className="flex flex-col">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] mb-2">ENFERMEDADES O ALERGIAS</span>
-                {isEditing ? (
-                  <textarea 
-                    className="w-full bg-[var(--pt-bg)] border border-[var(--pt-border)] px-3 py-2 text-[12px] font-mono uppercase min-h-[80px]"
-                    value={formData.alergiasEnfermedades}
-                    onChange={e => setFormData({...formData, alergiasEnfermedades: e.target.value})}
-                    placeholder="ESCRIBE ALERGIAS, DIABETES, HIPERTENSIÓN, ETC."
-                  />
-                ) : (
-                  <div className="bg-[var(--pt-bg)] border border-[var(--pt-border)] p-4 text-[12px] font-mono uppercase tracking-wide text-[var(--pt-text)] min-h-[80px]">
-                    {t.alergiasEnfermedades || "NINGUNA DECLARADA."}
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] mb-2">ACERCA DEL EMPLEADO (RRHH)</span>
-                <div className="bg-[var(--pt-bg)] border border-[var(--pt-border)] p-4 text-[12px] font-mono uppercase tracking-wide text-[var(--pt-text-muted)] min-h-[80px]">
-                  {t.acercaDe || "SIN INFORMACIÓN ADICIONAL."}
-                </div>
-              </div>
-            </div>
-          </SectionCard>
-        </div>
-
-      </div>
-    </div>
-  );
-}
-
-// -------------------------------------------------------------------------
-// COMPONENTES DE APOYO
-// -------------------------------------------------------------------------
-
-function SectionCard({ icon: Icon, title, colorClass, children }: { icon: any, title: string, colorClass: string, children: React.ReactNode }) {
-  return (
-    <div className="pt-card border border-[var(--pt-border)] flex flex-col transition-all h-full">
-      <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--pt-border)] bg-[var(--pt-bg)]">
-        <div className={`w-10 h-10 flex items-center justify-center border ${colorClass}`}>
-          <Icon size={18} strokeWidth={1.5} />
-        </div>
-        <h3 className="text-[14px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text)]">{title}</h3>
-      </div>
-      <div className="p-6 grid grid-cols-2 gap-y-6 gap-x-4 flex-1">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function DataRow({ label, value, isEditing = false, name, formData, setFormData }: any) {
-  return (
-    <div className="flex flex-col col-span-2 sm:col-span-1">
-      <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--pt-text-muted)] mb-1.5">{label}</span>
-      {isEditing && name && setFormData ? (
-        <input 
-          type="text"
-          className="bg-[var(--pt-bg)] border border-[var(--pt-border)] px-3 py-2 text-[12px] font-mono font-bold uppercase tracking-wide text-[var(--pt-text)] focus:border-[var(--pt-accent)] outline-none w-full transition-all"
-          value={formData[name] || ""}
-          onChange={(e) => setFormData({ ...formData, [name]: e.target.value })}
-        />
-      ) : (
-        <span className="text-[13px] font-mono uppercase tracking-wide text-[var(--pt-text)] pt-num">{value}</span>
+      {!editando && (
+        <Seccion titulo="Contacto" accion={<Boton variante="secundario" icono={Pencil} onClick={empezarEdicion}>Editar</Boton>}>
+          <Lista>
+            <dl className="divide-y divide-[var(--pt-border-subtle)]">
+              <FilaDato etiqueta="Correo personal" valor={t.emailPersonal} />
+              <FilaDato etiqueta="Teléfono personal" valor={t.telefonoPersonal} mono />
+              <FilaDato etiqueta="Dirección" valor={t.direccion} />
+              <FilaDato etiqueta="Comuna" valor={t.comuna} />
+              <FilaDato etiqueta="Ciudad" valor={t.ciudad} />
+              <FilaDato etiqueta="Correo de la empresa" valor={t.emailEmpresa} />
+              <FilaDato etiqueta="Teléfono de la empresa" valor={t.telefonoEmpresa} mono />
+              {t.anexo && <FilaDato etiqueta="Anexo" valor={t.anexo} mono />}
+            </dl>
+          </Lista>
+        </Seccion>
       )}
-    </div>
-  );
-}
 
-function DataRowInline({ label, value }: { label: string, value: string }) {
-  return (
-    <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-widest">
-      <span className="font-bold text-[var(--pt-text-muted)] mr-4">{label}:</span>
-      <span className="font-bold text-[var(--pt-text)] truncate pt-num">{value}</span>
-    </div>
-  );
-}
+      {!editando && (
+        <Seccion titulo="Contacto de emergencia">
+          <Lista>
+            <dl className="divide-y divide-[var(--pt-border-subtle)]">
+              <FilaDato etiqueta="Nombre" valor={hayContactoEmergencia ? t.contactoEmergencia?.nombre : null} />
+              <FilaDato etiqueta="Parentesco" valor={hayContactoEmergencia ? t.contactoEmergencia?.parentesco : null} />
+              <FilaDato etiqueta="Teléfono" valor={hayContactoEmergencia ? t.contactoEmergencia?.telefono : null} mono />
+            </dl>
+          </Lista>
+          {!hayContactoEmergencia && (
+            <p className="text-[14px] text-[var(--pt-text-muted)]">
+              Agrega a alguien a quien avisar si te pasa algo. Lo cambias con el botón «Editar» de Contacto.
+            </p>
+          )}
+        </Seccion>
+      )}
 
-function capitalize(s: string) {
-  if (!s) return "";
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace(/_/g, " ");
+      {!editando && (
+        <Seccion titulo="Salud que declaraste">
+          <Lista>
+            <dl>
+              <FilaDato etiqueta="Enfermedades o alergias" valor={t.alergiasEnfermedades} vacio="Ninguna declarada" />
+            </dl>
+          </Lista>
+        </Seccion>
+      )}
+
+      {editando && form && (
+        <Seccion titulo="Editar mis datos">
+          <Tarjeta className="flex flex-col gap-4">
+            <CampoTexto etiqueta="Correo personal" type="email" inputMode="email" autoComplete="email" value={form.emailPersonal} onChange={cambiar("emailPersonal")} />
+            <CampoTexto etiqueta="Teléfono personal" type="tel" inputMode="tel" autoComplete="tel" placeholder="+56 9 1234 5678" value={form.telefonoPersonal} onChange={cambiar("telefonoPersonal")} />
+            <CampoTexto etiqueta="Dirección" autoComplete="street-address" value={form.direccion} onChange={cambiar("direccion")} />
+            <CampoTexto etiqueta="Comuna" value={form.comuna} onChange={cambiar("comuna")} />
+            <CampoTexto etiqueta="Ciudad" value={form.ciudad} onChange={cambiar("ciudad")} />
+
+            <p className="border-t border-[var(--pt-border-subtle)] pt-4 text-[15px] font-semibold text-[var(--pt-text)]">
+              Contacto de emergencia
+            </p>
+            <CampoTexto etiqueta="Nombre" value={form.contactoNombre} onChange={cambiar("contactoNombre")} />
+            <CampoTexto etiqueta="Parentesco" placeholder="Por ejemplo: madre, pareja" value={form.contactoParentesco} onChange={cambiar("contactoParentesco")} />
+            <CampoTexto etiqueta="Teléfono" type="tel" inputMode="tel" placeholder="+56 9 1234 5678" value={form.contactoTelefono} onChange={cambiar("contactoTelefono")} />
+
+            <AreaTexto
+              etiqueta="Enfermedades o alergias"
+              ayuda="Por ejemplo: alergia a la penicilina, diabetes, hipertensión. Solo lo que quieras que sepan si hay una emergencia."
+              value={form.alergiasEnfermedades}
+              onChange={cambiar("alergiasEnfermedades")}
+            />
+
+            {errorForm && (
+              <Aviso tono="peligro" titulo="No pudimos guardar">
+                {errorForm}
+              </Aviso>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row-reverse">
+              <Boton cargando={guardando} onClick={() => void guardar()}>Guardar cambios</Boton>
+              <Boton variante="secundario" disabled={guardando} onClick={() => setEditando(false)}>Cancelar</Boton>
+            </div>
+          </Tarjeta>
+        </Seccion>
+      )}
+
+      <Seccion titulo="Tu trabajo">
+        <Lista>
+          <dl className="divide-y divide-[var(--pt-border-subtle)]">
+            <FilaDato etiqueta="Empresa" valor={datos.empresa.nombre} />
+            <FilaDato etiqueta="Cargo" valor={t.cargo} />
+            <FilaDato etiqueta="Tipo de contrato" valor={etiquetaTipoContrato(t.tipoContrato)} />
+            <FilaDato etiqueta="Jornada" valor={etiquetaJornada(t.jornada)} />
+            <FilaDato etiqueta="Fecha de ingreso" valor={t.fechaIngreso ? fechaLarga(t.fechaIngreso) : null} />
+            <FilaDato etiqueta="Sueldo base" valor={t.sueldoBase != null ? pesos(t.sueldoBase) : null} mono />
+          </dl>
+        </Lista>
+      </Seccion>
+
+      <Seccion titulo="Previsión y salud">
+        <Lista>
+          <dl className="divide-y divide-[var(--pt-border-subtle)]">
+            <FilaDato etiqueta="AFP" valor={capitalizar(t.afp)} />
+            <FilaDato etiqueta="Salud" valor={etiquetaSalud(t.prevision)} />
+            {t.prevision === "isapre" && (
+              <FilaDato
+                etiqueta="Plan de Isapre"
+                valor={[t.planSalud, t.valorPlanSalud ? `${t.valorPlanSalud.toLocaleString("es-CL")} UF` : null].filter(Boolean).join(" · ")}
+              />
+            )}
+            <FilaDato etiqueta="Cargas familiares" valor={String(t.cargasFamiliares)} mono />
+            <FilaDato etiqueta="Mutual de tu empresa" valor={datos.empresa.organismo?.nombre ?? null} vacio="Tu empresa no la ha informado" />
+            {datos.empresa.cajaCompensacion && <FilaDato etiqueta="Caja de compensación de tu empresa" valor={datos.empresa.cajaCompensacion} />}
+          </dl>
+        </Lista>
+        <Lista>
+          <FilaEnlace href="/portal/accidente" icono={ShieldAlert} titulo="Qué hacer si te accidentas" detalle="Pasos y teléfonos de tu mutual" />
+        </Lista>
+      </Seccion>
+
+      <Seccion titulo="Datos personales">
+        <Lista>
+          <dl className="divide-y divide-[var(--pt-border-subtle)]">
+            <FilaDato etiqueta="Profesión u oficio" valor={t.profesion} />
+            <FilaDato etiqueta="Fecha de nacimiento" valor={t.fechaNacimiento ? fechaLarga(t.fechaNacimiento) : null} />
+            <FilaDato etiqueta="Nacionalidad" valor={t.nacionalidad} />
+            <FilaDato etiqueta="Estado civil" valor={etiquetaEstadoCivil(t.estadoCivil)} />
+            <FilaDato etiqueta="Sexo" valor={capitalizar(t.sexo)} />
+            <FilaDato etiqueta="Género" valor={capitalizar(t.genero)} />
+            {t.acercaDe && <FilaDato etiqueta="Nota de Recursos Humanos" valor={t.acercaDe} />}
+          </dl>
+        </Lista>
+      </Seccion>
+
+      <Seccion titulo="Cuenta donde te pagamos">
+        {cuenta ? (
+          <Lista>
+            <dl className="divide-y divide-[var(--pt-border-subtle)]">
+              <FilaDato etiqueta="Banco" valor={capitalizar(cuenta.banco)} />
+              <FilaDato etiqueta="Tipo de cuenta" valor={capitalizar(cuenta.tipoCuenta)} />
+              <FilaDato etiqueta="Número de cuenta" valor={cuenta.numeroCuenta} mono />
+            </dl>
+          </Lista>
+        ) : (
+          <Vacio titulo="No hay una cuenta registrada" texto="Avisa a Recursos Humanos para registrar tu cuenta y recibir tu pago por transferencia." />
+        )}
+      </Seccion>
+
+      <Aviso titulo="¿Hay un dato incorrecto?">
+        El contrato, la previsión y la cuenta bancaria los cambia Recursos Humanos. Avísales, o pide la corrección formal en{" "}
+        <Link href="/portal/derechos-arcop" className="font-semibold text-[var(--pt-text)] underline underline-offset-4">Mis derechos</Link>.
+      </Aviso>
+    </PortalPagina>
+  );
 }

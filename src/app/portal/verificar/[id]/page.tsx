@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Verificación pública de una liquidación impresa.
+ * Verificación pública de un documento impreso (liquidación o contrato).
  *
  * Es el destino del QR y del enlace impresos al pie del PDF. NO requiere
  * sesión: quien verifica puede ser un banco, un arrendador o un fiscalizador
@@ -11,277 +11,164 @@
  * documento fue firmado. Nunca montos ni el nombre completo — el objetivo es
  * confirmar que el papel es auténtico, no publicar la remuneración de nadie.
  */
-import React, { useCallback, useEffect, useState, Suspense } from "react";
-import { useParams, useSearchParams } from "next/navigation";
-import {
-  ShieldCheck, ShieldX, ShieldAlert, Loader2, FileSearch, Info,
-} from "lucide-react";
 
-interface RespuestaVerificacion {
-  encontrado: boolean;
-  requiereCodigo?: boolean;
-  valido?: boolean;
-  integro?: boolean;
-  mensaje?: string;
-  aviso?: string;
-  documento?: {
-    periodo: string;
-    empresa: string;
-    rutTrabajador: string;
-    emitidaEn: string | null;
-    firmada: boolean;
-    firmadaEn: string | null;
-    codigoVerificacion: string;
-  };
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Aviso, Boton, CargandoPagina, Esqueleto, FilaDato, Lista, PortalPagina, Seccion } from "@/components/portal/ui";
+import { CampoTexto } from "@/components/portal/perfil/CampoTexto";
+import { fechaLarga, periodoLargo } from "@/lib/portal/fechas";
+import { interpretarRespuesta, type RespuestaVerificacion } from "@/lib/portal/documentos/verificacion";
+
+const NOMBRE_TIPO = { liquidacion: "Liquidación de sueldo", contrato: "Contrato de trabajo" } as const;
+
+/** Pide la verificación a la API. Devuelve la respuesta o el mensaje de error que verá la persona. */
+async function consultar(id: string, codigo: string, tipo: string): Promise<{ resultado: RespuestaVerificacion } | { error: string }> {
+  try {
+    const consulta = new URLSearchParams();
+    if (codigo) consulta.set("c", codigo);
+    if (tipo === "contrato") consulta.set("t", "contrato");
+    const texto = consulta.toString();
+    const res = await fetch(`/api/portal/verificar/${encodeURIComponent(id)}${texto ? `?${texto}` : ""}`);
+    const cuerpo = (await res.json()) as RespuestaVerificacion & { error?: string };
+    if (res.status === 429) return { error: cuerpo.error ?? "Demasiadas verificaciones seguidas. Inténtalo en un minuto." };
+    return { resultado: cuerpo };
+  } catch {
+    return { error: "No pudimos conectar con el servicio de verificación. Revisa tu conexión." };
+  }
 }
 
 function VerificarInner() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const codigoUrl = searchParams.get("c") ?? "";
+  const tipoUrl = searchParams.get("t") ?? "";
+  const id = params?.id ?? "";
 
   const [codigo, setCodigo] = useState(codigoUrl);
   const [resultado, setResultado] = useState<RespuestaVerificacion | null>(null);
-  const [cargando, setCargando] = useState(false);
+  // Con el código en la URL (caso del QR) la verificación arranca sola.
+  const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const verificar = useCallback(
-    async (codigoAUsar: string) => {
-      if (!params?.id) return;
-      setCargando(true);
+  const aplicar = useCallback((r: { resultado: RespuestaVerificacion } | { error: string }) => {
+    if ("error" in r) {
+      setError(r.error);
+      setResultado(null);
+    } else {
       setError(null);
-      try {
-        const url = `/api/portal/verificar/${encodeURIComponent(params.id)}${
-          codigoAUsar ? `?c=${encodeURIComponent(codigoAUsar)}` : ""
-        }`;
-        const res = await fetch(url);
-        const cuerpo = (await res.json()) as RespuestaVerificacion & { error?: string };
-        if (res.status === 429) {
-          setError(cuerpo.error ?? "Demasiadas verificaciones seguidas. Inténtalo en un minuto.");
-          setResultado(null);
-          return;
-        }
-        setResultado(cuerpo);
-      } catch {
-        setError("No se pudo conectar con el servicio de verificación.");
-      } finally {
-        setCargando(false);
-      }
-    },
-    [params],
-  );
+      setResultado(r.resultado);
+    }
+    setCargando(false);
+  }, []);
 
-  // Con el código en la URL (caso del QR) la verificación es automática.
   useEffect(() => {
-    void verificar(codigoUrl);
-  }, [verificar, codigoUrl]);
+    let vigente = true;
+    void consultar(id, codigoUrl, tipoUrl).then((r) => {
+      if (vigente) aplicar(r);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [id, codigoUrl, tipoUrl, aplicar]);
 
-  const estado = (() => {
-    if (!resultado) return null;
-    if (!resultado.encontrado) return "inexistente" as const;
-    if (resultado.requiereCodigo) return "requiere-codigo" as const;
-    if (!resultado.valido) return "codigo-incorrecto" as const;
-    if (!resultado.integro) return "alterado" as const;
-    return "valido" as const;
-  })();
+  const verificarManual = async (codigoEscrito: string) => {
+    setCargando(true);
+    aplicar(await consultar(id, codigoEscrito, tipoUrl));
+  };
+
+  const estado = interpretarRespuesta(resultado);
+  const doc = resultado?.documento;
 
   return (
-    <div className="flex-1 p-5 md:p-8 max-w-lg mx-auto w-full space-y-6">
-      <div className="text-center">
-        <h2 className="text-2xl font-black font-sora text-[var(--text-primary)] tracking-tight">
-          Verificación de documento
-        </h2>
-        <p className="text-[14px] text-[var(--text-secondary)] mt-1">
-          Comprueba que una liquidación emitida por ObraPro no fue alterada.
-        </p>
-      </div>
+    <PortalPagina titulo="Verificar un documento" descripcion="Comprueba que una liquidación o un contrato emitido por ObraPro es auténtico.">
+      {cargando && <Esqueleto filas={1} alto={96} />}
 
-      {cargando && (
-        <div className="flex justify-center py-10">
-          <Loader2 size={28} className="animate-spin text-[var(--primary)]" />
-        </div>
+      {error && !cargando && <Aviso tono="peligro" titulo="No se pudo verificar">{error}</Aviso>}
+
+      {!cargando && estado === "valido" && (
+        <Aviso tono="ok" titulo="Documento auténtico">
+          El código coincide y los datos no han cambiado desde que se emitió.
+        </Aviso>
       )}
-
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-[13px] font-medium text-rose-700">
-          {error}
-        </div>
+      {!cargando && estado === "valido-sin-integridad" && (
+        <Aviso tono="info" titulo="El código corresponde a un documento emitido">
+          Es un código que ObraPro generó para este documento. No se comprobó que su contenido siga igual: compara los datos de abajo con el papel.
+        </Aviso>
       )}
-
-      {!cargando && estado === "valido" && resultado?.documento && (
-        <TarjetaResultado
-          tono="ok"
-          icono={<ShieldCheck size={28} />}
-          titulo="Documento auténtico"
-          descripcion="El código coincide y los datos no han cambiado desde su emisión."
-          documento={resultado.documento}
-          aviso={resultado.aviso}
-        />
+      {!cargando && estado === "alterado" && (
+        <Aviso tono="alerta" titulo="Los datos no coinciden">
+          El documento existe, pero la información registrada cambió después de emitirlo. Pide a la empresa que lo emita de nuevo.
+        </Aviso>
       )}
-
-      {!cargando && estado === "alterado" && resultado?.documento && (
-        <TarjetaResultado
-          tono="alerta"
-          icono={<ShieldAlert size={28} />}
-          titulo="Los datos no coinciden"
-          descripcion="El documento existe, pero la información registrada cambió después de emitirlo. Pide a la empresa que emita el documento nuevamente."
-          documento={resultado.documento}
-          aviso={resultado.aviso}
-        />
-      )}
-
       {!cargando && estado === "codigo-incorrecto" && (
-        <TarjetaSimple
-          tono="alerta"
-          icono={<ShieldX size={28} />}
-          titulo="El código no corresponde"
-          descripcion={resultado?.mensaje ?? "Revisa que el código esté copiado completo, tal como aparece al pie del PDF."}
-        />
+        <Aviso tono="alerta" titulo="El código no corresponde">
+          {resultado?.mensaje ?? "Revisa que el código esté copiado completo, tal como aparece al pie del PDF."}
+        </Aviso>
       )}
-
       {!cargando && estado === "inexistente" && (
-        <TarjetaSimple
-          tono="alerta"
-          icono={<ShieldX size={28} />}
-          titulo="Documento no encontrado"
-          descripcion={resultado?.mensaje ?? "No existe un documento emitido con ese identificador."}
-        />
+        <Aviso tono="peligro" titulo="Documento no encontrado">
+          {resultado?.mensaje ?? "No existe un documento emitido con ese identificador."}
+        </Aviso>
       )}
-
       {!cargando && estado === "requiere-codigo" && (
-        <TarjetaSimple
-          tono="neutro"
-          icono={<FileSearch size={28} />}
-          titulo="Falta el código de verificación"
-          descripcion={resultado?.mensaje ?? "Ingresa el código impreso al pie del documento."}
-        />
+        <Aviso tono="info" titulo="Falta el código de verificación">
+          {resultado?.mensaje ?? "Escribe el código impreso al pie del documento."}
+        </Aviso>
       )}
 
-      {/* Ingreso manual: sirve cuando el QR no se puede escanear o el enlace se
-          copió sin el código. */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void verificar(codigo.trim().toUpperCase());
-        }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4"
-      >
-        <label htmlFor="codigo" className="block text-[12px] font-bold uppercase tracking-wide text-[var(--text-primary)]">
-          Código de verificación
-        </label>
-        <input
-          id="codigo"
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value)}
-          placeholder="XXXX-XXXX-XXXX-XXXX"
-          className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[14px] font-mono tracking-wider uppercase focus:outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 text-[var(--text-primary)]"
-        />
-        <button
-          type="submit"
-          disabled={cargando || !codigo.trim()}
-          className="w-full bg-[var(--primary)] hover:bg-blue-600 text-[var(--pt-text)] rounded-xl py-3 text-[14px] font-bold transition-colors disabled:opacity-50"
+      {!cargando && doc && (estado === "valido" || estado === "valido-sin-integridad" || estado === "alterado") && (
+        <Seccion titulo="Datos del documento">
+          <Lista>
+            <dl className="divide-y divide-[var(--pt-border-subtle)]">
+              <FilaDato etiqueta="Documento" valor={NOMBRE_TIPO[doc.tipo ?? "liquidacion"]} />
+              {doc.periodo && <FilaDato etiqueta="Periodo" valor={periodoLargo(doc.periodo, doc.periodo)} />}
+              <FilaDato etiqueta="Empresa que lo emitió" valor={doc.empresa} />
+              <FilaDato etiqueta="Trabajador (RUT)" valor={doc.rutTrabajador} mono />
+              <FilaDato etiqueta="Emitido el" valor={fechaLarga(doc.emitidaEn, "")} vacio="Sin fecha registrada" />
+              <FilaDato
+                etiqueta={doc.tipo === "contrato" ? "Firmado por el trabajador" : "Recibido conforme"}
+                valor={doc.firmada ? `Sí${doc.firmadaEn ? `, el ${fechaLarga(doc.firmadaEn)}` : ""}` : "Aún no"}
+              />
+              <FilaDato etiqueta="Código" valor={doc.codigoVerificacion} mono />
+            </dl>
+          </Lista>
+        </Seccion>
+      )}
+
+      {resultado?.aviso && !cargando && doc && <p className="text-[13px] leading-relaxed text-[var(--pt-text-muted)]">{resultado.aviso}</p>}
+
+      {/* Ingreso manual: sirve cuando el QR no se puede escanear o el enlace se copió sin el código. */}
+      <Seccion titulo="Escribir el código">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void verificarManual(codigo.trim().toUpperCase());
+          }}
+          className="flex flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4"
         >
-          Verificar
-        </button>
-      </form>
-    </div>
-  );
-}
-
-const TONOS = {
-  ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  alerta: "border-amber-300 bg-[var(--pt-warn-soft)] text-amber-800",
-  neutro: "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]",
-} as const;
-
-function TarjetaSimple({
-  tono,
-  icono,
-  titulo,
-  descripcion,
-}: {
-  tono: keyof typeof TONOS;
-  icono: React.ReactNode;
-  titulo: string;
-  descripcion: string;
-}) {
-  return (
-    <div className={`rounded-2xl border p-6 text-center ${TONOS[tono]}`}>
-      <div className="flex justify-center mb-3">{icono}</div>
-      <h3 className="text-[17px] font-black">{titulo}</h3>
-      <p className="text-[13px] mt-2 leading-relaxed opacity-90">{descripcion}</p>
-    </div>
-  );
-}
-
-function TarjetaResultado({
-  tono,
-  icono,
-  titulo,
-  descripcion,
-  documento,
-  aviso,
-}: {
-  tono: keyof typeof TONOS;
-  icono: React.ReactNode;
-  titulo: string;
-  descripcion: string;
-  documento: NonNullable<RespuestaVerificacion["documento"]>;
-  aviso?: string;
-}) {
-  const filas: [string, string][] = [
-    ["Periodo", documento.periodo],
-    ["Empresa emisora", documento.empresa],
-    ["Trabajador", documento.rutTrabajador],
-    [
-      "Emitido el",
-      documento.emitidaEn ? new Date(documento.emitidaEn).toLocaleDateString("es-CL") : "—",
-    ],
-    [
-      "Recibido conforme",
-      documento.firmada && documento.firmadaEn
-        ? `Sí, el ${new Date(documento.firmadaEn).toLocaleDateString("es-CL")}`
-        : "Aún no",
-    ],
-    ["Código", documento.codigoVerificacion],
-  ];
-
-  return (
-    <div className="space-y-4">
-      <div className={`rounded-2xl border p-6 text-center ${TONOS[tono]}`}>
-        <div className="flex justify-center mb-3">{icono}</div>
-        <h3 className="text-[17px] font-black">{titulo}</h3>
-        <p className="text-[13px] mt-2 leading-relaxed opacity-90">{descripcion}</p>
-      </div>
-
-      <dl className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl divide-y divide-[var(--border-subtle)] overflow-hidden">
-        {filas.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 px-5 py-3">
-            <dt className="text-[13px] text-[var(--text-secondary)]">{k}</dt>
-            <dd className="text-[13px] font-semibold text-[var(--text-primary)] text-right font-mono">{v}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {aviso && (
-        <div className="flex gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
-          <Info size={16} className="text-[var(--text-muted)] shrink-0 mt-0.5" />
-          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{aviso}</p>
-        </div>
-      )}
-    </div>
+          <CampoTexto
+            etiqueta="Código de verificación"
+            ayuda="Está impreso al pie del documento, junto al código QR."
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            placeholder="XXXX-XXXX-XXXX-XXXX"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            className="font-mono uppercase"
+          />
+          <Boton type="submit" completo cargando={cargando} disabled={!codigo.trim()}>
+            Verificar
+          </Boton>
+        </form>
+      </Seccion>
+    </PortalPagina>
   );
 }
 
 export default function VerificarPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 size={28} className="animate-spin text-[var(--primary)]" />
-        </div>
-      }
-    >
+    <Suspense fallback={<CargandoPagina />}>
       <VerificarInner />
     </Suspense>
   );

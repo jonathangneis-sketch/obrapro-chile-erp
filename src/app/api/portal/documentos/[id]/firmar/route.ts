@@ -170,8 +170,8 @@ export async function POST(
 
     return NextResponse.json({ ok: true, firmadaEn, tipo });
 
-  } catch (error: any) {
-    if (error?.message === "ya_firmado") {
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message === "ya_firmado") {
       return NextResponse.json({ error: "Este documento ya fue firmado.", yaFirmada: true }, { status: 409 });
     }
     console.error("[api/portal/documentos/firmar] Error:", error);

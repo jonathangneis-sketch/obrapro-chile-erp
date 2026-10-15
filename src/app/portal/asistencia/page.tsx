@@ -1,60 +1,42 @@
 "use client";
 
 /**
- * Portal del Trabajador — Asistencia (entrada a marcar).
+ * Portal del Trabajador — Asistencia.
  *
- * Versión anterior (reemplazada): geocerca hardcodeada de ejemplo (Plaza de
- * Armas, Santiago), sesión validada con `localStorage.getItem("portal_rut")`
- * y botones ENTRADA/SALIDA que solo agregaban una fila a un arreglo en
- * memoria — nada se guardaba, nada se validaba de verdad.
- *
- * Esta pantalla NO reimplementa marcaje propio: la sesión del portal
- * (correo/contraseña) no está atada a ninguna obra ni geocerca, así que no
- * hay forma honesta de validar "estás en tu obra" desde acá sin debilitar la
- * garantía que exige la Resolución Exenta N°38. El marcaje real y auditado
- * ya existe en `/marca-asistencia/[token]` — la página pública a la que se
- * llega escaneando el QR físico de la obra, con geocerca propia del proyecto
- * y cadena de hashes.
- *
- * Acá solo se muestra un resumen de hoy (si ya marcaste) y se explica cómo
- * marcar. El historial completo vive en `/portal/historial`, que ya lee de
- * la misma API — esta pantalla no lo duplica.
+ * Muestra lo que llevas marcado hoy, te deja marcar lo que sigue (con
+ * confirmación) y explica qué hacer si no puedes. El marcaje real y auditado
+ * lo hace `/api/portal/asistencia` (geocerca de la obra + cadena de hashes);
+ * acá no se reimplementa nada de eso. Las marcas pasan por `normalizarMarcas`,
+ * así que una fecha rara ya no deja «Invalid Date» en pantalla.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { QrCode, Clock, CheckCircle2, AlertTriangle, ArrowRight, LogIn, LogOut, Coffee } from "lucide-react";
+import { History } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
-
-interface Marcaje {
-  id: string;
-  tipo: "entrada" | "salida" | "inicio_colacion" | "fin_colacion";
-  timestamp: number;
-  fechaISO: string;
-}
-
-const TIPO_INFO: Record<Marcaje["tipo"], { etiqueta: string; icono: typeof LogIn }> = {
-  entrada: { etiqueta: "Entrada", icono: LogIn },
-  salida: { etiqueta: "Salida", icono: LogOut },
-  inicio_colacion: { etiqueta: "Inicio colación", icono: Coffee },
-  fin_colacion: { etiqueta: "Fin colación", icono: Coffee },
-};
-
-function horaLegible(ms: number): string {
-  return new Date(ms).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
-}
-
-function hoyISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+import {
+  BotonActualizar,
+  BotonEnlace,
+  CargandoPagina,
+  ErrorCarga,
+  Esqueleto,
+  PortalPagina,
+  Seccion,
+} from "@/components/portal/ui";
+import { claveDia } from "@/lib/portal/fechas";
+import { estadoDeHoy, normalizarMarcas, type MarcaVista } from "@/components/portal/asistencia/marcas";
+import { EstadoHoyTarjeta } from "@/components/portal/asistencia/EstadoHoyTarjeta";
+import { MarcarAsistencia, MarcaRegistrada } from "@/components/portal/asistencia/MarcarAsistencia";
+import { AyudaSinMarcar } from "@/components/portal/asistencia/AyudaSinMarcar";
 
 export default function AsistenciaPortal() {
   const router = useRouter();
-  const { user, cargando: cargandoSesion, authFetch } = usePortalSession();
+  const { user, cargando: cargandoSesion, authFetch, salir } = usePortalSession();
 
-  const [marcasHoy, setMarcasHoy] = useState<Marcaje[]>([]);
+  const [marcas, setMarcas] = useState<MarcaVista[]>([]);
+  const [hoy, setHoy] = useState<string>(() => claveDia(new Date()) ?? "");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [ultimaRegistrada, setUltimaRegistrada] = useState<MarcaVista | null>(null);
 
   useEffect(() => {
     if (!cargandoSesion && !user) router.replace("/portal/login");
@@ -64,108 +46,74 @@ export default function AsistenciaPortal() {
     setCargando(true);
     setError(null);
     try {
-      const res = await authFetch("/api/portal/asistencia");
-      const cuerpo = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo cargar tu asistencia.");
-      const todas = (cuerpo.marcajes ?? []) as Marcaje[];
-      const hoy = hoyISO();
-      setMarcasHoy(todas.filter((m) => m.fechaISO === hoy).sort((a, b) => a.timestamp - b.timestamp));
+      const res = await authFetch("/api/portal/asistencia?limite=60");
+      if (res.status === 401) {
+        await salir();
+        router.replace("/portal/login");
+        return;
+      }
+      const cuerpo = (await res.json().catch(() => ({}))) as { error?: string; marcajes?: unknown; hoy?: unknown };
+      if (!res.ok) throw new Error(cuerpo.error ?? "No se pudo cargar tu asistencia.");
+      setMarcas(normalizarMarcas(cuerpo.marcajes));
+      setHoy(typeof cuerpo.hoy === "string" && cuerpo.hoy ? cuerpo.hoy : (claveDia(new Date()) ?? ""));
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo cargar tu asistencia.");
     } finally {
       setCargando(false);
     }
-  }, [authFetch]);
+  }, [authFetch, router, salir]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- mismo patrón que el resto del portal: carga inicial ligada a la sesión.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial ligada a la sesión, igual que el resto del portal.
     if (user) void cargar();
   }, [user, cargar]);
 
-  if (cargandoSesion || (cargando && marcasHoy.length === 0 && !error)) {
-    return (
-      <div className="flex-1 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[var(--pt-accent)]/30 border-t-[var(--pt-accent)] rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const estado = useMemo(() => estadoDeHoy(marcas, hoy), [marcas, hoy]);
 
+  if (cargandoSesion) return <CargandoPagina />;
   if (!user) return null;
 
   return (
-    <div className="flex-1 p-5 md:p-8 max-w-lg mx-auto w-full space-y-6">
-      <div className="text-center mt-4">
-        <h2 className="text-[32px] font-black font-sora text-[var(--pt-text)] tracking-widest uppercase">
-          ASISTENCIA
-        </h2>
-        <p className="text-[12px] font-mono text-[var(--pt-text-muted)] mt-2 uppercase tracking-wide">
-          REGISTRA TU ENTRADA, SALIDA Y COLACIÓN.
-        </p>
-      </div>
+    <PortalPagina
+      titulo="Asistencia"
+      descripcion="Marca tu entrada, tu colación y tu salida. Aquí ves lo que llevas hoy."
+      acciones={<BotonActualizar onClick={() => void cargar()} cargando={cargando} />}
+    >
+      {cargando && marcas.length === 0 && !error ? (
+        <Esqueleto filas={3} alto={80} />
+      ) : error && marcas.length === 0 ? (
+        <ErrorCarga mensaje={error} onReintentar={() => void cargar()} />
+      ) : (
+        <>
+          {error && <ErrorCarga mensaje={error} onReintentar={() => void cargar()} />}
+          <Seccion titulo="Hoy">
+            <EstadoHoyTarjeta estado={estado} />
+          </Seccion>
 
-      {/* Cómo marcar */}
-      <div className="pt-card border border-[var(--pt-border)] p-6 text-center space-y-5 relative">
-        <div className="absolute top-0 right-0 w-3 h-3 border-t border-r border-[var(--pt-accent)]" />
-        <div className="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-[var(--pt-accent)]" />
-        <div className="w-16 h-16 mx-auto bg-[var(--pt-bg)] text-[var(--pt-text)] flex items-center justify-center border border-[var(--pt-border)]">
-          <QrCode size={30} />
-        </div>
-        <div>
-          <h3 className="text-[14px] font-mono font-bold text-[var(--pt-text)] uppercase tracking-wider">Escanea el QR en obra</h3>
-          <p className="text-[11px] font-mono text-[var(--pt-text-muted)] mt-2 leading-relaxed uppercase">
-            ESTÁ INSTALADO EN LA ENTRADA. DEBES ESTAR FÍSICAMENTE DENTRO DEL RADIO DE LA OBRA.
-          </p>
-        </div>
-      </div>
+          {ultimaRegistrada && <MarcaRegistrada marca={ultimaRegistrada} />}
 
-      {error && (
-        <div role="alert" className="flex items-start gap-3 border border-[var(--pt-danger-border)] bg-[var(--pt-danger-soft)] px-4 py-3">
-          <AlertTriangle size={18} className="text-[var(--pt-danger)] shrink-0 mt-0.5" />
-          <p className="text-[12px] font-mono font-bold uppercase text-[var(--pt-danger)]">{error}</p>
-        </div>
+          {estado.opciones.length > 0 && (
+            <Seccion titulo="Marcar ahora">
+              <MarcarAsistencia
+                opciones={estado.opciones}
+                authFetch={authFetch}
+                onMarcada={(marca) => {
+                  setUltimaRegistrada(marca);
+                  // Se agrega de inmediato para que la pantalla no parpadee mientras se recarga la lista.
+                  if (marca) setMarcas((previas) => [...previas.filter((m) => m.id !== marca.id), marca]);
+                  void cargar();
+                }}
+              />
+            </Seccion>
+          )}
+
+          <AyudaSinMarcar />
+
+          <BotonEnlace href="/portal/historial" variante="secundario" icono={History} completo>
+            Ver mi historial de marcas
+          </BotonEnlace>
+        </>
       )}
-
-      {/* Marcas de hoy */}
-      <div className="space-y-4">
-        <h3 className="text-[12px] font-mono font-bold text-[var(--pt-text-muted)] uppercase tracking-[0.2em] flex items-center gap-2 border-b border-[var(--pt-border-subtle)] pb-2">
-          <Clock size={15} className="text-[var(--pt-accent)]" /> REGISTRO DE HOY
-        </h3>
-        {!error && marcasHoy.length === 0 ? (
-          <div className="pt-card border border-dashed border-[var(--pt-border)] p-6 text-center">
-            <p className="text-[11px] font-mono uppercase text-[var(--pt-text-muted)]">AÚN NO HAY MARCAS REGISTRADAS HOY.</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {marcasHoy.map((m) => {
-              const info = TIPO_INFO[m.tipo];
-              const Icono = info.icono;
-              return (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-3 pt-card border border-[var(--pt-border)] px-4 py-3"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-8 h-8 bg-[var(--pt-bg)] text-[var(--pt-accent)] border border-[var(--pt-accent)] flex items-center justify-center shrink-0">
-                      <Icono size={15} />
-                    </div>
-                    <span className="text-[12px] font-mono font-bold uppercase text-[var(--pt-text)]">{info.etiqueta}</span>
-                  </div>
-                  <span className="flex items-center gap-2 text-[14px] font-mono font-black text-[var(--pt-text)] tracking-wider">
-                    <CheckCircle2 size={14} className="text-[var(--pt-ok)]" /> {horaLegible(m.timestamp)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <Link
-        href="/portal/historial"
-        className="flex items-center justify-center gap-2 text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--pt-accent)] hover:bg-[var(--pt-accent-soft)] transition-colors py-3 border border-transparent hover:border-[var(--pt-accent-ring)]"
-      >
-        VER HISTORIAL COMPLETO <ArrowRight size={14} />
-      </Link>
-    </div>
+    </PortalPagina>
   );
 }

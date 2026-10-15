@@ -8,16 +8,33 @@
  * Los borradores se excluyen: una liquidación en borrador es trabajo interno de
  * RRHH que aún puede cambiar. Mostrarla generaría reclamos por cifras que
  * todavía no son definitivas.
+ *
+ * Las fechas (`emitidaEn`, `firmadaEn`) salen siempre como texto ISO o `null`:
+ * la pantalla las muestra con `@/lib/portal/fechas`.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { aIso } from "@/lib/portal/documentos/fechasApi";
+import { json } from "@/lib/portal/documentos/respuesta";
 
 export const runtime = "nodejs";
 
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+/** AFP y salud llegan como objeto; en liquidaciones antiguas pueden faltar. */
+function descuento(v: unknown): { porcentaje: number; monto: number; institucion: string | null } {
+  const o = (v ?? {}) as { porcentaje?: unknown; monto?: unknown; institucion?: unknown };
+  return {
+    porcentaje: num(o.porcentaje),
+    monto: num(o.monto),
+    institucion: typeof o.institucion === "string" && o.institucion.trim() ? o.institucion.trim() : null,
+  };
+}
+
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
@@ -32,33 +49,33 @@ export async function GET(request: NextRequest) {
         id: l.id,
         periodo: l.periodo,
         estado: l.estado,
-        alcanceLiquido: l.alcanceLiquido,
-        totalHaberes: l.totalHaberes,
-        totalDescuentos: l.totalDescuentos,
-        totalImponible: l.totalImponible,
-        totalNoImponible: l.totalNoImponible,
-        sueldoBase: l.sueldoBase,
-        horasExtrasMonto: l.horasExtrasMonto,
-        gratificacionLegal: l.gratificacionLegal,
-        asignacionMovilizacion: l.asignacionMovilizacion,
-        asignacionColacion: l.asignacionColacion,
-        viaticos: l.viaticos ?? 0,
-        descuentoAFP: l.descuentoAFP,
-        descuentoSalud: l.descuentoSalud,
-        descuentoSeguroCesantia: l.descuentoSeguroCesantia,
-        impuestoUnico: l.impuestoUnico ?? 0,
-        otrosDescuentos: l.otrosDescuentos ?? 0,
-        emitidaEn: l.emitidaEn ?? null,
-        firmadaEn: l.firmadaEn ?? null,
+        alcanceLiquido: num(l.alcanceLiquido),
+        totalHaberes: num(l.totalHaberes),
+        totalDescuentos: num(l.totalDescuentos),
+        totalImponible: num(l.totalImponible),
+        totalNoImponible: num(l.totalNoImponible),
+        sueldoBase: num(l.sueldoBase),
+        horasExtrasMonto: num(l.horasExtrasMonto),
+        gratificacionLegal: num(l.gratificacionLegal),
+        asignacionMovilizacion: num(l.asignacionMovilizacion),
+        asignacionColacion: num(l.asignacionColacion),
+        viaticos: num(l.viaticos),
+        descuentoAFP: descuento(l.descuentoAFP),
+        descuentoSalud: descuento(l.descuentoSalud),
+        descuentoSeguroCesantia: num(l.descuentoSeguroCesantia),
+        impuestoUnico: num(l.impuestoUnico),
+        otrosDescuentos: num(l.otrosDescuentos),
+        emitidaEn: aIso(l.emitidaEn),
+        firmadaEn: aIso(l.firmadaEn),
         // Se informa SI hay PDF, no dónde está: la ruta de Storage es un detalle
         // de infraestructura y el archivo se sirve por /pdf con autenticación.
         tienePdf: Boolean(l.pdfStoragePath),
         contenidoHash: l.contenidoHash ?? null,
       }));
 
-    return NextResponse.json({ ok: true, liquidaciones: visibles });
+    return json({ ok: true, liquidaciones: visibles });
   } catch (error) {
     console.error("[api/portal/liquidaciones] Error:", error);
-    return NextResponse.json({ error: "No se pudieron cargar tus liquidaciones." }, { status: 500 });
+    return json({ error: "No se pudieron cargar tus liquidaciones." }, 500);
   }
 }

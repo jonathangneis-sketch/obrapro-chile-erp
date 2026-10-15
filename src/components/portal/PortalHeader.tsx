@@ -1,42 +1,38 @@
 "use client";
 
 /**
- * Navegación del Portal del Trabajador (Sidebar en Desktop)
+ * Menú lateral del Portal del Trabajador (solo en `lg`; en celular manda la
+ * barra inferior). Misma identidad que el panel ERP: logo con punto naranjo,
+ * raya de 2 px en la entrada activa, sin sombras ni fondos de color.
+ * Las entradas salen de `lib/portal/accesos.ts`, la misma lista que usa «Más».
  */
+
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { 
-  LayoutDashboard, LogOut, ShieldAlert, User, 
-  Calendar, Wallet, Clock, History, FileText, Building2 
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
+import { Boton } from "@/components/portal/ui";
+import { ICONO_ACCESO } from "@/components/portal/inicio/iconos";
+import { ACCESOS_PORTAL, GRUPOS_ACCESO, accesoActivo } from "@/lib/portal/accesos";
 
-const NAV_GROUPS = [
-  {
-    title: "Operación Diaria",
-    items: [
-      { href: "/portal/asistencia", etiqueta: "Asistencia", icono: Clock },
-      { href: "/portal/historial", etiqueta: "Historial", icono: History },
-    ]
-  },
-  {
-    title: "Gestión & Finanzas",
-    items: [
-      { href: "/portal/remuneraciones", etiqueta: "Remuneraciones", icono: Wallet },
-      { href: "/portal/solicitudes", etiqueta: "Solicitudes", icono: Calendar },
-      { href: "/portal/documentos", etiqueta: "Documentos", icono: FileText },
-    ]
-  },
-  {
-    title: "Institucional",
-    items: [
-      { href: "/portal/empresa", etiqueta: "Mi Empresa", icono: Building2 },
-      { href: "/portal/ley-karin", etiqueta: "Ley Karin", icono: ShieldAlert },
-    ]
-  }
-];
+function EntradaMenu({ href, titulo, clave, activo }: { href: string; titulo: string; clave: keyof typeof ICONO_ACCESO; activo: boolean }) {
+  const Icono = ICONO_ACCESO[clave];
+  return (
+    <Link
+      href={href}
+      aria-current={activo ? "page" : undefined}
+      className={`relative flex min-h-11 items-center gap-3 px-4 text-[14px] transition-colors hover:bg-[var(--pt-elevated)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pt-accent)] ${
+        activo ? "bg-[var(--pt-elevated)] font-semibold text-[var(--pt-text)]" : "text-[var(--pt-text-soft)]"
+      }`}
+    >
+      {activo && <span aria-hidden className="absolute inset-y-0 left-0 w-[2px] bg-[var(--pt-accent)]" />}
+      <Icono size={18} strokeWidth={activo ? 2 : 1.5} className={activo ? "text-[var(--pt-text)]" : "text-[var(--pt-text-muted)]"} aria-hidden />
+      <span className="min-w-0 flex-1 truncate">{titulo}</span>
+    </Link>
+  );
+}
 
 export function PortalHeader() {
   const pathname = usePathname();
@@ -52,109 +48,55 @@ export function PortalHeader() {
     router.replace("/portal/login");
   };
 
-  const brandingLogo = (
-    <Link href={user && !esPublica ? "/portal" : "/portal/login"} className="flex items-center gap-3 min-w-0 group">
-      <span className="text-[var(--pt-text)]">
-        <span className="md:hidden"><ObraProLogo variante="logotipo" alto={34} /></span>
-        <span className="hidden md:inline"><ObraProLogo variante="completo" alto={38} /></span>
-      </span>
-    </Link>
-  );
+  const conSesion = Boolean(user) && !esPublica;
 
   return (
-    <>
-      {/* =========================================================
-          DESKTOP SIDEBAR - Premium Light
-          ========================================================= */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-[var(--pt-surface)] border-r border-[var(--pt-border)] flex-col z-50">
-        
-        {/* LOGO AREA */}
-        <div className="h-[80px] flex items-center px-6 border-b border-[var(--pt-border)] shrink-0">
-          {brandingLogo}
-        </div>
+    <aside
+      aria-label="Menú del portal"
+      className="fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-[var(--pt-border)] bg-[var(--pt-surface)] lg:flex"
+    >
+      {/* Marca */}
+      <div className="flex h-20 shrink-0 items-center border-b border-[var(--pt-border)] px-5">
+        <Link
+          href={conSesion ? "/portal" : "/portal/login"}
+          aria-label="ObraPro — Inicio del portal"
+          className="flex min-h-11 items-center gap-2 text-[var(--pt-text)]"
+        >
+          <ObraProLogo variante="logotipo" alto={26} />
+          <span aria-hidden className="h-2 w-2 bg-[var(--pt-accent)]" />
+        </Link>
+      </div>
 
-        {/* NAVIGATION */}
-        {user && !esPublica && (
-          <div className="flex-1 overflow-y-auto py-6 px-4 space-y-8 scrollbar-none">
-            
-            {/* Inicio / Core */}
-            <div>
-              <Link
-                href="/portal"
-                className={`flex items-center gap-3 px-3 py-3 text-[13px] font-mono font-bold uppercase tracking-wider transition-all duration-200 group border-l-[3px] ${
-                  pathname === "/portal"
-                    ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)] border-[var(--pt-accent)]"
-                    : "border-transparent text-[var(--pt-text-muted)] hover:text-[var(--pt-text)] hover:bg-[var(--pt-bg)]"
-                }`}
-              >
-                <LayoutDashboard size={18} strokeWidth={1.5} className={pathname === "/portal" ? "text-[var(--pt-accent)]" : "text-[var(--pt-text-muted)] group-hover:text-[var(--pt-text)]"} /> 
-                INICIO
-              </Link>
-            </div>
+      {conSesion && (
+        <nav aria-label="Secciones del portal" className="flex-1 overflow-y-auto py-4">
+          <EntradaMenu href="/portal" titulo="Inicio" clave="inicio" activo={accesoActivo(pathname, "/portal")} />
 
-            {/* Mapeo de Grupos Dinámicos */}
-            {NAV_GROUPS.map((grupo, idx) => (
-              <div key={idx} className="space-y-1.5">
-                <div className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[var(--pt-text-muted)] mb-3 px-2 border-b border-[var(--pt-border-subtle)] pb-2">
-                  {grupo.title}
-                </div>
-                {grupo.items.map(({ href, etiqueta, icono: Icono }) => {
-                  const activo = pathname === href;
-                  return (
-                    <Link
-                      key={href}
-                      href={href}
-                      className={`flex items-center gap-3 px-3 py-2.5 text-[12px] font-mono uppercase tracking-wider transition-all duration-200 group border-l-[3px] ${
-                        activo
-                          ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)] border-[var(--pt-accent)]"
-                          : "border-transparent text-[var(--pt-text-muted)] hover:text-[var(--pt-text)] hover:bg-[var(--pt-bg)]"
-                      }`}
-                    >
-                      <Icono size={16} strokeWidth={1.5} className={activo ? "text-[var(--pt-accent)]" : "text-[var(--pt-text-muted)] group-hover:text-[var(--pt-text)]"} /> 
-                      {etiqueta}
-                    </Link>
-                  );
-                })}
+          {GRUPOS_ACCESO.map((g) => {
+            const items = ACCESOS_PORTAL.filter((a) => a.grupo === g.grupo);
+            if (items.length === 0) return null;
+            return (
+              <div key={g.grupo} className="mt-5">
+                <p className="mb-1 px-4 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--pt-text-muted)]">
+                  {g.titulo}
+                </p>
+                {items.map((a) => (
+                  <EntradaMenu key={a.href} href={a.href} titulo={a.titulo} clave={a.clave} activo={accesoActivo(pathname, a.href)} />
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </nav>
+      )}
 
-        {/* BOTTOM USER AREA (Mt-auto anchors it to the bottom) */}
-        {user && !esPublica && (
-          <div className="mt-auto p-4 border-t border-[var(--pt-border)] shrink-0 bg-[var(--pt-bg)]">
-            <div className="flex flex-col gap-2">
-              
-              {/* Tarjeta de Perfil Rápida */}
-              <Link 
-                href="/portal/perfil"
-                className="flex items-center gap-3 p-2 bg-[var(--pt-surface)] border border-[var(--pt-border)] hover:border-[var(--pt-accent)] transition-all cursor-pointer group"
-              >
-                <div className="w-10 h-10 bg-[var(--pt-elevated)] flex items-center justify-center shrink-0 border border-[var(--pt-border)] group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent-soft)] transition-colors">
-                  <User size={18} strokeWidth={1.5} className="text-[var(--pt-text-soft)] group-hover:text-[var(--pt-accent)]" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[12px] font-mono font-bold uppercase text-[var(--pt-text)] truncate">
-                    {user.displayName || "TRABAJADOR"}
-                  </p>
-                  <p className="text-[9.5px] font-mono uppercase tracking-widest text-[var(--pt-text-muted)] truncate">
-                    Ver mi perfil
-                  </p>
-                </div>
-              </Link>
-
-              {/* Botón Salir */}
-              <button
-                onClick={() => void handleSalir()}
-                className="w-full flex items-center justify-center gap-2 text-[12px] font-mono font-bold uppercase tracking-widest text-[var(--pt-danger)] bg-[var(--pt-danger-soft)] hover:bg-[var(--pt-danger)] hover:text-[#000] transition-all duration-200 py-2.5 border border-[var(--pt-danger-border)]"
-              >
-                <LogOut size={16} strokeWidth={2.5} />
-                Cerrar sesión
-              </button>
-            </div>
-          </div>
-        )}
-      </aside>
-    </>
+      {conSesion && (
+        <div className="shrink-0 border-t border-[var(--pt-border)] p-4">
+          <p className="truncate text-[14px] font-semibold text-[var(--pt-text)]">{user?.displayName || "Trabajador"}</p>
+          <p className="mb-3 text-[13px] text-[var(--pt-text-muted)]">Sesión iniciada</p>
+          <Boton variante="secundario" completo icono={LogOut} onClick={() => void handleSalir()}>
+            Cerrar sesión
+          </Boton>
+        </div>
+      )}
+    </aside>
   );
 }

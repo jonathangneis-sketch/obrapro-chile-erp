@@ -116,6 +116,59 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.25.0] — 2026-10-15
+
+Portal del Trabajador rehecho de punta a punta: una sola identidad ObraPro en
+todas las pantallas, sin errores de fecha y con lo que un trabajador necesita
+en la obra. Pensado para el celular (probado a 360, 820 y 1366 px).
+
+**Identidad y coherencia**
+- Todas las páginas usan un mismo kit (`src/components/portal/ui.tsx`): papel,
+  tinta y grises; naranjo solo como marca; esquinas rectas, sin sombras, sin foto
+  de fondo; texto de lectura en tipo oración y acción principal en tinta.
+- Menú: barra inferior Inicio · Asistencia · Pagos · Documentos · Más, y menú
+  lateral agrupado en escritorio. «Más» lista todo lo demás.
+- Fechas centralizadas (`src/lib/portal/fechas.ts`, hora de Chile): se acabó el
+  «Invalid Date» en Inicio, Asistencia y Documentos, y la caída de Historial.
+
+**Qué hay para el trabajador**
+- Inicio: jornada de hoy, última liquidación, vacaciones y firmas pendientes.
+- Asistencia con estado del día y qué hacer si no puede marcar; Historial con
+  comprobante por marca (hora, obra, código de verificación).
+- Solicitudes: saldo de vacaciones, pedir vacaciones, y **Licencias y permisos**
+  (nuevo, desde `rrhh_ausencias`; no se muestran notas internas).
+- Remuneraciones por año con el detalle de lo ganado y descontado, PDF y firma.
+- Documentos: por firmar, contratos y anexos, finiquitos, **certificados de
+  antigüedad y de cotizaciones** (PDF con logo de la empresa), seguridad (ODI y
+  EPP) y documentos de la empresa (reglamento interno y póliza de mutual).
+- **En caso de accidente** (nuevo): paso a paso según la Ley 16.744 con la mutual
+  de la empresa y teléfonos verificados en los sitios oficiales (15-oct-2026).
+- Perfil, Mi empresa, Ley Karin, Mis datos y Derechos sobre mis datos con el mismo
+  lenguaje claro.
+
+**Correcciones de fondo**
+- «Firma electrónica avanzada» pasa a **firma electrónica simple (Ley 19.799)**,
+  que es lo que realmente es.
+- Cambiar el PIN de firma ahora exige el PIN actual (antes bastaba tener la
+  sesión abierta en el celular).
+- «Mis datos» mostraba siempre 0 liquidaciones (argumentos invertidos) y la
+  asignación familiar vacía.
+- El QR de los PDF de contrato siempre decía «no encontrado»; ahora se verifica.
+- El comprobante de feriado apuntaba a una ruta de personal que el trabajador no
+  podía abrir.
+- Las rutas de Storage nunca salen del servidor; las respuestas del portal van
+  sin caché; el perfil valida lo que se guarda.
+- El GET de asistencia ya no entrega coordenadas GPS.
+- En el Historial se quitó una cita legal que no pude verificar.
+
+**Sin validar con datos reales:** documentos de seguridad (ODI/EPP) y copia
+escaneada del contrato (ningún proceso del repo los sube hoy, pueden salir
+«no disponibles»); teléfono de Mutual de Seguridad (1407 y 02 2779 4778) sacado de
+una página oficial antigua, confirmar en el sitio actual; certificados: el de
+antigüedad lleva la línea de firma en blanco, igual que en el panel; recuperar
+contraseña usa un correo interno, por eso el portal indica pedirla a RR.HH.
+Pendiente: asistencia sin señal (cola de marcas) y revisión en un celular real.
+
 ## [0.24.0] — 2026-10-14
 
 Cinco asistentes de obra, un centro de asistentes dentro de cada proyecto y

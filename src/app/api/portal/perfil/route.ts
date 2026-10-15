@@ -1,5 +1,5 @@
 /**
- * GET /api/portal/perfil
+ * GET/PATCH /api/portal/perfil
  *
  * Datos del propio trabajador para el portal.
  *
@@ -15,8 +15,8 @@
  * mismo:
  *
  *   · ESTA ruta es la vista OPERATIVA de siempre (ficha del empleado): lo que
- *     el trabajador necesita para su día a día, con 7 campos de contacto
- *     editables por él mismo (ver `PATCH` más abajo).
+ *     el trabajador necesita para su día a día, con los datos de contacto y de
+ *     salud declarados editables por él mismo (ver `PATCH` más abajo).
  *   · `/api/portal/mis-datos` es la vista LEGAL de Acceso (Ley 21.719):
  *     TODOS los campos que se tratan, agrupados por categoría con su base
  *     legal y plazo de conservación, sin excepción — incluye campos que acá
@@ -24,42 +24,49 @@
  *
  * Un campo nuevo de la ficha va primero a `mis-datos` (ahí es obligatorio por
  * ley) y a esta ruta solo si además tiene sentido en el uso diario del portal.
+ *
+ * Fechas: siempre ISO (`aFecha` entiende Timestamp, ms, ISO y `yyyy-mm-dd`);
+ * una fecha ilegible sale `null`, nunca rompe la respuesta.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { cargoLabel } from "@/lib/shared/trabajador";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { CAJAS_COMPENSACION } from "@/lib/domain/hr/parametrosLiquidacion";
+import { aFecha } from "@/lib/portal/fechas";
+import { ORGANISMOS, claveOrganismo } from "@/lib/portal/organismos";
+import { validarCambiosPerfil } from "@/lib/portal/perfil/validarPerfil";
+import { json } from "@/lib/portal/perfil/respuesta";
 
 export const runtime = "nodejs";
 
 function comoFechaIso(valor: unknown): string | null {
-  if (!valor) return null;
-  const conToDate = valor as { toDate?: () => Date };
-  if (typeof conToDate?.toDate === "function") return conToDate.toDate().toISOString();
-  if (typeof valor === "string") return valor;
-  return null;
+  return aFecha(valor)?.toISOString() ?? null;
 }
 
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
-    const [trabajador, empresa] = await Promise.all([
+    const [trabajador, organizacion] = await Promise.all([
       liquidacionAdminRepository.getTrabajador(sesion.trabajadorId, sesion.organizationId),
-      liquidacionAdminRepository.getOrganizacion(sesion.organizationId),
+      liquidacionAdminRepository.getOrganizacionCompleta(sesion.organizationId),
     ]);
 
     if (!trabajador) {
-      return NextResponse.json({ error: "Ficha no encontrada." }, { status: 404 });
+      return json({ error: "Ficha no encontrada." }, 404);
     }
 
     // El hash/salt del PIN de Firma nunca sale de acá — solo si existe o no,
     // para que el front sepa si mostrar "Configurar PIN" o "Cambiar PIN".
     const pinConfigurado = Boolean((trabajador as { pinFirmaHash?: string }).pinFirmaHash);
 
-    return NextResponse.json({
+    const claveOrg = claveOrganismo(organizacion?.organismoLey16744);
+    const caja = CAJAS_COMPENSACION.find((c) => c.valor === (organizacion?.cajaCompensacion ?? "").trim());
+
+    return json({
       ok: true,
       pinConfigurado,
       trabajador: {
@@ -72,16 +79,17 @@ export async function GET(request: NextRequest) {
         cargo: trabajador.cargoId ? cargoLabel(trabajador.cargoId) : null,
         estado: trabajador.estado,
         tipoContrato: trabajador.tipoContrato,
+        jornada: trabajador.jornada ?? null,
         fechaIngreso: comoFechaIso(trabajador.fechaIngreso),
-        
-        // Información Básica
+
+        // Información básica
         profesion: trabajador.profesion ?? null,
         fechaNacimiento: comoFechaIso(trabajador.fechaNacimiento),
         nacionalidad: trabajador.nacionalidad ?? null,
         estadoCivil: trabajador.estadoCivil ?? null,
         sexo: trabajador.sexo ?? null,
         genero: trabajador.genero ?? null,
-        
+
         // Contacto
         emailEmpresa: trabajador.emailEmpresa ?? null,
         emailPersonal: trabajador.emailPersonal ?? null,
@@ -91,7 +99,7 @@ export async function GET(request: NextRequest) {
         direccion: trabajador.direccion ?? null,
         comuna: trabajador.comuna ?? null,
         ciudad: trabajador.ciudad ?? null,
-        
+
         contactoEmergencia: trabajador.contactoEmergencia ?? null,
 
         // Sueldo base — se muestra acá aunque no sea editable porque ya es
@@ -101,7 +109,7 @@ export async function GET(request: NextRequest) {
         // propio sueldo, cuando dos clics más allá ya lo puede ver.
         sueldoBase: trabajador.sueldoBase ?? null,
 
-        // Previsión y Salud
+        // Previsión y salud
         afp: trabajador.afp ?? null,
         prevision: trabajador.prevision ?? null,
         mutual: trabajador.mutual ?? null,
@@ -109,12 +117,12 @@ export async function GET(request: NextRequest) {
         valorPlanSalud: trabajador.valorPlanSalud ?? null,
         cargasFamiliares: trabajador.asignacionFamiliar?.numeroCargas ?? 0,
 
-        // Información Adicional
+        // Información adicional
         alergiasEnfermedades: trabajador.alergiasEnfermedades ?? null,
         acercaDe: trabajador.acercaDe ?? null,
 
-        // El número de cuenta completo ahora se envía porque es un portal privado de self-service.
-        // Si bien antes se enmascaraba, el usuario pide ver su "Información Bancaria" completa (ej: Kameone).
+        // El número de cuenta completo se envía porque es un portal privado de
+        // self-service y el trabajador pide ver su información bancaria completa.
         cuentaDeposito: trabajador.datosBancarios
           ? {
               banco: trabajador.datosBancarios.banco,
@@ -123,35 +131,32 @@ export async function GET(request: NextRequest) {
             }
           : null,
       },
-      empresa: { nombre: empresa.nombre, rut: empresa.rut },
+      empresa: {
+        nombre: organizacion?.razonSocial || organizacion?.nombre || "Tu empresa",
+        rut: organizacion?.rut ?? "",
+        // El organismo de la Ley 16.744 y la caja son de la EMPRESA, no de la ficha.
+        organismo: claveOrg ? { clave: claveOrg, nombre: ORGANISMOS[claveOrg].sigla } : null,
+        cajaCompensacion: caja ? caja.etiqueta : null,
+      },
     });
   } catch (error) {
     console.error("[api/portal/perfil] Error:", error);
-    return NextResponse.json({ error: "No se pudo cargar tu perfil." }, { status: 500 });
+    return json({ error: "No se pudo cargar tu perfil." }, 500);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
-    const payload = await request.json();
+    const payload = await request.json().catch(() => null);
 
-    // Filtramos explícitamente los campos permitidos (Categoría 2)
-    const allowedUpdates: Record<string, any> = {};
-    if (payload.emailPersonal !== undefined) allowedUpdates.emailPersonal = payload.emailPersonal;
-    if (payload.telefonoPersonal !== undefined) allowedUpdates.telefonoPersonal = payload.telefonoPersonal;
-    if (payload.direccion !== undefined) allowedUpdates.direccion = payload.direccion;
-    if (payload.comuna !== undefined) allowedUpdates.comuna = payload.comuna;
-    if (payload.ciudad !== undefined) allowedUpdates.ciudad = payload.ciudad;
-    if (payload.alergiasEnfermedades !== undefined) allowedUpdates.alergiasEnfermedades = payload.alergiasEnfermedades;
-    if (payload.contactoEmergencia !== undefined) allowedUpdates.contactoEmergencia = payload.contactoEmergencia;
-
-    if (Object.keys(allowedUpdates).length === 0) {
-      return NextResponse.json({ error: "No hay campos válidos para actualizar." }, { status: 400 });
-    }
+    // Solo se aceptan los campos que el trabajador puede cambiar (contacto y
+    // salud declarada); lo demás del cuerpo se descarta.
+    const validado = validarCambiosPerfil(payload);
+    if (!validado.ok) return json({ error: validado.error }, 400);
 
     // Se escribe con Admin SDK. Antes esto pasaba por
     // `rrhhDocumentosApplicationService`, que usa el SDK cliente: en un route
@@ -164,16 +169,16 @@ export async function PATCH(request: NextRequest) {
     const actualizado = await liquidacionAdminRepository.actualizarTrabajador(
       sesion.trabajadorId,
       sesion.organizationId,
-      allowedUpdates,
+      validado.cambios as Record<string, unknown>,
     );
 
     if (!actualizado) {
-      return NextResponse.json({ error: "No encontramos tu ficha." }, { status: 404 });
+      return json({ error: "No encontramos tu ficha." }, 404);
     }
 
-    return NextResponse.json({ ok: true, message: "Perfil actualizado correctamente." });
+    return json({ ok: true, message: "Perfil actualizado correctamente." });
   } catch (error) {
     console.error("[api/portal/perfil PATCH] Error:", error);
-    return NextResponse.json({ error: "Error al actualizar el perfil." }, { status: 500 });
+    return json({ error: "Error al actualizar el perfil." }, 500);
   }
 }

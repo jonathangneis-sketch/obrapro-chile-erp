@@ -30,7 +30,7 @@
  * personales del titular sino del sistema, y las URL firmadas de documentos,
  * que se sirven por sus propias rutas con verificación en cada descarga.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { cargoLabel } from "@/lib/shared/trabajador";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
@@ -40,6 +40,8 @@ import {
   type CategoriaDato,
 } from "@/lib/domain/legal/derechosArcop";
 import type { Trabajador } from "@/types/rrhh";
+import { aFecha } from "@/lib/portal/fechas";
+import { json } from "@/lib/portal/perfil/respuesta";
 
 export const runtime = "nodejs";
 
@@ -49,14 +51,15 @@ interface CampoExpuesto {
   valor: string | number | boolean | null;
 }
 
+/**
+ * Día `yyyy-mm-dd` de una fecha de la ficha. Acepta Timestamp, ms, ISO y
+ * `yyyy-mm-dd` (`aFecha`); una fecha ilegible sale `null` en vez de romper.
+ * Se toma el día en UTC: las fechas de la ficha se guardan a medianoche UTC o al
+ * mediodía local, y en ambos casos el día UTC es el que escribió RRHH.
+ */
 function iso(valor: unknown): string | null {
-  if (!valor) return null;
-  const conToDate = valor as { toDate?: () => Date };
-  if (typeof conToDate?.toDate === "function") {
-    return conToDate.toDate().toISOString().slice(0, 10);
-  }
-  if (typeof valor === "string") return valor;
-  return null;
+  const d = aFecha(valor);
+  return d ? d.toISOString().slice(0, 10) : null;
 }
 
 /** Normaliza cualquier valor a algo legible; `undefined` se vuelve `null`. */
@@ -125,7 +128,11 @@ function camposPorCategoria(t: Trabajador): Record<CategoriaDato, CampoExpuesto[
       { campo: "Banco", valor: v(banco?.banco) },
       { campo: "Tipo de cuenta", valor: v(banco?.tipoCuenta) },
       { campo: "Número de cuenta", valor: v(banco?.numeroCuenta) },
-      { campo: "Asignación familiar", valor: v(t.asignacionFamiliar) },
+      {
+        campo: "Cargas familiares (asignación familiar)",
+        valor: typeof t.asignacionFamiliar?.numeroCargas === "number" ? t.asignacionFamiliar.numeroCargas : null,
+      },
+      { campo: "Tramo de asignación familiar", valor: v(t.asignacionFamiliar?.tramo) },
     ],
     previsional: [
       { campo: "AFP", valor: v(t.afp) },
@@ -156,16 +163,18 @@ function camposPorCategoria(t: Trabajador): Record<CategoriaDato, CampoExpuesto[
 
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   try {
     const [trabajador, empresa, liquidaciones, diasFeriadoUsados] = await Promise.all([
       liquidacionAdminRepository.getTrabajador(sesion.trabajadorId, sesion.organizationId),
       liquidacionAdminRepository.getOrganizacion(sesion.organizationId),
+      // Orden del repositorio: (organizationId, trabajadorId). Estaba invertido
+      // y la cuenta de liquidaciones salía siempre en 0.
       liquidacionAdminRepository.listLiquidacionesPorTrabajador(
-        sesion.trabajadorId,
         sesion.organizationId,
+        sesion.trabajadorId,
       ),
       liquidacionAdminRepository.diasFeriadoUsados(
         sesion.trabajadorId,
@@ -174,7 +183,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     if (!trabajador) {
-      return NextResponse.json({ error: "Ficha no encontrada." }, { status: 404 });
+      return json({ error: "Ficha no encontrada." }, 404);
     }
 
     const porCategoria = camposPorCategoria(trabajador);
@@ -197,7 +206,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({
+    return json({
       ok: true,
       generadoEn: new Date().toISOString(),
       /** El titular de los datos. */
@@ -223,9 +232,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("[mis-datos] error:", error);
-    return NextResponse.json(
-      { error: "No se pudo reunir la información. Intenta nuevamente." },
-      { status: 500 },
-    );
+    return json({ error: "No se pudo reunir la información. Intenta nuevamente." }, 500);
   }
 }

@@ -1,194 +1,237 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Delete, ShieldCheck, Loader2, Lock } from "lucide-react";
-import { toast } from "sonner";
+"use client";
+
+/**
+ * Firma con PIN del Portal del Trabajador.
+ *
+ * Es una firma electrónica SIMPLE (Ley 19.799): el trabajador se identifica con
+ * su sesión y su PIN de 4 dígitos, y el sistema deja registrado quién firmó, qué
+ * documento, y cuándo. No usa el certificado de un prestador acreditado, por eso
+ * el modal dice siempre «simple», sin importar el título que le pase cada pantalla.
+ *
+ * Hoja desde abajo en el celular y cuadro centrado en pantallas grandes. Con
+ * teclado numérico propio (botones de 64 px, pensados para dedos con guantes) y
+ * también acepta el teclado físico.
+ */
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Delete, Loader2, Lock, X } from "lucide-react";
+import { BotonIcono } from "@/components/portal/ui";
 
 interface FirmaSeguraModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Recibe el PIN. Si lanza, el modal limpia el PIN y avisa; quien llama muestra el motivo. */
   onSuccess: (pin: string) => Promise<void>;
   title?: string;
   subtitle?: string;
+  /** Texto mientras se valida, en tipo oración («Validando tu firma…»). */
   actionText?: string;
+}
+
+const LARGO_PIN = 4;
+
+function PanelPin({
+  onClose,
+  onSuccess,
+  title,
+  subtitle,
+  actionText,
+}: Required<Omit<FirmaSeguraModalProps, "isOpen">>) {
+  const [pin, setPin] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const [conError, setConError] = useState(false);
+  const enviando = useRef(false);
+  const pinRef = useRef("");
+  const panel = useRef<HTMLDivElement>(null);
+
+  const enviar = useCallback(
+    async (valor: string) => {
+      if (enviando.current) return;
+      enviando.current = true;
+      setCargando(true);
+      try {
+        await onSuccess(valor);
+      } catch {
+        pinRef.current = "";
+        setPin("");
+        setConError(true);
+      } finally {
+        enviando.current = false;
+        setCargando(false);
+      }
+    },
+    [onSuccess],
+  );
+
+  // `pinRef` guarda el PIN también fuera de React: el teclado físico y los
+  // botones pueden disparar varias pulsaciones antes de volver a dibujar.
+  const agregar = useCallback(
+    (digito: string) => {
+      if (enviando.current || pinRef.current.length >= LARGO_PIN) return;
+      setConError(false);
+      pinRef.current += digito;
+      setPin(pinRef.current);
+      // El cuarto dígito firma de inmediato: un toque menos con las manos sucias.
+      if (pinRef.current.length === LARGO_PIN) void enviar(pinRef.current);
+    },
+    [enviar],
+  );
+
+  const borrar = useCallback(() => {
+    if (enviando.current) return;
+    setConError(false);
+    pinRef.current = pinRef.current.slice(0, -1);
+    setPin(pinRef.current);
+  }, []);
+
+  // Teclado físico (escritorio) y foco dentro del cuadro al abrir.
+  useEffect(() => {
+    panel.current?.focus();
+    const alTeclear = (e: KeyboardEvent) => {
+      if (/^\d$/.test(e.key)) agregar(e.key);
+      else if (e.key === "Backspace") borrar();
+      else if (e.key === "Escape" && !enviando.current) onClose();
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [agregar, borrar, onClose]);
+
+  return (
+    <>
+      <motion.div
+        aria-hidden
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 0.6 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.15 }}
+        className="fixed inset-0 z-[100] bg-[var(--pt-inverse-bg)]"
+        onClick={cargando ? undefined : onClose}
+      />
+
+      <div className="pointer-events-none fixed inset-0 z-[101] flex items-end justify-center sm:items-center sm:p-4">
+        <motion.div
+          ref={panel}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="firma-titulo"
+          aria-describedby="firma-detalle"
+          tabIndex={-1}
+          initial={{ y: 40, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 40, opacity: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="pointer-events-auto relative flex max-h-[100dvh] w-full flex-col overflow-y-auto border border-[var(--pt-ink)] bg-[var(--pt-surface)] outline-none sm:max-w-md"
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--pt-ink)] p-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--pt-border)] text-[var(--pt-text)]">
+                <Lock size={19} strokeWidth={1.75} aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 id="firma-titulo" className="font-display text-[20px] font-bold leading-tight tracking-[-0.01em] text-[var(--pt-text)]">
+                  {title}
+                </h2>
+                <p id="firma-detalle" className="mt-1 text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
+                  {subtitle}
+                </p>
+              </div>
+            </div>
+            {!cargando && <BotonIcono icono={X} etiqueta="Cerrar" onClick={onClose} />}
+          </div>
+
+          <div className="px-4 pt-5">
+            <motion.div
+              animate={conError ? { x: [-8, 8, -8, 8, 0] } : { x: 0 }}
+              transition={{ duration: 0.3 }}
+              className="flex justify-center gap-3"
+              role="img"
+              aria-label={`PIN: ${pin.length} de ${LARGO_PIN} dígitos`}
+            >
+              {Array.from({ length: LARGO_PIN }, (_, i) => (
+                <div
+                  key={i}
+                  className={`flex h-16 w-14 items-center justify-center border-2 bg-[var(--pt-surface)] ${
+                    conError ? "border-[var(--pt-danger)]" : pin.length > i ? "border-[var(--pt-ink)]" : "border-[var(--pt-border)]"
+                  }`}
+                >
+                  {pin.length > i && <span className="h-3.5 w-3.5 bg-[var(--pt-ink)]" />}
+                </div>
+              ))}
+            </motion.div>
+
+            <p
+              role={conError ? "alert" : undefined}
+              className="mt-3 min-h-5 text-center text-[14px] font-semibold text-[var(--pt-danger)]"
+            >
+              {conError ? "No se pudo validar tu PIN. Inténtalo de nuevo." : null}
+            </p>
+          </div>
+
+          <div className="relative p-4">
+            {cargando && (
+              <div
+                role="status"
+                className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--pt-surface)] opacity-95"
+              >
+                <Loader2 size={32} className="animate-spin text-[var(--pt-text)]" aria-hidden />
+                <p className="text-[15px] font-semibold text-[var(--pt-text)]">{actionText}</p>
+              </div>
+            )}
+
+            <div className="mx-auto grid max-w-[300px] grid-cols-3 gap-2">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => agregar(n)}
+                  className="flex h-16 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface)] font-mono text-[24px] font-semibold text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-elevated)] active:bg-[var(--pt-elevated)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)]"
+                >
+                  {n}
+                </button>
+              ))}
+              <span aria-hidden />
+              <button
+                type="button"
+                onClick={() => agregar("0")}
+                className="flex h-16 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface)] font-mono text-[24px] font-semibold text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-elevated)] active:bg-[var(--pt-elevated)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)]"
+              >
+                0
+              </button>
+              <button
+                type="button"
+                onClick={borrar}
+                disabled={pin.length === 0}
+                aria-label="Borrar el último dígito"
+                className="flex h-16 items-center justify-center border border-transparent text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-elevated)] disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)]"
+              >
+                <Delete size={26} aria-hidden />
+              </button>
+            </div>
+          </div>
+
+          <p className="border-t border-[var(--pt-border-subtle)] bg-[var(--pt-elevated)] px-4 py-3 text-center text-[13px] leading-relaxed text-[var(--pt-text-muted)]">
+            Firma electrónica simple (Ley 19.799). Queda registrado que firmaste tú, el documento, la fecha y la hora.
+          </p>
+        </motion.div>
+      </div>
+    </>
+  );
 }
 
 export function FirmaSeguraModal({
   isOpen,
   onClose,
   onSuccess,
-  title = "Firma Electrónica",
-  subtitle = "Ingresa tu PIN de seguridad de 4 dígitos para firmar este documento.",
-  actionText = "FIRMANDO...",
+  title = "Firma con tu PIN",
+  subtitle = "Ingresa tu PIN de 4 dígitos para firmar este documento.",
+  actionText = "Validando tu firma…",
 }: FirmaSeguraModalProps) {
-  const [pin, setPin] = useState<string>("");
-  const [cargando, setCargando] = useState(false);
-  const [errorAnim, setErrorAnim] = useState(false);
-
-  // Reset state when modal opens/closes
-  useEffect(() => {
-    if (isOpen) {
-      setPin("");
-      setCargando(false);
-      setErrorAnim(false);
-    }
-  }, [isOpen]);
-
-  const handleKeyPress = (num: string) => {
-    if (pin.length < 4 && !cargando) {
-      setPin((prev) => prev + num);
-      setErrorAnim(false);
-    }
-  };
-
-  const handleDelete = () => {
-    if (pin.length > 0 && !cargando) {
-      setPin((prev) => prev.slice(0, -1));
-      setErrorAnim(false);
-    }
-  };
-
-  const submitPin = async () => {
-    try {
-      setCargando(true);
-      await onSuccess(pin);
-      // Let the parent component handle closing to show success if needed
-    } catch (e: any) {
-      setPin(""); // Reset pin on error
-      setErrorAnim(true); // Trigger shake animation
-      // Error is usually handled by parent or toast here
-    } finally {
-      setCargando(false);
-    }
-  };
-
-  // Auto-submit when 4 digits are entered
-  useEffect(() => {
-    if (pin.length === 4 && !cargando) {
-      submitPin();
-    }
-  }, [pin]);
-
+  // El panel se monta al abrir y se desmonta al cerrar: así el PIN y los
+  // errores arrancan siempre limpios, sin efectos que reinicien estado.
   return (
     <AnimatePresence>
-      {isOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-            onClick={!cargando ? onClose : undefined}
-          />
-
-          {/* Modal Container */}
-          <div className="fixed inset-0 z-[101] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
-            <motion.div
-              initial={{ y: "100%", opacity: 0, scale: 0.95 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: "100%", opacity: 0, scale: 0.95 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="w-full sm:max-w-md bg-[#18181b] sm:rounded-none rounded-t-none overflow-hidden shadow-2xl flex flex-col pointer-events-auto border-t sm:border border-zinc-800"
-            >
-              {/* Header */}
-              <div className="flex justify-between items-start p-6 pb-2">
-                <div className="w-12 h-12 rounded-full bg-orange-500/20 text-orange-500 flex items-center justify-center shrink-0 mb-4">
-                  <Lock size={24} />
-                </div>
-                {!cargando && (
-                  <button
-                    onClick={onClose}
-                    className="w-10 h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 flex items-center justify-center transition-colors"
-                  >
-                    <X size={20} />
-                  </button>
-                )}
-              </div>
-
-              <div className="px-6 pb-6 text-center">
-                <h3 className="text-[22px] font-bold text-white font-sora mb-2">{title}</h3>
-                <p className="text-[14px] text-zinc-400 font-medium leading-relaxed max-w-[280px] mx-auto">
-                  {subtitle}
-                </p>
-              </div>
-
-              {/* PIN Display */}
-              <div className="px-6 py-4 flex justify-center gap-4">
-                <motion.div
-                  animate={errorAnim ? { x: [-10, 10, -10, 10, 0] } : {}}
-                  transition={{ duration: 0.4 }}
-                  className="flex gap-4"
-                >
-                  {[0, 1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className={`w-14 h-16 rounded-none border-2 flex items-center justify-center transition-all duration-200 ${
-                        pin.length > i
-                          ? "bg-orange-500/10 border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
-                          : errorAnim
-                          ? "border-rose-500 bg-rose-500/10"
-                          : "bg-zinc-900 border-zinc-800"
-                      }`}
-                    >
-                      {pin.length > i && (
-                        <motion.div
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          className="w-4 h-4 bg-orange-500 rounded-full"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </motion.div>
-              </div>
-
-              {/* Loading State Overlay over Numpad */}
-              <div className="relative bg-zinc-950 p-6 sm:pb-8 pt-6">
-                <AnimatePresence>
-                  {cargando && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="absolute inset-0 z-10 bg-zinc-950/90 backdrop-blur-sm flex flex-col items-center justify-center"
-                    >
-                      <Loader2 size={40} className="text-orange-500 animate-spin mb-4" />
-                      <p className="text-white font-bold tracking-widest text-[13px]">{actionText}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* Numpad */}
-                <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-[280px] mx-auto">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
-                    <button
-                      key={num}
-                      onClick={() => handleKeyPress(num.toString())}
-                      className="h-16 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white text-[24px] font-medium font-mono transition-all active:scale-95 active:bg-zinc-700 flex items-center justify-center shadow-sm"
-                    >
-                      {num}
-                    </button>
-                  ))}
-                  <div className="h-16" /> {/* Empty spot */}
-                  <button
-                    onClick={() => handleKeyPress("0")}
-                    className="h-16 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white text-[24px] font-medium font-mono transition-all active:scale-95 active:bg-zinc-700 flex items-center justify-center shadow-sm"
-                  >
-                    0
-                  </button>
-                  <button
-                    onClick={handleDelete}
-                    disabled={pin.length === 0}
-                    className="h-16 rounded-full bg-transparent text-zinc-500 hover:text-white transition-colors active:scale-95 flex items-center justify-center disabled:opacity-30 disabled:active:scale-100"
-                  >
-                    <Delete size={28} />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </>
-      )}
+      {isOpen && <PanelPin key="firma" onClose={onClose} onSuccess={onSuccess} title={title} subtitle={subtitle} actionText={actionText} />}
     </AnimatePresence>
   );
 }

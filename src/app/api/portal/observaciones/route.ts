@@ -3,8 +3,41 @@ import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { EstadoObservacion, PrioridadObservacion } from "@/types/observaciones";
+import { aFecha } from "@/lib/portal/fechas";
 
 export const runtime = "nodejs";
+
+/** Respuesta JSON que nunca se guarda en caché. */
+function responder(cuerpo: unknown, status = 200) {
+  return NextResponse.json(cuerpo, { status, headers: { "Cache-Control": "private, no-store, max-age=0" } });
+}
+
+/** Campos de fecha conocidos de una observación: `creadoEn`, `resueltoEn`, `fechaCierre`… */
+const ES_CAMPO_FECHA = /(En|Fecha|Hasta|Desde)$|^fecha/;
+
+/** ¿Es un Timestamp de Firestore (Admin o cliente), vivo o ya serializado? */
+function esMarcaDeTiempo(v: unknown): boolean {
+  if (v === null || typeof v !== "object") return false;
+  const o = v as Record<string, unknown>;
+  return typeof o.toDate === "function" || typeof o.seconds === "number" || typeof o._seconds === "number";
+}
+
+/**
+ * Documento de Firestore a JSON plano para el portal: toda fecha sale como
+ * texto ISO (o `null` si no es válida) y se quita `_ts`, el sello interno del
+ * servidor. Antes se devolvía `{ id, ...d.data() }`: un Timestamp se
+ * serializaba como `{ _seconds }` y la pantalla mostraba «Invalid Date».
+ */
+function observacionADto(id: string, data: Record<string, unknown>): Record<string, unknown> {
+  const salida: Record<string, unknown> = { id };
+  for (const [clave, valor] of Object.entries(data)) {
+    if (clave === "_ts") continue;
+    salida[clave] = esMarcaDeTiempo(valor) || (ES_CAMPO_FECHA.test(clave) && valor != null)
+      ? (aFecha(valor)?.toISOString() ?? null)
+      : valor;
+  }
+  return salida;
+}
 
 /**
  * GET/POST /api/portal/observaciones
@@ -39,7 +72,7 @@ const ESTADOS_VALIDOS = new Set<EstadoObservacion>(["abierta", "en_proceso", "re
 
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   const db = adminDb();
@@ -47,17 +80,17 @@ export async function GET(request: NextRequest) {
   // Resolver proyecto desde la ficha del trabajador
   const trabajadorSnap = await db.collection("trabajadores").doc(sesion.trabajadorId).get();
   if (!trabajadorSnap.exists) {
-    return NextResponse.json({ error: "Ficha de trabajador no encontrada." }, { status: 404 });
+    return responder({ error: "Ficha de trabajador no encontrada." }, 404);
   }
 
   const trabajadorData = trabajadorSnap.data()!;
   if (trabajadorData.organizationId !== sesion.organizationId) {
-    return NextResponse.json({ error: "Ficha no pertenece a la organización." }, { status: 403 });
+    return responder({ error: "Ficha no pertenece a la organización." }, 403);
   }
 
   const proyectoId = trabajadorData.proyectoId as string | undefined;
   if (!proyectoId) {
-    return NextResponse.json({
+    return responder({
       ok: true,
       observaciones: [],
       mensaje: "No tienes un proyecto asignado actualmente.",
@@ -77,18 +110,18 @@ export async function GET(request: NextRequest) {
     }
 
     const snap = await q.get();
-    const observaciones = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const observaciones = snap.docs.map((d) => observacionADto(d.id, d.data()));
 
-    return NextResponse.json({ ok: true, observaciones, proyectoId });
+    return responder({ ok: true, observaciones, proyectoId });
   } catch (err) {
     console.error("[api/portal/observaciones GET]", err);
-    return NextResponse.json({ error: "No se pudieron cargar las observaciones." }, { status: 500 });
+    return responder({ error: "No se pudieron cargar las observaciones." }, 500);
   }
 }
 
 export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   const db = adminDb();
@@ -96,19 +129,19 @@ export async function POST(request: NextRequest) {
   // Resolver proyecto desde la ficha del trabajador
   const trabajadorSnap = await db.collection("trabajadores").doc(sesion.trabajadorId).get();
   if (!trabajadorSnap.exists) {
-    return NextResponse.json({ error: "Ficha de trabajador no encontrada." }, { status: 404 });
+    return responder({ error: "Ficha de trabajador no encontrada." }, 404);
   }
 
   const trabajadorData = trabajadorSnap.data()!;
   if (trabajadorData.organizationId !== sesion.organizationId) {
-    return NextResponse.json({ error: "Ficha no pertenece a la organización." }, { status: 403 });
+    return responder({ error: "Ficha no pertenece a la organización." }, 403);
   }
 
   const proyectoId = trabajadorData.proyectoId as string | undefined;
   if (!proyectoId) {
-    return NextResponse.json({
+    return responder({
       error: "No tienes un proyecto asignado. Contacta a RRHH para que te asignen una obra.",
-    }, { status: 400 });
+    }, 400);
   }
 
   try {
@@ -116,10 +149,10 @@ export async function POST(request: NextRequest) {
     const { descripcion, ubicacion, prioridad, fotoUrl } = body;
 
     if (!descripcion || typeof descripcion !== "string" || descripcion.trim().length < 5) {
-      return NextResponse.json({ error: "La descripción debe tener al menos 5 caracteres." }, { status: 400 });
+      return responder({ error: "La descripción debe tener al menos 5 caracteres." }, 400);
     }
     if (!ubicacion || typeof ubicacion !== "string" || ubicacion.trim().length < 2) {
-      return NextResponse.json({ error: "La ubicación es requerida." }, { status: 400 });
+      return responder({ error: "La ubicación es requerida." }, 400);
     }
 
     const prioridadFinal: PrioridadObservacion =
@@ -144,13 +177,13 @@ export async function POST(request: NextRequest) {
     const colRef = db.collection("proyectos").doc(proyectoId).collection("observaciones_terreno");
     const docRef = await colRef.add(nuevaObservacion);
 
-    return NextResponse.json({
+    return responder({
       ok: true,
       id: docRef.id,
       proyectoId,
     });
   } catch (err) {
     console.error("[api/portal/observaciones POST]", err);
-    return NextResponse.json({ error: "No se pudo registrar la observación." }, { status: 500 });
+    return responder({ error: "No se pudo registrar la observación." }, 500);
   }
 }

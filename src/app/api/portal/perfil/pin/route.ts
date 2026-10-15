@@ -1,7 +1,8 @@
 /**
  * POST /api/portal/perfil/pin
  *
- * Configura o cambia el PIN de Firma Electrónica del trabajador autenticado.
+ * Configura o cambia el PIN de firma del trabajador autenticado. Con el PIN
+ * firma documentos con una firma electrónica SIMPLE (Ley 19.799).
  *
  * Reemplaza el flujo anterior (`perfil/page.tsx`), que solo hacía
  * `localStorage.setItem("obrapro_user_pin", pin)` tras un `setTimeout` que
@@ -10,12 +11,13 @@
  * se guarda en el documento del trabajador, en campos que
  * `GET /api/portal/perfil` nunca expone al cliente.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
-import { hashPin, pinTieneFormatoValido } from "@/lib/auth/pinFirma";
+import { hashPin, pinTieneFormatoValido, verificarPinFirma } from "@/lib/auth/pinFirma";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
+import { json } from "@/lib/portal/perfil/respuesta";
 
 export const runtime = "nodejs";
 
@@ -26,12 +28,12 @@ const LIMITE_CAMBIO_PIN = { maxRequests: 5, windowMs: 60_000 };
 
 export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   const limite = await checkRateLimit(`set-pin-firma:${sesion.uid}`, LIMITE_CAMBIO_PIN);
   if (!limite.allowed) {
-    return NextResponse.json({ error: "Demasiados intentos seguidos. Espera un minuto." }, { status: 429 });
+    return json({ error: "Demasiados intentos seguidos. Espera un minuto." }, 429);
   }
 
   try {
@@ -39,20 +41,34 @@ export async function POST(request: NextRequest) {
     const pin = body?.pin;
 
     if (!pinTieneFormatoValido(pin)) {
-      return NextResponse.json({ error: "El PIN debe tener exactamente 4 dígitos." }, { status: 400 });
+      return json({ error: "El PIN debe tener exactamente 4 dígitos." }, 400);
+    }
+
+    // Cambiar un PIN que ya existe exige el PIN actual: sin esto, quien tome un
+    // celular con la sesión abierta podría fijar su propio PIN y firmar por el
+    // trabajador. La primera vez (no hay PIN) no se pide.
+    const ref = adminDb().collection("trabajadores").doc(sesion.trabajadorId);
+    const actual = (await ref.get()).data();
+    if (actual?.pinFirmaHash) {
+      const verificacion = await verificarPinFirma(sesion.trabajadorId, body?.pinActual);
+      if (!verificacion.ok) {
+        const mensaje =
+          verificacion.status === 400 ? "Para cambiar tu PIN, ingresa primero tu PIN actual." : "Tu PIN actual no coincide.";
+        return json({ error: mensaje, requierePinActual: true }, verificacion.status === 400 ? 400 : 401);
+      }
     }
 
     const { hash, salt } = hashPin(pin);
 
-    await adminDb().collection("trabajadores").doc(sesion.trabajadorId).update({
+    await ref.update({
       pinFirmaHash: hash,
       pinFirmaSalt: salt,
       pinFirmaConfiguradoEn: FieldValue.serverTimestamp(),
     });
 
-    return NextResponse.json({ ok: true });
+    return json({ ok: true });
   } catch (error) {
     console.error("[api/portal/perfil/pin POST] Error:", error);
-    return NextResponse.json({ error: "No se pudo guardar el PIN." }, { status: 500 });
+    return json({ error: "No se pudo guardar el PIN." }, 500);
   }
 }

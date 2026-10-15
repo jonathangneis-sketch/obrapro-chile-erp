@@ -1,13 +1,32 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { randomBytes } from "crypto";
+import { json } from "@/lib/portal/perfil/respuesta";
 
 export const runtime = "nodejs";
 
 const LIMITE_DENUNCIA = { maxRequests: 5, windowMs: 60_000 };
+
+/**
+ * GET /api/portal/ley-karin
+ *
+ * Datos para la pantalla: el enlace al canal de denuncia DE LA EMPRESA
+ * (`/denuncia-karin?org=…`, el mismo que la empresa publica en su Reglamento
+ * Interno). El `org` sale de la sesión, nunca del cliente. Los canales de la
+ * Dirección del Trabajo van fijos en la pantalla y no pasan por aquí.
+ */
+export async function GET(request: NextRequest) {
+  const auth = await verificarSesionPortal(request);
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
+  const { sesion } = auth;
+  return json({
+    ok: true,
+    canalInternoUrl: `/denuncia-karin?org=${encodeURIComponent(sesion.organizationId)}`,
+  });
+}
 
 const TIPOS_VALIDOS = ["acoso_laboral", "acoso_sexual", "violencia_trabajo"] as const;
 
@@ -33,23 +52,23 @@ function generarTokenSeguimiento(): string {
  */
 export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
   const limite = await checkRateLimit(`ley-karin-portal:${sesion.uid}`, LIMITE_DENUNCIA);
   if (!limite.allowed) {
-    return NextResponse.json({ error: "Demasiados envíos seguidos. Espera un minuto." }, { status: 429 });
+    return json({ error: "Demasiados envíos seguidos. Espera un minuto." }, 429);
   }
 
   try {
-    const body = await request.json();
+    const body = (await request.json().catch(() => ({}))) ?? {};
     const { tipo, anonima, denunciadoNombre, denunciadoCargo, descripcion } = body;
 
-    if (!descripcion || !descripcion.trim()) {
-      return NextResponse.json({ error: "Falta la descripción de los hechos." }, { status: 400 });
+    if (typeof descripcion !== "string" || !descripcion.trim()) {
+      return json({ error: "Falta la descripción de los hechos." }, 400);
     }
     if (!tipo || !TIPOS_VALIDOS.includes(tipo)) {
-      return NextResponse.json({ error: "Falta el tipo de denuncia." }, { status: 400 });
+      return json({ error: "Falta el tipo de denuncia." }, 400);
     }
 
     const esAnonima = anonima !== false;
@@ -80,8 +99,8 @@ export async function POST(request: NextRequest) {
       // Opcional si es anónima — mismo criterio que el canal público.
       denuncianteId: esAnonima ? null : sesion.trabajadorId,
       ...denuncianteExtra,
-      denunciadoNombre: (denunciadoNombre ?? "").trim(),
-      denunciadoCargo: (denunciadoCargo ?? "").trim(),
+      denunciadoNombre: typeof denunciadoNombre === "string" ? denunciadoNombre.trim() : "",
+      denunciadoCargo: typeof denunciadoCargo === "string" ? denunciadoCargo.trim() : "",
       descripcion: descripcion.trim(),
       testigos: [],
       evidenciaUrls: [],
@@ -92,9 +111,9 @@ export async function POST(request: NextRequest) {
       canal: "portal_trabajador",
     });
 
-    return NextResponse.json({ ok: true, id: docRef.id, tokenSeguimiento });
+    return json({ ok: true, id: docRef.id, tokenSeguimiento });
   } catch (error) {
     console.error("[api/portal/ley-karin POST] Error:", error);
-    return NextResponse.json({ error: "No se pudo enviar la denuncia." }, { status: 500 });
+    return json({ error: "No se pudo enviar la denuncia." }, 500);
   }
 }
