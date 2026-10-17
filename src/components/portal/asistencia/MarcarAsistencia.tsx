@@ -1,15 +1,36 @@
 "use client";
 
 /**
- * Botón grande de marcar. Pide confirmación antes de enviar: una marca queda
- * en una cadena de hashes que no se puede borrar, así que un toque sin querer
- * (con guantes, con el celular en el bolsillo) no debe registrar nada.
+ * Botón principal de marcación de asistencia para el trabajador en terreno.
+ *
+ * Características:
+ * - Reloj oficial en vivo en hora chilena (HH:mm:ss).
+ * - Botón táctil grande de acción inmediata (Entrada, Colación, Salida).
+ * - Opción de abrir cámara / foto de comprobación en obra (selfie o faena).
+ * - Geolocalización no bloqueante: la marca se registra siempre, registrando
+ *   coordenadas para revisión de RR.HH.
+ * - Confirmación protegida para evitar marcajes accidentales con guantes o en bolsillo.
  */
-import React, { useState } from "react";
-import { LogIn, LogOut, Coffee, MapPin } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  LogIn,
+  LogOut,
+  Coffee,
+  MapPin,
+  Camera,
+  X,
+  RefreshCw,
+  CheckCircle2,
+} from "lucide-react";
 import { Aviso, Boton, Tarjeta } from "@/components/portal/ui";
 import { hora } from "@/lib/portal/fechas";
-import { codigoLegible, ETIQUETA_MARCA, normalizarMarca, type MarcaVista, type TipoMarca } from "./marcas";
+import {
+  codigoLegible,
+  ETIQUETA_MARCA,
+  normalizarMarca,
+  type MarcaVista,
+  type TipoMarca,
+} from "./marcas";
 
 const ICONO: Record<TipoMarca, typeof LogIn> = {
   entrada: LogIn,
@@ -24,26 +45,61 @@ interface Ubicacion {
   precision: number;
 }
 
-/** Pide la ubicación al celular. Los errores salen con un mensaje que el trabajador pueda resolver. */
+/** Pide la ubicación al celular de forma no bloqueante */
 function obtenerUbicacion(): Promise<Ubicacion> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("Este celular o navegador no entrega la ubicación. Usa el QR de la obra o avisa a tu jefatura."));
+      reject(new Error("Navegador sin geolocalización satelital."));
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, precision: Math.round(pos.coords.accuracy) }),
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) {
-          reject(new Error("No diste permiso para usar tu ubicación. Actívalo en los ajustes del celular para esta página y vuelve a intentar."));
-        } else if (err.code === err.TIMEOUT) {
-          reject(new Error("No logramos ubicarte a tiempo. Sal a un lugar abierto y vuelve a intentar."));
-        } else {
-          reject(new Error("No pudimos saber dónde estás. Enciende el GPS del celular y vuelve a intentar."));
-        }
-      },
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
+      (pos) =>
+        resolve({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          precision: Math.round(pos.coords.accuracy),
+        }),
+      (err) => reject(new Error(`GPS no disponible (${err.message})`)),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
     );
+  });
+}
+
+/** Comprime una foto tomada con la cámara a un tamaño ligero (~30-50 KB) para faenas con baja señal */
+function comprimirFoto(archivo: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxDim = 480;
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > maxDim) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else if (h > maxDim) {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(e.target?.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+        resolve(dataUrl);
+      };
+      img.onerror = () =>
+        reject(new Error("No se pudo procesar la foto de la cámara"));
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error("No se pudo leer la imagen"));
+    reader.readAsDataURL(archivo);
   });
 }
 
@@ -60,51 +116,219 @@ export function MarcarAsistencia({
   const [elegido, setElegido] = useState<TipoMarca | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fotoDataUrl, setFotoDataUrl] = useState<string | null>(null);
+  const [procesandoFoto, setProcesandoFoto] = useState(false);
+  const [relojVivo, setRelojVivo] = useState<string>("");
+  const inputCamaraRef = useRef<HTMLInputElement | null>(null);
+
+  // Reloj en tiempo real oficial de Chile
+  useEffect(() => {
+    const formateador = new Intl.DateTimeFormat("es-CL", {
+      timeZone: "America/Santiago",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const actualizar = () => setRelojVivo(formateador.format(new Date()));
+    actualizar();
+    const interval = setInterval(actualizar, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   if (opciones.length === 0) return null;
+
+  async function procesarArchivoCamara(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProcesandoFoto(true);
+    setError(null);
+    try {
+      const dataUrl = await comprimirFoto(file);
+      setFotoDataUrl(dataUrl);
+    } catch {
+      setError(
+        "No se pudo cargar la foto. Puedes marcar sin foto o intentar de nuevo.",
+      );
+    } finally {
+      setProcesandoFoto(false);
+    }
+  }
 
   async function marcar(tipo: TipoMarca) {
     setEnviando(true);
     setError(null);
     try {
-      const geolocalizacion = await obtenerUbicacion();
+      let geolocalizacion: Ubicacion | null = null;
+      try {
+        geolocalizacion = await obtenerUbicacion();
+      } catch {
+        // La marca no se rechaza si no hay señal de GPS; queda anotada para RR.HH.
+      }
       const res = await authFetch("/api/portal/asistencia", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tipo, geolocalizacion }),
+        body: JSON.stringify({
+          tipo,
+          geolocalizacion,
+          fotoComprobacion: fotoDataUrl || null,
+        }),
       });
-      const cuerpo = (await res.json().catch(() => ({}))) as { error?: string; marcaje?: unknown };
-      if (!res.ok) throw new Error(cuerpo.error ?? "No se pudo registrar tu marca. Inténtalo de nuevo.");
+      const cuerpo = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        marcaje?: unknown;
+      };
+      if (!res.ok)
+        throw new Error(
+          cuerpo.error ?? "No se pudo registrar tu marca. Inténtalo de nuevo.",
+        );
       setElegido(null);
+      setFotoDataUrl(null);
       onMarcada(normalizarMarca(cuerpo.marcaje));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo registrar tu marca. Inténtalo de nuevo.");
+      setError(
+        e instanceof Error
+          ? e.message
+          : "No se pudo registrar tu marca. Inténtalo de nuevo.",
+      );
     } finally {
       setEnviando(false);
     }
   }
 
+  const proximaOpcion = opciones[0];
+
+  // Pantalla de confirmación tras tocar el botón
   if (elegido) {
     const etiqueta = ETIQUETA_MARCA[elegido].toLowerCase();
     return (
-      <Tarjeta className="flex flex-col gap-4">
-        <div>
-          <p className="font-display text-[20px] font-bold leading-tight text-[var(--pt-text)]">¿Marcar {etiqueta} ahora?</p>
-          <p className="mt-1.5 flex items-start gap-2 text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
-            <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden />
-            Se guarda con la hora oficial y tu ubicación, y no se puede borrar después.
-          </p>
+      <Tarjeta className="flex flex-col gap-4 border-2 border-[var(--pt-accent)]">
+        {/* Input oculto para activar la cámara del teléfono */}
+        <input
+          ref={inputCamaraRef}
+          type="file"
+          accept="image/*"
+          capture="user"
+          className="hidden"
+          onChange={(e) => void procesarArchivoCamara(e)}
+        />
+
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--pt-accent)]">
+              Confirmación en terreno
+            </span>
+            <p className="mt-0.5 font-display text-[22px] font-bold leading-tight text-[var(--pt-text)]">
+              ¿Marcar {etiqueta} ahora?
+            </p>
+          </div>
+          {relojVivo && (
+            <div className="flex flex-col items-end">
+              <span className="font-mono text-[20px] font-bold text-[var(--pt-text)]">
+                {relojVivo}
+              </span>
+              <span className="text-[11px] text-[var(--pt-text-muted)]">
+                Hora oficial
+              </span>
+            </div>
+          )}
         </div>
+
+        <p className="flex items-center gap-2 text-[14px] text-[var(--pt-text-soft)]">
+          <MapPin
+            size={16}
+            className="shrink-0 text-[var(--pt-accent)]"
+            aria-hidden
+          />
+          Se registra con tu ubicación y queda auditado para Recursos Humanos.
+        </p>
+
+        {/* Sección de Foto / Cámara */}
+        <div className="rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3">
+          {fotoDataUrl ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={fotoDataUrl}
+                  alt="Foto en obra"
+                  className="h-14 w-14 rounded object-cover border border-[var(--pt-border)]"
+                />
+                <div>
+                  <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--pt-ok)]">
+                    <CheckCircle2 size={16} /> Foto lista
+                  </div>
+                  <span className="text-[12px] text-[var(--pt-text-muted)]">
+                    Se adjuntará al comprobante
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => inputCamaraRef.current?.click()}
+                  className="rounded p-2 text-[13px] font-medium text-[var(--pt-text-soft)] hover:bg-[var(--pt-elevated)]"
+                  title="Cambiar foto"
+                >
+                  <RefreshCw size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFotoDataUrl(null)}
+                  className="rounded p-2 text-[13px] font-medium text-[var(--pt-peligro)] hover:bg-[var(--pt-elevated)]"
+                  title="Eliminar foto"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => inputCamaraRef.current?.click()}
+              disabled={procesandoFoto}
+              className="flex w-full items-center justify-center gap-2.5 py-2.5 text-[14px] font-medium text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-elevated)]"
+            >
+              <Camera size={18} className="text-[var(--pt-accent)]" />
+              <span>
+                {procesandoFoto
+                  ? "Cargando foto…"
+                  : "Tomar foto en obra (opcional)"}
+              </span>
+            </button>
+          )}
+        </div>
+
         {error && (
           <Aviso tono="peligro" titulo="No se pudo marcar">
             {error}
           </Aviso>
         )}
+
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Boton completo icono={ICONO[elegido]} cargando={enviando} onClick={() => void marcar(elegido)} className="min-h-14">
-            {enviando ? "Marcando…" : error ? "Reintentar" : "Sí, marcar"}
+          <Boton
+            completo
+            icono={ICONO[elegido]}
+            cargando={enviando}
+            onClick={() => void marcar(elegido)}
+            className="min-h-14 text-[17px] font-bold"
+          >
+            {enviando
+              ? "Marcando en terreno…"
+              : error
+                ? "Reintentar marcación"
+                : `Sí, marcar ${etiqueta}`}
           </Boton>
-          <Boton completo variante="secundario" disabled={enviando} onClick={() => { setElegido(null); setError(null); }} className="min-h-14">
+          <Boton
+            completo
+            variante="secundario"
+            disabled={enviando}
+            onClick={() => {
+              setElegido(null);
+              setError(null);
+            }}
+            className="min-h-14"
+          >
             Cancelar
           </Boton>
         </div>
@@ -112,20 +336,82 @@ export function MarcarAsistencia({
     );
   }
 
+  // Vista inicial: Botón grande táctil + Acceso directo a cámara
   return (
-    <div className="flex flex-col gap-2">
-      {opciones.map((tipo, i) => (
-        <Boton
-          key={tipo}
-          completo
-          variante={i === 0 ? "primario" : "secundario"}
-          icono={ICONO[tipo]}
-          onClick={() => { setError(null); setElegido(tipo); }}
-          className={i === 0 ? "min-h-16 text-[17px]" : "min-h-14"}
-        >
-          Marcar {ETIQUETA_MARCA[tipo].toLowerCase()}
-        </Boton>
-      ))}
+    <div className="flex flex-col gap-3">
+      {/* Input oculto para activar la cámara del teléfono directamente */}
+      <input
+        ref={inputCamaraRef}
+        type="file"
+        accept="image/*"
+        capture="user"
+        className="hidden"
+        onChange={async (e) => {
+          await procesarArchivoCamara(e);
+          setElegido(proximaOpcion);
+        }}
+      />
+
+      {/* Reloj y Estado */}
+      <div className="flex items-center justify-between px-1">
+        <div className="flex items-center gap-2 text-[13px] text-[var(--pt-text-soft)]">
+          <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-ok)] animate-pulse" />
+          <span>Hora oficial Chile</span>
+        </div>
+        {relojVivo && (
+          <span className="font-mono text-[16px] font-bold tracking-tight text-[var(--pt-text)]">
+            {relojVivo}
+          </span>
+        )}
+      </div>
+
+      {/* Botón Principal Destacado */}
+      <Boton
+        completo
+        variante="primario"
+        icono={ICONO[proximaOpcion]}
+        onClick={() => {
+          setError(null);
+          setElegido(proximaOpcion);
+        }}
+        className="min-h-16 text-[18px] font-bold shadow-sm"
+      >
+        Marcar {ETIQUETA_MARCA[proximaOpcion].toLowerCase()}
+      </Boton>
+
+      {/* Botón de Cámara Rápida para marcar con foto */}
+      <button
+        type="button"
+        onClick={() => inputCamaraRef.current?.click()}
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-2 text-[14px] font-medium text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-elevated)]"
+      >
+        <Camera size={18} className="text-[var(--pt-accent)]" />
+        <span>Abrir cámara / Marcar con foto</span>
+      </button>
+
+      {/* Otras opciones si existen (ej. salir a colación vs salida de jornada) */}
+      {opciones.length > 1 && (
+        <div className="mt-1 flex flex-col gap-2">
+          <span className="text-[12px] font-medium text-[var(--pt-text-muted)]">
+            Otras marcas posibles:
+          </span>
+          {opciones.slice(1).map((tipo) => (
+            <Boton
+              key={tipo}
+              completo
+              variante="secundario"
+              icono={ICONO[tipo]}
+              onClick={() => {
+                setError(null);
+                setElegido(tipo);
+              }}
+              className="min-h-12 text-[15px]"
+            >
+              Marcar {ETIQUETA_MARCA[tipo].toLowerCase()}
+            </Boton>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -133,9 +419,16 @@ export function MarcarAsistencia({
 /** Aviso que se muestra tras marcar: la hora y el código para guardar o mostrar. */
 export function MarcaRegistrada({ marca }: { marca: MarcaVista }) {
   return (
-    <Aviso tono="ok" titulo={`Listo: ${ETIQUETA_MARCA[marca.tipo as TipoMarca]?.toLowerCase() ?? "marca"} a las ${hora(marca.timestamp)}`}>
-      Tu código de verificación es <span className="font-mono font-semibold text-[var(--pt-text)]">{codigoLegible(marca.codigo)}</span>
-      {marca.obra ? <> · {marca.obra}</> : null}. Lo ves siempre en tu historial.
+    <Aviso
+      tono="ok"
+      titulo={`Listo: ${ETIQUETA_MARCA[marca.tipo as TipoMarca]?.toLowerCase() ?? "marca"} a las ${hora(marca.timestamp)}`}
+    >
+      Tu código de verificación es{" "}
+      <span className="font-mono font-semibold text-[var(--pt-text)]">
+        {codigoLegible(marca.codigo)}
+      </span>
+      {marca.obra ? <> · {marca.obra}</> : null}. Lo ves siempre en tu
+      historial.
     </Aviso>
   );
 }

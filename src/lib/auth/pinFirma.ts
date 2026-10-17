@@ -46,7 +46,13 @@ function coincide(pin: string, hash: string, salt: string): boolean {
 
 export type ResultadoVerificacionPin =
   | { ok: true }
-  | { ok: false; status: 400 | 401 | 409; error: string; pinNoConfigurado?: boolean };
+  | {
+      ok: false;
+      status: 400 | 401 | 409 | 423;
+      error: string;
+      pinNoConfigurado?: boolean;
+      pinBloqueado?: boolean;
+    };
 
 /**
  * Verifica el PIN de firma de un trabajador contra lo guardado en Firestore.
@@ -62,8 +68,22 @@ export async function verificarPinFirma(
     return { ok: false, status: 400, error: "PIN inválido." };
   }
 
-  const snap = await adminDb().collection("trabajadores").doc(trabajadorId).get();
+  const snap = await adminDb()
+    .collection("trabajadores")
+    .doc(trabajadorId)
+    .get();
   const data = snap.data();
+
+  if (data?.pinBloqueado) {
+    return {
+      ok: false,
+      status: 423,
+      error:
+        "Tu PIN está bloqueado por seguridad. Contacta a RR.HH. o a tu jefatura de obra para restablecerlo.",
+      pinBloqueado: true,
+    };
+  }
+
   const hash = data?.pinFirmaHash as string | undefined;
   const salt = data?.pinFirmaSalt as string | undefined;
 
@@ -71,7 +91,8 @@ export async function verificarPinFirma(
     return {
       ok: false,
       status: 409,
-      error: "Todavía no configuras tu PIN de Firma. Ve a tu Perfil para configurarlo.",
+      error:
+        "Todavía no configuras tu PIN de Firma. Ve a tu Perfil para configurarlo.",
       pinNoConfigurado: true,
     };
   }

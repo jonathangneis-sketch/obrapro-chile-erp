@@ -5,7 +5,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { crearDbFalsa, type DocFalso } from "@/components/portal/asistencia/__tests__/fakeFirestore";
+import {
+  crearDbFalsa,
+  type DocFalso,
+} from "@/components/portal/asistencia/__tests__/fakeFirestore";
 
 const { verificarSesionPortal, estado } = vi.hoisted(() => ({
   verificarSesionPortal: vi.fn(),
@@ -14,7 +17,9 @@ const { verificarSesionPortal, estado } = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionPortal }));
 vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: () => estado.db }));
-vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "SERVER_TS" } }));
+vi.mock("firebase-admin/firestore", () => ({
+  FieldValue: { serverTimestamp: () => "SERVER_TS" },
+}));
 vi.mock("@/lib/services/resumenJornadaAdminService", () => ({
   actualizarResumenJornada: vi.fn(),
   datosJornadaTrabajador: vi.fn(),
@@ -22,7 +27,10 @@ vi.mock("@/lib/services/resumenJornadaAdminService", () => ({
 
 import { GET, POST } from "../route";
 
-const SESION = { ok: true, sesion: { uid: "u1", organizationId: "orgA", trabajadorId: "trab1" } };
+const SESION = {
+  ok: true,
+  sesion: { uid: "u1", organizationId: "orgA", trabajadorId: "trab1" },
+};
 const RUTA = "organizaciones/orgA/marcajes_asistencia";
 const HASH = "a1b2c3d4e5f60718293a4b5c6d7e8f9001122334455667788990aabbccddeeff";
 
@@ -32,15 +40,29 @@ const NOCHE = Date.UTC(2026, 9, 15, 1, 30, 0);
 
 const marca = (id: string, data: Record<string, unknown>): DocFalso => ({
   id,
-  data: { trabajadorId: "trab1", tipo: "entrada", proyectoId: "p1", hash: HASH, ...data },
+  data: {
+    trabajadorId: "trab1",
+    tipo: "entrada",
+    proyectoId: "p1",
+    hash: HASH,
+    ...data,
+  },
 });
 
-const get = (qs = "") => GET(new NextRequest(`http://localhost/api/portal/asistencia${qs}`, { headers: { Authorization: "Bearer t" } }));
+const get = (qs = "") =>
+  GET(
+    new NextRequest(`http://localhost/api/portal/asistencia${qs}`, {
+      headers: { Authorization: "Bearer t" },
+    }),
+  );
 const post = (body: unknown) =>
   POST(
     new NextRequest("http://localhost/api/portal/asistencia", {
       method: "POST",
-      headers: { Authorization: "Bearer t", "content-type": "application/json" },
+      headers: {
+        Authorization: "Bearer t",
+        "content-type": "application/json",
+      },
       body: JSON.stringify(body),
     }),
   );
@@ -58,14 +80,23 @@ beforeEach(() => {
 
 describe("GET /api/portal/asistencia", () => {
   it("exige sesión del portal", async () => {
-    verificarSesionPortal.mockResolvedValue({ ok: false, status: 401, error: "Token de sesión requerido." });
+    verificarSesionPortal.mockResolvedValue({
+      ok: false,
+      status: 401,
+      error: "Token de sesión requerido.",
+    });
     montar({});
     const r = await get();
     expect(r.status).toBe(401);
   });
 
   it("solo consulta las marcas del trabajador de la sesión y responde sin caché", async () => {
-    const fake = montar({ [RUTA]: [marca("m1", { timestamp: MEDIODIA }), marca("m2", { timestamp: MEDIODIA, trabajadorId: "otro" })] });
+    const fake = montar({
+      [RUTA]: [
+        marca("m1", { timestamp: MEDIODIA }),
+        marca("m2", { timestamp: MEDIODIA, trabajadorId: "otro" }),
+      ],
+    });
     const r = await get();
     expect(r.headers.get("Cache-Control")).toContain("no-store");
     const cuerpo = await r.json();
@@ -78,10 +109,23 @@ describe("GET /api/portal/asistencia", () => {
     montar({
       [RUTA]: [
         marca("ms", { timestamp: MEDIODIA }),
-        marca("ts-admin", { timestamp: { _seconds: Math.floor(MEDIODIA / 1000) + 60, _nanoseconds: 0 } }),
-        marca("ts-vivo", { timestamp: { toDate: () => new Date(MEDIODIA + 120_000) } }),
+        marca("ts-admin", {
+          timestamp: {
+            _seconds: Math.floor(MEDIODIA / 1000) + 60,
+            _nanoseconds: 0,
+          },
+        }),
+        marca("ts-vivo", {
+          timestamp: { toDate: () => new Date(MEDIODIA + 120_000) },
+        }),
         marca("iso", { timestamp: new Date(MEDIODIA + 180_000).toISOString() }),
-        marca("server", { timestamp: undefined, _serverTimestamp: { seconds: Math.floor(MEDIODIA / 1000) + 240, nanoseconds: 0 } }),
+        marca("server", {
+          timestamp: undefined,
+          _serverTimestamp: {
+            seconds: Math.floor(MEDIODIA / 1000) + 240,
+            nanoseconds: 0,
+          },
+        }),
       ],
     });
     const { marcajes } = await (await get()).json();
@@ -94,7 +138,13 @@ describe("GET /api/portal/asistencia", () => {
   });
 
   it("omite una marca sin hora válida en vez de romper la lista", async () => {
-    montar({ [RUTA]: [marca("buena", { timestamp: MEDIODIA }), marca("rota", { timestamp: "no es fecha" }), marca("vacia", { timestamp: null })] });
+    montar({
+      [RUTA]: [
+        marca("buena", { timestamp: MEDIODIA }),
+        marca("rota", { timestamp: "no es fecha" }),
+        marca("vacia", { timestamp: null }),
+      ],
+    });
     const { marcajes } = await (await get()).json();
     expect(marcajes.map((m: { id: string }) => m.id)).toEqual(["buena"]);
   });
@@ -109,17 +159,33 @@ describe("GET /api/portal/asistencia", () => {
     montar({
       [RUTA]: [
         marca("vieja", { timestamp: MEDIODIA }),
-        marca("nueva", { timestamp: { _seconds: Math.floor(NOCHE / 1000), _nanoseconds: 0 } }),
+        marca("nueva", {
+          timestamp: { _seconds: Math.floor(NOCHE / 1000), _nanoseconds: 0 },
+        }),
       ],
     });
     const { marcajes } = await (await get()).json();
-    expect(marcajes.map((m: { id: string }) => m.id)).toEqual(["nueva", "vieja"]);
+    expect(marcajes.map((m: { id: string }) => m.id)).toEqual([
+      "nueva",
+      "vieja",
+    ]);
   });
 
   it("entrega el comprobante: código corto, hash, obra y marcas sin conexión", async () => {
     montar({
-      [RUTA]: [marca("m1", { timestamp: MEDIODIA, metodo: "portal_offline", geolocalizacion: { lat: 1, lng: 2, precision: 5 } })],
-      proyectos: [{ id: "p1", data: { organizationId: "orgA", nombre: "Edificio Los Aromos" } }],
+      [RUTA]: [
+        marca("m1", {
+          timestamp: MEDIODIA,
+          metodo: "portal_offline",
+          geolocalizacion: { lat: 1, lng: 2, precision: 5 },
+        }),
+      ],
+      proyectos: [
+        {
+          id: "p1",
+          data: { organizationId: "orgA", nombre: "Edificio Los Aromos" },
+        },
+      ],
     });
     const { marcajes } = await (await get()).json();
     expect(marcajes[0]).toMatchObject({
@@ -137,14 +203,21 @@ describe("GET /api/portal/asistencia", () => {
   it("no revela el nombre de una obra de otra organización", async () => {
     montar({
       [RUTA]: [marca("m1", { timestamp: MEDIODIA })],
-      proyectos: [{ id: "p1", data: { organizationId: "otraOrg", nombre: "Obra ajena" } }],
+      proyectos: [
+        { id: "p1", data: { organizationId: "otraOrg", nombre: "Obra ajena" } },
+      ],
     });
     const { marcajes } = await (await get()).json();
     expect(marcajes[0].obra).toBeNull();
   });
 
   it("deja fuera las marcas anuladas", async () => {
-    montar({ [RUTA]: [marca("ok", { timestamp: MEDIODIA }), marca("anulada", { timestamp: MEDIODIA, estado: "anulado" })] });
+    montar({
+      [RUTA]: [
+        marca("ok", { timestamp: MEDIODIA }),
+        marca("anulada", { timestamp: MEDIODIA, estado: "anulado" }),
+      ],
+    });
     const { marcajes } = await (await get()).json();
     expect(marcajes.map((m: { id: string }) => m.id)).toEqual(["ok"]);
   });
@@ -155,13 +228,19 @@ describe("GET /api/portal/asistencia", () => {
     expect(fake.consultas.find((c) => c.coleccion === RUTA)!.limite).toBe(300);
     expect(cuerpo.hoy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await get("?limite=abc");
-    expect(fake.consultas.filter((c) => c.coleccion === RUTA).at(-1)!.limite).toBe(100);
+    expect(
+      fake.consultas.filter((c) => c.coleccion === RUTA).at(-1)!.limite,
+    ).toBe(100);
   });
 });
 
 describe("POST /api/portal/asistencia", () => {
   it("exige sesión del portal", async () => {
-    verificarSesionPortal.mockResolvedValue({ ok: false, status: 401, error: "Token de sesión requerido." });
+    verificarSesionPortal.mockResolvedValue({
+      ok: false,
+      status: 401,
+      error: "Token de sesión requerido.",
+    });
     montar({});
     expect((await post({ tipo: "entrada" })).status).toBe(401);
   });
@@ -174,25 +253,114 @@ describe("POST /api/portal/asistencia", () => {
   });
 
   it("explica qué hacer si el trabajador no tiene obra asignada", async () => {
-    montar({ trabajadores: [{ id: "trab1", data: { organizationId: "orgA", nombres: "Ana" } }] });
-    const r = await post({ tipo: "entrada", geolocalizacion: { lat: 1, lng: 1, precision: 5 } });
+    montar({
+      trabajadores: [
+        { id: "trab1", data: { organizationId: "orgA", nombres: "Ana" } },
+      ],
+    });
+    const r = await post({
+      tipo: "entrada",
+      geolocalizacion: { lat: 1, lng: 1, precision: 5 },
+    });
     expect(r.status).toBe(422);
     expect((await r.json()).error).toMatch(/obra asignada/i);
   });
 
-  it("pide la ubicación y no registra nada sin ella", async () => {
+  it("registra la marca aunque no haya ubicación satelital y la anota para RRHH", async () => {
     const fake = montar({
-      trabajadores: [{ id: "trab1", data: { organizationId: "orgA", proyectoId: "p1", nombres: "Ana" } }],
-      proyectos: [{ id: "p1", data: { organizationId: "orgA", nombre: "Obra", geolocalizacion: { latitude: 1, longitude: 1 } } }],
+      trabajadores: [
+        {
+          id: "trab1",
+          data: { organizationId: "orgA", proyectoId: "p1", nombres: "Ana" },
+        },
+      ],
+      proyectos: [
+        {
+          id: "p1",
+          data: {
+            organizationId: "orgA",
+            nombre: "Obra",
+            geolocalizacion: { latitude: 1, longitude: 1 },
+          },
+        },
+      ],
     });
     const r = await post({ tipo: "entrada" });
-    expect(r.status).toBe(400);
-    expect((await r.json()).error).toMatch(/ubicación/i);
-    expect(fake.agregados).toHaveLength(0);
+    expect(r.status).toBe(200);
+    const cuerpo = await r.json();
+    expect(cuerpo.ok).toBe(true);
+    const doc = fake.agregados.find((a) => a.data.tipo === "entrada");
+    expect(doc).toBeDefined();
+    expect(doc?.data.motivoManual).toMatch(/sin geolocalización/i);
+  });
+
+  it("registra la marca fuera del radio sin rechazarla y anota la distancia para RRHH", async () => {
+    const fake = montar({
+      trabajadores: [
+        {
+          id: "trab1",
+          data: { organizationId: "orgA", proyectoId: "p1", nombres: "Ana" },
+        },
+      ],
+      proyectos: [
+        {
+          id: "p1",
+          data: {
+            organizationId: "orgA",
+            nombre: "Obra",
+            geolocalizacion: { latitude: -33.45, longitude: -70.65 },
+          },
+        },
+      ],
+    });
+    const r = await post({
+      tipo: "entrada",
+      geolocalizacion: { lat: -33.5, lng: -70.7, precision: 10 },
+    });
+    expect(r.status).toBe(200);
+    const doc = fake.agregados.find((a) => a.data.tipo === "entrada");
+    expect(doc).toBeDefined();
+    expect(doc?.data.dentroGeocerca).toBe(false);
+    expect(doc?.data.motivoManual).toMatch(/fuera del radio/i);
   });
 
   it("no deja marcar a un trabajador de otra organización", async () => {
-    montar({ trabajadores: [{ id: "trab1", data: { organizationId: "otraOrg", proyectoId: "p1" } }] });
+    montar({
+      trabajadores: [
+        { id: "trab1", data: { organizationId: "otraOrg", proyectoId: "p1" } },
+      ],
+    });
     expect((await post({ tipo: "entrada" })).status).toBe(403);
+  });
+
+  it("registra la marca con foto de comprobación de cámara cuando se adjunta", async () => {
+    const fake = montar({
+      trabajadores: [
+        {
+          id: "trab1",
+          data: { organizationId: "orgA", proyectoId: "p1", nombres: "Ana" },
+        },
+      ],
+      proyectos: [
+        {
+          id: "p1",
+          data: {
+            organizationId: "orgA",
+            nombre: "Obra",
+            geolocalizacion: { latitude: 1, longitude: 1 },
+          },
+        },
+      ],
+    });
+    const r = await post({
+      tipo: "entrada",
+      fotoComprobacion: "data:image/jpeg;base64,abc123foto",
+    });
+    expect(r.status).toBe(200);
+    const doc = fake.agregados.find((a) => a.data.tipo === "entrada");
+    expect(doc).toBeDefined();
+    expect(doc?.data.fotoComprobacion).toBe(
+      "data:image/jpeg;base64,abc123foto",
+    );
   });
 });

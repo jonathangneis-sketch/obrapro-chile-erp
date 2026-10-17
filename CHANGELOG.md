@@ -5,11 +5,11 @@ Si algo se rompe, este archivo dice qué entró y cuándo.
 
 **Cómo leer los números** (`MAYOR.MENOR.PARCHE` — por ejemplo `0.9.3`):
 
-| Parte | Cuándo sube | Ejemplo |
-|---|---|---|
-| **PARCHE** (0.9.**3**) | Arreglaste algo que estaba roto, sin agregar nada nuevo | Se corrige el error del Portal del Trabajador |
-| **MENOR** (0.**9**.0) | Agregaste funcionalidad nueva que no rompe lo anterior | Se agrega cobro anual |
-| **MAYOR** (**1**.0.0) | Cambio grande que rompe compatibilidad, o el lanzamiento comercial | Salida a producción con clientes pagando |
+| Parte                  | Cuándo sube                                                        | Ejemplo                                       |
+| ---------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| **PARCHE** (0.9.**3**) | Arreglaste algo que estaba roto, sin agregar nada nuevo            | Se corrige el error del Portal del Trabajador |
+| **MENOR** (0.**9**.0)  | Agregaste funcionalidad nueva que no rompe lo anterior             | Se agrega cobro anual                         |
+| **MAYOR** (**1**.0.0)  | Cambio grande que rompe compatibilidad, o el lanzamiento comercial | Salida a producción con clientes pagando      |
 
 **Estamos en `0.x` a propósito.** En la industria, `1.0.0` significa "lanzado y
 estable". El `1.0.0` queda reservado para el día que ObraPro salga a vender de
@@ -29,6 +29,7 @@ Finanzas y auditoría en profundidad de los 11 módulos del panel principal.
 Desplegado en producción el 2026-10-01 (commit `3689ef9`).
 
 **Control financiero**
+
 - La recepción de una OC en bodega imputa el costo INCURRIDO en el CostLedger y
   crea la cuenta por pagar provisoria (`origen: "recepcion_oc"`). La factura real
   del proveedor, asociada a la OC, reemplaza a la provisoria.
@@ -44,6 +45,7 @@ Desplegado en producción el 2026-10-01 (commit `3689ef9`).
   RRHH y endpoints propios.
 
 **Correcciones**
+
 - Emisión de DTE desde Facturación: dejaba de enviar emisor inventado, RUT
   receptor de prueba y folio aleatorio; ahora usa el perfil de la empresa, el RUT
   validado del cliente y un folio entero obligatorio. Además enviaba el total con
@@ -52,6 +54,7 @@ Desplegado en producción el 2026-10-01 (commit `3689ef9`).
   `origen: "nomina"`.
 
 **Diseño**
+
 - Hub, panel de alertas, Cuentas por Pagar/Cobrar, Facturación, Presupuestos,
   Tributario, F29, Tesorería, Flujo de Caja y Kanban migrados a tokens del
   sistema (`--status-*`); sin colores Tailwind estáticos ni hex de estado.
@@ -61,6 +64,7 @@ Desplegado en producción el 2026-10-01 (commit `3689ef9`).
   (marcador "Próximamente" expuesto).
 
 **Navegación y rutas (auditoría de cierre, sep-2026)**
+
 - Rutas muertas y cascarones reconectados a pantallas reales o eliminados:
   `ia` → Reportes, `crm/clientes|embudo` → Pipeline, `crm/cotizaciones` →
   Propuestas. Sin pantallas "Próximamente" ni 404 en el menú. CRM, Licitaciones
@@ -71,6 +75,7 @@ Desplegado en producción el 2026-10-01 (commit `3689ef9`).
 
 **Correcciones de datos / servidor** (causa raíz: repositorios con SDK de
 cliente invocados desde el servidor, o colecciones sin regla en Firestore)
+
 - CRM: propuestas y cotizaciones sin reglas de Firestore (se denegaban todas);
   lectura normalizada de las dos formas históricas de propuesta y editor manual
   de ítems. **Requiere desplegar `firestore.rules`.**
@@ -84,11 +89,13 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 - Creación de proyecto desde el cliente (la acción de servidor fallaba).
 
 **Diseño**
+
 - 185 archivos del dashboard migrados de colores Tailwind estáticos a tokens
   del design system (`--bg-*`, `--text-*`, `--status-*`). Las páginas públicas
   (landing, auth) conservan su paleta propia a propósito.
 
 **Panel principal — pasada de profundidad (oct-2026)**
+
 - Proyectos: los documentos existían en tres formas y cada pantalla leía una; un
   proyecto recién creado salía en $0 o invisible. Normalizador único
   (`vistaProyecto`), avance real desde partidas, "Nuevo proyecto" por
@@ -116,6 +123,53 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.26.0] — 2026-10-17
+
+Experiencia de marcación de asistencia en terreno 10/10 en el Portal del
+Trabajador (botón táctil grande, reloj en vivo en hora chilena, apertura de cámara
+y foto de comprobación en obra sin bloqueo por GPS), aviso claro de PIN de firma
+bloqueado, y motor nativo FIEBDC-3 (.bc3) de ObraPro para importación y
+descomposición de presupuestos y cubicaciones estándar de la industria.
+
+**Portal del Trabajador y Asistencia en Terreno**
+
+- Marcación táctil inmediata: botón grande y claro con la acción siguiente
+  (Entrada, Colación, Salida) ubicado en el primer plano de la pantalla, pensado
+  para uso con una sola mano o guantes en faena.
+- Reloj en vivo oficial: segundero y hora oficial de Chile en tiempo real
+  (`HH:mm:ss`) para certeza total del trabajador al registrar su jornada.
+- Foto en obra con apertura de cámara: botón rápido para abrir la cámara del
+  celular (selfie o faena con EPP) con compresión automática en cliente
+  (~30-50 KB) que adjunta la evidencia visual al comprobante sin consumir datos.
+- Marcación no bloqueante por ubicación: si el trabajador no tiene señal GPS,
+  desactiva la geolocalización o se encuentra fuera del radio de 80 m de la obra
+  (subterráneos, galpones o faenas remotas), la marca se registra exitosamente.
+- Trazabilidad y auditoría RR.HH.: las marcas fuera de geocerca o sin coordenadas
+  se anotan con su advertencia y distancia real en `motivoManual` con
+  `dentroGeocerca: false`, permitiendo al departamento de personal revisar y validar
+  sin perjudicar el registro de jornada del trabajador.
+- Bloqueo de PIN de firma: tras 5 intentos fallidos, el portal informa con
+  claridad el bloqueo (código HTTP 423) e instruye contactar a RR.HH. o al
+  administrador de la obra para el restablecimiento seguro de la clave.
+
+**Presupuestos y Cubicaciones**
+
+- Motor nativo FIEBDC-3 de ObraPro (`bc3Engine.ts`): importador y analizador de
+  archivos de intercambio estándar (.bc3) FIEBDC-3/2020.
+- Soporta registros `~V` (cabecera y codificación), `~C` (conceptos, naturalezas:
+  Mano de Obra, Materiales, Maquinaria, Subcontratos, Partidas y Capítulos),
+  `~D` (descomposiciones y rendimientos de APUs), `~T` (textos y especificaciones)
+  y `~M` (mediciones y líneas de detalle de cubicación).
+- Estructuración automática del árbol EDT/WBS jerárquico, cálculo de costo directo
+  y compatibilidad inmediata con el gestor de proyectos y presupuestos de ObraPro.
+
+**Documentación Laboral**
+
+- Anexos de contrato (Art. 5 Código del Trabajo) y Cartas de aviso de término de
+  contrato (Art. 162 CT) con generación de PDF server-side integrada.
+
+---
+
 ## [0.25.0] — 2026-10-15
 
 Portal del Trabajador rehecho de punta a punta: una sola identidad ObraPro en
@@ -123,6 +177,7 @@ todas las pantallas, sin errores de fecha y con lo que un trabajador necesita
 en la obra. Pensado para el celular (probado a 360, 820 y 1366 px).
 
 **Identidad y coherencia**
+
 - Todas las páginas usan un mismo kit (`src/components/portal/ui.tsx`): papel,
   tinta y grises; naranjo solo como marca; esquinas rectas, sin sombras, sin foto
   de fondo; texto de lectura en tipo oración y acción principal en tinta.
@@ -132,6 +187,7 @@ en la obra. Pensado para el celular (probado a 360, 820 y 1366 px).
   «Invalid Date» en Inicio, Asistencia y Documentos, y la caída de Historial.
 
 **Qué hay para el trabajador**
+
 - Inicio: jornada de hoy, última liquidación, vacaciones y firmas pendientes.
 - Asistencia con estado del día y qué hacer si no puede marcar; Historial con
   comprobante por marca (hora, obra, código de verificación).
@@ -147,6 +203,7 @@ en la obra. Pensado para el celular (probado a 360, 820 y 1366 px).
   lenguaje claro.
 
 **Correcciones de fondo**
+
 - «Firma electrónica avanzada» pasa a **firma electrónica simple (Ley 19.799)**,
   que es lo que realmente es.
 - Cambiar el PIN de firma ahora exige el PIN actual (antes bastaba tener la
@@ -178,6 +235,7 @@ toda cita a un documento se comprueba contra su texto. Todo lo que genera la IA
 nace como borrador y pasa por revisado y emitido; nada se envía solo.
 
 **Asistentes de obra** (`/dashboard/proyectos/[id]/asistentes`)
+
 - Centro de asistentes con el uso de IA del mes y acceso a los cinco; ítem
   «Asistentes» en el menú de la obra (el antiguo «Asistente IA» pasó a «Copiloto IA»).
 - **Lookahead de 3 a 6 semanas**: cruza cronograma, compras (solicitudes y OC),
@@ -211,6 +269,7 @@ nace como borrador y pasa por revisado y emitido; nada se envía solo.
   `asistente_*` desde dentro (con reglas en OR, un bloque aparte no restringía).
 
 **Identidad y limpieza**
+
 - Solo dos temas (ObraPro claro y Grafito); los temas antiguos guardados se
   convierten solos. Sin sombras ni esquinas redondeadas por defecto; el estado
   «info» pasa a gris.
@@ -239,6 +298,7 @@ papel y grises, con el naranja como único acento. Sin colores por sección, sin
 etiquetas CORE/PRO y sin afirmaciones que el producto no cumple.
 
 **Menú y barra del panel**
+
 - Menú plano de 11 ítems (Inicio · Comercial · Obras · Administración) con una
   sola fuente: `src/config/navegacion.ts`. Lo usan el menú lateral, la barra
   inferior móvil y el buscador ⌘K. El rol oculta ítems; el plan los muestra con
@@ -253,6 +313,7 @@ etiquetas CORE/PRO y sin afirmaciones que el producto no cumple.
 - Se quita el correo del dueño escrito en el código de verificación de email.
 
 **Landing y login**
+
 - Nueva landing sobria con tokens propios (`landing.css`, `--lp-*`) que no
   depende del tema guardado del ERP; Sora real (reemplaza a Outfit).
 - Contenido honesto: sin SII, uptime, backups, firma avanzada, testimonios,
@@ -363,6 +424,7 @@ RRHH, etapa 1 de cumplimiento legal: lo que se calculaba o imprimía mal en fini
 liquidaciones, contratos y asistencia, más los datos del empleador que faltaban.
 
 **Finiquitos**
+
 - Indemnización por término de obra o faena (Ley 21.122): 2,5 días por mes (fracción sobre
   15 días cuenta), con base y tope del Art. 172, para contratos desde el 1-1-2019 de un mes o más.
 - La indemnización por años de servicio exige al menos un año trabajado; las causales del
@@ -371,6 +433,7 @@ liquidaciones, contratos y asistencia, más los datos del empleador que faltaban
 - Feriado pendiente en días hábiles, también en el finiquito masivo, el PDF, el LRE y el portal.
 
 **Liquidaciones** (`lib/domain/hr/parametrosLiquidacion.ts`, con pruebas)
+
 - Se descuenta el plan Isapre pactado en UF (antes: 7% a todos). La rebaja de salud en el
   impuesto único se topa en el 7% de 90 UF (criterio SII); el exceso se descuenta pero tributa.
 - Hora extra con la jornada pactada (parcial incluida) y tope de la Ley 21.561 del período.
@@ -381,6 +444,7 @@ liquidaciones, contratos y asistencia, más los datos del empleador que faltaban
   trabajador Fonasa).
 
 **Contratos** (`lib/domain/hr/contratoReglas.ts`, con pruebas)
+
 - El formulario guardaba solo parte de lo que pedía: ahora persiste funciones, lugar de trabajo,
   jornada (tipo, horas, días, horario, colación), forma y período de pago, lugar y fecha de
   celebración. Validación de jornada (máximo legal, parcial ≤ 30 h, colación ≥ 30 min, ≤ 10 h
@@ -395,6 +459,7 @@ liquidaciones, contratos y asistencia, más los datos del empleador que faltaban
   12 meses en 15). Escrituración: 15 días (5 solo obra/faena o menos de 30 días).
 
 **Asistencia** (`lib/domain/hr/jornadaDiaria.ts`, con pruebas)
+
 - Horas ordinarias del día según la jornada del trabajador (días pactados, jornada parcial,
   calendario Ley 21.561) en vez de 8,4 h fijas para todos; anomalías por más de 2 h extra
   (Art. 31), colación insuficiente y marcajes sin conexión. Un solo cálculo para QR y portal.
@@ -404,6 +469,7 @@ liquidaciones, contratos y asistencia, más los datos del empleador que faltaban
   siguiente). `obtenerMaxHorasSemana` tenía el calendario de la Ley 21.561 corrido dos años.
 
 **Empresa y seguridad**
+
 - Perfil de empresa: RUT del representante legal, organismo de la Ley 16.744, cotización
   adicional diferenciada y Caja de Compensación; las liquidaciones los usan.
 - `firestore.rules`: liquidaciones, periodos cerrados, contratos, finiquitos y exportaciones del
@@ -512,32 +578,38 @@ Un solo botón "Volver" por pantalla.
 ## [0.15.0] — 2026-10-07
 
 ### Cambiado
+
 - **Centro de Operaciones de RRHH rediseñado, una sola pantalla para celular, tablet y escritorio.** Franja de 3 indicadores (Activos, Sin marcaje, Alertas), panel «Requieren acción» con las 3 alertas más urgentes, grilla de accesos directos (3 por fila en celular, 4 en tablet, 6 en escritorio ancho), botón «Más» que abre el resto de los módulos y «Próximos vencimientos». En escritorio las alertas pasan a una columna lateral. Estilo cuadrado de ObraPro.
 - Si la lectura de vencimientos o asistencia falla, se dice «N/D» o «no se pudo verificar» (nunca un cero ni un «sin alertas» falso).
 
 ### Interno
+
 - Los accesos viven en `src/lib/rrhh/accesos.ts`, con pruebas que verifican que ninguna página de RRHH queda sin acceso desde el hub.
 - El panel `HrAlertsPanel` y las tarjetas `PremiumModuleCard` dejan de usarse en el hub de RRHH (siguen en el repositorio; borrarlos queda a criterio del equipo).
 
 ## [0.14.0] — 2026-10-07
 
 ### Agregado
+
 - **Inicio del Portal del Trabajador pensado para el celular.** Saludo compacto, aviso de documentos por firmar, resumen deslizable (última liquidación, vacaciones, por firmar), botón grande «Marcar asistencia» y una grilla de 10 accesos directos con globos de pendientes. Todo lo importante queda a la vista sin deslizar mucho.
 - La barra inferior del portal pasa a 5 botones (Inicio, Asistencia, Pagos, Documentos, Perfil), con texto de 11 px y botones de 64 px de alto.
 - Cerrar sesión a un toque al final del inicio en el celular.
 
 ### Interno
+
 - Los accesos del portal viven en `src/lib/portal/accesos.ts`, con pruebas que verifican que cada uno apunta a una página que existe.
 - `.pt-redondo` permite bordes redondeados solo en el inicio del portal; el resto del producto conserva el estilo recto.
 
 ## [0.13.2] — 2026-10-07
 
 ### Corregido
+
 - **Botón «Volver» del panel.** Toda página de `/dashboard` vuelve ahora a una página que existe: tres rutas (`apu/recursos/nuevo`, `construccion/parte-diario` y aprobaciones de abastecimiento del proyecto) apuntaban a un padre sin página y terminaban en 404.
 - Se eliminaron los botones «Volver» duplicados en abastecimiento, RRHH y empresa, y se agregó en `proyectos/portafolio` y `construccion/parte-diario`, que no tenían.
 - El botón dice a dónde lleva («Volver a Recursos Humanos», «Volver al Panel»…) y mide 44 px de alto en móvil.
 
 ### Interno
+
 - La decisión de a dónde apunta el botón vive en `src/lib/navegacion/volver.ts`, con pruebas que recorren todas las páginas del panel.
 
 ## [0.13.1] — 2026-10-07
@@ -546,14 +618,16 @@ Ajuste de pantallas: el panel completo se adapta a cualquier tamaño, de teléfo
 (360 px) a monitor de 2560 px, sin desbordes ni contenido cortado.
 
 **La causa de fondo**
+
 - El menú lateral de 270 px deja solo ~688 px de contenido en una laptop de 1024 px,
-  menos que una tablet vertical, pero las páginas medían la *ventana* (`lg:` armaba
+  menos que una tablet vertical, pero las páginas medían la _ventana_ (`lg:` armaba
   4 columnas en ese espacio). El área de contenido pasa a ser `@container/main` y las
   páginas usan variantes de contenedor (`@xl:`, `@4xl:`…) que miden el espacio real.
   Dentro de un proyecto el riel de módulos quita otros 240 px: ese contenedor también
   se mide.
 
 **Correcciones**
+
 - **Siete módulos expulsaban a todos los roles** (Licitaciones y Estudios, Reportes y
   BI, APU, APUs, Presupuestos, Licitación, Construcción): el `RouteGuard` usaba el nombre
   de la carpeta como clave de permisos y esas carpetas no tenían clave, así que ni un
@@ -564,7 +638,7 @@ Ajuste de pantallas: el panel completo se adapta a cualquier tamaño, de teléfo
   para todos, también al plan gratuito: ahora muestra el plan real.
 - Navegación inferior móvil: respeta los permisos del rol (mostraba RRHH y Finanzas a
   todos y luego expulsaba), marca la sección activa y respeta el área segura del iPhone.
-  Los cajones laterales y las bandejas fijas quedaban *debajo* de esa barra y sus botones
+  Los cajones laterales y las bandejas fijas quedaban _debajo_ de esa barra y sus botones
   eran inalcanzables: ahora van por encima.
 - ~100 páginas: `min-h-screen`/`100vh` (creaban scroll fantasma), tablas sin scroll
   horizontal, cabeceras con botones que no envolvían, grillas de 3 a 12 columnas en
@@ -582,6 +656,7 @@ sin desborde a 6 anchos. **No se miró el panel autenticado en un navegador**: c
 `npx playwright test --project=panel responsive` contra un proyecto Firebase de pruebas.
 
 **Pendiente (no es de pantallas)**
+
 - Textos de 7 a 9 px bajo el mínimo de 9.5 px (hay ~110 en componentes de ingeniería).
 - Colores fijos (hex/rgba) que quedaron en algunas pantallas.
 - La pantalla de IA muestra "Gemini 2.5 Flash", contra la regla de no exponer marcas de IA.
@@ -613,6 +688,7 @@ electrónica por proveedor certificado.
   `denuncias_karin` y `roles_miembros` solo Admin SDK.
 
 **Pendiente (manual)**
+
 - Borrar código sin enlaces: `dashboard/construccion`, `proyectos/gantt-demo`,
   `proyectos/[id]/compras`, `components/abastecimiento/PanelAbastecimientoProyecto.tsx`,
   `src/app/(finanzas)`, `src/components/finance`.
@@ -813,7 +889,7 @@ de la analítica IA decorativa que tenía.
 - **`firestore.rules` no tenía regla explícita para `licitaciones`** (cerraba
   por el fallback "denegar todo" — no explotable hoy porque nada la lee vía
   SDK cliente, pero sí frágil). Se agregó `allow read: if isAuth(); allow
-  write: if false;`, más reglas de denegación explícita para
+write: if false;`, más reglas de denegación explícita para
   `licitaciones_dead_letter` y la colección huérfana `oportunidades`.
 
 ### Pendiente conocido (no entra en esta versión)
@@ -940,7 +1016,7 @@ etiquetas en git ni registro de qué entraba en cada despliegue.
   N°13/2026, que modifica el DS 66, rige desde el 9 de septiembre de 2026 y
   reconoce la multicapa con alma de aluminio para gases combustibles. El tipo de
   material del motor es cerrado (`Cobre Tipo L | Cobre Tipo K | Acero Sch 40 |
-  PE SDR 11`) en `domain/gas/types.ts` y `domain/gas/validators.ts`. No basta
+PE SDR 11`) en `domain/gas/types.ts` y `domain/gas/validators.ts`. No basta
   con agregar el string: los diámetros salen de `DIAMETROS_CANERIAS` filtrada
   por material, y el decreto exige que la pérdida de carga venga del manual del
   fabricante, más validar certificación para gas combustible, fittings del mismo

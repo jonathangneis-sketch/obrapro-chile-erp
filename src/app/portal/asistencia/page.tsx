@@ -23,20 +23,34 @@ import {
   Seccion,
 } from "@/components/portal/ui";
 import { claveDia } from "@/lib/portal/fechas";
-import { estadoDeHoy, normalizarMarcas, type MarcaVista } from "@/components/portal/asistencia/marcas";
+import {
+  estadoDeHoy,
+  normalizarMarcas,
+  type MarcaVista,
+} from "@/components/portal/asistencia/marcas";
 import { EstadoHoyTarjeta } from "@/components/portal/asistencia/EstadoHoyTarjeta";
-import { MarcarAsistencia, MarcaRegistrada } from "@/components/portal/asistencia/MarcarAsistencia";
+import {
+  MarcarAsistencia,
+  MarcaRegistrada,
+} from "@/components/portal/asistencia/MarcarAsistencia";
 import { AyudaSinMarcar } from "@/components/portal/asistencia/AyudaSinMarcar";
 
 export default function AsistenciaPortal() {
   const router = useRouter();
-  const { user, cargando: cargandoSesion, authFetch, salir } = usePortalSession();
+  const {
+    user,
+    cargando: cargandoSesion,
+    authFetch,
+    salir,
+  } = usePortalSession();
 
   const [marcas, setMarcas] = useState<MarcaVista[]>([]);
   const [hoy, setHoy] = useState<string>(() => claveDia(new Date()) ?? "");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [ultimaRegistrada, setUltimaRegistrada] = useState<MarcaVista | null>(null);
+  const [ultimaRegistrada, setUltimaRegistrada] = useState<MarcaVista | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!cargandoSesion && !user) router.replace("/portal/login");
@@ -52,12 +66,23 @@ export default function AsistenciaPortal() {
         router.replace("/portal/login");
         return;
       }
-      const cuerpo = (await res.json().catch(() => ({}))) as { error?: string; marcajes?: unknown; hoy?: unknown };
-      if (!res.ok) throw new Error(cuerpo.error ?? "No se pudo cargar tu asistencia.");
+      const cuerpo = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        marcajes?: unknown;
+        hoy?: unknown;
+      };
+      if (!res.ok)
+        throw new Error(cuerpo.error ?? "No se pudo cargar tu asistencia.");
       setMarcas(normalizarMarcas(cuerpo.marcajes));
-      setHoy(typeof cuerpo.hoy === "string" && cuerpo.hoy ? cuerpo.hoy : (claveDia(new Date()) ?? ""));
+      setHoy(
+        typeof cuerpo.hoy === "string" && cuerpo.hoy
+          ? cuerpo.hoy
+          : (claveDia(new Date()) ?? ""),
+      );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar tu asistencia.");
+      setError(
+        e instanceof Error ? e.message : "No se pudo cargar tu asistencia.",
+      );
     } finally {
       setCargando(false);
     }
@@ -77,7 +102,9 @@ export default function AsistenciaPortal() {
     <PortalPagina
       titulo="Asistencia"
       descripcion="Marca tu entrada, tu colación y tu salida. Aquí ves lo que llevas hoy."
-      acciones={<BotonActualizar onClick={() => void cargar()} cargando={cargando} />}
+      acciones={
+        <BotonActualizar onClick={() => void cargar()} cargando={cargando} />
+      }
     >
       {cargando && marcas.length === 0 && !error ? (
         <Esqueleto filas={3} alto={80} />
@@ -85,11 +112,9 @@ export default function AsistenciaPortal() {
         <ErrorCarga mensaje={error} onReintentar={() => void cargar()} />
       ) : (
         <>
-          {error && <ErrorCarga mensaje={error} onReintentar={() => void cargar()} />}
-          <Seccion titulo="Hoy">
-            <EstadoHoyTarjeta estado={estado} />
-          </Seccion>
-
+          {error && (
+            <ErrorCarga mensaje={error} onReintentar={() => void cargar()} />
+          )}
           {ultimaRegistrada && <MarcaRegistrada marca={ultimaRegistrada} />}
 
           {estado.opciones.length > 0 && (
@@ -100,16 +125,29 @@ export default function AsistenciaPortal() {
                 onMarcada={(marca) => {
                   setUltimaRegistrada(marca);
                   // Se agrega de inmediato para que la pantalla no parpadee mientras se recarga la lista.
-                  if (marca) setMarcas((previas) => [...previas.filter((m) => m.id !== marca.id), marca]);
+                  if (marca)
+                    setMarcas((previas) => [
+                      ...previas.filter((m) => m.id !== marca.id),
+                      marca,
+                    ]);
                   void cargar();
                 }}
               />
             </Seccion>
           )}
 
+          <Seccion titulo="Resumen de hoy">
+            <EstadoHoyTarjeta estado={estado} />
+          </Seccion>
+
           <AyudaSinMarcar />
 
-          <BotonEnlace href="/portal/historial" variante="secundario" icono={History} completo>
+          <BotonEnlace
+            href="/portal/historial"
+            variante="secundario"
+            icono={History}
+            completo
+          >
             Ver mi historial de marcas
           </BotonEnlace>
         </>

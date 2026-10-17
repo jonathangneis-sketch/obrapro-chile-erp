@@ -42,16 +42,25 @@ export function crearDbFalsa(colecciones: Record<string, DocFalso[]>) {
       async get() {
         consultas.push({ coleccion: ruta, filtros: [...filtros], limite });
         const docs = (colecciones[ruta] ?? [])
-          .filter((d) => filtros.every(([c, op, v]) => op !== "==" || d.data[c] === v))
+          .filter((d) =>
+            filtros.every(([c, op, v]) => op !== "==" || d.data[c] === v),
+          )
           .map((d) => ({ id: d.id, exists: true, data: () => d.data }));
-        return { docs, empty: docs.length === 0, forEach: (f: (d: (typeof docs)[number]) => void) => docs.forEach(f) };
+        return {
+          docs,
+          empty: docs.length === 0,
+          forEach: (f: (d: (typeof docs)[number]) => void) => docs.forEach(f),
+        };
       },
       doc(id?: string) {
         const idFinal = id ?? "id-generado";
         return {
           id: idFinal,
           async get() {
-            return snapDoc((colecciones[ruta] ?? []).find((x) => x.id === idFinal), idFinal);
+            return snapDoc(
+              (colecciones[ruta] ?? []).find((x) => x.id === idFinal),
+              idFinal,
+            );
           },
           collection: (sub: string) => coleccion(`${ruta}/${idFinal}/${sub}`),
         };
@@ -70,6 +79,26 @@ export function crearDbFalsa(colecciones: Record<string, DocFalso[]>) {
       const partes = ruta.split("/");
       const id = partes.pop() as string;
       return coleccion(partes.join("/")).doc(id);
+    },
+    async runTransaction<T>(
+      updateFunction: (tx: {
+        get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
+        set: (ref: { id: string }, data: Record<string, unknown>) => void;
+        update: (ref: { id: string }, data: Record<string, unknown>) => void;
+      }) => Promise<T>,
+    ): Promise<T> {
+      const tx = {
+        async get(ref: { get: () => Promise<unknown> }) {
+          return ref.get();
+        },
+        set(ref: { id: string }, data: Record<string, unknown>) {
+          agregados.push({ coleccion: ref.id, data });
+        },
+        update(ref: { id: string }, data: Record<string, unknown>) {
+          agregados.push({ coleccion: ref.id, data });
+        },
+      };
+      return updateFunction(tx);
     },
   };
 

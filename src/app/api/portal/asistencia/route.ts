@@ -6,7 +6,10 @@ import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import type { GeoPoint } from "@/types/asistencia";
 import { resolverHoraMarcaje } from "@/lib/domain/hr/jornadaDiaria";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
-import { actualizarResumenJornada, datosJornadaTrabajador } from "@/lib/services/resumenJornadaAdminService";
+import {
+  actualizarResumenJornada,
+  datosJornadaTrabajador,
+} from "@/lib/services/resumenJornadaAdminService";
 import { claveDia } from "@/lib/portal/fechas";
 import { marcaADto, TIPOS_MARCA, type MarcaDTO } from "./marcaDto";
 
@@ -17,7 +20,10 @@ class MarcajeRechazado extends Error {}
 
 /** Respuesta JSON que nunca se guarda en caché: son las marcas del trabajador. */
 function responder(cuerpo: unknown, status = 200) {
-  return NextResponse.json(cuerpo, { status, headers: { "Cache-Control": "private, no-store, max-age=0" } });
+  return NextResponse.json(cuerpo, {
+    status,
+    headers: { "Cache-Control": "private, no-store, max-age=0" },
+  });
 }
 
 /** Cuántas marcas devuelve el GET: 100 por defecto, hasta 300 con `?limite=`. */
@@ -36,17 +42,22 @@ function buildMarcajeHash(
   return createHash("sha256").update(raw).digest("hex");
 }
 
-function getDistanceFromLatLonInM(lat1: number, lon1: number, lat2: number, lon2: number) {
+function getDistanceFromLatLonInM(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+) {
   const R = 6371e3; // Radio de la Tierra en metros
-  const p1 = lat1 * Math.PI/180;
-  const p2 = lat2 * Math.PI/180;
-  const dp = (lat2-lat1) * Math.PI/180;
-  const dl = (lon2-lon1) * Math.PI/180;
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dp = ((lat2 - lat1) * Math.PI) / 180;
+  const dl = ((lon2 - lon1) * Math.PI) / 180;
 
-  const a = Math.sin(dp/2) * Math.sin(dp/2) +
-            Math.cos(p1) * Math.cos(p2) *
-            Math.sin(dl/2) * Math.sin(dl/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  const a =
+    Math.sin(dp / 2) * Math.sin(dp / 2) +
+    Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
   return Math.round(R * c);
 }
@@ -58,7 +69,12 @@ export async function POST(request: NextRequest) {
   const organizationId = sesion.organizationId;
   const trabajadorId = sesion.trabajadorId;
 
-  let body: { tipo: string; geolocalizacion?: GeoPoint | null; timestampOffline?: number };
+  let body: {
+    tipo: string;
+    geolocalizacion?: GeoPoint | null;
+    timestampOffline?: number;
+    fotoComprobacion?: string | null;
+  };
   try {
     body = await request.json();
   } catch {
@@ -73,7 +89,10 @@ export async function POST(request: NextRequest) {
   const db = adminDb();
 
   // Obtener trabajador para saber su proyecto actual y nombre completo
-  const trabajadorSnap = await db.collection("trabajadores").doc(trabajadorId).get();
+  const trabajadorSnap = await db
+    .collection("trabajadores")
+    .doc(trabajadorId)
+    .get();
   if (!trabajadorSnap.exists) {
     return responder({ error: "Trabajador no encontrado." }, 404);
   }
@@ -82,52 +101,60 @@ export async function POST(request: NextRequest) {
     return responder({ error: "Trabajador no autorizado." }, 403);
   }
 
-  const proyectoId = typeof trabajadorData.proyectoId === "string" ? trabajadorData.proyectoId : "";
+  const proyectoId =
+    typeof trabajadorData.proyectoId === "string"
+      ? trabajadorData.proyectoId
+      : "";
   if (!proyectoId) {
     return responder(
-      { error: "Aún no tienes una obra asignada. Avísale a tu jefatura o a Recursos Humanos para poder marcar." },
+      {
+        error:
+          "Aún no tienes una obra asignada. Avísale a tu jefatura o a Recursos Humanos para poder marcar.",
+      },
       422,
     );
   }
-  const trabajadorNombre = `${trabajadorData.nombres || ""} ${trabajadorData.apellidos || ""}`.trim();
+  const trabajadorNombre =
+    `${trabajadorData.nombres || ""} ${trabajadorData.apellidos || ""}`.trim();
 
   const proyectoSnap = await db.collection("proyectos").doc(proyectoId).get();
   const proyectoData = proyectoSnap.exists ? proyectoSnap.data() : null;
-  const nombreObra = typeof proyectoData?.nombre === "string" ? proyectoData.nombre : null;
+  const nombreObra =
+    typeof proyectoData?.nombre === "string" ? proyectoData.nombre : null;
 
   const orgPath = `organizaciones/${organizationId}`;
   const tailRef = db.doc(`${orgPath}/asistencia_tails/${trabajadorId}`);
   const docRef = db.collection(`${orgPath}/marcajes_asistencia`).doc();
 
-  // Fuzzy Geofencing
+  // Geofencing informativo (no bloqueante: la marca siempre se registra para
+  // no perjudicar al trabajador si está en un subterráneo, galpón o zona sin GPS).
+  // La ubicación y distancia quedan registradas para auditoría de RR.HH.
   let distanciaMetros: number | null = null;
   let dentroGeocerca: boolean | null = null;
-  let errorGPS = "";
-  
+  let advertenciaUbicacion: string | null = null;
+
   if (body.geolocalizacion && proyectoData?.geolocalizacion) {
     distanciaMetros = getDistanceFromLatLonInM(
-      body.geolocalizacion.lat, 
-      body.geolocalizacion.lng, 
-      proyectoData.geolocalizacion.latitude, 
-      proyectoData.geolocalizacion.longitude
+      body.geolocalizacion.lat,
+      body.geolocalizacion.lng,
+      proyectoData.geolocalizacion.latitude,
+      proyectoData.geolocalizacion.longitude,
     );
     // 50m radio oficial + 30m tolerancia GPS (Fuzzy) = 80m MAX
     dentroGeocerca = distanciaMetros <= 80;
     if (!dentroGeocerca) {
-      errorGPS = `Estás demasiado lejos de la obra (${distanciaMetros} metros). Acércate e inténtalo de nuevo.`;
+      advertenciaUbicacion = `Marcado a ${distanciaMetros} metros de la obra (fuera del radio recomendado)`;
     }
   } else if (!body.geolocalizacion) {
-    errorGPS = "Necesitamos tu ubicación GPS para verificar que estás en la obra.";
-  }
-
-  if (errorGPS) {
-    return responder({ error: errorGPS }, 400);
+    advertenciaUbicacion = "Marcado sin geolocalización satelital";
   }
 
   try {
     const marcaje = await db.runTransaction(async (tx) => {
       const tailSnap = await tx.get(tailRef);
-      const tail = tailSnap.exists ? (tailSnap.data() as { hash: string; timestamp?: number }) : null;
+      const tail = tailSnap.exists
+        ? (tailSnap.data() as { hash: string; timestamp?: number })
+        : null;
       const hashPrevio = tail?.hash ?? "GENESIS";
 
       // ⚠ CORREGIDO 2026-10-08 — antes se aceptaba cualquier hora del
@@ -139,7 +166,10 @@ export async function POST(request: NextRequest) {
       const recibidoEnMs = Date.now();
       const hora = resolverHoraMarcaje({
         ahoraMs: recibidoEnMs,
-        timestampOfflineMs: typeof body.timestampOffline === "number" ? body.timestampOffline : null,
+        timestampOfflineMs:
+          typeof body.timestampOffline === "number"
+            ? body.timestampOffline
+            : null,
         ultimoMarcajeMs: tail?.timestamp ?? null,
       });
       if (!hora.ok) throw new MarcajeRechazado(hora.error);
@@ -148,7 +178,14 @@ export async function POST(request: NextRequest) {
       // Fecha civil de Chile: con toISOString() (UTC) un marcaje después de
       // las 21:00 quedaba en el día siguiente.
       const fechaISO = fechaISOChile(new Date(timestampMs));
-      const hash = buildMarcajeHash(hashPrevio, trabajadorId, tipo, proyectoId, organizationId, timestampMs);
+      const hash = buildMarcajeHash(
+        hashPrevio,
+        trabajadorId,
+        tipo,
+        proyectoId,
+        organizationId,
+        timestampMs,
+      );
 
       const marcajePayload = {
         organizationId,
@@ -163,16 +200,27 @@ export async function POST(request: NextRequest) {
         validadoPor: trabajadorId,
         validadoPorNombre: trabajadorNombre,
         geolocalizacion: body.geolocalizacion || null,
+        fotoComprobacion:
+          typeof body.fotoComprobacion === "string"
+            ? body.fotoComprobacion
+            : null,
         dentroGeocerca,
         distanciaMetros,
         hashPrevio,
         hash,
         estado: "valido",
-        motivoManual: distanciaMetros && distanciaMetros > 50 && distanciaMetros <= 80 ? "Marcado con baja precisión de GPS" : "Marcado desde Portal Trabajador",
+        motivoManual:
+          advertenciaUbicacion ??
+          (distanciaMetros && distanciaMetros > 50 && distanciaMetros <= 80
+            ? "Marcado con baja precisión de GPS"
+            : "Marcado desde Portal Trabajador"),
         marcajeCorregidoId: null,
       };
 
-      tx.set(docRef, { ...marcajePayload, _serverTimestamp: FieldValue.serverTimestamp() });
+      tx.set(docRef, {
+        ...marcajePayload,
+        _serverTimestamp: FieldValue.serverTimestamp(),
+      });
       tx.set(tailRef, { hash, timestamp: timestampMs });
 
       return { id: docRef.id, ...marcajePayload };
@@ -210,10 +258,18 @@ export async function POST(request: NextRequest) {
       trabajadorId,
       trabajadorNombre,
       fechaISO: marcaje.fechaISO,
-      jornada: await datosJornadaTrabajador(organizationId, trabajadorId, trabajadorData, marcaje.fechaISO),
+      jornada: await datosJornadaTrabajador(
+        organizationId,
+        trabajadorId,
+        trabajadorData,
+        marcaje.fechaISO,
+      ),
     });
 
-    return responder({ ok: true, marcaje: marcaADto(marcaje.id, marcaje, nombreObra) });
+    return responder({
+      ok: true,
+      marcaje: marcaADto(marcaje.id, marcaje, nombreObra),
+    });
   } catch (error) {
     if (error instanceof MarcajeRechazado) {
       return responder({ error: error.message }, 422);
@@ -235,7 +291,10 @@ export async function GET(request: NextRequest) {
   const { sesion } = auth;
 
   const pedido = Number(request.nextUrl.searchParams.get("limite"));
-  const limite = Number.isFinite(pedido) && pedido > 0 ? Math.min(Math.floor(pedido), LIMITE_MAXIMO) : LIMITE_POR_DEFECTO;
+  const limite =
+    Number.isFinite(pedido) && pedido > 0
+      ? Math.min(Math.floor(pedido), LIMITE_MAXIMO)
+      : LIMITE_POR_DEFECTO;
 
   const db = adminDb();
   try {
@@ -248,17 +307,31 @@ export async function GET(request: NextRequest) {
 
     // Filtro de estado en memoria — más simple y sin índice compuesto.
     // El portal solo ve sus propios marcajes, el volumen es pequeño.
-    const docs = snap.docs.filter((d) => (d.data().estado ?? "valido") !== "anulado");
+    const docs = snap.docs.filter(
+      (d) => (d.data().estado ?? "valido") !== "anulado",
+    );
 
     // Nombre de cada obra (una lectura por obra distinta), solo si es de la misma organización.
-    const ids = [...new Set(docs.map((d) => d.data().proyectoId).filter((p): p is string => typeof p === "string" && p !== ""))];
+    const ids = [
+      ...new Set(
+        docs
+          .map((d) => d.data().proyectoId)
+          .filter((p): p is string => typeof p === "string" && p !== ""),
+      ),
+    ];
     const nombres = new Map<string, string | null>();
     await Promise.all(
       ids.map(async (id) => {
         try {
           const p = await db.collection("proyectos").doc(id).get();
           const datos = p.exists ? p.data() : undefined;
-          nombres.set(id, datos?.organizationId === sesion.organizationId && typeof datos?.nombre === "string" ? datos.nombre : null);
+          nombres.set(
+            id,
+            datos?.organizationId === sesion.organizationId &&
+              typeof datos?.nombre === "string"
+              ? datos.nombre
+              : null,
+          );
         } catch {
           nombres.set(id, null);
         }
@@ -268,7 +341,8 @@ export async function GET(request: NextRequest) {
     const marcajes = docs
       .map((d) => {
         const data = d.data();
-        const proyectoId = typeof data.proyectoId === "string" ? data.proyectoId : "";
+        const proyectoId =
+          typeof data.proyectoId === "string" ? data.proyectoId : "";
         return marcaADto(d.id, data, nombres.get(proyectoId) ?? null);
       })
       .filter((m): m is MarcaDTO => m !== null)
@@ -278,6 +352,12 @@ export async function GET(request: NextRequest) {
     return responder({ ok: true, marcajes, hoy: claveDia(new Date()) });
   } catch (e) {
     console.error("[api/portal/asistencia GET] Error", e);
-    return responder({ error: "No pudimos cargar tus marcas. Inténtalo de nuevo en un momento." }, 500);
+    return responder(
+      {
+        error:
+          "No pudimos cargar tus marcas. Inténtalo de nuevo en un momento.",
+      },
+      500,
+    );
   }
 }

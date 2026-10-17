@@ -22,12 +22,27 @@ export interface FirmaPendiente {
 }
 
 /** Mensaje para el trabajador según lo que respondió la ruta de firma. */
-export function mensajeFirma(cuerpo: { error?: unknown; pinNoConfigurado?: unknown } | null): string {
-  if (cuerpo?.pinNoConfigurado) return "Todavía no creaste tu PIN de firma. Créalo en Más › Mi perfil.";
-  return typeof cuerpo?.error === "string" && cuerpo.error ? cuerpo.error : "No se pudo registrar tu firma.";
+export function mensajeFirma(
+  cuerpo: {
+    error?: unknown;
+    pinNoConfigurado?: unknown;
+    pinBloqueado?: unknown;
+  } | null,
+): string {
+  if (cuerpo?.pinBloqueado) {
+    return "Tu PIN de firma está bloqueado por seguridad. Contacta a RR.HH. o a tu jefatura de obra para restablecerlo.";
+  }
+  if (cuerpo?.pinNoConfigurado)
+    return "Todavía no creaste tu PIN de firma. Créalo en Más › Mi perfil.";
+  return typeof cuerpo?.error === "string" && cuerpo.error
+    ? cuerpo.error
+    : "No se pudo registrar tu firma.";
 }
 
-export function useFirmaPortal(authFetch: AuthFetch, alFirmar: () => Promise<void> | void) {
+export function useFirmaPortal(
+  authFetch: AuthFetch,
+  alFirmar: () => Promise<void> | void,
+) {
   const [pendiente, setPendiente] = useState<FirmaPendiente | null>(null);
   const refs = useRef({ authFetch, alFirmar });
   useEffect(() => {
