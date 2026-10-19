@@ -33,6 +33,7 @@ import {
   LogOut,
   Coffee,
   Search,
+  IdCard,
   QrCode,
   Shield,
   Wifi,
@@ -165,6 +166,26 @@ export default function MarcaAsistenciaPage() {
   const [dentro, setDentro] = useState<boolean | null>(null);
   const [confirmado, setConfirmado] = useState<MarcajeConfirmado | null>(null);
   const [guardando, setGuardando] = useState(false);
+  /**
+   * PIN de firma del trabajador. La sesión de esta página es anónima, así que el
+   * servidor exige esta prueba antes de registrar el marcaje (ver
+   * lib/auth/vinculoQr.ts). Nunca se guarda en estado persistente ni en
+   * localStorage: se usa una vez y se descarta.
+   */
+  const [pin, setPin] = useState("");
+  /**
+   * RUT tipeado por el trabajador. Es la vía PRIVADA de identificación: escribir
+   * el RUT no requiere que la pantalla muestre la nómina de la obra.
+   *
+   * Antes, el QR entregaba la lista completa de trabajadores activos y el
+   * campo elegía de un listado. Eso significa que cualquier persona que
+   * fotografiara el QR en la faena podía leer los nombres de toda la nómina y,
+   * con ellos, intentar un PIN contra cada uno. Con el RUT como camino
+   * principal, esa enumeración deja de ser necesaria para el uso normal; la
+   * lista queda como alternativa para quien no tenga su RUT a mano.
+   */
+  const [rutIngresado, setRutIngresado] = useState("");
+  const [mostrarLista, setMostrarLista] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hora, setHora] = useState(horaActual());
   const [online, setOnline] = useState(true);
@@ -208,7 +229,9 @@ export default function MarcaAsistenciaPage() {
         // lo que exigía reglas abiertas a cualquier usuario anónimo y exponía
         // RUT, sueldo, AFP y previsión de toda la organización. Ahora el
         // endpoint valida con Admin SDK y solo devuelve nombre e id.
-        const res = await fetch(`/api/asistencia/qr/${encodeURIComponent(token)}`);
+        const res = await fetch(
+          `/api/asistencia/qr/${encodeURIComponent(token)}`,
+        );
         if (!res.ok) {
           setPaso("error_token");
           return;
@@ -303,12 +326,27 @@ export default function MarcaAsistenciaPage() {
           tipo: tipoSel,
           geolocalizacion: geo,
           deviceId,
+          // Solo se envía si el trabajador lo tecleó: el servidor lo exige la
+          // primera vez (vincular sesión) y lo omite después.
+          ...(pin ? { pin } : {}),
         }),
       });
       const marcaje = await res.json();
       if (!res.ok) {
+        // El PIN no era correcto o faltaba: se limpia el campo para reintentar
+        // sin que el trabajador tenga que editar el texto ya escrito.
+        if (
+          marcaje?.pinRequerido ||
+          marcaje?.pinNoConfigurado ||
+          res.status === 401 ||
+          res.status === 423
+        ) {
+          setPin("");
+        }
         throw new Error(marcaje.error ?? "Error al registrar el marcaje.");
       }
+      // El marcaje quedó escrito: el PIN ya no se necesita en pantalla.
+      setPin("");
       setConfirmado({
         trabajadorNombre:
           `${trabajadorSel.nombres} ${trabajadorSel.apellidos}`.trim(),
@@ -330,10 +368,15 @@ export default function MarcaAsistenciaPage() {
 
   const filtrados = trabajadores.filter((t) => {
     const s = search.toLowerCase();
+    // `rut` no viene en la respuesta pública del QR (solo `{id, nombres,
+    // apellidos}`), pero `id` ES el RUT según `Trabajador`. Antes este filtro
+    // hacía `t.rut.includes(...)` a secas y reventaba con `rut` indefinido
+    // en cuanto alguien abría la lista alternativa.
+    const rut = t.rut ?? t.id ?? "";
     return (
       t.nombres.toLowerCase().includes(s) ||
       t.apellidos.toLowerCase().includes(s) ||
-      t.rut.includes(s)
+      rut.toLowerCase().includes(s)
     );
   });
 
@@ -605,8 +648,10 @@ export default function MarcaAsistenciaPage() {
                 >
                   ¿Quién eres?
                 </label>
+
+                {/* Camino privado: escribir el RUT. No revela la nómina. */}
                 <div style={{ position: "relative" }}>
-                  <Search
+                  <IdCard
                     size={15}
                     style={{
                       position: "absolute",
@@ -614,129 +659,199 @@ export default function MarcaAsistenciaPage() {
                       top: "50%",
                       transform: "translateY(-50%)",
                       color: "#475569",
+                      pointerEvents: "none",
                     }}
                   />
                   <input
                     type="text"
-                    placeholder="Busca tu nombre o RUT..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder="Escribe tu RUT"
+                    value={rutIngresado}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setRutIngresado(v);
+                      // La búsqueda es LOCAL contra la nómina ya cargada: no es una
+                      // consulta nueva al servidor ni una enumeración.
+                      // `rut` puede venir vacío (la respuesta del QR solo manda
+                      // `{id, nombres, apellidos}`), y `id` es el RUT.
+                      const limpio = v.replace(/[.\-\s]/g, "").toUpperCase();
+                      if (limpio.length >= 3) {
+                        const hit = trabajadores.find((t) => {
+                          const rut = t.rut ?? t.id ?? "";
+                          return (
+                            rut.replace(/[.\-\s]/g, "").toUpperCase() === limpio
+                          );
+                        });
+                        if (hit) setTrabajadorSel(hit);
+                      }
+                    }}
                     style={{
                       width: "100%",
-                      padding: "11px 12px 11px 36px",
+                      height: 48,
+                      padding: "0 12px 0 36px",
                       background: "#111827",
-                      border: "1px solid #1e293b",
+                      border: `1px solid ${
+                        trabajadorSel && rutIngresado.trim()
+                          ? "#10b981"
+                          : "#1e293b"
+                      }`,
                       borderRadius: 10,
                       color: "#e2e8f0",
-                      fontSize: 14,
+                      fontSize: 16,
                       outline: "none",
                     }}
                     autoFocus
                   />
                 </div>
-              </div>
 
-              {/* Lista de trabajadores */}
-              <div
-                style={{
-                  background: "#111827",
-                  border: "1px solid #1e293b",
-                  borderRadius: 12,
-                  overflow: "hidden",
-                  maxHeight: 280,
-                  overflowY: "auto",
-                  marginBottom: 20,
-                }}
-              >
-                {filtrados.length === 0 ? (
+                {trabajadorSel ? (
                   <div
                     style={{
-                      padding: "24px",
-                      textAlign: "center",
-                      color: "#475569",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      marginTop: 10,
+                      padding: "10px 12px",
+                      background: "rgba(16,185,129,0.08)",
+                      border: "1px solid rgba(16,185,129,0.25)",
+                      borderRadius: 10,
                       fontSize: 13,
+                      color: "#6ee7b7",
                     }}
                   >
-                    No se encontró ningún trabajador
+                    <CheckCircle2 size={15} />
+                    {trabajadorSel.nombres} {trabajadorSel.apellidos}
                   </div>
                 ) : (
-                  filtrados.map((t) => (
-                    <button
-                      key={t.id}
-                      onClick={() => setTrabajadorSel(t)}
-                      style={{
-                        width: "100%",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        padding: "13px 16px",
-                        background:
-                          trabajadorSel?.id === t.id
-                            ? "rgba(45,107,228,0.1)"
-                            : "transparent",
-                        border: "none",
-                        borderBottom: "1px solid #1e293b",
-                        cursor: "pointer",
-                        textAlign: "left",
-                        transition: "background 0.1s",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: "50%",
-                          flexShrink: 0,
-                          background:
-                            trabajadorSel?.id === t.id
-                              ? "rgba(45,107,228,0.2)"
-                              : "#1e293b",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <User
-                          size={16}
-                          color={
-                            trabajadorSel?.id === t.id ? "#2D6BE4" : "#475569"
-                          }
-                        />
-                      </div>
-                      <div>
-                        <div
-                          style={{
-                            fontSize: 14,
-                            fontWeight: 600,
-                            color:
-                              trabajadorSel?.id === t.id
-                                ? "#f1f5f9"
-                                : "#94a3b8",
-                          }}
-                        >
-                          {t.nombres} {t.apellidos}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: "#475569",
-                            fontFamily: "monospace",
-                          }}
-                        >
-                          {formatRUT(t.rut)} · {t.cargoId || "Trabajador"}
-                        </div>
-                      </div>
-                      {trabajadorSel?.id === t.id && (
-                        <CheckCircle2
-                          size={16}
-                          color="#2D6BE4"
-                          style={{ marginLeft: "auto" }}
-                        />
-                      )}
-                    </button>
-                  ))
+                  <button
+                    type="button"
+                    onClick={() => setMostrarLista((v) => !v)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      marginTop: 10,
+                      background: "none",
+                      border: "none",
+                      color: "#64748b",
+                      fontSize: 13,
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  >
+                    <Search size={13} />
+                    {mostrarLista
+                      ? "Ocultar la lista"
+                      : "No tengo mi RUT a mano · ver lista"}
+                  </button>
                 )}
               </div>
+
+              {/* Lista de trabajadores — alternativa, no camino principal */}
+              {mostrarLista && (
+                <div
+                  style={{
+                    background: "#111827",
+                    border: "1px solid #1e293b",
+                    borderRadius: 12,
+                    overflow: "hidden",
+                    maxHeight: 280,
+                    overflowY: "auto",
+                    marginBottom: 20,
+                  }}
+                >
+                  {filtrados.length === 0 ? (
+                    <div
+                      style={{
+                        padding: "24px",
+                        textAlign: "center",
+                        color: "#475569",
+                        fontSize: 13,
+                      }}
+                    >
+                      No se encontró ningún trabajador
+                    </div>
+                  ) : (
+                    filtrados.map((t) => (
+                      <button
+                        key={t.id}
+                        onClick={() => setTrabajadorSel(t)}
+                        style={{
+                          width: "100%",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12,
+                          padding: "13px 16px",
+                          background:
+                            trabajadorSel?.id === t.id
+                              ? "rgba(45,107,228,0.1)"
+                              : "transparent",
+                          border: "none",
+                          borderBottom: "1px solid #1e293b",
+                          cursor: "pointer",
+                          textAlign: "left",
+                          transition: "background 0.1s",
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: "50%",
+                            flexShrink: 0,
+                            background:
+                              trabajadorSel?.id === t.id
+                                ? "rgba(45,107,228,0.2)"
+                                : "#1e293b",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <User
+                            size={16}
+                            color={
+                              trabajadorSel?.id === t.id ? "#2D6BE4" : "#475569"
+                            }
+                          />
+                        </div>
+                        <div>
+                          <div
+                            style={{
+                              fontSize: 14,
+                              fontWeight: 600,
+                              color:
+                                trabajadorSel?.id === t.id
+                                  ? "#f1f5f9"
+                                  : "#94a3b8",
+                            }}
+                          >
+                            {t.nombres} {t.apellidos}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 11,
+                              color: "#475569",
+                              fontFamily: "monospace",
+                            }}
+                          >
+                            {formatRUT(t.rut)} · {t.cargoId || "Trabajador"}
+                          </div>
+                        </div>
+                        {trabajadorSel?.id === t.id && (
+                          <CheckCircle2
+                            size={16}
+                            color="#2D6BE4"
+                            style={{ marginLeft: "auto" }}
+                          />
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
 
               {/* Error */}
               {errorMsg && (
@@ -757,6 +872,64 @@ export default function MarcaAsistenciaPage() {
                   <AlertTriangle size={14} /> {errorMsg}
                 </div>
               )}
+
+              {/* PIN de firma — prueba de identidad del marcaje.
+                  La sesión de esta página es anónima: sin este PIN el servidor
+                  no acepta el marcaje (SEC-01). Altura 48px y teclado numérico
+                  porque se teclea con guantes y en pantalla sucia. */}
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: 14,
+                  color: "#94a3b8",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  letterSpacing: "0.04em",
+                  textTransform: "uppercase",
+                }}
+              >
+                Tu PIN de firma
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  pattern="[0-9]*"
+                  maxLength={8}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+                  placeholder="••••"
+                  aria-label="PIN de firma del trabajador"
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    marginTop: 8,
+                    padding: "0 16px",
+                    height: 48,
+                    background: "#111827",
+                    border: "1px solid #1e293b",
+                    borderRadius: 10,
+                    color: "#e2e8f0",
+                    fontSize: 22,
+                    letterSpacing: "0.4em",
+                    textAlign: "center",
+                    outline: "none",
+                  }}
+                />
+                <span
+                  style={{
+                    display: "block",
+                    marginTop: 6,
+                    fontSize: 11,
+                    fontWeight: 400,
+                    textTransform: "none",
+                    letterSpacing: 0,
+                    color: "#475569",
+                  }}
+                >
+                  Es el mismo con el que firmas tus liquidaciones. Se pide una
+                  sola vez por teléfono.
+                </span>
+              </label>
 
               {/* Botón marcar */}
               <button

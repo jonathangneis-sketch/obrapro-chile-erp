@@ -4,7 +4,7 @@
  * Firma con PIN del Portal del Trabajador.
  *
  * Es una firma electrónica SIMPLE (Ley 19.799): el trabajador se identifica con
- * su sesión y su PIN de 4 dígitos, y el sistema deja registrado quién firmó, qué
+ * su sesión y su PIN de 6 dígitos, y el sistema deja registrado quién firmó, qué
  * documento, y cuándo. No usa el certificado de un prestador acreditado, por eso
  * el modal dice siempre «simple», sin importar el título que le pase cada pantalla.
  *
@@ -15,7 +15,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Delete, Loader2, Lock, X } from "lucide-react";
+import { CheckCircle2, Delete, Loader2, Lock, X } from "lucide-react";
 import { BotonIcono } from "@/components/portal/ui";
 
 interface FirmaSeguraModalProps {
@@ -29,7 +29,18 @@ interface FirmaSeguraModalProps {
   actionText?: string;
 }
 
-const LARGO_PIN = 4;
+/**
+ * Largo máximo del PIN: 6 dígitos (SEC-02 — antes 4, que son solo 10.000
+ * combinaciones y se podían forzar).
+ *
+ * `LARGO_PIN_MIN` existe porque los PIN ya configurados antes del cambio
+ * siguen siendo de 4 dígitos y deben poder verificarse. Por eso el envío
+ * automático ocurre a los 6 dígitos, y para un PIN legado de 4 hay un botón
+ * "Confirmar" explícito: sin él, teclear 4 dígitos dispararía el envío
+ * automático y nunca dejaría llegar a 6.
+ */
+const LARGO_PIN = 6;
+const LARGO_PIN_MIN = 4;
 
 function PanelPin({
   onClose,
@@ -72,11 +83,19 @@ function PanelPin({
       setConError(false);
       pinRef.current += digito;
       setPin(pinRef.current);
-      // El cuarto dígito firma de inmediato: un toque menos con las manos sucias.
+      // El sexto dígito firma de inmediato: un toque menos con las manos sucias.
+      // A 4 dígitos NO se autoenvía — puede ser un PIN legado de 4, y en ese
+      // caso el envío lo dispara el botón "Confirmar".
       if (pinRef.current.length === LARGO_PIN) void enviar(pinRef.current);
     },
     [enviar],
   );
+
+  const confirmar = useCallback(() => {
+    if (enviando.current || pinRef.current.length < LARGO_PIN_MIN) return;
+    setConError(false);
+    void enviar(pinRef.current);
+  }, [enviar]);
 
   const borrar = useCallback(() => {
     if (enviando.current) return;
@@ -129,15 +148,23 @@ function PanelPin({
                 <Lock size={19} strokeWidth={1.75} aria-hidden />
               </span>
               <div className="min-w-0">
-                <h2 id="firma-titulo" className="font-display text-[20px] font-bold leading-tight tracking-[-0.01em] text-[var(--pt-text)]">
+                <h2
+                  id="firma-titulo"
+                  className="font-display text-[20px] font-bold leading-tight tracking-[-0.01em] text-[var(--pt-text)]"
+                >
                   {title}
                 </h2>
-                <p id="firma-detalle" className="mt-1 text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
+                <p
+                  id="firma-detalle"
+                  className="mt-1 text-[14px] leading-relaxed text-[var(--pt-text-soft)]"
+                >
                   {subtitle}
                 </p>
               </div>
             </div>
-            {!cargando && <BotonIcono icono={X} etiqueta="Cerrar" onClick={onClose} />}
+            {!cargando && (
+              <BotonIcono icono={X} etiqueta="Cerrar" onClick={onClose} />
+            )}
           </div>
 
           <div className="px-4 pt-5">
@@ -152,10 +179,16 @@ function PanelPin({
                 <div
                   key={i}
                   className={`flex h-16 w-14 items-center justify-center border-2 bg-[var(--pt-surface)] ${
-                    conError ? "border-[var(--pt-danger)]" : pin.length > i ? "border-[var(--pt-ink)]" : "border-[var(--pt-border)]"
+                    conError
+                      ? "border-[var(--pt-danger)]"
+                      : pin.length > i
+                        ? "border-[var(--pt-ink)]"
+                        : "border-[var(--pt-border)]"
                   }`}
                 >
-                  {pin.length > i && <span className="h-3.5 w-3.5 bg-[var(--pt-ink)]" />}
+                  {pin.length > i && (
+                    <span className="h-3.5 w-3.5 bg-[var(--pt-ink)]" />
+                  )}
                 </div>
               ))}
             </motion.div>
@@ -164,7 +197,9 @@ function PanelPin({
               role={conError ? "alert" : undefined}
               className="mt-3 min-h-5 text-center text-[14px] font-semibold text-[var(--pt-danger)]"
             >
-              {conError ? "No se pudo validar tu PIN. Inténtalo de nuevo." : null}
+              {conError
+                ? "No se pudo validar tu PIN. Inténtalo de nuevo."
+                : null}
             </p>
           </div>
 
@@ -174,8 +209,14 @@ function PanelPin({
                 role="status"
                 className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--pt-surface)] opacity-95"
               >
-                <Loader2 size={32} className="animate-spin text-[var(--pt-text)]" aria-hidden />
-                <p className="text-[15px] font-semibold text-[var(--pt-text)]">{actionText}</p>
+                <Loader2
+                  size={32}
+                  className="animate-spin text-[var(--pt-text)]"
+                  aria-hidden
+                />
+                <p className="text-[15px] font-semibold text-[var(--pt-text)]">
+                  {actionText}
+                </p>
               </div>
             )}
 
@@ -208,10 +249,26 @@ function PanelPin({
                 <Delete size={26} aria-hidden />
               </button>
             </div>
+
+            {/* Confirmar — necesario para los PIN legados de 4 dígitos, que ya no
+                disparan el envío automático. Con 6 dígitos ya se envió solo, así
+                que el botón se oculta para no ofrecer una acción que no hace nada. */}
+            {pin.length >= LARGO_PIN_MIN && pin.length < LARGO_PIN && (
+              <button
+                type="button"
+                onClick={confirmar}
+                disabled={cargando}
+                className="mx-auto mt-3 flex h-14 w-full max-w-[300px] items-center justify-center gap-2 bg-[var(--pt-ink)] px-6 text-[16px] font-bold text-[var(--pt-surface)] transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)] disabled:opacity-50"
+              >
+                <CheckCircle2 size={20} aria-hidden />
+                Confirmar
+              </button>
+            )}
           </div>
 
           <p className="border-t border-[var(--pt-border-subtle)] bg-[var(--pt-elevated)] px-4 py-3 text-center text-[13px] leading-relaxed text-[var(--pt-text-muted)]">
-            Firma electrónica simple (Ley 19.799). Queda registrado que firmaste tú, el documento, la fecha y la hora.
+            Firma electrónica simple (Ley 19.799). Queda registrado que firmaste
+            tú, el documento, la fecha y la hora.
           </p>
         </motion.div>
       </div>
@@ -224,14 +281,23 @@ export function FirmaSeguraModal({
   onClose,
   onSuccess,
   title = "Firma con tu PIN",
-  subtitle = "Ingresa tu PIN de 4 dígitos para firmar este documento.",
+  subtitle = "Ingresa tu PIN de 6 dígitos para firmar este documento.",
   actionText = "Validando tu firma…",
 }: FirmaSeguraModalProps) {
   // El panel se monta al abrir y se desmonta al cerrar: así el PIN y los
   // errores arrancan siempre limpios, sin efectos que reinicien estado.
   return (
     <AnimatePresence>
-      {isOpen && <PanelPin key="firma" onClose={onClose} onSuccess={onSuccess} title={title} subtitle={subtitle} actionText={actionText} />}
+      {isOpen && (
+        <PanelPin
+          key="firma"
+          onClose={onClose}
+          onSuccess={onSuccess}
+          title={title}
+          subtitle={subtitle}
+          actionText={actionText}
+        />
+      )}
     </AnimatePresence>
   );
 }

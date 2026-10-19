@@ -19,10 +19,44 @@ import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { adminDb } from "@/lib/firebaseAdmin";
 
 const SCRYPT_KEYLEN = 64;
-const PIN_REGEX = /^\d{4}$/;
 
+/**
+ * ⚠ SEC-02 (oct-2026): el PIN aceptaba SOLO 4 dígitos — 10.000 combinaciones.
+ * Con 5 intentos por ventana, un atacante average-forzable un PIN en ~3
+ * semanas. Ahora se exigen **6 dígitos** para PIN NUEVOS.
+ *
+ * Para no dejar afuera a los trabajadores que ya tienen un PIN de 4 dígitos
+ * (el formato histórico que este mismo módulo validó durante meses), la
+ * verificación acepta ambos formatos; solo la creación exige 6.
+ */
+const PIN_NUEVO_REGEX = /^\d{6}$/;
+/** Formato legado que sigue aceptándose SOLO para verificar, nunca para crear. */
+const PIN_LEGADO_REGEX = /^\d{4}$/;
+
+/** Intentos fallidos antes de bloquear el PIN. */
+export const MAX_INTENTOS_PIN = 5;
+/** Duración del bloqueo. Ventana temporal, no permanente: ver nota de abajo. */
+export const BLOQUEO_PIN_MS = 15 * 60 * 1000;
+
+/**
+ * Valida el formato de un PIN NUEVO (6 dígitos).
+ * Usar en los flujos de configuración; NO en verificación.
+ */
+export function pinNuevoTieneFormatoValido(pin: unknown): pin is string {
+  return typeof pin === "string" && PIN_NUEVO_REGEX.test(pin);
+}
+
+/**
+ * Valida el formato de un pin al verificarlo: 6 dígitos (actual) o 4 (legado).
+ *
+ * `pinTieneFormatoValido` es el nombre histórico y lo siguen importando las
+ * rutas `firmar`; se conserva por compatibilidad.
+ */
 export function pinTieneFormatoValido(pin: unknown): pin is string {
-  return typeof pin === "string" && PIN_REGEX.test(pin);
+  return (
+    typeof pin === "string" &&
+    (PIN_NUEVO_REGEX.test(pin) || PIN_LEGADO_REGEX.test(pin))
+  );
 }
 
 export function hashPin(pin: string): { hash: string; salt: string } {
@@ -48,25 +82,37 @@ export type ResultadoVerificacionPin =
   | { ok: true }
   | {
       ok: false;
-      status: 400 | 401 | 409 | 423;
+      status: 400 | 401 | 409 | 423 | 503;
       error: string;
       pinNoConfigurado?: boolean;
       pinBloqueado?: boolean;
+      /** Intentos restantes antes del bloqueo — para que la UI pueda avisar. */
+      intentosRestantes?: number;
+      /** Minutos que faltan para que se levante el bloqueo. */
+      minutosParaDesbloquear?: number;
     };
+
+function minutosRestantes(hasta: number, ahora: number): number {
+  return Math.max(1, Math.ceil((hasta - ahora) / 60_000));
+}
 
 /**
  * Verifica el PIN de firma de un trabajador contra lo guardado en Firestore.
  *
- * Se usa desde cada ruta `firmar` (liquidaciones, contratos, finiquitos) —
- * antes de registrar cualquier firma, el PIN tiene que calzar de verdad.
+ * Se usa desde cada ruta `firmar` (liquidaciones, contratos, finiquitos) y
+ * desde el marcaje de asistencia por QR — antes de registrar cualquier firma,
+ * el PIN tiene que calzar de verdad.
+ *
+ * ⚠ SEC-02 (oct-2026): antes `pinBloqueado` se LEÍA pero nunca se ESCRIBÍA
+ * (0 escrituras en todo el repo), así que el bloqueo por intentos no existía:
+ * un PIN de 4 dígitos se podía forzar indefinidamente. Ahora los intentos se
+ * cuentan de verdad y el bloqueo se levanta solo.
  */
 export async function verificarPinFirma(
   trabajadorId: string,
   pinIngresado: unknown,
 ): Promise<ResultadoVerificacionPin> {
-  if (!pinTieneFormatoValido(pinIngresado)) {
-    return { ok: false, status: 400, error: "PIN inválido." };
-  }
+  const ahora = Date.now();
 
   const snap = await adminDb()
     .collection("trabajadores")
@@ -74,13 +120,20 @@ export async function verificarPinFirma(
     .get();
   const data = snap.data();
 
-  if (data?.pinBloqueado) {
+  // ── Bloqueo vigente ────────────────────────────────────────────────────────
+  // Se usa una VENTANA TEMPORAL (`pinBloqueadoHasta`) en vez de una bandera
+  // permanente: un bloqueo sin vencimiento sería un vector de denegación de
+  // servicio — cualquiera podría dejar a un trabajador sin poder firmar sus
+  // liquidaciones hasta que RR.HH. lo notara.
+  const bloqueadoHasta = (data?.pinBloqueadoHasta as number | undefined) ?? 0;
+  if (bloqueadoHasta > ahora) {
     return {
       ok: false,
       status: 423,
       error:
-        "Tu PIN está bloqueado por seguridad. Contacta a RR.HH. o a tu jefatura de obra para restablecerlo.",
+        "Tu PIN está bloqueado temporalmente por intentos fallidos. Espera unos minutos o contacta a RR.HH. o a tu jefatura de obra.",
       pinBloqueado: true,
+      minutosParaDesbloquear: minutosRestantes(bloqueadoHasta, ahora),
     };
   }
 
@@ -97,8 +150,78 @@ export async function verificarPinFirma(
     };
   }
 
+  if (!pinTieneFormatoValido(pinIngresado)) {
+    return { ok: false, status: 400, error: "PIN inválido." };
+  }
+
   if (!coincide(pinIngresado, hash, salt)) {
-    return { ok: false, status: 401, error: "PIN incorrecto." };
+    // ── Contar el intento fallido de verdad ───────────────────────────────────
+    const previos = (data?.pinIntentosFallidos as number | undefined) ?? 0;
+    // Si el bloqueo anterior ya expiró, se reinicia el contador en vez de
+    // arrastrar el intento vencido.
+    const base = bloqueadoHasta > 0 ? 0 : previos;
+    const intentos = base + 1;
+    const debeBloquear = intentos >= MAX_INTENTOS_PIN;
+
+    const nuevosIntentos = debeBloquear ? 0 : intentos;
+
+    try {
+      await adminDb()
+        .collection("trabajadores")
+        .doc(trabajadorId)
+        .update({
+          pinIntentosFallidos: nuevosIntentos,
+          ...(debeBloquear
+            ? { pinBloqueadoHasta: ahora + BLOQUEO_PIN_MS }
+            : {}),
+          pinUltimoIntentoFallido: ahora,
+        });
+    } catch (e) {
+      // Si no se puede escribir el contador, NO se entrega el marcaje ni la
+      // firma: fail-closed. Un límite que se puede saltarse por un error de
+      // escritura no es un límite.
+      console.error("[pinFirma] No se pudo registrar el intento fallido:", e);
+      return {
+        ok: false,
+        status: 503,
+        error:
+          "No pudimos verificar tu PIN en este momento. Intenta de nuevo en unos segundos.",
+      };
+    }
+
+    if (debeBloquear) {
+      return {
+        ok: false,
+        status: 423,
+        error:
+          "Demasiados intentos incorrectos. Tu PIN quedó bloqueado por 15 minutos.",
+        pinBloqueado: true,
+        minutosParaDesbloquear: Math.ceil(BLOQUEO_PIN_MS / 60_000),
+      };
+    }
+
+    return {
+      ok: false,
+      status: 401,
+      error: "PIN incorrecto.",
+      intentosRestantes: MAX_INTENTOS_PIN - intentos,
+    };
+  }
+
+  // ── Acierto: limpiar el contador y cualquier bloqueo vencido ───────────────
+  if ((data?.pinIntentosFallidos as number | undefined) || bloqueadoHasta > 0) {
+    try {
+      await adminDb()
+        .collection("trabajadores")
+        .doc(trabajadorId)
+        .update({ pinIntentosFallidos: 0, pinBloqueadoHasta: 0 });
+    } catch (e) {
+      // No es crítico: el PIN ya calzó. Solo se pierde la limpieza del contador.
+      console.error(
+        "[pinFirma] No se pudo reiniciar el contador de intentos:",
+        e,
+      );
+    }
   }
 
   return { ok: true };

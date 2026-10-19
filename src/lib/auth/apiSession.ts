@@ -29,6 +29,7 @@
  */
 import type { NextRequest } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { requiereCambioClave } from "@/lib/portal/clave";
 import type { RolObrasPro } from "@/types/core";
 
 /** Roles con acceso a nómina — espejo de `rolesPermitidos('liquidaciones_sueldo')` en firestore.rules. */
@@ -56,7 +57,22 @@ export interface SesionPortal {
 
 export type ResultadoSesion<T> =
   | { ok: true; sesion: T }
-  | { ok: false; status: 401 | 403; error: string };
+  | {
+      ok: false;
+      status: 401 | 403;
+      error: string;
+      /** La sesión es válida, pero debe cambiar la clave inicial antes de seguir. */
+      debeCambiarClave?: boolean;
+    };
+
+export interface OpcionesSesionPortal {
+  /**
+   * Solo la ruta que cambia la clave puede pedir esta excepción. Sin ella,
+   * una cuenta con cambio pendiente no puede leer ni firmar nada: el bloqueo
+   * no depende de que el navegador respete la redirección de la pantalla.
+   */
+  permitirClavePendiente?: boolean;
+}
 
 /**
  * Extrae el ID token del header `Authorization: Bearer`.
@@ -147,6 +163,7 @@ export async function verificarSesionStaff(
  */
 export async function verificarSesionPortal(
   req: NextRequest | Request,
+  opciones: OpcionesSesionPortal = {},
 ): Promise<ResultadoSesion<SesionPortal>> {
   const idToken = extraerIdToken(req);
   if (!idToken) {
@@ -185,12 +202,13 @@ export async function verificarSesionPortal(
   ) {
     esPortal = true;
     organizationId = decoded.organizationId as string;
-    
-    const snap = await adminDb().collection("trabajadores")
+
+    const snap = await adminDb()
+      .collection("trabajadores")
       .where("organizationId", "==", organizationId)
       .limit(1)
       .get();
-      
+
     if (!snap.empty) {
       trabajadorId = snap.docs[0].id;
     }
@@ -204,8 +222,33 @@ export async function verificarSesionPortal(
     };
   }
 
+  // El cambio de clave inicial se exige en el SERVIDOR, no solo en la pantalla.
+  // Si quedara solo en el cliente, bastaría con llamar a `/api/portal/liquidaciones`
+  // con el token para saltarse la redirección y seguir usando la clave que RRHH
+  // conoce. La única excepción es la ruta que cambia la clave.
+  if (
+    !opciones.permitirClavePendiente &&
+    requiereCambioClave(
+      decoded as unknown as Record<string, unknown>,
+      decoded.email,
+    )
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      error:
+        "Antes de continuar debes cambiar la contraseña inicial que te entregó Recursos Humanos.",
+      debeCambiarClave: true,
+    };
+  }
+
   return {
     ok: true,
-    sesion: { uid: decoded.uid, organizationId, trabajadorId, email: decoded.email },
+    sesion: {
+      uid: decoded.uid,
+      organizationId,
+      trabajadorId,
+      email: decoded.email,
+    },
   };
 }

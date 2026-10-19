@@ -3,6 +3,12 @@ import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { verificarPinFirma } from "@/lib/auth/pinFirma";
+import {
+  leerVinculo,
+  tocarVinculo,
+  vincularSesion,
+} from "@/lib/auth/vinculoQr";
 import type {
   TipoMarcaje,
   MetodoMarcaje,
@@ -11,7 +17,10 @@ import type {
   RolUsuario,
 } from "@/types/asistencia";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
-import { actualizarResumenJornada, datosJornadaTrabajador } from "@/lib/services/resumenJornadaAdminService";
+import {
+  actualizarResumenJornada,
+  datosJornadaTrabajador,
+} from "@/lib/services/resumenJornadaAdminService";
 
 /**
  * POST /api/asistencia/marcar
@@ -54,6 +63,12 @@ interface MarcarBody {
   geolocalizacion?: GeoPoint | null;
   motivoManual?: string | null;
   deviceId?: string | null;
+  /**
+   * PIN de firma del trabajador. Solo se exige para `qr_scan` cuando la sesión
+   * aún no está vinculada a un trabajador (ver lib/auth/vinculoQr.ts).
+   * Nunca se persiste ni se registra en logs.
+   */
+  pin?: string | null;
 }
 
 const TIPOS_VALIDOS: TipoMarcaje[] = [
@@ -105,17 +120,29 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Cuerpo de la petición inválido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Cuerpo de la petición inválido." },
+      { status: 400 },
+    );
   }
 
   if (!body.metodo || !METODOS_VALIDOS.includes(body.metodo)) {
-    return NextResponse.json({ error: "Método de marcaje inválido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Método de marcaje inválido." },
+      { status: 400 },
+    );
   }
   if (!body.tipo || !TIPOS_VALIDOS.includes(body.tipo)) {
-    return NextResponse.json({ error: "Tipo de marcaje inválido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Tipo de marcaje inválido." },
+      { status: 400 },
+    );
   }
   if (!body.trabajadorId || typeof body.trabajadorId !== "string") {
-    return NextResponse.json({ error: "Falta el trabajador." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Falta el trabajador." },
+      { status: 400 },
+    );
   }
 
   const db = adminDb();
@@ -129,7 +156,10 @@ export async function POST(req: Request) {
 
   if (body.metodo === "qr_scan") {
     if (!body.qrToken) {
-      return NextResponse.json({ error: "Falta el token del QR." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Falta el token del QR." },
+        { status: 400 },
+      );
     }
     const tokenSnap = await db.collection("qr_tokens").doc(body.qrToken).get();
     if (!tokenSnap.exists) {
@@ -137,37 +167,76 @@ export async function POST(req: Request) {
     }
     const tokenData = tokenSnap.data() as Record<string, unknown>;
     if (tokenData.activo !== true) {
-      return NextResponse.json({ error: "Este QR fue revocado." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Este QR fue revocado." },
+        { status: 403 },
+      );
     }
     organizationId = tokenData.organizationId as string;
     proyectoId = tokenData.proyectoId as string;
     geocerca = (tokenData.geocerca as Geocerca | undefined) ?? null;
     if (!organizationId || !proyectoId) {
-      return NextResponse.json({ error: "El QR está mal formado." }, { status: 422 });
+      return NextResponse.json(
+        { error: "El QR está mal formado." },
+        { status: 422 },
+      );
     }
-    
+
     // Security Fix: Prevent one phone from marking attendance for multiple workers in a single day
     if (!body.deviceId) {
-      return NextResponse.json({ error: "Falta identificación de dispositivo." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Falta identificación de dispositivo." },
+        { status: 400 },
+      );
     }
     const hoyISO = fechaISOChile();
-    const deviceRef = await db.collection(`organizaciones/${organizationId}/marcajes_asistencia`)
+    const deviceRef = await db
+      .collection(`organizaciones/${organizationId}/marcajes_asistencia`)
       .where("metodo", "==", "qr_scan")
       .where("deviceId", "==", body.deviceId)
       .where("fechaISO", "==", hoyISO)
       .get();
-      
+
     if (!deviceRef.empty) {
-      const otroTrabajador = deviceRef.docs.find(d => d.data().trabajadorId !== body.trabajadorId);
+      const otroTrabajador = deviceRef.docs.find(
+        (d) => d.data().trabajadorId !== body.trabajadorId,
+      );
       if (otroTrabajador) {
         return NextResponse.json(
-          { error: "Este dispositivo ya registró asistencia para otro trabajador hoy. Cada trabajador debe usar su propio teléfono." },
-          { status: 403 }
+          {
+            error:
+              "Este dispositivo ya registró asistencia para otro trabajador hoy. Cada trabajador debe usar su propio teléfono.",
+          },
+          { status: 403 },
         );
       }
     }
-    
+
     rolUsuario = "trabajador";
+
+    // ── Vínculo sesión ↔ trabajador (fix de seguridad crítico, oct-2026) ──────
+    //
+    // La sesión de este flujo es ANÓNIMA (signInAnonymously en el cliente): un
+    // token anónimo no prueba quién eres. Antes de dejar que escriba en la
+    // cadena de hashes exigida por la Res. Ex. N°38 de la DT, el servidor exige
+    // prueba real de identidad: el PIN de firma del trabajador (scrypt + salt,
+    // lib/auth/pinFirma.ts) y liga el `uid` autenticado a ese trabajador.
+    //
+    // Desde ese momento esa sesión SOLO puede marcar a ese trabajador. En un
+    // teléfono compartido el siguiente ingresa con su propio PIN, que reemplaza
+    // el vínculo — siempre mediando una prueba válida, nunca una adivinanza.
+    const vinculo = await leerVinculo(db, organizationId, uid);
+
+    if (vinculo && vinculo.trabajadorId !== body.trabajadorId) {
+      return NextResponse.json(
+        {
+          error:
+            "Esta sesión ya está comprometida con otro trabajador. Ingresa tu PIN para tomar el control de esta sesión.",
+          requiereLiberarSesion: true,
+        },
+        { status: 403 },
+      );
+    }
   } else {
     // capataz / manual_supervisor — requiere sesión real con organización asignada.
     if (!claimOrgId) {
@@ -179,7 +248,10 @@ export async function POST(req: Request) {
     const deny = denyIfReadOnly(role);
     if (deny) return deny;
     if (!body.proyectoId) {
-      return NextResponse.json({ error: "Falta el proyecto." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Falta el proyecto." },
+        { status: 400 },
+      );
     }
     organizationId = claimOrgId;
     proyectoId = body.proyectoId;
@@ -197,13 +269,22 @@ export async function POST(req: Request) {
   // hay que verificar organizationId explícitamente (Admin SDK bypassea
   // Firestore Rules) para no permitir marcar asistencia de un trabajador de
   // OTRA organización con solo adivinar/probar su id.
-  const trabajadorSnap = await db.collection("trabajadores").doc(body.trabajadorId).get();
+  const trabajadorSnap = await db
+    .collection("trabajadores")
+    .doc(body.trabajadorId)
+    .get();
   if (!trabajadorSnap.exists) {
-    return NextResponse.json({ error: "Trabajador no encontrado." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Trabajador no encontrado." },
+      { status: 404 },
+    );
   }
   const trabajador = trabajadorSnap.data() as Record<string, unknown>;
   if (trabajador.organizationId !== organizationId) {
-    return NextResponse.json({ error: "Trabajador no encontrado." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Trabajador no encontrado." },
+      { status: 404 },
+    );
   }
   if (trabajador.proyectoId !== proyectoId) {
     return NextResponse.json(
@@ -211,7 +292,71 @@ export async function POST(req: Request) {
       { status: 422 },
     );
   }
-  const trabajadorNombre = `${(trabajador.nombres as string) ?? ""} ${(trabajador.apellidos as string) ?? ""}`.trim();
+  const trabajadorNombre =
+    `${(trabajador.nombres as string) ?? ""} ${(trabajador.apellidos as string) ?? ""}`.trim();
+
+  // ── Prueba de identidad del marcaje por QR (fix de seguridad crítico, oct-2026) ──
+  //
+  // Va DESPUÉS de validar que el trabajador pertenece a esta organización y a
+  // este proyecto, y a propósito: si se verificara antes, un atacante podría
+  // usar la ruta como oráculo para probar PINes de trabajadores ajenos
+  // (probaría RUTs hasta que una respuesta 200 delate cuál existe y cuál tiene
+  // PIN). El orden correcto es: primero confirmar a QUIÉN pertenece el registro,
+  // después probar que el solicitante ES esa persona.
+  let evidenciaIdentidad: "pin" | "sesion_vinculada" | "rol_autorizado" =
+    "rol_autorizado";
+
+  if (body.metodo === "qr_scan") {
+    const vinculoActual = await leerVinculo(db, organizationId, uid);
+
+    if (!vinculoActual) {
+      if (!body.pin) {
+        return NextResponse.json(
+          {
+            error:
+              "Para registrar asistencia necesitas confirmar tu PIN de firma. Si no lo tienes configurado, créalo en tu Perfil del Portal o pídelo a tu jefatura.",
+            pinRequerido: true,
+          },
+          { status: 401 },
+        );
+      }
+      const verif = await verificarPinFirma(body.trabajadorId, body.pin);
+      if (!verif.ok) {
+        if (verif.pinNoConfigurado) {
+          return NextResponse.json(
+            {
+              error:
+                "Todavía no tienes un PIN de firma configurado. Créalo en tu Perfil del Portal o pide que tu jefatura lo habilite.",
+              pinNoConfigurado: true,
+            },
+            { status: 409 },
+          );
+        }
+        if (verif.pinBloqueado) {
+          return NextResponse.json(
+            { error: verif.error, pinBloqueado: true },
+            { status: 423 },
+          );
+        }
+        return NextResponse.json(
+          { error: verif.error },
+          { status: verif.status },
+        );
+      }
+      // El PIN es válido: esta sesión autenticada queda comprometida con este
+      // trabajador. Un mismo `uid` no podrá volver a marcar por otra persona.
+      await vincularSesion(db, {
+        organizationId,
+        uid,
+        trabajadorId: body.trabajadorId,
+        proyectoId,
+        metodo: "pin",
+      });
+      evidenciaIdentidad = "pin";
+    } else {
+      evidenciaIdentidad = "sesion_vinculada";
+    }
+  }
 
   const geolocalizacion = body.geolocalizacion ?? null;
   let dentroGeocerca: boolean | null = null;
@@ -236,7 +381,9 @@ export async function POST(req: Request) {
   try {
     const marcaje = await db.runTransaction(async (tx) => {
       const tailSnap = await tx.get(tailRef);
-      const hashPrevio = tailSnap.exists ? (tailSnap.data() as { hash: string }).hash : "GENESIS";
+      const hashPrevio = tailSnap.exists
+        ? (tailSnap.data() as { hash: string }).hash
+        : "GENESIS";
 
       // Reloj del SERVIDOR (Node runtime, Admin SDK) — no manipulable por el
       // dispositivo del trabajador. Ver comentario de cabecera de este archivo.
@@ -275,24 +422,49 @@ export async function POST(req: Request) {
         motivoManual,
         marcajeCorregidoId: null,
         deviceId: body.deviceId ?? null,
+        /**
+         * Cómo se probó la identidad de quien marcó. Es lo que distingue un
+         * marcaje con respaldo de un marcaje de sesión anónima sin prueba, y es
+         * lo que un fiscalizador necesita ver para creer en la cadena.
+         */
+        evidenciaIdentidad,
+        sesionVinculadaUid: body.metodo === "qr_scan" ? uid : null,
       };
 
-      tx.set(docRef, { ...marcajePayload, _serverTimestamp: FieldValue.serverTimestamp() });
+      tx.set(docRef, {
+        ...marcajePayload,
+        _serverTimestamp: FieldValue.serverTimestamp(),
+      });
       tx.set(tailRef, { hash, timestamp: timestampMs });
 
       return { id: docRef.id, ...marcajePayload };
     });
 
+    // La sesión del marcaje por QR ahora está vinculada a un trabajador con
+    // identidad probada, así que el audit log registra el uid real y no un
+    // "worker_anonimo" que no permite rastrear a nadie.
+    if (body.metodo === "qr_scan") {
+      await tocarVinculo(db, organizationId, uid).catch((e: unknown) => {
+        // El marcaje YA está escrito y validado: un fallo al tocar la marca de
+        // actividad no debe invalidarlo ni devolver un 500 al trabajador que
+        // ya marcó. Se loguea y sigue.
+        console.error(
+          "[api/asistencia/marcar] No se pudo actualizar el vínculo de sesión:",
+          e,
+        );
+      });
+    }
+
     await db.collection(`${orgPath}/audit_log_asistencia`).add({
       organizationId,
       marcajeId: docRef.id,
       accion: "creado",
-      realizadoPor: validadoPor ?? "worker_anonimo",
+      realizadoPor: validadoPor ?? uid,
       rolUsuario,
       timestamp: FieldValue.serverTimestamp(),
       valorAnterior: null,
       valorNuevo: marcaje as unknown as Record<string, unknown>,
-      motivo: `Marcaje de ${tipo} registrado via ${metodo}`,
+      motivo: `Marcaje de ${tipo} registrado via ${metodo} (identidad: ${evidenciaIdentidad})`,
       ipCliente: null,
     });
 
@@ -302,13 +474,20 @@ export async function POST(req: Request) {
       trabajadorId: body.trabajadorId!,
       trabajadorNombre,
       fechaISO: marcaje.fechaISO,
-      jornada: await datosJornadaTrabajador(organizationId, body.trabajadorId!, trabajador, marcaje.fechaISO),
+      jornada: await datosJornadaTrabajador(
+        organizationId,
+        body.trabajadorId!,
+        trabajador,
+        marcaje.fechaISO,
+      ),
     });
 
     return NextResponse.json(marcaje);
   } catch (error) {
     console.error("[api/asistencia/marcar] Error registrando marcaje:", error);
-    return NextResponse.json({ error: "No se pudo registrar el marcaje." }, { status: 500 });
+    return NextResponse.json(
+      { error: "No se pudo registrar el marcaje." },
+      { status: 500 },
+    );
   }
 }
-

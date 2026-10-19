@@ -2,8 +2,27 @@ import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
+import type { RolObrasPro } from "@/types/core";
 
 export const runtime = "nodejs";
+
+/**
+ * SEC-04 (oct-2026): esta ruta llamaba a `verificarSesionStaff` SIN lista de
+ * roles, así que bastaba con cualquier sesión de staff para escribir en la
+ * ficha de un trabajador — incluidos `ITO` (que por definición es "solo
+ * lectura + observaciones"), `CLIENTE` y `SUBCONTRATISTA`, que no deberían ver
+ * datos de personal de la empresa contratante.
+ *
+ * La entrega de EPP es un hecho de seguridad del trabajador: lo registra quien
+ * lo entrega (RR.HH. o la jefatura en terreno), no quien consulta.
+ * Fail-closed: si el claim de rol falta, se rechaza.
+ */
+const ROLES_QUE_REGISTRAN_EPP: readonly RolObrasPro[] = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "RRHH",
+  "JEFE_TERRENO",
+];
 
 /**
  * POST /api/rrhh/trabajadores/[id]/epp
@@ -25,25 +44,35 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params;
-    const authResult = await verificarSesionStaff(req);
+    const authResult = await verificarSesionStaff(req, ROLES_QUE_REGISTRAN_EPP);
     if (!authResult.ok) {
-      return NextResponse.json({ error: "No autorizado" }, { status: authResult.status });
+      return NextResponse.json(
+        { error: "No autorizado" },
+        { status: authResult.status },
+      );
     }
     const sesion = authResult.sesion;
 
     const { eppDetalle } = await req.json();
     const ahora = new Date().toISOString();
 
-    const actualizado = await liquidacionAdminRepository.actualizarTrabajador(id, sesion.organizationId, {
-      "seguridad.eppEntregado": true,
-      "seguridad.fechaEntregaEPP": ahora,
-      "seguridad.eppDetalle": eppDetalle,
-      // Campo legado, mantenido por compatibilidad con lecturas antiguas.
-      fechaEntregaEPP: ahora,
-    });
+    const actualizado = await liquidacionAdminRepository.actualizarTrabajador(
+      id,
+      sesion.organizationId,
+      {
+        "seguridad.eppEntregado": true,
+        "seguridad.fechaEntregaEPP": ahora,
+        "seguridad.eppDetalle": eppDetalle,
+        // Campo legado, mantenido por compatibilidad con lecturas antiguas.
+        fechaEntregaEPP: ahora,
+      },
+    );
 
     if (!actualizado) {
-      return NextResponse.json({ error: "El trabajador no existe." }, { status: 404 });
+      return NextResponse.json(
+        { error: "El trabajador no existe." },
+        { status: 404 },
+      );
     }
 
     await registrarAuditoria({

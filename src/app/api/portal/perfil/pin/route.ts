@@ -15,7 +15,11 @@ import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
-import { hashPin, pinTieneFormatoValido, verificarPinFirma } from "@/lib/auth/pinFirma";
+import {
+  hashPin,
+  pinNuevoTieneFormatoValido,
+  verificarPinFirma,
+} from "@/lib/auth/pinFirma";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { json } from "@/lib/portal/perfil/respuesta";
 
@@ -31,17 +35,26 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
-  const limite = await checkRateLimit(`set-pin-firma:${sesion.uid}`, LIMITE_CAMBIO_PIN);
+  const limite = await checkRateLimit(
+    `set-pin-firma:${sesion.uid}`,
+    LIMITE_CAMBIO_PIN,
+  );
   if (!limite.allowed) {
-    return json({ error: "Demasiados intentos seguidos. Espera un minuto." }, 429);
+    return json(
+      { error: "Demasiados intentos seguidos. Espera un minuto." },
+      429,
+    );
   }
 
   try {
     const body = await request.json().catch(() => ({}));
     const pin = body?.pin;
 
-    if (!pinTieneFormatoValido(pin)) {
-      return json({ error: "El PIN debe tener exactamente 4 dígitos." }, 400);
+    // SEC-02: un PIN nuevo exige 6 dígitos. Los de 4 dígitos ya configurados
+    // siguen verificándose (verificarPinFirma) para no dejar afuera a quien ya
+    // lo usó, pero ya no se pueden crear nuevos de 4.
+    if (!pinNuevoTieneFormatoValido(pin)) {
+      return json({ error: "El PIN debe tener exactamente 6 dígitos." }, 400);
     }
 
     // Cambiar un PIN que ya existe exige el PIN actual: sin esto, quien tome un
@@ -50,11 +63,19 @@ export async function POST(request: NextRequest) {
     const ref = adminDb().collection("trabajadores").doc(sesion.trabajadorId);
     const actual = (await ref.get()).data();
     if (actual?.pinFirmaHash) {
-      const verificacion = await verificarPinFirma(sesion.trabajadorId, body?.pinActual);
+      const verificacion = await verificarPinFirma(
+        sesion.trabajadorId,
+        body?.pinActual,
+      );
       if (!verificacion.ok) {
         const mensaje =
-          verificacion.status === 400 ? "Para cambiar tu PIN, ingresa primero tu PIN actual." : "Tu PIN actual no coincide.";
-        return json({ error: mensaje, requierePinActual: true }, verificacion.status === 400 ? 400 : 401);
+          verificacion.status === 400
+            ? "Para cambiar tu PIN, ingresa primero tu PIN actual."
+            : "Tu PIN actual no coincide.";
+        return json(
+          { error: mensaje, requierePinActual: true },
+          verificacion.status === 400 ? 400 : 401,
+        );
       }
     }
 
