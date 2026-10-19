@@ -49,18 +49,50 @@ export class AcademyEngine {
   }
 
   /**
-   * Validates if a course can be taken based on its prerequisites.
+   * ¿Se puede tomar esta asignatura?
+   *
+   * ⚠ Corrección (oct-2026): esta función devolvía `true` para **cualquier**
+   * asignatura existente, con un comentario que decía "prerequisites not
+   * implemented". Eso no es una validación: es afirmar que no hay materia. Si
+   * algún día se hubiera connected a una inscripción real, habría aprobado
+   * asignaturas que el plan de estudios bloquea.
+   *
+   * Ahora devuelve un tri-estado que distingue "no se puede" de "no hay datos
+   * para saberlo". Un caller no puede convertir `sin_datos` en un sí.
+   *
+   * Para que responda `permitida`/`bloqueada` hace falta llenar
+   * `Asignatura.prerrequisitos` en `lib/data/mallaObraPro.ts`, que hoy está
+   * vacío en todos los registros.
    */
   public static canTakeCourse(
     courseCode: string,
-    _progress: Record<string, boolean>,
-  ): boolean {
+    progress: Record<string, boolean>,
+  ): "permitida" | "bloqueada" | "sin_datos" {
     const course = MALLA_OBRAPRO.find((a) => a.codigo === courseCode);
-    if (!course) return false;
+    if (!course) return "bloqueada";
 
-    // Prerequisite logic (simplified implementation)
-    // Prerequisites not implemented — each Asignatura would need a prerequisites array.
-    return true;
+    const prereqs = course.prerrequisitos;
+    if (!prereqs || prereqs.length === 0) {
+      // Sin prerrequisitos declarados no hay nada que validar. Se dice, no se
+      // disimula devolviendo un sí.
+      return "sin_datos";
+    }
+
+    const faltan = prereqs.filter((p) => progress[p] !== true);
+    return faltan.length === 0 ? "permitida" : "bloqueada";
+  }
+
+  /**
+   * `@deprecated` desde oct-2026. Envuelve a `canTakeCourse` traduciendo el
+   * tri-estado a un booleano *conservador*: `sin_datos` NO cuenta como
+   * permiso. Mantener el wrapper evita romper imports mientras no haya
+   * llamadores; los nuevos deben usar `canTakeCourse` directamente.
+   */
+  public static canTakeCourseLegacy(
+    courseCode: string,
+    progress: Record<string, boolean>,
+  ): boolean {
+    return AcademyEngine.canTakeCourse(courseCode, progress) === "permitida";
   }
 
   /**

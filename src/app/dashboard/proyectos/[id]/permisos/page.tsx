@@ -133,11 +133,22 @@ export default function PermisosPage() {
   }, [proyectoId, user]);
 
   // Último estado conocido, para guardar sin ejecutar efectos dentro de setState.
+  //
+  // Se sincroniza en un efecto y no en el cuerpo del componente: escribir un
+  // ref durante el render es un acceso a refs en render (la regla
+  // react-hooks/refs lo marca con razón). Nadie lee este ref durante el render
+  // —solo los temporizadores y los manejadores de eventos—, y React vacía los
+  // efectos pendientes antes del siguiente evento, así que el valor siempre
+  // está al día cuando se usa.
   const tramitesRef = useRef<Tramite[]>([]);
-  tramitesRef.current = tramites;
+  useEffect(() => {
+    tramitesRef.current = tramites;
+  }, [tramites]);
   // Un temporizador por trámite: con uno solo compartido, editar el trámite A y
   // luego el B dentro de 1,5 s descartaba el guardado de A.
-  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -153,7 +164,9 @@ export default function PermisosPage() {
       await tramitesService.save(t);
     } catch (err) {
       console.error("Error al guardar trámite:", err);
-      toast.error("No se pudo guardar el trámite. Revisa tu conexión e inténtalo de nuevo.");
+      toast.error(
+        "No se pudo guardar el trámite. Revisa tu conexión e inténtalo de nuevo.",
+      );
     } finally {
       setGuardando(false);
     }
@@ -273,7 +286,11 @@ export default function PermisosPage() {
       </div>
 
       <EncabezadoPagina
-        seccion={proyectoActivo?.nombre ? `Permisos y normativa · ${proyectoActivo.nombre}` : "Permisos y normativa"}
+        seccion={
+          proyectoActivo?.nombre
+            ? `Permisos y normativa · ${proyectoActivo.nombre}`
+            : "Permisos y normativa"
+        }
         icono={ShieldCheck}
         titulo="Expediente DOM"
         descripcion="Control normativo centralizado Ley 20.016"
@@ -282,7 +299,10 @@ export default function PermisosPage() {
             onClick={agregar}
             disabled={!proyectoId || cargando}
             className="flex items-center justify-center gap-2 px-4 py-2 font-mono text-[10px] font-black uppercase tracking-widest transition-all hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ background: "var(--primary)", color: "var(--text-inverse)" }}
+            style={{
+              background: "var(--primary)",
+              color: "var(--text-inverse)",
+            }}
           >
             <Plus size={13} aria-hidden /> Nuevo Trámite
           </button>

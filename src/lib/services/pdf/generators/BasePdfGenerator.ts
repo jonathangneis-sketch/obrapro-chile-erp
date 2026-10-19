@@ -5,9 +5,22 @@ import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import { empresaDocumentosActual } from "@/lib/pdf/marca/empresaActual";
 import { estamparIdentidadJsPdf } from "@/lib/pdf/marca/jspdfMarca";
 
-/** Versión del motor normativo impresa en cada PDF generado. */
+/**
+ * Versión del motor normativo impresa en el pie de cada PDF generado.
+ *
+ * ⚠ Corrección (oct-2026): aquí decía "NCh433:2026", pero el motor
+ * implementa NCh433.Of1996 Mod.2009 (DS61/2011) y su propio encabezado
+ * advierte que NO implementa la revisión :2026 — que además aún no está
+ * oficializada por decreto supremo MINVU. Imprimir ":2026" en el pie de una
+ * memoria firmada es una afirmación normativa falsa que un revisor técnico
+ * puede detectar en la primera hoja, y es exactamente el tipo de contradicción
+ * que no puede quedar en un documento entregado a un mandante.
+ *
+ * Se imprime lo que el motor SÍ hace. Cuando la :2026 se oficialice y el
+ * motor la implemente, se cambia acá —y en el motor— no antes.
+ */
 export const ENGINE_VERSION =
-  "ObraPro Chile v1.0 — Motores: RIC N°4 · DS66 · RIDAA NCh2485 · OGUC NCh853 · NCh433:2026";
+  "ObraPro Chile — Motores: RIC N°4 · DS66 · RIDAA NCh2485 · OGUC NCh853 · NCh433.Of1996 Mod.2009 (DS61/2011)";
 
 export abstract class BasePdfGenerator<TPayload = unknown> {
   protected doc: jsPDF;
@@ -87,8 +100,20 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
             head: [keys.map((k) => k.toUpperCase())],
             body: data,
             theme: "grid",
-            styles: { font: "courier", fontSize: 8, cellPadding: 3, lineColor: [0, 0, 0], lineWidth: 0.5, textColor: [0, 0, 0] },
-            headStyles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", halign: "center" },
+            styles: {
+              font: "courier",
+              fontSize: 8,
+              cellPadding: 3,
+              lineColor: [0, 0, 0],
+              lineWidth: 0.5,
+              textColor: [0, 0, 0],
+            },
+            headStyles: {
+              fillColor: [0, 0, 0],
+              textColor: 255,
+              fontStyle: "bold",
+              halign: "center",
+            },
             alternateRowStyles: { fillColor: [249, 250, 251] }, // gray-50
           });
           currentY =

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import {
   PLANTILLAS,
@@ -28,7 +29,35 @@ import {
   Calculator,
   ChevronDown,
 } from "lucide-react";
-import { CubicacionGrid } from "@/components/cubicacion/CubicacionGrid";
+/**
+ * `CubicacionGrid` se carga dinámicamente a propósito.
+ *
+ * Importado de forma estática arrastraba Handsontable + HyperFormula
+ * (~2,2 MB) al grafo estático de la ruta, y con él el First Load JS subía a
+ * ~4 MB. Medido: `.next/static` pesaba 16,21 MB en total y esta ruta era la
+ * peor de todas con 3.971,6 KB.
+ *
+ * En una faena con 4G eso es medio minuto de pantalla en blanco antes de ver
+ * algo. Los dosahara de exportación (exceljs, jspdf, dhtmlx-gantt) ya-usaban
+ * `await import()`; este era el que quedaba.
+ *
+ * El placeholder mantiene el layout para que la pantalla no salte cuando entra
+ * la rejilla.
+ */
+const CubicacionGrid = dynamic(
+  () =>
+    import("@/components/cubicacion/CubicacionGrid").then(
+      (m) => m.CubicacionGrid,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex-1 flex items-center justify-center text-[var(--text-muted)] text-xs">
+        Cargando planilla de cubicación…
+      </div>
+    ),
+  },
+);
 import { guardarCubicacion } from "@/lib/repositories/cubicacionRepo";
 import { CivilCalculator } from "@/components/cubicacion/CivilCalculator";
 

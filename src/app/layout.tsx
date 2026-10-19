@@ -88,15 +88,30 @@ export const viewport: Viewport = {
  * variable de entorno en Vercel, sin tocar código.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+  const siteUrl =
+    process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
   const isProduction = process.env.VERCEL_ENV === "production";
 
   return {
     metadataBase: new URL(siteUrl),
-    title: { template: "%s — ObraPro Chile", default: "ObraPro Chile — El ERP para constructoras chilenas" },
+    title: {
+      template: "%s — ObraPro Chile",
+      default: "ObraPro Chile — El ERP para constructoras chilenas",
+    },
     description:
       "ERP para constructoras chilenas: cubicación, APU, presupuesto con NCh 1156, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema.",
-    keywords: ["construcción", "ingeniería", "erp", "chile", "cubicación", "presupuestos", "estados de pago", "remuneraciones", "ric", "ridaa"],
+    keywords: [
+      "construcción",
+      "ingeniería",
+      "erp",
+      "chile",
+      "cubicación",
+      "presupuestos",
+      "estados de pago",
+      "remuneraciones",
+      "ric",
+      "ridaa",
+    ],
     authors: [{ name: "ObraPro" }],
     openGraph: {
       type: "website",
@@ -104,7 +119,8 @@ export async function generateMetadata(): Promise<Metadata> {
       url: siteUrl,
       siteName: "ObraPro Chile",
       title: "ObraPro Chile — El ERP para constructoras chilenas",
-      description: "De la cubicación al estado de pago: presupuesto, Gantt, terreno, remuneraciones y finanzas en un solo sistema.",
+      description:
+        "De la cubicación al estado de pago: presupuesto, Gantt, terreno, remuneraciones y finanzas en un solo sistema.",
       images: [
         {
           url: "/og-image.png",
@@ -117,7 +133,8 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: {
       card: "summary_large_image",
       title: "ObraPro Chile — El ERP para constructoras chilenas",
-      description: "De la cubicación al estado de pago: presupuesto, Gantt, terreno, remuneraciones y finanzas en un solo sistema.",
+      description:
+        "De la cubicación al estado de pago: presupuesto, Gantt, terreno, remuneraciones y finanzas en un solo sistema.",
       images: ["/og-image.png"],
     },
     manifest: "/manifest.json",
@@ -139,7 +156,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const jsonLdSiteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+const jsonLdSiteUrl =
+  process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -150,7 +168,8 @@ const jsonLd = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: jsonLdSiteUrl,
-      description: "ERP para constructoras chilenas: de la cubicación al estado de pago.",
+      description:
+        "ERP para constructoras chilenas: de la cubicación al estado de pago.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "CLP" },
       inLanguage: "es-CL",
     },
@@ -181,11 +200,9 @@ const antiFlashScript: string = [
   "(function(){",
   "  var K='obrapro:theme',D='obrapro-canvas',",
   "      DK=['graphite'],",
-  "      LG={'midnight':'graphite','ingenieria-clasica':'graphite','ocean':'graphite','emerald':'graphite','royal':'graphite','sunset':'graphite','obrapro-industrial':'graphite','light-enterprise':'obrapro-canvas'},",
-  "      P=location.pathname,",
-  "      PUB=(P==='/'||P==='/login'||P.indexOf('/login/')===0||P==='/portal/login'||P.indexOf('/portal/login/')===0);",
+  "      LG={'midnight':'graphite','ingenieria-clasica':'graphite','ocean':'graphite','emerald':'graphite','royal':'graphite','sunset':'graphite','obrapro-industrial':'graphite','light-enterprise':'obrapro-canvas'};",
   "  try{",
-  "    var s=PUB?null:localStorage.getItem(K);",
+  "    var s=localStorage.getItem(K);",
   "    var t=s||D;",
   "    if(Object.prototype.hasOwnProperty.call(LG,t))t=LG[t];",
   "    if(t!==D&&DK.indexOf(t)===-1)t=D;",
@@ -218,8 +235,16 @@ export default function RootLayout({
     >
       <head>
         {/* CRITICO: primer elemento — bloquea el render hasta resolver el tema */}
-        <Script id="anti-flash" dangerouslySetInnerHTML={{ __html: antiFlashScript }} suppressHydrationWarning />
-        <script id="json-ld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <Script
+          id="anti-flash"
+          dangerouslySetInnerHTML={{ __html: antiFlashScript }}
+          suppressHydrationWarning
+        />
+        <script
+          id="json-ld"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body
         className="antialiased min-h-screen relative"
@@ -240,4 +265,3 @@ export default function RootLayout({
     </html>
   );
 }
-

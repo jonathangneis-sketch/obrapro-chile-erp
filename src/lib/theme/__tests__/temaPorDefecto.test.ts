@@ -19,8 +19,45 @@ import {
   normalizeThemeId,
 } from "../_definitions";
 
-const layout = readFileSync(path.resolve(__dirname, "../../../app/layout.tsx"), "utf8");
-const globals = readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
+const layout = readFileSync(
+  path.resolve(__dirname, "../../../app/layout.tsx"),
+  "utf8",
+);
+const globals = readFileSync(
+  path.resolve(__dirname, "../../../app/globals.css"),
+  "utf8",
+);
+
+/**
+ * Extrae el cuerpo del bloque CSS cuya lista de selectores incluye `selector`.
+ *
+ * Dos decisiones, para que el test vigile el contenido y no la forma:
+ *  · Se ignoran las apariciones dentro de un comentario — el archivo nombra el
+ *    tema en su cabecera, y quedarse con esa mención devolvía el bloque claro.
+ *  · No se exige `selector {` pegado: el bloque oscuro se declara con lista
+ *    (`[data-theme="graphite"], [data-mode="dark"], :root.dark {`).
+ */
+function bloqueCss(selector: string): string {
+  let desde = -1;
+  let buscar = 0;
+  for (;;) {
+    const idx = globals.indexOf(selector, buscar);
+    if (idx < 0) return "";
+    const comentarioAbierto = globals.lastIndexOf("/*", idx);
+    const comentarioCerrado = globals.lastIndexOf("*/", idx);
+    if (comentarioAbierto === -1 || comentarioAbierto < comentarioCerrado) {
+      desde = idx;
+      break;
+    }
+    buscar = idx + selector.length;
+  }
+
+  const inicio = globals.indexOf("{", desde);
+  if (inicio < 0) return "";
+  const fin = globals.indexOf("}", inicio);
+  if (fin < 0) return "";
+  return globals.slice(inicio + 1, fin);
+}
 
 describe("tema por defecto = diseño oficial (canvas)", () => {
   it("DEFAULT_THEME es obrapro-canvas y es claro", () => {
@@ -43,7 +80,10 @@ describe("tema por defecto = diseño oficial (canvas)", () => {
     const dk = layout.match(/DK=\[([^\]]*)\]/)?.[1] ?? "";
     for (const t of THEMES) {
       const enLista = dk.includes(`'${t.id}'`);
-      expect({ tema: t.id, enListaOscuros: enLista }).toEqual({ tema: t.id, enListaOscuros: t.mode === "dark" });
+      expect({ tema: t.id, enListaOscuros: enLista }).toEqual({
+        tema: t.id,
+        enListaOscuros: t.mode === "dark",
+      });
     }
   });
 });
@@ -61,14 +101,26 @@ describe("solo dos temas: canvas (claro) y graphite (oscuro)", () => {
   });
 
   it("globals.css no conserva bloques de temas retirados", () => {
-    const bloques = [...globals.matchAll(/\[data-theme="([^"]+)"\]/g)].map((m) => m[1]);
+    const bloques = [...globals.matchAll(/\[data-theme="([^"]+)"\]/g)].map(
+      (m) => m[1],
+    );
     for (const id of new Set(bloques)) {
-      expect(isValidThemeId(id), `bloque huérfano [data-theme="${id}"]`).toBe(true);
+      expect(isValidThemeId(id), `bloque huérfano [data-theme="${id}"]`).toBe(
+        true,
+      );
     }
   });
 
   it("los temas retirados migran: oscuros → graphite, light-enterprise → canvas", () => {
-    for (const id of ["midnight", "ingenieria-clasica", "ocean", "emerald", "royal", "sunset", "obrapro-industrial"]) {
+    for (const id of [
+      "midnight",
+      "ingenieria-clasica",
+      "ocean",
+      "emerald",
+      "royal",
+      "sunset",
+      "obrapro-industrial",
+    ]) {
       expect(normalizeThemeId(id)).toBe("graphite");
     }
     expect(normalizeThemeId("light-enterprise")).toBe("obrapro-canvas");
@@ -88,7 +140,7 @@ describe("solo dos temas: canvas (claro) y graphite (oscuro)", () => {
   });
 
   it("graphite conserva el naranja de marca, sin sombras y con --status-info neutro", () => {
-    const grafito = globals.match(/\[data-theme="graphite"\]\s*\{([^}]*)\}/)?.[1] ?? "";
+    const grafito = bloqueCss('[data-theme="graphite"]');
     const claro = globals.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(grafito).toMatch(/--primary:\s*#F97316/i);
     expect(grafito).toMatch(/--shadow-card:\s*none/);
@@ -99,9 +151,17 @@ describe("solo dos temas: canvas (claro) y graphite (oscuro)", () => {
   });
 
   it("el @theme anula sombras y radios (identidad sin elevación)", () => {
-    for (const token of ["--shadow-md", "--shadow-2xl", "--shadow-inner", "--radius", "--radius-xs"]) {
+    for (const token of [
+      "--shadow-md",
+      "--shadow-2xl",
+      "--shadow-inner",
+      "--radius",
+      "--radius-xs",
+    ]) {
       expect(globals).toMatch(new RegExp(`${token}\\s*:\\s*(none|0px)`));
     }
-    expect(globals).toMatch(/--shadow-modal:\s*0 0 0 1px var\(--border-strong\)/);
+    expect(globals).toMatch(
+      /--shadow-modal:\s*0 0 0 1px var\(--border-strong\)/,
+    );
   });
 });

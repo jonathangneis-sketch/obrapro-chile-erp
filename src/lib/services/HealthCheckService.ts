@@ -1,9 +1,15 @@
-import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  Timestamp,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export interface HealthStatus {
   servicio: string;
-  estado: 'ok' | 'error' | 'warning';
+  estado: "ok" | "error" | "warning";
   ultimoEjecucion: string;
   errores24h: number;
 }
@@ -14,43 +20,58 @@ export class HealthCheckService {
    */
   static async getSystemHealth(): Promise<HealthStatus[]> {
     const services = [
-      { nombre: 'AlertWorker', filtro: 'alert_worker' },
-      { nombre: 'PayrollWorker', filtro: 'payroll_worker' },
-      { nombre: 'LREWorker', filtro: 'lre_worker' },
+      { nombre: "AlertWorker", filtro: "alert_worker" },
+      { nombre: "PayrollWorker", filtro: "payroll_worker" },
+      { nombre: "LREWorker", filtro: "lre_worker" },
     ];
 
     return await Promise.all(
       services.map(async (service) => {
         const logs = await this.getLogsLast24h(service.filtro);
-        const errors = logs.filter(log => log.tipo.includes('error')).length;
-        const lastRun = logs[0]?.timestamp?.toDate().toLocaleString() || 'Nunca';
+        const errors = logs.filter((log) => log.tipo.includes("error")).length;
+        const lastRun = logs[0]?.timestamp?.toDate().toLocaleString() || null;
+
+        /**
+         * "Nunca corrió" y "corrió bien" son estados OPUESTOS.
+         *
+         * Antes, sin logs de error daba `estado: 'ok'` — así que un worker
+         * que jamás se había ejecutado reportaba saúde perfecta. Eso es
+         * justamente el fallo que un monitor de salud debe esconder: si el
+         * cron de nómina o de LRE deja de correr, nada se ve rojo y la
+         * actualización del F29 o los documentos LRE dejan de producirse
+         * semanas antes de que alguien entienda por qué.
+         */
+        const estado: HealthStatus["estado"] =
+          errors > 0 ? "error" : lastRun === null ? "warning" : "ok";
 
         return {
           servicio: service.nombre,
-          estado: errors > 0 ? 'error' : 'ok',
-          ultimoEjecucion: lastRun,
+          estado,
+          ultimoEjecucion: lastRun ?? "Nunca",
           errores24h: errors,
         };
-      })
+      }),
     );
   }
 
   private static async getLogsLast24h(filtro: string): Promise<any[]> {
-    const logsRef = collection(db, 'logs');
+    const logsRef = collection(db, "logs");
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const q = query(
-      logsRef,
-      where('timestamp', '>=', yesterday)
-    );
-    
+    const q = query(logsRef, where("timestamp", ">=", yesterday));
+
     const snapshot = await getDocs(q);
     return snapshot.docs
-      .map(doc => ({
+      .map((doc) => ({
         tipo: doc.data().tipo,
         timestamp: doc.data().timestamp,
         error: doc.data().error,
       }))
-      .filter(log => log.tipo && typeof log.tipo === 'string' && log.tipo.startsWith(filtro));
+      .filter(
+        (log) =>
+          log.tipo &&
+          typeof log.tipo === "string" &&
+          log.tipo.startsWith(filtro),
+      );
   }
 
   /**

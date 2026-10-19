@@ -88,6 +88,11 @@ const CON_REGLA_PROPIA = new Set([
   "mantenciones",
   "configuracion_parametros",
   "configuracion_usuarios",
+  // `logs` es la bitácora que lee HealthCheckService para saber si los
+  // workers (alerta, nómina, LRE) siguen corriendo. Tiene su propio bloque
+  // match /logs/{logId} de solo lectura: únicamente el Admin SDK escribe,
+  // porque son registros de ejecución server-side y no datos del cliente.
+  "logs",
 ]);
 
 function listarArchivosTs(dir: string): string[] {
@@ -111,10 +116,11 @@ function extraerWhitelist(rules: string): Set<string> {
   const fn = rules.match(
     /function esColeccionPlanaConTenancy\([^)]*\)\s*\{([\s\S]*?)\}/,
   );
-  if (!fn) throw new Error("No se encontró esColeccionPlanaConTenancy en firestore.rules");
-  return new Set(
-    Array.from(fn[1].matchAll(/'([a-z_]+)'/g)).map((m) => m[1]),
-  );
+  if (!fn)
+    throw new Error(
+      "No se encontró esColeccionPlanaConTenancy en firestore.rules",
+    );
+  return new Set(Array.from(fn[1].matchAll(/'([a-z_]+)'/g)).map((m) => m[1]));
 }
 
 /**
@@ -160,7 +166,10 @@ describe("Cobertura de firestore.rules", () => {
 
     const sinCobertura = [...usadas.entries()]
       .filter(([col]) => !whitelist.has(col) && !CON_REGLA_PROPIA.has(col))
-      .map(([col, archivos]) => `  • "${col}" usada en: ${[...new Set(archivos)].join(", ")}`);
+      .map(
+        ([col, archivos]) =>
+          `  • "${col}" usada en: ${[...new Set(archivos)].join(", ")}`,
+      );
 
     expect(
       sinCobertura,
@@ -178,6 +187,9 @@ describe("Cobertura de firestore.rules", () => {
     );
     const todas = Array.from(fn![1].matchAll(/'([a-z_]+)'/g)).map((m) => m[1]);
     const duplicadas = todas.filter((c, i) => todas.indexOf(c) !== i);
-    expect(duplicadas, `Entradas repetidas en la whitelist: ${duplicadas.join(", ")}`).toEqual([]);
+    expect(
+      duplicadas,
+      `Entradas repetidas en la whitelist: ${duplicadas.join(", ")}`,
+    ).toEqual([]);
   });
 });

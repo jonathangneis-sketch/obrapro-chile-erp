@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
@@ -201,9 +202,7 @@ export default function CommandCenter() {
               icon: Briefcase,
               group: "Tus proyectos",
             }))
-            .filter((r) =>
-              normalizar(`${r.label} ${r.sublabel}`).includes(q),
-            ),
+            .filter((r) => normalizar(`${r.label} ${r.sublabel}`).includes(q)),
         });
       } catch {
         if (vigente) setHallazgo({ q, items: [] });
@@ -318,9 +317,7 @@ export default function CommandCenter() {
             type="button"
             onClick={alternarAvisos}
             aria-label={
-              unreadCount > 0
-                ? `Avisos, ${unreadCount} sin leer`
-                : "Avisos"
+              unreadCount > 0 ? `Avisos, ${unreadCount} sin leer` : "Avisos"
             }
             aria-expanded={avisosAbiertos}
             className="relative hidden h-10 w-10 shrink-0 items-center justify-center border-l border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] lg:flex"
@@ -332,6 +329,11 @@ export default function CommandCenter() {
               </span>
             )}
           </button>
+
+          {/* Alternador circular de tema (Claro / Oscuro) */}
+          <div className="flex items-center border-l border-[var(--border-subtle)] pl-3 shrink-0">
+            <ThemeToggle size="sm" />
+          </div>
         </div>
       </header>
 

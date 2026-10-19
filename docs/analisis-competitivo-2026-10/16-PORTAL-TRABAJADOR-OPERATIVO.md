@@ -1,0 +1,167 @@
+# 16 — Portal del Trabajador: qué falta para que quede 100 % operativo
+
+> Auditoría de código (oct-2026). Cada punto dice **qué se verificó** (archivo y
+> comportamiento) y **qué se hizo**. Los pendientes están ordenados por el daño
+> real al cliente: primero lo que rompe la confianza o la ley, después lo que
+> rompe la operación diaria en obra.
+
+---
+
+## 1. Lo que YA estaba bien (verificado, no supuesto)
+
+| Área                      | Evidencia                                                                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identidad aislada         | `firestore.rules` excluye a las cuentas de portal (`!('portal' in request.auth.token)`): un token de trabajador no puede leer la nómina desde la consola.                        |
+| Sesión real               | `usePortalSession` usa Firebase Auth (instancia secundaria `portal-trabajador`), no `localStorage`. El RUT no es la contraseña.                                                  |
+| Aislamiento por inquilino | `verificarSesionPortal` exige `portal`, `portalOrgId` y `trabajadorId`; el `organizationId` sale del token, nunca del cuerpo.                                                    |
+| Firma con PIN real        | `pinFirma.ts`: `scrypt` + salt por trabajador, `timingSafeEqual`, 6 dígitos para PIN nuevos, bloqueo de 15 min tras 5 intentos, fail-closed. Cambiar un PIN exige el PIN actual. |
+| Marcaje auditado          | `/api/portal/asistencia`: cadena de hashes SHA-256 con _tail_, hora del servidor, geocerca informativa, cola de comprobantes de correo.                                          |
+| Vacaciones reales         | `/api/portal/solicitudes` calcula el saldo con el mismo motor que RR.HH. (`saldoFeriado`), no un número inventado.                                                               |
+| Derechos ARCOP            | `derechosArcop.ts` + panel de RR.HH. con plazo de 30 días y aviso por correo.                                                                                                    |
+| Documentos                | Contratos, finiquitos, liquidaciones, certificados (antigüedad y cotizaciones) y sus PDF.                                                                                        |
+| Verificación pública      | `/portal/verificar/[id]` valida un documento impreso sin sesión.                                                                                                                 |
+| Cobertura de tests        | 30 rutas `/api/portal/*` con tests propios.                                                                                                                                      |
+
+**Conclusión:** el portal no estaba "a medias". Estaba bien construido en lo
+funcional y con huecos graves en lo que hace que una cuenta sea segura.
+
+---
+
+## 2. Lo que estaba ROTO y se corrigió en esta tanda
+
+### 2.1 La clave inicial se derivaba del RUT — **crítico**
+
+`habilitarPorRut` usaba `rutLimpio.substring(0, 6)` como contraseña. El RUT
+está en la ficha, en el contrato y en la credencial de la obra: **cualquiera
+que supiera el RUT de un compañero podía entrar y ver sus liquidaciones**.
+La tarjeta de RR.HH. incluso lo anunciaba: "clave inicial de 6 dígitos (los
+primeros 6 números del RUT)".
+
+Corregido:
+
+- `src/lib/auth/claveInicial.ts`: clave inicial **aleatoria** de 8 caracteres
+  (alfabeto sin `0/O/1/I/l`, con al menos una letra y un dígito).
+- `src/lib/portal/clave.ts`: política de contraseña (largo, letra + número, y
+  que **no** sea el RUT ni una clave obvia).
+- La tarjeta de RR.HH. ya no promete lo que no ocurre.
+
+### 2.2 El portal prometía un cambio de clave que no existía — **crítico**
+
+La tarjeta decía _"Se le pedirá cambiar esta clave al ingresar por primera
+vez"_. No existía ni la pantalla ni el endpoint: la clave que conocía RR.HH.
+quedaba vigente **para siempre**.
+
+Corregido:
+
+- `POST /api/portal/clave` (nuevo): valida la política, cambia la contraseña,
+  limpia el claim `debeCambiarClave`, revoca las sesiones abiertas y audita
+  (nunca escribiendo la contraseña).
+- `/portal/cambiar-clave` (nueva pantalla), enlazada desde «Más».
+- `usePortalSession` lee el claim del token y expone `debeCambiarClave`.
+- `PortalGuard` (nuevo) centraliza las tres reglas de sesión del portal.
+
+### 2.3 El cambio de clave se exigía solo en la pantalla — **alto**
+
+Si el bloqueo estaba en el navegador, bastaba llamar a
+`/api/portal/liquidaciones` a mano para saltarlo. Ahora **el servidor** es el
+que manda: `verificarSesionPortal` responde 403 con `debeCambiarClave` a todas
+las rutas del portal, salvo la que cambia la clave. Las cuentas antiguas (sin
+claim) también se bloquean: si son sintéticas, su clave pudo derivarse del RUT.
+
+### 2.4 Habilitar el acceso dejaba la cuenta anterior VIVA — **alto**
+
+`invitar` (correo) y `habilitarPorRut` sobrescribían `portalUid` pero **no
+deshabilitaban la cuenta anterior**: quedaban dos identidades activas de la
+misma persona, con claims `{ portal, trabajadorId }`, viendo los mismos
+documentos. Y «revocar» solo deshabilitaba la última: el acceso revocado no
+se revocaba.
+
+Corregido en `portalTrabajadorService.ts`:
+
+- `cerrarCuentaAnterior()`: deshabilita y revoca la cuenta previa antes de
+  publicar la nueva vinculación. Si no se puede cerrar, la operación falla
+  (fail-closed).
+- Re-invitar una cuenta revocada ahora la **rehabilita** (antes generaba el
+  enlace de activación y la dejaba deshabilitada: el trabajador no podía
+  entrar aunque RR.HH. lo creyera resuelto).
+
+### 2.5 Revocar no soltaba el vínculo de la ficha — **medio**
+
+`revocar` deshabilitaba la cuenta en Firebase Auth pero dejaba `portalUid` en
+la ficha: la tarjeta de RR.HH. seguía diciendo «Habilitado» con el acceso ya
+cortado. Ahora `desvincularCuentaPortal()` (en el repositorio, no a mano)
+limpia el vínculo. La cuenta de Auth **no** se borra: las firmas ya firmadas
+siguen apuntando a ese uid.
+
+### 2.6 Una denuncia Ley Karin no avisaba a nadie — **alto (legal)**
+
+`POST /api/portal/ley-karin` guardaba la denuncia en la colección correcta y
+generaba el token de seguimiento, pero **no notificaba a RR.HH.** La Ley
+21.719 exige accionar dentro de 3 días hábiles: un aviso que llega un día
+después ya come un día de plazo.
+
+Corregido: `src/lib/services/email/leyKarin.ts` + `notificarDenunciaKarinRecibida`,
+con el mismo orden de destinatarios que usa el resto del proyecto
+(`emailRrhh → emailContacto → emailAdmin`). Si no hay correo configurado, se
+avisa por log (nunca en silencio). El envío se movió a
+`src/lib/services/email/enviarEmail.ts`, compartido por todos los correos.
+
+### 2.7 Recuperación de contraseña que no llevaba a ningún lado — **medio**
+
+Las cuentas por RUT usan el correo sintético `rut@portal.obrapro.cl`, que no
+es un buzón: el enlace de recuperación se iba a la nada. Ahora la pantalla de
+login dice la verdad: **la clave de una cuenta por RUT la restablece RR.HH.**
+El enlace de Firebase se sigue usando para las cuentas con correo real.
+
+---
+
+## 3. Lo que falta (pendientes reales, con su coste)
+
+Ordenado por daño. **Ninguno de estos está hecho todavía.**
+
+| #   | Pendiente                                      | Por qué importa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Coste                   |
+| --- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| P1  | **Rotar las claves ya creadas**                | Las cuentas habilitadas antes de esta tanda siguen con la clave derivada del RUT. El bloqueo nuevo obliga a cambiarla, pero un atacante que se adelante puede tomar la cuenta. Hay que presionar «Restablecer clave» en cada ficha.                                                                                                                                                                                                                                                                  | Operación manual, 1 día |
+| P2  | **Marcaje sin señal (cola offline)**           | La API ya acepta `timestampOffline` y la pantalla NO lo manda: en una faena sin cobertura el trabajador no puede marcar. La cola offline que existe es del ERP, no del portal.                                                                                                                                                                                                                                                                                                                       | 1 sprint                |
+| P3  | **Notificación huérfana**                      | _Corregido el 19-10: la primera versión de este documento exageró el hueco._ Verificado leyendo el código: las **liquidaciones sí se notifican solas** (`liquidacionEmisionService.emitirYNotificar`, con el correo del trabajador y el PDF adjunto), y contrato y finiquito tienen botón explícito de RR.HH. — eso es una decisión documentada en la ruta, no un olvido. Lo único que quedó sin llamador es `notificarDocumentoParaFirmar`: hay que darle hogar (anexos de contrato) o retirarla.   | 1 día                   |
+| P4  | **Cancelación ARCOP para el trabajador**       | La Ley 21.719 promete cinco derechos. El portal entrega Acceso y Portabilidad, y tramita Rectificación y Oposición. **Cancelación no existe para el trabajador**: el comentario del código afirma que hay un botón «Eliminar Cuenta y Datos», pero ese botón está en el perfil del ERP, no en el del trabajador.                                                                                                                                                                                     | 0,5 sprint              |
+| P5  | **Aviso de plazo en la pantalla de ley Karin** | La pantalla entrega el canal, pero no el plazo de 3 días hábiles ni el estado de la denuncia.                                                                                                                                                                                                                                                                                                                                                                                                        | 2 días                  |
+| P6  | **El acceso al portal sobrevive al finiquito** | `RRHHDocumentosRepository.crearFiniquito` deja al trabajador «inactivo» en una escritura atómica, pero la cuenta de portal **sigue viva**: liquidaciones, documentos e historial quedan disponibles indefinidamente. **No se puede resolver revocando en el mismo acto** — el finiquito se entrega y se firma _por el portal_, así que cortarle el acceso el mismo día impide firmar. Requiere decisión de producto: período de gracia (p. ej. 30 días tras la baja) vs. revocación manual asistida. | decisión + 2 días       |
+| P7  | **Riesgo de fuerza bruta en el login**         | El login va por el SDK cliente de Firebase (sin límite propio). Las APIs sí tienen rate limit.                                                                                                                                                                                                                                                                                                                                                                                                       | 2 días                  |
+| P8  | **Pruebas de las pantallas del portal**        | Las rutas API están bien cubiertas; las pantallas (React) no tienen tests de render ni de flujo. El guard de sesión es código nuevo sin cobertura de UI.                                                                                                                                                                                                                                                                                                                                             | 1 sprint                |
+
+---
+
+## 4. Dependencias externas (no son código)
+
+- **Correo**: `RESEND_API_KEY` debe estar configurada. Sin ella, los avisos se
+  registran en el log y el flujo sigue; **nadie recibe el correo**.
+- **Correo RR.HH. por organización**: `emailRrhh` (o `emailContacto`/`emailAdmin`)
+  debe estar en la ficha de la organización. Sin eso, las denuncias Ley Karin y
+  las solicitudes ARCOP quedan registradas pero nadie es notificado (queda en
+  el log).
+- **Correo real del trabajador**: sin correo, la cuenta vive con el RUT y la
+  recuperación la hace RR.HH.
+
+---
+
+## 5. Cómo verificar esta tanda
+
+```bash
+npx tsc --noEmit                 # 0 errores
+npm run lint                     # 0 errores (1077 warnings preexistentes)
+npx vitest run                   # 271 archivos · 3519 tests verdes
+npm run build                    # compila
+```
+
+Tests nuevos que fijan el comportamiento:
+
+- `src/lib/portal/clave.test.ts` — política de contraseña y claim de cambio.
+- `src/app/api/portal/clave/__tests__/route.test.ts` — endpoint de cambio.
+- `src/lib/auth/__tests__/sesionPortalClave.test.ts` — el bloqueo es del servidor.
+- `src/__tests__/portalTrabajadorService.test.ts` — alta, restablecimiento,
+  cierre de la cuenta anterior y revocación (este servicio **no tenía ningún
+  test** antes).
+- `src/app/api/portal/ley-karin/__tests__/route.test.ts` — el aviso a RR.HH. se
+  manda al registrar la denuncia, y la denuncia se guarda igual si el aviso
+  falla.

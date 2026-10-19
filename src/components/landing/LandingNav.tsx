@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { abrirDemo } from "./abrirDemo";
 import { useDialogo } from "./useDialogo";
 
@@ -98,7 +99,7 @@ export function LandingNav() {
               </a>
             ))}
           </nav>
-          <div className="hidden lg:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-2">
             <Link href="/portal/login" className="lp-navlink">
               Portal trabajadores
             </Link>
@@ -112,24 +113,30 @@ export function LandingNav() {
             >
               Agenda una demo
             </button>
+            <div className="ml-2 pl-3 flex items-center border-l border-[var(--lp-line)]">
+              <ThemeToggle size="sm" />
+            </div>
           </div>
 
           {/* Móvil y tablet */}
-          <button
-            ref={botonMenu}
-            type="button"
-            className="lg:hidden inline-flex h-11 w-11 items-center justify-center"
-            style={{
-              border: "2px solid var(--lp-ink)",
-              color: "var(--lp-ink)",
-            }}
-            aria-label="Abrir menú"
-            aria-expanded={abierto}
-            aria-controls="menu-lateral"
-            onClick={() => setAbierto(true)}
-          >
-            <Menu size={20} aria-hidden="true" />
-          </button>
+          <div className="lg:hidden flex items-center gap-2">
+            <ThemeToggle size="sm" />
+            <button
+              ref={botonMenu}
+              type="button"
+              className="inline-flex h-11 w-11 items-center justify-center"
+              style={{
+                border: "2px solid var(--lp-ink)",
+                color: "var(--lp-ink)",
+              }}
+              aria-label="Abrir menú"
+              aria-expanded={abierto}
+              aria-controls="menu-lateral"
+              onClick={() => setAbierto(true)}
+            >
+              <Menu size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -171,7 +178,10 @@ export function LandingNav() {
                 className="flex h-16 shrink-0 items-center justify-between px-4"
                 style={{ borderBottom: "2px solid var(--lp-rule)" }}
               >
-                <span className="lp-label">Menú</span>
+                <div className="flex items-center gap-3">
+                  <span className="lp-label">Menú</span>
+                  <ThemeToggle size="sm" />
+                </div>
                 <button
                   type="button"
                   className="inline-flex h-11 w-11 items-center justify-center"

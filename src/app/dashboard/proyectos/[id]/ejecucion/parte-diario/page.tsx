@@ -37,7 +37,9 @@ export default function ParteDiarioPage() {
   const id = params?.id as string;
   const { user, sesion } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<"clima" | "asistencia" | "avance">("clima");
+  const [activeTab, setActiveTab] = useState<"clima" | "asistencia" | "avance">(
+    "clima",
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -62,8 +64,11 @@ export default function ParteDiarioPage() {
         setLoading(true);
         // 1. Cargar Trabajadores (Dotación)
         const rrhhRepo = new RRHHRepository();
-        const trabajadoresData = await rrhhRepo.listTrabajadores(sesion.organizationId, id);
-        
+        const trabajadoresData = await rrhhRepo.listTrabajadores(
+          sesion.organizationId,
+          id,
+        );
+
         hidratarTrabajadores(
           trabajadoresData.map((t) => ({
             id: t.rut, // asumiendo RUT como ID
@@ -71,7 +76,7 @@ export default function ParteDiarioPage() {
             cargo: t.cargoId || "Sin Cargo",
             rut: t.rut,
             estado: "presente", // default presente para hacer más rápido el ingreso
-          }))
+          })),
         );
 
         // 2. Cargar Partidas
@@ -82,10 +87,24 @@ export default function ParteDiarioPage() {
             nombre: p.descripcion,
             unidad: p.unidad,
             cantidadTotal: p.cantidad,
-            cantidadAcumulada: p.costoIncurridoTotal || 0, // temporal, asumiendo incurrido físico
+            /**
+             * Bug corregido (oct-2026): esto era `p.costoIncurridoTotal`, un
+             * campo de DINERO en pesos, usado como cantidad física acumulada en
+             * m²/kg. El parte mostraba "85 m² de 90 m²" con números que en
+             * realidad eran costos, y el % de avance se calculaba sobre esa
+             * base equivocada.
+             *
+             * `Partida` no guarda el metrado ejecutado de forma separada: lo
+             * que sí tiene es `avancePct`, así que el acumulado físico se
+             * DERIVA de ahí: acumulado = % de avance × cantidad del contrato.
+             * Es la única lectura coherente mientras no exista un campo
+             * `metradoEjecutado` propio en el presupuesto maestro.
+             */
+            cantidadAcumulada:
+              p.metradoEjecutado ?? ((p.avancePct || 0) / 100) * p.cantidad,
             cantidadHoy: 0,
-            especialidad: "General", // TODO: extraer del código o categoría
-          }))
+            especialidad: p.especialidad || "General",
+          })),
         );
       } catch (error) {
         console.error("Error loading data for Parte Diario", error);
@@ -100,7 +119,7 @@ export default function ParteDiarioPage() {
 
   const handleSave = async () => {
     if (!sesion?.organizationId) return;
-    
+
     // Validaciones básicas
     if (!climaSeleccionado) {
       toast.error("Debes seleccionar una condición climática.");
@@ -133,12 +152,7 @@ export default function ParteDiarioPage() {
         },
       };
 
-      await guardarParteDiario(
-        sesion.organizationId,
-        id,
-        fechaStr,
-        payload
-      );
+      await guardarParteDiario(sesion.organizationId, id, fechaStr, payload);
 
       toast.success("Parte Diario guardado exitosamente.", {
         description: "El avance físico y la asistencia han sido registrados.",
@@ -171,7 +185,6 @@ export default function ParteDiarioPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 pb-24">
-
       {/* ── HEADER ── */}
       <EncabezadoPagina
         seccion="Obra"
@@ -212,7 +225,7 @@ export default function ParteDiarioPage() {
                 "flex-1 shrink-0 whitespace-nowrap px-3 flex items-center justify-center gap-2 h-10 rounded-xl text-[12px] font-bold uppercase tracking-wider transition-all relative z-10",
                 isActive
                   ? "text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)]/50"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)]/50",
               )}
             >
               {isActive && (
@@ -224,12 +237,15 @@ export default function ParteDiarioPage() {
               )}
               <Icon size={14} strokeWidth={isActive ? 2.5 : 2} />
               {t.label}
-              
+
               {/* Badges de validación/estado */}
               {t.id === "clima" && climaSeleccionado && (
-                <CheckCircle2 size={12} className="text-[var(--status-success)] ml-1" />
+                <CheckCircle2
+                  size={12}
+                  className="text-[var(--status-success)] ml-1"
+                />
               )}
-              {t.id === "avance" && partidas.some(p => p.cantidadHoy > 0) && (
+              {t.id === "avance" && partidas.some((p) => p.cantidadHoy > 0) && (
                 <div className="ml-1 w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
               )}
             </button>

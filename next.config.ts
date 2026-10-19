@@ -1,17 +1,28 @@
-import withPWAInit from "@ducanh2912/next-pwa";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
-const withPWA = withPWAInit({
-  dest: "public",
-  cacheOnFrontEndNav: true,
-  aggressiveFrontEndNavCaching: true,
-  reloadOnOnline: true,
-  disable: process.env.NODE_ENV === "development",
-  workboxOptions: {
-    disableDevLogs: true,
-  },
-});
+/**
+ * PWA — el service worker es `public/sw.js`, escrito a mano.
+ *
+ * ⚠ Por qué se quitó `@ducanh2912/next-pwa` (oct-2026): esa librería genera el
+ * service worker con `workbox-webpack-plugin`, que **solo corre bajo webpack**.
+ * Este proyecto compila con Turbopack, así que el plugin se registraba y nunca
+ * se ejecutaba: tras `npm run build` no existía `public/sw.js`. Android sin
+ * service worker no muestra el prompt de instalación, y la app no abría sin
+ * señal — para un maestro de obra en faena, el producto no existía.
+ *
+ * Con el archivo a mano no hay dependencia del bundler: no se puede volver a
+ * romper en silencio si Next cambia de compilador. La estrategia de caché está
+ * documentada al inicio de `public/sw.js` y es conservadora a propósito: en un
+ * ERP con dinero, servir un estado de pago viejo es tan grave como servir uno
+ * equivocado.
+ *
+ * Se registra desde `src/instrumentation-client.ts`.
+ *
+ * La dependencia sigue en `package.json` pero ya no se usa. Se puede quitar en
+ * una limpieza; se dejó para no mezclar un cambio de comportamiento con uno de
+ * dependencias en el mismo commit.
+ */
 
 // SEGURIDAD (auditoría 06-ago-2026, P1-3): 'unsafe-eval' se acota a desarrollo
 // — Turbopack/HMR y algunas herramientas de dev lo necesitan, producción no.
@@ -38,7 +49,10 @@ const securityHeaders = [
   { key: "X-XSS-Protection", value: "1; mode=block" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // geolocation=(self) requerido para módulo de emplazamiento/mapas
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(self)",
+  },
   { key: "X-DNS-Prefetch-Control", value: "on" },
   {
     key: "Strict-Transport-Security",
@@ -49,6 +63,11 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       `script-src ${scriptSrc}`,
+      // El service worker (public/sw.js) se registra desde el mismo origen.
+      // Sin `worker-src` el CSP cae a `child-src` → `default-src 'self'`, que
+      // hoy lo permitiría por suerte; declararlo evita que un endurecimiento
+      // futuro de `default-src` rompa la PWA sin que nadie entienda por qué.
+      "worker-src 'self'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
       "font-src 'self' https://fonts.gstatic.com",
       // Firebase Storage + avatares de Google OAuth (photoURL, dominio variable
@@ -111,6 +130,21 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      // `sw.js` cacheado por el navegador = los usuarios quedan pegados a una
+      // versión vieja del service worker indefinidamente, y en Android eso
+      // impide incluso desinstalar la PWA. Con `no-cache` el navegador lo
+      // revalida en cada carga y es la `VERSION` del propio SW la que decide
+      // qué cachés se limpian al activarse.
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
     ];
   },
   // NOTA (2026-08-15): la redirección de `/dashboard/rrhh/lista` vivía aquí y se
@@ -122,9 +156,7 @@ const nextConfig: NextConfig = {
   // auditoría del 2026-08-13 documentó como problema crónico.
 };
 
-const configWithPWA = withPWA(nextConfig);
-
-export default withSentryConfig(configWithPWA, {
+export default withSentryConfig(nextConfig, {
   // Sentry org/project — completar en .env o aquí directamente
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
@@ -136,4 +168,3 @@ export default withSentryConfig(configWithPWA, {
     deleteSourcemapsAfterUpload: true,
   },
 });
-

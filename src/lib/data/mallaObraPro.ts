@@ -15,6 +15,19 @@ export interface Asignatura {
   semestre: number;
   descripcion: string;
   unidades?: Unidad[];
+  /**
+   * Códigos de asignaturas que deben estar aprobadas antes de tomar esta.
+   *
+   * ⚠ Agenda (oct-2026): está en la interfaz pero **vacío en todos los
+   * registros de `MALLA_OBRAPRO`**. Sin él, ninguna validación de
+   * prerrequisitos puede ser correcta — devolver `true` para todo equivale a
+   * decir que no existe la materia. `AcademyEngine.canTakeCourse` devuelve
+   * `sin_datos` mientras tanto, en vez de mentir.
+   *
+   * Llenar esto es una decisión curricular, no técnica: la debe tomar quien
+   * conoce el plan de estudios.
+   */
+  prerrequisitos?: string[];
 }
 
 export const MALLA_OBRAPRO: Asignatura[] = [

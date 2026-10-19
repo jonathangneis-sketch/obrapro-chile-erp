@@ -48,3 +48,20 @@ Sentry.init({
 // Requerido por @sentry/nextjs para instrumentar navegaciones client-side
 // (el SDK lo pide explícitamente en consola si falta).
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+
+/**
+ * Registro del service worker.
+ *
+ * Va en `instrumentation-client.ts` porque es el punto de entrada client-side
+ * que Next garantiza ejecutar una vez en el navegador — sin duplicarlo en cada
+ * layout y sin un componente que monte solo para eso.
+ *
+ * Ver `src/lib/pwa/registrarServiceWorker.ts` para por qué el SW es un archivo
+ * a mano y no la salida de `@ducanh2912/next-pwa` (que no corre bajo Turbopack).
+ */
+import("./lib/pwa/registrarServiceWorker")
+  .then((m) => m.registrarServiceWorker())
+  .catch(() => {
+    // Nunca romper el arranque por la PWA: sin SW la app sigue funcionando
+    // como web normal, solo pierde la instalación y el modo sin señal.
+  });

@@ -33,7 +33,14 @@ export const PADRE_ESPECIAL: Record<string, { href: string; label: string }> = {
   },
 };
 
-/** Páginas que ya muestran su propio botón Volver. */
+/**
+ * Páginas que ya muestran su propio botón Volver, o cuya estructura interna no
+ * debe recibir el botón global (la ficha de un trabajador, la ficha de un APU).
+ *
+ * `trabajadores` excluye `nuevo` e `importar`: son pantallas fijas, no el id
+ * de un trabajador. Sin excluirlas, el botón global «Volver» no aparecía en la
+ * carga masiva de nómina y la única salida era el menú lateral.
+ */
 export const RUTAS_CON_VOLVER_PROPIO: RegExp[] = [
   /^\/dashboard\/abastecimiento\/(guias|reportes|bodega-central|proveedores|cotizaciones|solicitudes|ordenes-compra|valorizado)(\/|$)/,
   /^\/dashboard\/crm\/nueva$/,
@@ -43,7 +50,7 @@ export const RUTAS_CON_VOLVER_PROPIO: RegExp[] = [
     `^/dashboard/proyectos/(${CARPETAS_FIJAS_PROYECTOS.filter((c) => c !== "portafolio").join("|")})$`,
   ),
   /^\/dashboard\/empresa(\/|$)/,
-  /^\/dashboard\/rrhh\/trabajadores\/(?!nuevo$)[^/]+$/,
+  /^\/dashboard\/rrhh\/trabajadores\/(?!nuevo$|importar$)[^/]+$/,
   /^\/dashboard\/rrhh\/asistencia\/legal$/,
   /^\/dashboard\/rrhh\/contratos$/,
 ];

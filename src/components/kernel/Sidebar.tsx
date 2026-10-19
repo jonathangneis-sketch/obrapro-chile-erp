@@ -746,7 +746,7 @@ export default function Sidebar() {
               </span>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setTemaAbierto(true)}

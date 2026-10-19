@@ -75,6 +75,9 @@
     color-scheme: dark;
   }
 }
+:root[data-mode="dark"] .lp,
+:root[data-theme="graphite"] .lp,
+html.dark .lp,
 .lp[data-lp-tema="oscuro"] {
   --lp-bg: #0a0a0a;
   --lp-surface: #141413;
@@ -96,8 +99,31 @@
   color-scheme: dark;
 }
 
-/* El fondo del <body> (overscroll, barras del navegador) no debe delatar el
-   tema del ERP: mientras haya una página `.lp` montada, lo fija a su papel. */
+:root[data-mode="light"] .lp,
+:root[data-theme="obrapro-canvas"] .lp,
+html:not(.dark) .lp:not([data-lp-tema="oscuro"]),
+.lp[data-lp-tema="claro"] {
+  --lp-bg: #f4f4f0;
+  --lp-surface: #ffffff;
+  --lp-ink: #0a0a0a;
+  --lp-text: #0a0a0a;
+  --lp-muted: #55554f;
+  --lp-subtle: #86867f;
+  --lp-line: #dcdcd5;
+  --lp-rule: #0a0a0a;
+  --lp-inverse-bg: #0a0a0a;
+  --lp-inverse-text: #f4f4f0;
+  --lp-inverse-muted: #a8a8a0;
+  --lp-inverse-line: #2e2e2b;
+  --lp-btn-bg: #0a0a0a;
+  --lp-btn-text: #f4f4f0;
+  --lp-error: #b42318;
+  --lp-ok: #067647;
+  --lp-focus: #0a0a0a;
+  color-scheme: light;
+}
+
+/* El fondo del <body> (overscroll, barras del navegador) se sincroniza con el tema. */
 body:has(.lp) {
   background-color: #f4f4f0;
 }
@@ -106,8 +132,16 @@ body:has(.lp) {
     background-color: #0a0a0a;
   }
 }
+html.dark body:has(.lp),
+html[data-mode="dark"] body:has(.lp),
+html[data-theme="graphite"] body:has(.lp),
 body:has(.lp[data-lp-tema="oscuro"]) {
   background-color: #0a0a0a;
+}
+html:not(.dark) body:has(.lp:not([data-lp-tema="oscuro"])),
+html[data-mode="light"] body:has(.lp),
+body:has(.lp[data-lp-tema="claro"]) {
+  background-color: #f4f4f0;
 }
 
 .lp *,

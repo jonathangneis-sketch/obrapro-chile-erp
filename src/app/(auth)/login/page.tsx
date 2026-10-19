@@ -1,5 +1,6 @@
 "use client";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import React, { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -24,7 +25,7 @@ import { validarRUT } from "@/lib/security/rut";
 // ── Rate Limiting Local ─────────────────────────────────────────────────
 const LOGIN_LOCKOUT_KEY = "obrapro_login_attempts";
 const MAX_INTENTOS = 5;
-const LOCKOUT_MS = 60_000; 
+const LOCKOUT_MS = 60_000;
 
 function leerEstadoIntentos(): { intentos: number; bloqueadoHasta: number } {
   if (typeof window === "undefined") return { intentos: 0, bloqueadoHasta: 0 };
@@ -41,7 +42,10 @@ function leerEstadoIntentos(): { intentos: number; bloqueadoHasta: number } {
   }
 }
 
-function guardarEstadoIntentos(estado: { intentos: number; bloqueadoHasta: number }) {
+function guardarEstadoIntentos(estado: {
+  intentos: number;
+  bloqueadoHasta: number;
+}) {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(LOGIN_LOCKOUT_KEY, JSON.stringify(estado));
 }
@@ -73,22 +77,26 @@ export default function LoginPage({
     signUpWithEmail,
     resetPassword,
   } = useAuth();
-  
-  const [activeTab, setActiveTab] = useState<"login" | "register">(tab === "register" ? "register" : "login");
-  const [tipoCuenta, setTipoCuenta] = useState<"empresa" | "personal">("empresa");
+
+  const [activeTab, setActiveTab] = useState<"login" | "register">(
+    tab === "register" ? "register" : "login",
+  );
+  const [tipoCuenta, setTipoCuenta] = useState<"empresa" | "personal">(
+    "empresa",
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  
+
   const [empresa, setEmpresa] = useState("");
   const [rut, setRut] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
   const [regPasswordConfirm, setRegPasswordConfirm] = useState("");
   const [aceptaLegal, setAceptaLegal] = useState(false);
-  
+
   const [segundosBloqueo, setSegundosBloqueo] = useState(0);
 
   useEffect(() => {
@@ -126,9 +134,15 @@ export default function LoginPage({
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) { toast.error("Por favor completa todos los campos"); return; }
-    if (segundosBloqueo > 0) { toast.error(`Espera ${segundosBloqueo}s antes de intentar.`); return; }
-    
+    if (!email || !password) {
+      toast.error("Por favor completa todos los campos");
+      return;
+    }
+    if (segundosBloqueo > 0) {
+      toast.error(`Espera ${segundosBloqueo}s antes de intentar.`);
+      return;
+    }
+
     try {
       setLoading(true);
       await signInWithEmail(email, password);
@@ -142,10 +156,15 @@ export default function LoginPage({
         const bloqueadoHasta = Date.now() + LOCKOUT_MS;
         guardarEstadoIntentos({ intentos: nuevosIntentos, bloqueadoHasta });
         setSegundosBloqueo(Math.ceil(LOCKOUT_MS / 1000));
-        toast.error(`Demasiados intentos. Espera ${Math.ceil(LOCKOUT_MS / 1000)}s.`);
+        toast.error(
+          `Demasiados intentos. Espera ${Math.ceil(LOCKOUT_MS / 1000)}s.`,
+        );
       } else {
         guardarEstadoIntentos({ intentos: nuevosIntentos, bloqueadoHasta: 0 });
-        toast.error((err instanceof Error ? err.message : null) || "Correo o contraseña incorrectos.");
+        toast.error(
+          (err instanceof Error ? err.message : null) ||
+            "Correo o contraseña incorrectos.",
+        );
       }
     } finally {
       setLoading(false);
@@ -154,20 +173,47 @@ export default function LoginPage({
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regEmail || !regPassword) { toast.error("Completa correo y contraseña"); return; }
-    if (tipoCuenta === "empresa" && (!empresa || !rut)) { toast.error("Faltan datos de empresa"); return; }
-    if (tipoCuenta === "empresa" && !validarRUT(rut)) { toast.error("RUT inválido"); return; }
-    if (regPassword !== regPasswordConfirm) { toast.error("Contraseñas no coinciden"); return; }
-    if (!aceptaLegal) { toast.error("Debes aceptar los Términos y la Política de Privacidad."); return; }
-    if (!passwordEsSegura(regPassword)) { toast.error(`Mínimo ${PASSWORD_MIN_LENGTH} caracteres, 1 mayúscula y 1 número.`); return; }
-    
+    if (!regEmail || !regPassword) {
+      toast.error("Completa correo y contraseña");
+      return;
+    }
+    if (tipoCuenta === "empresa" && (!empresa || !rut)) {
+      toast.error("Faltan datos de empresa");
+      return;
+    }
+    if (tipoCuenta === "empresa" && !validarRUT(rut)) {
+      toast.error("RUT inválido");
+      return;
+    }
+    if (regPassword !== regPasswordConfirm) {
+      toast.error("Contraseñas no coinciden");
+      return;
+    }
+    if (!aceptaLegal) {
+      toast.error("Debes aceptar los Términos y la Política de Privacidad.");
+      return;
+    }
+    if (!passwordEsSegura(regPassword)) {
+      toast.error(
+        `Mínimo ${PASSWORD_MIN_LENGTH} caracteres, 1 mayúscula y 1 número.`,
+      );
+      return;
+    }
+
     try {
       setLoading(true);
       await signUpWithEmail(regEmail, regPassword, "Admin");
       const currentUser = auth.currentUser;
       if (currentUser) {
         const orgId = orgPersonalId(currentUser.uid);
-        await AuthRepository.createUserAndOrganization(currentUser.uid, regEmail, orgId, tipoCuenta, empresa, rut);
+        await AuthRepository.createUserAndOrganization(
+          currentUser.uid,
+          regEmail,
+          orgId,
+          tipoCuenta,
+          empresa,
+          rut,
+        );
         const idToken = await currentUser.getIdToken();
         const claimRes = await fetch("/api/auth/claims", {
           method: "POST",
@@ -180,7 +226,9 @@ export default function LoginPage({
         window.location.href = "/dashboard";
       }
     } catch (err: unknown) {
-      toast.error((err instanceof Error ? err.message : null) || "Error al registrar.");
+      toast.error(
+        (err instanceof Error ? err.message : null) || "Error al registrar.",
+      );
     } finally {
       setLoading(false);
     }
@@ -188,13 +236,18 @@ export default function LoginPage({
 
   const handleResetPassword = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!email) { toast.error("Ingresa tu correo para recuperar la contraseña"); return; }
+    if (!email) {
+      toast.error("Ingresa tu correo para recuperar la contraseña");
+      return;
+    }
     try {
       setLoading(true);
       await resetPassword(email);
       toast.success("Correo de recuperación enviado");
     } catch (err: unknown) {
-      toast.error((err instanceof Error ? err.message : null) || "Error al recuperar");
+      toast.error(
+        (err instanceof Error ? err.message : null) || "Error al recuperar",
+      );
     } finally {
       setLoading(false);
     }
@@ -222,7 +275,6 @@ export default function LoginPage({
     }
   };
 
-
   return (
     <div className="lp flex min-h-dvh w-full">
       {/* ── Panel de marca (solo escritorio): tinta, sin fotos ni degradados ── */}
@@ -230,22 +282,29 @@ export default function LoginPage({
         className="lp-section--inverse hidden lg:flex lg:w-1/2 flex-col justify-between p-12"
         style={{ borderRight: "2px solid var(--lp-rule)" }}
       >
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-2 text-[0.875rem] font-medium"
-          style={{ color: "var(--lp-inverse-muted)" }}
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Volver al inicio
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center gap-2 text-[0.875rem] font-medium"
+            style={{ color: "var(--lp-inverse-muted)" }}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Volver al inicio
+          </Link>
+          <ThemeToggle size="sm" />
+        </div>
 
         <div>
-          <div className="flex items-center gap-2" style={{ color: "var(--lp-inverse-text)" }}>
+          <div
+            className="flex items-center gap-2"
+            style={{ color: "var(--lp-inverse-text)" }}
+          >
             <ObraProLogo variante="completo" alto={56} />
             <span className="lp-dot" aria-hidden="true" />
           </div>
           <p className="lp-body mt-6 max-w-sm">
-            El ERP para constructoras chilenas, de la cubicación al estado de pago.
+            El ERP para constructoras chilenas, de la cubicación al estado de
+            pago.
           </p>
         </div>
       </aside>
@@ -255,31 +314,46 @@ export default function LoginPage({
         <div className="w-full max-w-[24rem]">
           {/* Móvil: logo en el flujo normal (antes iba absoluto y se montaba sobre el título) */}
           <div className="mb-8 flex items-center justify-between lg:hidden">
-            <div className="flex items-center gap-2" style={{ color: "var(--lp-ink)" }}>
+            <div
+              className="flex items-center gap-2"
+              style={{ color: "var(--lp-ink)" }}
+            >
               <ObraProLogo variante="logotipo" alto={28} />
               <span className="lp-dot" aria-hidden="true" />
             </div>
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 text-[0.875rem] font-medium"
-              style={{ color: "var(--lp-muted)" }}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              Volver al inicio
-            </Link>
+            <div className="flex items-center gap-3">
+              <ThemeToggle size="sm" />
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center gap-1.5 text-[0.875rem] font-medium"
+                style={{ color: "var(--lp-muted)" }}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                Volver al inicio
+              </Link>
+            </div>
           </div>
 
           <div className="mb-6">
             <h1 className="lp-h2" style={{ fontSize: "1.75rem" }}>
-              {activeTab === "login" ? "Ingresar a tu cuenta" : "Crear una cuenta"}
+              {activeTab === "login"
+                ? "Ingresar a tu cuenta"
+                : "Crear una cuenta"}
             </h1>
             <p className="lp-body mt-2">
-              {activeTab === "login" ? "Ingresa tus credenciales para continuar." : "Comienza a gestionar tus obras hoy."}
+              {activeTab === "login"
+                ? "Ingresa tus credenciales para continuar."
+                : "Comienza a gestionar tus obras hoy."}
             </p>
           </div>
 
           {/* Pestañas */}
-          <div role="tablist" aria-label="Ingresar o registrarse" className="mb-6 grid grid-cols-2" style={{ border: "2px solid var(--lp-ink)" }}>
+          <div
+            role="tablist"
+            aria-label="Ingresar o registrarse"
+            className="mb-6 grid grid-cols-2"
+            style={{ border: "2px solid var(--lp-ink)" }}
+          >
             {(["login", "register"] as const).map((t) => (
               <button
                 key={t}
@@ -291,8 +365,10 @@ export default function LoginPage({
                 onClick={() => setActiveTab(t)}
                 className="min-h-11 text-[0.9375rem] font-semibold"
                 style={{
-                  background: activeTab === t ? "var(--lp-btn-bg)" : "transparent",
-                  color: activeTab === t ? "var(--lp-btn-text)" : "var(--lp-ink)",
+                  background:
+                    activeTab === t ? "var(--lp-btn-bg)" : "transparent",
+                  color:
+                    activeTab === t ? "var(--lp-btn-text)" : "var(--lp-ink)",
                 }}
               >
                 {t === "login" ? "Ingresar" : "Registrarse"}
@@ -309,9 +385,16 @@ export default function LoginPage({
               className="flex flex-col gap-4"
             >
               <div>
-                <label htmlFor="login-email" className="lp-field-label">Correo electrónico</label>
+                <label htmlFor="login-email" className="lp-field-label">
+                  Correo electrónico
+                </label>
                 <div className="relative">
-                  <Mail size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--lp-muted)" }} aria-hidden="true" />
+                  <Mail
+                    size={16}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    style={{ color: "var(--lp-muted)" }}
+                    aria-hidden="true"
+                  />
                   <input
                     id="login-email"
                     name="email"
@@ -328,7 +411,13 @@ export default function LoginPage({
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label htmlFor="login-password" className="lp-field-label" style={{ marginBottom: 0 }}>Contraseña</label>
+                  <label
+                    htmlFor="login-password"
+                    className="lp-field-label"
+                    style={{ marginBottom: 0 }}
+                  >
+                    Contraseña
+                  </label>
                   <button
                     type="button"
                     onClick={handleResetPassword}
@@ -339,7 +428,12 @@ export default function LoginPage({
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--lp-muted)" }} aria-hidden="true" />
+                  <Lock
+                    size={16}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    style={{ color: "var(--lp-muted)" }}
+                    aria-hidden="true"
+                  />
                   <input
                     id="login-password"
                     name="password"
@@ -354,23 +448,40 @@ export default function LoginPage({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
                     aria-pressed={showPassword}
                     className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center"
                     style={{ color: "var(--lp-muted)" }}
                   >
-                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                    {showPassword ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>
 
               {segundosBloqueo > 0 && (
-                <p role="alert" className="lp-error-text" style={{ borderLeft: "3px solid var(--lp-error)", paddingLeft: "0.75rem" }}>
+                <p
+                  role="alert"
+                  className="lp-error-text"
+                  style={{
+                    borderLeft: "3px solid var(--lp-error)",
+                    paddingLeft: "0.75rem",
+                  }}
+                >
                   Demasiados intentos. Espera {segundosBloqueo}s.
                 </p>
               )}
 
-              <button type="submit" disabled={loading || segundosBloqueo > 0} className="lp-btn lp-btn--primary mt-1 w-full">
+              <button
+                type="submit"
+                disabled={loading || segundosBloqueo > 0}
+                className="lp-btn lp-btn--primary mt-1 w-full"
+              >
                 {loading ? <Spinner /> : "Ingresar"}
               </button>
             </form>
@@ -384,7 +495,11 @@ export default function LoginPage({
               aria-labelledby="tab-register"
               className="flex flex-col gap-4"
             >
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de cuenta">
+              <div
+                className="grid grid-cols-2 gap-2"
+                role="group"
+                aria-label="Tipo de cuenta"
+              >
                 <button
                   type="button"
                   onClick={() => setTipoCuenta("empresa")}
@@ -406,7 +521,9 @@ export default function LoginPage({
               {tipoCuenta === "empresa" && (
                 <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
                   <div>
-                    <label htmlFor="reg-empresa" className="lp-field-label">Razón social</label>
+                    <label htmlFor="reg-empresa" className="lp-field-label">
+                      Razón social
+                    </label>
                     <input
                       id="reg-empresa"
                       name="organization"
@@ -420,7 +537,9 @@ export default function LoginPage({
                     />
                   </div>
                   <div>
-                    <label htmlFor="reg-rut" className="lp-field-label">RUT</label>
+                    <label htmlFor="reg-rut" className="lp-field-label">
+                      RUT
+                    </label>
                     <input
                       id="reg-rut"
                       name="rut"
@@ -437,7 +556,9 @@ export default function LoginPage({
               )}
 
               <div>
-                <label htmlFor="reg-email" className="lp-field-label">Correo administrador</label>
+                <label htmlFor="reg-email" className="lp-field-label">
+                  Correo administrador
+                </label>
                 <input
                   id="reg-email"
                   name="email"
@@ -454,7 +575,9 @@ export default function LoginPage({
               {/* Una columna en móvil: dos de ~150 px dejaban la contraseña ilegible */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="reg-password" className="lp-field-label">Contraseña</label>
+                  <label htmlFor="reg-password" className="lp-field-label">
+                    Contraseña
+                  </label>
                   <div className="relative">
                     <input
                       id="reg-password"
@@ -470,17 +593,30 @@ export default function LoginPage({
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Ocultar contraseñas" : "Mostrar contraseñas"}
+                      aria-label={
+                        showPassword
+                          ? "Ocultar contraseñas"
+                          : "Mostrar contraseñas"
+                      }
                       aria-pressed={showPassword}
                       className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center"
                       style={{ color: "var(--lp-muted)" }}
                     >
-                      {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                      {showPassword ? (
+                        <EyeOff size={16} aria-hidden="true" />
+                      ) : (
+                        <Eye size={16} aria-hidden="true" />
+                      )}
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="reg-password-confirm" className="lp-field-label">Confirmar</label>
+                  <label
+                    htmlFor="reg-password-confirm"
+                    className="lp-field-label"
+                  >
+                    Confirmar
+                  </label>
                   <input
                     id="reg-password-confirm"
                     name="confirm-password"
@@ -494,8 +630,12 @@ export default function LoginPage({
                   />
                 </div>
               </div>
-              <p className="text-[0.8125rem]" style={{ color: "var(--lp-muted)" }}>
-                Mínimo {PASSWORD_MIN_LENGTH} caracteres, con una mayúscula y un número.
+              <p
+                className="text-[0.8125rem]"
+                style={{ color: "var(--lp-muted)" }}
+              >
+                Mínimo {PASSWORD_MIN_LENGTH} caracteres, con una mayúscula y un
+                número.
               </p>
 
               <div className="flex items-start gap-3">
@@ -508,35 +648,78 @@ export default function LoginPage({
                   className="mt-0.5 h-5 w-5 shrink-0"
                   style={{ accentColor: "var(--lp-ink)" }}
                 />
-                <label htmlFor="reg-legal" className="text-[0.875rem] leading-snug" style={{ color: "var(--lp-text)" }}>
+                <label
+                  htmlFor="reg-legal"
+                  className="text-[0.875rem] leading-snug"
+                  style={{ color: "var(--lp-text)" }}
+                >
                   Acepto los{" "}
-                  <Link href="/legal/terminos" target="_blank" className="underline underline-offset-2">
+                  <Link
+                    href="/legal/terminos"
+                    target="_blank"
+                    className="underline underline-offset-2"
+                  >
                     Términos legales
                   </Link>{" "}
                   y la{" "}
-                  <Link href="/legal/privacidad" target="_blank" className="underline underline-offset-2">
+                  <Link
+                    href="/legal/privacidad"
+                    target="_blank"
+                    className="underline underline-offset-2"
+                  >
                     Política de Privacidad
                   </Link>
                   .
                 </label>
               </div>
 
-              <button type="submit" disabled={loading} className="lp-btn lp-btn--primary mt-1 w-full">
+              <button
+                type="submit"
+                disabled={loading}
+                className="lp-btn lp-btn--primary mt-1 w-full"
+              >
                 {loading ? <Spinner /> : "Crear cuenta"}
               </button>
             </form>
           )}
 
           {/* Separador: el texto toma el mismo fondo que la página, sin franja */}
-          <div className="my-6 flex items-center gap-3" role="separator" aria-label="o">
-            <span className="h-px flex-1" style={{ background: "var(--lp-line)" }} />
-            <span className="text-[0.8125rem]" style={{ color: "var(--lp-muted)" }}>o continúa con</span>
-            <span className="h-px flex-1" style={{ background: "var(--lp-line)" }} />
+          <div
+            className="my-6 flex items-center gap-3"
+            role="separator"
+            aria-label="o"
+          >
+            <span
+              className="h-px flex-1"
+              style={{ background: "var(--lp-line)" }}
+            />
+            <span
+              className="text-[0.8125rem]"
+              style={{ color: "var(--lp-muted)" }}
+            >
+              o continúa con
+            </span>
+            <span
+              className="h-px flex-1"
+              style={{ background: "var(--lp-line)" }}
+            />
           </div>
 
-          <button type="button" onClick={handleGoogleLogin} disabled={loading} className="lp-btn lp-btn--secondary w-full">
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={loading}
+            className="lp-btn lp-btn--secondary w-full"
+          >
             {/* “G” de una sola tinta: la identidad de ObraPro no lleva colores de terceros */}
-            <svg viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="currentColor">
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              fill="currentColor"
+            >
               <path d="M23.7449 12.27C23.7449 11.48 23.6749 10.73 23.5549 10H12.2549V14.51H18.7249C18.4349 15.99 17.5849 17.24 16.3249 18.09V21.09H20.1849C22.4449 19.01 23.7449 15.92 23.7449 12.27Z" />
               <path d="M12.2549 24C15.4949 24 18.2049 22.92 20.1849 21.09L16.3249 18.09C15.2449 18.81 13.8749 19.25 12.2549 19.25C9.1249 19.25 6.4749 17.14 5.5249 14.29H1.54492V17.38C3.51492 21.3 7.5649 24 12.2549 24Z" />
               <path d="M5.5249 14.29C5.2749 13.57 5.1449 12.8 5.1449 12C5.1449 11.2 5.2749 10.43 5.5249 9.71V6.62H1.54492C0.72492 8.24 0.254902 10.06 0.254902 12C0.254902 13.94 0.72492 15.76 1.54492 17.38L5.5249 14.29Z" />
@@ -545,7 +728,10 @@ export default function LoginPage({
             Continuar con Google
           </button>
 
-          <div className="mt-6 flex flex-col items-start gap-1 pt-4" style={{ borderTop: "1px solid var(--lp-line)" }}>
+          <div
+            className="mt-6 flex flex-col items-start gap-1 pt-4"
+            style={{ borderTop: "1px solid var(--lp-line)" }}
+          >
             <button
               type="button"
               onClick={handleGuestLogin}
@@ -577,7 +763,11 @@ function Spinner() {
       role="status"
       aria-label="Cargando"
       className="inline-block h-4 w-4 animate-spin"
-      style={{ border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%" }}
+      style={{
+        border: "2px solid currentColor",
+        borderTopColor: "transparent",
+        borderRadius: "50%",
+      }}
     />
   );
 }

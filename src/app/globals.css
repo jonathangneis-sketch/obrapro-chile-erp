@@ -151,6 +151,47 @@
   --status-error:   #DC2626;
   /* Informativo: gris neutro (igual a --text-secondary), no azul. */
   --status-info:    #475569;
+
+  /* ── Tokens Portal del Trabajador (Modo Claro) ── */
+  --pt-bg:            #F4F4F0;
+  --pt-surface:       #FFFFFF;
+  --pt-elevated:      #F7F7F4;
+  --pt-ink:           #0A0A0A;
+  --pt-ink-hover:     #2A2A28;
+  --pt-inverse-bg:    #0A0A0A;
+
+  --pt-border:        #D6D6D0;
+  --pt-border-subtle: #E8E8E3;
+
+  --pt-text:          #0A0A0A;
+  --pt-text-soft:     #3D3D39;
+  --pt-text-muted:    #63635E;
+  --pt-text-inverse:  #FFFFFF;
+
+  --pt-accent:        #F97316;
+  --pt-accent-hover:  #EA580C;
+  --pt-accent-soft:   rgba(249,115,22,0.10);
+  --pt-accent-ring:   rgba(249,115,22,0.35);
+  --pt-accent-shadow: none;
+
+  --pt-ok:            #15803D;
+  --pt-ok-soft:       rgba(21,128,61,0.08);
+  --pt-ok-border:     rgba(21,128,61,0.45);
+  --pt-warn:          #B45309;
+  --pt-warn-soft:     rgba(180,83,9,0.08);
+  --pt-warn-border:   rgba(180,83,9,0.45);
+  --pt-danger:        #B91C1C;
+  --pt-danger-soft:   rgba(185,28,28,0.07);
+  --pt-danger-border: rgba(185,28,28,0.45);
+
+  --pt-info:          #3D3D39;
+  --pt-info-soft:     #F7F7F4;
+  --pt-violet:        #3D3D39;
+  --pt-violet-soft:   #F7F7F4;
+  --pt-rose:          #3D3D39;
+  --pt-rose-soft:     #F7F7F4;
+  --pt-serie-liquido:   #0A0A0A;
+  --pt-serie-descuento: #9A9A94;
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -158,7 +199,9 @@
    Fusiona el antiguo "obrapro-industrial". Sin sombras: las capas se
    separan por luminosidad (#050505 → #111111 → #171717) y por borde.
    ══════════════════════════════════════════════════════════════════ */
-[data-theme="graphite"] {
+[data-theme="graphite"],
+[data-mode="dark"],
+:root.dark {
   color-scheme: dark;
 
   /* Superficies */
@@ -201,6 +244,47 @@
   --status-warning: #F59E0B;
   --status-error:   #EF4444;
   --status-info:    #A1A1AA;
+
+  /* ── Tokens Portal del Trabajador (Modo Oscuro) ── */
+  --pt-bg:            #050505;
+  --pt-surface:       #111111;
+  --pt-elevated:      #171717;
+  --pt-ink:           #F4F4F0;
+  --pt-ink-hover:     #E2E2DC;
+  --pt-inverse-bg:    #F4F4F0;
+
+  --pt-border:        rgba(255, 255, 255, 0.14);
+  --pt-border-subtle: rgba(255, 255, 255, 0.08);
+
+  --pt-text:          #F4F4F5;
+  --pt-text-soft:     #D4D4D8;
+  --pt-text-muted:    #8A8A93;
+  --pt-text-inverse:  #050505;
+
+  --pt-accent:        #F97316;
+  --pt-accent-hover:  #FB8A3C;
+  --pt-accent-soft:   rgba(249, 115, 22, 0.14);
+  --pt-accent-ring:   rgba(249, 115, 22, 0.40);
+  --pt-accent-shadow: none;
+
+  --pt-ok:            #22C55E;
+  --pt-ok-soft:       rgba(34, 197, 94, 0.12);
+  --pt-ok-border:     rgba(34, 197, 94, 0.45);
+  --pt-warn:          #F59E0B;
+  --pt-warn-soft:     rgba(245, 158, 11, 0.12);
+  --pt-warn-border:   rgba(245, 158, 11, 0.45);
+  --pt-danger:        #EF4444;
+  --pt-danger-soft:   rgba(239, 68, 68, 0.12);
+  --pt-danger-border: rgba(239, 68, 68, 0.45);
+
+  --pt-info:          #A1A1AA;
+  --pt-info-soft:     #171717;
+  --pt-violet:        #A1A1AA;
+  --pt-violet-soft:   #171717;
+  --pt-rose:          #A1A1AA;
+  --pt-rose-soft:     #171717;
+  --pt-serie-liquido:   #F4F4F5;
+  --pt-serie-descuento: #71717A;
 }
 
 /* --ink es fija (#050505): sirve de base de los velos de modal y de
@@ -472,48 +556,12 @@
    Un solo acento en vez de los tres que convivían (naranjo, azul, morado).
    ────────────────────────────────────────────────────────────────── */
 .portal-theme {
-  /* Identidad ObraPro (igual que el panel y los PDF): papel, tinta y grises;
-     el naranjo es solo marca. Sin sombras, sin degradados, sin fotos. Los
-     grises de texto cumplen contraste AA sobre blanco y sobre papel. */
-  --pt-bg:            #F4F4F0;     /* papel */
-  --pt-surface:       #FFFFFF;
-  --pt-elevated:      #F7F7F4;     /* hover y bloques internos */
-  --pt-ink:           #0A0A0A;     /* acción principal */
-  --pt-ink-hover:     #2A2A28;
-  --pt-inverse-bg:    #0A0A0A;
-
-  --pt-border:        #D6D6D0;
-  --pt-border-subtle: #E8E8E3;
-
-  --pt-text:          #0A0A0A;
-  --pt-text-soft:     #3D3D39;
-  --pt-text-muted:    #63635E;
-  --pt-text-inverse:  #FFFFFF;
-
-  /* Naranjo ObraPro: ítem activo, raya de énfasis, globo de pendientes. */
-  --pt-accent:        #F97316;
-  --pt-accent-hover:  #EA580C;
-  --pt-accent-soft:   rgba(249,115,22,0.10);
-  --pt-accent-ring:   rgba(249,115,22,0.35);
-  --pt-accent-shadow: none;
-
-  /* Estados reales (no decoración). Tonos oscuros para leerse al sol. */
-  --pt-ok:            #15803D;
-  --pt-ok-soft:       rgba(21,128,61,0.08);
-  --pt-ok-border:     rgba(21,128,61,0.45);
-  --pt-warn:          #B45309;
-  --pt-warn-soft:     rgba(180,83,9,0.08);
-  --pt-warn-border:   rgba(180,83,9,0.45);
-  --pt-danger:        #B91C1C;
-  --pt-danger-soft:   rgba(185,28,28,0.07);
-  --pt-danger-border: rgba(185,28,28,0.45);
-
-  --pt-shadow-sm:     none;
-  --pt-shadow:        none;
-
   background-color: var(--pt-bg);
   color: var(--pt-text);
+  min-height: 100dvh;
+  transition: background-color 200ms ease, color 200ms ease;
 }
+
 
 /* Clases heredadas: se mantienen (sin sombras ni cristal) mientras quede
    alguna pantalla que las use. Lo nuevo usa `@/components/portal/ui`. */

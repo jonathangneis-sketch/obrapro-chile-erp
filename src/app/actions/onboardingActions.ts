@@ -39,20 +39,50 @@ export async function createWorkspaceAction(
     const orgRef = db.collection("organizaciones").doc(orgId);
     const userRef = db.collection("usuarios").doc(uid);
 
-    // Documento de organización
-    batch.set(orgRef, {
-      id: orgId,
-      nombre: payload.nombreOrg,
-      members: { [uid]: "owner" },
-      creadoPor: uid,
-      creadoEn: new Date().toISOString(),
-      perfil: {
-        actor: payload.actor,
-        rol: payload.rol,
-        volumen: payload.volumen,
-        planSugerido: payload.planKey,
+    /**
+     * Documento de organización — **`merge: true`, siempre**.
+     *
+     * ⚠ Fix (oct-2026): antes era `batch.set(orgRef, {...})` SIN merge, que en
+     * Firestore **reemplaza el documento completo**. El caso real que lo
+     * dispara: el usuario se registra en `/login` (donde se guardan `rut` y
+     * `tipoCuenta`), y después pasa por `/onboarding`. Al escribir sin merge,
+     * el RUT de la empresa desaparecía.
+     *
+     * No es un campo cualquiera: el RUT de la organización es lo que exige el
+     * SII para emitir DTE. Perderlo en el alta significa que la constructora
+     * queda sin poder facturar y sin forma de recuperarlo sola.
+     *
+     * `members` además debe acumular: escribir `{[uid]: "owner"}` a secas
+     * borraría a cualquier otro miembro si la organización ya fuera compartida.
+     */
+    const orgPrevia = await orgRef.get();
+    const datosPrevios = orgPrevia.exists
+      ? (orgPrevia.data() as Record<string, unknown>)
+      : {};
+
+    batch.set(
+      orgRef,
+      {
+        ...datosPrevios,
+        id: orgId,
+        nombre: payload.nombreOrg,
+        members: {
+          ...((datosPrevios.members as Record<string, string>) ?? {}),
+          [uid]: "owner",
+        },
+        creadoPor: datosPrevios.creadoPor ?? uid,
+        creadoEn: datosPrevios.creadoEn ?? new Date().toISOString(),
+        completadoEn: new Date().toISOString(),
+        perfil: {
+          ...((datosPrevios.perfil as Record<string, unknown>) ?? {}),
+          actor: payload.actor,
+          rol: payload.rol,
+          volumen: payload.volumen,
+          planSugerido: payload.planKey,
+        },
       },
-    });
+      { merge: true },
+    );
 
     // Documento de usuario
     batch.set(
