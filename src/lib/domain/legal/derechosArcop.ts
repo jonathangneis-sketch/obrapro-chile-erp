@@ -61,17 +61,10 @@ export const DIAS_PRORROGA = 30;
 const UMBRAL_POR_VENCER = 7;
 
 export type DerechoArcop =
-  | "acceso"
-  | "rectificacion"
-  | "cancelacion"
-  | "oposicion"
-  | "portabilidad";
+  "acceso" | "rectificacion" | "cancelacion" | "oposicion" | "portabilidad";
 
 export type EstadoSolicitudArcop =
-  | "pendiente"
-  | "prorrogada"
-  | "respondida"
-  | "rechazada";
+  "pendiente" | "prorrogada" | "respondida" | "rechazada";
 
 export type SeveridadPlazoArcop = "ok" | "por_vencer" | "vencido";
 
@@ -241,6 +234,16 @@ export interface DescriptorCategoria {
   baseLegal: string;
   /** Norma que obliga o habilita a tratarlo. */
   fundamento: string;
+  /**
+   * Datos concretos que el sistema guarda en esta categoría.
+   *
+   * Campo agregado (oct-2026) para el RAT exportable: «remuneraciones» no es
+   * una categoría de datos declarable ante la Agencia; «sueldo base, cargas
+   * familiares y datos bancarios» sí. Se listan a partir de los campos que
+   * existen en `Trabajador` (`src/types/rrhh.ts`), no de lo que sería deseable
+   * guardar.
+   */
+  datos: string;
   /** Dato sensible bajo la ley: exige consentimiento reforzado y DPIA. */
   sensible: boolean;
   /** Plazo de conservación declarado. */
@@ -263,8 +266,11 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
       "Individualizar al trabajador en el contrato de trabajo y en los documentos que exige la ley.",
     baseLegal: "Ejecución de contrato y cumplimiento de obligación legal",
     fundamento: "Art. 10 N°1 y N°2 del Código del Trabajo",
+    datos:
+      "Nombre y apellidos, RUT, nacionalidad, fecha de nacimiento, sexo y género, estado civil, profesión u oficio, y tipo y vencimiento de visa cuando el trabajador es extranjero.",
     sensible: false,
-    conservacion: "Mientras dure la relación laboral y los plazos de prescripción posteriores.",
+    conservacion:
+      "Mientras dure la relación laboral y los plazos de prescripción posteriores.",
   },
   contacto: {
     categoria: "contacto",
@@ -273,6 +279,8 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
       "Comunicar al trabajador sus liquidaciones, documentos por firmar y avisos del empleador.",
     baseLegal: "Ejecución de contrato",
     fundamento: "Contrato de trabajo",
+    datos:
+      "Correo y teléfono de empresa y personales, dirección, comuna y ciudad, y contacto de emergencia (nombre, teléfono y parentesco).",
     sensible: false,
     conservacion: "Mientras dure la relación laboral.",
   },
@@ -283,6 +291,8 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
       "Determinar jornada, cargo, obra de destino y vigencia del contrato.",
     baseLegal: "Ejecución de contrato y cumplimiento de obligación legal",
     fundamento: "Art. 9 y Art. 10 del Código del Trabajo",
+    datos:
+      "Tipo y fechas de contrato, cargo, obra de destino, jornada y su distribución semanal, turnos y anexos contractuales.",
     sensible: false,
     conservacion: "Cinco años desde el término de la relación laboral.",
   },
@@ -293,8 +303,11 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
       "Calcular y pagar la remuneración, emitir liquidaciones y el Libro de Remuneraciones Electrónico.",
     baseLegal: "Cumplimiento de obligación legal",
     fundamento: "Art. 54 y Art. 62 del Código del Trabajo",
+    datos:
+      "Sueldo base, asignaciones y descuentos, cargas familiares (tramo y número), datos bancarios para el pago (banco, tipo y número de cuenta), anticipos y liquidaciones de sueldo.",
     sensible: false,
-    conservacion: "Cinco años, por exigencia de conservación del libro de remuneraciones.",
+    conservacion:
+      "Cinco años, por exigencia de conservación del libro de remuneraciones.",
   },
   previsional: {
     categoria: "previsional",
@@ -303,6 +316,8 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
       "Declarar y pagar cotizaciones ante AFP, sistema de salud y mutualidad.",
     baseLegal: "Cumplimiento de obligación legal",
     fundamento: "Ley 17.322, D.L. 3.500 y Ley 16.744",
+    datos:
+      "AFP, sistema de salud (Fonasa o Isapre), plan y valor del plan de salud, mutualidad de seguridad y condición de discapacidad declarada cuando corresponde.",
     // El sistema de salud al que está afiliado el trabajador, y cualquier
     // condición de discapacidad declarada (Ley 21.015), son datos relativos a
     // la salud. La política aclara con razón que NO se guardan fichas ni
@@ -314,11 +329,27 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
     categoria: "prevencion",
     titulo: "Prevención de riesgos",
     finalidad:
-      "Acreditar la entrega de Elementos de Protección Personal y la Obligación de Informar (ODI).",
+      "Acreditar la entrega de Elementos de Protección Personal, la Obligación de Informar (ODI) y la aptitud médica para el cargo.",
     baseLegal: "Cumplimiento de obligación legal",
     fundamento: "Ley 16.744 y D.S. 40",
-    sensible: false,
-    conservacion: "Mientras dure la relación laboral y el plazo de fiscalización posterior.",
+    datos:
+      "Entrega de EPP y ODI, entrega del Reglamento Interno (RIOHS), exámenes médicos ocupacionales (tipo, fecha, resultado y documento) y alergias o enfermedades declaradas por el trabajador.",
+    /**
+     * ⚠ Corrección (oct-2026): estaba en `false`.
+     *
+     * `SeguridadTrabajador.examenMedico` guarda `resultado` y `urlDocumento`
+     * del examen ocupacional, y la ficha del trabajador guarda
+     * `alergiasEnfermedades`. Eso es dato relativo a la salud, que la ley
+     * califica de sensible. Declararlo común en el RAT subdeclara el
+     * tratamiento precisamente en la categoría que más protección exige —
+     * el tipo de omisión que la Agencia sanciona.
+     *
+     * Que el examen sea obligatorio (D.S. 40) no lo vuelve no sensible:
+     * cambia la base de licitud, no la naturaleza del dato.
+     */
+    sensible: true,
+    conservacion:
+      "Mientras dure la relación laboral y el plazo de fiscalización posterior.",
   },
   asistencia: {
     categoria: "asistencia",
@@ -327,6 +358,8 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
       "Registrar la jornada efectiva, calcular horas extraordinarias y acreditar el cumplimiento ante la Dirección del Trabajo.",
     baseLegal: "Cumplimiento de obligación legal",
     fundamento: "Art. 33 del Código del Trabajo y Res. Ex. N°38 de la DT",
+    datos:
+      "Marcas de entrada, salida e intermedias, fecha y hora del marcaje, geolocalización y evidencia de identidad usada (PIN o sesión vinculada), y horas extraordinarias.",
     sensible: false,
     conservacion: "Cinco años desde el registro.",
   },
@@ -337,6 +370,8 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
       "Conservar contratos, anexos, liquidaciones y finiquitos con su sello de integridad.",
     baseLegal: "Cumplimiento de obligación legal",
     fundamento: "Art. 9 y Art. 177 del Código del Trabajo",
+    datos:
+      "Contratos, anexos, ODI, EPP, liquidaciones y finiquitos firmados, con su sello de integridad (hash) y fecha de firma.",
     sensible: false,
     conservacion: "Cinco años desde el término de la relación laboral.",
   },

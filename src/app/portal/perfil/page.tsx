@@ -19,14 +19,31 @@ import { KeyRound, Pencil, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { FirmaSeguraModal } from "@/components/portal/FirmaSeguraModal";
 import {
-  Aviso, Boton, BotonActualizar, CargandoPagina, ErrorCarga, Esqueleto, Estado, FilaDato, FilaEnlace,
-  Lista, PortalPagina, Seccion, Tarjeta, Vacio, pesos,
+  Aviso,
+  Boton,
+  BotonActualizar,
+  CargandoPagina,
+  ErrorCarga,
+  Esqueleto,
+  Estado,
+  FilaDato,
+  FilaEnlace,
+  Lista,
+  PortalPagina,
+  Seccion,
+  Tarjeta,
+  Vacio,
+  pesos,
 } from "@/components/portal/ui";
 import { AreaTexto, CampoTexto } from "@/components/portal/perfil/CampoTexto";
 import { useCargaPortal } from "@/components/portal/perfil/useCargaPortal";
 import { fechaLarga } from "@/lib/portal/fechas";
 import {
-  capitalizar, etiquetaEstadoCivil, etiquetaJornada, etiquetaSalud, etiquetaTipoContrato,
+  capitalizar,
+  etiquetaEstadoCivil,
+  etiquetaJornada,
+  etiquetaSalud,
+  etiquetaTipoContrato,
 } from "@/lib/portal/perfil/formato";
 import { validarCambiosPerfil } from "@/lib/portal/perfil/validarPerfil";
 
@@ -55,7 +72,11 @@ interface PerfilDTO {
     direccion: string | null;
     comuna: string | null;
     ciudad: string | null;
-    contactoEmergencia: { nombre?: string; telefono?: string; parentesco?: string } | null;
+    contactoEmergencia: {
+      nombre?: string;
+      telefono?: string;
+      parentesco?: string;
+    } | null;
     sueldoBase: number | null;
     afp: string | null;
     prevision: string | null;
@@ -64,7 +85,11 @@ interface PerfilDTO {
     cargasFamiliares: number;
     alergiasEnfermedades: string | null;
     acercaDe: string | null;
-    cuentaDeposito: { banco: string; tipoCuenta: string; numeroCuenta: string } | null;
+    cuentaDeposito: {
+      banco: string;
+      tipoCuenta: string;
+      numeroCuenta: string;
+    } | null;
   };
   empresa: {
     nombre: string;
@@ -101,10 +126,11 @@ function formularioDesde(t: PerfilDTO["trabajador"]): Formulario {
 }
 
 export default function PerfilPage() {
-  const { cargandoSesion, authFetch, datos, cargando, error, recargar } = useCargaPortal<PerfilDTO>(
-    "/api/portal/perfil",
-    "No se pudo cargar tu perfil.",
-  );
+  const { cargandoSesion, authFetch, datos, cargando, error, recargar } =
+    useCargaPortal<PerfilDTO>(
+      "/api/portal/perfil",
+      "No se pudo cargar tu perfil.",
+    );
 
   const [modalPin, setModalPin] = useState(false);
   const [pinGuardado, setPinGuardado] = useState(false);
@@ -120,16 +146,25 @@ export default function PerfilPage() {
 
   if (!datos) {
     return (
-      <PortalPagina titulo="Mi perfil" volver={{ href: "/portal/mas", etiqueta: "Más" }}>
-        {error ? <ErrorCarga mensaje={error} onReintentar={() => void recargar()} /> : <Esqueleto filas={4} alto={96} />}
+      <PortalPagina
+        titulo="Mi perfil"
+        volver={{ href: "/portal/mas", etiqueta: "Más" }}
+      >
+        {error ? (
+          <ErrorCarga mensaje={error} onReintentar={() => void recargar()} />
+        ) : (
+          <Esqueleto filas={4} alto={96} />
+        )}
       </PortalPagina>
     );
   }
 
   const t = datos.trabajador;
   const tienePin = datos.pinConfigurado || pinGuardado;
-  const cambiar = (campo: keyof Formulario) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setForm((f) => (f ? { ...f, [campo]: e.target.value } : f));
+  const cambiar =
+    (campo: keyof Formulario) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm((f) => (f ? { ...f, [campo]: e.target.value } : f));
 
   const abrirPin = () => {
     setPinActual(null);
@@ -178,7 +213,11 @@ export default function PerfilPage() {
       comuna: form.comuna,
       ciudad: form.ciudad,
       alergiasEnfermedades: form.alergiasEnfermedades,
-      contactoEmergencia: { nombre: form.contactoNombre, parentesco: form.contactoParentesco, telefono: form.contactoTelefono },
+      contactoEmergencia: {
+        nombre: form.contactoNombre,
+        parentesco: form.contactoParentesco,
+        telefono: form.contactoTelefono,
+      },
     };
     const revisado = validarCambiosPerfil(payload);
     if (!revisado.ok) {
@@ -194,18 +233,27 @@ export default function PerfilPage() {
         body: JSON.stringify(revisado.cambios),
       });
       const cuerpo = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudieron guardar tus datos.");
+      if (!res.ok)
+        throw new Error(cuerpo?.error ?? "No se pudieron guardar tus datos.");
       toast.success("Guardamos tus datos.");
       setEditando(false);
       await recargar();
     } catch (e) {
-      setErrorForm(e instanceof TypeError ? "Revisa tu conexión e inténtalo de nuevo." : e instanceof Error ? e.message : "No se pudieron guardar tus datos.");
+      setErrorForm(
+        e instanceof TypeError
+          ? "Revisa tu conexión e inténtalo de nuevo."
+          : e instanceof Error
+            ? e.message
+            : "No se pudieron guardar tus datos.",
+      );
     } finally {
       setGuardando(false);
     }
   };
 
-  const hayContactoEmergencia = Boolean(t.contactoEmergencia?.nombre || t.contactoEmergencia?.telefono);
+  const hayContactoEmergencia = Boolean(
+    t.contactoEmergencia?.nombre || t.contactoEmergencia?.telefono,
+  );
   const cuenta = t.cuentaDeposito;
 
   return (
@@ -213,18 +261,26 @@ export default function PerfilPage() {
       titulo="Mi perfil"
       descripcion={<>Tus datos en {datos.empresa.nombre}.</>}
       volver={{ href: "/portal/mas", etiqueta: "Más" }}
-      acciones={<BotonActualizar onClick={() => void recargar()} cargando={cargando} />}
+      acciones={
+        <BotonActualizar onClick={() => void recargar()} cargando={cargando} />
+      }
     >
       <FirmaSeguraModal
         key={pasoPin}
         isOpen={modalPin}
         onClose={() => setModalPin(false)}
         onSuccess={guardarPin}
-        title={pasoPin === "actual" ? "Ingresa tu PIN actual" : tienePin ? "Elige tu PIN nuevo" : "Crea tu PIN de firma"}
+        title={
+          pasoPin === "actual"
+            ? "Ingresa tu PIN actual"
+            : tienePin
+              ? "Elige tu PIN nuevo"
+              : "Crea tu PIN de firma"
+        }
         subtitle={
           pasoPin === "actual"
             ? "Para cambiarlo, primero confirma que eres tú."
-            : "Elige 4 números que recuerdes. Con ellos firmas tus contratos y liquidaciones."
+            : "Elige 6 números que recuerdes. Con ellos firmas tus contratos y liquidaciones."
         }
         actionText={pasoPin === "actual" ? "Revisando…" : "Guardando tu PIN…"}
       />
@@ -233,22 +289,38 @@ export default function PerfilPage() {
         <p className="font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-[var(--pt-text)]">
           {t.nombres} {t.apellidos}
         </p>
-        <p className="mt-1 text-[15px] text-[var(--pt-text-soft)]">{t.cargo ?? "Sin cargo registrado"}</p>
-        <p className="mt-2 font-mono text-[13px] text-[var(--pt-text-muted)] pt-num">RUT {t.rut}</p>
+        <p className="mt-1 text-[15px] text-[var(--pt-text-soft)]">
+          {t.cargo ?? "Sin cargo registrado"}
+        </p>
+        <p className="mt-2 font-mono text-[13px] text-[var(--pt-text-muted)] pt-num">
+          RUT {t.rut}
+        </p>
       </Tarjeta>
 
       <Seccion titulo="Firma con PIN">
         <Tarjeta>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[15px] font-semibold text-[var(--pt-text)]">Tu PIN de firma</p>
-            {tienePin ? <Estado tono="ok">PIN activo</Estado> : <Estado tono="pendiente">Sin PIN</Estado>}
+            <p className="text-[15px] font-semibold text-[var(--pt-text)]">
+              Tu PIN de firma
+            </p>
+            {tienePin ? (
+              <Estado tono="ok">PIN activo</Estado>
+            ) : (
+              <Estado tono="pendiente">Sin PIN</Estado>
+            )}
           </div>
           <p className="mt-2 text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
-            Con un PIN de 4 números firmas contratos, anexos y liquidaciones desde el celular. Es una firma electrónica
-            simple (Ley 19.799): queda registrado quién firmó, qué documento y cuándo. No le des tu PIN a nadie.
+            Con un PIN de 6 números firmas contratos, anexos y liquidaciones
+            desde el celular. Es una firma electrónica simple (Ley 19.799):
+            queda registrado quién firmó, qué documento y cuándo. No le des tu
+            PIN a nadie.
           </p>
           <div className="mt-4">
-            <Boton variante={tienePin ? "secundario" : "primario"} icono={KeyRound} onClick={() => abrirPin}>
+            <Boton
+              variante={tienePin ? "secundario" : "primario"}
+              icono={KeyRound}
+              onClick={() => abrirPin}
+            >
               {tienePin ? "Cambiar PIN" : "Crear mi PIN"}
             </Boton>
           </div>
@@ -256,16 +328,38 @@ export default function PerfilPage() {
       </Seccion>
 
       {!editando && (
-        <Seccion titulo="Contacto" accion={<Boton variante="secundario" icono={Pencil} onClick={empezarEdicion}>Editar</Boton>}>
+        <Seccion
+          titulo="Contacto"
+          accion={
+            <Boton
+              variante="secundario"
+              icono={Pencil}
+              onClick={empezarEdicion}
+            >
+              Editar
+            </Boton>
+          }
+        >
           <Lista>
             <dl className="divide-y divide-[var(--pt-border-subtle)]">
               <FilaDato etiqueta="Correo personal" valor={t.emailPersonal} />
-              <FilaDato etiqueta="Teléfono personal" valor={t.telefonoPersonal} mono />
+              <FilaDato
+                etiqueta="Teléfono personal"
+                valor={t.telefonoPersonal}
+                mono
+              />
               <FilaDato etiqueta="Dirección" valor={t.direccion} />
               <FilaDato etiqueta="Comuna" valor={t.comuna} />
               <FilaDato etiqueta="Ciudad" valor={t.ciudad} />
-              <FilaDato etiqueta="Correo de la empresa" valor={t.emailEmpresa} />
-              <FilaDato etiqueta="Teléfono de la empresa" valor={t.telefonoEmpresa} mono />
+              <FilaDato
+                etiqueta="Correo de la empresa"
+                valor={t.emailEmpresa}
+              />
+              <FilaDato
+                etiqueta="Teléfono de la empresa"
+                valor={t.telefonoEmpresa}
+                mono
+              />
               {t.anexo && <FilaDato etiqueta="Anexo" valor={t.anexo} mono />}
             </dl>
           </Lista>
@@ -276,14 +370,33 @@ export default function PerfilPage() {
         <Seccion titulo="Contacto de emergencia">
           <Lista>
             <dl className="divide-y divide-[var(--pt-border-subtle)]">
-              <FilaDato etiqueta="Nombre" valor={hayContactoEmergencia ? t.contactoEmergencia?.nombre : null} />
-              <FilaDato etiqueta="Parentesco" valor={hayContactoEmergencia ? t.contactoEmergencia?.parentesco : null} />
-              <FilaDato etiqueta="Teléfono" valor={hayContactoEmergencia ? t.contactoEmergencia?.telefono : null} mono />
+              <FilaDato
+                etiqueta="Nombre"
+                valor={
+                  hayContactoEmergencia ? t.contactoEmergencia?.nombre : null
+                }
+              />
+              <FilaDato
+                etiqueta="Parentesco"
+                valor={
+                  hayContactoEmergencia
+                    ? t.contactoEmergencia?.parentesco
+                    : null
+                }
+              />
+              <FilaDato
+                etiqueta="Teléfono"
+                valor={
+                  hayContactoEmergencia ? t.contactoEmergencia?.telefono : null
+                }
+                mono
+              />
             </dl>
           </Lista>
           {!hayContactoEmergencia && (
             <p className="text-[14px] text-[var(--pt-text-muted)]">
-              Agrega a alguien a quien avisar si te pasa algo. Lo cambias con el botón «Editar» de Contacto.
+              Agrega a alguien a quien avisar si te pasa algo. Lo cambias con el
+              botón «Editar» de Contacto.
             </p>
           )}
         </Seccion>
@@ -293,7 +406,11 @@ export default function PerfilPage() {
         <Seccion titulo="Salud que declaraste">
           <Lista>
             <dl>
-              <FilaDato etiqueta="Enfermedades o alergias" valor={t.alergiasEnfermedades} vacio="Ninguna declarada" />
+              <FilaDato
+                etiqueta="Enfermedades o alergias"
+                valor={t.alergiasEnfermedades}
+                vacio="Ninguna declarada"
+              />
             </dl>
           </Lista>
         </Seccion>
@@ -302,18 +419,62 @@ export default function PerfilPage() {
       {editando && form && (
         <Seccion titulo="Editar mis datos">
           <Tarjeta className="flex flex-col gap-4">
-            <CampoTexto etiqueta="Correo personal" type="email" inputMode="email" autoComplete="email" value={form.emailPersonal} onChange={cambiar("emailPersonal")} />
-            <CampoTexto etiqueta="Teléfono personal" type="tel" inputMode="tel" autoComplete="tel" placeholder="+56 9 1234 5678" value={form.telefonoPersonal} onChange={cambiar("telefonoPersonal")} />
-            <CampoTexto etiqueta="Dirección" autoComplete="street-address" value={form.direccion} onChange={cambiar("direccion")} />
-            <CampoTexto etiqueta="Comuna" value={form.comuna} onChange={cambiar("comuna")} />
-            <CampoTexto etiqueta="Ciudad" value={form.ciudad} onChange={cambiar("ciudad")} />
+            <CampoTexto
+              etiqueta="Correo personal"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={form.emailPersonal}
+              onChange={cambiar("emailPersonal")}
+            />
+            <CampoTexto
+              etiqueta="Teléfono personal"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="+56 9 1234 5678"
+              value={form.telefonoPersonal}
+              onChange={cambiar("telefonoPersonal")}
+            />
+            <CampoTexto
+              etiqueta="Dirección"
+              autoComplete="street-address"
+              value={form.direccion}
+              onChange={cambiar("direccion")}
+            />
+            <CampoTexto
+              etiqueta="Comuna"
+              value={form.comuna}
+              onChange={cambiar("comuna")}
+            />
+            <CampoTexto
+              etiqueta="Ciudad"
+              value={form.ciudad}
+              onChange={cambiar("ciudad")}
+            />
 
             <p className="border-t border-[var(--pt-border-subtle)] pt-4 text-[15px] font-semibold text-[var(--pt-text)]">
               Contacto de emergencia
             </p>
-            <CampoTexto etiqueta="Nombre" value={form.contactoNombre} onChange={cambiar("contactoNombre")} />
-            <CampoTexto etiqueta="Parentesco" placeholder="Por ejemplo: madre, pareja" value={form.contactoParentesco} onChange={cambiar("contactoParentesco")} />
-            <CampoTexto etiqueta="Teléfono" type="tel" inputMode="tel" placeholder="+56 9 1234 5678" value={form.contactoTelefono} onChange={cambiar("contactoTelefono")} />
+            <CampoTexto
+              etiqueta="Nombre"
+              value={form.contactoNombre}
+              onChange={cambiar("contactoNombre")}
+            />
+            <CampoTexto
+              etiqueta="Parentesco"
+              placeholder="Por ejemplo: madre, pareja"
+              value={form.contactoParentesco}
+              onChange={cambiar("contactoParentesco")}
+            />
+            <CampoTexto
+              etiqueta="Teléfono"
+              type="tel"
+              inputMode="tel"
+              placeholder="+56 9 1234 5678"
+              value={form.contactoTelefono}
+              onChange={cambiar("contactoTelefono")}
+            />
 
             <AreaTexto
               etiqueta="Enfermedades o alergias"
@@ -328,8 +489,16 @@ export default function PerfilPage() {
               </Aviso>
             )}
             <div className="flex flex-col gap-2 sm:flex-row-reverse">
-              <Boton cargando={guardando} onClick={() => void guardar()}>Guardar cambios</Boton>
-              <Boton variante="secundario" disabled={guardando} onClick={() => setEditando(false)}>Cancelar</Boton>
+              <Boton cargando={guardando} onClick={() => void guardar()}>
+                Guardar cambios
+              </Boton>
+              <Boton
+                variante="secundario"
+                disabled={guardando}
+                onClick={() => setEditando(false)}
+              >
+                Cancelar
+              </Boton>
             </div>
           </Tarjeta>
         </Seccion>
@@ -340,10 +509,20 @@ export default function PerfilPage() {
           <dl className="divide-y divide-[var(--pt-border-subtle)]">
             <FilaDato etiqueta="Empresa" valor={datos.empresa.nombre} />
             <FilaDato etiqueta="Cargo" valor={t.cargo} />
-            <FilaDato etiqueta="Tipo de contrato" valor={etiquetaTipoContrato(t.tipoContrato)} />
+            <FilaDato
+              etiqueta="Tipo de contrato"
+              valor={etiquetaTipoContrato(t.tipoContrato)}
+            />
             <FilaDato etiqueta="Jornada" valor={etiquetaJornada(t.jornada)} />
-            <FilaDato etiqueta="Fecha de ingreso" valor={t.fechaIngreso ? fechaLarga(t.fechaIngreso) : null} />
-            <FilaDato etiqueta="Sueldo base" valor={t.sueldoBase != null ? pesos(t.sueldoBase) : null} mono />
+            <FilaDato
+              etiqueta="Fecha de ingreso"
+              valor={t.fechaIngreso ? fechaLarga(t.fechaIngreso) : null}
+            />
+            <FilaDato
+              etiqueta="Sueldo base"
+              valor={t.sueldoBase != null ? pesos(t.sueldoBase) : null}
+              mono
+            />
           </dl>
         </Lista>
       </Seccion>
@@ -356,16 +535,41 @@ export default function PerfilPage() {
             {t.prevision === "isapre" && (
               <FilaDato
                 etiqueta="Plan de Isapre"
-                valor={[t.planSalud, t.valorPlanSalud ? `${t.valorPlanSalud.toLocaleString("es-CL")} UF` : null].filter(Boolean).join(" · ")}
+                valor={[
+                  t.planSalud,
+                  t.valorPlanSalud
+                    ? `${t.valorPlanSalud.toLocaleString("es-CL")} UF`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               />
             )}
-            <FilaDato etiqueta="Cargas familiares" valor={String(t.cargasFamiliares)} mono />
-            <FilaDato etiqueta="Mutual de tu empresa" valor={datos.empresa.organismo?.nombre ?? null} vacio="Tu empresa no la ha informado" />
-            {datos.empresa.cajaCompensacion && <FilaDato etiqueta="Caja de compensación de tu empresa" valor={datos.empresa.cajaCompensacion} />}
+            <FilaDato
+              etiqueta="Cargas familiares"
+              valor={String(t.cargasFamiliares)}
+              mono
+            />
+            <FilaDato
+              etiqueta="Mutual de tu empresa"
+              valor={datos.empresa.organismo?.nombre ?? null}
+              vacio="Tu empresa no la ha informado"
+            />
+            {datos.empresa.cajaCompensacion && (
+              <FilaDato
+                etiqueta="Caja de compensación de tu empresa"
+                valor={datos.empresa.cajaCompensacion}
+              />
+            )}
           </dl>
         </Lista>
         <Lista>
-          <FilaEnlace href="/portal/accidente" icono={ShieldAlert} titulo="Qué hacer si te accidentas" detalle="Pasos y teléfonos de tu mutual" />
+          <FilaEnlace
+            href="/portal/accidente"
+            icono={ShieldAlert}
+            titulo="Qué hacer si te accidentas"
+            detalle="Pasos y teléfonos de tu mutual"
+          />
         </Lista>
       </Seccion>
 
@@ -373,12 +577,23 @@ export default function PerfilPage() {
         <Lista>
           <dl className="divide-y divide-[var(--pt-border-subtle)]">
             <FilaDato etiqueta="Profesión u oficio" valor={t.profesion} />
-            <FilaDato etiqueta="Fecha de nacimiento" valor={t.fechaNacimiento ? fechaLarga(t.fechaNacimiento) : null} />
+            <FilaDato
+              etiqueta="Fecha de nacimiento"
+              valor={t.fechaNacimiento ? fechaLarga(t.fechaNacimiento) : null}
+            />
             <FilaDato etiqueta="Nacionalidad" valor={t.nacionalidad} />
-            <FilaDato etiqueta="Estado civil" valor={etiquetaEstadoCivil(t.estadoCivil)} />
+            <FilaDato
+              etiqueta="Estado civil"
+              valor={etiquetaEstadoCivil(t.estadoCivil)}
+            />
             <FilaDato etiqueta="Sexo" valor={capitalizar(t.sexo)} />
             <FilaDato etiqueta="Género" valor={capitalizar(t.genero)} />
-            {t.acercaDe && <FilaDato etiqueta="Nota de Recursos Humanos" valor={t.acercaDe} />}
+            {t.acercaDe && (
+              <FilaDato
+                etiqueta="Nota de Recursos Humanos"
+                valor={t.acercaDe}
+              />
+            )}
           </dl>
         </Lista>
       </Seccion>
@@ -388,18 +603,35 @@ export default function PerfilPage() {
           <Lista>
             <dl className="divide-y divide-[var(--pt-border-subtle)]">
               <FilaDato etiqueta="Banco" valor={capitalizar(cuenta.banco)} />
-              <FilaDato etiqueta="Tipo de cuenta" valor={capitalizar(cuenta.tipoCuenta)} />
-              <FilaDato etiqueta="Número de cuenta" valor={cuenta.numeroCuenta} mono />
+              <FilaDato
+                etiqueta="Tipo de cuenta"
+                valor={capitalizar(cuenta.tipoCuenta)}
+              />
+              <FilaDato
+                etiqueta="Número de cuenta"
+                valor={cuenta.numeroCuenta}
+                mono
+              />
             </dl>
           </Lista>
         ) : (
-          <Vacio titulo="No hay una cuenta registrada" texto="Avisa a Recursos Humanos para registrar tu cuenta y recibir tu pago por transferencia." />
+          <Vacio
+            titulo="No hay una cuenta registrada"
+            texto="Avisa a Recursos Humanos para registrar tu cuenta y recibir tu pago por transferencia."
+          />
         )}
       </Seccion>
 
       <Aviso titulo="¿Hay un dato incorrecto?">
-        El contrato, la previsión y la cuenta bancaria los cambia Recursos Humanos. Avísales, o pide la corrección formal en{" "}
-        <Link href="/portal/derechos-arcop" className="font-semibold text-[var(--pt-text)] underline underline-offset-4">Mis derechos</Link>.
+        El contrato, la previsión y la cuenta bancaria los cambia Recursos
+        Humanos. Avísales, o pide la corrección formal en{" "}
+        <Link
+          href="/portal/derechos-arcop"
+          className="font-semibold text-[var(--pt-text)] underline underline-offset-4"
+        >
+          Mis derechos
+        </Link>
+        .
       </Aviso>
     </PortalPagina>
   );

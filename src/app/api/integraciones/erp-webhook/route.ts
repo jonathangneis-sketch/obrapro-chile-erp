@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { validarUrlSaliente } from "@/lib/security/urlSaliente";
 
 /**
  * POST /api/integraciones/erp-webhook
@@ -178,10 +179,30 @@ export async function POST(request: NextRequest) {
     },
   };
 
+  // SEC-03: `webhookUrl` lo configura el tenant. Sin esta validación, el servidor
+  // podía ser usado para leer la red interna (metadata de la instancia, servicios
+  // locales, rangos privados) y la respuesta volvía al atacante en el body.
+  // Se valida en cada envío, no al guardar la config: el DNS puede cambiar
+  // entre que se guardó y que se usa, y ese es justamente el truco de rebinding.
+  const destino = await validarUrlSaliente(config.webhookUrl);
+  if (!destino.ok) {
+    console.error(
+      `[erp-webhook] Destino rechazado (${organizationId}): ${destino.motivo} — ${config.webhookUrl}`,
+    );
+    return NextResponse.json(
+      {
+        ok: false,
+        motivo:
+          "El webhook configurado apunta a un destino no permitido por seguridad (red interna o esquema no válido). Corrige la URL en Configuración → Integraciones ERP.",
+      },
+      { status: 400 },
+    );
+  }
+
   // 5. Enviar con retry
   const timeoutMs = config.timeoutMs ?? 8000;
   const result = await fetchWithRetry(
-    config.webhookUrl,
+    destino.url.toString(),
     outboundPayload,
     config.headers ?? {},
     3,

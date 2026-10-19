@@ -22,11 +22,21 @@ import {
   type User,
 } from "firebase/auth";
 import { getPortalAuth, portalFirebaseListo } from "@/lib/firebasePortal";
+import { requiereCambioClave } from "@/lib/portal/clave";
 
 export interface PortalSession {
   user: User | null;
   cargando: boolean;
   disponible: boolean;
+  /**
+   * El trabajador debe cambiar la clave inicial antes de usar el portal.
+   *
+   * Se lee de los claims del token (`debeCambiarClave`) y, para las cuentas
+   * antiguas creadas por RUT, se deduce del correo sintético. El servidor
+   * bloquea igual las APIs con el cambio pendiente: esto es lo que manda al
+   * trabajador a la pantalla correcta, no lo que decide.
+   */
+  debeCambiarClave: boolean;
   entrar: (email: string, password: string) => Promise<void>;
   salir: () => Promise<void>;
   recuperarClave: (email: string) => Promise<void>;
@@ -53,6 +63,7 @@ function mensajeDeError(code: string): string {
 export function usePortalSession(): PortalSession {
   const [user, setUser] = useState<User | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [debeCambiarClave, setDebeCambiarClave] = useState(false);
 
   useEffect(() => {
     const auth = getPortalAuth();
@@ -62,7 +73,35 @@ export function usePortalSession(): PortalSession {
     }
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
-      setCargando(false);
+      if (!u) {
+        setDebeCambiarClave(false);
+        setCargando(false);
+        return;
+      }
+      // Los claims viajan en el token: se leen del resultado del token, sin
+      // una llamada extra al servidor.
+      void u
+        .getIdTokenResult()
+        .then((resultado) => {
+          // Si el usuario cambió mientras se leía el token, el resultado ya no
+          // es de la sesión actual: se descarta.
+          if (auth.currentUser?.uid !== u.uid) return;
+          setDebeCambiarClave(
+            requiereCambioClave(
+              resultado.claims as Record<string, unknown>,
+              u.email,
+            ),
+          );
+        })
+        .catch(() => {
+          if (auth.currentUser?.uid !== u.uid) return;
+          // Si no se pueden leer los claims, el servidor es quien decide: no
+          // se bloquea al trabajador por un fallo de red.
+          setDebeCambiarClave(false);
+        })
+        .finally(() => {
+          if (auth.currentUser?.uid === u.uid) setCargando(false);
+        });
     });
     return () => unsub();
   }, []);
@@ -119,6 +158,7 @@ export function usePortalSession(): PortalSession {
     user,
     cargando,
     disponible: portalFirebaseListo,
+    debeCambiarClave,
     entrar,
     salir,
     recuperarClave,

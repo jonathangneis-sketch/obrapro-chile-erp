@@ -11,7 +11,12 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 import {
-  UserCheck, Send, ShieldOff, Loader2, Info, KeyRound,
+  UserCheck,
+  Send,
+  ShieldOff,
+  Loader2,
+  Info,
+  KeyRound,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
@@ -39,13 +44,20 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
     setClaveGenerada(null);
     try {
       const token = await conToken();
-      const res = await fetch(`/api/rrhh/trabajadores/${trabajador.id}/portal`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ modo: "rut" }),
-      });
+      const res = await fetch(
+        `/api/rrhh/trabajadores/${trabajador.id}/portal`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ modo: "rut" }),
+        },
+      );
       const cuerpo = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo habilitar el portal.");
+      if (!res.ok)
+        throw new Error(cuerpo?.error ?? "No se pudo habilitar el portal.");
 
       toast.success("Portal habilitado correctamente por RUT.");
       if (cuerpo.claveInicial) {
@@ -53,7 +65,11 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
       }
       onCambio?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo habilitar el portal.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo habilitar el portal.",
+      );
     } finally {
       setEnviando(false);
     }
@@ -64,16 +80,24 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
     setClaveGenerada(null);
     try {
       const token = await conToken();
-      const res = await fetch(`/api/rrhh/trabajadores/${trabajador.id}/portal`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(
+        `/api/rrhh/trabajadores/${trabajador.id}/portal`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       const cuerpo = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo revocar el acceso.");
+      if (!res.ok)
+        throw new Error(cuerpo?.error ?? "No se pudo revocar el acceso.");
       toast.success("Acceso al portal revocado.");
       onCambio?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo revocar el acceso.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo revocar el acceso.",
+      );
     } finally {
       setEnviando(false);
     }
@@ -98,8 +122,11 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
 
       <div className="p-6 space-y-4">
         <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-          Con el portal habilitado, el trabajador entra con su <strong>RUT</strong> y una clave inicial de 6 dígitos (los primeros 6 números del RUT) para ver y
-          descargar sus liquidaciones. Ya no necesita un correo personal.
+          Con el portal habilitado, el trabajador entra con su{" "}
+          <strong>RUT</strong> y una clave inicial de 8 caracteres que te
+          mostramos aquí. Al entrar por primera vez, el portal le pide cambiarla
+          por una que solo él sepa: hasta que lo haga, no puede ver sus
+          liquidaciones. Ya no necesita un correo personal.
         </p>
 
         {claveGenerada && (
@@ -108,14 +135,26 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
               <KeyRound size={14} /> Accesos Generados
             </p>
             <p className="text-[13px] text-[var(--status-success)] leading-relaxed">
-              Infórmale al trabajador que ya puede entrar al portal con las siguientes credenciales:
+              Infórmale al trabajador que ya puede entrar al portal con las
+              siguientes credenciales:
             </p>
             <div className="mt-2 bg-[color-mix(in_srgb,var(--bg-surface)_50%,transparent)] p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] font-mono text-sm space-y-1">
-              <div><span className="text-[color-mix(in_srgb,var(--status-success)_70%,transparent)]">Usuario:</span> <strong>{trabajador.rut}</strong></div>
-              <div><span className="text-[color-mix(in_srgb,var(--status-success)_70%,transparent)]">Clave inicial:</span> <strong>{claveGenerada}</strong></div>
+              <div>
+                <span className="text-[color-mix(in_srgb,var(--status-success)_70%,transparent)]">
+                  Usuario:
+                </span>{" "}
+                <strong>{trabajador.rut}</strong>
+              </div>
+              <div>
+                <span className="text-[color-mix(in_srgb,var(--status-success)_70%,transparent)]">
+                  Clave inicial:
+                </span>{" "}
+                <strong>{claveGenerada}</strong>
+              </div>
             </div>
             <p className="text-[11px] text-[color-mix(in_srgb,var(--status-success)_80%,transparent)] italic mt-2">
-              Se le pedirá cambiar esta clave al ingresar por primera vez.
+              Anótala y entrégasela al trabajador. La primera vez que entre, el
+              portal le pedirá cambiarla por una que solo él sepa.
             </p>
           </div>
         )}
@@ -123,11 +162,15 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             onClick={() => void habilitar()}
-            disabled={enviando || (!trabajador.rut)}
+            disabled={enviando || !trabajador.rut}
             className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-colors disabled:opacity-50"
           >
-            {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-            {habilitado ? "Restablecer Clave (RUT)" : "Habilitar Portal por RUT"}
+            {enviando ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Send size={15} />
+            )}
+            {habilitado ? "Restablecer clave" : "Habilitar acceso por RUT"}
           </button>
 
           {habilitado && (

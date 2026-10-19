@@ -15,7 +15,12 @@ import { usePortalSession } from "@/hooks/usePortalSession";
 
 export function useCargaPortal<T>(url: string, mensajeError: string) {
   const router = useRouter();
-  const { user, cargando: cargandoSesion, authFetch, salir } = usePortalSession();
+  const {
+    user,
+    cargando: cargandoSesion,
+    authFetch,
+    salir,
+  } = usePortalSession();
   const [datos, setDatos] = useState<T | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,12 +46,34 @@ export function useCargaPortal<T>(url: string, mensajeError: string) {
         refs.current.router.replace("/portal/login");
         return;
       }
+      // 403 con `debeCambiarClave`: la sesión es válida pero la clave inicial
+      // sigue pendiente. El servidor bloquea la respuesta; aquí se manda al
+      // trabajador a la pantalla correcta.
+      if (res.status === 403) {
+        const cuerpo403 = await res
+          .clone()
+          .json()
+          .catch(() => null);
+        if (cuerpo403?.debeCambiarClave) {
+          refs.current.router.replace("/portal/cambiar-clave");
+          return;
+        }
+      }
       const cuerpo = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(typeof cuerpo?.error === "string" ? cuerpo.error : mensajeError);
+      if (!res.ok)
+        throw new Error(
+          typeof cuerpo?.error === "string" ? cuerpo.error : mensajeError,
+        );
       setDatos(cuerpo as T);
     } catch (e) {
       // `fetch` falla con TypeError cuando no hay señal: el mensaje del navegador está en inglés.
-      setError(e instanceof TypeError ? "Revisa tu conexión e inténtalo de nuevo." : e instanceof Error && e.message ? e.message : mensajeError);
+      setError(
+        e instanceof TypeError
+          ? "Revisa tu conexión e inténtalo de nuevo."
+          : e instanceof Error && e.message
+            ? e.message
+            : mensajeError,
+      );
     } finally {
       setCargando(false);
     }
@@ -56,5 +83,13 @@ export function useCargaPortal<T>(url: string, mensajeError: string) {
     if (user) void cargar();
   }, [user, cargar]);
 
-  return { user, cargandoSesion, authFetch, datos, cargando, error, recargar: cargar };
+  return {
+    user,
+    cargandoSesion,
+    authFetch,
+    datos,
+    cargando,
+    error,
+    recargar: cargar,
+  };
 }

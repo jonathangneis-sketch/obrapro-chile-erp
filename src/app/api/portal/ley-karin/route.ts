@@ -5,6 +5,12 @@ import { FieldValue } from "firebase-admin/firestore";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { randomBytes } from "crypto";
 import { json } from "@/lib/portal/perfil/respuesta";
+import {
+  etiquetaTipoDenuncia,
+  notificarDenunciaKarinRecibida,
+} from "@/lib/services/email/leyKarin";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
+import { fechaCorta } from "@/lib/portal/fechas";
 
 export const runtime = "nodejs";
 
@@ -28,7 +34,11 @@ export async function GET(request: NextRequest) {
   });
 }
 
-const TIPOS_VALIDOS = ["acoso_laboral", "acoso_sexual", "violencia_trabajo"] as const;
+const TIPOS_VALIDOS = [
+  "acoso_laboral",
+  "acoso_sexual",
+  "violencia_trabajo",
+] as const;
 
 function generarTokenSeguimiento(): string {
   const anio = new Date().getFullYear();
@@ -55,14 +65,21 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
 
-  const limite = await checkRateLimit(`ley-karin-portal:${sesion.uid}`, LIMITE_DENUNCIA);
+  const limite = await checkRateLimit(
+    `ley-karin-portal:${sesion.uid}`,
+    LIMITE_DENUNCIA,
+  );
   if (!limite.allowed) {
-    return json({ error: "Demasiados envíos seguidos. Espera un minuto." }, 429);
+    return json(
+      { error: "Demasiados envíos seguidos. Espera un minuto." },
+      429,
+    );
   }
 
   try {
     const body = (await request.json().catch(() => ({}))) ?? {};
-    const { tipo, anonima, denunciadoNombre, denunciadoCargo, descripcion } = body;
+    const { tipo, anonima, denunciadoNombre, denunciadoCargo, descripcion } =
+      body;
 
     if (typeof descripcion !== "string" || !descripcion.trim()) {
       return json({ error: "Falta la descripción de los hechos." }, 400);
@@ -78,7 +95,10 @@ export async function POST(request: NextRequest) {
     // NO — a propósito no se guarda: ver criterio de `denuncianteId` más abajo.
     let denuncianteExtra: Record<string, string> = {};
     if (!esAnonima) {
-      const trabajadorSnap = await db.collection("trabajadores").doc(sesion.trabajadorId).get();
+      const trabajadorSnap = await db
+        .collection("trabajadores")
+        .doc(sesion.trabajadorId)
+        .get();
       const td = trabajadorSnap.data();
       denuncianteExtra = {
         denuncianteNombre: `${td?.nombres ?? ""} ${td?.apellidos ?? ""}`.trim(),
@@ -99,8 +119,10 @@ export async function POST(request: NextRequest) {
       // Opcional si es anónima — mismo criterio que el canal público.
       denuncianteId: esAnonima ? null : sesion.trabajadorId,
       ...denuncianteExtra,
-      denunciadoNombre: typeof denunciadoNombre === "string" ? denunciadoNombre.trim() : "",
-      denunciadoCargo: typeof denunciadoCargo === "string" ? denunciadoCargo.trim() : "",
+      denunciadoNombre:
+        typeof denunciadoNombre === "string" ? denunciadoNombre.trim() : "",
+      denunciadoCargo:
+        typeof denunciadoCargo === "string" ? denunciadoCargo.trim() : "",
       descripcion: descripcion.trim(),
       testigos: [],
       evidenciaUrls: [],
@@ -110,6 +132,49 @@ export async function POST(request: NextRequest) {
       registradoPor: esAnonima ? "auto" : sesion.trabajadorId,
       canal: "portal_trabajador",
     });
+
+    // ── Aviso a RRHH ─────────────────────────────────────────────────────────
+    // La Ley 21.719 obliga a la empresa a accionar dentro de 3 días hábiles
+    // desde la denuncia. El aviso va en el MISMO instante en que la denuncia
+    // queda registrada: un correo que llega al día siguiente ya come un día
+    // de plazo legal.
+    //
+    // Si el correo falla, la denuncia YA quedó guardada y el panel de RRHH la
+    // muestra igual: el aviso es una ayuda, no la condición para que el hecho
+    // quede registrado.
+    const orgSnap = await db
+      .collection("organizaciones")
+      .doc(sesion.organizationId)
+      .get();
+    const orgData = orgSnap.exists ? orgSnap.data() : undefined;
+    const emailRRHH: string | null =
+      (typeof orgData?.emailRrhh === "string" && orgData.emailRrhh.trim()) ||
+      (typeof orgData?.emailContacto === "string" &&
+        orgData.emailContacto.trim()) ||
+      (typeof orgData?.emailAdmin === "string" && orgData.emailAdmin.trim()) ||
+      null;
+
+    if (emailRRHH) {
+      try {
+        await notificarDenunciaKarinRecibida({
+          destinatario: emailRRHH,
+          empresaNombre:
+            orgData?.razonSocial ?? orgData?.nombre ?? "tu empresa",
+          tipoLabel: etiquetaTipoDenuncia(tipo),
+          tokenSeguimiento,
+          descripcion: descripcion.trim(),
+          anonima: esAnonima,
+          fecha: fechaCorta(new Date()),
+          panelUrl: `${resolverAppOrigin(request)}/dashboard/rrhh/ley-karin`,
+        });
+      } catch (err) {
+        console.error("[api/portal/ley-karin] Error notificando a RRHH:", err);
+      }
+    } else {
+      console.warn(
+        `[api/portal/ley-karin] organización ${sesion.organizationId} sin correo de RRHH configurado (emailRrhh/emailContacto/emailAdmin) — nadie fue notificado.`,
+      );
+    }
 
     return json({ ok: true, id: docRef.id, tokenSeguimiento });
   } catch (error) {

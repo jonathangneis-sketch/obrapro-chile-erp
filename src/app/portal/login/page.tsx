@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, User } from "lucide-react";
 import { Aviso, Boton, CargandoPagina, Tarjeta } from "@/components/portal/ui";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { usePortalSession } from "@/hooks/usePortalSession";
 import { validarRUT } from "@/lib/security/rut";
 
@@ -29,27 +30,42 @@ const CAMPO =
 function resolverLoginEmail(input: string): string {
   const trimmed = input.trim().toLowerCase();
   const soloNumerosYK = input.replace(/[^0-9Kk]/g, "").toUpperCase();
-  const pareceRut = soloNumerosYK.length >= 7 && soloNumerosYK.length <= 9 && (input.includes("-") || !input.includes("@"));
+  const pareceRut =
+    soloNumerosYK.length >= 7 &&
+    soloNumerosYK.length <= 9 &&
+    (input.includes("-") || !input.includes("@"));
   return pareceRut ? `${soloNumerosYK}@portal.obrapro.cl` : trimmed;
 }
 
-const MSJ_RUT_INVALIDO = "El RUT no es válido. Revisa que esté completo y con su dígito verificador, por ejemplo 12345678-9.";
+const MSJ_RUT_INVALIDO =
+  "El RUT no es válido. Revisa que esté completo y con su dígito verificador, por ejemplo 12345678-9.";
 
 export default function PortalLogin() {
   const router = useRouter();
-  const { user, cargando, disponible, entrar, recuperarClave } = usePortalSession();
+  const {
+    user,
+    cargando,
+    disponible,
+    debeCambiarClave,
+    entrar,
+    recuperarClave,
+  } = usePortalSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [recuperando, setRecuperando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [avisoRecuperacion, setAvisoRecuperacion] = useState<string | null>(null);
+  const [avisoRecuperacion, setAvisoRecuperacion] = useState<string | null>(
+    null,
+  );
   const [verClave, setVerClave] = useState(false);
 
   useEffect(() => {
-    if (!cargando && user) router.replace("/portal");
-  }, [cargando, user, router]);
+    if (!cargando && user) {
+      router.replace(debeCambiarClave ? "/portal/cambiar-clave" : "/portal");
+    }
+  }, [cargando, user, debeCambiarClave, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +82,11 @@ export default function PortalLogin() {
       await entrar(resolverLoginEmail(email), password);
       router.replace("/portal");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos iniciar tu sesión. Inténtalo de nuevo.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No pudimos iniciar tu sesión. Inténtalo de nuevo.",
+      );
     } finally {
       setEnviando(false);
     }
@@ -76,21 +96,39 @@ export default function PortalLogin() {
     setError(null);
     setAvisoRecuperacion(null);
     if (!email.trim()) {
-      setError("Escribe tu RUT arriba y luego toca «¿Olvidaste tu contraseña?».");
+      setError(
+        "Escribe tu RUT arriba y luego toca «¿Olvidaste tu contraseña?».",
+      );
       return;
     }
     if (!email.includes("@") && !validarRUT(email)) {
       setError(MSJ_RUT_INVALIDO);
       return;
     }
+
+    // Las cuentas creadas por RUT usan un correo sintético
+    // (rut@portal.obrapro.cl) que no es un buzón real: mandar un correo de
+    // recuperación ahí no llega a nadie y hace ruido. Para esas cuentas la
+    // clave la restablece Recursos Humanos desde la ficha del trabajador.
+    if (!email.includes("@")) {
+      setAvisoRecuperacion(
+        "Tu cuenta entra con tu RUT. Para restablecer la clave, pídele a Recursos Humanos que la restablezca desde tu ficha de trabajador.",
+      );
+      return;
+    }
+
     setRecuperando(true);
     try {
       await recuperarClave(resolverLoginEmail(email));
       setAvisoRecuperacion(
-        "Si ese RUT tiene una cuenta en el portal, te enviaremos un enlace para crear una contraseña nueva. Si no te llega, pídele a Recursos Humanos que te la restablezca.",
+        "Si ese correo tiene una cuenta en el portal, te enviaremos un enlace para crear una contraseña nueva. Si no te llega, pídele a Recursos Humanos que te la restablezca.",
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos enviar el enlace. Inténtalo de nuevo en un momento.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No pudimos enviar el enlace. Inténtalo de nuevo en un momento.",
+      );
     } finally {
       setRecuperando(false);
     }
@@ -105,22 +143,28 @@ export default function PortalLogin() {
           <ObraProLogo variante="logotipo" alto={26} />
           <span aria-hidden className="h-2 w-2 bg-[var(--pt-accent)]" />
         </div>
-        <Link
-          href="/"
-          className="-mr-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[14px] font-medium text-[var(--pt-text-muted)] hover:text-[var(--pt-text)]"
-        >
-          <ArrowLeft size={16} aria-hidden /> Volver al sitio
-        </Link>
+        <div className="flex items-center gap-3">
+          <ThemeToggle size="sm" />
+          <Link
+            href="/"
+            className="-mr-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[14px] font-medium text-[var(--pt-text-muted)] hover:text-[var(--pt-text)]"
+          >
+            <ArrowLeft size={16} aria-hidden /> Volver al sitio
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 py-8">
         <div>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--pt-text-muted)]">Portal del trabajador</p>
+          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--pt-text-muted)]">
+            Portal del trabajador
+          </p>
           <h1 className="mt-2 border-b border-[var(--pt-ink)] pb-4 font-display text-[30px] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--pt-text)]">
             Entra a tu portal
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-[var(--pt-text-soft)]">
-            Con tu RUT y tu contraseña ves tus liquidaciones, tus documentos y tu asistencia.
+            Con tu RUT y tu contraseña ves tus liquidaciones, tus documentos y
+            tu asistencia.
           </p>
         </div>
 
@@ -131,13 +175,24 @@ export default function PortalLogin() {
         )}
 
         <Tarjeta>
-          <form onSubmit={handleLogin} className="flex flex-col gap-5" noValidate>
+          <form
+            onSubmit={handleLogin}
+            className="flex flex-col gap-5"
+            noValidate
+          >
             <div>
-              <label htmlFor="portal-rut" className="mb-1.5 block text-[14px] font-semibold text-[var(--pt-text)]">
+              <label
+                htmlFor="portal-rut"
+                className="mb-1.5 block text-[14px] font-semibold text-[var(--pt-text)]"
+              >
                 Tu RUT
               </label>
               <div className="relative">
-                <User size={18} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pt-text-muted)]" />
+                <User
+                  size={18}
+                  aria-hidden
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pt-text-muted)]"
+                />
                 <input
                   id="portal-rut"
                   type="text"
@@ -153,17 +208,27 @@ export default function PortalLogin() {
                   className={`${CAMPO} pr-3`}
                 />
               </div>
-              <p id="portal-rut-ayuda" className="mt-1.5 text-[13px] text-[var(--pt-text-muted)]">
+              <p
+                id="portal-rut-ayuda"
+                className="mt-1.5 text-[13px] text-[var(--pt-text-muted)]"
+              >
                 Con guion y dígito verificador. También puedes usar tu correo.
               </p>
             </div>
 
             <div>
-              <label htmlFor="portal-clave" className="mb-1.5 block text-[14px] font-semibold text-[var(--pt-text)]">
+              <label
+                htmlFor="portal-clave"
+                className="mb-1.5 block text-[14px] font-semibold text-[var(--pt-text)]"
+              >
                 Tu contraseña
               </label>
               <div className="relative">
-                <Lock size={18} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pt-text-muted)]" />
+                <Lock
+                  size={18}
+                  aria-hidden
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pt-text-muted)]"
+                />
                 <input
                   id="portal-clave"
                   type={verClave ? "text" : "password"}
@@ -176,11 +241,17 @@ export default function PortalLogin() {
                 <button
                   type="button"
                   onClick={() => setVerClave((v) => !v)}
-                  aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-label={
+                    verClave ? "Ocultar contraseña" : "Mostrar contraseña"
+                  }
                   aria-pressed={verClave}
                   className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center text-[var(--pt-text-muted)] hover:text-[var(--pt-text)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pt-accent)]"
                 >
-                  {verClave ? <EyeOff size={19} aria-hidden /> : <Eye size={19} aria-hidden />}
+                  {verClave ? (
+                    <EyeOff size={19} aria-hidden />
+                  ) : (
+                    <Eye size={19} aria-hidden />
+                  )}
                 </button>
               </div>
             </div>
@@ -188,18 +259,31 @@ export default function PortalLogin() {
             {error && <Aviso tono="peligro">{error}</Aviso>}
             {avisoRecuperacion && <Aviso tono="ok">{avisoRecuperacion}</Aviso>}
 
-            <Boton type="submit" completo icono={ArrowRight} cargando={enviando} disabled={!disponible || !email.trim() || !password}>
+            <Boton
+              type="submit"
+              completo
+              icono={ArrowRight}
+              cargando={enviando}
+              disabled={!disponible || !email.trim() || !password}
+            >
               {enviando ? "Entrando…" : "Entrar al portal"}
             </Boton>
 
-            <Boton variante="texto" completo onClick={() => void handleRecuperar()} cargando={recuperando} disabled={!disponible}>
+            <Boton
+              variante="texto"
+              completo
+              onClick={() => void handleRecuperar()}
+              cargando={recuperando}
+              disabled={!disponible}
+            >
               ¿Olvidaste tu contraseña?
             </Boton>
           </form>
         </Tarjeta>
 
         <Aviso titulo="¿Primera vez o no puedes entrar?">
-          Pídele a Recursos Humanos de tu empresa que habilite tu acceso desde tu ficha de trabajador.
+          Pídele a Recursos Humanos de tu empresa que habilite tu acceso desde
+          tu ficha de trabajador.
         </Aviso>
       </main>
 

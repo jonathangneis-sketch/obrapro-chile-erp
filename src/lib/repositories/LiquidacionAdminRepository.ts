@@ -19,6 +19,7 @@
  */
 import { esSolicitudDeFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { FieldValue } from "firebase-admin/firestore";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
 import type { Trabajador } from "@/types/rrhh";
@@ -64,7 +65,9 @@ export class LiquidacionAdminRepository {
    * documento completo no expone datos por sí solo — la ruta decide qué
    * campos publica, y publica un subconjunto mínimo y enmascarado.
    */
-  async getLiquidacionParaVerificacion(id: string): Promise<LiquidacionSueldo | null> {
+  async getLiquidacionParaVerificacion(
+    id: string,
+  ): Promise<LiquidacionSueldo | null> {
     const snap = await adminDb().collection(LIQUIDACIONES).doc(id).get();
     if (!snap.exists) return null;
     return snap.data() as LiquidacionSueldo;
@@ -124,18 +127,27 @@ export class LiquidacionAdminRepository {
     id: string,
     organizationId: string,
     pagadaEn: string,
-  ): Promise<{ ok: true } | { ok: false; motivo: "no_encontrada" | "no_pagable"; detalle?: string }> {
+  ): Promise<
+    | { ok: true }
+    | { ok: false; motivo: "no_encontrada" | "no_pagable"; detalle?: string }
+  > {
     const db = adminDb();
     const ref = db.collection(LIQUIDACIONES).doc(id);
     return db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!snap.exists) return { ok: false as const, motivo: "no_encontrada" as const };
+      if (!snap.exists)
+        return { ok: false as const, motivo: "no_encontrada" as const };
       const data = snap.data() as LiquidacionSueldo;
       if (data.organizationId !== organizationId) {
         return { ok: false as const, motivo: "no_encontrada" as const };
       }
       const motivo = motivoNoPagable(data);
-      if (motivo) return { ok: false as const, motivo: "no_pagable" as const, detalle: motivo };
+      if (motivo)
+        return {
+          ok: false as const,
+          motivo: "no_pagable" as const,
+          detalle: motivo,
+        };
       tx.update(ref, { estado: "pagada", pagadaEn });
       return { ok: true as const };
     });
@@ -165,12 +177,16 @@ export class LiquidacionAdminRepository {
 
     return db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!snap.exists) return { ok: false as const, motivo: "no_encontrada" as const };
+      if (!snap.exists)
+        return { ok: false as const, motivo: "no_encontrada" as const };
 
       const data = snap.data() as LiquidacionSueldo;
       // Doble verificación de pertenencia: organización Y titular. Un
       // trabajador solo puede firmar SU liquidación, nunca la de un colega.
-      if (data.organizationId !== organizationId || data.trabajadorId !== trabajadorId) {
+      if (
+        data.organizationId !== organizationId ||
+        data.trabajadorId !== trabajadorId
+      ) {
         return { ok: false as const, motivo: "no_encontrada" as const };
       }
       if (data.firmadaEn) {
@@ -187,7 +203,10 @@ export class LiquidacionAdminRepository {
     trabajadorId: string,
     organizationId: string,
   ): Promise<Trabajador | null> {
-    const snap = await adminDb().collection(TRABAJADORES).doc(trabajadorId).get();
+    const snap = await adminDb()
+      .collection(TRABAJADORES)
+      .doc(trabajadorId)
+      .get();
     if (!snap.exists) return null;
     const data = snap.data() as Trabajador;
     if (data.organizationId !== organizationId) return null;
@@ -203,6 +222,36 @@ export class LiquidacionAdminRepository {
       portalUid: datos.portalUid,
       portalEmail: datos.portalEmail,
       portalInvitadoEn: datos.portalInvitadoEn,
+    });
+  }
+
+  /**
+   * Desvincula la cuenta de portal de la ficha (revocación de acceso).
+   *
+   * Antes la revocación solo deshabilitaba la cuenta en Firebase Auth y
+   * dejaba `portalUid` puesto en la ficha: la tarjeta de RRHH seguía
+   * diciendo «Habilitado» y desde la ficha no había forma de saber que el
+   * acceso estaba cortado.
+   *
+   * La cuenta de Auth NO se borra: las firmas y liquidaciones ya firmadas
+   * apuntan a ese uid y deben seguir siendo trazables. Solo se suelta el
+   * vínculo con la ficha.
+   */
+  async desvincularCuentaPortal(
+    trabajadorId: string,
+    organizationId: string,
+  ): Promise<void> {
+    const ref = adminDb().collection(TRABAJADORES).doc(trabajadorId);
+    const snap = await ref.get();
+    if (!snap.exists) return;
+    const data = snap.data() as { organizationId?: string };
+    if (data.organizationId !== organizationId) {
+      throw new Error("El trabajador no pertenece a la organización.");
+    }
+    await ref.update({
+      portalUid: FieldValue.delete(),
+      portalEmail: FieldValue.delete(),
+      portalInvitadoEn: FieldValue.delete(),
     });
   }
 
@@ -233,11 +282,16 @@ export class LiquidacionAdminRepository {
     const ref = adminDb().collection(TRABAJADORES).doc(trabajadorId);
     const snap = await ref.get();
     if (!snap.exists) return false;
-    if ((snap.data() as Trabajador).organizationId !== organizationId) return false;
+    if ((snap.data() as Trabajador).organizationId !== organizationId)
+      return false;
 
     // `organizationId` e `id` nunca se sobrescriben: mover una ficha de
     // organización no es una edición de perfil, es una migración de datos.
-    const { organizationId: _org, id: _id, ...seguros } = cambios as Record<string, unknown>;
+    const {
+      organizationId: _org,
+      id: _id,
+      ...seguros
+    } = cambios as Record<string, unknown>;
     void _org;
     void _id;
     if (Object.keys(seguros).length === 0) return false;
@@ -251,7 +305,10 @@ export class LiquidacionAdminRepository {
    * la transacción de aprobación, donde se necesita el saldo de una sola
    * persona antes de descontar la solicitud que se está aprobando.
    */
-  async diasFeriadoUsados(trabajadorId: string, organizationId: string): Promise<number> {
+  async diasFeriadoUsados(
+    trabajadorId: string,
+    organizationId: string,
+  ): Promise<number> {
     const snap = await adminDb()
       .collection(VACACIONES)
       .where("organizationId", "==", organizationId)
@@ -274,7 +331,9 @@ export class LiquidacionAdminRepository {
    * arriba una vez por trabajador desde el cron diario, el badge de
    * notificaciones o el panel de vencimientos.
    */
-  async diasFeriadoUsadosPorOrganizacion(organizationId: string): Promise<Map<string, number>> {
+  async diasFeriadoUsadosPorOrganizacion(
+    organizationId: string,
+  ): Promise<Map<string, number>> {
     const snap = await adminDb()
       .collection(VACACIONES)
       .where("organizationId", "==", organizationId)
@@ -288,7 +347,10 @@ export class LiquidacionAdminRepository {
       const trabajadorId = data.trabajadorId as string | undefined;
       const dias = Number(data.dias);
       if (!trabajadorId || !Number.isFinite(dias) || dias <= 0) continue;
-      porTrabajador.set(trabajadorId, (porTrabajador.get(trabajadorId) ?? 0) + dias);
+      porTrabajador.set(
+        trabajadorId,
+        (porTrabajador.get(trabajadorId) ?? 0) + dias,
+      );
     }
     return porTrabajador;
   }
@@ -312,7 +374,9 @@ export class LiquidacionAdminRepository {
    * `diasFeriadoUsadosPorOrganizacion`, para evitar el N+1 de consultar por
    * trabajador desde el cron diario.
    */
-  async contratosPreviosPorOrganizacion(organizationId: string): Promise<Map<string, number>> {
+  async contratosPreviosPorOrganizacion(
+    organizationId: string,
+  ): Promise<Map<string, number>> {
     const snap = await adminDb()
       .collection(CONTRATOS_TRABAJO)
       .where("organizationId", "==", organizationId)
@@ -322,7 +386,10 @@ export class LiquidacionAdminRepository {
     for (const doc of snap.docs) {
       const trabajadorId = doc.data().trabajadorId as string | undefined;
       if (!trabajadorId) continue;
-      porTrabajador.set(trabajadorId, (porTrabajador.get(trabajadorId) ?? 0) + 1);
+      porTrabajador.set(
+        trabajadorId,
+        (porTrabajador.get(trabajadorId) ?? 0) + 1,
+      );
     }
     return porTrabajador;
   }
@@ -338,14 +405,22 @@ export class LiquidacionAdminRepository {
    * documentos y correos. Las rutas API no pueden usar `organizacionService`
    * (SDK cliente): en el servidor no hay sesión y las reglas lo deniegan.
    */
-  async getOrganizacionCompleta(organizationId: string): Promise<Organizacion | null> {
-    const snap = await adminDb().collection(ORGANIZACIONES).doc(organizationId).get();
+  async getOrganizacionCompleta(
+    organizationId: string,
+  ): Promise<Organizacion | null> {
+    const snap = await adminDb()
+      .collection(ORGANIZACIONES)
+      .doc(organizationId)
+      .get();
     if (!snap.exists) return null;
     return { ...(snap.data() as Organizacion), id: snap.id };
   }
 
   async getOrganizacion(organizationId: string): Promise<DatosOrganizacion> {
-    const snap = await adminDb().collection(ORGANIZACIONES).doc(organizationId).get();
+    const snap = await adminDb()
+      .collection(ORGANIZACIONES)
+      .doc(organizationId)
+      .get();
     const data = (snap.data() ?? {}) as Record<string, unknown>;
     return {
       id: organizationId,

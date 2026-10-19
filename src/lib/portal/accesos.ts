@@ -21,7 +21,8 @@ export type ClaveAcceso =
   | "ley-karin"
   | "derechos"
   | "mis-datos"
-  | "perfil";
+  | "perfil"
+  | "clave";
 
 /** Agrupación del menú lateral y de la página «Más». */
 export type GrupoAcceso = "trabajo" | "documentos" | "derechos" | "cuenta";
@@ -135,6 +136,14 @@ export const ACCESOS_PORTAL: AccesoPortal[] = [
     detalle: "Tus datos y tu PIN de firma",
     grupo: "cuenta",
   },
+  {
+    clave: "clave",
+    href: "/portal/cambiar-clave",
+    etiqueta: "Clave",
+    titulo: "Cambiar contraseña",
+    detalle: "Cambia la clave con la que entras",
+    grupo: "cuenta",
+  },
 ];
 
 export interface BotonBarra {
@@ -158,24 +167,34 @@ export function accesosDeMas(): AccesoPortal[] {
   return ACCESOS_PORTAL.filter((a) => !enBarra.has(a.href));
 }
 
-const dentroDe = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+const dentroDe = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
 
 /**
  * ¿Está activo este botón de la barra? «Inicio» solo en `/portal`; «Más» también
  * cuando estás en una página que cuelga de ese menú (perfil, solicitudes…), para
  * que la barra siempre diga dónde estás.
  */
-export function botonBarraActivo(pathname: string | null | undefined, boton: BotonBarra): boolean {
+export function botonBarraActivo(
+  pathname: string | null | undefined,
+  boton: BotonBarra,
+): boolean {
   if (!pathname) return false;
   if (boton.href === "/portal") return pathname === "/portal";
   if (boton.clave === "mas") {
-    return dentroDe(pathname, "/portal/mas") || accesosDeMas().some((a) => dentroDe(pathname, a.href));
+    return (
+      dentroDe(pathname, "/portal/mas") ||
+      accesosDeMas().some((a) => dentroDe(pathname, a.href))
+    );
   }
   return dentroDe(pathname, boton.href);
 }
 
 /** ¿Está activa esta entrada del menú lateral? */
-export function accesoActivo(pathname: string | null | undefined, href: string): boolean {
+export function accesoActivo(
+  pathname: string | null | undefined,
+  href: string,
+): boolean {
   if (!pathname) return false;
   return href === "/portal" ? pathname === "/portal" : dentroDe(pathname, href);
 }
