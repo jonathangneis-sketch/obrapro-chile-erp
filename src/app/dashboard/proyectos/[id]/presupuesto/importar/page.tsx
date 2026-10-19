@@ -1,9 +1,10 @@
 "use client";
 
 import { toast } from "sonner";
-import React from "react";
+import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { CheckCircle2, AlertCircle } from "lucide-react";
+import { motion } from "framer-motion";
+import { CheckCircle2, AlertCircle, AlertTriangle, Undo2 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { DropzoneCSV } from "@/components/proyectos/presupuesto/DropzoneCSV";
 import { MappingWizard } from "@/components/proyectos/presupuesto/MappingWizard";
@@ -23,20 +24,45 @@ export default function ImportadorPresupuestoPage() {
     setMapeo,
     isProcessing,
     progress,
+    plan,
     handleFileUpload,
+    simular,
     procesarImportacionFirebase,
+    resumenPlan,
   } = useImportadorPresupuesto(proyectoId);
 
-  const isMapeoValido = mapeo.codigo && mapeo.descripcion && mapeo.cantidad && mapeo.precioUnitario;
+  /** Las partidas que desaparecen del CSV solo se borran si el usuario lo pide. */
+  const [confirmarRetiros, setConfirmarRetiros] = useState(false);
 
+  const isMapeoValido = Boolean(
+    mapeo.codigo && mapeo.descripcion && mapeo.cantidad && mapeo.precioUnitario,
+  );
+
+  /** Paso 1: dry-run. No escribe nada; solo muestra qué pasaría. */
+  const handleSimular = async () => {
+    try {
+      await simular();
+    } catch (error) {
+      console.error(error);
+      toast.error(
+        error instanceof Error ? error.message : "No se pudo leer el archivo.",
+      );
+    }
+  };
+
+  /** Paso 2: aplicar. Solo después de haber revisado el plan. */
   const handleImportar = async () => {
     try {
-      await procesarImportacionFirebase();
-      // Importación exitosa
+      const aplicado = await procesarImportacionFirebase(confirmarRetiros);
+      toast.success(
+        `Importado: ${aplicado.aCrear.length} nuevas, ${aplicado.aActualizar.length} actualizadas.`,
+      );
       router.push(`/dashboard/proyectos/${proyectoId}?tab=presupuesto`);
     } catch (error) {
-      console.error("Error al importar:", error);
-      toast.error("Hubo un error al importar.");
+      console.error(error);
+      toast.error(
+        error instanceof Error ? error.message : "Hubo un error al importar.",
+      );
     }
   };
 
@@ -45,58 +71,202 @@ export default function ImportadorPresupuestoPage() {
       <EncabezadoPagina
         seccion="Obra"
         titulo="Importar presupuesto"
-        descripcion="Carga tu archivo de Excel o Presto guardado como CSV."
+        descripcion="Carga tu archivo de Excel o Presto guardado como CSV. Revisa el plan antes de aplicar: nada se escribe hasta que confirmes."
       />
 
       <div className="grid grid-cols-1 gap-8">
         {/* Paso 1: Subir Archivo */}
         <section>
           <h2 className="text-sm font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest">
-            <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">1</span>
+            <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">
+              1
+            </span>
             Sube tu Archivo
           </h2>
           <DropzoneCSV onFileSelect={handleFileUpload} file={file} />
         </section>
 
-        {/* Paso 2: Mapeo y Preview (Solo si hay archivo) */}
         {file && rawHeaders.length > 0 && (
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
             <h2 className="text-sm font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest mt-8">
-              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">2</span>
+              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">
+                2
+              </span>
               Mapea las Columnas
             </h2>
-            <MappingWizard headers={rawHeaders} mapeo={mapeo} onMapeoChange={setMapeo} />
+            <MappingWizard
+              headers={rawHeaders}
+              mapeo={mapeo}
+              onMapeoChange={setMapeo}
+            />
             <ValidationGrid previewData={rawPreview} mapeo={mapeo} />
-            
-            {/* Aviso Destructivo */}
-            <div className="mt-6 flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]">
-              <AlertCircle size={18} className="mt-0.5 shrink-0" />
-              <div className="text-xs">
-                <strong>Advertencia:</strong> Esta importación es destructiva. Reemplazará todo el presupuesto actual de este proyecto. Asegúrate de que este es el archivo final.
+
+            <div className="mt-8">
+              <button
+                onClick={handleSimular}
+                disabled={!isMapeoValido || isProcessing}
+                className="flex items-center gap-2 px-8 py-3.5 border border-[var(--primary)] text-[var(--primary)] rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Undo2 size={16} /> Revisar antes de importar
+              </button>
+            </div>
+          </motion.section>
+        )}
+
+        {/* Paso 3: el plan, y recién después la confirmación */}
+        {plan && (
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <h2 className="text-sm font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest mt-8">
+              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">
+                3
+              </span>
+              Revisa y confirma
+            </h2>
+
+            <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
+              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                <p className="text-2xl font-black">{plan.aCrear.length}</p>
+                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                  Nuevas
+                </p>
+              </div>
+              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                <p className="text-2xl font-black">{plan.aActualizar.length}</p>
+                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                  Actualizadas
+                </p>
+              </div>
+              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                <p className="text-2xl font-black">{plan.sinCambios.length}</p>
+                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                  Sin cambios
+                </p>
+              </div>
+              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                <p className="text-2xl font-black">{plan.aRetirar.length}</p>
+                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                  Faltan en el archivo
+                </p>
               </div>
             </div>
 
-            {/* Acción Final */}
+            {/* Lo que el usuario DEBE saber antes de confirmar */}
+            <div className="mt-6 space-y-3">
+              <div className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--text-primary)]">
+                <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+                <div className="text-xs">
+                  <strong>Tu avance no se toca.</strong> Las partidas que ya
+                  existen se actualizan solo en metrado y precio. El avance
+                  físico y los costos incurridos quedan intactos, y los
+                  partesdiarios y estados de pago siguen apuntando a la misma
+                  partida. Antes de escribir nada se guarda un respaldo del
+                  presupuesto actual.
+                </div>
+              </div>
+
+              {plan.aRetirar.length > 0 && (
+                <label className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={confirmarRetiros}
+                    onChange={(e) => setConfirmarRetiros(e.target.checked)}
+                    className="mt-0.5 shrink-0"
+                  />
+                  <div className="text-xs text-[var(--text-primary)]">
+                    <strong>
+                      Quitar {plan.aRetirar.length} partida
+                      {plan.aRetirar.length === 1 ? "" : "s"} que no están en el
+                      archivo.
+                    </strong>{" "}
+                    Por defecto <strong>se conservan</strong>. Si las marcas,
+                    desaparecerán del presupuesto (existe un respaldo previo).
+                  </div>
+                </label>
+              )}
+
+              {plan.errores.length > 0 && (
+                <div className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-danger)_10%,transparent)]">
+                  <AlertCircle size={18} className="mt-0.5 shrink-0" />
+                  <div className="text-xs w-full">
+                    <strong>
+                      {plan.errores.length} fila
+                      {plan.errores.length === 1 ? "" : "s"} no se pueden
+                      importar
+                    </strong>
+                    <p className="mt-1 text-[var(--text-muted)]">
+                      No se van a guardar como cero: quedan fuera y te las
+                      mostramos para que las corrijas.
+                    </p>
+                    <ul className="mt-2 space-y-1 max-h-48 overflow-y-auto">
+                      {plan.errores.map((e, i) => (
+                        <li
+                          key={`${e.fila}-${i}`}
+                          className="font-mono text-[11px]"
+                        >
+                          Fila {e.fila} · {e.codigo} · {e.mensaje}{" "}
+                          {e.valorOriginal && `("${e.valorOriginal}")`}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {plan.aCrear.length === 0 &&
+                plan.aActualizar.length === 0 &&
+                plan.errores.length === 0 && (
+                  <div className="flex items-start gap-3 p-4 rounded-xl border border-[var(--border)]">
+                    <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                    <div className="text-xs">
+                      El archivo no aporta ningún cambio: el presupuesto ya está
+                      igual.
+                    </div>
+                  </div>
+                )}
+            </div>
+
             <div className="mt-8 flex justify-end">
               <button
                 onClick={handleImportar}
-                disabled={!isMapeoValido || isProcessing}
-                className="flex items-center gap-2 px-8 py-3.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)]"
+                disabled={
+                  isProcessing ||
+                  plan.aCrear.length + plan.aActualizar.length === 0
+                }
+                className="flex items-center gap-2 px-8 py-3.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isProcessing ? (
                   <>
-                    <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-[var(--bg-surface)]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    <svg
+                      className="animate-spin -ml-1 mr-3 h-4 w-4"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
                     </svg>
                     Importando ({progress}%)
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 size={16} /> Importar al Presupuesto
+                    <CheckCircle2 size={16} /> Aplicar · {resumenPlan}
                   </>
                 )}
               </button>
@@ -107,7 +277,3 @@ export default function ImportadorPresupuestoPage() {
     </div>
   );
 }
-
-// Necesitamos importar motion para la animación básica. 
-// Es una buena práctica envolverlo en caso de que cambie condicionalmente.
-import { motion } from "framer-motion";

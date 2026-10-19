@@ -39,6 +39,26 @@ export interface Partida {
    *   - incurrido    → consumido en obra. Costo real ejecutado.
    */
   costoComprometido?: number;
+
+  /**
+   * Especialidad de la partida (eléctrica, sanitaria, estructural, gas).
+   *
+   * Opcional y ausente en los presupuestos cargados antes de que existiera:
+   * los lectores deben tratarlo como opcional y caer en "General". Se agrega
+   * acá porque el parte diario la mostraba cableada a "General" con un TODO,
+   * sin consultar el dato.
+   */
+  especialidad?: string;
+
+  /**
+   * Metrado físico ejecutado acumulado en la unidad de la partida.
+   *
+   * Ausente en presupuestos contra los que nunca se registró un parte. El
+   * parte diario prefiere este campo cuando existe y, si no, deriva desde
+   * `avancePct` (cantidad × %/100) en vez de usar campos de costo — que es lo
+   * que pasaba antes y mezclaba pesos con metros cuadrados.
+   */
+  metradoEjecutado?: number;
 }
 
 export interface EDPPartida {

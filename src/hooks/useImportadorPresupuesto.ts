@@ -1,133 +1,285 @@
-import { useState } from 'react';
-import Papa from 'papaparse';
-import { db } from '@/lib/firebase';
-import { collection, doc, writeBatch, getDocs } from 'firebase/firestore';
+/**
+ * Hook del importador de presupuesto.
+ *
+ * ── Rediseño (oct-2026) ───────────────────────────────────────────────────────
+ *
+ * La versión anterior borraba TODAS las partidas antes de insertar las nuevas y
+ * escribía `avancePct: 0` y `costoIncurridoTotal: 0`. Reimportar un presupuesto
+ * en una obra a medio andar destruía el avance físico y los costos reales, y
+ * como creaba docIds nuevos dejaba huérfanos los partes diarios y los EDPs.
+ *
+ * Ahora el flujo es:
+ *   1. `simular()` — arma el plan y devuelve QUÉ va a pasar. No escribe nada.
+ *      Es el dry-run que el usuario revisa antes de confirmar.
+ *   2. `procesarImportacionFirebase(confirmandoRetiros)` — aplica ese mismo plan.
+ *
+ * El plan se calcula con `lib/import/planPresupuesto.ts` (puro y testeado), así
+ * que lo que el usuario revisó es exactamente lo que se escribe.
+ *
+ * Garantías:
+ *   · Nunca se borra nada sin un snapshot previo en `.../presupuesto_snapshots`.
+ *   · Un lote que falla NO borra lo anterior: los updates son idempotentes y se
+ *     puede volver a correr el importador.
+ *   · `avancePct` y los costos incurridos nunca se tocan en un update.
+ *   · Las filas ilegibles se reportan con número de fila; no se vuelven cero.
+ */
+import { useCallback, useState } from "react";
+import Papa from "papaparse";
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  doc,
+  writeBatch,
+  getDocs,
+  serverTimestamp,
+} from "firebase/firestore";
+import {
+  camposActualizacionPartida,
+  planearImportacion,
+  resumirPlan,
+  type MapeoColumnas,
+  type PartidaExistente,
+  type PlanImportacion,
+} from "@/lib/import/planPresupuesto";
 
-export type MapeoColumnas = {
-  codigo: string;
-  descripcion: string;
-  unidad: string;
-  cantidad: string;
-  precioUnitario: string;
-};
+export type { MapeoColumnas };
+export type { PlanImportacion } from "@/lib/import/planPresupuesto";
+
+const COLECCION_PARTIDAS = "presupuesto_partidas";
+const COLECCION_SNAPSHOTS = "presupuesto_snapshots";
+/** Firestore admite 500 escrituras por lote; 400 deja margen. */
+const CHUNK_SIZE = 400;
+
+type FilaCruda = Record<string, unknown>;
 
 export function useImportadorPresupuesto(proyectoId: string) {
   const [file, setFile] = useState<File | null>(null);
   const [rawHeaders, setRawHeaders] = useState<string[]>([]);
-  const [rawPreview, setRawPreview] = useState<any[]>([]);
+  const [rawPreview, setRawPreview] = useState<FilaCruda[]>([]);
   const [mapeo, setMapeo] = useState<Partial<MapeoColumnas>>({});
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const handleFileUpload = (file: File) => {
-    setFile(file);
-    Papa.parse(file, {
+  /** Plan calculado en el dry-run. La página lo muestra antes de confirmar. */
+  const [plan, setPlan] = useState<PlanImportacion | null>(null);
+
+  const handleFileUpload = useCallback((f: File) => {
+    setFile(f);
+    setPlan(null);
+    Papa.parse(f, {
       header: true,
       skipEmptyLines: true,
       preview: 5,
       complete: (results) => {
-        setRawHeaders(results.meta.fields || []);
-        setRawPreview(results.data);
-        
-        // Auto-mapeo rudimentario
-        const fields = results.meta.fields || [];
-        const autoMapeo: Partial<MapeoColumnas> = {};
-        
-        const findField = (keywords: string[]) => 
-          fields.find(f => keywords.some(k => f.toLowerCase().includes(k)));
-          
-        autoMapeo.codigo = findField(['codigo', 'item', 'código']) || '';
-        autoMapeo.descripcion = findField(['descrip', 'nombre', 'partida', 'actividad']) || '';
-        autoMapeo.unidad = findField(['und', 'unidad', 'uni']) || '';
-        autoMapeo.cantidad = findField(['cant', 'metrado']) || '';
-        autoMapeo.precioUnitario = findField(['precio', 'p.u', 'pu', 'costo']) || '';
-        
-        setMapeo(autoMapeo);
-      }
-    });
-  };
+        const fields = results.meta.fields ?? [];
+        setRawHeaders(fields);
+        setRawPreview(results.data as FilaCruda[]);
 
-  const procesarImportacionFirebase = async (): Promise<void> => {
-    if (!file || !mapeo.codigo || !mapeo.descripcion || !mapeo.cantidad || !mapeo.precioUnitario) {
+        const findField = (keywords: string[]) =>
+          fields.find((field) =>
+            keywords.some((k) => field.toLowerCase().includes(k)),
+          );
+
+        setMapeo({
+          codigo: findField(["codigo", "item", "código"]) ?? "",
+          descripcion:
+            findField(["descrip", "nombre", "partida", "actividad"]) ?? "",
+          unidad: findField(["und", "unidad", "uni"]) ?? "",
+          cantidad: findField(["cant", "metrado"]) ?? "",
+          precioUnitario: findField(["precio", "p.u", "pu", "costo"]) ?? "",
+        });
+      },
+    });
+  }, []);
+
+  const mapeoCompleto = (): MapeoColumnas => {
+    const { codigo, descripcion, unidad, cantidad, precioUnitario } = mapeo;
+    if (!codigo || !descripcion || !cantidad || !precioUnitario) {
       throw new Error("Faltan campos obligatorios en el mapeo");
     }
+    return {
+      codigo,
+      descripcion,
+      unidad: unidad ?? "",
+      cantidad,
+      precioUnitario,
+    };
+  };
 
-    setIsProcessing(true);
-    setProgress(0);
+  const refPartidas = useCallback(
+    () => collection(db, `proyectos/${proyectoId}/${COLECCION_PARTIDAS}`),
+    [proyectoId],
+  );
 
-    return new Promise((resolve, reject) => {
+  const leerExistentes = useCallback(async (): Promise<PartidaExistente[]> => {
+    const snap = await getDocs(refPartidas());
+    return snap.docs.map((d) => {
+      const t = d.data() as Record<string, unknown>;
+      return {
+        id: d.id,
+        codigo: String(t.codigo ?? ""),
+        descripcion: String(t.descripcion ?? ""),
+        unidad: (t.unidad as string) ?? "UN",
+        cantidad: Number(t.cantidad ?? 0),
+        precioUnitario: Number(t.precioUnitario ?? 0),
+        subtotal: Number(t.subtotal ?? 0),
+        itemId: (t.itemId as string) ?? "",
+        avancePct: t.avancePct as number | undefined,
+        costoIncurridoTotal: t.costoIncurridoTotal as number | undefined,
+        costoIncurridoMateriales: t.costoIncurridoMateriales as
+          number | undefined,
+        costoIncurridoManoObra: t.costoIncurridoManoObra as number | undefined,
+      };
+    });
+  }, [refPartidas]);
+
+  /**
+   * Dry-run: parsea el archivo completo y arma el plan SIN escribir nada.
+   * Devuelve el plan para que la interfaz muestre el resumen y los errores.
+   */
+  const simular = useCallback(async (): Promise<PlanImportacion> => {
+    if (!file) throw new Error("No hay archivo seleccionado");
+    const columnas = mapeoCompleto();
+
+    const filas = await new Promise<FilaCruda[]>((resolve, reject) => {
       Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
-        complete: async (results) => {
-          try {
-            const data = results.data as any[];
-            const total = data.length;
-            const CHUNK_SIZE = 400; // Máximo 500 para firestore batch
-            
-            // 1. Borrar presupuesto existente (Fase 1 destructiva)
-            const querySnap = await getDocs(collection(db, `proyectos/${proyectoId}/presupuesto_partidas`));
-            let deleteBatch = writeBatch(db);
-            let deleteCount = 0;
-            for (const docSnap of querySnap.docs) {
-              deleteBatch.delete(docSnap.ref);
-              deleteCount++;
-              if (deleteCount === CHUNK_SIZE) {
-                await deleteBatch.commit();
-                deleteBatch = writeBatch(db);
-                deleteCount = 0;
-              }
-            }
-            if (deleteCount > 0) {
-              await deleteBatch.commit();
-            }
-            
-            // 2. Insertar nuevas partidas
-            for (let i = 0; i < total; i += CHUNK_SIZE) {
-              const chunk = data.slice(i, i + CHUNK_SIZE);
-              const batch = writeBatch(db);
-              
-              chunk.forEach((row, index) => {
-                const itemDocRef = doc(collection(db, `proyectos/${proyectoId}/presupuesto_partidas`));
-                
-                const cantidadStr = String(row[mapeo.cantidad as string] || '0').replace(/,/g, '.');
-                const precioStr = String(row[mapeo.precioUnitario as string] || '0').replace(/[^0-9.-]+/g, '');
-                
-                const cantidad = parseFloat(cantidadStr) || 0;
-                const precioUnitario = parseFloat(precioStr) || 0;
-                
-                batch.set(itemDocRef, {
-                  id: itemDocRef.id,
-                  codigo: row[mapeo.codigo as string] || `P-${i + index + 1}`,
-                  descripcion: row[mapeo.descripcion as string] || 'Sin descripción',
-                  unidad: mapeo.unidad ? (row[mapeo.unidad as string] || 'UN') : 'UN',
-                  cantidad,
-                  precioUnitario,
-                  subtotal: cantidad * precioUnitario,
-                  itemId: '',
-                  avancePct: 0,
-                  costoIncurridoTotal: 0,
-                });
-              });
-              
-              await batch.commit();
-              setProgress(Math.round(((i + chunk.length) / total) * 100));
-            }
-            
-            setIsProcessing(false);
-            resolve();
-          } catch (error) {
-            setIsProcessing(false);
-            reject(error);
-          }
-        },
-        error: (err) => {
-          setIsProcessing(false);
-          reject(err);
-        }
+        complete: (results) => resolve(results.data as FilaCruda[]),
+        error: (err) => reject(err),
       });
     });
-  };
+
+    const existentes = await leerExistentes();
+    const calculado = planearImportacion(filas, columnas, existentes);
+    setPlan(calculado);
+    return calculado;
+  }, [file, mapeo, leerExistentes]);
+
+  /**
+   * Aplica el importador.
+   *
+   * @param confirmarRetiros si es `false` (por defecto), las partidas que ya
+   *   existen y NO vienen en el archivo se conservan intactas. Solo se borran
+   *   si el usuario lo pide explícitamente, y antes queda un snapshot.
+   */
+  const procesarImportacionFirebase = useCallback(
+    async (confirmarRetiros = false): Promise<PlanImportacion> => {
+      if (!file) throw new Error("No hay archivo seleccionado");
+      const columnas = mapeoCompleto();
+
+      setIsProcessing(true);
+      setProgress(0);
+
+      try {
+        const filas = await new Promise<FilaCruda[]>((resolve, reject) => {
+          Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            complete: (results) => resolve(results.data as FilaCruda[]),
+            error: (err) => reject(err),
+          });
+        });
+
+        const existentes = await leerExistentes();
+        const calculado = planearImportacion(filas, columnas, existentes);
+
+        const refPart = refPartidas();
+
+        // ── 0. Snapshot del estado actual, SIEMPRE antes de escribir ──────────
+        // Es lo que hace que esto sea reversible. Sin esto, cualquier error de
+        // red o de permisos a mitad del proceso dejaba el presupuesto a medias.
+        if (existentes.length > 0) {
+          const snapRef = doc(
+            db,
+            `proyectos/${proyectoId}/${COLECCION_SNAPSHOTS}`,
+          );
+          const batchSnap = writeBatch(db);
+          batchSnap.set(snapRef, {
+            organizationId: null,
+            proyectoId,
+            tomadoEn: serverTimestamp(),
+            totalPartidas: existentes.length,
+            motivo: "Antes de importar presupuesto",
+            partidas: existentes,
+          });
+          await batchSnap.commit();
+        }
+
+        // ── 1. Crear las partidas nuevas ────────────────────────────────────────
+        for (let i = 0; i < calculado.aCrear.length; i += CHUNK_SIZE) {
+          const lote = calculado.aCrear.slice(i, i + CHUNK_SIZE);
+          const batch = writeBatch(db);
+          for (const p of lote) {
+            const nuevaRef = doc(refPart);
+            batch.set(nuevaRef, {
+              id: nuevaRef.id,
+              codigo: p.codigo,
+              descripcion: p.descripcion,
+              unidad: p.unidad,
+              cantidad: p.cantidad,
+              precioUnitario: p.precioUnitario,
+              subtotal: p.subtotal,
+              itemId: "",
+              // Solo en partidas NUEVAS: en una obra recién cargada el avance
+              // es cero por definición. En las existentes nunca se toca.
+              avancePct: 0,
+              costoIncurridoTotal: 0,
+              creadoPorImportacion: true,
+              importadoEn: serverTimestamp(),
+            });
+          }
+          await batch.commit();
+          setProgress(
+            Math.round(
+              ((i + lote.length) / Math.max(1, calculado.aCrear.length)) * 60,
+            ),
+          );
+        }
+
+        // ── 2. Actualizar SOLO lo que cambió, sobre el doc existente ───────────
+        // Se hace con `update`, no `set`: preserva todos los campos que no se
+        // mencionan, en particular `avancePct` y los costos incurridos.
+        for (let i = 0; i < calculado.aActualizar.length; i += CHUNK_SIZE) {
+          const lote = calculado.aActualizar.slice(i, i + CHUNK_SIZE);
+          const batch = writeBatch(db);
+          for (const item of lote) {
+            batch.update(
+              doc(refPart, item.existente.id),
+              camposActualizacionPartida(item),
+            );
+          }
+          await batch.commit();
+          setProgress(
+            60 +
+              Math.round(
+                ((i + lote.length) /
+                  Math.max(1, calculado.aActualizar.length)) *
+                  30,
+              ),
+          );
+        }
+
+        // ── 3. Retiros: solo si el usuario lo confirmó explícitamente ─────────
+        // Por defecto NO se borra nada. Hay un snapshot en el paso 0.
+        if (confirmarRetiros && calculado.aRetirar.length > 0) {
+          for (let i = 0; i < calculado.aRetirar.length; i += CHUNK_SIZE) {
+            const lote = calculado.aRetirar.slice(i, i + CHUNK_SIZE);
+            const batch = writeBatch(db);
+            for (const p of lote) batch.delete(doc(refPart, p.id));
+            await batch.commit();
+          }
+        }
+
+        setProgress(100);
+        setPlan(calculado);
+        return calculado;
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [file, mapeo, leerExistentes, refPartidas, proyectoId],
+  );
 
   return {
     file,
@@ -137,7 +289,11 @@ export function useImportadorPresupuesto(proyectoId: string) {
     setMapeo,
     isProcessing,
     progress,
+    plan,
     handleFileUpload,
-    procesarImportacionFirebase
+    /** Dry-run: arma el plan y lo deja en `plan`, sin escribir nada. */
+    simular,
+    procesarImportacionFirebase,
+    resumenPlan: plan ? resumirPlan(plan) : null,
   };
 }

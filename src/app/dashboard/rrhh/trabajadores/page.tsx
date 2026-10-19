@@ -8,19 +8,51 @@ import { exportarNominaCSV, cargoLabel } from "@/lib/shared/trabajador";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
-  Search, Filter, Plus, Eye, CheckCircle2, XCircle,
-  Building2, Briefcase, CalendarDays, FileText, Loader2,
-  UserPlus, Download, ChevronDown,
+  Search,
+  Filter,
+  Plus,
+  Eye,
+  CheckCircle2,
+  XCircle,
+  Building2,
+  Briefcase,
+  CalendarDays,
+  FileText,
+  Loader2,
+  UserPlus,
+  Download,
+  ChevronDown,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatearRut } from "@/lib/utils";
 
 const ESTADO_CFG = {
-  activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]" },
-  inactivo:    { label: "Inactivo",     icon: XCircle,      classes: "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] text-[var(--text-muted)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]" },
-  finiquitado: { label: "Finiquitado",  icon: XCircle,      classes: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]" },
-  licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]" },
+  activo: {
+    label: "Activo",
+    icon: CheckCircle2,
+    classes:
+      "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
+  },
+  inactivo: {
+    label: "Inactivo",
+    icon: XCircle,
+    classes:
+      "bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] text-[var(--text-muted)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]",
+  },
+  finiquitado: {
+    label: "Finiquitado",
+    icon: XCircle,
+    classes:
+      "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
+  },
+  licencia: {
+    label: "Con Licencia",
+    icon: CheckCircle2,
+    classes:
+      "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+  },
 } as const;
 
 const formatFecha = (v: any): string => {
@@ -31,7 +63,7 @@ const formatFecha = (v: any): string => {
     if (v.toMillis) ms = v.toMillis();
     else if (v.seconds) ms = v.seconds * 1000;
     else ms = new Date(v).getTime();
-    
+
     if (!ms || isNaN(ms)) return "—";
     return new Date(ms).toLocaleDateString("es-CL");
   } catch {
@@ -75,7 +107,8 @@ export default function DirectorioTrabajadoresPage() {
     new ProjectRepository()
       .listByOrganization(orgId)
       .then((ps) => {
-        if (!cancelado) setNombresObra(Object.fromEntries(ps.map((p) => [p.id, p.nombre])));
+        if (!cancelado)
+          setNombresObra(Object.fromEntries(ps.map((p) => [p.id, p.nombre])));
       })
       .catch(() => undefined);
     return () => {
@@ -83,7 +116,9 @@ export default function DirectorioTrabajadoresPage() {
     };
   }, [sesion?.organizationId, authLoading]);
 
-  const obras = Array.from(new Set(trabajadores.map((t) => t.proyectoId).filter(Boolean))) as string[];
+  const obras = Array.from(
+    new Set(trabajadores.map((t) => t.proyectoId).filter(Boolean)),
+  ) as string[];
 
   const filtered = trabajadores.filter((t) => {
     const q = search.toLowerCase();
@@ -105,11 +140,14 @@ export default function DirectorioTrabajadoresPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto w-full p-4 @md:p-6 @3xl:p-8">
-
       <EncabezadoPagina
         seccion="Recursos humanos"
         titulo="Directorio de trabajadores"
-        descripcion={loading ? "Cargando nómina…" : `${totales.activos} activos de ${totales.total} en nómina`}
+        descripcion={
+          loading
+            ? "Cargando nómina…"
+            : `${totales.activos} activos de ${totales.total} en nómina`
+        }
         acciones={
           <>
             <button
@@ -125,6 +163,12 @@ export default function DirectorioTrabajadoresPage() {
               <Download size={14} aria-hidden /> EXPORTAR
             </button>
             <Link
+              href="/dashboard/rrhh/trabajadores/importar"
+              className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors uppercase tracking-widest"
+            >
+              <Upload size={14} aria-hidden /> IMPORTAR NÓMINA
+            </Link>
+            <Link
               href="/dashboard/rrhh/trabajadores/nuevo"
               className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold bg-[var(--text-primary)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-4 py-2 border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
             >
@@ -137,7 +181,11 @@ export default function DirectorioTrabajadoresPage() {
       {/* Toolbar */}
       <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-4 flex flex-wrap gap-2 items-center">
         <div className="relative w-full @md:w-auto @md:flex-1 @md:min-w-64">
-          <Search aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
+          <Search
+            aria-hidden
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            size={14}
+          />
           <input
             type="text"
             placeholder="BUSCAR POR NOMBRE, RUT O CARGO..."
@@ -159,7 +207,11 @@ export default function DirectorioTrabajadoresPage() {
               <option value="finiquitado">FINIQUITADOS</option>
               <option value="licencia">CON LICENCIA</option>
             </select>
-            <ChevronDown size={12} aria-hidden className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
+            <ChevronDown
+              size={12}
+              aria-hidden
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none"
+            />
           </div>
           {obras.length > 0 && (
             <div className="relative w-full @md:w-auto">
@@ -169,9 +221,17 @@ export default function DirectorioTrabajadoresPage() {
                 className="w-full @md:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
               >
                 <option value="todas">TODAS LAS OBRAS</option>
-                {obras.map((o) => <option key={o} value={o}>{(nombresObra[o] ?? o).toUpperCase()}</option>)}
+                {obras.map((o) => (
+                  <option key={o} value={o}>
+                    {(nombresObra[o] ?? o).toUpperCase()}
+                  </option>
+                ))}
               </select>
-              <ChevronDown size={12} aria-hidden className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none" />
+              <ChevronDown
+                size={12}
+                aria-hidden
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)] pointer-events-none"
+              />
             </div>
           )}
         </div>
@@ -191,10 +251,17 @@ export default function DirectorioTrabajadoresPage() {
 
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <Loader2 size={22} aria-hidden className="animate-spin text-[var(--text-primary)]" />
+            <Loader2
+              size={22}
+              aria-hidden
+              className="animate-spin text-[var(--text-primary)]"
+            />
           </div>
         ) : errorCarga ? (
-          <div role="alert" className="text-center px-4 py-16 text-[var(--status-error)] text-sm">
+          <div
+            role="alert"
+            className="text-center px-4 py-16 text-[var(--status-error)] text-sm"
+          >
             No se pudo cargar la nómina. Recarga la página o revisa tu conexión.
           </div>
         ) : filtered.length === 0 ? (
@@ -206,7 +273,8 @@ export default function DirectorioTrabajadoresPage() {
         ) : (
           <div className="divide-y divide-[var(--text-primary)]">
             {filtered.map((t) => {
-              const estado = (t.estado ?? "inactivo") as keyof typeof ESTADO_CFG;
+              const estado = (t.estado ??
+                "inactivo") as keyof typeof ESTADO_CFG;
               const cfg = ESTADO_CFG[estado] ?? ESTADO_CFG.inactivo;
               const EstIcon = cfg.icon;
               return (
@@ -225,30 +293,54 @@ export default function DirectorioTrabajadoresPage() {
                       >
                         {t.nombres} {t.apellidos}
                       </Link>
-                      <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">{t.rut ? formatearRut(t.rut) : "—"}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">
+                        {t.rut ? formatearRut(t.rut) : "—"}
+                      </p>
                     </div>
                   </div>
 
                   <div className="min-w-0 flex items-center gap-2 text-xs text-[var(--text-secondary)] truncate">
-                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">EMAIL</span>
-                    <span className="truncate">{t.emailEmpresa || t.emailPersonal || "—"}</span>
+                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
+                      EMAIL
+                    </span>
+                    <span className="truncate">
+                      {t.emailEmpresa || t.emailPersonal || "—"}
+                    </span>
                   </div>
 
                   <div className="min-w-0 flex items-center gap-2 text-xs text-[var(--text-secondary)] truncate">
-                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">CARGO</span>
-                    <Briefcase size={12} aria-hidden className="hidden @4xl:block text-[var(--text-muted)] shrink-0" />
-                    <span className="truncate">{t.cargoId ? cargoLabel(t.cargoId) : "—"}</span>
+                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
+                      CARGO
+                    </span>
+                    <Briefcase
+                      size={12}
+                      aria-hidden
+                      className="hidden @4xl:block text-[var(--text-muted)] shrink-0"
+                    />
+                    <span className="truncate">
+                      {t.cargoId ? cargoLabel(t.cargoId) : "—"}
+                    </span>
                   </div>
 
                   <div className="min-w-0 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] uppercase">
-                    <span className="@4xl:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">INGRESO</span>
-                    <CalendarDays size={12} aria-hidden className="hidden @4xl:block text-[var(--text-muted)] shrink-0" />
+                    <span className="@4xl:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
+                      INGRESO
+                    </span>
+                    <CalendarDays
+                      size={12}
+                      aria-hidden
+                      className="hidden @4xl:block text-[var(--text-muted)] shrink-0"
+                    />
                     {formatFecha(t.fechaIngreso)}
                   </div>
 
                   <div className="min-w-0 flex items-center gap-2">
-                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">ESTADO</span>
-                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[9.5px] font-mono font-bold border uppercase tracking-widest whitespace-nowrap ${cfg.classes}`}>
+                    <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
+                      ESTADO
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[9.5px] font-mono font-bold border uppercase tracking-widest whitespace-nowrap ${cfg.classes}`}
+                    >
                       <EstIcon size={9} aria-hidden />
                       {cfg.label}
                     </span>
