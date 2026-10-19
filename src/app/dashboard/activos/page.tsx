@@ -1,237 +1,521 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
-import { activosRepository } from "@/lib/repositories/ActivosRepository";
-import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Tractor,
-  Box,
   Wrench,
+  Clock,
+  Truck,
   MapPin,
-  ArrowRight,
+  Package,
+  TrendingUp,
+  PieChart as PieChartIcon,
+  AlertTriangle,
+  CheckCircle2,
+  BarChart3,
+  ClipboardList,
 } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+import { useAuth } from "@/contexts/AuthContext";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
+import { activosRepository } from "@/lib/repositories/ActivosRepository";
+import {
+  mantencionRepository,
+  type Mantencion,
+} from "@/lib/repositories/MantencionRepository";
+import type { Maquinaria, Traslado, TipoMaquinaria } from "@/types/activos";
 
-// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
-// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
-// cual en el código fuente para que el compilador las incluya en el build). ──
-const ACCENT_CLASSES: Record<
-  string,
-  { halo: string; iconBg: string; iconText: string; iconBorder: string }
-> = {
-  amber: { halo: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]", iconText: "text-[var(--status-warning)]", iconBorder: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]" },
-  blue: { halo: "bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]", iconText: "text-[var(--status-info)]", iconBorder: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]" },
-  rose: { halo: "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]", iconText: "text-[var(--status-error)]", iconBorder: "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]" },
-  indigo: { halo: "bg-[color-mix(in_srgb,var(--primary)_5%,transparent)]", iconBg: "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]", iconText: "text-[var(--primary)]", iconBorder: "border-[color-mix(in_srgb,var(--primary)_20%,transparent)]" },
+// Paleta de colores para gráficos y estados
+const COLOR_TIPO: Record<string, string> = {
+  "Maquinaria Pesada": "var(--primary)",
+  "Vehículo Liviano": "var(--status-info)",
+  "Herramienta Mayor": "var(--status-warning)",
+  Otros: "var(--accent)",
 };
 
-interface ModuleConfig {
-  title: string;
-  description: string;
-  href: string;
-  icon: React.ElementType;
-  accent: keyof typeof ACCENT_CLASSES;
-  normativa: string;
-  group: "registro" | "mantenimiento" | "trazabilidad";
-}
-
-const MODULES: ModuleConfig[] = [
-  {
-    title: "Flota de Maquinaria",
-    description: "Registro de vehículos y equipos: patente, marca, tipo y estado operativo.",
-    href: "/dashboard/activos/maquinaria",
-    icon: Tractor,
-    accent: "amber",
-    normativa: "Registro de Activos Fijos",
-    group: "registro",
-  },
-  {
-    title: "Inventario de Bodega",
-    description: "Stock de insumos y consumibles por bodega, con alertas de stock mínimo.",
-    href: "/dashboard/activos/inventario",
-    icon: Box,
-    accent: "blue",
-    normativa: "Control de Stock",
-    group: "registro",
-  },
-  {
-    title: "Mantenimiento Preventivo",
-    description: "Calendario de mantenciones, alertas de servicio y reparaciones por máquina.",
-    href: "/dashboard/activos/mantenciones",
-    icon: Wrench,
-    accent: "rose",
-    normativa: "Plan de Mantenimiento",
-    group: "mantenimiento",
-  },
-  {
-    title: "Traslados y Asignaciones",
-    description: "Control de qué máquina está operando en qué proyecto o faena.",
-    href: "/dashboard/activos/traslados",
-    icon: MapPin,
-    accent: "indigo",
-    normativa: "Guías de Traslado",
-    group: "trazabilidad",
-  },
-];
-
-const GROUPS = [
-  { id: "registro", label: "Registro de Activos", description: "Flota e inventario centralizado" },
-  { id: "mantenimiento", label: "Mantenciones", description: "Reparaciones y alertas preventivas" },
-  { id: "trazabilidad", label: "Ubicación en Obra", description: "Trazabilidad de equipos y traslados" },
-] as const;
-
-// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
-
-function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
-  const Icon = mod.icon;
-  const accent = ACCENT_CLASSES[mod.accent];
-
-  return (
-    <Link
-      href={mod.href}
-      className="group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl overflow-hidden hover:-translate-y-1"
-    >
-      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-      <div className="relative z-10 flex items-start justify-between mb-6">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={18} strokeWidth={2} aria-hidden />
-        </div>
-        <span className="font-mono text-[10px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
-          {String(index).padStart(2, "0")}
-        </span>
-      </div>
-
-      <div className="relative z-10">
-        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
-          {mod.title}
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
-          {mod.description}
-        </p>
-
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3.5">
-          <div className="flex min-w-0 items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <Tractor size={10} className="text-[var(--text-muted)]" aria-hidden />
-            {mod.normativa}
-          </div>
-          <div className="w-7 h-7 shrink-0 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={12} aria-hidden className="text-[var(--text-secondary)] group-hover:text-[var(--bg-surface)] transition-colors" />
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
+const COLOR_ESTADO: Record<string, string> = {
+  Operativo: "var(--status-success)",
+  "En Taller": "var(--status-warning)",
+  "Dado de Baja": "var(--status-error)",
+};
 
 export default function ActivosHubPage() {
-  const { sesion, loading: authLoading, isAnonymous } = useAuth();
+  const { user, sesion, loading: authLoading } = useAuth();
   const organizationId = sesion?.organizationId;
-  // Conteos reales de la flota (antes: "Módulos Activos 4/4" y un chip fijo
-  // "Equipos Operativos" que no leían ningún dato).
-  const [flota, setFlota] = useState<
-    { total: number; operativos: number; enTaller: number } | null
-  >(null);
-  const [flotaError, setFlotaError] = useState(false);
+
+  const [maquinaria, setMaquinaria] = useState<Maquinaria[]>([]);
+  const [traslados, setTraslados] = useState<Traslado[]>([]);
+  const [mantenciones, setMantenciones] = useState<Mantencion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (authLoading || !organizationId || isAnonymous) return;
+    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    if (authLoading) return;
+
+    if (isGuest || !organizationId) {
+      setLoading(false);
+      return;
+    }
+
     let cancelado = false;
-    activosRepository
-      .listMaquinaria(organizationId)
-      .then((lista) => {
-        if (cancelado) return;
-        setFlota({
-          total: lista.length,
-          operativos: lista.filter((m) => m.estado === "Operativo").length,
-          enTaller: lista.filter((m) => m.estado === "En Taller").length,
-        });
-      })
-      .catch((e) => {
-        console.error("Error cargando flota:", e);
-        if (!cancelado) setFlotaError(true);
-      });
+
+    async function cargarDatos() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const [maqDocs, trasDocs, mantDocs] = await Promise.all([
+          activosRepository
+            .listMaquinaria(organizationId!)
+            .catch((err: unknown) => {
+              console.error("Error al cargar maquinaria:", err);
+              return [] as Maquinaria[];
+            }),
+          activosRepository
+            .listTraslados(organizationId!)
+            .catch((err: unknown) => {
+              console.error("Error al cargar traslados:", err);
+              return [] as Traslado[];
+            }),
+          mantencionRepository
+            .listByOrganization(organizationId!)
+            .catch((err: unknown) => {
+              console.error("Error al cargar mantenciones:", err);
+              return [] as Mantencion[];
+            }),
+        ]);
+
+        if (!cancelado) {
+          setMaquinaria(maqDocs);
+          setTraslados(trasDocs);
+          setMantenciones(mantDocs);
+        }
+      } catch (err: unknown) {
+        if (!cancelado) {
+          const mensaje =
+            err instanceof Error ? err.message : "Error inesperado";
+          setError(mensaje);
+        }
+      } finally {
+        if (!cancelado) {
+          setLoading(false);
+        }
+      }
+    }
+
+    cargarDatos();
+
     return () => {
       cancelado = true;
     };
-  }, [authLoading, organizationId, isAnonymous]);
+  }, [user, sesion, authLoading, organizationId]);
+
+  // Cálculos de métricas operativas
+  const totalEquipos = maquinaria.length;
+  const operativos = useMemo(
+    () => maquinaria.filter((m) => m.estado === "Operativo").length,
+    [maquinaria],
+  );
+  const enTaller = useMemo(
+    () => maquinaria.filter((m) => m.estado === "En Taller").length,
+    [maquinaria],
+  );
+  const dadosDeBaja = useMemo(
+    () => maquinaria.filter((m) => m.estado === "Dado de Baja").length,
+    [maquinaria],
+  );
+
+  const disponibilidadPct = useMemo(() => {
+    if (totalEquipos === 0) return 100;
+    return Math.round((operativos / totalEquipos) * 100);
+  }, [totalEquipos, operativos]);
+
+  const trasladosActivos = useMemo(
+    () =>
+      traslados.filter(
+        (t) => t.estado === "En Faena" || t.estado === "En Tránsito",
+      ).length,
+    [traslados],
+  );
+
+  const mantencionesPendientes = useMemo(
+    () =>
+      mantenciones.filter(
+        (m) => m.estado === "Programada" || m.estado === "En Curso",
+      ).length,
+    [mantenciones],
+  );
+
+  // Gráfico 1: Estado Operativo de la Maquinaria
+  const flotaPorEstado = useMemo(() => {
+    const conteo = {
+      Operativo: operativos,
+      "En Taller": enTaller,
+      "Dado de Baja": dadosDeBaja,
+    };
+
+    return Object.entries(conteo)
+      .map(([estado, cantidad]) => ({
+        estado,
+        label: estado,
+        cantidad,
+        color: COLOR_ESTADO[estado] || "var(--text-muted)",
+      }))
+      .filter((d) => d.cantidad > 0);
+  }, [operativos, enTaller, dadosDeBaja]);
+
+  // Gráfico 2: Composición por Tipo de Maquinaria
+  const flotaPorTipo = useMemo(() => {
+    const conteo = new Map<string, number>();
+    for (const m of maquinaria) {
+      const tipo = m.tipo || "Otros";
+      conteo.set(tipo, (conteo.get(tipo) ?? 0) + 1);
+    }
+
+    return Array.from(conteo.entries())
+      .map(([tipo, value]) => ({
+        name: tipo,
+        value,
+        color: COLOR_TIPO[tipo] || "var(--primary)",
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [maquinaria]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-      <EncabezadoPagina
-        seccion="Centro de operaciones"
-        icono={Tractor}
-        titulo="Activos y maquinaria"
-        descripcion="Control de flota, herramientas pesadas y equipos. Planificación de mantenciones, asignaciones en faena y trazabilidad completa de activos."
-      />
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
+      <div className="max-w-[1400px] mx-auto w-full space-y-8">
+        <EncabezadoPagina
+          seccion="Centro de operaciones"
+          icono={Tractor}
+          titulo="Activos y Maquinaria"
+          descripcion="Control centralizado de flota, herramientas pesadas y equipos: disponibilidad operativa, mantenciones preventivas y traslados en faena en tiempo real."
+        />
 
-      <div className="mb-12 @3xl:mb-16 flex flex-wrap items-center gap-4 bg-[var(--bg-surface)] p-4 border border-[var(--border-subtle)] w-full @xl:w-fit max-w-full">
-        <div className="min-w-0">
-          <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Equipos en flota</div>
-          <div className="text-2xl font-mono font-black text-[var(--text-primary)] tabular-nums">
-            {flotaError ? "—" : flota ? flota.total : "…"}
+        {error && (
+          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm">
+            No se pudieron cargar los datos de la flota: {error}. Los
+            indicadores de esta página pueden estar incompletos.
           </div>
-        </div>
-        <div className="w-px h-12 shrink-0 bg-[var(--border-subtle)]" aria-hidden />
-        <div className="min-w-0">
-          <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Operativos / En taller</div>
-          <div className="text-sm font-bold text-[var(--text-primary)]">
-            {flotaError
-              ? "No disponible"
-              : flota
-              ? `${flota.operativos} operativos · ${flota.enTaller} en taller`
-              : "Cargando…"}
-          </div>
-        </div>
-      </div>
+        )}
 
-      <div className="space-y-16 @3xl:space-y-24">
-        {GROUPS.map((group, gIdx) => {
-          const groupModules = MODULES.filter((m) => m.group === group.id);
-          const groupNumber = String(gIdx + 1).padStart(2, "0");
-
-          return (
-            <div key={group.id} className="relative">
-              <div className="hidden @5xl:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
-
-              <div className="flex flex-col @5xl:flex-row gap-8 @5xl:gap-16">
-
-                <div className="@5xl:w-1/4 shrink-0 relative z-10">
-                  <div className="sticky top-24">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 shrink-0 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-[var(--status-warning)]">
-                        {groupNumber}
-                      </div>
-                      <div className="h-px flex-1 bg-[var(--border-subtle)] @5xl:hidden" />
-                    </div>
-                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
-                      {group.label}
-                    </h2>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-                      {group.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="@5xl:w-3/4 min-w-0">
-                  <div className={`grid gap-6 ${groupModules.length >= 2 ? "grid-cols-1 @xl:grid-cols-2" : "grid-cols-1 @xl:grid-cols-2"}`}>
-                    {groupModules.map((mod) => (
-                      <ModuleCard
-                        key={mod.href}
-                        mod={mod}
-                        index={MODULES.indexOf(mod) + 1}
-                      />
-                    ))}
-                  </div>
-                </div>
-
+        {/* ── ROW 2: Métricas (KPIs Brutalistas de Alta Gama) ── */}
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
+          {/* Equipos Operativos + Escudo de Disponibilidad */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-wrap items-center justify-between gap-4 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+            <div className="flex flex-col gap-2 min-w-0">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
+                <Tractor size={14} aria-hidden /> Flota de Maquinaria
+              </span>
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
+                {loading ? "…" : operativos}
+                <span className="text-lg text-[var(--text-muted)]">
+                  /{loading ? "…" : totalEquipos}
+                </span>
               </div>
             </div>
-          );
-        })}
+            <div className="flex flex-col items-end gap-2 text-right">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
+                Disponibilidad
+              </span>
+              {loading ? (
+                <div className="text-xs font-mono font-bold text-[var(--text-muted)]">
+                  Cargando…
+                </div>
+              ) : enTaller > 0 ? (
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-warning)] group-hover:border-[var(--status-warning)] group-hover:text-[var(--bg-surface)] transition-colors">
+                  <AlertTriangle size={14} aria-hidden /> {enTaller} en taller (
+                  {disponibilidadPct}%)
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-success)] group-hover:border-[var(--status-success)] group-hover:text-[var(--bg-surface)] transition-colors">
+                  <CheckCircle2 size={14} aria-hidden /> 100% Operativo
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Mantenimientos Pendientes */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
+              Mantenimiento
+            </span>
+            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
+              <Wrench size={14} aria-hidden />{" "}
+              {loading ? "…" : mantencionesPendientes} Servicios Programados
+            </div>
+          </div>
+
+          {/* Equipos en Faena / Despliegue */}
+          <div className="bg-[var(--text-primary)] border border-[var(--text-primary)] p-6 flex items-center gap-6 @xl:col-span-2 @4xl:col-span-1">
+            <div className="text-5xl font-mono font-black text-[var(--bg-surface)] tabular-nums">
+              {loading ? "…" : trasladosActivos}
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                Equipos en
+              </span>
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
+                Faena / Traslado
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── ROW 3: Módulos del Sistema (PremiumModuleCard) ── */}
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6 items-start">
+          {/* Gestión de Flota (Naranja/Ámbar) */}
+          <PremiumModuleCard
+            title="Gestión de Flota"
+            icon={<Tractor size={22} />}
+            themeColor="orange"
+            links={[
+              {
+                label: "Flota de Maquinaria",
+                href: "/dashboard/activos/maquinaria",
+                icon: <Tractor size={18} />,
+                badge: "Registro",
+              },
+              {
+                label: "Fichas Técnicas y Patentes",
+                href: "/dashboard/activos/maquinaria",
+                icon: <ClipboardList size={18} />,
+              },
+              {
+                label: "Control de Horómetros y Costos",
+                href: "/dashboard/activos/maquinaria",
+                icon: <TrendingUp size={18} />,
+                badge: "Tarifas/Hora",
+              },
+              {
+                label: "Reporte de Disponibilidad",
+                href: "/dashboard/activos/maquinaria",
+                icon: <BarChart3 size={18} />,
+                badge: "Indicadores",
+              },
+            ]}
+          />
+
+          {/* Mantenimiento y Taller (Azul) */}
+          <PremiumModuleCard
+            title="Mantenimiento y Taller"
+            icon={<Wrench size={22} />}
+            themeColor="blue"
+            links={[
+              {
+                label: "Plan de Mantención Preventiva",
+                href: "/dashboard/activos/mantenciones",
+                icon: <Clock size={18} />,
+                badge: "Calendario",
+              },
+              {
+                label: "Órdenes de Trabajo y Servicios",
+                href: "/dashboard/activos/mantenciones",
+                icon: <Wrench size={18} />,
+                badge: "Taller",
+              },
+              {
+                label: "Historial de Reparaciones",
+                href: "/dashboard/activos/mantenciones",
+                icon: <CheckCircle2 size={18} />,
+              },
+            ]}
+          />
+
+          {/* Trazabilidad y Faenas (Verde) */}
+          <PremiumModuleCard
+            title="Trazabilidad y Faenas"
+            icon={<Truck size={22} />}
+            themeColor="green"
+            links={[
+              {
+                label: "Traslados entre Obras",
+                href: "/dashboard/activos/traslados",
+                icon: <Truck size={18} />,
+                badge: "Guías",
+              },
+              {
+                label: "Equipos Asignados en Faena",
+                href: "/dashboard/activos/traslados",
+                icon: <MapPin size={18} />,
+                badge: "Ubicación",
+              },
+              {
+                label: "Inventario de Bodega y Pañol",
+                href: "/dashboard/activos/inventario",
+                icon: <Package size={18} />,
+                badge: "Stock",
+              },
+            ]}
+          />
+        </div>
+
+        {/* ── ROW 4: Gráficos (Brutalist Executive Style) ── */}
+        <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
+          {/* Gráfico 1: Estado Operativo de la Flota */}
+          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 flex flex-col min-h-[350px] min-w-0">
+            <div className="flex items-center gap-3 mb-8 border-b border-[var(--text-primary)] pb-4">
+              <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
+                <TrendingUp size={20} aria-hidden />
+              </div>
+              <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
+                Estado Operativo de la Flota
+              </h3>
+            </div>
+            <div className="h-64 w-full flex-1">
+              {loading ? (
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                  Cargando…
+                </div>
+              ) : flotaPorEstado.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                  Aún no hay equipos registrados.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={flotaPorEstado}
+                    margin={{ top: 5, right: 0, left: -20, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="var(--border-subtle)"
+                    />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{
+                        fontSize: 10,
+                        fill: "var(--text-muted)",
+                        fontFamily: "monospace",
+                      }}
+                      dy={10}
+                      interval={0}
+                      height={40}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{
+                        fontSize: 10,
+                        fill: "var(--text-muted)",
+                        fontFamily: "monospace",
+                      }}
+                      allowDecimals={false}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "0px",
+                        border: "1px solid var(--ink)",
+                        boxShadow: "var(--shadow-modal)",
+                        background: "var(--bg-surface)",
+                        color: "var(--text-primary)",
+                        fontFamily: "monospace",
+                      }}
+                    />
+                    <Bar dataKey="cantidad" radius={[0, 0, 0, 0]}>
+                      {flotaPorEstado.map((d) => (
+                        <Cell key={d.estado} fill={d.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+
+          {/* Gráfico 2: Composición por Tipo de Maquinaria */}
+          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 flex flex-col @6xl:flex-row items-center gap-8 min-h-[350px] min-w-0">
+            <div className="w-full @6xl:w-1/3 flex flex-col gap-6 min-w-0">
+              <div className="flex items-center gap-3 border-b border-[var(--text-primary)] pb-4">
+                <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
+                  <PieChartIcon size={20} aria-hidden />
+                </div>
+                <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
+                  Composición por Categoría
+                </h3>
+              </div>
+              <div className="flex flex-col gap-3 pl-2 max-h-40 overflow-y-auto">
+                {flotaPorTipo.length === 0 ? (
+                  <div className="text-xs font-mono text-[var(--text-muted)]">
+                    Sin datos registrados.
+                  </div>
+                ) : (
+                  flotaPorTipo.map((item) => (
+                    <div
+                      key={item.name}
+                      className="flex items-center gap-3 text-xs font-mono font-bold text-[var(--text-primary)]"
+                    >
+                      <div
+                        className="w-2.5 h-2.5 border border-[var(--text-primary)] shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="truncate">{item.name}</span>
+                      <span className="ml-auto font-mono text-[var(--text-muted)]">
+                        ({item.value})
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="h-64 w-full @6xl:w-2/3 min-w-0">
+              {loading ? (
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                  Cargando…
+                </div>
+              ) : flotaPorTipo.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                  Sin datos.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={flotaPorTipo}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={100}
+                      paddingAngle={2}
+                      dataKey="value"
+                      stroke="var(--ink)"
+                      strokeWidth={1}
+                    >
+                      {flotaPorTipo.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "0px",
+                        border: "1px solid var(--ink)",
+                        boxShadow: "var(--shadow-modal)",
+                        background: "var(--bg-surface)",
+                        color: "var(--text-primary)",
+                        fontFamily: "monospace",
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

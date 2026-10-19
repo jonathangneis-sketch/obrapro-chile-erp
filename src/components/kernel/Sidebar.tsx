@@ -1,333 +1,305 @@
 "use client";
 
 /**
- * Menú lateral del panel + barra inferior móvil.
+ * ObraPro Chile — Panel Lateral Izquierdo (Alta Gama / Executive Enterprise).
  *
- * Toda la estructura sale de `config/navegacion.ts` (la misma lista que usa el
- * buscador). Reglas visuales: iconos sin fondo ni color, texto en grises, y la
- * única marca de color es la barra de 2 px del ítem activo. Lo que el rol no
- * puede ver se oculta; lo que el plan no incluye se muestra con un candado
- * discreto y lleva a /dashboard/billing.
+ * Arquitectura y Calidad Visual:
+ *  1. Cabecera: Logotipo ObraPro + Toggle + Regla con acento arquitectónico
+ *  2. Buscador ⌘K integrado y refinado
+ *  3. Las 5 Secciones Corporativas en tarjetas táctiles con doble contenedor:
+ *     - GESTIÓN OPERATIVA (Proyectos, obras y comerciales)
+ *     - CADENA DE SUMINISTRO (Abastecimiento, contratos y activos)
+ *     - ADMINISTRACIÓN Y FINANZAS (Personal y finanzas)
+ *     - INTELIGENCIA Y REPORTES (Reportes y análisis de datos)
+ *     - CONFIGURACIÓN GLOBAL (Cuenta, organización y seguridad)
+ *  4. Subítems con micro-insignias (CORE, PRO), marca activa de borde y guía vertical.
+ *  5. Footer Ejecutivo:
+ *     - Workspace / Usuario con avatar púrpura (#7c3aed), nombre, email y chevron.
+ *     - Monospace "OBRAPRO CHILE V1.0 © 2026" con selector de tema modal y logout.
  *
- * Bajo `lg` el menú es un cajón (Escape, scroll del fondo bloqueado y foco
- * atrapado). El CSS del colapso de 76 px vive en `shell.css`.
+ * La ejecución de proyectos (APU, Cubicación, Presupuesto) se mantiene
+ * rigurosamente separada en el riel contextual ProjectSidebar de cada obra.
  */
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Bell,
-  Lock,
-  Menu,
-  Search,
-  X,
-} from "lucide-react";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
-import { cn } from "@/lib/utils";
-import { sidebarConfig } from "@/config/sidebarConfig";
-import {
-  ITEM_CONFIGURACION,
-  ITEMS_NAVEGACION,
-  SECCIONES,
-  VERSION_APP,
-  bloqueadoPorPlan,
-  destinoDe,
-  esItemActivo,
-  itemsDeSeccion,
-  puedeVer,
-  type ItemNavegacion,
-} from "@/config/navegacion";
-import { CARPETAS_FIJAS_PROYECTOS } from "@/lib/navegacion/volver";
+import { useAuth } from "@/contexts/AuthContext";
+import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { usePlanCompartido } from "@/contexts/SubscriptionContext";
-import { useNotifications } from "@/contexts/NotificationContext";
+import { sidebarConfig } from "@/config/sidebarConfig";
 import SidebarToggle from "@/components/kernel/SidebarToggle";
-import MenuUsuario from "@/components/kernel/MenuUsuario";
+import ThemeSelector from "@/components/kernel/ThemeSelector";
+import { cn } from "@/lib/utils";
+import {
+  FolderOpen,
+  FolderKanban,
+  LayoutGrid,
+  LayoutDashboard,
+  Gavel,
+  Briefcase,
+  Box,
+  ShoppingCart,
+  Tractor,
+  Building2,
+  Users,
+  DollarSign,
+  Sparkles,
+  Bot,
+  PieChart,
+  SlidersHorizontal,
+  Hexagon,
+  CreditCard,
+  ChevronRight,
+  ChevronDown,
+  User,
+  Palette,
+  LogOut,
+  X,
+  Search,
+  Check,
+} from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   CLASE_COLAPSADO,
   leerPreferenciaColapso,
-  useMediaQuery,
-  useMenuColapsado,
 } from "@/components/kernel/sidebarColapso";
 import {
-  EVENTO_ABRIR_AVISOS,
-  EVENTO_ABRIR_BUSQUEDA,
   EVENTO_ABRIR_MENU,
+  EVENTO_ABRIR_BUSQUEDA,
   emitirEventoShell,
 } from "@/components/kernel/eventosShell";
+import { CARPETAS_FIJAS_PROYECTOS } from "@/lib/navegacion/volver";
 
-// ── Ítem del menú ──────────────────────────────────────────────────────────
+// ── Tipos y Configuración ──────────────────────────────────────────────────
 
-function ItemMenu({
-  item,
-  activo,
-  bloqueado,
-  colapsado,
-  onNavegar,
-}: {
-  item: ItemNavegacion;
-  activo: boolean;
-  bloqueado: boolean;
-  colapsado: boolean;
-  onNavegar?: () => void;
-}) {
-  const Icono = item.icon;
-  const titulo = bloqueado
-    ? `${item.nombre} — no incluido en tu plan`
-    : colapsado
-      ? item.nombre
-      : undefined;
+type BadgeTipo = "core" | "pro" | "beta" | "nuevo";
 
-  return (
-    <Link
-      href={destinoDe(item, bloqueado)}
-      onClick={onNavegar}
-      title={titulo}
-      aria-current={activo ? "page" : undefined}
-      className={cn(
-        "sb-fila group relative flex h-11 items-center gap-3 px-4 text-[13px] outline-none transition-colors lg:h-10",
-        "focus-visible:bg-[var(--bg-subtle)] focus-visible:text-[var(--text-primary)]",
-        activo
-          ? "bg-[var(--bg-subtle)] font-semibold text-[var(--text-primary)]"
-          : bloqueado
-            ? "text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
-            : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
-      )}
-    >
-      {activo && (
-        <span
-          aria-hidden
-          className="absolute inset-y-0 left-0 w-[2px] bg-[var(--primary)]"
-        />
-      )}
-      <Icono
-        size={18}
-        strokeWidth={1.5}
-        className={cn(
-          "shrink-0 transition-colors",
-          activo
-            ? "text-[var(--text-primary)]"
-            : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
-        )}
-      />
-      <span className="sidebar-label min-w-0 flex-1 truncate">
-        {item.nombre}
-      </span>
-      {bloqueado && (
-        <>
-          <Lock
-            size={12}
-            strokeWidth={1.5}
-            aria-hidden
-            className="sidebar-label shrink-0 text-[var(--text-muted)]"
-          />
-          <span className="sr-only">(no incluido en tu plan)</span>
-        </>
-      )}
-    </Link>
-  );
+interface SubItemNav {
+  id: string;
+  name: string;
+  href: string;
+  icon: React.ElementType;
+  permission?: string;
+  badge?: BadgeTipo;
+  matchPrefix?: string[];
+  exact?: boolean;
 }
 
-// ── Cuerpo del menú ────────────────────────────────────────────────────────
-
-function ContenidoMenu({ onNavegar }: { onNavegar?: () => void }) {
-  const pathname = usePathname();
-  const { canAccess } = usePermissions();
-  const { plan, loading } = usePlanCompartido();
-  const colapsado = useMenuColapsado();
-  const planResuelto = loading ? undefined : plan;
-
-  const visibles = useMemo(
-    () =>
-      ITEMS_NAVEGACION.filter(
-        (i) => !sidebarConfig.hidden.includes(i.id) && puedeVer(i, canAccess),
-      ),
-    [canAccess],
-  );
-  const verConfiguracion =
-    !sidebarConfig.hidden.includes(ITEM_CONFIGURACION.id) &&
-    puedeVer(ITEM_CONFIGURACION, canAccess);
-
-  const dibujar = (item: ItemNavegacion) => (
-    <ItemMenu
-      key={item.id}
-      item={item}
-      activo={esItemActivo(item, pathname)}
-      bloqueado={bloqueadoPorPlan(item, planResuelto)}
-      colapsado={colapsado}
-      onNavegar={onNavegar}
-    />
-  );
-
-  return (
-    <>
-      <nav
-        aria-label="Menú principal"
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-2"
-      >
-        {visibles.filter((i) => i.seccion === null).map(dibujar)}
-
-        {SECCIONES.map((seccion) => {
-          const items = itemsDeSeccion(visibles, seccion.id);
-          if (items.length === 0) return null;
-          return (
-            <div key={seccion.id} role="group" aria-label={seccion.nombre}>
-              <p
-                aria-hidden
-                className="px-4 pb-1.5 pt-5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]"
-              >
-                <span className="sidebar-label block">{seccion.nombre}</span>
-                <span className="sb-linea-rotulo" />
-              </p>
-              {items.map(dibujar)}
-            </div>
-          );
-        })}
-      </nav>
-
-      {/* Pie: Configuración + menú de usuario real */}
-      <div className="shrink-0 border-t border-[var(--border-default)] py-1">
-        {verConfiguracion && dibujar(ITEM_CONFIGURACION)}
-        <MenuUsuario onNavegar={onNavegar} />
-        <div className="sb-version px-4 pb-2 pt-1 font-mono text-[10px] text-[var(--text-muted)]">
-          <span className="sidebar-label block">
-            ObraPro Chile · v{VERSION_APP}
-          </span>
-        </div>
-        <SidebarToggle className="sb-toggle-foot" />
-      </div>
-    </>
-  );
-}
-
-// ── Barra inferior móvil ───────────────────────────────────────────────────
-
-const CLASE_ACCESO_INFERIOR =
-  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium outline-none transition-colors focus-visible:bg-[var(--bg-subtle)]";
-
-function BarraInferior({
-  onAbrirMenu,
-  menuAbierto,
-}: {
-  onAbrirMenu: () => void;
-  menuAbierto: boolean;
-}) {
-  const pathname = usePathname();
-  const { canAccess, ready } = usePermissions();
-  const { unreadCount } = useNotifications();
-
-  const inicio = ITEMS_NAVEGACION.find((i) => i.id === "inicio");
-  const proyectos = ITEMS_NAVEGACION.find((i) => i.id === "proyectos");
-
-  const enlaces = [inicio, proyectos].filter(
-    (i): i is ItemNavegacion =>
-      !!i && (i.id === "inicio" || (ready && puedeVer(i, canAccess))),
-  );
-
-  const colorDe = (activo: boolean) =>
-    activo
-      ? "text-[var(--text-primary)]"
-      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]";
-
-  const marcaActivo = (
-    <span
-      aria-hidden
-      className="absolute left-3 right-3 top-[-1px] h-[2px] bg-[var(--primary)]"
-    />
-  );
-
-  const dibujarEnlace = (item: ItemNavegacion) => {
-    const activo = esItemActivo(item, pathname);
-    const Icono = item.icon;
-    return (
-      <Link
-        key={item.id}
-        href={item.href}
-        aria-current={activo ? "page" : undefined}
-        className={cn(CLASE_ACCESO_INFERIOR, colorDe(activo))}
-      >
-        {activo && marcaActivo}
-        <Icono size={20} strokeWidth={activo ? 2 : 1.5} />
-        <span className="truncate">{item.nombre}</span>
-      </Link>
-    );
+interface SeccionNavCard {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ElementType;
+  accent: {
+    bg: string;
+    border: string;
+    text: string;
+    hoverBorder: string;
   };
+  sub: SubItemNav[];
+}
 
+const ACCENT_SOBRIO = {
+  bg: "bg-[var(--bg-subtle)]/80 dark:bg-slate-800/50",
+  border: "border-[var(--border-default)] dark:border-slate-700/70",
+  text: "text-[var(--text-secondary)] dark:text-slate-300",
+  hoverBorder: "group-hover:border-[var(--border-strong)]",
+};
+
+const SECCIONES_GLOBALES: SeccionNavCard[] = [
+  {
+    id: "sec_operativa",
+    name: "GESTIÓN OPERATIVA",
+    description: "Proyectos, obras y comerciales",
+    icon: FolderOpen,
+    accent: ACCENT_SOBRIO,
+    sub: [
+      {
+        id: "proyectos",
+        name: "Portafolio de Proyectos",
+        href: "/dashboard/proyectos",
+        icon: FolderKanban,
+        permission: "proyectos",
+        matchPrefix: ["/dashboard/proyectos", "/dashboard/presupuestos"],
+      },
+      {
+        id: "licitacion",
+        name: "Licitaciones y Estudios",
+        href: "/dashboard/licitaciones-estudios",
+        icon: Gavel,
+        permission: "licitaciones",
+        matchPrefix: [
+          "/dashboard/licitaciones-estudios",
+          "/dashboard/licitacion",
+        ],
+      },
+      {
+        id: "crm",
+        name: "CRM Comercial",
+        href: "/dashboard/crm",
+        icon: Briefcase,
+        permission: "crm",
+        matchPrefix: ["/dashboard/crm"],
+      },
+    ],
+  },
+  {
+    id: "sec_abastecimiento",
+    name: "CADENA DE SUMINISTRO",
+    description: "Abastecimiento, contratos y activos",
+    icon: Box,
+    accent: ACCENT_SOBRIO,
+    sub: [
+      {
+        id: "abastecimiento-hub",
+        name: "Centro de Abastecimiento",
+        href: "/dashboard/abastecimiento",
+        icon: ShoppingCart,
+        permission: "abastecimiento",
+        matchPrefix: ["/dashboard/abastecimiento"],
+      },
+      {
+        id: "activos",
+        name: "Activos y Maquinaria",
+        href: "/dashboard/activos",
+        icon: Tractor,
+        permission: "activos",
+        matchPrefix: ["/dashboard/activos"],
+      },
+    ],
+  },
+  {
+    id: "sec_administracion",
+    name: "ADMINISTRACIÓN Y FINANZAS",
+    description: "Personal y finanzas",
+    icon: Building2,
+    accent: ACCENT_SOBRIO,
+    sub: [
+      {
+        id: "rrhh",
+        name: "Capital Humano",
+        href: "/dashboard/rrhh",
+        icon: Users,
+        permission: "rrhh",
+        matchPrefix: ["/dashboard/rrhh"],
+      },
+      {
+        id: "finanzas",
+        name: "Finanzas y Tesorería",
+        href: "/dashboard/finanzas",
+        icon: DollarSign,
+        permission: "finanzas",
+        badge: "pro",
+        matchPrefix: ["/dashboard/finanzas"],
+      },
+    ],
+  },
+  {
+    id: "sec_inteligencia",
+    name: "INTELIGENCIA Y REPORTES",
+    description: "Reportes y análisis de datos",
+    icon: Sparkles,
+    accent: ACCENT_SOBRIO,
+    sub: [
+      {
+        id: "reportes",
+        name: "Reportes y BI",
+        href: "/dashboard/reportes/dashboard",
+        icon: PieChart,
+        permission: "reportes",
+        badge: "pro",
+        matchPrefix: ["/dashboard/reportes"],
+      },
+      {
+        id: "ia",
+        name: "Asistente IA Normativo",
+        href: "/dashboard/ia",
+        icon: Bot,
+        badge: "pro",
+        matchPrefix: ["/dashboard/ia"],
+      },
+    ],
+  },
+  {
+    id: "sec_config",
+    name: "CONFIGURACIÓN GLOBAL",
+    description: "Cuenta, organización y seguridad",
+    icon: SlidersHorizontal,
+    accent: ACCENT_SOBRIO,
+    sub: [
+      {
+        id: "perfil",
+        name: "Mi Cuenta",
+        href: "/dashboard/perfil",
+        icon: Hexagon,
+        matchPrefix: ["/dashboard/perfil"],
+      },
+      {
+        id: "empresa-hub",
+        name: "Organización",
+        href: "/dashboard/empresa",
+        icon: Building2,
+        permission: "empresa",
+        matchPrefix: ["/dashboard/empresa"],
+      },
+      {
+        id: "configuracion",
+        name: "Equipo de Trabajo",
+        href: "/dashboard/configuracion",
+        icon: Users,
+        permission: "configuracion",
+        matchPrefix: ["/dashboard/configuracion"],
+      },
+      {
+        id: "billing",
+        name: "Suscripción y Pagos",
+        href: "/dashboard/billing",
+        icon: CreditCard,
+        matchPrefix: ["/dashboard/billing"],
+      },
+    ],
+  },
+];
+
+// ── Badges con acabado micro-pill sobrio y técnico ─────────────────────────
+
+function Badge({ tipo }: { tipo: BadgeTipo }) {
+  if (tipo === "core") {
+    return (
+      <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
+        CORE
+      </span>
+    );
+  }
+  if (tipo === "pro") {
+    return (
+      <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25 shadow-2xs">
+        PRO
+      </span>
+    );
+  }
+  if (tipo === "beta") {
+    return (
+      <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25 shadow-2xs">
+        BETA
+      </span>
+    );
+  }
   return (
-    <nav
-      aria-label="Accesos principales"
-      className="fixed inset-x-0 bottom-0 z-[60] flex items-stretch border-t border-[var(--border-default)] bg-[var(--bg-surface)] lg:hidden"
-      style={{
-        height: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom))",
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
-    >
-      {inicio && dibujarEnlace(inicio)}
-      {proyectos && enlaces.includes(proyectos) && dibujarEnlace(proyectos)}
-
-      <button
-        type="button"
-        onClick={() => emitirEventoShell(EVENTO_ABRIR_BUSQUEDA)}
-        className={cn(CLASE_ACCESO_INFERIOR, colorDe(false))}
-      >
-        <Search size={20} strokeWidth={1.5} />
-        <span>Buscar</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => emitirEventoShell(EVENTO_ABRIR_AVISOS)}
-        className={cn(CLASE_ACCESO_INFERIOR, colorDe(false))}
-      >
-        <span className="relative">
-          <Bell size={20} strokeWidth={1.5} />
-          {unreadCount > 0 && (
-            <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center bg-[var(--text-primary)] px-1 text-[10px] font-semibold leading-none text-[var(--text-inverse)]">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
-        </span>
-        <span>Avisos</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={onAbrirMenu}
-        aria-haspopup="dialog"
-        aria-expanded={menuAbierto}
-        className={cn(CLASE_ACCESO_INFERIOR, colorDe(menuAbierto))}
-      >
-        <Menu size={20} strokeWidth={1.5} />
-        <span>Menú</span>
-      </button>
-    </nav>
+    <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
+      NUEVO
+    </span>
   );
 }
 
-// ── Sidebar ────────────────────────────────────────────────────────────────
+// ── Hook: Colapso contextual por proyecto ──────────────────────────────────
 
-const SELECTOR_ENFOCABLES =
-  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/**
- * Colapso del menú global.
- *
- * Dentro de un proyecto manda `ProjectSidebar`, así que el menú global se
- * repliega. Eso es estado de CONTEXTO, no una preferencia: no se persiste y
- * se revierte al salir (cuando se persistía, el botón para desplegarlo —que
- * vive dentro del propio menú— quedaba invisible, también en las sesiones
- * siguientes). Fuera de un proyecto manda la preferencia explícita del usuario.
- *
- * Las carpetas fijas bajo /proyectos (nuevo, cierre, cubicaciones…) NO son
- * un proyecto: la lista sale de `volver.ts`, la misma que usa el botón Volver.
- */
 function useColapsoPorContexto() {
   const pathname = usePathname();
   const idProyecto = pathname?.match(/^\/dashboard\/proyectos\/([^/]+)/)?.[1];
@@ -342,151 +314,498 @@ function useColapsoPorContexto() {
     );
   }, [dentroDeProyecto]);
 
-  // Al salir del panel el menú ya no existe: no dejar la clase en el <body>.
   useEffect(() => {
     return () => document.body.classList.remove(CLASE_COLAPSADO);
   }, []);
 }
 
+// ── Componente Principal ───────────────────────────────────────────────────
+
 export default function Sidebar() {
   useColapsoPorContexto();
 
-  const [abierto, setAbierto] = useState(false);
-  const esEscritorio = useMediaQuery("(min-width: 1024px)");
-  // El cajón solo existe bajo lg; al ensanchar la ventana se cierra solo.
-  const cajonAbierto = abierto && !esEscritorio;
+  const pathname = usePathname();
+  const { user, signOut } = useAuth();
+  const { workspaces, workspaceActivo, switchWorkspace } = useWorkspace();
+  const { canAccess } = usePermissions();
 
-  const asideRef = useRef<HTMLElement>(null);
-  const disparadorRef = useRef<HTMLElement | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [temaAbierto, setTemaAbierto] = useState(false);
+  const [userDropdownAbierto, setUserDropdownAbierto] = useState(false);
 
-  const abrir = useCallback(() => {
-    disparadorRef.current = document.activeElement as HTMLElement | null;
-    setAbierto(true);
+  // Estado de apertura de secciones — idéntico en SSR y cliente para evitar hydration mismatch
+  const [seccionesAbiertas, setSeccionesAbiertas] = useState<
+    Record<string, boolean>
+  >({
+    sec_operativa: true,
+    sec_abastecimiento: false,
+    sec_administracion: false,
+    sec_inteligencia: false,
+    sec_config: false,
+  });
+
+  // Restaurar estado guardado exclusivamente en el cliente tras el montaje
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("obrapro_sidebar_secciones_v2");
+      if (raw) {
+        const guardado = JSON.parse(raw);
+        setSeccionesAbiertas((prev) => ({ ...prev, ...guardado }));
+      }
+    } catch {
+      /* no-op */
+    }
   }, []);
-  const cerrar = useCallback(() => setAbierto(false), []);
 
-  // Apertura por evento (otras piezas del shell no importan al Sidebar).
+  // Auto-expandir la sección que contiene la ruta activa
   useEffect(() => {
-    window.addEventListener(EVENTO_ABRIR_MENU, abrir);
-    return () => window.removeEventListener(EVENTO_ABRIR_MENU, abrir);
-  }, [abrir]);
+    for (const seccion of SECCIONES_GLOBALES) {
+      const match = seccion.sub.some((sub) => {
+        if (sub.exact) return pathname === sub.href;
+        if (sub.matchPrefix?.some((p) => pathname?.startsWith(p))) return true;
+        return pathname === sub.href;
+      });
+      if (match) {
+        setSeccionesAbiertas((prev) => {
+          if (prev[seccion.id]) return prev;
+          const next = { ...prev, [seccion.id]: true };
+          try {
+            localStorage.setItem(
+              "obrapro_sidebar_secciones_v2",
+              JSON.stringify(next),
+            );
+          } catch {}
+          return next;
+        });
+        break;
+      }
+    }
+  }, [pathname]);
 
-  // Cajón abierto: Escape, scroll del fondo bloqueado y foco atrapado.
+  const toggleSeccion = (id: string) => {
+    setSeccionesAbiertas((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem(
+          "obrapro_sidebar_secciones_v2",
+          JSON.stringify(next),
+        );
+      } catch {}
+      return next;
+    });
+  };
+
+  // Filtrado de permisos
+  const seccionesVisibles = useMemo(() => {
+    return SECCIONES_GLOBALES.map((seccion) => {
+      const subVisibles = seccion.sub.filter((s) => {
+        if (sidebarConfig.hidden.includes(s.id)) return false;
+        if (s.permission && !canAccess(s.permission)) return false;
+        return true;
+      });
+      if (subVisibles.length === 0) return null;
+      return {
+        ...seccion,
+        sub: subVisibles,
+      };
+    }).filter(Boolean) as SeccionNavCard[];
+  }, [canAccess]);
+
+  const esSubActivo = (sub: SubItemNav) => {
+    if (sub.exact) return pathname === sub.href;
+    if (sub.matchPrefix?.some((p) => pathname?.startsWith(p))) return true;
+    return pathname === sub.href;
+  };
+
   useEffect(() => {
-    if (!cajonAbierto) return;
-    const aside = asideRef.current;
-    if (!aside) return;
+    const alAbrir = () => setMobileOpen(true);
+    window.addEventListener(EVENTO_ABRIR_MENU, alAbrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_MENU, alAbrir);
+  }, []);
 
-    const html = document.documentElement;
-    const overflowHtml = html.style.overflow;
-    const overflowBody = document.body.style.overflow;
-    html.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
+  const nombreUsuario =
+    workspaceActivo?.nombre ||
+    user?.displayName ||
+    (user?.email ? user.email.split("@")[0] : "Jonathan Orellana (Personal)");
 
-    const enfocables = () =>
-      Array.from(aside.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLES));
-    (aside.querySelector<HTMLElement>("[data-cerrar-menu]") ?? enfocables()[0])
-      ?.focus();
-
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) {
-        cerrar();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const activo = document.activeElement as HTMLElement | null;
-      // Foco en un panel flotante propio del menú (usuario, tema): no se toca.
-      if (
-        activo &&
-        !aside.contains(activo) &&
-        activo.closest('[data-slot="popover-content"], [data-foco-propio]')
-      ) {
-        return;
-      }
-      const lista = enfocables();
-      if (lista.length === 0) return;
-      const primero = lista[0];
-      const ultimo = lista[lista.length - 1];
-      if (!activo || !aside.contains(activo)) {
-        e.preventDefault();
-        primero.focus();
-      } else if (e.shiftKey && activo === primero) {
-        e.preventDefault();
-        ultimo.focus();
-      } else if (!e.shiftKey && activo === ultimo) {
-        e.preventDefault();
-        primero.focus();
-      }
-    };
-    document.addEventListener("keydown", alTeclear);
-
-    return () => {
-      document.removeEventListener("keydown", alTeclear);
-      html.style.overflow = overflowHtml;
-      document.body.style.overflow = overflowBody;
-      disparadorRef.current?.focus?.();
-    };
-  }, [cajonAbierto, cerrar]);
+  const emailUsuario = user?.email || "jonathan.gneis@gmail.com";
 
   return (
     <>
-      {cajonAbierto && (
+      <ThemeSelector
+        isOpen={temaAbierto}
+        onClose={() => setTemaAbierto(false)}
+      />
+
+      {/* Backdrop móvil con desenfoque de cristal */}
+      {mobileOpen && (
         <div
           aria-hidden
-          className="fixed inset-0 z-[70] bg-[color-mix(in_srgb,var(--ink)_40%,transparent)] lg:hidden"
-          onClick={cerrar}
+          className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileOpen(false)}
         />
       )}
 
       <aside
-        ref={asideRef}
         id="main-sidebar-aside"
-        aria-label="Menú lateral"
-        role={cajonAbierto ? "dialog" : undefined}
-        aria-modal={cajonAbierto ? true : undefined}
-        // Cajón cerrado = fuera de pantalla: que tampoco se pueda tabular.
-        inert={!esEscritorio && !cajonAbierto}
+        aria-label="Panel lateral"
         className={cn(
-          "fixed inset-y-0 left-0 z-[80] flex h-full shrink-0 flex-col overflow-hidden rounded-none",
+          "fixed inset-y-0 left-0 z-[80] flex h-full shrink-0 flex-col overflow-hidden",
           "border-r border-[var(--border-default)] bg-[var(--bg-surface)]",
-          "transition-transform duration-200 ease-out motion-reduce:transition-none",
+          "transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           "lg:static lg:z-auto lg:translate-x-0 lg:transition-none",
-          cajonAbierto ? "translate-x-0" : "-translate-x-full",
+          mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Cabecera: 72 px, igual que la barra superior (línea común). */}
-        <div className="sb-cabecera flex h-[var(--shell-header-h)] shrink-0 items-center justify-between gap-2 border-b border-[var(--border-default)] px-4">
+        {/* ── Cabecera: Logotipo + Toggle ── */}
+        <div className="sb-cabecera flex h-[var(--shell-header-h)] shrink-0 items-center justify-between border-b border-[var(--border-default)] px-5 bg-[var(--bg-surface)]">
           <Link
             href="/dashboard"
-            onClick={cerrar}
-            className="flex h-9 items-center text-[var(--text-primary)] outline-none"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center text-[var(--text-primary)] outline-none min-w-0"
             aria-label="Ir al inicio"
           >
-            <span className="sb-logo-completo block">
-              <ObraProLogo variante="logotipo" alto={24} />
+            <span className="sb-logo-completo block transition-opacity duration-200">
+              <ObraProLogo variante="logotipo" alto={27} />
             </span>
-            <span className="sb-logo-isotipo">
-              <ObraProLogo variante="isotipo" alto={24} />
+            <span className="sb-logo-isotipo hidden transition-opacity duration-200">
+              <ObraProLogo variante="isotipo" alto={25} />
             </span>
           </Link>
 
-          <SidebarToggle className="sb-toggle-cabecera" />
+          <div className="flex items-center gap-1.5">
+            <SidebarToggle className="sb-toggle-cabecera" />
 
-          <button
-            type="button"
-            data-cerrar-menu
-            onClick={cerrar}
-            className="flex h-11 w-11 items-center justify-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] lg:hidden"
-            aria-label="Cerrar menú"
-          >
-            <X size={18} strokeWidth={1.5} />
-          </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Cerrar menú"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors lg:hidden"
+            >
+              <X size={17} />
+            </button>
+          </div>
         </div>
 
-        <ContenidoMenu onNavegar={cerrar} />
+        {/* Regla arquitectónica / Blueprint accent (exacto a captura de alta gama) */}
+        <div className="sidebar-label px-5 pt-3 pb-1 flex items-center shrink-0">
+          <div className="h-[2px] w-3.5 bg-[#0e1726] dark:bg-blue-400 shrink-0" />
+          <div className="h-[1px] flex-1 bg-[var(--border-default)] relative">
+            <div className="absolute right-0 top-0 w-px h-1.5 bg-[var(--border-default)]" />
+          </div>
+        </div>
+
+        {/* ── Navegación Principal: Centro de Operaciones + Secciones Corporativas ── */}
+        <nav
+          aria-label="Secciones corporativas"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-2.5 space-y-2"
+        >
+          {/* Master Item: Centro de Operaciones (Dashboard Ejecutivo Global) */}
+          <Link
+            href="/dashboard"
+            onClick={() => setMobileOpen(false)}
+            title="Centro de Operaciones"
+            className={cn(
+              "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-all duration-200 text-left outline-none cursor-pointer group",
+              pathname === "/dashboard"
+                ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-semibold shadow-xs"
+                : "hover:bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+            )}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                className={cn(
+                  "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-all duration-200 shadow-2xs",
+                  pathname === "/dashboard"
+                    ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
+                    : "bg-slate-100/70 dark:bg-slate-800/50 border-slate-200/90 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 group-hover:border-slate-400/70 dark:group-hover:border-slate-500/70 group-hover:text-[var(--text-primary)]",
+                )}
+              >
+                <LayoutDashboard size={17} strokeWidth={1.8} />
+              </div>
+              <div className="sidebar-label flex-1 min-w-0 text-left">
+                <div className="text-[10.5px] font-bold font-sora tracking-[0.11em] text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
+                  Centro de Operaciones
+                </div>
+                <div className="text-[10px] text-[var(--text-muted)] font-medium truncate mt-0.5 leading-snug">
+                  Visión ejecutiva del negocio
+                </div>
+              </div>
+            </div>
+          </Link>
+
+          {/* Divisor arquitectónico entre Dashboard y Áreas Operativas */}
+          <div className="sidebar-label px-2 py-1">
+            <div className="h-px bg-[var(--border-subtle)] w-full opacity-60" />
+          </div>
+          <div className="sb-linea-rotulo" />
+
+          {seccionesVisibles.map((seccion) => {
+            const abierta = seccionesAbiertas[seccion.id] ?? false;
+            const tieneSubActivo = seccion.sub.some(esSubActivo);
+            const IconoSeccion = seccion.icon;
+
+            return (
+              <div key={seccion.id} className="group">
+                {/* ── Fila de Sección con Clic Táctil y Caja de Ícono de Alta Gama ── */}
+                <button
+                  type="button"
+                  onClick={() => toggleSeccion(seccion.id)}
+                  aria-expanded={abierta}
+                  title={seccion.name}
+                  className={cn(
+                    "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-all duration-200 text-left outline-none cursor-pointer",
+                    tieneSubActivo
+                      ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                      : "hover:bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                  )}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    {/* Caja de ícono sobrio y profesional de alta gama */}
+                    <div
+                      className={cn(
+                        "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-all duration-200 shadow-2xs",
+                        tieneSubActivo
+                          ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
+                          : "bg-slate-100/70 dark:bg-slate-800/50 border-slate-200/90 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 group-hover:border-slate-400/70 dark:group-hover:border-slate-500/70 group-hover:text-[var(--text-primary)]",
+                      )}
+                    >
+                      <IconoSeccion size={17} strokeWidth={1.8} />
+                    </div>
+
+                    {/* Título en Sora mayúsculas con espaciado técnico + Subtítulo */}
+                    <div className="sidebar-label flex-1 min-w-0 text-left">
+                      <div className="text-[10.5px] font-bold font-sora tracking-[0.11em] text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
+                        {seccion.name}
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)] font-medium truncate mt-0.5 leading-snug">
+                        {seccion.description}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Flecha chevron idéntica al screenshot con rotación suave */}
+                  <div className="sidebar-label shrink-0 pl-1">
+                    <ChevronRight
+                      size={14}
+                      className={cn(
+                        "text-[var(--text-muted)] transition-transform duration-200 flex-shrink-0",
+                        abierta
+                          ? "rotate-90 text-[var(--text-primary)] opacity-90"
+                          : "rotate-0 opacity-60",
+                      )}
+                    />
+                  </div>
+                </button>
+
+                {/* ── Subítems al expandir con línea vertical y badges ── */}
+                {abierta && (
+                  <div className="sb-subitems mt-1.5 mb-2 ml-4 pl-2.5 border-l border-[var(--border-subtle)] space-y-1">
+                    {seccion.sub.map((sub) => {
+                      const activo = esSubActivo(sub);
+                      const IconoSub = sub.icon;
+
+                      return (
+                        <Link
+                          key={sub.id}
+                          href={sub.href}
+                          onClick={() => setMobileOpen(false)}
+                          aria-current={activo ? "page" : undefined}
+                          className={cn(
+                            "relative flex items-center justify-between h-9 px-3 rounded-lg text-[12.5px] transition-all duration-150 outline-none",
+                            activo
+                              ? "bg-[var(--bg-subtle)] font-bold text-[var(--text-primary)] shadow-xs"
+                              : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70",
+                          )}
+                        >
+                          {/* Marca vertical izquierda de ítem activo */}
+                          {activo && (
+                            <span
+                              aria-hidden
+                              className="absolute inset-y-1.5 left-0 w-[2px] bg-[var(--primary)] rounded-full"
+                            />
+                          )}
+
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <IconoSub
+                              size={15}
+                              strokeWidth={activo ? 2.2 : 1.75}
+                              className={cn(
+                                "shrink-0 transition-colors",
+                                activo
+                                  ? "text-[var(--primary)]"
+                                  : "text-[var(--text-muted)]",
+                              )}
+                            />
+                            <span className="truncate">{sub.name}</span>
+                          </div>
+
+                          {sub.badge && <Badge tipo={sub.badge} />}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* ── Footer Corporativo Alta Gama ── */}
+        <div className="shrink-0 border-t border-[var(--border-default)] p-3.5 bg-[var(--bg-surface)]">
+          {/* Tarjeta de Usuario con Popover */}
+          <Popover
+            open={userDropdownAbierto}
+            onOpenChange={setUserDropdownAbierto}
+          >
+            <PopoverTrigger
+              className={cn(
+                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-all duration-200 outline-none cursor-pointer border border-transparent",
+                "hover:bg-[var(--bg-subtle)] hover:border-[var(--border-subtle)] focus-visible:bg-[var(--bg-subtle)]",
+              )}
+              aria-label={`Menú de ${nombreUsuario}`}
+            >
+              {/* Avatar sobrio ejecutivo de alta gama */}
+              <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-slate-800 text-slate-100 border border-slate-700/60 flex items-center justify-center shrink-0 font-mono text-[11px] font-bold shadow-xs">
+                <User size={15} strokeWidth={1.8} />
+              </div>
+
+              <div className="sidebar-label flex-1 min-w-0">
+                <div className="text-[12px] font-bold text-[var(--text-primary)] truncate leading-tight">
+                  {nombreUsuario}
+                </div>
+                <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 font-medium">
+                  {emailUsuario}
+                </div>
+              </div>
+
+              <ChevronDown
+                size={14}
+                className="sidebar-label shrink-0 text-[var(--text-muted)] opacity-70 group-hover:opacity-100 transition-opacity"
+              />
+            </PopoverTrigger>
+
+            <PopoverContent
+              side="top"
+              align="start"
+              sideOffset={8}
+              className="w-64 p-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xl"
+            >
+              <div className="px-3 py-2 border-b border-[var(--border-subtle)]">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+                  Espacios de trabajo
+                </div>
+              </div>
+              <div className="py-1 max-h-48 overflow-y-auto">
+                {workspaces.map((org) => (
+                  <button
+                    key={org.id}
+                    onClick={() => {
+                      setUserDropdownAbierto(false);
+                      void switchWorkspace(org.id);
+                    }}
+                    className={cn(
+                      "w-full flex items-center justify-between px-3 py-2 rounded-lg text-[12px] transition-colors",
+                      org.id === workspaceActivo?.id
+                        ? "bg-[var(--bg-subtle)] font-bold text-[var(--primary)]"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
+                    )}
+                  >
+                    <span className="truncate">{org.nombre}</span>
+                    {org.id === workspaceActivo?.id && <Check size={14} />}
+                  </button>
+                ))}
+              </div>
+              <div className="pt-1 border-t border-[var(--border-subtle)]">
+                <Link
+                  href="/dashboard/perfil"
+                  onClick={() => setUserDropdownAbierto(false)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                >
+                  <Hexagon size={14} />
+                  <span>Mi Cuenta</span>
+                </Link>
+                <Link
+                  href="/dashboard/empresa"
+                  onClick={() => setUserDropdownAbierto(false)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                >
+                  <Building2 size={14} />
+                  <span>Organización</span>
+                </Link>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* Fila Inferior: Versión + Paleta de Temas + Logout */}
+          <div className="sidebar-label flex items-center justify-between pt-3 px-1 text-[var(--text-muted)]">
+            <div className="font-mono text-[9px] font-semibold tracking-wider uppercase text-slate-500 dark:text-slate-400 leading-tight">
+              OBRAPRO CHILE{" "}
+              <span className="text-[8px] opacity-75 font-normal">
+                V1.0 © 2026
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setTemaAbierto(true)}
+                title="Cambiar tema de color"
+                className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                <Palette size={15} strokeWidth={1.75} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => signOut?.()}
+                title="Cerrar sesión"
+                className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] hover:text-red-500 transition-colors cursor-pointer"
+              >
+                <LogOut size={15} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+
+          {/* Botón para expandir cuando el menú está colapsado (76px) */}
+          <div className="sb-toggle-foot pt-2 justify-center">
+            <SidebarToggle className="h-8 w-8 flex mx-auto" />
+          </div>
+        </div>
       </aside>
 
-      <BarraInferior onAbrirMenu={abrir} menuAbierto={cajonAbierto} />
+      {/* ── Barra inferior móvil ── */}
+      <nav
+        aria-label="Accesos móviles principales"
+        className="fixed inset-x-0 bottom-0 z-[60] flex items-stretch border-t border-[var(--border-default)] bg-[var(--bg-surface)] lg:hidden"
+        style={{
+          height: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom))",
+          paddingBottom: "env(safe-area-inset-bottom)",
+        }}
+      >
+        <Link
+          href="/dashboard"
+          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
+          <FolderOpen size={19} />
+          <span>Inicio</span>
+        </Link>
+        <Link
+          href="/dashboard/proyectos"
+          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
+          <LayoutGrid size={19} />
+          <span>Proyectos</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
+          <Users size={19} />
+          <span>Menú</span>
+        </button>
+      </nav>
     </>
   );
 }

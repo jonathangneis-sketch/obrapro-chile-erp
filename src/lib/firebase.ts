@@ -10,9 +10,24 @@ import {
 import { getStorage } from "firebase/storage";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
-// Silenciar warnings inocuos de lease/multi-tab en modo desarrollo
+// Silenciar warnings/logs internos inocuos de lease/multi-tab en modo desarrollo
 if (process.env.NODE_ENV !== "production") {
-  setLogLevel("error");
+  setLogLevel("silent");
+}
+
+// Suprimir el log benigno de Firestore primary lease que Turbopack eleva a Console Error
+if (typeof window !== "undefined") {
+  const originalConsoleError = console.error;
+  console.error = (...args: unknown[]) => {
+    const serialized = args
+      .map((a) => (typeof a === "string" ? a : JSON.stringify(a) || ""))
+      .join(" ");
+    if (serialized.includes("Failed to obtain primary lease")) {
+      // Ignorar aviso interno de coordinación multi-pestaña de Firestore
+      return;
+    }
+    originalConsoleError.apply(console, args);
+  };
 }
 
 const firebaseConfig = {
@@ -33,37 +48,35 @@ if (!isConfigValid && typeof window !== "undefined") {
   );
 }
 
-// Inicializar app solo si la configuracion es valida.
-let app: ReturnType<typeof initializeApp> | undefined;
-let authInstance: ReturnType<typeof getAuth> | undefined;
-let firestoreInstance: ReturnType<typeof getFirestore> | undefined;
-let storageInstance: ReturnType<typeof getStorage> | undefined;
+// Singleton en globalThis para evitar re-inicializaciones en caliente (HMR / Turbopack)
+const globalFirebase = globalThis as unknown as {
+  __obrapro_app__?: ReturnType<typeof initializeApp>;
+  __obrapro_auth__?: ReturnType<typeof getAuth>;
+  __obrapro_firestore__?: ReturnType<typeof getFirestore>;
+  __obrapro_storage__?: ReturnType<typeof getStorage>;
+};
 
-if (isConfigValid) {
+let app: ReturnType<typeof initializeApp> | undefined =
+  globalFirebase.__obrapro_app__;
+let authInstance: ReturnType<typeof getAuth> | undefined =
+  globalFirebase.__obrapro_auth__;
+let firestoreInstance: ReturnType<typeof getFirestore> | undefined =
+  globalFirebase.__obrapro_firestore__;
+let storageInstance: ReturnType<typeof getStorage> | undefined =
+  globalFirebase.__obrapro_storage__;
+
+if (isConfigValid && !firestoreInstance) {
   try {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+    globalFirebase.__obrapro_app__ = app;
+
     if (typeof window !== "undefined") {
       authInstance = getAuth(app);
+      globalFirebase.__obrapro_auth__ = authInstance;
     }
     // Si no hay window, dejamos authInstance = undefined.
     // Al final del archivo se exporta ({} as ...) evitando throws en SSR.
 
-    /**
-     * ⚠ RENDIMIENTO (22-jul-2026). Dos causas reales de lentitud corregidas:
-     *
-     * 1. Caché local multi-pestaña. Antes se usaba enableIndexedDbPersistence(),
-     *    que es de UNA sola pestaña: con dos pestañas de ObraPro abiertas
-     *    Firestore fallaba con "Failed to obtain exclusive access to the
-     *    persistence layer" y caía a caché en MEMORIA, así que cada lectura
-     *    volvía a viajar a la red. persistentMultipleTabManager comparte el
-     *    caché entre pestañas y las lecturas repetidas se sirven local.
-     *
-     * 2. Transporte. experimentalForceLongPolling forzaba SIEMPRE long-polling
-     *    (más lento) aunque la red permitiera streaming. Con
-     *    experimentalAutoDetectLongPolling se usa el transporte rápido y solo
-     *    se cae a long-polling si la red/proxy lo exige — se conserva la
-     *    compatibilidad sin pagar la latencia en todos los casos.
-     */
     try {
       firestoreInstance = initializeFirestore(app, {
         experimentalAutoDetectLongPolling: true,
@@ -74,11 +87,14 @@ if (isConfigValid) {
               })
             : undefined,
       });
-    } catch (e) {
-      // Evitar crash por "Failed to obtain primary lease" durante Hot Reload (HMR) de Next.js
+    } catch {
+      // Evitar crash por lease conflict durante Hot Reload (HMR)
       firestoreInstance = getFirestore(app);
     }
+    globalFirebase.__obrapro_firestore__ = firestoreInstance;
+
     storageInstance = getStorage(app);
+    globalFirebase.__obrapro_storage__ = storageInstance;
 
     if (typeof window !== "undefined") {
       // La persistencia ya se configura arriba en initializeFirestore
