@@ -26,12 +26,20 @@ export function dbFalsa(colecciones: Record<string, Record<string, Fila>>) {
           filtros.push([campo, valor]);
           return q;
         },
+        limit(_n: number) {
+          return q;
+        },
         async get() {
           consultas.push({ col, filtros: [...filtros] });
           const docs = Object.entries(colecciones[col] ?? {})
             .filter(([, d]) => filtros.every(([c, v]) => d[c] === v))
             .map(([id, data]) => ({ id, data: () => data }));
-          return { docs, empty: docs.length === 0, forEach: (fn: (d: (typeof docs)[number]) => void) => docs.forEach(fn) };
+          return {
+            docs,
+            empty: docs.length === 0,
+            forEach: (fn: (d: (typeof docs)[number]) => void) =>
+              docs.forEach(fn),
+          };
         },
         doc(id: string) {
           return {

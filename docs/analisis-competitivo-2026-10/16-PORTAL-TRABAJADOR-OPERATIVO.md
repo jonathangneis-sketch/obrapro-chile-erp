@@ -124,6 +124,8 @@ marcados «RESUELTO» ya no son trabajo abierto.
 > «3.1»). Siguen pendientes P1 (operación manual), P5, P7 y P8.
 >
 > **Actualización 19-10 (tercera tanda):** P4 queda **resuelto** (ver «3.2»).
+>
+> **Actualización 19-10 (cuarta tanda):** P5 queda **resuelto** (ver «3.3»). Siguen pendientes P1 (operación manual), P7 y P8.
 
 | #   | Pendiente                                                 | Por qué importa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Coste                   |
 | --- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
@@ -131,7 +133,7 @@ marcados «RESUELTO» ya no son trabajo abierto.
 | P2  | **Marcaje sin señal (cola offline)** — RESUELTO           | Se implementó la cola de persistencia local en `src/lib/portal/colaOffline.ts` (IndexedDB prioritario con fallback transparente a `localStorage`/memoria y orden FIFO estricto), el hook `useSincronizadorOffline.ts` con sincronización automática al recuperar cobertura y backoff ante fallos transitorios, y el cableado en `MarcarAsistencia.tsx` + `/portal/asistencia` que permite marcar sin conexión (código local `OFF-XXXX`) y sincronizar de forma desatendida.                                                                                                                                                                                                                                                 | 1 sprint                |
 | P3  | **Notificación huérfana** — RESUELTO                      | _Corregido el 19-10: la primera versión de este documento exageró el hueco._ Verificado leyendo el código: las **liquidaciones sí se notifican solas** (`liquidacionEmisionService.emitirYNotificar`, con el correo del trabajador y el PDF adjunto), y contrato y finiquito tienen su propia función cableada (`notificarContratoCreado`, `notificarFiniquito`) con botón explícito de RR.HH. `notificarDocumentoParaFirmar` era una función **genérica y duplicada** que nunca se conectó: se **eliminó** (código muerto) y `SIN_LLAMADOR_CONOCIDO` quedó vacía.                                                                                                                                                          | 1 día                   |
 | P4  | **Cancelación ARCOP para el trabajador** — RESUELTO       | La Ley 21.719 promete cinco derechos. El portal entrega Acceso y Portabilidad, y tramita Rectificación, Oposición **y ahora Cancelación**. El comentario del código afirmaba que había un botón «Eliminar Cuenta y Datos», pero estaba en el perfil del ERP (borra la cuenta del usuario de la constructora, no la del trabajador): el portal no tenía ninguna vía de Cancelación. Se resolvió metiendo Cancelación en la misma cola de solicitud formal (mismo plazo de 30 días, misma bandeja de RR.HH.), porque para un trabajador la supresión choca con obligaciones legales de conservación y decide el Responsable del Tratamiento, no el sistema. La pantalla advierte **antes** de pedirlo qué no se puede borrar. | 0,5 sprint              |
-| P5  | **Aviso de plazo en la pantalla de ley Karin**            | La pantalla entrega el canal, pero no el plazo de 3 días hábiles ni el estado de la denuncia.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 2 días                  |
+| P5  | **Aviso de plazo y seguimiento en Ley Karin** — RESUELTO  | La pantalla `/portal/ley-karin` desglosa de forma estructurada los plazos perentorios en días hábiles (3 días hábiles para medidas cautelares de resguardo y derivación/inicio de investigación; 30 días hábiles de investigación interna) y proporciona una herramienta interactiva de consulta de estado por código de seguimiento (`KARIN-AAAA-XXXXX`), informando la etapa procesal, las fechas y los plazos legales aplicables con aislamiento multitenant.                                                                                                                                                                                                                                                            | 2 días                  |
 | P6  | **El acceso al portal sobrevive al finiquito** — RESUELTO | `RRHHDocumentosRepository.crearFiniquito` deja al trabajador «inactivo» en una escritura atómica, pero la cuenta de portal **sigue viva**. **No se puede resolver revocando en el mismo acto** — el finiquito se entrega y se firma _por el portal_, así que cortarle el acceso el mismo día impide firmar. Se resolvió con **revocación manual asistida**: no se toca el portal al emitir el finiquito y la ficha de RR.HH. muestra el aviso (`avisoPortalFiniquito`) que explica por qué y qué hacer después.                                                                                                                                                                                                             | decisión + 2 días       |
 | P7  | **Riesgo de fuerza bruta en el login**                    | El login va por el SDK cliente de Firebase (sin límite propio). Las APIs sí tienen rate limit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 2 días                  |
 | P8  | **Pruebas de las pantallas del portal**                   | Las rutas API están bien cubiertas; las pantallas (React) no tienen tests de render ni de flujo. El guard de sesión es código nuevo sin cobertura de UI.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 1 sprint                |
@@ -211,6 +213,41 @@ Lo implementado:
 El docstring de `derechosArcop.ts` que afirmaba la existencia del botón en el
 portal se corrigió: queda dicho qué hacía realmente ese botón y por qué no
 servía para el trabajador.
+
+### 3.3 Resuelto en esta tanda (19-10, cuarta pasada)
+
+**P5 — Plazos y seguimiento en Ley Karin.**
+
+El defecto: la pantalla `/portal/ley-karin` derivaba a la Dirección del Trabajo
+y al canal interno pero no informaba con claridad los plazos legales perentorios
+que obligan al empleador (dejando al trabajador en la incertidumbre sobre qué
+esperar tras denunciar), ni entregaba ninguna vía para consultar el estado de una
+denuncia hecha con su código de seguimiento (`KARIN-AAAA-XXXXX`).
+
+Lo implementado:
+
+- **Desglose normativo de plazos legales (Ley N° 21.643):**
+  - **3 días hábiles:** plazo perentorio para la adopción obligatoria de medidas
+    de resguardo inmediatas hacia la víctima (Art. 211-B inc. final Código del
+    Trabajo).
+  - **3 días hábiles:** decisión obligatoria de remitir los antecedentes a la
+    Inspección del Trabajo o abrir investigación interna reservada (Art. 211-C
+    Código del Trabajo).
+  - **30 días hábiles:** plazo máximo legal para concluir la investigación interna.
+  - **2 días hábiles:** remisión de las conclusiones del informe a la DT.
+  - **Garantías fundamentales:** reserva absoluta y prohibición total de represalias.
+- **Herramienta interactiva de consulta de estado:**
+  - `GET /api/portal/ley-karin?token=...`: valida el formato del token, consulta
+    la colección canónica `denuncias_karin` y devuelve el estado público (`recibida`,
+    `en_investigacion`, `resuelta`), tipo de denuncia y fecha, con aislamiento
+    multitenant estricto (no expone denuncias de otra empresa).
+  - Consulta desatendida de denuncias propias no anónimas asociadas al trabajador
+    de la sesión.
+  - En la pantalla `/portal/ley-karin`, formulario con `CampoTexto` y tarjetas
+    visuales que explican la etapa procesal y el plazo legal en curso.
+- **Tests unitarios:**
+  - `src/app/api/portal/ley-karin/__tests__/route.test.ts` con cobertura de consulta
+    de token válido, rechazo de formato inválido y aislamiento multitenant.
 
 ---
 

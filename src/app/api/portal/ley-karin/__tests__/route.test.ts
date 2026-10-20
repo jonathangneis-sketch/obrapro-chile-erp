@@ -32,9 +32,9 @@ const SESION = {
   ok: true,
   sesion: { uid: "u1", organizationId: "orgA", trabajadorId: "trab1" },
 };
-const get = () =>
+const get = (query = "") =>
   GET(
-    new NextRequest("http://localhost/api/portal/ley-karin", {
+    new NextRequest(`http://localhost/api/portal/ley-karin${query}`, {
       headers: { Authorization: "Bearer t" },
     }),
   );
@@ -67,6 +67,23 @@ beforeEach(() => {
         emailEmpresa: "ana@alfa.cl",
       },
     },
+    denuncias_karin: {
+      den1: {
+        organizationId: "orgA",
+        denuncianteId: "trab1",
+        tokenSeguimiento: "KARIN-2026-ABCDE12345",
+        tipo: "acoso_laboral",
+        estadoPublico: "recibida",
+        fechaDenuncia: "2026-10-15T10:00:00Z",
+      },
+      den2: {
+        organizationId: "orgB",
+        denuncianteId: "otro",
+        tokenSeguimiento: "KARIN-2026-EXTERNO99",
+        tipo: "acoso_sexual",
+        estadoPublico: "en_investigacion",
+      },
+    },
   });
   estado.db = fake.db;
 });
@@ -81,10 +98,39 @@ describe("GET /api/portal/ley-karin", () => {
     expect((await get()).status).toBe(401);
   });
 
-  it("entrega el canal interno con la organización de la sesión y sin caché", async () => {
+  it("entrega el canal interno con la organización de la sesión y sus denuncias propias", async () => {
     const r = await get();
     expect(r.headers.get("Cache-Control")).toContain("no-store");
-    expect((await r.json()).canalInternoUrl).toBe("/denuncia-karin?org=orgA");
+    const data = await r.json();
+    expect(data.canalInternoUrl).toBe("/denuncia-karin?org=orgA");
+    expect(data.misDenuncias).toHaveLength(1);
+    expect(data.misDenuncias[0].tokenSeguimiento).toBe("KARIN-2026-ABCDE12345");
+  });
+
+  it("consulta denuncia por token de seguimiento válido", async () => {
+    const r = await get("?token=KARIN-2026-ABCDE12345");
+    const data = await r.json();
+    expect(data.ok).toBe(true);
+    expect(data.consulta).toMatchObject({
+      tokenSeguimiento: "KARIN-2026-ABCDE12345",
+      estadoPublico: "recibida",
+      tipo: "acoso_laboral",
+    });
+  });
+
+  it("rechaza formato de código inválido", async () => {
+    const r = await get("?token=invalido");
+    const data = await r.json();
+    expect(data.consulta).toBeNull();
+    expect(data.error).toContain("Formato de código inválido");
+  });
+
+  it("no encuentra token inexistente o de otra organización (aislamiento)", async () => {
+    const r1 = await get("?token=KARIN-2026-NOEXISTE01");
+    expect((await r1.json()).noEncontrado).toBe(true);
+
+    const r2 = await get("?token=KARIN-2026-EXTERNO99");
+    expect((await r2.json()).noEncontrado).toBe(true);
   });
 });
 

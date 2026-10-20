@@ -19,18 +19,108 @@ const LIMITE_DENUNCIA = { maxRequests: 5, windowMs: 60_000 };
 /**
  * GET /api/portal/ley-karin
  *
- * Datos para la pantalla: el enlace al canal de denuncia DE LA EMPRESA
- * (`/denuncia-karin?org=…`, el mismo que la empresa publica en su Reglamento
- * Interno). El `org` sale de la sesión, nunca del cliente. Los canales de la
- * Dirección del Trabajo van fijos en la pantalla y no pasan por aquí.
+ * Datos para la pantalla:
+ * 1. Enlace al canal interno (`/denuncia-karin?org=…`).
+ * 2. Si se pasa `?token=KARIN-AAAA-XXXXX`, devuelve el estado público de la denuncia.
+ * 3. Si no hay token, incluye las denuncias no anónimas del trabajador para consulta directa.
  */
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
+
+  const url = new URL(request.url);
+  const token = url.searchParams.get("token");
+
+  // Consulta puntual por código de seguimiento (anónimo o con sesión)
+  if (token) {
+    const limpio = token.trim().toUpperCase();
+    if (!/^KARIN-\d{4}-[A-Z0-9]{5,12}$/.test(limpio)) {
+      return json({
+        ok: true,
+        consulta: null,
+        error: "Formato de código inválido (debe ser KARIN-AAAA-XXXXX).",
+      });
+    }
+
+    const db = adminDb();
+    const snap = await db
+      .collection("denuncias_karin")
+      .where("tokenSeguimiento", "==", limpio)
+      .limit(1)
+      .get();
+
+    if (snap.empty) {
+      return json({ ok: true, consulta: null, noEncontrado: true });
+    }
+
+    const doc = snap.docs[0].data();
+    const orgDoc =
+      (doc.organizationId as string | undefined) ??
+      (doc.organizacionId as string | undefined);
+    if (orgDoc && orgDoc !== sesion.organizationId) {
+      // Aislamiento multitenant estricto
+      return json({ ok: true, consulta: null, noEncontrado: true });
+    }
+
+    const estadoPublico =
+      (doc.estadoPublico as string | undefined) || "recibida";
+    return json({
+      ok: true,
+      consulta: {
+        tokenSeguimiento: limpio,
+        estadoPublico,
+        tipo: (doc.tipo as string) || "acoso_laboral",
+        tipoLabel: etiquetaTipoDenuncia(
+          (doc.tipo as string) || "acoso_laboral",
+        ),
+        fecha: doc.fechaDenuncia ? fechaCorta(doc.fechaDenuncia) : null,
+      },
+    });
+  }
+
+  // Carga general de la pantalla
+  const db = adminDb();
+  let misDenuncias: {
+    id: string;
+    tokenSeguimiento: string;
+    tipo: string;
+    tipoLabel: string;
+    estadoPublico: string;
+    fecha: string;
+  }[] = [];
+
+  try {
+    const snapPropias = await db
+      .collection("denuncias_karin")
+      .where("organizationId", "==", sesion.organizationId)
+      .where("denuncianteId", "==", sesion.trabajadorId)
+      .limit(10)
+      .get();
+
+    misDenuncias = snapPropias.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          tokenSeguimiento: (data.tokenSeguimiento as string) || "",
+          tipo: (data.tipo as string) || "acoso_laboral",
+          tipoLabel: etiquetaTipoDenuncia(
+            (data.tipo as string) || "acoso_laboral",
+          ),
+          estadoPublico: (data.estadoPublico as string) || "recibida",
+          fecha: fechaCorta(data.fechaDenuncia),
+        };
+      })
+      .filter((d) => Boolean(d.tokenSeguimiento));
+  } catch {
+    // Si la colección no existe o no tiene registros, no interrumpe
+  }
+
   return json({
     ok: true,
     canalInternoUrl: `/denuncia-karin?org=${encodeURIComponent(sesion.organizationId)}`,
+    misDenuncias,
   });
 }
 
