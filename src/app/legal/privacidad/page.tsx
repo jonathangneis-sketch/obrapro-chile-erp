@@ -10,16 +10,16 @@ export default function PrivacidadPage() {
         <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link
             href="/"
-            className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+            className="flex min-h-11 items-center gap-2 hover:opacity-80 transition-opacity"
           >
             <Shield className="text-[var(--accent)]" size={20} />
             <span className="font-bold text-[15px] tracking-tight">
               OBRA<span className="text-[var(--accent)]">PRO</span> Privacidad
             </span>
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/login"
-            className="flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="flex min-h-11 items-center gap-2 px-1 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
             <ArrowLeft size={16} /> Volver
           </Link>

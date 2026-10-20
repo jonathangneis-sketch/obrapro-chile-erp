@@ -10,7 +10,8 @@ export default function TerminosPage() {
       <div className="max-w-3xl mx-auto">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-8 text-sm"
+          prefetch={false}
+          className="inline-flex min-h-11 items-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-6 text-sm"
         >
           <ChevronLeft size={16} /> Volver a la plataforma
         </Link>

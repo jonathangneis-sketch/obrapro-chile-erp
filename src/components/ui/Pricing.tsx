@@ -100,7 +100,7 @@ export function Pricing() {
                   </ul>
 
                   {esGratis ? (
-                    <Link href="/login?tab=register" className="lp-btn lp-btn--secondary w-full">
+                    <Link prefetch={false} href="/login?tab=register" className="lp-btn lp-btn--secondary w-full">
                       Crear cuenta gratis
                     </Link>
                   ) : (

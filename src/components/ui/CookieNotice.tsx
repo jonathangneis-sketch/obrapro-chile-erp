@@ -96,12 +96,13 @@ export function CookieNotice() {
         onClick={cerrar}
         style={{
           flexShrink: 0,
-          padding: "8px 16px",
+          minHeight: 44,
+          padding: "10px 18px",
           background: "var(--primary)",
           color: "#fff",
           border: "none",
-          borderRadius: "999px",
-          fontSize: "12px",
+          borderRadius: 0,
+          fontSize: "13px",
           fontWeight: 700,
           cursor: "pointer",
         }}

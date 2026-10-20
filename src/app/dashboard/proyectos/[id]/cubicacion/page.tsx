@@ -378,10 +378,11 @@ export default function CubicacionExcelPage() {
       </div>
 
       {/* 4. MAIN GRID AREA (The Spreadsheet) */}
-      <div className="flex-1 overflow-hidden flex flex-row bg-[var(--bg-surface)]">
+      {/* En pantallas angostas la calculadora va arriba de la planilla; desde @3xl, al costado. */}
+      <div className="flex-1 overflow-hidden flex flex-col @3xl:flex-row bg-[var(--bg-surface)]">
         {/* Asistente Paramétrico Sidebar (if activeTab is 'Calculadora NCh 353') */}
         {activeTab === "Calculadora NCh 353" && (
-          <div className="w-[400px] border-r border-[var(--border-default)] shrink-0 flex flex-col h-full z-10 shadow-[2px_0_10px_rgba(0,0,0,0.1)]">
+          <div className="w-full max-h-[50dvh] overflow-y-auto border-b @3xl:w-[400px] @3xl:max-h-none @3xl:h-full @3xl:border-b-0 @3xl:border-r border-[var(--border-default)] shrink-0 flex flex-col z-10">
             <CivilCalculator
               onInsert={(res, inputs) =>
                 handleInsertFromCalculator(res, inputs)
