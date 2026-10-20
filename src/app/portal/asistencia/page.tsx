@@ -122,6 +122,8 @@ export default function AsistenciaPortal() {
               <MarcarAsistencia
                 opciones={estado.opciones}
                 authFetch={authFetch}
+                trabajadorId={user?.uid}
+                onMarcasSincronizadas={() => void cargar()}
                 onMarcada={(marca) => {
                   setUltimaRegistrada(marca);
                   // Se agrega de inmediato para que la pantalla no parpadee mientras se recarga la lista.
@@ -130,7 +132,13 @@ export default function AsistenciaPortal() {
                       ...previas.filter((m) => m.id !== marca.id),
                       marca,
                     ]);
-                  void cargar();
+                  if (
+                    typeof navigator !== "undefined" &&
+                    navigator.onLine &&
+                    !marca?.offline
+                  ) {
+                    void cargar();
+                  }
                 }}
               />
             </Seccion>

@@ -21,9 +21,13 @@ import {
   X,
   RefreshCw,
   CheckCircle2,
+  WifiOff,
+  Radio,
 } from "lucide-react";
 import { Aviso, Boton, Tarjeta } from "@/components/portal/ui";
-import { hora } from "@/lib/portal/fechas";
+import { hora, claveDia } from "@/lib/portal/fechas";
+import { guardarMarcaOffline } from "@/lib/portal/colaOffline";
+import { useSincronizadorOffline } from "@/hooks/useSincronizadorOffline";
 import {
   codigoLegible,
   ETIQUETA_MARCA,
@@ -106,12 +110,16 @@ function comprimirFoto(archivo: File): Promise<string> {
 export function MarcarAsistencia({
   opciones,
   authFetch,
+  trabajadorId,
   onMarcada,
+  onMarcasSincronizadas,
 }: {
   opciones: TipoMarca[];
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
+  trabajadorId?: string | null;
   /** Se llama con la marca ya registrada (con su código de verificación). */
   onMarcada: (marca: MarcaVista | null) => void;
+  onMarcasSincronizadas?: (cantidad: number) => void;
 }) {
   const [elegido, setElegido] = useState<TipoMarca | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -120,6 +128,13 @@ export function MarcarAsistencia({
   const [procesandoFoto, setProcesandoFoto] = useState(false);
   const [relojVivo, setRelojVivo] = useState<string>("");
   const inputCamaraRef = useRef<HTMLInputElement | null>(null);
+
+  const { pendientes, sincronizando, sincronizarAhora, estaOnline } =
+    useSincronizadorOffline({
+      authFetch,
+      trabajadorId,
+      onSincronizadas: onMarcasSincronizadas,
+    });
 
   // Reloj en tiempo real oficial de Chile
   useEffect(() => {
@@ -158,6 +173,7 @@ export function MarcarAsistencia({
   async function marcar(tipo: TipoMarca) {
     setEnviando(true);
     setError(null);
+    const ahoraMs = Date.now();
     try {
       let geolocalizacion: Ubicacion | null = null;
       try {
@@ -165,26 +181,94 @@ export function MarcarAsistencia({
       } catch {
         // La marca no se rechaza si no hay señal de GPS; queda anotada para RR.HH.
       }
-      const res = await authFetch("/api/portal/asistencia", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+
+      // Si el celular está sin conexión a internet, guardar de inmediato en la cola offline
+      const sinConexion = typeof navigator !== "undefined" && !navigator.onLine;
+      if (sinConexion) {
+        const itemOffline = await guardarMarcaOffline({
+          trabajadorId,
           tipo,
+          timestampOfflineMs: ahoraMs,
           geolocalizacion,
           fotoComprobacion: fotoDataUrl || null,
-        }),
-      });
-      const cuerpo = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        marcaje?: unknown;
-      };
-      if (!res.ok)
-        throw new Error(
-          cuerpo.error ?? "No se pudo registrar tu marca. Inténtalo de nuevo.",
-        );
-      setElegido(null);
-      setFotoDataUrl(null);
-      onMarcada(normalizarMarca(cuerpo.marcaje));
+        });
+
+        setElegido(null);
+        setFotoDataUrl(null);
+        onMarcada({
+          id: itemOffline.id,
+          tipo,
+          timestamp: ahoraMs,
+          dia: claveDia(new Date(ahoraMs)) ?? "",
+          obra: null,
+          codigo: `OFF-${itemOffline.id.slice(-4).toUpperCase()}`,
+          hash: null,
+          offline: true,
+          conGps: geolocalizacion !== null,
+        });
+        return;
+      }
+
+      // Conectado: enviar a la API
+      try {
+        const res = await authFetch("/api/portal/asistencia", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tipo,
+            geolocalizacion,
+            fotoComprobacion: fotoDataUrl || null,
+          }),
+        });
+        const cuerpo = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          marcaje?: unknown;
+        };
+        if (!res.ok)
+          throw new Error(
+            cuerpo.error ??
+              "No se pudo registrar tu marca. Inténtalo de nuevo.",
+          );
+        setElegido(null);
+        setFotoDataUrl(null);
+        onMarcada(normalizarMarca(cuerpo.marcaje));
+      } catch (errApi) {
+        // Si falló por caída repentina de cobertura en faena (Network Error / Failed to fetch), fallback seguro a cola offline
+        const esErrorRed =
+          errApi instanceof TypeError ||
+          (errApi instanceof Error &&
+            (errApi.message.includes("fetch") ||
+              errApi.message.includes("network") ||
+              errApi.message.includes("Failed to fetch") ||
+              errApi.message.includes("señal")));
+
+        if (esErrorRed) {
+          const itemOffline = await guardarMarcaOffline({
+            trabajadorId,
+            tipo,
+            timestampOfflineMs: ahoraMs,
+            geolocalizacion,
+            fotoComprobacion: fotoDataUrl || null,
+          });
+
+          setElegido(null);
+          setFotoDataUrl(null);
+          onMarcada({
+            id: itemOffline.id,
+            tipo,
+            timestamp: ahoraMs,
+            dia: claveDia(new Date(ahoraMs)) ?? "",
+            obra: null,
+            codigo: `OFF-${itemOffline.id.slice(-4).toUpperCase()}`,
+            hash: null,
+            offline: true,
+            conGps: geolocalizacion !== null,
+          });
+          return;
+        }
+
+        throw errApi;
+      }
     } catch (e) {
       setError(
         e instanceof Error
@@ -352,11 +436,56 @@ export function MarcarAsistencia({
         }}
       />
 
+      {/* Banner de estado de red / cola offline */}
+      {(!estaOnline || pendientes > 0) && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 border border-[var(--pt-warn)] bg-[var(--pt-surface)] p-3 text-[13px]"
+        >
+          <div className="flex items-center gap-2 text-[var(--pt-text)]">
+            <WifiOff
+              size={16}
+              className="shrink-0 text-[var(--pt-warn)]"
+              aria-hidden
+            />
+            <span>
+              {!estaOnline
+                ? "Sin señal de internet en obra. Marcando en modo offline."
+                : `${pendientes} ${pendientes === 1 ? "marca pendiente" : "marcas pendientes"} por sincronizar.`}
+            </span>
+          </div>
+          {estaOnline && pendientes > 0 && (
+            <button
+              type="button"
+              onClick={() => void sincronizarAhora()}
+              disabled={sincronizando}
+              className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--pt-accent)] hover:underline"
+            >
+              <RefreshCw
+                size={13}
+                className={sincronizando ? "animate-spin" : ""}
+                aria-hidden
+              />
+              {sincronizando ? "Enviando…" : "Sincronizar"}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Reloj y Estado */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2 text-[13px] text-[var(--pt-text-soft)]">
-          <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-ok)] animate-pulse" />
-          <span>Hora oficial Chile</span>
+          {estaOnline ? (
+            <>
+              <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-ok)] animate-pulse" />
+              <span>Hora oficial Chile</span>
+            </>
+          ) : (
+            <>
+              <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-warn)]" />
+              <span>Modo offline (sin señal)</span>
+            </>
+          )}
         </div>
         {relojVivo && (
           <span className="font-mono text-[16px] font-bold tracking-tight text-[var(--pt-text)]">
@@ -418,6 +547,23 @@ export function MarcarAsistencia({
 
 /** Aviso que se muestra tras marcar: la hora y el código para guardar o mostrar. */
 export function MarcaRegistrada({ marca }: { marca: MarcaVista }) {
+  if (marca.offline) {
+    return (
+      <Aviso
+        tono="alerta"
+        titulo={`Guardado en celular: ${ETIQUETA_MARCA[marca.tipo as TipoMarca]?.toLowerCase() ?? "marca"} a las ${hora(marca.timestamp)}`}
+      >
+        Tu marcaje se guardó en tu dispositivo sin señal de internet (código
+        local{" "}
+        <span className="font-mono font-semibold text-[var(--pt-text)]">
+          {codigoLegible(marca.codigo)}
+        </span>
+        ). Se sincronizará automáticamente con Recursos Humanos al volver la
+        señal.
+      </Aviso>
+    );
+  }
+
   return (
     <Aviso
       tono="ok"
