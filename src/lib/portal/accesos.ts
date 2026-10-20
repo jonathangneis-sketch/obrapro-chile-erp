@@ -117,7 +117,7 @@ export const ACCESOS_PORTAL: AccesoPortal[] = [
     href: "/portal/derechos-arcop",
     etiqueta: "Mis derechos",
     titulo: "Mis derechos sobre mis datos",
-    detalle: "Pide ver, corregir o borrar tus datos",
+    detalle: "Pide ver, corregir, borrar u oponerte a tus datos",
     grupo: "derechos",
   },
   {

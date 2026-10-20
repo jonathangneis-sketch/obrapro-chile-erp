@@ -16,19 +16,36 @@ const { verificarSesionPortal, notificar, estado } = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionPortal }));
 vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: () => estado.db }));
-vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "SERVER_TS" } }));
-vi.mock("@/lib/services/email/rrhhNotificaciones", () => ({ notificarSolicitudArcopRecibida: notificar }));
-vi.mock("@/lib/utils/appOrigin", () => ({ resolverAppOrigin: () => "https://app.test" }));
+vi.mock("firebase-admin/firestore", () => ({
+  FieldValue: { serverTimestamp: () => "SERVER_TS" },
+}));
+vi.mock("@/lib/services/email/rrhhNotificaciones", () => ({
+  notificarSolicitudArcopRecibida: notificar,
+}));
+vi.mock("@/lib/utils/appOrigin", () => ({
+  resolverAppOrigin: () => "https://app.test",
+}));
 
 import { GET, POST } from "../route";
 
-const SESION = { ok: true, sesion: { uid: "u1", organizationId: "orgA", trabajadorId: "trab1" } };
-const get = () => GET(new NextRequest("http://localhost/api/portal/derechos-arcop", { headers: { Authorization: "Bearer t" } }));
+const SESION = {
+  ok: true,
+  sesion: { uid: "u1", organizationId: "orgA", trabajadorId: "trab1" },
+};
+const get = () =>
+  GET(
+    new NextRequest("http://localhost/api/portal/derechos-arcop", {
+      headers: { Authorization: "Bearer t" },
+    }),
+  );
 const post = (body: unknown) =>
   POST(
     new NextRequest("http://localhost/api/portal/derechos-arcop", {
       method: "POST",
-      headers: { Authorization: "Bearer t", "content-type": "application/json" },
+      headers: {
+        Authorization: "Bearer t",
+        "content-type": "application/json",
+      },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
@@ -36,9 +53,18 @@ const post = (body: unknown) =>
 const DETALLE = "Mi dirección registrada es la antigua, me mudé en marzo.";
 let fake: ReturnType<typeof dbFalsa>;
 
-function montar(extra: Record<string, Record<string, Record<string, unknown>>> = {}) {
+function montar(
+  extra: Record<string, Record<string, Record<string, unknown>>> = {},
+) {
   fake = dbFalsa({
-    trabajadores: { trab1: { organizationId: "orgA", nombres: "Ana", apellidos: "Soto", rut: "12.345.678-5" } },
+    trabajadores: {
+      trab1: {
+        organizationId: "orgA",
+        nombres: "Ana",
+        apellidos: "Soto",
+        rut: "12.345.678-5",
+      },
+    },
     organizaciones: { orgA: { nombre: "Alfa", emailRrhh: "rrhh@alfa.cl" } },
     solicitudes_arcop: {},
     ...extra,
@@ -55,7 +81,11 @@ beforeEach(() => {
 
 describe("GET /api/portal/derechos-arcop", () => {
   it("exige sesión del portal", async () => {
-    verificarSesionPortal.mockResolvedValue({ ok: false, status: 401, error: "Token de sesión requerido." });
+    verificarSesionPortal.mockResolvedValue({
+      ok: false,
+      status: 401,
+      error: "Token de sesión requerido.",
+    });
     expect((await get()).status).toBe(401);
     expect(fake.consultas).toHaveLength(0);
   });
@@ -63,47 +93,123 @@ describe("GET /api/portal/derechos-arcop", () => {
   it("filtra por la organización y el trabajador de la sesión, y no cachea", async () => {
     montar({
       solicitudes_arcop: {
-        s1: { organizationId: "orgA", trabajadorId: "trab1", derecho: "rectificacion", detalle: "uno", estado: "pendiente", creadoEn: { toDate: () => new Date("2026-10-01T12:00:00Z") } },
-        s2: { organizationId: "orgA", trabajadorId: "otro", derecho: "oposicion", detalle: "ajena", estado: "pendiente", creadoEn: { toDate: () => new Date("2026-10-02T12:00:00Z") } },
-        s3: { organizationId: "orgB", trabajadorId: "trab1", derecho: "oposicion", detalle: "otra empresa", estado: "pendiente", creadoEn: { toDate: () => new Date("2026-10-03T12:00:00Z") } },
+        s1: {
+          organizationId: "orgA",
+          trabajadorId: "trab1",
+          derecho: "rectificacion",
+          detalle: "uno",
+          estado: "pendiente",
+          creadoEn: { toDate: () => new Date("2026-10-01T12:00:00Z") },
+        },
+        s2: {
+          organizationId: "orgA",
+          trabajadorId: "otro",
+          derecho: "oposicion",
+          detalle: "ajena",
+          estado: "pendiente",
+          creadoEn: { toDate: () => new Date("2026-10-02T12:00:00Z") },
+        },
+        s3: {
+          organizationId: "orgB",
+          trabajadorId: "trab1",
+          derecho: "oposicion",
+          detalle: "otra empresa",
+          estado: "pendiente",
+          creadoEn: { toDate: () => new Date("2026-10-03T12:00:00Z") },
+        },
       },
     });
     const r = await get();
     expect(r.headers.get("Cache-Control")).toContain("no-store");
     const { solicitudes } = await r.json();
     expect(solicitudes.map((s: { id: string }) => s.id)).toEqual(["s1"]);
-    expect(fake.consultas[0].filtros).toEqual([["organizationId", "orgA"], ["trabajadorId", "trab1"]]);
+    expect(fake.consultas[0].filtros).toEqual([
+      ["organizationId", "orgA"],
+      ["trabajadorId", "trab1"],
+    ]);
   });
 
   it("la fecha sale ISO aunque creadoEn venga como Timestamp serializado, ms o falte", async () => {
     montar({
       solicitudes_arcop: {
-        a: { organizationId: "orgA", trabajadorId: "trab1", derecho: "rectificacion", detalle: "a", estado: "pendiente", creadoEn: { _seconds: Date.UTC(2026, 9, 5, 12) / 1000, _nanoseconds: 0 } },
-        b: { organizationId: "orgA", trabajadorId: "trab1", derecho: "rectificacion", detalle: "b", estado: "pendiente", creadoEn: Date.UTC(2026, 9, 6, 12) },
-        c: { organizationId: "orgA", trabajadorId: "trab1", derecho: "rectificacion", detalle: "c", estado: "pendiente" },
+        a: {
+          organizationId: "orgA",
+          trabajadorId: "trab1",
+          derecho: "rectificacion",
+          detalle: "a",
+          estado: "pendiente",
+          creadoEn: {
+            _seconds: Date.UTC(2026, 9, 5, 12) / 1000,
+            _nanoseconds: 0,
+          },
+        },
+        b: {
+          organizationId: "orgA",
+          trabajadorId: "trab1",
+          derecho: "rectificacion",
+          detalle: "b",
+          estado: "pendiente",
+          creadoEn: Date.UTC(2026, 9, 6, 12),
+        },
+        c: {
+          organizationId: "orgA",
+          trabajadorId: "trab1",
+          derecho: "rectificacion",
+          detalle: "c",
+          estado: "pendiente",
+        },
       },
     });
     const { solicitudes } = await (await get()).json();
     expect(solicitudes).toHaveLength(3);
-    for (const s of solicitudes) expect(Number.isNaN(new Date(s.fechaSolicitud).getTime())).toBe(false);
+    for (const s of solicitudes)
+      expect(Number.isNaN(new Date(s.fechaSolicitud).getTime())).toBe(false);
   });
 });
 
 describe("POST /api/portal/derechos-arcop", () => {
   it("exige sesión del portal", async () => {
-    verificarSesionPortal.mockResolvedValue({ ok: false, status: 401, error: "Token de sesión requerido." });
-    expect((await post({ derecho: "rectificacion", detalle: DETALLE })).status).toBe(401);
+    verificarSesionPortal.mockResolvedValue({
+      ok: false,
+      status: 401,
+      error: "Token de sesión requerido.",
+    });
+    expect(
+      (await post({ derecho: "rectificacion", detalle: DETALLE })).status,
+    ).toBe(401);
     expect(fake.escrituras).toHaveLength(0);
   });
 
-  it("solo tramita Rectificación y Oposición", async () => {
+  it("solo tramita Rectificación, Cancelación y Oposición", async () => {
+    // Acceso y Portabilidad no pasan por acá: se sirven al instante en
+    // /api/portal/mis-datos. Cancelación sí, porque exige decisión del
+    // Responsable (obligaciones legales de conservación).
     const r = await post({ derecho: "acceso", detalle: DETALLE });
     expect(r.status).toBe(400);
+    expect(
+      (await post({ derecho: "portabilidad", detalle: DETALLE })).status,
+    ).toBe(400);
     expect(fake.escrituras).toHaveLength(0);
+  });
+
+  it("acepta Cancelación y la guarda como cualquier otra solicitud", async () => {
+    const r = await post({
+      derecho: "cancelacion",
+      detalle: "Quiero que eliminen mis datos personales.",
+    });
+    expect(r.status).toBe(200);
+    expect(fake.escrituras).toHaveLength(1);
+    expect(fake.escrituras[0].data).toMatchObject({
+      derecho: "cancelacion",
+      estado: "pendiente",
+    });
+    expect(notificar).toHaveBeenCalledTimes(1);
   });
 
   it("pide un detalle de al menos 10 letras", async () => {
-    expect((await post({ derecho: "oposicion", detalle: "corto" })).status).toBe(400);
+    expect(
+      (await post({ derecho: "oposicion", detalle: "corto" })).status,
+    ).toBe(400);
     expect((await post("no es json")).status).toBe(400);
   });
 
@@ -147,7 +253,9 @@ describe("POST /api/portal/derechos-arcop", () => {
 
   it("404 si la ficha no existe", async () => {
     montar({ trabajadores: {} });
-    expect((await post({ derecho: "oposicion", detalle: DETALLE })).status).toBe(404);
+    expect(
+      (await post({ derecho: "oposicion", detalle: DETALLE })).status,
+    ).toBe(404);
     expect(fake.escrituras).toHaveLength(0);
   });
 });

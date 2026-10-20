@@ -1,17 +1,17 @@
 /**
  * GET/POST /api/portal/derechos-arcop
  *
- * Tramitación formal de RECTIFICACIÓN y OPOSICIÓN (Ley 21.719). Ver
- * `derechosArcop.ts` (`DERECHOS_CON_SOLICITUD`) para por qué solo estos dos
- * derechos pasan por acá: Acceso y Portabilidad se sirven al instante en
- * `/api/portal/mis-datos` y Cancelación tiene su propio botón de "Eliminar
- * Cuenta y Datos" — ninguno de los tres necesita una cola con plazo.
+ * Tramitación formal de RECTIFICACIÓN, CANCELACIÓN y OPOSICIÓN (Ley 21.719).
+ * Ver `derechosArcop.ts` (`DERECHOS_CON_SOLICITUD`) para el criterio: Acceso y
+ * Portabilidad se sirven al instante en `/api/portal/mis-datos` porque no
+ * requieren decisión de nadie, mientras que estos tres SÍ la requieren — el
+ * CLIENTE (Responsable del Tratamiento) decide si corrige, elimina o cesa un
+ * tratamiento, no ObraPro (Encargado). En Cancelación la decisión además choca
+ * con obligaciones legales de conservación (nómina, contrato, finiquito,
+ * asistencia), así que el sistema no puede borrar solo.
  *
- * Estos dos SÍ la necesitan porque el sistema no puede resolverlos solo: es
- * el CLIENTE (Responsable del Tratamiento) quien decide si corrige o cesa un
- * tratamiento, no ObraPro (Encargado). Esta ruta solo registra la solicitud y
- * arranca el plazo de 30 días corridos — responderla vive en
- * `PATCH /api/rrhh/derechos-arcop/[id]`.
+ * Esta ruta solo registra la solicitud y arranca el plazo de 30 días corridos —
+ * responderla vive en `PATCH /api/rrhh/derechos-arcop/[id]`.
  *
  * `POST` avisa por correo al responsable RRHH de inmediato (no en el resumen
  * del cron): el plazo legal corre desde el instante de la solicitud, así que
@@ -72,7 +72,9 @@ export async function GET(request: NextRequest) {
     });
 
     // `fechaSolicitud` es ISO propio de esta ruta: el orden por texto ISO es el cronológico.
-    solicitudes.sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud));
+    solicitudes.sort((a, b) =>
+      b.fechaSolicitud.localeCompare(a.fechaSolicitud),
+    );
 
     return json({ ok: true, solicitudes });
   } catch (error) {
@@ -91,15 +93,28 @@ export async function POST(request: NextRequest) {
     const derecho = body.derecho as string;
     const detalle = typeof body.detalle === "string" ? body.detalle.trim() : "";
     const campoObjetado =
-      typeof body.campoObjetado === "string" && body.campoObjetado.trim().length > 0
+      typeof body.campoObjetado === "string" &&
+      body.campoObjetado.trim().length > 0
         ? body.campoObjetado.trim()
         : null;
 
     if (!DERECHOS_CON_SOLICITUD.includes(derecho as DerechoArcop)) {
-      return json({ error: "Derecho no válido. Por esta vía solo se tramitan Rectificación y Oposición." }, 400);
+      return json(
+        {
+          error:
+            "Derecho no válido. Por esta vía se tramitan Rectificación, Cancelación y Oposición.",
+        },
+        400,
+      );
     }
     if (detalle.length < 10) {
-      return json({ error: "Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 caracteres)." }, 400);
+      return json(
+        {
+          error:
+            "Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 caracteres).",
+        },
+        400,
+      );
     }
 
     const db = adminDb();
@@ -114,7 +129,8 @@ export async function POST(request: NextRequest) {
     const trabajador = trabajadorSnap.data()!;
     const orgData = orgSnap.data();
 
-    const trabajadorNombre = `${trabajador.nombres ?? ""} ${trabajador.apellidos ?? ""}`.trim();
+    const trabajadorNombre =
+      `${trabajador.nombres ?? ""} ${trabajador.apellidos ?? ""}`.trim();
 
     const nuevaSolicitud = {
       organizationId: sesion.organizationId,
@@ -137,16 +153,25 @@ export async function POST(request: NextRequest) {
     // (emailRrhh → emailContacto → emailAdmin), para que "quién recibe estos
     // avisos" sea una sola respuesta en todo el proyecto, no una por ruta.
     const emailRRHH: string | null =
-      orgData?.emailRrhh ?? orgData?.emailContacto ?? orgData?.emailAdmin ?? null;
+      orgData?.emailRrhh ??
+      orgData?.emailContacto ??
+      orgData?.emailAdmin ??
+      null;
 
     if (emailRRHH) {
       try {
         const hoy = new Date();
-        const plazo = calcularPlazoArcop(hoy, derecho as DerechoArcop, "pendiente", hoy);
+        const plazo = calcularPlazoArcop(
+          hoy,
+          derecho as DerechoArcop,
+          "pendiente",
+          hoy,
+        );
         const appOrigin = resolverAppOrigin(request);
         await notificarSolicitudArcopRecibida({
           destinatario: emailRRHH,
-          empresaNombre: orgData?.razonSocial ?? orgData?.nombre ?? "tu empresa",
+          empresaNombre:
+            orgData?.razonSocial ?? orgData?.nombre ?? "tu empresa",
           trabajadorNombre,
           trabajadorRut: trabajador.rut ?? "",
           derechoLabel: LABEL_DERECHO[derecho as DerechoArcop],
@@ -157,7 +182,10 @@ export async function POST(request: NextRequest) {
       } catch (err) {
         // La solicitud YA quedó registrada y el plazo YA corre — un correo
         // que falla no debe dar a entender que la solicitud no se guardó.
-        console.error("[api/portal/derechos-arcop] Error notificando a RRHH:", err);
+        console.error(
+          "[api/portal/derechos-arcop] Error notificando a RRHH:",
+          err,
+        );
       }
     } else {
       console.warn(

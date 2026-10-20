@@ -1,9 +1,9 @@
 /**
  * GET /api/rrhh/derechos-arcop
  *
- * Lista, para el panel de RRHH, las solicitudes de Rectificación y Oposición
- * de la organización con el plazo ya calculado (`calcularPlazoArcop`) —
- * mismo motor que usa el trabajador en `/api/portal/derechos-arcop`, para que
+ * Lista, para el panel de RRHH, las solicitudes de Rectificación, Cancelación y
+ * Oposición de la organización con el plazo ya calculado (`calcularPlazoArcop`)
+ * — mismo motor que usa el trabajador en `/api/portal/derechos-arcop`, para que
  * ambos lados vean exactamente los mismos días restantes.
  *
  * Ordenadas por urgencia (vencido → por vencer → ok, y dentro de cada grupo
@@ -51,12 +51,19 @@ function comoFecha(valor: unknown): Date | null {
 
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionStaff(request, ROLES_ARCOP);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok)
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
 
-  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  const accesoModulo = await verificarModuloDelPlan(
+    sesion.organizationId,
+    "rrhh",
+  );
   if (!accesoModulo.ok) {
-    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+    return NextResponse.json(
+      { error: accesoModulo.error },
+      { status: accesoModulo.status },
+    );
   }
 
   try {
@@ -93,7 +100,8 @@ export async function GET(request: NextRequest) {
     });
 
     solicitudes.sort((a, b) => {
-      const porSeveridad = ORDEN_SEVERIDAD[a.severidad] - ORDEN_SEVERIDAD[b.severidad];
+      const porSeveridad =
+        ORDEN_SEVERIDAD[a.severidad] - ORDEN_SEVERIDAD[b.severidad];
       if (porSeveridad !== 0) return porSeveridad;
       return a.diasRestantes - b.diasRestantes;
     });
@@ -101,6 +109,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: true, solicitudes });
   } catch (error) {
     console.error("[api/rrhh/derechos-arcop GET] Error:", error);
-    return NextResponse.json({ error: "No se pudieron cargar las solicitudes." }, { status: 500 });
+    return NextResponse.json(
+      { error: "No se pudieron cargar las solicitudes." },
+      { status: 500 },
+    );
   }
 }

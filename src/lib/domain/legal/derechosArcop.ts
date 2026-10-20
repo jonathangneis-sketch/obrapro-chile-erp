@@ -5,8 +5,10 @@
  * La política de privacidad de ObraPro (`/legal/privacidad`) declara que "usted
  * y sus trabajadores gozan de los derechos de Acceso, Rectificación,
  * Cancelación, Oposición y Portabilidad (ARCOP)". De esos cinco, hasta
- * septiembre de 2026 solo Cancelación tenía un mecanismo real: el botón de
- * "Eliminar Cuenta y Datos".
+ * septiembre de 2026 solo el "Eliminar Cuenta y Datos" del perfil del ERP tenía
+ * un mecanismo real — y ese botón borra la cuenta del USUARIO de la
+ * constructora, no la del trabajador: el Portal del Trabajador no tenía ninguna
+ * forma de ejercer Cancelación.
  *
  * Los otros cuatro eran una promesa escrita sin nada detrás — y a partir del
  * 1 de diciembre de 2026, fecha de entrada en plena vigencia de la ley, es una
@@ -103,14 +105,30 @@ export const LABEL_DERECHO: Record<DerechoArcop, string> = {
  * respuesta del Responsable (`solicitudesArcopRepository` / colección
  * `solicitudes_arcop`).
  *
- * Los otros tres ya tienen puerta propia y no pasan por acá: Acceso y
- * Portabilidad se sirven al instante en `/api/portal/mis-datos` (no requieren
- * decisión de nadie) y Cancelación tiene su propio botón de "Eliminar Cuenta
- * y Datos". Tramitarlos también como solicitud sería una cola innecesaria
- * para algo que el sistema ya resuelve solo.
+ * Acceso y Portabilidad NO pasan por acá: se sirven al instante en
+ * `/api/portal/mis-datos` porque no requieren la decisión de nadie — el titular
+ * tiene derecho a ver y a llevarse lo que ya es suyo.
+ *
+ * Cancelación SÍ pasa por acá, y la razón importa: para un trabajador la
+ * supresión casi nunca es incondicional. La ley admite conservar los datos cuyo
+ * tratamiento es necesario para cumplir una obligación legal del responsable
+ * (Art. 12 de la Ley 21.719; mismo criterio que ya aplica
+ * `retencionDocumental.ts`): nómina y cotizaciones (Art. 54 CT), contrato
+ * (Art. 9 CT), finiquito (Art. 177 CT), asistencia (Art. 33 CT) y documentos
+ * tributarios (Art. 200 Código Tributario). Borrarlos a pedido del titular
+ * dejaría a la empresa sin cómo acreditar que pagó sueldos y destruiría la
+ * prueba que protege al propio trabajador. Decidir qué se conserva y qué no es
+ * una decisión del Responsable del Tratamiento, no del sistema — por eso se
+ * tramita con plazo y respuesta, igual que Rectificación y Oposición.
+ *
+ * (Antes esto decía que Cancelación "tiene su propio botón de Eliminar Cuenta y
+ * Datos": ese botón está en el perfil del ERP y borra la cuenta del usuario de
+ * la constructora, no la del trabajador. El portal no tenía ninguna forma de
+ * ejercer Cancelación — ese era el hueco P4 de la auditoría.)
  */
 export const DERECHOS_CON_SOLICITUD: readonly DerechoArcop[] = [
   "rectificacion",
+  "cancelacion",
   "oposicion",
 ];
 
@@ -211,6 +229,28 @@ export function describirPlazoArcop(plazo: PlazoArcop): string {
   }
   if (plazo.diasRestantes === 0) return "Vence hoy";
   return `Quedan ${plazo.diasRestantes} ${plazo.diasRestantes === 1 ? "día" : "días"}`;
+}
+
+/**
+ * Por qué la Cancelación de un trabajador se tramita como solicitud y no como
+ * un borrado inmediato.
+ *
+ * Un botón que prometa "borra todos tus datos" sería mentira: la ley obliga a
+ * conservar nómina, contrato, finiquito, asistencia y documentos tributarios
+ * (ver `DERECHOS_CON_SOLICITUD` y `retencionDocumental.ts`). Este texto se
+ * muestra al titular cuando pide Cancelación para que sepa, ANTES de pedirlo,
+ * que su solicitud será evaluada y qué es previsible que se conserve — no
+ * después, cuando ya esperaba otra cosa.
+ */
+export function explicarCancelacionTrabajador(): string {
+  return (
+    "Este derecho no borra tus datos de inmediato. Tu empleador debe evaluar qué se puede " +
+    "eliminar y qué está obligado a conservar por ley: contratos (Art. 9), liquidaciones de " +
+    "sueldo y cotizaciones (Art. 54), finiquitos (Art. 177), registro de asistencia (Art. 33 " +
+    "del Código del Trabajo) y documentos tributarios (Art. 200 del Código Tributario). " +
+    "Presenta la solicitud y tu empleador tiene 30 días corridos para responder qué elimina y " +
+    "qué conserva, con su fundamento."
+  );
 }
 
 // ─── Catálogo de datos tratados (base del RAT) ───────────────────────────────

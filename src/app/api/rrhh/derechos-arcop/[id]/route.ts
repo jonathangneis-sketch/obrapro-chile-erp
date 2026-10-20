@@ -1,13 +1,16 @@
 /**
  * PATCH /api/rrhh/derechos-arcop/[id]
  *
- * Responde, rechaza o prorroga UNA solicitud de Rectificación u Oposición.
+ * Responde, rechaza o prorroga UNA solicitud ARCOP (Rectificación, Cancelación
+ * u Oposición).
  *
  * El sistema nunca decide por su cuenta (ver `derechosArcop.ts`): esta ruta
  * solo registra la decisión que ya tomó el Responsable del Tratamiento y
  * avisa al trabajador. No hay una acción "corregir el dato automáticamente" —
  * si RRHH acoge la rectificación, la corrección de la ficha se hace donde
- * siempre se ha hecho (`/dashboard/rrhh/trabajadores/[id]`); esta ruta deja
+ * siempre se ha hecho (`/dashboard/rrhh/trabajadores/[id]`); y si acoge una
+ * cancelación, el borrado de lo que ya no sea necesario también es manual, con
+ * el fundamento de lo que se conserva escrito en la respuesta. Esta ruta deja
  * constancia de que se resolvió y por qué.
  *
  * Body:
@@ -47,30 +50,46 @@ export async function PATCH(
 ) {
   const { id } = await params;
   if (!id) {
-    return NextResponse.json({ error: "Falta el id de la solicitud." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Falta el id de la solicitud." },
+      { status: 400 },
+    );
   }
 
   const auth = await verificarSesionStaff(request, ROLES_ARCOP);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok)
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
 
-  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  const accesoModulo = await verificarModuloDelPlan(
+    sesion.organizationId,
+    "rrhh",
+  );
   if (!accesoModulo.ok) {
-    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+    return NextResponse.json(
+      { error: accesoModulo.error },
+      { status: accesoModulo.status },
+    );
   }
 
   try {
     const body = await request.json();
     const accion = body.accion as string;
     if (!["responder", "rechazar", "prorrogar"].includes(accion)) {
-      return NextResponse.json({ error: "Acción no reconocida." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Acción no reconocida." },
+        { status: 400 },
+      );
     }
 
     const db = adminDb();
     const ref = db.collection(COLECCION).doc(id);
     const snap = await ref.get();
     if (!snap.exists) {
-      return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Solicitud no encontrada." },
+        { status: 404 },
+      );
     }
     const data = snap.data()!;
 
@@ -78,18 +97,29 @@ export async function PATCH(
     // sea de ESTA organización antes de tocarla — mismo criterio que
     // `LiquidacionAdminRepository.actualizarTrabajador`.
     if (data.organizationId !== sesion.organizationId) {
-      return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Solicitud no encontrada." },
+        { status: 404 },
+      );
     }
 
     const derecho = data.derecho as DerechoArcop;
     const estadoActual = data.estado as EstadoSolicitudArcop;
     const fechaSolicitud = comoFecha(data.creadoEn) ?? new Date();
-    const plazoActual = calcularPlazoArcop(fechaSolicitud, derecho, estadoActual, new Date());
+    const plazoActual = calcularPlazoArcop(
+      fechaSolicitud,
+      derecho,
+      estadoActual,
+      new Date(),
+    );
 
     if (accion === "prorrogar") {
       if (!plazoActual.puedeProrrogarse) {
         return NextResponse.json(
-          { error: "Esta solicitud ya no se puede prorrogar (vencida, cerrada, o ya prorrogada una vez)." },
+          {
+            error:
+              "Esta solicitud ya no se puede prorrogar (vencida, cerrada, o ya prorrogada una vez).",
+          },
           { status: 400 },
         );
       }
@@ -97,14 +127,21 @@ export async function PATCH(
       // prorrogar una solicitud que otro usuario acaba de cerrar.
       const prorrogada = await db.runTransaction(async (tx) => {
         const fresca = await tx.get(ref);
-        const estadoFresco = fresca.data()?.estado as EstadoSolicitudArcop | undefined;
+        const estadoFresco = fresca.data()?.estado as
+          EstadoSolicitudArcop | undefined;
         if (estadoFresco !== "pendiente") return false;
-        tx.update(ref, { estado: "prorrogada", prorrogadaEn: FieldValue.serverTimestamp() });
+        tx.update(ref, {
+          estado: "prorrogada",
+          prorrogadaEn: FieldValue.serverTimestamp(),
+        });
         return true;
       });
       if (!prorrogada) {
         return NextResponse.json(
-          { error: "La solicitud cambió de estado mientras la editabas. Recarga la lista." },
+          {
+            error:
+              "La solicitud cambió de estado mientras la editabas. Recarga la lista.",
+          },
           { status: 409 },
         );
       }
@@ -124,22 +161,32 @@ export async function PATCH(
 
     // responder | rechazar
     if (plazoActual.cerrado) {
-      return NextResponse.json({ error: "Esta solicitud ya fue resuelta." }, { status: 400 });
-    }
-
-    const respuesta = typeof body.respuesta === "string" ? body.respuesta.trim() : "";
-    if (respuesta.length < 5) {
       return NextResponse.json(
-        { error: "Escribe una respuesta para el trabajador antes de cerrar la solicitud." },
+        { error: "Esta solicitud ya fue resuelta." },
         { status: 400 },
       );
     }
 
-    const nuevoEstado: EstadoSolicitudArcop = accion === "responder" ? "respondida" : "rechazada";
+    const respuesta =
+      typeof body.respuesta === "string" ? body.respuesta.trim() : "";
+    if (respuesta.length < 5) {
+      return NextResponse.json(
+        {
+          error:
+            "Escribe una respuesta para el trabajador antes de cerrar la solicitud.",
+        },
+        { status: 400 },
+      );
+    }
+
+    const nuevoEstado: EstadoSolicitudArcop =
+      accion === "responder" ? "respondida" : "rechazada";
     const resuelta = await db.runTransaction(async (tx) => {
       const fresca = await tx.get(ref);
-      const estadoFresco = fresca.data()?.estado as EstadoSolicitudArcop | undefined;
-      if (estadoFresco === "respondida" || estadoFresco === "rechazada") return false;
+      const estadoFresco = fresca.data()?.estado as
+        EstadoSolicitudArcop | undefined;
+      if (estadoFresco === "respondida" || estadoFresco === "rechazada")
+        return false;
       tx.update(ref, {
         estado: nuevoEstado,
         respuesta,
@@ -149,7 +196,10 @@ export async function PATCH(
       return true;
     });
     if (!resuelta) {
-      return NextResponse.json({ error: "Esta solicitud ya fue resuelta." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Esta solicitud ya fue resuelta." },
+        { status: 409 },
+      );
     }
 
     await registrarAuditoria({
@@ -160,7 +210,10 @@ export async function PATCH(
       realizadoPor: sesion.uid,
       rolUsuario: sesion.rolAplicacion,
       valorNuevo: { estado: nuevoEstado, respuesta },
-      motivo: accion === "responder" ? "Solicitud ARCOP acogida" : "Solicitud ARCOP rechazada",
+      motivo:
+        accion === "responder"
+          ? "Solicitud ARCOP acogida"
+          : "Solicitud ARCOP rechazada",
       ipCliente: getClientIp(request),
     });
 
@@ -169,10 +222,16 @@ export async function PATCH(
     // guardó. Mismo orden de fallback que `/api/rrhh/vacaciones/[id]/aprobar`.
     let notificado = false;
     try {
-      const trabajadorSnap = await db.collection("trabajadores").doc(data.trabajadorId as string).get();
+      const trabajadorSnap = await db
+        .collection("trabajadores")
+        .doc(data.trabajadorId as string)
+        .get();
       const trabajadorData = trabajadorSnap.data();
       const correo =
-        trabajadorData?.portalEmail ?? trabajadorData?.emailPersonal ?? trabajadorData?.emailEmpresa ?? null;
+        trabajadorData?.portalEmail ??
+        trabajadorData?.emailPersonal ??
+        trabajadorData?.emailEmpresa ??
+        null;
 
       if (correo) {
         const appOrigin = resolverAppOrigin(request);
@@ -186,7 +245,10 @@ export async function PATCH(
         });
         notificado = envio.ok;
         if (!envio.ok) {
-          console.error(`[api/rrhh/derechos-arcop/${id}] Falló el envío del correo:`, envio.error);
+          console.error(
+            `[api/rrhh/derechos-arcop/${id}] Falló el envío del correo:`,
+            envio.error,
+          );
         }
       } else {
         console.warn(
@@ -194,12 +256,18 @@ export async function PATCH(
         );
       }
     } catch (err) {
-      console.error(`[api/rrhh/derechos-arcop/${id}] Error notificando al trabajador:`, err);
+      console.error(
+        `[api/rrhh/derechos-arcop/${id}] Error notificando al trabajador:`,
+        err,
+      );
     }
 
     return NextResponse.json({ ok: true, estado: nuevoEstado, notificado });
   } catch (error) {
     console.error(`[api/rrhh/derechos-arcop/${id} PATCH] Error:`, error);
-    return NextResponse.json({ error: "No se pudo actualizar la solicitud." }, { status: 500 });
+    return NextResponse.json(
+      { error: "No se pudo actualizar la solicitud." },
+      { status: 500 },
+    );
   }
 }

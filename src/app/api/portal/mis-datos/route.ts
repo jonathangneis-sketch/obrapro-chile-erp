@@ -10,9 +10,9 @@
  * de llevárselo. Esta ruta cubre los dos derechos que no requieren decisión de
  * nadie — el titular tiene derecho a ver y a portar lo que ya es suyo.
  *
- * Rectificación y Oposición NO se sirven acá a propósito: esas las resuelve el
- * empleador, que es el Responsable del Tratamiento. Se tramitan como
- * solicitud formal en `/api/portal/derechos-arcop`, con su propio plazo de
+ * Rectificación, Cancelación y Oposición NO se sirven acá a propósito: esas las
+ * resuelve el empleador, que es el Responsable del Tratamiento. Se tramitan
+ * como solicitud formal en `/api/portal/derechos-arcop`, con su propio plazo de
  * 30 días corridos. Ver `derechosArcop.ts` (`DERECHOS_CON_SOLICITUD`).
  *
  * ── Un solo payload para los dos derechos ───────────────────────────────────
@@ -65,7 +65,11 @@ function iso(valor: unknown): string | null {
 /** Normaliza cualquier valor a algo legible; `undefined` se vuelve `null`. */
 function v(valor: unknown): string | number | boolean | null {
   if (valor === undefined || valor === null || valor === "") return null;
-  if (typeof valor === "string" || typeof valor === "number" || typeof valor === "boolean") {
+  if (
+    typeof valor === "string" ||
+    typeof valor === "number" ||
+    typeof valor === "boolean"
+  ) {
     return valor;
   }
   return null;
@@ -78,13 +82,13 @@ function v(valor: unknown): string | number | boolean | null {
  * de conservación, así que ubicar un campo en la categoría equivocada le
  * atribuye una justificación que no le corresponde.
  */
-function camposPorCategoria(t: Trabajador): Record<CategoriaDato, CampoExpuesto[]> {
+function camposPorCategoria(
+  t: Trabajador,
+): Record<CategoriaDato, CampoExpuesto[]> {
   const banco = t.datosBancarios as
-    | { banco?: string; tipoCuenta?: string; numeroCuenta?: string }
-    | undefined;
+    { banco?: string; tipoCuenta?: string; numeroCuenta?: string } | undefined;
   const emergencia = t.contactoEmergencia as
-    | { nombre?: string; telefono?: string; parentesco?: string }
-    | undefined;
+    { nombre?: string; telefono?: string; parentesco?: string } | undefined;
 
   return {
     identificacion: [
@@ -130,9 +134,15 @@ function camposPorCategoria(t: Trabajador): Record<CategoriaDato, CampoExpuesto[
       { campo: "Número de cuenta", valor: v(banco?.numeroCuenta) },
       {
         campo: "Cargas familiares (asignación familiar)",
-        valor: typeof t.asignacionFamiliar?.numeroCargas === "number" ? t.asignacionFamiliar.numeroCargas : null,
+        valor:
+          typeof t.asignacionFamiliar?.numeroCargas === "number"
+            ? t.asignacionFamiliar.numeroCargas
+            : null,
       },
-      { campo: "Tramo de asignación familiar", valor: v(t.asignacionFamiliar?.tramo) },
+      {
+        campo: "Tramo de asignación familiar",
+        valor: v(t.asignacionFamiliar?.tramo),
+      },
     ],
     previsional: [
       { campo: "AFP", valor: v(t.afp) },
@@ -142,7 +152,10 @@ function camposPorCategoria(t: Trabajador): Record<CategoriaDato, CampoExpuesto[
       { campo: "Mutualidad", valor: v(t.mutual) },
       { campo: "Trabajo pesado", valor: v(t.trabajoPesado) },
       { campo: "Condición de discapacidad", valor: v(t.discapacidad) },
-      { campo: "Alergias o enfermedades declaradas", valor: v(t.alergiasEnfermedades) },
+      {
+        campo: "Alergias o enfermedades declaradas",
+        valor: v(t.alergiasEnfermedades),
+      },
     ],
     prevencion: [
       { campo: "ODI firmada", valor: v(t.tieneODI) },
@@ -167,20 +180,24 @@ export async function GET(request: NextRequest) {
   const { sesion } = auth;
 
   try {
-    const [trabajador, empresa, liquidaciones, diasFeriadoUsados] = await Promise.all([
-      liquidacionAdminRepository.getTrabajador(sesion.trabajadorId, sesion.organizationId),
-      liquidacionAdminRepository.getOrganizacion(sesion.organizationId),
-      // Orden del repositorio: (organizationId, trabajadorId). Estaba invertido
-      // y la cuenta de liquidaciones salía siempre en 0.
-      liquidacionAdminRepository.listLiquidacionesPorTrabajador(
-        sesion.organizationId,
-        sesion.trabajadorId,
-      ),
-      liquidacionAdminRepository.diasFeriadoUsados(
-        sesion.trabajadorId,
-        sesion.organizationId,
-      ),
-    ]);
+    const [trabajador, empresa, liquidaciones, diasFeriadoUsados] =
+      await Promise.all([
+        liquidacionAdminRepository.getTrabajador(
+          sesion.trabajadorId,
+          sesion.organizationId,
+        ),
+        liquidacionAdminRepository.getOrganizacion(sesion.organizationId),
+        // Orden del repositorio: (organizationId, trabajadorId). Estaba invertido
+        // y la cuenta de liquidaciones salía siempre en 0.
+        liquidacionAdminRepository.listLiquidacionesPorTrabajador(
+          sesion.organizationId,
+          sesion.trabajadorId,
+        ),
+        liquidacionAdminRepository.diasFeriadoUsados(
+          sesion.trabajadorId,
+          sesion.organizationId,
+        ),
+      ]);
 
     if (!trabajador) {
       return json({ error: "Ficha no encontrada." }, 404);
@@ -232,6 +249,9 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("[mis-datos] error:", error);
-    return json({ error: "No se pudo reunir la información. Intenta nuevamente." }, 500);
+    return json(
+      { error: "No se pudo reunir la información. Intenta nuevamente." },
+      500,
+    );
   }
 }

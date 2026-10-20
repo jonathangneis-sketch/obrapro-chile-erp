@@ -24,6 +24,7 @@ import {
   DIAS_PRORROGA,
   LABEL_DERECHO,
   DERECHOS_CON_SOLICITUD,
+  explicarCancelacionTrabajador,
   type DerechoArcop,
 } from "../derechosArcop";
 
@@ -59,7 +60,9 @@ describe("diasCorridos", () => {
   });
 
   it("ignora la hora del día", () => {
-    expect(diasCorridos(new Date(2026, 5, 1, 23, 59), new Date(2026, 5, 2, 0, 1))).toBe(1);
+    expect(
+      diasCorridos(new Date(2026, 5, 1, 23, 59), new Date(2026, 5, 2, 0, 1)),
+    ).toBe(1);
   });
 });
 
@@ -92,19 +95,34 @@ describe("calcularPlazoArcop — solicitud pendiente", () => {
   });
 
   it("avisa 'por vencer' en la última semana", () => {
-    const p = calcularPlazoArcop(SOLICITUD, "rectificacion", "pendiente", f(6, 24));
+    const p = calcularPlazoArcop(
+      SOLICITUD,
+      "rectificacion",
+      "pendiente",
+      f(6, 24),
+    );
     expect(p.diasRestantes).toBe(7);
     expect(p.severidad).toBe("por_vencer");
   });
 
   it("el día 30 todavía está dentro de plazo", () => {
-    const p = calcularPlazoArcop(SOLICITUD, "rectificacion", "pendiente", f(7, 1));
+    const p = calcularPlazoArcop(
+      SOLICITUD,
+      "rectificacion",
+      "pendiente",
+      f(7, 1),
+    );
     expect(p.diasRestantes).toBe(0);
     expect(p.severidad).toBe("por_vencer");
   });
 
   it("al día 31 la solicitud está vencida", () => {
-    const p = calcularPlazoArcop(SOLICITUD, "rectificacion", "pendiente", f(7, 2));
+    const p = calcularPlazoArcop(
+      SOLICITUD,
+      "rectificacion",
+      "pendiente",
+      f(7, 2),
+    );
     expect(p.diasRestantes).toBe(-1);
     expect(p.severidad).toBe("vencido");
   });
@@ -126,18 +144,30 @@ describe("calcularPlazoArcop — prórroga", () => {
   });
 
   it("se puede prorrogar mientras el plazo siga vigente", () => {
-    expect(calcularPlazoArcop(SOLICITUD, "acceso", "pendiente", f(6, 20)).puedeProrrogarse).toBe(true);
-    expect(calcularPlazoArcop(SOLICITUD, "acceso", "pendiente", f(7, 1)).puedeProrrogarse).toBe(true);
+    expect(
+      calcularPlazoArcop(SOLICITUD, "acceso", "pendiente", f(6, 20))
+        .puedeProrrogarse,
+    ).toBe(true);
+    expect(
+      calcularPlazoArcop(SOLICITUD, "acceso", "pendiente", f(7, 1))
+        .puedeProrrogarse,
+    ).toBe(true);
   });
 
   it("NO se puede prorrogar una solicitud ya vencida", () => {
     // Prorrogar después de incumplir no sanea el incumplimiento: solo lo
     // disfrazaría de cumplimiento en el panel.
-    expect(calcularPlazoArcop(SOLICITUD, "acceso", "pendiente", f(7, 2)).puedeProrrogarse).toBe(false);
+    expect(
+      calcularPlazoArcop(SOLICITUD, "acceso", "pendiente", f(7, 2))
+        .puedeProrrogarse,
+    ).toBe(false);
   });
 
   it("no se puede prorrogar dos veces", () => {
-    expect(calcularPlazoArcop(SOLICITUD, "acceso", "prorrogada", f(7, 5)).puedeProrrogarse).toBe(false);
+    expect(
+      calcularPlazoArcop(SOLICITUD, "acceso", "prorrogada", f(7, 5))
+        .puedeProrrogarse,
+    ).toBe(false);
   });
 
   it("una prórroga también puede vencerse", () => {
@@ -161,13 +191,20 @@ describe("calcularPlazoArcop — solicitudes cerradas", () => {
   });
 
   it("una solicitud cerrada no se puede prorrogar", () => {
-    expect(calcularPlazoArcop(SOLICITUD, "acceso", "respondida", f(6, 5)).puedeProrrogarse).toBe(false);
+    expect(
+      calcularPlazoArcop(SOLICITUD, "acceso", "respondida", f(6, 5))
+        .puedeProrrogarse,
+    ).toBe(false);
   });
 });
 
 describe("calcularPlazoArcop — obligación por derecho", () => {
   const derechos: DerechoArcop[] = [
-    "acceso", "rectificacion", "cancelacion", "oposicion", "portabilidad",
+    "acceso",
+    "rectificacion",
+    "cancelacion",
+    "oposicion",
+    "portabilidad",
   ];
 
   it("cada derecho declara qué obligación genera para el Responsable", () => {
@@ -180,13 +217,19 @@ describe("calcularPlazoArcop — obligación por derecho", () => {
 
   it("el plazo es el mismo para todos: lo fija la ley, no el tipo de solicitud", () => {
     const restantes = derechos.map(
-      (d) => calcularPlazoArcop(SOLICITUD, d, "pendiente", f(6, 11)).diasRestantes,
+      (d) =>
+        calcularPlazoArcop(SOLICITUD, d, "pendiente", f(6, 11)).diasRestantes,
     );
     expect(new Set(restantes).size).toBe(1);
   });
 
   it("portabilidad exige un formato de lectura mecánica", () => {
-    const p = calcularPlazoArcop(SOLICITUD, "portabilidad", "pendiente", f(6, 5));
+    const p = calcularPlazoArcop(
+      SOLICITUD,
+      "portabilidad",
+      "pendiente",
+      f(6, 5),
+    );
     expect(p.descripcion).toMatch(/lectura mecánica/i);
   });
 });
@@ -218,7 +261,11 @@ describe("describirPlazoArcop", () => {
 describe("LABEL_DERECHO", () => {
   it("tiene una etiqueta legible para cada derecho", () => {
     const derechos: DerechoArcop[] = [
-      "acceso", "rectificacion", "cancelacion", "oposicion", "portabilidad",
+      "acceso",
+      "rectificacion",
+      "cancelacion",
+      "oposicion",
+      "portabilidad",
     ];
     for (const d of derechos) {
       expect(LABEL_DERECHO[d].trim().length).toBeGreaterThan(0);
@@ -227,11 +274,45 @@ describe("LABEL_DERECHO", () => {
 });
 
 describe("DERECHOS_CON_SOLICITUD", () => {
-  it("solo rectificación y oposición pasan por solicitud formal", () => {
-    // Acceso/Portabilidad se sirven directo en /api/portal/mis-datos y
-    // Cancelación tiene su propio botón — meterlos en la cola de solicitudes
-    // sería pedirle al titular que espere por algo que el sistema ya resuelve.
-    expect(DERECHOS_CON_SOLICITUD).toEqual(["rectificacion", "oposicion"]);
+  it("Rectificación, Cancelación y Oposición pasan por solicitud formal", () => {
+    // Acceso/Portabilidad se sirven directo en /api/portal/mis-datos porque no
+    // requieren decisión de nadie. Cancelación SÍ la requiere: para un
+    // trabajador la supresión choca con obligaciones legales de conservación
+    // (Art. 54/9/177 y 33 CT, Art. 200 Código Tributario), y decidir qué se
+    // conserva es del Responsable del Tratamiento, no del sistema.
+    expect(DERECHOS_CON_SOLICITUD).toEqual([
+      "rectificacion",
+      "cancelacion",
+      "oposicion",
+    ]);
+  });
+
+  it("Acceso y Portabilidad NO están en la cola de solicitudes", () => {
+    // Se resuelven al instante: meterlos en la cola sería pedirle al titular
+    // que espere por algo que el sistema ya resuelve solo.
+    expect(DERECHOS_CON_SOLICITUD).not.toContain("acceso");
+    expect(DERECHOS_CON_SOLICITUD).not.toContain("portabilidad");
+  });
+});
+
+describe("explicarCancelacionTrabajador", () => {
+  it("advierte que no es un borrado inmediato y nombra las retenciones legales", () => {
+    const texto = explicarCancelacionTrabajador();
+    expect(texto).toMatch(/no borra tus datos de inmediato/i);
+    // Los cuerpos normativos que obligan a conservar deben estar explícitos.
+    for (const norma of [
+      "Art. 9",
+      "Art. 54",
+      "Art. 177",
+      "Art. 33",
+      "Art. 200",
+    ]) {
+      expect(texto).toContain(norma);
+    }
+  });
+
+  it("menciona el plazo de 30 días corridos, no lo deja implícito", () => {
+    expect(explicarCancelacionTrabajador()).toMatch(/30 días corridos/i);
   });
 });
 

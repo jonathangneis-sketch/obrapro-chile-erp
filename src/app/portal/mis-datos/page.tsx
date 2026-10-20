@@ -20,8 +20,19 @@
 import React from "react";
 import { Download, Lock, ShieldCheck } from "lucide-react";
 import {
-  Aviso, Boton, BotonActualizar, CargandoPagina, ErrorCarga, Esqueleto, Estado, FilaDato, FilaEnlace,
-  Lista, PortalPagina, Seccion, Tarjeta,
+  Aviso,
+  Boton,
+  BotonActualizar,
+  CargandoPagina,
+  ErrorCarga,
+  Esqueleto,
+  Estado,
+  FilaDato,
+  FilaEnlace,
+  Lista,
+  PortalPagina,
+  Seccion,
+  Tarjeta,
 } from "@/components/portal/ui";
 import { useCargaPortal } from "@/components/portal/perfil/useCargaPortal";
 import { fechaCorta, fechaLarga } from "@/lib/portal/fechas";
@@ -50,22 +61,27 @@ interface MisDatosDTO {
   encargadoDelTratamiento: string;
   marcoLegal: string;
   categorias: CategoriaDTO[];
-  registrosAsociados: { liquidacionesEmitidas: number; diasFeriadoUsados: number };
+  registrosAsociados: {
+    liquidacionesEmitidas: number;
+    diasFeriadoUsados: number;
+  };
 }
 
 /** Valor listo para mostrar: «Sí/No», fechas `yyyy-mm-dd` en formato chileno, el resto tal cual. */
 function textoValor(valor: CampoDTO["valor"]): string | null {
   if (valor === null || valor === "") return null;
   if (typeof valor === "boolean") return valor ? "Sí" : "No";
-  if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return fechaCorta(valor);
+  if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor))
+    return fechaCorta(valor);
   return String(valor);
 }
 
 export default function MisDatosPage() {
-  const { cargandoSesion, datos, cargando, error, recargar } = useCargaPortal<MisDatosDTO>(
-    "/api/portal/mis-datos",
-    "No se pudo reunir tu información.",
-  );
+  const { cargandoSesion, datos, cargando, error, recargar } =
+    useCargaPortal<MisDatosDTO>(
+      "/api/portal/mis-datos",
+      "No se pudo reunir tu información.",
+    );
 
   if (cargandoSesion) return <CargandoPagina />;
 
@@ -76,7 +92,9 @@ export default function MisDatosPage() {
    */
   const descargar = () => {
     if (!datos) return;
-    const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(datos, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -90,26 +108,46 @@ export default function MisDatosPage() {
       titulo="Mis datos personales"
       descripcion="Todo lo que el sistema guarda sobre ti, para qué se usa y por cuánto tiempo se conserva."
       volver={{ href: "/portal/mas", etiqueta: "Más" }}
-      acciones={<BotonActualizar onClick={() => void recargar()} cargando={cargando} />}
+      acciones={
+        <BotonActualizar onClick={() => void recargar()} cargando={cargando} />
+      }
     >
-      {!datos && (error ? <ErrorCarga mensaje={error} onReintentar={() => void recargar()} /> : <Esqueleto filas={4} alto={110} />)}
+      {!datos &&
+        (error ? (
+          <ErrorCarga mensaje={error} onReintentar={() => void recargar()} />
+        ) : (
+          <Esqueleto filas={4} alto={110} />
+        ))}
 
       {datos && (
         <>
           <Aviso titulo="Quién responde por tus datos">
-            <strong className="font-semibold text-[var(--pt-text)]">{datos.responsableDelTratamiento.nombre ?? "Tu empleador"}</strong> es el
-            responsable del tratamiento: decide qué datos se registran y resuelve las solicitudes de corrección.{" "}
-            <strong className="font-semibold text-[var(--pt-text)]">{datos.encargadoDelTratamiento}</strong> solo presta la plataforma.
-            <span className="mt-2 block text-[13px] text-[var(--pt-text-muted)]">{datos.marcoLegal}</span>
+            <strong className="font-semibold text-[var(--pt-text)]">
+              {datos.responsableDelTratamiento.nombre ?? "Tu empleador"}
+            </strong>{" "}
+            es el responsable del tratamiento: decide qué datos se registran y
+            resuelve las solicitudes de corrección.{" "}
+            <strong className="font-semibold text-[var(--pt-text)]">
+              {datos.encargadoDelTratamiento}
+            </strong>{" "}
+            solo presta la plataforma.
+            <span className="mt-2 block text-[13px] text-[var(--pt-text-muted)]">
+              {datos.marcoLegal}
+            </span>
           </Aviso>
 
           <Tarjeta>
-            <p className="text-[15px] font-semibold text-[var(--pt-text)]">Llévate tus datos</p>
+            <p className="text-[15px] font-semibold text-[var(--pt-text)]">
+              Llévate tus datos
+            </p>
             <p className="mt-1 text-[14px] text-[var(--pt-text-soft)]">
-              Descarga un archivo con todo lo de abajo, en un formato que otros sistemas pueden leer.
+              Descarga un archivo con todo lo de abajo, en un formato que otros
+              sistemas pueden leer.
             </p>
             <div className="mt-4">
-              <Boton icono={Download} onClick={descargar}>Descargar mis datos</Boton>
+              <Boton icono={Download} onClick={descargar}>
+                Descargar mis datos
+              </Boton>
             </div>
           </Tarjeta>
 
@@ -124,17 +162,38 @@ export default function MisDatosPage() {
                       </Estado>
                     </div>
                   )}
-                  <p className="text-[14px] leading-relaxed text-[var(--pt-text-soft)]">{cat.finalidad}</p>
+                  <p className="text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
+                    {cat.finalidad}
+                  </p>
                   <dl className="mt-3 grid gap-1.5 text-[13px] leading-snug text-[var(--pt-text-muted)]">
-                    <div><dt className="inline font-semibold text-[var(--pt-text-soft)]">Base legal: </dt><dd className="inline">{cat.baseLegal}</dd></div>
-                    <div><dt className="inline font-semibold text-[var(--pt-text-soft)]">Norma: </dt><dd className="inline">{cat.fundamento}</dd></div>
-                    <div><dt className="inline font-semibold text-[var(--pt-text-soft)]">Cuánto se conserva: </dt><dd className="inline">{cat.conservacion}</dd></div>
+                    <div>
+                      <dt className="inline font-semibold text-[var(--pt-text-soft)]">
+                        Base legal:{" "}
+                      </dt>
+                      <dd className="inline">{cat.baseLegal}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-semibold text-[var(--pt-text-soft)]">
+                        Norma:{" "}
+                      </dt>
+                      <dd className="inline">{cat.fundamento}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-semibold text-[var(--pt-text-soft)]">
+                        Cuánto se conserva:{" "}
+                      </dt>
+                      <dd className="inline">{cat.conservacion}</dd>
+                    </div>
                   </dl>
                 </div>
                 {cat.campos.length > 0 && (
                   <dl className="divide-y divide-[var(--pt-border-subtle)] border-t border-[var(--pt-border)]">
                     {cat.campos.map((c) => (
-                      <FilaDato key={c.campo} etiqueta={c.campo} valor={textoValor(c.valor)} />
+                      <FilaDato
+                        key={c.campo}
+                        etiqueta={c.campo}
+                        valor={textoValor(c.valor)}
+                      />
                     ))}
                   </dl>
                 )}
@@ -145,8 +204,16 @@ export default function MisDatosPage() {
           <Seccion titulo="Registros asociados">
             <Lista>
               <dl className="divide-y divide-[var(--pt-border-subtle)]">
-                <FilaDato etiqueta="Liquidaciones emitidas" valor={String(datos.registrosAsociados.liquidacionesEmitidas)} mono />
-                <FilaDato etiqueta="Días de feriado usados" valor={String(datos.registrosAsociados.diasFeriadoUsados)} mono />
+                <FilaDato
+                  etiqueta="Liquidaciones emitidas"
+                  valor={String(datos.registrosAsociados.liquidacionesEmitidas)}
+                  mono
+                />
+                <FilaDato
+                  etiqueta="Días de feriado usados"
+                  valor={String(datos.registrosAsociados.diasFeriadoUsados)}
+                  mono
+                />
               </dl>
             </Lista>
           </Seccion>
@@ -156,11 +223,13 @@ export default function MisDatosPage() {
               <FilaEnlace
                 href="/portal/derechos-arcop"
                 icono={ShieldCheck}
-                titulo="Pedir corrección u oposición"
+                titulo="Pedir corrección, cancelación u oposición"
                 detalle="Tu empleador tiene 30 días corridos para responder"
               />
             </Lista>
-            <p className="text-[13px] text-[var(--pt-text-muted)]">Información generada el {fechaLarga(datos.generadoEn)}.</p>
+            <p className="text-[13px] text-[var(--pt-text-muted)]">
+              Información generada el {fechaLarga(datos.generadoEn)}.
+            </p>
           </Seccion>
         </>
       )}

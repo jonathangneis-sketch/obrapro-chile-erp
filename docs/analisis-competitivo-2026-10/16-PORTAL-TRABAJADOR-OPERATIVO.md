@@ -121,18 +121,20 @@ Ordenado por daño. El estado de cada punto va en la columna «Pendiente»: los
 marcados «RESUELTO» ya no son trabajo abierto.
 
 > **Actualización 19-10 (segunda tanda):** P2, P3 y P6 quedaron **resueltos** (ver
-> «3.1»). Siguen pendientes P1 (operación manual), P4, P5, P7 y P8.
+> «3.1»). Siguen pendientes P1 (operación manual), P5, P7 y P8.
+>
+> **Actualización 19-10 (tercera tanda):** P4 queda **resuelto** (ver «3.2»).
 
-| #   | Pendiente                                                 | Por qué importa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Coste                   |
-| --- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| P1  | **Rotar las claves ya creadas**                           | Las cuentas habilitadas antes de esta tanda siguen con la clave derivada del RUT. El bloqueo nuevo obliga a cambiarla, pero un atacante que se adelante puede tomar la cuenta. Hay que presionar «Restablecer clave» en cada ficha.                                                                                                                                                                                                                                                                                                                                | Operación manual, 1 día |
-| P2  | **Marcaje sin señal (cola offline)** — RESUELTO           | Se implementó la cola de persistencia local en `src/lib/portal/colaOffline.ts` (IndexedDB prioritario con fallback transparente a `localStorage`/memoria y orden FIFO estricto), el hook `useSincronizadorOffline.ts` con sincronización automática al recuperar cobertura y backoff ante fallos transitorios, y el cableado en `MarcarAsistencia.tsx` + `/portal/asistencia` que permite marcar sin conexión (código local `OFF-XXXX`) y sincronizar de forma desatendida.                                                                                        | 1 sprint                |
-| P3  | **Notificación huérfana** — RESUELTO                      | _Corregido el 19-10: la primera versión de este documento exageró el hueco._ Verificado leyendo el código: las **liquidaciones sí se notifican solas** (`liquidacionEmisionService.emitirYNotificar`, con el correo del trabajador y el PDF adjunto), y contrato y finiquito tienen su propia función cableada (`notificarContratoCreado`, `notificarFiniquito`) con botón explícito de RR.HH. `notificarDocumentoParaFirmar` era una función **genérica y duplicada** que nunca se conectó: se **eliminó** (código muerto) y `SIN_LLAMADOR_CONOCIDO` quedó vacía. | 1 día                   |
-| P4  | **Cancelación ARCOP para el trabajador**                  | La Ley 21.719 promete cinco derechos. El portal entrega Acceso y Portabilidad, y tramita Rectificación y Oposición. **Cancelación no existe para el trabajador**: el comentario del código afirma que hay un botón «Eliminar Cuenta y Datos», pero ese botón está en el perfil del ERP, no en el del trabajador.                                                                                                                                                                                                                                                   | 0,5 sprint              |
-| P5  | **Aviso de plazo en la pantalla de ley Karin**            | La pantalla entrega el canal, pero no el plazo de 3 días hábiles ni el estado de la denuncia.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 2 días                  |
-| P6  | **El acceso al portal sobrevive al finiquito** — RESUELTO | `RRHHDocumentosRepository.crearFiniquito` deja al trabajador «inactivo» en una escritura atómica, pero la cuenta de portal **sigue viva**. **No se puede resolver revocando en el mismo acto** — el finiquito se entrega y se firma _por el portal_, así que cortarle el acceso el mismo día impide firmar. Se resolvió con **revocación manual asistida**: no se toca el portal al emitir el finiquito y la ficha de RR.HH. muestra el aviso (`avisoPortalFiniquito`) que explica por qué y qué hacer después.                                                    | decisión + 2 días       |
-| P7  | **Riesgo de fuerza bruta en el login**                    | El login va por el SDK cliente de Firebase (sin límite propio). Las APIs sí tienen rate limit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 2 días                  |
-| P8  | **Pruebas de las pantallas del portal**                   | Las rutas API están bien cubiertas; las pantallas (React) no tienen tests de render ni de flujo. El guard de sesión es código nuevo sin cobertura de UI.                                                                                                                                                                                                                                                                                                                                                                                                           | 1 sprint                |
+| #   | Pendiente                                                 | Por qué importa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Coste                   |
+| --- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| P1  | **Rotar las claves ya creadas**                           | Las cuentas habilitadas antes de esta tanda siguen con la clave derivada del RUT. El bloqueo nuevo obliga a cambiarla, pero un atacante que se adelante puede tomar la cuenta. Hay que presionar «Restablecer clave» en cada ficha.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Operación manual, 1 día |
+| P2  | **Marcaje sin señal (cola offline)** — RESUELTO           | Se implementó la cola de persistencia local en `src/lib/portal/colaOffline.ts` (IndexedDB prioritario con fallback transparente a `localStorage`/memoria y orden FIFO estricto), el hook `useSincronizadorOffline.ts` con sincronización automática al recuperar cobertura y backoff ante fallos transitorios, y el cableado en `MarcarAsistencia.tsx` + `/portal/asistencia` que permite marcar sin conexión (código local `OFF-XXXX`) y sincronizar de forma desatendida.                                                                                                                                                                                                                                                 | 1 sprint                |
+| P3  | **Notificación huérfana** — RESUELTO                      | _Corregido el 19-10: la primera versión de este documento exageró el hueco._ Verificado leyendo el código: las **liquidaciones sí se notifican solas** (`liquidacionEmisionService.emitirYNotificar`, con el correo del trabajador y el PDF adjunto), y contrato y finiquito tienen su propia función cableada (`notificarContratoCreado`, `notificarFiniquito`) con botón explícito de RR.HH. `notificarDocumentoParaFirmar` era una función **genérica y duplicada** que nunca se conectó: se **eliminó** (código muerto) y `SIN_LLAMADOR_CONOCIDO` quedó vacía.                                                                                                                                                          | 1 día                   |
+| P4  | **Cancelación ARCOP para el trabajador** — RESUELTO       | La Ley 21.719 promete cinco derechos. El portal entrega Acceso y Portabilidad, y tramita Rectificación, Oposición **y ahora Cancelación**. El comentario del código afirmaba que había un botón «Eliminar Cuenta y Datos», pero estaba en el perfil del ERP (borra la cuenta del usuario de la constructora, no la del trabajador): el portal no tenía ninguna vía de Cancelación. Se resolvió metiendo Cancelación en la misma cola de solicitud formal (mismo plazo de 30 días, misma bandeja de RR.HH.), porque para un trabajador la supresión choca con obligaciones legales de conservación y decide el Responsable del Tratamiento, no el sistema. La pantalla advierte **antes** de pedirlo qué no se puede borrar. | 0,5 sprint              |
+| P5  | **Aviso de plazo en la pantalla de ley Karin**            | La pantalla entrega el canal, pero no el plazo de 3 días hábiles ni el estado de la denuncia.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 2 días                  |
+| P6  | **El acceso al portal sobrevive al finiquito** — RESUELTO | `RRHHDocumentosRepository.crearFiniquito` deja al trabajador «inactivo» en una escritura atómica, pero la cuenta de portal **sigue viva**. **No se puede resolver revocando en el mismo acto** — el finiquito se entrega y se firma _por el portal_, así que cortarle el acceso el mismo día impide firmar. Se resolvió con **revocación manual asistida**: no se toca el portal al emitir el finiquito y la ficha de RR.HH. muestra el aviso (`avisoPortalFiniquito`) que explica por qué y qué hacer después.                                                                                                                                                                                                             | decisión + 2 días       |
+| P7  | **Riesgo de fuerza bruta en el login**                    | El login va por el SDK cliente de Firebase (sin límite propio). Las APIs sí tienen rate limit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 2 días                  |
+| P8  | **Pruebas de las pantallas del portal**                   | Las rutas API están bien cubiertas; las pantallas (React) no tienen tests de render ni de flujo. El guard de sesión es código nuevo sin cobertura de UI.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 1 sprint                |
 
 ### 3.1 Resueltos en esta tanda (19-10, segunda pasada)
 
@@ -168,6 +170,48 @@ de excepciones que la tape.
   firmado o ratificado. Sin lecturas extra en Firestore por request y sin jobs
   de fondo.
 
+### 3.2 Resuelto en esta tanda (19-10, tercera pasada)
+
+**P4 — Cancelación ARCOP para el trabajador.**
+
+El defecto: la política de privacidad promete cinco derechos ARCOP a los
+trabajadores, pero el portal solo cubría cuatro. Acceso y Portabilidad se sirven
+en `/portal/mis-datos`; Rectificación y Oposición se tramitan en
+`/portal/derechos-arcop`. **Cancelación no tenía ninguna vía en el portal**: el
+«Eliminar Cuenta y Datos» que el código daba por existente es
+`POST /api/auth/delete-account`, y borra la cuenta del usuario de la
+constructora, no la del trabajador.
+
+Por qué NO se puso un botón de borrado inmediato: para un trabajador la
+supresión casi nunca es incondicional. La Ley 21.719 admite conservar los datos
+necesarios para cumplir una obligación legal del responsable —el mismo criterio
+que ya documenta `retencionDocumental.ts`—: nómina y cotizaciones (Art. 54 CT),
+contrato (Art. 9 CT), finiquito (Art. 177 CT), asistencia (Art. 33 CT) y
+documentos tributarios (Art. 200 Código Tributario). Borrarlos a pedido del
+titular dejaría a la empresa sin cómo acreditar que pagó sueldos y destruiría la
+prueba que protege al propio trabajador. Decidir qué se conserva es del
+Responsable del Tratamiento, no del sistema.
+
+Lo implementado:
+
+- `DERECHOS_CON_SOLICITUD` (`src/lib/domain/legal/derechosArcop.ts`) ahora es
+  `["rectificacion", "cancelacion", "oposicion"]`. El motor de plazo
+  (`calcularPlazoArcop`), las etiquetas (`LABEL_DERECHO`) y la bandeja de RR.HH.
+  ya estaban parametrizados por `DerechoArcop`, así que Cancelación entra a la
+  misma cola de 30 días sin motor nuevo.
+- `explicarCancelacionTrabajador()` (función pura, con tests): el texto que se
+  le muestra al titular **antes** de pedirlo, con las normas de conservación
+  explícitas — no después, cuando ya esperaba otra cosa.
+- `/portal/derechos-arcop`: tercera opción «Borrar mis datos», con la
+  explicación como aviso visible.
+- Panel de RR.HH. (`/dashboard/rrhh/derechos-arcop`): nota específica para
+  Cancelación («Acoger» no borra solo: hay que decir en la respuesta qué se
+  conserva y con qué fundamento).
+
+El docstring de `derechosArcop.ts` que afirmaba la existencia del botón en el
+portal se corrigió: queda dicho qué hacía realmente ese botón y por qué no
+servía para el trabajador.
+
 ---
 
 ## 4. Dependencias externas (no son código)
@@ -188,7 +232,7 @@ de excepciones que la tape.
 ```bash
 npx tsc --noEmit                 # 0 errores
 npm run lint                     # 0 errores (1077 warnings preexistentes)
-npx vitest run                   # 271 archivos · 3519 tests verdes
+npx vitest run                   # 273 archivos · 3533 tests verdes
 npm run build                    # compila
 ```
 
@@ -208,3 +252,11 @@ Tests nuevos que fijan el comportamiento:
 - `src/__tests__/cableado.test.ts` — `SIN_LLAMADOR_CONOCIDO` ahora **vacía**: la
   suite falla si aparece una notificación sin llamador (fue lo que detectó el
   código muerto de P3).
+
+Tests de P4 (Cancelación ARCOP para el trabajador):
+
+- `src/lib/domain/legal/__tests__/derechosArcop.test.ts` — `DERECHOS_CON_SOLICITUD`
+  incluye `cancelacion` y deja fuera Acceso/Portabilidad; `explicarCancelacionTrabajador`
+  nombra las normas de conservación y el plazo.
+- `src/app/api/portal/derechos-arcop/__tests__/route.test.ts` — el POST acepta
+  `cancelacion` y sigue rechazando `acceso`/`portabilidad`.

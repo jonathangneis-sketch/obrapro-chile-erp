@@ -1,27 +1,44 @@
 "use client";
 
 /**
- * CORRECCIÓN U OPOSICIÓN — derechos de Rectificación y Oposición (Ley 21.719).
+ * CORRECCIÓN, CANCELACIÓN U OPOSICIÓN — derechos ARCOP (Ley 21.719).
  *
  * Complementa a `/portal/mis-datos` (Acceso y Portabilidad, que se sirven al
  * instante): esto es lo que pasa cuando el trabajador SÍ necesita que alguien
  * decida algo. La decisión no es de ObraPro: es de tu empleador, el responsable
  * del tratamiento. Esta pantalla presenta la solicitud y muestra el plazo legal
  * (30 días corridos, prorrogables una vez) mientras se resuelve.
+ *
+ * Cancelación se presenta con una advertencia explícita de que NO es un borrado
+ * inmediato: para un trabajador la supresión choca con obligaciones legales de
+ * conservación (nómina, contrato, finiquito, asistencia). Prometer un borrado
+ * instantáneo sería mentirle al titular y exponer a la empresa a borrar prueba
+ * que la ley obliga a mantener.
  */
 
 import React, { useState } from "react";
-import { Ban, FileEdit, Send } from "lucide-react";
+import { Ban, FileEdit, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  Aviso, Boton, BotonActualizar, CargandoPagina, ErrorCarga, Esqueleto, Estado, PortalPagina, Seccion, Tarjeta, Vacio,
+  Aviso,
+  Boton,
+  BotonActualizar,
+  CargandoPagina,
+  ErrorCarga,
+  Esqueleto,
+  Estado,
+  PortalPagina,
+  Seccion,
+  Tarjeta,
+  Vacio,
   type TonoEstado,
 } from "@/components/portal/ui";
 import { AreaTexto, CampoTexto } from "@/components/portal/perfil/CampoTexto";
 import { useCargaPortal } from "@/components/portal/perfil/useCargaPortal";
 import { fechaCorta } from "@/lib/portal/fechas";
+import { explicarCancelacionTrabajador } from "@/lib/domain/legal/derechosArcop";
 
-type Derecho = "rectificacion" | "oposicion";
+type Derecho = "rectificacion" | "cancelacion" | "oposicion";
 
 interface SolicitudDTO {
   id: string;
@@ -47,29 +64,47 @@ const ESTADO_TEXTO: Record<SolicitudDTO["estado"], string> = {
 function tonoDe(s: SolicitudDTO): TonoEstado {
   if (s.estado === "respondida") return "ok";
   if (s.estado === "rechazada") return "alerta";
-  return s.severidad === "vencido" ? "alerta" : s.severidad === "por_vencer" ? "pendiente" : "neutro";
+  return s.severidad === "vencido"
+    ? "alerta"
+    : s.severidad === "por_vencer"
+      ? "pendiente"
+      : "neutro";
 }
 
-const OPCIONES: { derecho: Derecho; titulo: string; ayuda: string; icono: typeof FileEdit }[] = [
+const OPCIONES: {
+  derecho: Derecho;
+  titulo: string;
+  ayuda: string;
+  icono: typeof FileEdit;
+}[] = [
   {
     derecho: "rectificacion",
     titulo: "Corregir un dato",
-    ayuda: "Úsalo cuando un dato tuyo está incorrecto, desactualizado o incompleto.",
+    ayuda:
+      "Úsalo cuando un dato tuyo está incorrecto, desactualizado o incompleto.",
     icono: FileEdit,
+  },
+  {
+    derecho: "cancelacion",
+    titulo: "Borrar mis datos",
+    ayuda: explicarCancelacionTrabajador(),
+    icono: Trash2,
   },
   {
     derecho: "oposicion",
     titulo: "Oponerme a un uso",
-    ayuda: "Úsalo cuando no quieres que se siga tratando un dato tuyo y no hay una obligación legal que lo impida.",
+    ayuda:
+      "Úsalo cuando no quieres que se siga tratando un dato tuyo y no hay una obligación legal que lo impida.",
     icono: Ban,
   },
 ];
 
 export default function DerechosArcopPage() {
-  const { cargandoSesion, authFetch, datos, cargando, error, recargar } = useCargaPortal<{ solicitudes: SolicitudDTO[] }>(
-    "/api/portal/derechos-arcop",
-    "No se pudieron cargar tus solicitudes.",
-  );
+  const { cargandoSesion, authFetch, datos, cargando, error, recargar } =
+    useCargaPortal<{ solicitudes: SolicitudDTO[] }>(
+      "/api/portal/derechos-arcop",
+      "No se pudieron cargar tus solicitudes.",
+    );
 
   const [mostrarForm, setMostrarForm] = useState(false);
   const [derecho, setDerecho] = useState<Derecho>("rectificacion");
@@ -85,7 +120,9 @@ export default function DerechosArcopPage() {
 
   const enviar = async () => {
     if (detalle.trim().length < 10) {
-      setErrorForm("Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 letras).");
+      setErrorForm(
+        "Cuéntanos con más detalle qué dato está mal o a qué te opones (mínimo 10 letras).",
+      );
       return;
     }
     setEnviando(true);
@@ -94,17 +131,30 @@ export default function DerechosArcopPage() {
       const res = await authFetch("/api/portal/derechos-arcop", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ derecho, detalle: detalle.trim(), campoObjetado: campoObjetado.trim() || undefined }),
+        body: JSON.stringify({
+          derecho,
+          detalle: detalle.trim(),
+          campoObjetado: campoObjetado.trim() || undefined,
+        }),
       });
       const cuerpo = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo enviar tu solicitud.");
-      toast.success("Enviamos tu solicitud. Tu empleador tiene 30 días corridos para responder.");
+      if (!res.ok)
+        throw new Error(cuerpo?.error ?? "No se pudo enviar tu solicitud.");
+      toast.success(
+        "Enviamos tu solicitud. Tu empleador tiene 30 días corridos para responder.",
+      );
       setDetalle("");
       setCampoObjetado("");
       setMostrarForm(false);
       await recargar();
     } catch (e) {
-      setErrorForm(e instanceof TypeError ? "Revisa tu conexión e inténtalo de nuevo." : e instanceof Error ? e.message : "No se pudo enviar tu solicitud.");
+      setErrorForm(
+        e instanceof TypeError
+          ? "Revisa tu conexión e inténtalo de nuevo."
+          : e instanceof Error
+            ? e.message
+            : "No se pudo enviar tu solicitud.",
+      );
     } finally {
       setEnviando(false);
     }
@@ -112,17 +162,25 @@ export default function DerechosArcopPage() {
 
   return (
     <PortalPagina
-      titulo="Corrección u oposición"
-      descripcion="Pide corregir un dato incorrecto u oponerte a un uso de tus datos. Tu empleador tiene 30 días corridos para responder."
+      titulo="Corrección, cancelación u oposición"
+      descripcion="Pide corregir un dato, eliminar tus datos u oponerte a un uso. Tu empleador tiene 30 días corridos para responder."
       volver={{ href: "/portal/mis-datos", etiqueta: "Mis datos personales" }}
-      acciones={<BotonActualizar onClick={() => void recargar()} cargando={cargando} />}
+      acciones={
+        <BotonActualizar onClick={() => void recargar()} cargando={cargando} />
+      }
     >
       {!mostrarForm ? (
-        <Boton icono={Send} completo onClick={() => setMostrarForm(true)}>Nueva solicitud</Boton>
+        <Boton icono={Send} completo onClick={() => setMostrarForm(true)}>
+          Nueva solicitud
+        </Boton>
       ) : (
         <Seccion titulo="Nueva solicitud">
           <Tarjeta className="flex flex-col gap-4">
-            <div role="group" aria-label="Qué quieres pedir" className="grid gap-2 sm:grid-cols-2">
+            <div
+              role="group"
+              aria-label="Qué quieres pedir"
+              className="grid gap-2 sm:grid-cols-3"
+            >
               {OPCIONES.map((o) => (
                 <Boton
                   key={o.derecho}
@@ -135,7 +193,16 @@ export default function DerechosArcopPage() {
                 </Boton>
               ))}
             </div>
-            <p className="text-[14px] leading-relaxed text-[var(--pt-text-soft)]">{opcion.ayuda}</p>
+
+            {derecho === "cancelacion" ? (
+              <Aviso tono="info" titulo="Antes de pedirlo, esto es lo que pasa">
+                {opcion.ayuda}
+              </Aviso>
+            ) : (
+              <p className="text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
+                {opcion.ayuda}
+              </p>
+            )}
 
             {derecho === "rectificacion" && (
               <CampoTexto
@@ -150,24 +217,50 @@ export default function DerechosArcopPage() {
               placeholder={
                 derecho === "rectificacion"
                   ? "Por ejemplo: mi dirección registrada es la antigua, me mudé en marzo de 2026 a…"
-                  : "Por ejemplo: no quiero que se siga usando mi número personal para…"
+                  : derecho === "cancelacion"
+                    ? "Por ejemplo: quiero que eliminen mis datos de contacto personales que ya no son necesarios…"
+                    : "Por ejemplo: no quiero que se siga usando mi número personal para…"
               }
               value={detalle}
               onChange={(e) => setDetalle(e.target.value)}
             />
 
-            {errorForm && <Aviso tono="peligro" titulo="No pudimos enviar tu solicitud">{errorForm}</Aviso>}
+            {errorForm && (
+              <Aviso tono="peligro" titulo="No pudimos enviar tu solicitud">
+                {errorForm}
+              </Aviso>
+            )}
 
             <div className="flex flex-col gap-2 sm:flex-row-reverse">
-              <Boton icono={Send} cargando={enviando} onClick={() => void enviar()}>Enviar solicitud</Boton>
-              <Boton variante="secundario" disabled={enviando} onClick={() => { setMostrarForm(false); setErrorForm(null); }}>Cancelar</Boton>
+              <Boton
+                icono={Send}
+                cargando={enviando}
+                onClick={() => void enviar()}
+              >
+                Enviar solicitud
+              </Boton>
+              <Boton
+                variante="secundario"
+                disabled={enviando}
+                onClick={() => {
+                  setMostrarForm(false);
+                  setErrorForm(null);
+                }}
+              >
+                Cancelar
+              </Boton>
             </div>
           </Tarjeta>
         </Seccion>
       )}
 
       <Seccion titulo="Tus solicitudes">
-        {!datos && (error ? <ErrorCarga mensaje={error} onReintentar={() => void recargar()} /> : <Esqueleto filas={2} alto={110} />)}
+        {!datos &&
+          (error ? (
+            <ErrorCarga mensaje={error} onReintentar={() => void recargar()} />
+          ) : (
+            <Esqueleto filas={2} alto={110} />
+          ))}
 
         {datos && solicitudes.length === 0 && (
           <Vacio
@@ -185,11 +278,17 @@ export default function DerechosArcopPage() {
               </p>
               <Estado tono={tonoDe(s)}>{ESTADO_TEXTO[s.estado]}</Estado>
             </div>
-            <p className="mt-2 whitespace-pre-line break-words text-[14px] leading-relaxed text-[var(--pt-text-soft)]">{s.detalle}</p>
+            <p className="mt-2 whitespace-pre-line break-words text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
+              {s.detalle}
+            </p>
             {s.respuesta && (
               <div className="mt-3 border-l-[3px] border-l-[var(--pt-ink)] bg-[var(--pt-elevated)] p-3">
-                <p className="text-[13px] font-semibold text-[var(--pt-text)]">Respuesta de tu empleador</p>
-                <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-[var(--pt-text-soft)]">{s.respuesta}</p>
+                <p className="text-[13px] font-semibold text-[var(--pt-text)]">
+                  Respuesta de tu empleador
+                </p>
+                <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
+                  {s.respuesta}
+                </p>
               </div>
             )}
             <p className="mt-3 text-[13px] text-[var(--pt-text-muted)]">
@@ -200,7 +299,8 @@ export default function DerechosArcopPage() {
       </Seccion>
 
       <p className="text-[13px] leading-relaxed text-[var(--pt-text-muted)]">
-        Si no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales.
+        Si no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia
+        de Protección de Datos Personales.
       </p>
     </PortalPagina>
   );
