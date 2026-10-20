@@ -5,8 +5,9 @@
  * cuando:
  *  - Se emite una nueva liquidación de sueldo
  *  - Un contrato queda disponible para firmar
- *  - Se aprueba una solicitud de vacaciones
- *  - Cualquier documento laboral se genera o modifica
+ *  - Se emite un finiquito para su revisión y firma
+ *  - Se aprueba o rechaza una solicitud de vacaciones
+ *  - Vencen documentos legales del trabajador (aviso al empleador)
  *
  * Si RESEND_API_KEY no está configurada, loguea el aviso y retorna ok: false
  * sin lanzar excepción — el flujo de RRHH continúa aunque el correo falle.
@@ -18,14 +19,6 @@ interface NotificacionLiquidacionParams {
   nombreTrabajador: string;
   periodo: string;
   alcanceLiquido: number;
-  portalUrl: string;
-}
-
-interface NotificacionDocumentoParams {
-  destinatario: string;
-  nombreTrabajador: string;
-  tipoDocumento: string;
-  empresaNombre: string;
   portalUrl: string;
 }
 
@@ -91,44 +84,6 @@ function htmlLiquidacion({
         <p style="margin:0 0 24px;font-size:14px;color:#4B5563;">Ingresa al portal para revisar el detalle y firmar electrónicamente tu liquidación.</p>
         <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
           <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver mi liquidación →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
-}
-
-function htmlDocumentoParaFirmar({
-  nombreTrabajador,
-  tipoDocumento,
-  empresaNombre,
-  portalUrl,
-}: NotificacionDocumentoParams): string {
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Documento para firmar — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Documento pendiente</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${nombreTrabajador}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;"><strong>${empresaNombre}</strong> ha generado un <strong>${tipoDocumento}</strong> que requiere tu firma electrónica.</p>
-        <div style="background:#FFF7ED;border:1px solid #F59E0B;border-radius:8px;padding:16px;margin-bottom:24px;">
-          <p style="margin:0;font-size:13px;color:#B45309;font-weight:600;">⚠ Acción requerida</p>
-          <p style="margin:4px 0 0;font-size:13px;color:#92400E;">Revisa el documento y firma con tu PIN de firma electrónica antes de la fecha indicada.</p>
-        </div>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Firmar documento →</a>
         </td></tr></table>
       </td></tr>
       <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
@@ -248,16 +203,6 @@ export async function notificarLiquidacion(
     params.destinatario,
     `Tu liquidación de ${params.periodo} está disponible — ObraPro`,
     htmlLiquidacion(params),
-  );
-}
-
-export async function notificarDocumentoParaFirmar(
-  params: NotificacionDocumentoParams,
-): Promise<EmailResult> {
-  return enviar(
-    params.destinatario,
-    `${params.tipoDocumento} pendiente de firma — ObraPro`,
-    htmlDocumentoParaFirmar(params),
   );
 }
 

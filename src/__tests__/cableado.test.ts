@@ -56,7 +56,8 @@ function archivosFuente(desde: string = SRC): string[] {
   return salida.filter((f) => f !== ESTE_ARCHIVO);
 }
 
-const leer = (rutaRelativa: string) => readFileSync(join(RAIZ, rutaRelativa), "utf8");
+const leer = (rutaRelativa: string) =>
+  readFileSync(join(RAIZ, rutaRelativa), "utf8");
 
 /** Líneas que no son comentario de línea ni continuación de bloque. */
 function lineasDeCodigo(contenido: string): { n: number; texto: string }[] {
@@ -96,9 +97,7 @@ describe("no se apaga el compilador", () => {
    * simulaba firmar y enviar al SII y devolvía éxito. Se reemplazó por un stub
    * que lanza excepción, con el chequeo de tipos encendido.
    */
-  const HEREDADOS = [
-    "src/scripts/migrations/unify_users.ts",
-  ];
+  const HEREDADOS = ["src/scripts/migrations/unify_users.ts"];
 
   const conNoCheck = TODOS.filter((f) =>
     /^\s*(\/\/|\/\*)\s*@ts-nocheck/m.test(leer(f)),
@@ -123,8 +122,12 @@ describe("el servidor no usa el SDK de cliente de Firebase", () => {
    */
   it("ninguna ruta de API importa firebase/firestore ni @/lib/firebase", () => {
     const infractoras = RUTAS_API.filter((f) => {
-      const codigo = lineasDeCodigo(leer(f)).map((l) => l.texto).join("\n");
-      return /from\s+["'](firebase\/firestore|@\/lib\/firebase)["']/.test(codigo);
+      const codigo = lineasDeCodigo(leer(f))
+        .map((l) => l.texto)
+        .join("\n");
+      return /from\s+["'](firebase\/firestore|@\/lib\/firebase)["']/.test(
+        codigo,
+      );
     });
     expect(infractoras).toEqual([]);
   });
@@ -137,7 +140,8 @@ describe("la organización sale del token, nunca del cliente", () => {
    * resuelve siempre desde el token verificado.
    */
   it("ninguna ruta de API lee organizationId de la petición", () => {
-    const patron = /\b(body|payload|datos)\.(organizationId|orgId)\b|searchParams\.get\(\s*["'](organizationId|orgId)["']/;
+    const patron =
+      /\b(body|payload|datos)\.(organizationId|orgId)\b|searchParams\.get\(\s*["'](organizationId|orgId)["']/;
     const infractoras = RUTAS_API.filter((f) =>
       lineasDeCodigo(leer(f)).some((l) => patron.test(l.texto)),
     );
@@ -155,20 +159,25 @@ describe("toda notificación tiene quien la dispare", () => {
   const DIR_EMAIL = "src/lib/services/email/";
 
   /**
-   * Sin llamador hoy. `notificarDocumentoParaFirmar` está escrita y probada
-   * pero ningún flujo la invoca: falta decidir desde dónde se dispara (envío
-   * de contrato u ODI a la firma del trabajador). Queda listada para que sea
-   * una decisión pendiente y visible, no un olvido.
+   * Vacía a propósito. `notificarDocumentoParaFirmar` era una función genérica
+   * que nunca se conectó: sus dos casos reales ya tienen su propia función
+   * cableada — el contrato usa `notificarContratoCreado` (POST
+   * /api/rrhh/contratos/[id]/notificar) y el finiquito usa `notificarFiniquito`
+   * (POST /api/rrhh/finiquitos/[id]/notificar). Mantener la genérica sin
+   * llamador era código muerto con apariencia de pendiente. Si aparece una
+   * notificación nueva sin hogar, el test vuelve a fallar y exige decidir.
    */
-  const SIN_LLAMADOR_CONOCIDO = ["notificarDocumentoParaFirmar"];
+  const SIN_LLAMADOR_CONOCIDO: string[] = [];
 
   const exportadas = TODOS.filter((f) => f.startsWith(DIR_EMAIL)).flatMap((f) =>
-    [...leer(f).matchAll(/^export\s+(?:async\s+)?function\s+(notificar\w+)/gm)].map(
-      (m) => m[1],
-    ),
+    [
+      ...leer(f).matchAll(/^export\s+(?:async\s+)?function\s+(notificar\w+)/gm),
+    ].map((m) => m[1]),
   );
 
-  const consumidores = TODOS.filter((f) => !f.startsWith(DIR_EMAIL)).map(leer).join("\n");
+  const consumidores = TODOS.filter((f) => !f.startsWith(DIR_EMAIL))
+    .map(leer)
+    .join("\n");
 
   it("encuentra las notificaciones declaradas", () => {
     // Si este número cae a cero, el escaneo se rompió y las demás
@@ -237,7 +246,9 @@ describe("la facturación electrónica no simula", () => {
   const WORKER = "src/workers/invoiceWorker.ts";
 
   const codigoDe = (ruta: string) =>
-    lineasDeCodigo(leer(ruta)).map((l) => l.texto).join("\n");
+    lineasDeCodigo(leer(ruta))
+      .map((l) => l.texto)
+      .join("\n");
 
   it("el procesador invoca la firma y el envío reales", () => {
     const codigo = codigoDe(PROCESADOR);

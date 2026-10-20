@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
+import { avisoPortalFiniquito } from "@/lib/rrhh/portalFiniquito";
 
 interface Props {
   trabajador: Trabajador;
@@ -30,6 +31,12 @@ interface Props {
 export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
   const { user } = useAuth();
   const habilitado = Boolean(trabajador.portalUid);
+  // P6: si el trabajador salió de la empresa y todavía tiene portal, hay que
+  // explicar por qué NO se revoca solo y qué hacer una vez firmado el finiquito.
+  const avisoFiniquito = avisoPortalFiniquito({
+    estado: trabajador.estado,
+    tienePortal: habilitado,
+  });
 
   const [enviando, setEnviando] = useState(false);
   const [claveGenerada, setClaveGenerada] = useState<string | null>(null);
@@ -128,6 +135,18 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
           por una que solo él sepa: hasta que lo haga, no puede ver sus
           liquidaciones. Ya no necesita un correo personal.
         </p>
+
+        {avisoFiniquito && (
+          <div className="rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-4 flex gap-3 items-start">
+            <Info
+              size={16}
+              className="shrink-0 mt-0.5 text-[var(--status-warning)]"
+            />
+            <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              {avisoFiniquito}
+            </p>
+          </div>
+        )}
 
         {claveGenerada && (
           <div className="rounded-xl border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] p-4 space-y-2">
