@@ -13,6 +13,7 @@ import {
   MAX_CHARS_TEXTO_GUARDADO,
   MIN_CHARS_TEXTO_VALIDO,
 } from "@/lib/services/licitacionBasesAiService";
+import { modeloActual } from "@/lib/ai/asistentes/gemini";
 
 /**
  * POST /api/licitaciones/analizar-bases
@@ -145,7 +146,7 @@ export async function POST(req: Request) {
     const analisis = await analizarBasesConIA(texto);
     const analisisIA = {
       generadoEn: new Date().toISOString(),
-      modelo: "gemini-1.5-flash",
+      modelo: modeloActual(),
       hashTexto: hash,
       generadoPorUid: auth.uid,
     };

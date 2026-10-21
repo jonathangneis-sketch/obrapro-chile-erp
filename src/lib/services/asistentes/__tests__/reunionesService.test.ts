@@ -169,7 +169,7 @@ describe("generarActa", () => {
     expect(acta.compromisos[0].cita?.verificada).toBe(true);
     // la causa de una tarjeta inventada se descarta; la real se conserva
     expect(acta.causasPropuestas.map((k) => k.tarjetaId)).toEqual(["t-mold"]);
-    expect(res.reunion.trazabilidad).toMatchObject({ modelo: "gemini-2.5-flash", versionPrompt: "reuniones-acta@v1", creadoPor: "u1" });
+    expect(res.reunion.trazabilidad).toMatchObject({ modelo: "gemini-3.8-flash", versionPrompt: "reuniones-acta@v1", creadoPor: "u1" });
     expect(res.reunion.estado).toBe("borrador");
   });
 

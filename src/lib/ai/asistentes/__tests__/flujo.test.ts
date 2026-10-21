@@ -91,7 +91,7 @@ describe("flujo de un asistente con LLM simulado", () => {
     expect(datos.noEncontrado).toHaveLength(1);
 
     // trazabilidad
-    expect(modelo).toBe("gemini-2.5-flash");
+    expect(modelo).toBe("gemini-3.8-flash");
     expect(hashContenido(paginas, "revisor-contratos@v1")).toMatch(/^[0-9a-f]{64}$/);
 
     // el modelo recibió datos delimitados y el documento hostil no pudo cerrar el bloque

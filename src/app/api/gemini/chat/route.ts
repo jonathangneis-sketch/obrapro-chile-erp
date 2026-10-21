@@ -7,6 +7,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { withRetry } from "@/lib/infrastructure/retry";
+import { modeloActual } from "@/lib/ai/asistentes/gemini";
 
 /**
  * ObraPro Chile — Ruta de IA Académica (Gemini)
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
+    const model = genAI.getGenerativeModel({ model: modeloActual() });
 
     const systemPrompt = `Eres un Asistente Académico de ObraPro Chile especializado en Ingeniería Civil en Construcción.
 Estás ayudando con la asignatura: ${subject || "Ingeniería General"}.

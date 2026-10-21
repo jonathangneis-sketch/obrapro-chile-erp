@@ -26,6 +26,7 @@ import {
 } from "@/lib/security/apiAuth";
 // 🔐 Verificación criptográfica real del JWT de Firebase (reemplaza hasValidSession)
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { modeloActual } from "@/lib/ai/asistentes/gemini";
 
 const COPILOTO_RATE_LIMIT = { windowMs: 60 * 60_000, max: 60 }; // 60 req/hora
 
@@ -431,7 +432,7 @@ async function* streamGemini(
   userMessage: string,
   apiKey: string,
 ): AsyncGenerator<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?key=${apiKey}&alt=sse`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modeloActual())}:streamGenerateContent?key=${apiKey}&alt=sse`;
 
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
