@@ -89,6 +89,16 @@ export function ThemeProvider({ children, uid = null }: ThemeProviderProps) {
     return DEFAULT_THEME;
   });
 
+  // Al hidratar, el estado puede quedar con el tema del servidor (DEFAULT_THEME)
+  // aunque el script de layout.tsx ya haya pintado el tema guardado. Se veía en
+  // modo oscuro: la página oscura, pero el botón decía «Cambiar a modo oscuro»
+  // y el primer toque no hacía nada visible. Se sincroniza una vez con el DOM.
+  useEffect(() => {
+    const fromDOM = normalizeThemeId(document.documentElement.getAttribute("data-theme"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincronización única con el tema ya aplicado al DOM antes de hidratar.
+    if (fromDOM) setThemeState((actual) => (actual === fromDOM ? actual : fromDOM));
+  }, []);
+
   // Sincronizar con Firestore cuando el usuario se autentica
   useEffect(() => {
     if (!uid) return;

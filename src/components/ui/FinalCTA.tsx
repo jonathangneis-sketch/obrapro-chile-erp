@@ -33,7 +33,7 @@ export function FinalCTA() {
             >
               Agenda una demo
             </button>
-            <Link href="/login?tab=register" className="lp-btn lp-btn--secondary w-full sm:w-auto">
+            <Link prefetch={false} href="/login?tab=register" className="lp-btn lp-btn--secondary w-full sm:w-auto">
               Crear cuenta gratis
             </Link>
           </div>

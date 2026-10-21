@@ -308,7 +308,7 @@ function UnirseContenido() {
               </div>
               <a
                 href="/dashboard"
-                className="mt-2 text-[13px] text-[var(--accent)] hover:underline"
+                className="mt-2 inline-flex min-h-11 items-center px-2 text-[13px] text-[var(--accent)] hover:underline"
               >
                 Ir al dashboard →
               </a>

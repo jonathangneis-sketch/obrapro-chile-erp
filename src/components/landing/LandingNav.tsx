@@ -103,7 +103,7 @@ export function LandingNav() {
             <Link href="/portal/login" className="lp-navlink">
               Portal trabajadores
             </Link>
-            <Link href="/login" className="lp-navlink">
+            <Link prefetch={false} href="/login" className="lp-navlink">
               Ingresar
             </Link>
             <button
@@ -227,7 +227,7 @@ export function LandingNav() {
                 >
                   Portal trabajadores
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href="/login"
                   className="lp-btn lp-btn--secondary w-full"
                   onClick={() => setAbierto(false)}

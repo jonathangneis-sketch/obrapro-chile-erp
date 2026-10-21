@@ -71,6 +71,8 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <Link
       href={href}
+      // /login comparte el límite de 10 solicitudes/min por IP del proxy: no se precarga.
+      prefetch={href.startsWith("/login") ? false : undefined}
       className="inline-flex min-h-11 items-center text-[0.9375rem] hover:underline underline-offset-4"
       style={{ color: "var(--lp-muted)" }}
     >

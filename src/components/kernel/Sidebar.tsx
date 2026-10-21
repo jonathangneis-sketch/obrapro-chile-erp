@@ -272,27 +272,27 @@ const SECCIONES_GLOBALES: SeccionNavCard[] = [
 function Badge({ tipo }: { tipo: BadgeTipo }) {
   if (tipo === "core") {
     return (
-      <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
+      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
         CORE
       </span>
     );
   }
   if (tipo === "pro") {
     return (
-      <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25 shadow-2xs">
+      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25 shadow-2xs">
         PRO
       </span>
     );
   }
   if (tipo === "beta") {
     return (
-      <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25 shadow-2xs">
+      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25 shadow-2xs">
         BETA
       </span>
     );
   }
   return (
-    <span className="text-[8.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
+    <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
       NUEVO
     </span>
   );
@@ -739,10 +739,10 @@ export default function Sidebar() {
 
           {/* Fila Inferior: Versión + Paleta de Temas + Logout */}
           <div className="sidebar-label flex items-center justify-between pt-3 px-1 text-[var(--text-muted)]">
-            <div className="font-mono text-[9px] font-semibold tracking-wider uppercase text-slate-500 dark:text-slate-400 leading-tight">
+            <div className="font-mono text-[9.5px] font-semibold tracking-wider uppercase text-[var(--text-muted)] leading-tight">
               OBRAPRO CHILE{" "}
-              <span className="text-[8px] opacity-75 font-normal">
-                V1.0 © 2026
+              <span className="font-normal">
+                © 2026
               </span>
             </div>
 

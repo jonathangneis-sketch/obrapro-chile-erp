@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { debeBorrarSesionServidor, escribirMarcaSesion } from "@/lib/auth/marcaSesionServidor";
 import {
   User,
   onAuthStateChanged,
@@ -58,19 +59,24 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 /**
  * Setea o borra la cookie __session enviando el Firebase ID Token real al servidor.
  * El servidor verifica el JWT contra la JWKS de Google antes de setear la cookie.
+ *
+ * `forzar` borra aunque la marca diga que no hay sesión (cierre de sesión explícito).
  */
-async function setSessionCookie(user: User | null): Promise<void> {
+async function setSessionCookie(user: User | null, { forzar = false }: { forzar?: boolean } = {}): Promise<void> {
   try {
     if (user === null) {
+      if (!debeBorrarSesionServidor({ forzar })) return;
       await fetch("/api/auth/session", { method: "DELETE" });
+      escribirMarcaSesion(false);
     } else {
       const idToken = await user.getIdToken();
       if (!idToken) return; // Demo stub sin token real — no hay cookie que setear
-      await fetch("/api/auth/session", {
+      const res = await fetch("/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken }),
       });
+      if (res.ok) escribirMarcaSesion(true);
     }
   } catch {
     // Non-fatal: el proxy revalidará en la próxima request
@@ -541,14 +547,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSesion(null);
       document.cookie = "guest_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       document.cookie = "session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-      await setSessionCookie(null);
+      await setSessionCookie(null, { forzar: true });
       if (isFirebaseConfigured) {
         await firebaseSignOut(auth);
       }
     } catch (err) {
       console.error("[AuthContext] Error al cerrar sesión:", err);
       setUser(null);
-      void setSessionCookie(null);
+      void setSessionCookie(null, { forzar: true });
     }
   };
 

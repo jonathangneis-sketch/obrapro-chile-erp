@@ -39,13 +39,13 @@ export function Hero() {
             >
               Agenda una demo
             </button>
-            <Link href="/login" className="lp-btn lp-btn--secondary w-full sm:w-auto">
+            <Link prefetch={false} href="/login" className="lp-btn lp-btn--secondary w-full sm:w-auto">
               Probar el entorno de demostración
             </Link>
           </div>
           <p className="lp-body mt-5">
             ¿Ya tienes cuenta?{" "}
-            <Link href="/login" className="font-semibold underline underline-offset-4" style={{ color: "var(--lp-ink)" }}>
+            <Link prefetch={false} href="/login" className="font-semibold underline underline-offset-4" style={{ color: "var(--lp-ink)" }}>
               Ingresar
             </Link>
           </p>
