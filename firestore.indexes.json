@@ -1,11 +1,19 @@
 {
   "indexes": [
     {
+      "collectionGroup": "accesos_panel",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "fecha", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "recursos",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "activo",        "order": "ASCENDING" },
+        { "fieldPath": "activo", "order": "ASCENDING" },
         { "fieldPath": "actualizadoEn", "order": "DESCENDING" }
       ]
     },
@@ -22,7 +30,7 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "fecha",          "order": "DESCENDING" }
+        { "fieldPath": "fecha", "order": "DESCENDING" }
       ]
     },
     {
@@ -30,8 +38,8 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "fechaISO",       "order": "ASCENDING" },
-        { "fieldPath": "timestamp",      "order": "ASCENDING" }
+        { "fieldPath": "fechaISO", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "ASCENDING" }
       ]
     },
     {
@@ -39,9 +47,9 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "fechaISO",       "order": "ASCENDING" },
-        { "fieldPath": "proyectoId",     "order": "ASCENDING" },
-        { "fieldPath": "timestamp",      "order": "ASCENDING" }
+        { "fieldPath": "fechaISO", "order": "ASCENDING" },
+        { "fieldPath": "proyectoId", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "ASCENDING" }
       ]
     },
     {
@@ -49,26 +57,26 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "trabajadorId",   "order": "ASCENDING" },
-        { "fieldPath": "timestamp",      "order": "DESCENDING" }
+        { "fieldPath": "trabajadorId", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
       ]
     },
     {
       "collectionGroup": "marcajes_asistencia",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "estado",        "order": "ASCENDING" },
-        { "fieldPath": "trabajadorId",  "order": "ASCENDING" },
-        { "fieldPath": "timestamp",     "order": "DESCENDING" }
+        { "fieldPath": "estado", "order": "ASCENDING" },
+        { "fieldPath": "trabajadorId", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
       ]
     },
     {
       "collectionGroup": "marcajes_asistencia",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
-        { "fieldPath": "trabajadorId",  "order": "ASCENDING" },
-        { "fieldPath": "estado",        "order": "ASCENDING" },
-        { "fieldPath": "timestamp",     "order": "DESCENDING" }
+        { "fieldPath": "trabajadorId", "order": "ASCENDING" },
+        { "fieldPath": "estado", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
       ]
     },
     {
@@ -76,9 +84,9 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "trabajadorId",   "order": "ASCENDING" },
-        { "fieldPath": "fechaISO",       "order": "ASCENDING" },
-        { "fieldPath": "timestamp",      "order": "DESCENDING" }
+        { "fieldPath": "trabajadorId", "order": "ASCENDING" },
+        { "fieldPath": "fechaISO", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
       ]
     },
     {
@@ -86,7 +94,7 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "fecha",          "order": "ASCENDING" }
+        { "fieldPath": "fecha", "order": "ASCENDING" }
       ]
     },
     {
@@ -94,8 +102,8 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "fecha",          "order": "ASCENDING" },
-        { "fieldPath": "proyectoId",     "order": "ASCENDING" }
+        { "fieldPath": "fecha", "order": "ASCENDING" },
+        { "fieldPath": "proyectoId", "order": "ASCENDING" }
       ]
     },
     {
@@ -103,7 +111,7 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "trabajadorId", "order": "ASCENDING" },
-        { "fieldPath": "fecha",        "order": "ASCENDING" }
+        { "fieldPath": "fecha", "order": "ASCENDING" }
       ]
     },
     {
@@ -111,8 +119,8 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "proyectoId",     "order": "ASCENDING" },
-        { "fieldPath": "activo",         "order": "ASCENDING" }
+        { "fieldPath": "proyectoId", "order": "ASCENDING" },
+        { "fieldPath": "activo", "order": "ASCENDING" }
       ]
     },
     {
@@ -120,8 +128,8 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "archivado",      "order": "ASCENDING" },
-        { "fieldPath": "creadoEn",       "order": "DESCENDING" }
+        { "fieldPath": "archivado", "order": "ASCENDING" },
+        { "fieldPath": "creadoEn", "order": "DESCENDING" }
       ]
     },
     {
@@ -129,16 +137,16 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "empresaId", "order": "ASCENDING" },
-        { "fieldPath": "creadoEn",  "order": "DESCENDING" }
+        { "fieldPath": "creadoEn", "order": "DESCENDING" }
       ]
     },
     {
       "collectionGroup": "ordenes_compra",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "empresaId",  "order": "ASCENDING" },
+        { "fieldPath": "empresaId", "order": "ASCENDING" },
         { "fieldPath": "proyectoId", "order": "ASCENDING" },
-        { "fieldPath": "creadoEn",   "order": "DESCENDING" }
+        { "fieldPath": "creadoEn", "order": "DESCENDING" }
       ]
     },
     {
@@ -146,60 +154,60 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "organizationId", "order": "ASCENDING" },
-        { "fieldPath": "apellidos",      "order": "ASCENDING" }
+        { "fieldPath": "apellidos", "order": "ASCENDING" }
       ]
     },
     {
       "collectionGroup": "cost_ledger",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "obraId",  "order": "ASCENDING" },
-        { "fieldPath": "tipo",   "order": "ASCENDING" },
-        { "fieldPath": "fecha",  "order": "DESCENDING" }
+        { "fieldPath": "obraId", "order": "ASCENDING" },
+        { "fieldPath": "tipo", "order": "ASCENDING" },
+        { "fieldPath": "fecha", "order": "DESCENDING" }
       ]
     },
     {
       "collectionGroup": "cost_ledger",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "obraId",     "order": "ASCENDING" },
+        { "fieldPath": "obraId", "order": "ASCENDING" },
         { "fieldPath": "partidaId", "order": "ASCENDING" },
-        { "fieldPath": "tipo",      "order": "ASCENDING" }
+        { "fieldPath": "tipo", "order": "ASCENDING" }
       ]
     },
     {
       "collectionGroup": "cost_ledger",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "obraId",     "order": "ASCENDING" },
+        { "fieldPath": "obraId", "order": "ASCENDING" },
         { "fieldPath": "categoria", "order": "ASCENDING" },
-        { "fieldPath": "fecha",     "order": "DESCENDING" }
+        { "fieldPath": "fecha", "order": "DESCENDING" }
       ]
     },
     {
       "collectionGroup": "cost_ledger",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "obraId",           "order": "ASCENDING" },
-        { "fieldPath": "idempotencyKey",   "order": "ASCENDING" }
+        { "fieldPath": "obraId", "order": "ASCENDING" },
+        { "fieldPath": "idempotencyKey", "order": "ASCENDING" }
       ]
     },
     {
       "collectionGroup": "cost_ledger",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "obraId",     "order": "ASCENDING" },
+        { "fieldPath": "obraId", "order": "ASCENDING" },
         { "fieldPath": "origenTipo", "order": "ASCENDING" },
-        { "fieldPath": "origenId",   "order": "ASCENDING" }
+        { "fieldPath": "origenId", "order": "ASCENDING" }
       ]
     },
     {
       "collectionGroup": "cost_ledger",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "obraId",    "order": "ASCENDING" },
+        { "fieldPath": "obraId", "order": "ASCENDING" },
         { "fieldPath": "partidaId", "order": "ASCENDING" },
-        { "fieldPath": "fecha",     "order": "DESCENDING" }
+        { "fieldPath": "fecha", "order": "DESCENDING" }
       ]
     },
     {

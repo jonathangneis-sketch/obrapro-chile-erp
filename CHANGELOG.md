@@ -191,8 +191,9 @@ del panel de empresas (Parte C detrás de bandera).
   testeada. Encenderlo requiere activar Identity Platform y el proveedor TOTP en
   la consola de Google Cloud.
 
-**Requiere desplegar `firestore.rules`** (colecciones `rut_empresas` y
-`accesos_panel`, solo Admin SDK).
+**Requiere desplegar `firestore.rules` e `firestore.indexes.json`** (colecciones
+`rut_empresas` y `accesos_panel` solo Admin SDK; índice compuesto `accesos_panel`
+por `uid` + `fecha`).
 
 ---
 
