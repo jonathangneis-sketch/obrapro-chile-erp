@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarTokenEdge, esTokenDePortal } from "@/lib/auth/verifySession";
 import { adminAuth } from "@/lib/firebaseAdmin";
+import { registrarAccesoPanel } from "@/lib/services/accesoPanelService";
 import {
   checkRateLimit,
   getClientIp,
@@ -73,6 +74,29 @@ export async function POST(request: NextRequest) {
       maxAge: 60 * 60, // 1 hora
       path: "/",
     });
+
+    /**
+     * Registro de accesos al panel (Parte C, punto 8). Este es el punto exacto
+     * en que un login se completa, así que aquí se deja la huella: hora, IP,
+     * dispositivo y si es un equipo ya visto. Si es la primera vez que aparece
+     * el dispositivo, `registrarAccesoPanel` manda un correo de aviso. No es
+     * fatal: si el registro o el aviso fallan, el login sigue.
+     */
+    await registrarAccesoPanel({
+      uid: claims.sub ?? "",
+      email: typeof claims.email === "string" ? claims.email : null,
+      ip,
+      userAgent: request.headers.get("user-agent"),
+      proveedor:
+        typeof (claims as { firebase?: { sign_in_provider?: string } }).firebase
+          ?.sign_in_provider === "string"
+          ? ((claims as { firebase?: { sign_in_provider?: string } }).firebase!
+              .sign_in_provider as string)
+          : null,
+    }).catch(() => {
+      // Silencioso a propósito: el acceso ya quedó registrado en la cookie.
+    });
+
     return response;
   } catch {
     return NextResponse.json({ error: "Error interno" }, { status: 500 });

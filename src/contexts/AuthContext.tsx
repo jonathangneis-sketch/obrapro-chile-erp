@@ -1,7 +1,10 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { debeBorrarSesionServidor, escribirMarcaSesion } from "@/lib/auth/marcaSesionServidor";
+import {
+  debeBorrarSesionServidor,
+  escribirMarcaSesion,
+} from "@/lib/auth/marcaSesionServidor";
 import {
   User,
   onAuthStateChanged,
@@ -21,6 +24,7 @@ import { orgPersonalId } from "@/types/organizacion";
 import type { SesionActiva } from "@/types/organizacion";
 import type { RolObrasPro } from "@/types/core";
 import { esRolValido } from "@/lib/domain/rbac/permissions";
+import { errorRequiereMfa } from "@/lib/auth/mfaTotp";
 
 /**
  * ObraPro Chile — AuthContext
@@ -62,7 +66,10 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
  *
  * `forzar` borra aunque la marca diga que no hay sesión (cierre de sesión explícito).
  */
-async function setSessionCookie(user: User | null, { forzar = false }: { forzar?: boolean } = {}): Promise<void> {
+async function setSessionCookie(
+  user: User | null,
+  { forzar = false }: { forzar?: boolean } = {},
+): Promise<void> {
   try {
     if (user === null) {
       if (!debeBorrarSesionServidor({ forzar })) return;
@@ -92,7 +99,10 @@ async function setSessionCookie(user: User | null, { forzar = false }: { forzar?
  * Sin este paso, tras desplegar las Rules v2 los usuarios existentes quedarían
  * sin claim → isAuth() = false → "Missing or insufficient permissions".
  */
-async function ensureOrgClaim(user: User, organizationId: string): Promise<void> {
+async function ensureOrgClaim(
+  user: User,
+  organizationId: string,
+): Promise<void> {
   try {
     const tokenResult = await user.getIdTokenResult();
     if (tokenResult.claims.organizationId === organizationId) return;
@@ -116,7 +126,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [sesion, setSesion] = useState<SesionActiva | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const isFirebaseConfigured = !!(process.env.NEXT_PUBLIC_FIREBASE_API_KEY) && !!auth.app;
+  const isFirebaseConfigured =
+    !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY && !!auth.app;
   // Fail-closed (mejor práctica de seguridad, jul-2026): el modo demo —que
   // concede una sesión sin backend real— SOLO se permite fuera de producción.
   // Si en un despliegue de producción faltara la config de Firebase (error de
@@ -130,7 +141,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (sesion) {
       import("@sentry/nextjs").then((Sentry) => {
-        Sentry.setUser({ id: sesion.uid, empresaId: sesion.organizationId, rol: sesion.rolTenancy });
+        Sentry.setUser({
+          id: sesion.uid,
+          empresaId: sesion.organizationId,
+          rol: sesion.rolTenancy,
+        });
       });
     } else {
       import("@sentry/nextjs").then((Sentry) => {
@@ -141,7 +156,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
-      console.warn("[AuthContext] Firebase no configurado — modo degradado sin sesión.");
+      console.warn(
+        "[AuthContext] Firebase no configurado — modo degradado sin sesión.",
+      );
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
       return;
@@ -154,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       clearTimeout(timeout);
-      
+
       setUser((prevUser) => {
         // Evitar que Firebase borre el usuario demo local si la API key es inválida
         if (prevUser?.uid?.startsWith("demo-") && currentUser === null) {
@@ -174,7 +191,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (currentUser.isAnonymous || currentUser.uid.startsWith("demo-")) {
           organizacionService
             .asegurarOrgPersonal(currentUser)
-            .then(async s => {
+            .then(async (s) => {
               // Setear el JWT claim también para usuarios anónimos; sin él
               // las Firestore Rules bloquean todas las consultas del dashboard.
               await ensureOrgClaim(currentUser, s.organizationId);
@@ -227,9 +244,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   orgData?: Record<string, unknown>,
                 ): "owner" | "editor" | "lector" => {
                   if (!orgData) return "owner";
-                  const members = orgData.members as Record<string, string> | undefined;
+                  const members = orgData.members as
+                    Record<string, string> | undefined;
                   const rolRaw = members?.[uid];
-                  if (rolRaw === "owner" || rolRaw === "editor" || rolRaw === "lector") {
+                  if (
+                    rolRaw === "owner" ||
+                    rolRaw === "editor" ||
+                    rolRaw === "lector"
+                  ) {
                     return rolRaw;
                   }
                   return "owner"; // fallback seguro: dueño de org personal
@@ -266,19 +288,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
                 if (userDoc.exists() && userDoc.data()?.organizationId) {
                   // Empresa configurada (personal o compartida vía invitación).
-                  const organizationId = userDoc.data().organizationId as string;
+                  const organizationId = userDoc.data()
+                    .organizationId as string;
                   await ensureOrgClaim(currentUser, organizationId);
 
                   // Leer org para extraer rolTenancy real del mapa members
                   let rolTenancy: "owner" | "editor" | "lector" = "owner";
                   try {
-                    const orgSnap = await getDoc(doc(db, "organizaciones", organizationId));
+                    const orgSnap = await getDoc(
+                      doc(db, "organizaciones", organizationId),
+                    );
                     rolTenancy = resolveRolTenancy(
                       organizationId,
                       currentUser.uid,
                       orgSnap.data() as Record<string, unknown> | undefined,
                     );
-                  } catch { /* no-op: usa fallback owner */ }
+                  } catch {
+                    /* no-op: usa fallback owner */
+                  }
 
                   const rolAplicacion = resolveRolAplicacion(
                     userDoc.data().rolAplicacion as string | undefined,
@@ -351,7 +378,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearTimeout(timeout);
       unsubscribe();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const signInWithGoogle = async () => {
@@ -363,7 +390,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await cred.user.getIdToken(true);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Error al iniciar sesión con Google";
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Error al iniciar sesión con Google";
       if (
         typeof err === "object" &&
         err !== null &&
@@ -399,9 +429,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const activateDemoSession = (reason: string) => {
       const guestUid = `demo-${Date.now()}`;
-      console.warn(`[AuthContext] Modo demo activado (${reason}). Firebase no disponible. El dashboard no estará accesible.`);
+      console.warn(
+        `[AuthContext] Modo demo activado (${reason}). Firebase no disponible. El dashboard no estará accesible.`,
+      );
       // Stub mínimo que satisface el contrato de User sin exponer métodos que lancen excepciones
-      const demoUser: Pick<User, "uid" | "isAnonymous" | "displayName" | "email"> & {
+      const demoUser: Pick<
+        User,
+        "uid" | "isAnonymous" | "displayName" | "email"
+      > & {
         getIdToken: () => Promise<string>;
       } = {
         uid: guestUid,
@@ -412,8 +447,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       setUser(demoUser as unknown as User);
       void organizacionService
-        .asegurarOrgPersonal({ uid: guestUid, displayName: "Invitado", isAnonymous: true })
-        .then(s => setSesion(s));
+        .asegurarOrgPersonal({
+          uid: guestUid,
+          displayName: "Invitado",
+          isAnonymous: true,
+        })
+        .then((s) => setSesion(s));
       // Seteamos una cookie básica para que el proxy permita el acceso
       document.cookie = "guest_session=true; path=/";
     };
@@ -439,7 +478,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       if (allowDemoMode) {
-        console.warn("[AuthContext] Modo demo activado (Login por email simulado).");
+        console.warn(
+          "[AuthContext] Modo demo activado (Login por email simulado).",
+        );
         const demoUser = {
           uid: `demo-local-${Date.now()}`,
           isAnonymous: false,
@@ -452,15 +493,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (err: unknown) {
-      // No distinguir "usuario no existe" de "contraseña incorrecta": revelar
-      // cuál de las dos cosas falló permite a un atacante enumerar correos
-      // registrados en el sistema (account enumeration). Mensaje único para
-      // ambos casos. Logueamos como warn para evitar el overlay en Next.js.
-      console.warn("[AuthContext] Error en Email Sign-In:", (err as Error)?.message || err);
+      /**
+       * Segundo factor (Parte C, punto 4). Si el rol exige MFA y la cuenta lo
+       * tiene enrolado, Firebase no completa el login: devuelve
+       * `auth/multi-factor-auth-required` con un resolver. Cuando el
+       * interruptor está apagado (`NEXT_PUBLIC_MFA_TOTP` sin poner) esta rama
+       * no se activa nunca. Se re-lanza el error para que la pantalla de login
+       * lo detecte con `errorRequiereMfa` y muestre el paso del código.
+       *
+       * No distinguir "usuario no existe" de "contraseña incorrecta": revelar
+       * cuál de las dos cosas falló permite enumerar correos registrados.
+       */
+      console.warn(
+        "[AuthContext] Error en Email Sign-In:",
+        (err as Error)?.message || err,
+      );
+      if (errorRequiereMfa(err)) {
+        setError("Ingresa el código de tu aplicación de autenticación.");
+        throw err;
+      }
       const code = (err as { code?: string })?.code ?? "";
       let errMsg = "Correo o contraseña incorrectos.";
       if (code === "auth/too-many-requests")
-        errMsg = "Demasiados intentos. Espera unos minutos antes de volver a intentar.";
+        errMsg =
+          "Demasiados intentos. Espera unos minutos antes de volver a intentar.";
       if (code === "auth/user-disabled")
         errMsg = "Esta cuenta ha sido deshabilitada. Contacta a soporte.";
       setError(errMsg);
@@ -472,7 +528,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       if (allowDemoMode) {
-        console.warn("[AuthContext] Modo demo activado (Registro por email simulado).");
+        console.warn(
+          "[AuthContext] Modo demo activado (Registro por email simulado).",
+        );
         const demoUser = {
           uid: `demo-local-${Date.now()}`,
           isAnonymous: false,
@@ -491,15 +549,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // acceso hasta que emailVerified sea true (cuentas password; Google
         // ya viene verificado por su proveedor).
         await sendEmailVerification(cred.user).catch((e) =>
-          console.warn("[AuthContext] No se pudo enviar el correo de verificación:", e),
+          console.warn(
+            "[AuthContext] No se pudo enviar el correo de verificación:",
+            e,
+          ),
         );
       }
     } catch (err: unknown) {
-      console.warn("[AuthContext] Error en Email Sign-Up:", (err as Error)?.message || err);
+      console.warn(
+        "[AuthContext] Error en Email Sign-Up:",
+        (err as Error)?.message || err,
+      );
       const code = (err as { code?: string })?.code ?? "";
       let errMsg = "No se pudo registrar el usuario.";
-      if (code === "auth/email-already-in-use") errMsg = "El correo ya está en uso.";
-      if (code === "auth/weak-password") errMsg = "La contraseña es muy débil (mínimo 6 caracteres).";
+      if (code === "auth/email-already-in-use")
+        errMsg = "El correo ya está en uso.";
+      if (code === "auth/weak-password")
+        errMsg = "La contraseña es muy débil (mínimo 6 caracteres).";
       setError(errMsg);
       throw new Error(errMsg);
     }
@@ -509,7 +575,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       if (!isFirebaseConfigured) {
-        throw new Error("Modo local activo: No se puede enviar correo de recuperación.");
+        throw new Error(
+          "Modo local activo: No se puede enviar correo de recuperación.",
+        );
       }
       // Llamar a nuestra API personalizada para que Resend envíe el correo Premium
       const res = await fetch("/api/auth/reset-password", {
@@ -517,17 +585,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      
+
       // /api/auth/reset-password siempre responde success:true si el correo
       // existe o no (protección anti-enumeración implementada server-side).
       // Solo llega aquí un error real: rate limit, formato inválido o falla
       // de infraestructura — nunca "correo no encontrado".
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "No se pudo enviar el correo de recuperación.");
+        throw new Error(
+          data.error || "No se pudo enviar el correo de recuperación.",
+        );
       }
     } catch (err: unknown) {
-      console.warn("[AuthContext] Error en Password Reset:", (err as Error)?.message || err);
+      console.warn(
+        "[AuthContext] Error en Password Reset:",
+        (err as Error)?.message || err,
+      );
       const errMsg =
         err instanceof Error && err.message
           ? err.message
@@ -545,8 +618,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearActiveProject();
       setUser(null);
       setSesion(null);
-      document.cookie = "guest_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-      document.cookie = "session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie =
+        "guest_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie =
+        "session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       await setSessionCookie(null, { forzar: true });
       if (isFirebaseConfigured) {
         await firebaseSignOut(auth);

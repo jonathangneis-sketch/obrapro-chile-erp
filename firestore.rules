@@ -1031,6 +1031,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    /**
+     * accesos_panel: registro de accesos al panel de empresas (Parte C,
+     * 2026-10-21). Solo Admin SDK: lo escribe /api/auth/session y lo lee
+     * /api/auth/accesos. Un acceso ocurre ANTES de conocer la organización, así
+     * que vive en la raíz y se acota por uid en el servidor.
+     */
+    match /accesos_panel/{id} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

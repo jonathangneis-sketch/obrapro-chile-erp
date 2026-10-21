@@ -26,7 +26,6 @@ export default function ConfiguracionHubPage() {
 
         {/* ── ROW 2: Módulos del Sistema ── */}
         <div className="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-6 items-start">
-          
           {/* Acceso y Seguridad */}
           <PremiumModuleCard
             title="Acceso y Seguridad"
@@ -37,13 +36,18 @@ export default function ConfiguracionHubPage() {
                 label: "Equipo y Usuarios",
                 icon: <Users size={16} />,
                 href: "/dashboard/configuracion/equipo",
-                badge: "Activo"
+                badge: "Activo",
               },
               {
                 label: "Roles y Accesos (RBAC)",
                 icon: <ShieldCheck size={16} />,
                 href: "/dashboard/configuracion/roles-rbac",
-              }
+              },
+              {
+                label: "Seguridad y Accesos",
+                icon: <ShieldCheck size={16} />,
+                href: "/dashboard/configuracion/seguridad",
+              },
             ]}
           />
 
@@ -57,7 +61,7 @@ export default function ConfiguracionHubPage() {
                 label: "Parámetros Maestros",
                 icon: <SlidersHorizontal size={16} />,
                 href: "/dashboard/configuracion/parametros",
-                badge: "Global"
+                badge: "Global",
               },
               {
                 label: "Catálogos Base",
@@ -68,7 +72,7 @@ export default function ConfiguracionHubPage() {
                 label: "Integraciones API",
                 icon: <Plug size={16} />,
                 href: "/dashboard/configuracion/integraciones",
-              }
+              },
             ]}
           />
 
@@ -82,11 +86,10 @@ export default function ConfiguracionHubPage() {
                 label: "Suscripción y Pagos",
                 icon: <CreditCard size={16} />,
                 href: "/dashboard/billing",
-                badge: "Pro"
-              }
+                badge: "Pro",
+              },
             ]}
           />
-
         </div>
       </div>
     </div>
