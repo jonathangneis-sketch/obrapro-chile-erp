@@ -123,6 +123,49 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.26.1] — 2026-10-20
+
+Tres fallas que estaban rompiendo funciones en producción: el historial de
+asistencia del portal y los documentos de RR.HH. no cargaban por índices de
+Firestore que nunca se crearon, la IA (asistente técnico, academia, copiloto y
+análisis de bases de licitación) estaba caída porque el modelo estaba escrito a
+mano con nombres que Google retiró, y el login del portal no tenía límite de
+intentos propio. Se fusionan las ramas `fix/ia-modelo-e-indices` y
+`fix/responsive`.
+
+**Firestore — índices que faltaban (producción estaba fallando)**
+
+- `marcajes_asistencia` (trabajadorId ↑, timestamp ↓): el historial de asistencia
+  del Portal del Trabajador respondía `FAILED_PRECONDITION` (63 errores en Vercel).
+- `liquidaciones_sueldo` (organizationId ↑, trabajadorId ↑, periodo ↓): los
+  documentos del trabajador en RR.HH. fallaban igual (2 errores en Vercel).
+- **Requiere desplegar `firestore.indexes.json`** (`npx firebase deploy --only
+firestore:indexes`).
+
+**IA — un solo modelo configurable**
+
+- `/api/ai`, `/api/gemini/chat` (academia), `/api/copiloto` y el análisis de bases
+  de licitación tenían el modelo escrito a mano (`gemini-1.5-flash`, `1.5-pro`,
+  `2.5-flash`). Google los retiró para proyectos nuevos (404) y la variable
+  `GEMINI_MODEL` no los afectaba: las cuatro funciones estaban caídas aunque la
+  variable de Vercel estuviera bien.
+- Ahora todas usan `modeloActual()`; el valor por defecto pasa a
+  `gemini-3.8-flash` y se cambia desde `GEMINI_MODEL` en Vercel.
+- Test de regresión: ningún archivo fuera de `lib/ai/asistentes/gemini.ts` puede
+  nombrar un modelo Gemini escrito a mano.
+
+**Login y pantallas**
+
+- Login roto por 429: cada visita anónima mandaba `DELETE /api/auth/session` y los
+  enlaces a `/login` se precargaban, gastando el cupo de 10/min por IP del proxy.
+  Ahora el `DELETE` solo sale si este navegador creó la cookie (o al cerrar sesión)
+  y los enlaces a `/login` no se precargan.
+- Auditoría responsive automática (`npm run test:responsive`): ninguna pantalla
+  pública se descompagina de 320 a 1920 px. Selector de tema en modo oscuro, áreas
+  táctiles de 44 px, cubicación en celular y barra lateral a 9.5 px.
+
+---
+
 ## [0.26.0] — 2026-10-17
 
 Experiencia de marcación de asistencia en terreno 10/10 en el Portal del
