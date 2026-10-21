@@ -15,6 +15,7 @@ import {
   numeroDocumento,
 } from "@/lib/services/pdf/liquidacionPdfService";
 import { enviarEmailLiquidacion } from "@/lib/services/email/liquidacion";
+import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
@@ -23,11 +24,15 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 
 /** Nombre de la obra para el documento (nunca el id). Vacío si no se encuentra. */
-async function nombreProyecto(proyectoId: string | undefined): Promise<string | undefined> {
+async function nombreProyecto(
+  proyectoId: string | undefined,
+): Promise<string | undefined> {
   if (!proyectoId) return undefined;
   try {
     const snap = await adminDb().collection("proyectos").doc(proyectoId).get();
-    const nombre = snap.exists ? (snap.data()?.nombre as string | undefined) : undefined;
+    const nombre = snap.exists
+      ? (snap.data()?.nombre as string | undefined)
+      : undefined;
     return nombre?.trim() || undefined;
   } catch {
     return undefined;
@@ -38,9 +43,7 @@ async function nombreProyecto(proyectoId: string | undefined): Promise<string | 
 const MESES_HISTORICO = 6;
 
 export type MotivoRechazo =
-  | "no_encontrada"
-  | "ya_firmada"
-  | "sin_datos_trabajador";
+  "no_encontrada" | "ya_firmada" | "sin_datos_trabajador";
 
 export interface EmitirLiquidacionInput {
   liquidacionId: string;
@@ -81,13 +84,15 @@ const fmtCLP = (n: number) =>
 /**
  * Dirección de contacto del trabajador, en orden de preferencia.
  *
- * `portalEmail` primero porque es la cuenta con la que efectivamente entra al
- * portal; luego la personal (la liquidación es un asunto propio del trabajador,
- * no de la empresa) y por último la corporativa.
+ * Delegado en `correoDeTrabajador` (Parte D, 2026-10-21): antes prefería
+ * `portalEmail`, que para las cuentas habilitadas por RUT es el correo
+ * SINTÉTICO `rut@portal.obrapro.cl` — un buzón que no existe. Enviar ahí la
+ * liquidación hacía que nunca llegara y que Resend la aceptara igual (así que
+ * `notificadaEn` quedaba marcado y nadie reintentaba). Ahora el orden es
+ * personal → empresa → portal (solo si el del portal es real).
  */
 export function resolverEmailTrabajador(t: Trabajador): string | undefined {
-  const candidato = t.portalEmail || t.emailPersonal || t.emailEmpresa;
-  return candidato?.trim() || undefined;
+  return correoDeTrabajador(t) ?? undefined;
 }
 
 /** Serie de líquidos anteriores, del más antiguo al más reciente. */
@@ -128,7 +133,10 @@ export const liquidacionEmisionService = {
     if (liq.firmadaEn) return { ok: false, motivo: "ya_firmada" };
 
     const [trabajador, empresa, todasDelTrabajador] = await Promise.all([
-      liquidacionAdminRepository.getTrabajador(liq.trabajadorId, organizationId),
+      liquidacionAdminRepository.getTrabajador(
+        liq.trabajadorId,
+        organizationId,
+      ),
       liquidacionAdminRepository.getOrganizacionCompleta(organizationId),
       liquidacionAdminRepository.listLiquidacionesPorTrabajador(
         organizationId,
@@ -140,7 +148,9 @@ export const liquidacionEmisionService = {
     // al momento de emitir), no con la ficha viva: así el documento no cambia
     // si el trabajador se cambia el apellido después. La ficha solo aporta
     // datos de contexto no legales (cargo, proyecto) y el correo de contacto.
-    const [nombresSnap, ...apellidosSnap] = liq.trabajadorNombre.trim().split(/\s+/);
+    const [nombresSnap, ...apellidosSnap] = liq.trabajadorNombre
+      .trim()
+      .split(/\s+/);
 
     const pdf = await generarYSubirLiquidacionPdf({
       liquidacion: liq,
@@ -150,11 +160,15 @@ export const liquidacionEmisionService = {
         rut: liq.trabajadorRut,
         cargo: trabajador?.cargoId,
         // Antes se imprimía el ID del proyecto en vez de su nombre.
-        proyectoNombre: await nombreProyecto(liq.proyectoId ?? trabajador?.proyectoId),
+        proyectoNombre: await nombreProyecto(
+          liq.proyectoId ?? trabajador?.proyectoId,
+        ),
         fechaIngreso: trabajador?.fechaIngreso,
       },
       // Membrete completo con el logo que la empresa subió en su perfil.
-      empresa: empresaDocumentoDesdeOrganizacion(empresa as unknown as Record<string, unknown>),
+      empresa: empresaDocumentoDesdeOrganizacion(
+        empresa as unknown as Record<string, unknown>,
+      ),
       historico: construirHistorico(todasDelTrabajador, liq.periodo),
       appOrigin,
     });
@@ -177,7 +191,9 @@ export const liquidacionEmisionService = {
       enviado: false,
     };
 
-    const destinatario = trabajador ? resolverEmailTrabajador(trabajador) : undefined;
+    const destinatario = trabajador
+      ? resolverEmailTrabajador(trabajador)
+      : undefined;
 
     if (input.notificar && destinatario) {
       correo.intentado = true;
@@ -186,7 +202,8 @@ export const liquidacionEmisionService = {
       const envio = await enviarEmailLiquidacion({
         destinatario,
         trabajadorNombre: liq.trabajadorNombre,
-        organizacionNombre: empresa?.razonSocial ?? empresa?.nombre ?? "Tu empleador",
+        organizacionNombre:
+          empresa?.razonSocial ?? empresa?.nombre ?? "Tu empleador",
         periodo: liq.periodo,
         liquidoFormateado: fmtCLP(liq.alcanceLiquido),
         portalUrl: `${appOrigin.replace(/\/+$/, "")}/portal`,
@@ -203,12 +220,15 @@ export const liquidacionEmisionService = {
       // campo que dice "notificado" sin correo enviado es peor que vacío:
       // nadie vuelve a intentarlo y el trabajador nunca se entera.
       if (envio.ok) {
-        await liquidacionAdminRepository.registrarNotificacion(liq.id, new Date().toISOString());
+        await liquidacionAdminRepository.registrarNotificacion(
+          liq.id,
+          new Date().toISOString(),
+        );
       }
     } else if (input.notificar && !destinatario) {
       correo.intentado = true;
       correo.error =
-        "El trabajador no tiene correo registrado (portal, personal ni corporativo).";
+        "El trabajador no tiene un correo real registrado (personal o de empresa). La cuenta del portal por RUT no recibe correo.";
     }
 
     await registrarAuditoria({

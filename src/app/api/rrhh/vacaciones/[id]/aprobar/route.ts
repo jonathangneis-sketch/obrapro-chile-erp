@@ -7,9 +7,13 @@ import { generarYSubirComprobanteFeriado } from "@/lib/services/pdf/comprobanteF
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
-import { saldoFeriado, esSolicitudDeFeriado } from "@/lib/domain/hr/feriadoLegal";
+import {
+  saldoFeriado,
+  esSolicitudDeFeriado,
+} from "@/lib/domain/hr/feriadoLegal";
 import { toDate } from "@/lib/shared/trabajador";
 import { notificarVacacionesAprobadas } from "@/lib/services/email/rrhhNotificaciones";
+import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
@@ -35,7 +39,10 @@ export async function POST(
 ) {
   const { id } = await params;
   if (!id) {
-    return NextResponse.json({ error: "Falta el id de la solicitud." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Falta el id de la solicitud." },
+      { status: 400 },
+    );
   }
 
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
@@ -47,7 +54,10 @@ export async function POST(
   // Candado de PLAN, no de rol: el rol ya se validó arriba. Son dos preguntas
   // distintas ("¿puedes tú?" vs "¿lo contrató tu empresa?") y por eso esto
   // responde 402 y no 403. Ver src/lib/auth/moduloGuard.ts.
-  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  const accesoModulo = await verificarModuloDelPlan(
+    sesion.organizationId,
+    "rrhh",
+  );
   if (!accesoModulo.ok) {
     return NextResponse.json(
       { error: accesoModulo.error },
@@ -61,15 +71,24 @@ export async function POST(
     const vacacionSnap = await vacacionRef.get();
 
     if (!vacacionSnap.exists) {
-      return NextResponse.json({ error: "La solicitud no existe." }, { status: 404 });
+      return NextResponse.json(
+        { error: "La solicitud no existe." },
+        { status: 404 },
+      );
     }
     const vacacion = vacacionSnap.data()!;
 
     if (vacacion.organizationId !== sesion.organizationId) {
-      return NextResponse.json({ error: "No tienes permisos para aprobar esta solicitud." }, { status: 403 });
+      return NextResponse.json(
+        { error: "No tienes permisos para aprobar esta solicitud." },
+        { status: 403 },
+      );
     }
     if (vacacion.estado === "Aprobado") {
-      return NextResponse.json({ error: "La solicitud ya fue aprobada." }, { status: 400 });
+      return NextResponse.json(
+        { error: "La solicitud ya fue aprobada." },
+        { status: 400 },
+      );
     }
 
     const trabajadorId = vacacion.trabajadorId as string;
@@ -80,18 +99,27 @@ export async function POST(
     // al fallback de localStorage (inexistente en el servidor), y el
     // comprobante imprimía "Empresa" / "—" en vez del nombre y RUT reales.
     const [trabajador, org] = await Promise.all([
-      liquidacionAdminRepository.getTrabajador(trabajadorId, sesion.organizationId),
+      liquidacionAdminRepository.getTrabajador(
+        trabajadorId,
+        sesion.organizationId,
+      ),
       liquidacionAdminRepository.getOrganizacionCompleta(sesion.organizationId),
     ]);
 
     if (!trabajador) {
-      return NextResponse.json({ error: "El trabajador no existe." }, { status: 404 });
+      return NextResponse.json(
+        { error: "El trabajador no existe." },
+        { status: 404 },
+      );
     }
 
     const fechaIngreso = toDate(trabajador.fechaIngreso);
     if (!fechaIngreso) {
       return NextResponse.json(
-        { error: "El trabajador no tiene fecha de ingreso registrada: no se puede calcular su saldo de feriado." },
+        {
+          error:
+            "El trabajador no tiene fecha de ingreso registrada: no se puede calcular su saldo de feriado.",
+        },
         { status: 400 },
       );
     }
@@ -100,17 +128,30 @@ export async function POST(
     // lo devenga ni lo escribe nada en todo el proyecto. Se excluye a esta
     // misma solicitud (todavía no está "Aprobado", así que la consulta ya la
     // deja fuera sola).
-    const diasUsadosPrevios = await liquidacionAdminRepository.diasFeriadoUsados(trabajadorId, sesion.organizationId);
-    const saldo = saldoFeriado({ fechaIngreso, fechaCorte: new Date(), diasUsados: diasUsadosPrevios, aniosTrabajoPrevios: trabajador.aniosTrabajoPrevios });
+    const diasUsadosPrevios =
+      await liquidacionAdminRepository.diasFeriadoUsados(
+        trabajadorId,
+        sesion.organizationId,
+      );
+    const saldo = saldoFeriado({
+      fechaIngreso,
+      fechaCorte: new Date(),
+      diasUsados: diasUsadosPrevios,
+      aniosTrabajoPrevios: trabajador.aniosTrabajoPrevios,
+    });
 
     if (saldo.disponibles < diasADescontar) {
       return NextResponse.json(
-        { error: `El trabajador no tiene saldo suficiente (Saldo: ${saldo.disponibles} días, Solicita: ${diasADescontar} días).` },
+        {
+          error: `El trabajador no tiene saldo suficiente (Saldo: ${saldo.disponibles} días, Solicita: ${diasADescontar} días).`,
+        },
         { status: 400 },
       );
     }
 
-    const empresaDoc = empresaDocumentoDesdeOrganizacion(org as unknown as Record<string, unknown> | null);
+    const empresaDoc = empresaDocumentoDesdeOrganizacion(
+      org as unknown as Record<string, unknown> | null,
+    );
     const saldoActual = saldo.disponibles;
     const saldoRestante = saldoActual - diasADescontar;
     const aprobadoEn = fechaISOChile();
@@ -124,7 +165,9 @@ export async function POST(
     const pdfResultado = await generarYSubirComprobanteFeriado({
       organizationId: sesion.organizationId,
       solicitudId: id,
-      trabajadorNombre: vacacion.trabajadorNombre ?? `${trabajador.nombres} ${trabajador.apellidos}`,
+      trabajadorNombre:
+        vacacion.trabajadorNombre ??
+        `${trabajador.nombres} ${trabajador.apellidos}`,
       trabajadorRut: vacacion.trabajadorRut ?? trabajador.rut ?? "",
       cargoId: vacacion.cargoId ?? trabajador.cargoId ?? "",
       // Membrete con el logo de la empresa.
@@ -146,7 +189,8 @@ export async function POST(
 
     await db.runTransaction(async (t) => {
       const freshSnap = await t.get(vacacionRef);
-      if (!freshSnap.exists) throw new ErrorAprobacion("La solicitud no existe.", 404);
+      if (!freshSnap.exists)
+        throw new ErrorAprobacion("La solicitud no existe.", 404);
       if (freshSnap.data()!.estado === "Aprobado") {
         throw new ErrorAprobacion("La solicitud ya fue aprobada.", 400);
       }
@@ -163,7 +207,12 @@ export async function POST(
         const dias = Number(doc.data().dias);
         if (Number.isFinite(dias) && dias > 0) diasUsadosAlCommit += dias;
       }
-      const saldoAlCommit = saldoFeriado({ fechaIngreso, fechaCorte: new Date(), diasUsados: diasUsadosAlCommit, aniosTrabajoPrevios: trabajador.aniosTrabajoPrevios });
+      const saldoAlCommit = saldoFeriado({
+        fechaIngreso,
+        fechaCorte: new Date(),
+        diasUsados: diasUsadosAlCommit,
+        aniosTrabajoPrevios: trabajador.aniosTrabajoPrevios,
+      });
       if (saldoAlCommit.disponibles < diasADescontar) {
         throw new ErrorAprobacion(
           `El trabajador ya no tiene saldo suficiente (Saldo: ${saldoAlCommit.disponibles} días, Solicita: ${diasADescontar} días). Es posible que se haya aprobado otra solicitud en paralelo.`,
@@ -185,31 +234,47 @@ export async function POST(
 
     // Notificación al trabajador — best-effort: si el correo falla, la
     // aprobación ya quedó registrada y no hay que deshacerla por eso.
-    const destinatario = trabajador.portalEmail ?? trabajador.emailPersonal ?? trabajador.emailEmpresa ?? null;
+    // El destinatario se resuelve con la regla única (`correoDeTrabajador`),
+    // que ignora el correo sintético del portal por RUT (no es un buzón real).
+    const destinatario = correoDeTrabajador(trabajador);
     if (destinatario) {
       const appOrigin = resolverAppOrigin(request);
       notificarVacacionesAprobadas({
         destinatario,
-        nombreTrabajador: vacacion.trabajadorNombre ?? `${trabajador.nombres} ${trabajador.apellidos}`,
+        nombreTrabajador:
+          vacacion.trabajadorNombre ??
+          `${trabajador.nombres} ${trabajador.apellidos}`,
         fechaInicio: vacacion.fechaInicio ?? "—",
         fechaFin: vacacion.fechaFin ?? "—",
         diasHabiles: diasADescontar,
         saldoRestante,
         comprobanteUrl: `${appOrigin}${comprobanteApiUrl}`,
-      }).catch((err) => console.error("[api/rrhh/vacaciones/aprobar] Notificación al trabajador falló:", err));
+      }).catch((err) =>
+        console.error(
+          "[api/rrhh/vacaciones/aprobar] Notificación al trabajador falló:",
+          err,
+        ),
+      );
     }
 
     return NextResponse.json({
       ok: true,
-      mensaje: "Solicitud aprobada, saldo descontado y comprobante PDF generado.",
+      mensaje:
+        "Solicitud aprobada, saldo descontado y comprobante PDF generado.",
       saldoRestante,
       comprobanteUrl: comprobanteApiUrl,
     });
   } catch (error) {
     if (error instanceof ErrorAprobacion) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
     console.error("[api/rrhh/vacaciones/aprobar] Error:", error);
-    return NextResponse.json({ error: "Error interno al aprobar la solicitud." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Error interno al aprobar la solicitud." },
+      { status: 500 },
+    );
   }
 }

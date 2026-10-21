@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { notificarVacacionesRechazadas } from "@/lib/services/email/rrhhNotificaciones";
+import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
@@ -28,7 +29,10 @@ export async function POST(
 ) {
   const { id } = await params;
   if (!id) {
-    return NextResponse.json({ error: "Falta el id de la solicitud." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Falta el id de la solicitud." },
+      { status: 400 },
+    );
   }
 
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
@@ -37,7 +41,10 @@ export async function POST(
   }
   const { sesion } = auth;
 
-  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  const accesoModulo = await verificarModuloDelPlan(
+    sesion.organizationId,
+    "rrhh",
+  );
   if (!accesoModulo.ok) {
     return NextResponse.json(
       { error: accesoModulo.error },
@@ -62,21 +69,33 @@ export async function POST(
     const vacacionSnap = await vacacionRef.get();
 
     if (!vacacionSnap.exists) {
-      return NextResponse.json({ error: "La solicitud no existe." }, { status: 404 });
+      return NextResponse.json(
+        { error: "La solicitud no existe." },
+        { status: 404 },
+      );
     }
     const vacacion = vacacionSnap.data()!;
 
     if (vacacion.organizationId !== sesion.organizationId) {
-      return NextResponse.json({ error: "No tienes permisos para rechazar esta solicitud." }, { status: 403 });
+      return NextResponse.json(
+        { error: "No tienes permisos para rechazar esta solicitud." },
+        { status: 403 },
+      );
     }
     if (vacacion.estado === "Aprobado") {
       return NextResponse.json(
-        { error: "La solicitud ya fue aprobada — no se puede rechazar. Debe anularse desde el módulo correspondiente." },
+        {
+          error:
+            "La solicitud ya fue aprobada — no se puede rechazar. Debe anularse desde el módulo correspondiente.",
+        },
         { status: 400 },
       );
     }
     if (vacacion.estado === "Rechazado") {
-      return NextResponse.json({ error: "La solicitud ya fue rechazada." }, { status: 400 });
+      return NextResponse.json(
+        { error: "La solicitud ya fue rechazada." },
+        { status: 400 },
+      );
     }
 
     await vacacionRef.update({
@@ -91,24 +110,36 @@ export async function POST(
     const trabajadorId = vacacion.trabajadorId as string | undefined;
     if (trabajadorId) {
       try {
-        const trabajador = await liquidacionAdminRepository.getTrabajador(trabajadorId, sesion.organizationId);
-        const destinatario = trabajador?.portalEmail ?? trabajador?.emailPersonal ?? trabajador?.emailEmpresa ?? null;
+        const trabajador = await liquidacionAdminRepository.getTrabajador(
+          trabajadorId,
+          sesion.organizationId,
+        );
+        // Regla única de destinatario: ignora el correo sintético del portal.
+        const destinatario = correoDeTrabajador(trabajador);
         if (trabajador && destinatario) {
           const appOrigin = resolverAppOrigin(request);
           notificarVacacionesRechazadas({
             destinatario,
-            nombreTrabajador: vacacion.trabajadorNombre ?? `${trabajador.nombres} ${trabajador.apellidos}`,
+            nombreTrabajador:
+              vacacion.trabajadorNombre ??
+              `${trabajador.nombres} ${trabajador.apellidos}`,
             fechaInicio: vacacion.fechaInicio ?? "—",
             fechaFin: vacacion.fechaFin ?? "—",
             diasHabiles: Number(vacacion.dias) || 0,
             motivo,
             portalUrl: `${appOrigin}/portal/solicitudes`,
           }).catch((err) =>
-            console.error("[api/rrhh/vacaciones/rechazar] Notificación al trabajador falló:", err),
+            console.error(
+              "[api/rrhh/vacaciones/rechazar] Notificación al trabajador falló:",
+              err,
+            ),
           );
         }
       } catch (err) {
-        console.error("[api/rrhh/vacaciones/rechazar] No se pudo notificar al trabajador:", err);
+        console.error(
+          "[api/rrhh/vacaciones/rechazar] No se pudo notificar al trabajador:",
+          err,
+        );
       }
     }
 
@@ -118,6 +149,9 @@ export async function POST(
     });
   } catch (error) {
     console.error("[api/rrhh/vacaciones/rechazar] Error:", error);
-    return NextResponse.json({ error: "Error interno al rechazar la solicitud." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Error interno al rechazar la solicitud." },
+      { status: 500 },
+    );
   }
 }
