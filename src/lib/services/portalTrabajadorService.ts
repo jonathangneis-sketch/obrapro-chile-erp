@@ -21,6 +21,7 @@ import { randomBytes } from "node:crypto";
 import { adminAuth } from "@/lib/firebaseAdmin";
 import { generarClaveInicial } from "@/lib/auth/claveInicial";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { normalizarRut } from "@/lib/rut";
 import { enviarEmailInvitacionPortal } from "@/lib/services/email/portalTrabajador";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 
@@ -291,10 +292,16 @@ export const portalTrabajadorService = {
       return { ok: false, motivo: "trabajador_sin_rut" };
     }
 
-    const rutLimpio = trabajador.rut.replace(/[^0-9Kk]/g, "").toUpperCase();
-    if (rutLimpio.length < 6) {
+    // Un solo validador de RUT en todo el ERP (Parte A): antes esta rama metía
+    // su propia comprobación (`length < 6`), así que un RUT con el dígito
+    // verificador malo habilitaba una cuenta sintética con un identificador
+    // imposible de canjear desde el login —`loginPortal.ts` sí exige el DV— y
+    // el trabajador quedaba encerrado sin que nadie supiera por qué.
+    const rutCanonico = normalizarRut(trabajador.rut);
+    if (!rutCanonico) {
       return { ok: false, motivo: "rut_invalido" };
     }
+    const rutLimpio = rutCanonico.replace(/[^0-9K]/gi, "").toUpperCase();
 
     // La cuenta sintética se arma con la forma COMPACTA del RUT (sin guion) para
     // coincidir exactamente con la que resuelve `loginPortal.ts`:

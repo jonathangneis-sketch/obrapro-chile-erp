@@ -162,6 +162,19 @@ describe("habilitar el portal por RUT", () => {
     expect(r.ok).toBe(false);
     expect(auth.createUser).not.toHaveBeenCalled();
   });
+
+  it("rechaza un RUT con el dígito verificador incorrecto", async () => {
+    // Antes esta rama solo miraba el largo; un DV malo creaba una cuenta con un
+    // identificador que el login (que SÍ exige el DV) nunca podría canjear.
+    repo.getTrabajador.mockResolvedValue({
+      ...TRABAJADOR,
+      rut: "12.345.678-0",
+    });
+    const r = await portalTrabajadorService.habilitarPorRut(base);
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("rut_invalido");
+    expect(auth.createUser).not.toHaveBeenCalled();
+  });
 });
 
 describe("invitar por correo", () => {
