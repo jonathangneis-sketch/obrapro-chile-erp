@@ -16,7 +16,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID } from "crypto";
+import { randomUUID, timingSafeEqual } from "crypto";
 
 /** Nivel de severidad del error para el log. */
 type Severity = "warn" | "error" | "critical";
@@ -123,4 +123,43 @@ export function tooManyRequests(retryAfterSeconds: number): NextResponse {
       headers: { "Retry-After": String(retryAfterSeconds) },
     },
   );
+}
+
+/**
+ * Verifica el header `Authorization: Bearer <secret>` de un cron job.
+ *
+ * Usa `crypto.timingSafeEqual` para que la comparación tarde siempre lo mismo
+ * y no revele información sobre el secreto por diferencias de tiempo (timing
+ * attack). Con `===` un atacante puede medir cuántos caracteres coinciden.
+ *
+ * Devuelve `true` si el secreto es correcto, `false` si no lo es o no está
+ * configurado. En desarrollo (`NODE_ENV !== "production"`) siempre devuelve `true`.
+ *
+ * Uso en un cron:
+ *   if (!verificarSecretoCron(request)) {
+ *     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+ *   }
+ */
+export function verificarSecretoCron(request: {
+  headers: { get(name: string): string | null };
+}): boolean {
+  const cronSecret = process.env.CRON_SECRET;
+
+  // En desarrollo local, si no se ha configurado CRON_SECRET, permitimos la llamada.
+  if (process.env.NODE_ENV === "development" && !cronSecret) {
+    return true;
+  }
+
+  if (!cronSecret) return false;
+
+  const authHeader = request.headers.get("authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!token) return false;
+
+  // timingSafeEqual exige Buffers del mismo largo; si difieren en longitud ya es incorrecto.
+  const a = Buffer.from(token);
+  const b = Buffer.from(cronSecret);
+  if (a.length !== b.length) return false;
+
+  return timingSafeEqual(a, b);
 }

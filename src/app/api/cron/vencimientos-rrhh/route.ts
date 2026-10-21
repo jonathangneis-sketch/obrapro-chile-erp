@@ -28,6 +28,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { calcularVencimientosNomina } from "@/lib/services/vencimientosRRHHService";
 import { notificarVencimientosEmpleador } from "@/lib/services/email/rrhhNotificaciones";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import type { Trabajador } from "@/types/rrhh";
 
 export const runtime = "nodejs";
@@ -36,12 +37,8 @@ export const maxDuration = 300; // 5 min — suficiente para N organizaciones
 const NIVELES_QUE_NOTIFICAN = new Set(["vencido", "critico", "urgente"]);
 
 export async function GET(req: NextRequest) {
-  // ── 1. Autenticación por CRON_SECRET ──────────────────────────────────────
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = req.headers.get("authorization") ?? "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-
-  if (!cronSecret || token !== cronSecret) {
+  // ── 1. Autenticación por CRON_SECRET (timing-safe) ────────────────────────
+  if (!verificarSecretoCron(req)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
@@ -63,14 +60,13 @@ export async function GET(req: NextRequest) {
 
     // Correo de destino: intentar emailRrhh → emailContacto → emailAdmin
     const emailDestino: string | null =
-      orgData.emailRrhh ??
-      orgData.emailContacto ??
-      orgData.emailAdmin ??
-      null;
+      orgData.emailRrhh ?? orgData.emailContacto ?? orgData.emailAdmin ?? null;
 
     if (!emailDestino) {
       sinCorreo++;
-      console.warn(`[cron/vencimientos] org ${orgId} sin correo RRHH configurado — omitida.`);
+      console.warn(
+        `[cron/vencimientos] org ${orgId} sin correo RRHH configurado — omitida.`,
+      );
       continue;
     }
 
@@ -85,7 +81,10 @@ export async function GET(req: NextRequest) {
         (d) => ({ id: d.id, ...d.data() }) as Trabajador,
       );
 
-      if (trabajadores.length === 0) { sinAlertas++; continue; }
+      if (trabajadores.length === 0) {
+        sinAlertas++;
+        continue;
+      }
 
       // ── 4. Calcular alertas y filtrar las que merecen correo ───────────────
       // El mapa de días usados alimenta la alerta de feriado acumulado
@@ -93,10 +92,11 @@ export async function GET(req: NextRequest) {
       // a cualquiera que sí haya tomado vacaciones aprobadas. El de contratos
       // previos alimenta la de segunda renovación (Art. 159 N°4) — antes de
       // esta auditoría (2026-09-30) el cron no lo pasaba, dejándola muerta.
-      const [diasUsadosPorTrabajador, contratosPreviosPorTrabajador] = await Promise.all([
-        liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(orgId),
-        liquidacionAdminRepository.contratosPreviosPorOrganizacion(orgId),
-      ]);
+      const [diasUsadosPorTrabajador, contratosPreviosPorTrabajador] =
+        await Promise.all([
+          liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(orgId),
+          liquidacionAdminRepository.contratosPreviosPorOrganizacion(orgId),
+        ]);
       const todasLasAlertas = calcularVencimientosNomina(
         trabajadores,
         new Date(),
@@ -109,7 +109,10 @@ export async function GET(req: NextRequest) {
 
       organizacionesRevisadas++;
 
-      if (alertasUrgentes.length === 0) { sinAlertas++; continue; }
+      if (alertasUrgentes.length === 0) {
+        sinAlertas++;
+        continue;
+      }
 
       // ── 5. Enviar correo ──────────────────────────────────────────────────
       const resultado = await notificarVencimientosEmpleador({

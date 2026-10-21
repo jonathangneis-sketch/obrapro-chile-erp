@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { syncMercadoPublico } from "@/lib/services/mercadoPublicoSyncService";
+import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 
 /**
  * GET /api/cron/mercado-publico/licitaciones
@@ -31,16 +32,14 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization") ?? "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-
-  if (!cronSecret || token !== cronSecret) {
+  if (!verificarSecretoCron(request)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
   try {
-    console.log("CRON: Iniciando sincronización de Licitaciones desde Mercado Público...");
+    console.log(
+      "CRON: Iniciando sincronización de Licitaciones desde Mercado Público...",
+    );
     const result = await syncMercadoPublico("publicada", 3);
 
     return NextResponse.json({
@@ -51,6 +50,9 @@ export async function GET(request: NextRequest) {
   } catch (error: unknown) {
     console.error("Error en CRON Licitaciones:", error);
     const message = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: message },
+      { status: 500 },
+    );
   }
 }

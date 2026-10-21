@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarTokenEdge, esTokenDePortal } from "@/lib/auth/verifySession";
+import { adminAuth } from "@/lib/firebaseAdmin";
 import {
   checkRateLimit,
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
+
+// adminAuth necesita el runtime de Node.js (no Edge).
+export const runtime = "nodejs";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
@@ -53,7 +57,10 @@ export async function POST(request: NextRequest) {
     }
     if (esTokenDePortal(claims)) {
       return NextResponse.json(
-        { error: "Esta sesión pertenece al Portal del Trabajador. Ingresa en /portal." },
+        {
+          error:
+            "Esta sesión pertenece al Portal del Trabajador. Ingresa en /portal.",
+        },
         { status: 403 },
       );
     }
@@ -76,6 +83,12 @@ export async function POST(request: NextRequest) {
  * DELETE /api/auth/session
  * Borra todas las cookies de sesión reconocidas por el proxy de autenticación.
  * Requiere que exista la cookie __session para evitar logout-CSRF masivo.
+ *
+ * Revocación de tokens (añadida 2026-10-21):
+ * Borrar la cookie invalida la sesión del cliente, pero el ID token en sí sigue
+ * siendo válido hasta su expiración (~1 h) si alguien lo capturó antes.
+ * Ahora se intenta `revokeRefreshTokens` para que ningún refresh token anterior
+ * pueda obtener nuevos ID tokens. El fallo de la revocación no bloquea el logout.
  */
 export async function DELETE(request: NextRequest) {
   // Rate limiting — logout forzado masivo como vector DoS.
@@ -89,13 +102,29 @@ export async function DELETE(request: NextRequest) {
   }
 
   // Verificar que hay una sesión activa antes de borrar.
-  const session =
+  const sessionCookie =
     request.cookies.get("__session") ??
     request.cookies.get("session_active") ??
     request.cookies.get("guest_session") ??
     request.cookies.get("local_user_session");
-  if (!session) {
+  if (!sessionCookie) {
     return NextResponse.json({ ok: true }); // No hay sesión — silencioso.
+  }
+
+  // Intentar revocar los refresh tokens de Firebase para que un ID token
+  // capturado no pueda renovarse tras el logout. Se usa best-effort: si el
+  // token no es un idToken válido (ya expiró, es una cookie de sesión legada)
+  // simplemente ignoramos el error y continuamos borrando las cookies.
+  if (sessionCookie.name === "__session" && sessionCookie.value) {
+    try {
+      const decoded = await adminAuth().verifyIdToken(
+        sessionCookie.value,
+        false,
+      );
+      await adminAuth().revokeRefreshTokens(decoded.uid);
+    } catch {
+      // Token inválido, expirado o de portal — no bloqueamos el logout.
+    }
   }
 
   const response = NextResponse.json({ ok: true });

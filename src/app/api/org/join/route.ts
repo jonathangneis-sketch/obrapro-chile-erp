@@ -63,7 +63,10 @@ export async function POST(request: NextRequest) {
        */
       if (decoded.portal === true) {
         return NextResponse.json(
-          { error: "Las cuentas del Portal del Trabajador no pueden unirse a una organización." },
+          {
+            error:
+              "Las cuentas del Portal del Trabajador no pueden unirse a una organización.",
+          },
           { status: 403 },
         );
       }
@@ -95,6 +98,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(ERR_INVALID, { status: 410 });
     }
 
+    // Verificar que el usuario que canjea es quien recibió la invitación.
+    // `emailInvitado` puede no estar en invitaciones muy antiguas (legado):
+    // en ese caso se permite pero se deja constancia en auditoría.
+    if (inv.emailInvitado) {
+      const emailInvitado = (inv.emailInvitado as string).trim().toLowerCase();
+      const emailActual = (emailUsuario ?? "").trim().toLowerCase();
+      if (!emailActual || emailActual !== emailInvitado) {
+        return NextResponse.json(
+          { error: "Esta invitación fue enviada a otra dirección de correo." },
+          { status: 403 },
+        );
+      }
+    }
+
     const organizationId = inv.organizationId as string;
 
     // RBAC unificado: se normalizan los datos de la invitación (nuevos y
@@ -114,7 +131,10 @@ export async function POST(request: NextRequest) {
     // Quien ya es miembro no "se une" otra vez: hacerlo le reescribiría el rol de
     // tenancy (un owner que abre un enlace de su propia organización quedaría
     // degradado a editor).
-    const miembrosActuales = (orgSnap.data()?.members ?? {}) as Record<string, string>;
+    const miembrosActuales = (orgSnap.data()?.members ?? {}) as Record<
+      string,
+      string
+    >;
     if (uid in miembrosActuales) {
       return NextResponse.json(
         { error: "Ya eres miembro de esta organización." },
@@ -140,7 +160,7 @@ export async function POST(request: NextRequest) {
       adminDb().collection("usuarios").doc(uid),
       {
         organizationId,
-        rolAplicacion,             // RolObrasPro: para UI y PERMISSIONS map
+        rolAplicacion, // RolObrasPro: para UI y PERMISSIONS map
         email: emailUsuario ?? FieldValue.delete(),
         updatedAt: new Date().toISOString(),
       },

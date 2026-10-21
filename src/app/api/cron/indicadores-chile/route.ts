@@ -1,3 +1,5 @@
+import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
+
 /**
  * GET /api/cron/indicadores-chile
  *
@@ -81,14 +83,7 @@ async function capturarYGuardarDia(fecha: string): Promise<void> {
 }
 
 export async function GET(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = req.headers.get("authorization") ?? "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-
-  if (
-    (!cronSecret || token !== cronSecret) &&
-    process.env.NODE_ENV !== "development"
-  ) {
+  if (!verificarSecretoCron(req)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
