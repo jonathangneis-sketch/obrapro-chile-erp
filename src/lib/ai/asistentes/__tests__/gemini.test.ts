@@ -107,7 +107,7 @@ describe("generarJSON — camino feliz", () => {
   });
 
   it("el modelo viene de GEMINI_MODEL si existe; si no, el default del repo", async () => {
-    expect(modeloActual()).toBe("gemini-2.5-flash");
+    expect(modeloActual()).toBe("gemini-3.8-flash");
     process.env.GEMINI_MODEL = "  gemini-test-x ";
     expect(modeloActual()).toBe("gemini-test-x");
     const { c, llamadas } = cliente([VALIDO]);

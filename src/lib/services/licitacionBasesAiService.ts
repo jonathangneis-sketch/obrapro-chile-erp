@@ -27,6 +27,7 @@ import { createHash } from "crypto";
 import { withRetry } from "@/lib/infrastructure/retry";
 import { sanitizeParaLLM } from "@/lib/ai/sanitizeUserInput";
 import type { HabilitanteIA, CriterioEvaluacion } from "@/lib/stores/useLicitacionesStore";
+import { modeloActual } from "@/lib/ai/asistentes/gemini";
 
 // ── Límites de seguridad y costo ──────────────────────────────────────────────
 /** Cuánto texto de bases se manda al LLM. Bases típicas caben holgadamente;
@@ -184,7 +185,7 @@ export async function analizarBasesConIA(textoBases: string): Promise<AnalisisBa
 
   const genAI = new GoogleGenerativeAI(apiKey);
   const model = genAI.getGenerativeModel({
-    model: "gemini-1.5-flash",
+    model: modeloActual(),
     systemInstruction: SYSTEM_INSTRUCTION,
     generationConfig: {
       responseMimeType: "application/json",

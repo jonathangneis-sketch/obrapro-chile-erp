@@ -23,11 +23,14 @@ import { withRetry, type RetryOptions } from "@/lib/infrastructure/retry";
 import { ErrorAsistente } from "./tipos";
 
 /**
- * Modelo por defecto. El repo usa `gemini-2.5-flash` en el copiloto
- * (`/api/copiloto`); `gemini-1.5-flash` (analizar-bases, /api/ai) está
- * retirado por Google. Se sobrescribe con la variable de entorno `GEMINI_MODEL`.
+ * Modelo por defecto de TODO el producto (asistentes, copiloto, /api/ai,
+ * academia, análisis de bases). Se sobrescribe con `GEMINI_MODEL` en Vercel:
+ * cuando Google retire un modelo se cambia ahí, sin tocar código.
+ * Oct-2026: `gemini-2.5-flash` y la familia 1.5 responden 404 para proyectos
+ * nuevos; Google recomienda `gemini-3.8-flash`. Ninguna ruta debe escribir el
+ * nombre del modelo a mano: todas usan `modeloActual()`.
  */
-export const MODELO_POR_DEFECTO = "gemini-2.5-flash";
+export const MODELO_POR_DEFECTO = "gemini-3.8-flash";
 export const TEMPERATURA_MAXIMA = 0.2;
 export const TIMEOUT_POR_DEFECTO_MS = 60_000;
 

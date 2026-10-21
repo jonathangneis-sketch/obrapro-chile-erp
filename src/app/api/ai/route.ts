@@ -8,6 +8,7 @@ import {
 import { withRetry } from "@/lib/infrastructure/retry";
 import { sanitizeParaLLM } from "@/lib/ai/sanitizeUserInput";
 import { jwtVerify, createRemoteJWKSet } from "jose";
+import { modeloActual } from "@/lib/ai/asistentes/gemini";
 
 /**
  * ObraPro Chile — AI PROXY ROUTE
@@ -113,7 +114,7 @@ export async function POST(req: Request) {
     const genAI = new GoogleGenerativeAI(GENAI_API_KEY);
     // systemInstruction aísla las instrucciones del sistema del contenido de usuario
     const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: modeloActual(),
       systemInstruction:
         "Eres un Asistente Técnico Experto en Ingeniería y Construcción en Chile. " +
         "Tu misión es responder consultas basadas estrictamente en la normativa chilena vigente (OGUC, RIC, RIDDA, NCh). " +

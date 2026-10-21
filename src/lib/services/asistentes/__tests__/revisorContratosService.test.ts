@@ -267,7 +267,7 @@ describe("analizarRevision — LLM simulado", () => {
     expect(llamadas).toHaveLength(1);
     expect(reembolsos).toBe(0);
     expect(revision).toMatchObject({ estado: "borrador", analizada: true, desactualizada: false });
-    expect(revision.trazabilidad).toMatchObject({ modelo: "gemini-2.5-flash", versionPrompt: VERSION_PROMPT, creadoPor: UID });
+    expect(revision.trazabilidad).toMatchObject({ modelo: "gemini-3.8-flash", versionPrompt: VERSION_PROMPT, creadoPor: UID });
     expect(revision.trazabilidad!.entradasHash).toMatch(/^[0-9a-f]{64}$/);
     expect(revision.cacheKey).toBe(revision.trazabilidad!.entradasHash);
 
