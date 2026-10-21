@@ -123,6 +123,32 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.26.4] — 2026-10-21
+
+Falla en producción: el historial de marcas del portal del trabajador
+(`GET /api/portal/asistencia`) respondía 500 mientras el índice compuesto de
+`marcajes_asistencia` no existía o se estaba construyendo.
+
+**Portal del trabajador**
+
+- Si Firestore responde `FAILED_PRECONDITION` (falta índice), la ruta lee las
+  marcas sin `orderBy` (tope 1.000) y las ordena en memoria. Deja un aviso en
+  el registro para que se despliegue `firestore.indexes.json`. El índice sigue
+  siendo el camino normal.
+- `?limite=` se respeta también en ese respaldo.
+- Dos tests nuevos en `route.test.ts`.
+
+**Eventos de dominio y remuneraciones**
+
+- **`eventBus` y `ComplianceGate` sin campos `undefined`:** se filtran con
+  `sinUndefined` antes de llamar a `setDoc` en `domain_events`. Anteriormente,
+  liquidar o activar a un trabajador sin obra asignada (`obraId` o `proyectoId`
+  indefinido) arrojaba un error de Firebase en consola: «Unsupported field value:
+  undefined (found in field context.obraId / payload.obraId)».
+- Test de regresión `eventBus.sinUndefined.test.ts`.
+
+---
+
 ## [0.26.3] — 2026-10-21
 
 Falla en producción: no se podía cerrar la nómina de un trabajador sin obra

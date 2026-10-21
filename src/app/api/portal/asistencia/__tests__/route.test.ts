@@ -234,6 +234,74 @@ describe("GET /api/portal/asistencia", () => {
   });
 });
 
+describe("GET /api/portal/asistencia sin índice compuesto", () => {
+  function dbSinIndice(docs: DocFalso[]) {
+    const lecturas: string[] = [];
+    const snap = {
+      docs: docs.map((d) => ({ id: d.id, data: () => d.data })),
+    };
+    const consulta = {
+      orderBy: () => ({
+        limit: () => ({
+          get: async () => {
+            lecturas.push("ordenada");
+            throw Object.assign(
+              new Error("9 FAILED_PRECONDITION: The query requires an index."),
+              { code: 9 },
+            );
+          },
+        }),
+      }),
+      limit: (n: number) => ({
+        get: async () => {
+          lecturas.push(`respaldo:${n}`);
+          return snap;
+        },
+      }),
+    };
+    estado.db = {
+      collection: (ruta: string) =>
+        ruta === RUTA
+          ? { where: () => consulta }
+          : {
+              doc: () => ({
+                get: async () => ({ exists: false, data: () => undefined }),
+              }),
+            },
+    };
+    return lecturas;
+  }
+
+  it("entrega el historial ordenado en memoria en vez de fallar", async () => {
+    const lecturas = dbSinIndice([
+      marca("vieja", { timestamp: MEDIODIA }),
+      marca("nueva", { timestamp: NOCHE }),
+    ]);
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const r = await get();
+    expect(r.status).toBe(200);
+    const cuerpo = await r.json();
+    expect(cuerpo.marcajes.map((m: { id: string }) => m.id)).toEqual([
+      "nueva",
+      "vieja",
+    ]);
+    expect(lecturas).toEqual(["ordenada", "respaldo:1000"]);
+    expect(aviso).toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+
+  it("respeta `?limite=` también en el respaldo", async () => {
+    dbSinIndice([
+      marca("a", { timestamp: MEDIODIA }),
+      marca("b", { timestamp: NOCHE }),
+    ]);
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const cuerpo = await (await get("?limite=1")).json();
+    expect(cuerpo.marcajes.map((m: { id: string }) => m.id)).toEqual(["b"]);
+    aviso.mockRestore();
+  });
+});
+
 describe("POST /api/portal/asistencia", () => {
   it("exige sesión del portal", async () => {
     verificarSesionPortal.mockResolvedValue({

@@ -139,7 +139,7 @@ export async function activarTrabajadorConGate(params: {
         },
         {
           tenantId: organizationId,
-          obraId,
+          obraId: obraId || null,
           actor: { userId, source: "ui" },
         },
       );
@@ -167,7 +167,7 @@ export async function activarTrabajadorConGate(params: {
       },
       {
         tenantId: organizationId,
-        obraId,
+        obraId: obraId || null,
         actor: { userId, source: "system" },
       },
     );
@@ -176,14 +176,14 @@ export async function activarTrabajadorConGate(params: {
       "rrhh.trabajador.activado.v1",
       {
         trabajadorId,
-        obraId,
-        centroCostoId,
+        obraId: obraId || null,
+        centroCostoId: centroCostoId || null,
         fechaActivacion: new Date().toISOString(),
       },
       {
         tenantId: organizationId,
-        obraId,
-        centroCostoId,
+        obraId: obraId || null,
+        centroCostoId: centroCostoId || null,
         actor: { userId, source: "ui" },
       },
     );
@@ -340,7 +340,7 @@ export async function registrarEventoLiquidacion(params: {
         },
         {
           tenantId: organizationId,
-          obraId: liquidacion.proyectoId,
+          obraId: liquidacion.proyectoId || null,
           actor: { userId, source: "ui" },
         },
       );
@@ -396,7 +396,7 @@ export async function registrarEventoLiquidacion(params: {
         trabajadorId: liquidacion.trabajadorId,
         trabajadorNombre: liquidacion.trabajadorNombre,
         trabajadorRut: liquidacion.trabajadorRut,
-        obraId: liquidacion.proyectoId,
+        obraId: liquidacion.proyectoId || null,
         periodo: liquidacion.periodo,
         partidaId,
         costoEmpresa:
@@ -416,7 +416,7 @@ export async function registrarEventoLiquidacion(params: {
       },
       {
         tenantId: organizationId,
-        obraId: liquidacion.proyectoId,
+        obraId: liquidacion.proyectoId || null,
         actor: { userId, source: "ui" },
       },
     );

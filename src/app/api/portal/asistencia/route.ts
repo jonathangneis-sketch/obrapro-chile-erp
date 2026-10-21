@@ -29,6 +29,18 @@ function responder(cuerpo: unknown, status = 200) {
 /** Cuántas marcas devuelve el GET: 100 por defecto, hasta 300 con `?limite=`. */
 const LIMITE_POR_DEFECTO = 100;
 const LIMITE_MAXIMO = 300;
+/** Tope de lectura cuando falta el índice y hay que ordenar en memoria. */
+const LIMITE_RESPALDO = 1000;
+
+/** Firestore pide un índice compuesto que no existe (o aún se construye). */
+function faltaIndice(e: unknown): boolean {
+  const err = e as { code?: unknown; message?: unknown } | null;
+  if (err?.code === 9 || err?.code === "failed-precondition") return true;
+  return (
+    typeof err?.message === "string" &&
+    /FAILED_PRECONDITION|requires an index/i.test(err.message)
+  );
+}
 
 function buildMarcajeHash(
   hashPrevio: string,
@@ -298,12 +310,24 @@ export async function GET(request: NextRequest) {
 
   const db = adminDb();
   try {
-    const snap = await db
+    const propias = db
       .collection(`organizaciones/${sesion.organizationId}/marcajes_asistencia`)
-      .where("trabajadorId", "==", sesion.trabajadorId)
-      .orderBy("timestamp", "desc")
-      .limit(limite)
-      .get();
+      .where("trabajadorId", "==", sesion.trabajadorId);
+
+    // Si el índice compuesto (trabajadorId ↑, timestamp ↓) todavía no existe o
+    // se está construyendo, Firestore responde FAILED_PRECONDITION y el
+    // trabajador se quedaba sin su historial. En ese caso se lee sin
+    // `orderBy` y se ordena en memoria: más lento, pero el portal no cae.
+    let snap;
+    try {
+      snap = await propias.orderBy("timestamp", "desc").limit(limite).get();
+    } catch (e) {
+      if (!faltaIndice(e)) throw e;
+      console.warn(
+        "[api/portal/asistencia GET] Falta el índice marcajes_asistencia (trabajadorId, timestamp desc): se ordena en memoria. Desplegar firestore.indexes.json.",
+      );
+      snap = await propias.limit(LIMITE_RESPALDO).get();
+    }
 
     // Filtro de estado en memoria — más simple y sin índice compuesto.
     // El portal solo ve sus propios marcajes, el volumen es pequeño.
@@ -347,7 +371,8 @@ export async function GET(request: NextRequest) {
       })
       .filter((m): m is MarcaDTO => m !== null)
       // Orden por la hora ya normalizada: si hay datos mezclados (ms y Timestamp), `orderBy` no los ordena entre sí.
-      .sort((a, b) => b.timestamp - a.timestamp);
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, limite);
 
     return responder({ ok: true, marcajes, hoy: claveDia(new Date()) });
   } catch (e) {

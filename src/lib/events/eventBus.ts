@@ -1,5 +1,6 @@
 import { db } from "../firebase";
 import { collection, doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 
 // Definición básica de un evento de dominio
 export interface DomainEvent {
@@ -37,27 +38,35 @@ class EventBus {
       eventType,
       payload,
       context,
-      timestamp: serverTimestamp()
+      timestamp: serverTimestamp(),
     };
 
-    console.log(`[EVENT_BUS] Publicando evento: ${eventType}`, { payload, context });
+    console.log(`[EVENT_BUS] Publicando evento: ${eventType}`, {
+      payload,
+      context,
+    });
 
     try {
       // 1. Persistir el evento (Event Sourcing) en domain_events
       const eventRef = doc(collection(db, "domain_events"), eventId);
-      await setDoc(eventRef, event);
-      
+      await setDoc(eventRef, sinUndefined(event));
+
       // 2. Ejecutar handlers suscritos (sincrónico fire-and-forget en Next.js Server Actions)
       const eventHandlers = this.handlers.get(eventType) || [];
       if (eventHandlers.length > 0) {
         // Ejecutamos en background (Promise.allSettled) para no bloquear la transacción principal
-        Promise.allSettled(eventHandlers.map(h => h(event))).then(results => {
-          results.forEach((r, idx) => {
-             if (r.status === 'rejected') {
-                console.error(`[EVENT_BUS] Error en handler ${idx} para ${eventType}:`, r.reason);
-             }
-          });
-        });
+        Promise.allSettled(eventHandlers.map((h) => h(event))).then(
+          (results) => {
+            results.forEach((r, idx) => {
+              if (r.status === "rejected") {
+                console.error(
+                  `[EVENT_BUS] Error en handler ${idx} para ${eventType}:`,
+                  r.reason,
+                );
+              }
+            });
+          },
+        );
       }
     } catch (e) {
       console.error(`[EVENT_BUS] Fallo al persistir evento ${eventType}:`, e);
@@ -74,7 +83,11 @@ export const eventBus = new EventBus();
 import { registerEventHandlers } from "./handlers/index";
 
 // Wrapper compatible con el código existente
-export async function publishEvent(eventType: string, payload: any, context: any) {
+export async function publishEvent(
+  eventType: string,
+  payload: any,
+  context: any,
+) {
   registerEventHandlers();
   return eventBus.publish(eventType, payload, context);
 }
