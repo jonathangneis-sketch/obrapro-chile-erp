@@ -457,20 +457,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       document.cookie = "guest_session=true; path=/";
     };
 
-    try {
-      if (!isFirebaseConfigured) {
+    // Con Firebase configurado (siempre en producción), una sesión demo
+    // "local" no sirve: no trae token y el proxy la manda de vuelta a /login.
+    // Antes el botón quedaba mudo (solo un console.warn). Ahora el error sube
+    // al login con un mensaje que la persona entiende.
+    const DEMO_NO_DISPONIBLE =
+      "El entorno de demostración no está disponible en este momento. Crea una cuenta gratis o escríbenos para una demo guiada.";
+
+    if (!isFirebaseConfigured) {
+      if (process.env.NODE_ENV !== "production") {
         activateDemoSession("Firebase no configurado");
         return;
       }
+      throw new Error(DEMO_NO_DISPONIBLE);
+    }
+
+    try {
       await signInAnonymously(auth);
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? "";
-      if (FIREBASE_CONFIG_ERRORS.has(code)) {
-        activateDemoSession(code);
-      } else {
+      if (!FIREBASE_CONFIG_ERRORS.has(code)) {
         console.error("[AuthContext] Error inesperado en modo invitado:", err);
-        activateDemoSession("error inesperado");
+      } else {
+        console.warn(`[AuthContext] Demo no disponible (${code}).`);
       }
+      throw new Error(DEMO_NO_DISPONIBLE);
     }
   };
 

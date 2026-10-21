@@ -286,8 +286,12 @@ export default function LoginPage({
     try {
       setLoading(true);
       await signInAsGuest();
-    } catch {
-      toast.error("Error al iniciar modo demo.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error && err.message
+          ? err.message
+          : "No se pudo abrir el entorno de demostración.",
+      );
     } finally {
       setLoading(false);
     }

@@ -215,6 +215,15 @@ del panel de empresas (Parte C detrás de bandera).
   testeada. Encenderlo requiere activar Identity Platform y el proveedor TOTP en
   la consola de Google Cloud.
 
+**Pantallas sin restos de demo**
+
+- «Entrar como invitado» ya no abre una sesión muerta cuando el acceso anónimo
+  está desactivado en Firebase: muestra un mensaje claro.
+- Estados de pago: «Generar desde avance» lleva a la creación real del EDP.
+- Cubicación: se quitaron tres botones deshabilitados «Próximamente».
+- Se eliminó la página `proyectos/gantt-demo`, que estaba publicada en
+  producción con datos de ejemplo.
+
 **Requiere desplegar `firestore.rules` e `firestore.indexes.json`** (colecciones
 `rut_empresas`, `accesos_panel`, `portal_bloqueos` y `portal_accesos` solo Admin
 SDK; índice compuesto `accesos_panel` por `uid` + `fecha`).

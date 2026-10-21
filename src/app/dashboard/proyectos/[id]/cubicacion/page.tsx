@@ -23,10 +23,7 @@ import {
   Database,
   PlusSquare,
   Copy,
-  RefreshCw,
   Search,
-  Filter,
-  Calculator,
   ChevronDown,
 } from "lucide-react";
 /**
@@ -335,31 +332,6 @@ export default function CubicacionExcelPage() {
             >
               <Save size={20} className="text-[var(--status-success)]" />
               <span className="text-[10px]">Guardar</span>
-            </button>
-            <button
-              disabled
-              title="Próximamente"
-              className="flex flex-col items-center justify-center gap-1 p-2 rounded min-w-[60px] opacity-50 cursor-not-allowed"
-            >
-              <RefreshCw size={20} className="text-[var(--status-info)]" />
-              <span className="text-[10px]">Actualizar</span>
-            </button>
-            <div className="w-[1px] h-10 bg-[var(--border-default)] mx-2"></div>
-            <button
-              disabled
-              title="Próximamente"
-              className="flex flex-col items-center justify-center gap-1 p-2 rounded min-w-[60px] opacity-50 cursor-not-allowed"
-            >
-              <Filter size={20} className="text-[var(--text-muted)]" />
-              <span className="text-[10px]">Filtros</span>
-            </button>
-            <button
-              disabled
-              title="Próximamente"
-              className="flex flex-col items-center justify-center gap-1 p-2 rounded min-w-[60px] opacity-50 cursor-not-allowed"
-            >
-              <Calculator size={20} className="text-[var(--text-muted)]" />
-              <span className="text-[10px]">Fórmulas</span>
             </button>
           </div>
         </div>

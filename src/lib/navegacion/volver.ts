@@ -18,7 +18,6 @@ export const CARPETAS_FIJAS_PROYECTOS = [
   "cierre",
   "cubicaciones",
   "estudio",
-  "gantt-demo",
   "historico",
   "mapa",
   "nuevo",

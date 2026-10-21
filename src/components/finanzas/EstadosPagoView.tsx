@@ -11,6 +11,7 @@ import {
 } from "@/lib/domain/finanzas/edpToCxc";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import Link from "next/link";
 import { Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
@@ -473,6 +474,23 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
             Borrador → Enviado → Aprobado Mandante (genera CxC) → Facturado
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {/* El asistente arma el borrador desde el avance físico medido de cada
+            partida. Existía en /finanzas/edp/crear pero ninguna pantalla lo
+            enlazaba: solo se podía crear un EDP a mano. */}
+        <Link
+          href={`/dashboard/proyectos/${projectId}/finanzas/edp/crear`}
+          className="inline-flex min-h-11 items-center gap-2 px-4 text-[13px] font-bold whitespace-nowrap"
+          style={{
+            border: "1px solid var(--border-default)",
+            borderRadius: 8,
+            color: "var(--text-primary)",
+            background: "var(--bg-surface)",
+          }}
+        >
+          <TrendingUp size={15} aria-hidden="true" />
+          Generar desde avance
+        </Link>
         <button
           onClick={() => {
             setShowModal(true);
@@ -496,6 +514,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           <Plus size={15} />
           Nuevo EDP
         </button>
+        </div>
       </motion.div>
 
       <div
