@@ -8,7 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
 import { orgPersonalId } from "@/types/organizacion";
-import { AuthRepository } from "@/lib/repositories/AuthRepository";
 import {
   Mail,
   Lock,
@@ -22,6 +21,10 @@ import {
 import "@/app/landing.css";
 import { validarRUT } from "@/lib/security/rut";
 import { InputRut } from "@/components/ui/InputRut";
+import {
+  LARGO_MINIMO_CLAVE_PANEL,
+  validarClavePanel,
+} from "@/lib/auth/clavePanel";
 
 // ── Rate Limiting Local ─────────────────────────────────────────────────
 const LOGIN_LOCKOUT_KEY = "obrapro_login_attempts";
@@ -51,14 +54,7 @@ function guardarEstadoIntentos(estado: {
   window.localStorage.setItem(LOGIN_LOCKOUT_KEY, JSON.stringify(estado));
 }
 
-const PASSWORD_MIN_LENGTH = 8;
-function passwordEsSegura(pass: string): boolean {
-  return (
-    pass.length >= PASSWORD_MIN_LENGTH &&
-    /[A-Z]/.test(pass) &&
-    /[0-9]/.test(pass)
-  );
-}
+const PASSWORD_MIN_LENGTH = LARGO_MINIMO_CLAVE_PANEL;
 
 export default function LoginPage({
   searchParams,
@@ -194,10 +190,12 @@ export default function LoginPage({
       toast.error("Debes aceptar los Términos y la Política de Privacidad.");
       return;
     }
-    if (!passwordEsSegura(regPassword)) {
-      toast.error(
-        `Mínimo ${PASSWORD_MIN_LENGTH} caracteres, 1 mayúscula y 1 número.`,
-      );
+    const clave = validarClavePanel(regPassword, {
+      email: regEmail,
+      rut: tipoCuenta === "empresa" ? rut : null,
+    });
+    if (!clave.ok) {
+      toast.error(clave.error);
       return;
     }
 
@@ -207,19 +205,38 @@ export default function LoginPage({
       const currentUser = auth.currentUser;
       if (currentUser) {
         const orgId = orgPersonalId(currentUser.uid);
-        await AuthRepository.createUserAndOrganization(
-          currentUser.uid,
-          regEmail,
-          orgId,
-          tipoCuenta,
-          empresa,
-          rut,
-        );
+        // El RUT se valida y se guarda NORMALIZADO en el servidor, y su
+        // unicidad se comprueba en una transacción (`/api/org/crear`). Antes
+        // se escribía la organización directo desde el navegador, sin validar
+        // el RUT en el servidor ni comprobar duplicados.
         const idToken = await currentUser.getIdToken();
+        const crearRes = await fetch("/api/org/crear", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            tipoCuenta,
+            nombre:
+              tipoCuenta === "empresa" ? empresa.trim() : "Cuenta Personal",
+            rut,
+          }),
+        });
+        const crearData = (await crearRes.json().catch(() => ({}))) as {
+          error?: string;
+          organizationId?: string;
+        };
+        if (!crearRes.ok) {
+          throw new Error(
+            crearData.error ?? "No se pudo crear la organización.",
+          );
+        }
+        const orgCreada = crearData.organizationId ?? orgId;
         const claimRes = await fetch("/api/auth/claims", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken, organizationId: orgId }),
+          body: JSON.stringify({ idToken, organizationId: orgCreada }),
         });
         if (!claimRes.ok) throw new Error("Error activando organización.");
         await currentUser.getIdToken(true);
@@ -631,7 +648,7 @@ export default function LoginPage({
                 className="text-[0.8125rem]"
                 style={{ color: "var(--lp-muted)" }}
               >
-                Mínimo {PASSWORD_MIN_LENGTH} caracteres, con una mayúscula y un
+                Mínimo {PASSWORD_MIN_LENGTH} caracteres, con una letra y un
                 número.
               </p>
 

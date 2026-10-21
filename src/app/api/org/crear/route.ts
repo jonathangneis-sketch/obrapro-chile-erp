@@ -1,0 +1,215 @@
+/**
+ * POST /api/org/crear — crea la organización de una empresa o cuenta personal.
+ *
+ * ── Por qué esta ruta existe ──────────────────────────────────────────────────
+ * Antes el registro escribía la organización DIRECTAMENTE desde el navegador
+ * (`AuthRepository.createUserAndOrganization` con `setDoc`). Eso tenía dos
+ * consecuencias que la Parte C corrige:
+ *
+ *  1. El RUT de empresa se validaba SOLO en el cliente y se guardaba tal como
+ *     se escribió (`76.543.210-K` o `76543210k`), así que el mismo RUT podía
+ *     quedar en dos organizaciones con dos formatos distintos. Ahora el RUT se
+ *     valida con `esRutValido` en el SERVIDOR y se guarda NORMALIZADO.
+ *  2. No había ninguna comprobación de unicidad: dos empresas con el mismo RUT
+ *     se creaban sin problema. Ahora hay un documento reclamo determinístico
+ *     (`rut_empresas/{rutCanonico}`) dentro de una TRANSACCIÓN: la segunda
+ *     organización con el mismo RUT falla con 409.
+ *
+ * El documento reclamo es la única fuente de unicidad. Firestore no tiene
+ * índices únicos, así que la transacción sobre un id derivado del RUT es la
+ * forma real de que dos altas simultáneas no ganen las dos.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { normalizarRut, rutCompacto } from "@/lib/rut";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
+
+export const runtime = "nodejs";
+
+const COLECCION_RECLAMOS = "rut_empresas";
+
+/** 5 altas por hora desde una misma IP: frena la creación masiva de cuentas. */
+const LIMITE_ALTA = { maxRequests: 5, windowMs: 60 * 60_000 };
+
+/** Limpia caracteres de control y trunca. */
+function sanitize(value: unknown, maxLen: number): string {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
+    .slice(0, maxLen)
+    .trim();
+}
+
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  const limite = await checkRateLimit(`org-crear:${ip}`, LIMITE_ALTA);
+  if (!limite.allowed) {
+    return NextResponse.json(
+      { error: "Demasiados intentos. Espera un momento e inténtalo de nuevo." },
+      { status: 429 },
+    );
+  }
+
+  const authHeader = request.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  }
+
+  let uid: string;
+  let email: string | undefined;
+  try {
+    const decoded = await adminAuth().verifyIdToken(authHeader.slice(7), true);
+    uid = decoded.uid;
+    email = decoded.email;
+    // Una sesión del Portal del Trabajador no puede crear una empresa.
+    if (decoded.portal === true) {
+      return NextResponse.json(
+        { error: "Esta cuenta no puede crear una organización." },
+        { status: 403 },
+      );
+    }
+  } catch {
+    return NextResponse.json(
+      { error: "No autorizado. Token inválido o expirado." },
+      { status: 401 },
+    );
+  }
+
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await request.json()) ?? {};
+  } catch {
+    return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
+  }
+
+  const tipoCuenta = body.tipoCuenta === "personal" ? "personal" : "empresa";
+  const nombre = sanitize(body.nombre, 160);
+  if (!nombre) {
+    return NextResponse.json(
+      { error: "Escribe el nombre de la organización." },
+      { status: 400 },
+    );
+  }
+
+  // ── RUT: validado y normalizado en el servidor ─────────────────────────────
+  let rutCanonico: string | null = null;
+  if (tipoCuenta === "empresa") {
+    rutCanonico = normalizarRut(body.rut);
+    if (!rutCanonico) {
+      return NextResponse.json(
+        {
+          error:
+            "El RUT de la empresa no es válido. Revísalo e incluye el dígito verificador.",
+        },
+        { status: 400 },
+      );
+    }
+  }
+
+  const orgId = `empresa_${uid}_${Date.now()}`;
+  const db = adminDb();
+
+  try {
+    if (rutCanonico) {
+      const compacto = rutCompacto(rutCanonico);
+      if (!compacto) {
+        return NextResponse.json(
+          { error: "El RUT de la empresa no es válido." },
+          { status: 400 },
+        );
+      }
+      const reclamoRef = db.collection(COLECCION_RECLAMOS).doc(compacto);
+      const orgRef = db.collection("organizaciones").doc(orgId);
+      const usuarioRef = db.collection("usuarios").doc(uid);
+
+      try {
+        await db.runTransaction(async (tx) => {
+          const reclamo = await tx.get(reclamoRef);
+          if (reclamo.exists) {
+            throw new Error("RUT_DUPLICADO");
+          }
+          tx.set(reclamoRef, {
+            rut: rutCanonico,
+            organizationId: orgId,
+            creadoPor: uid,
+            creadoEn: FieldValue.serverTimestamp(),
+          });
+          tx.set(orgRef, {
+            id: orgId,
+            nombre,
+            rut: rutCanonico,
+            tipoCuenta,
+            members: { [uid]: "owner" },
+            creadoPor: uid,
+            creadoEn: new Date().toISOString(),
+          });
+          tx.set(usuarioRef, {
+            email: email ?? "",
+            organizationId: orgId,
+            role: "SUPER_ADMIN",
+            creadoEn: new Date().toISOString(),
+          });
+        });
+      } catch (err) {
+        if (err instanceof Error && err.message === "RUT_DUPLICADO") {
+          return NextResponse.json(
+            {
+              error:
+                "Ya existe una organización registrada con ese RUT. Si crees que es un error, escríbenos.",
+            },
+            { status: 409 },
+          );
+        }
+        throw err;
+      }
+    } else {
+      // Cuenta personal: sin RUT, sin reclamo, sin transacción.
+      await db
+        .collection("organizaciones")
+        .doc(orgId)
+        .set({
+          id: orgId,
+          nombre,
+          rut: "N/A",
+          tipoCuenta: "personal",
+          members: { [uid]: "owner" },
+          creadoPor: uid,
+          creadoEn: new Date().toISOString(),
+        });
+      await db
+        .collection("usuarios")
+        .doc(uid)
+        .set({
+          email: email ?? "",
+          organizationId: orgId,
+          role: "SUPER_ADMIN",
+          creadoEn: new Date().toISOString(),
+        });
+    }
+
+    await registrarAuditoria({
+      organizationId: orgId,
+      entidad: "organizacion",
+      entidadId: orgId,
+      accion: "creado",
+      realizadoPor: uid,
+      motivo: tipoCuenta,
+      valorNuevo: { tipoCuenta, rut: rutCanonico ?? "N/A", nombre },
+      ipCliente: ip,
+    });
+
+    return NextResponse.json({ ok: true, organizationId: orgId });
+  } catch (err) {
+    console.error("[api/org/crear] Error:", err);
+    return NextResponse.json(
+      { error: "No se pudo crear la organización. Inténtalo de nuevo." },
+      { status: 500 },
+    );
+  }
+}

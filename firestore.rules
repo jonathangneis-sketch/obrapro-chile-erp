@@ -1019,6 +1019,18 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    /**
+     * rut_empresas: reclamo de unicidad del RUT de empresa (Parte C, 2026-10-21).
+     * Un documento por RUT canónico (`rut_empresas/{rut sin puntos}`) que se
+     * escribe SOLO desde `/api/org/crear` dentro de una transacción. Existe
+     * porque Firestore no tiene índices únicos: la transacción sobre un id
+     * derivado del RUT es la forma real de que dos altas simultáneas no ganen
+     * las dos. Solo Admin SDK.
+     */
+    match /rut_empresas/{id} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
