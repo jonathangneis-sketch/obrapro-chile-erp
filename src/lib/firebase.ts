@@ -1,13 +1,14 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { getAuth, GoogleAuthProvider, connectAuthEmulator } from "firebase/auth";
 import {
   getFirestore,
+  connectFirestoreEmulator,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
   setLogLevel,
 } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 // Silenciar warnings/logs internos inocuos de lease/multi-tab en modo desarrollo
@@ -95,6 +96,21 @@ if (isConfigValid && !firestoreInstance) {
 
     storageInstance = getStorage(app);
     globalFirebase.__obrapro_storage__ = storageInstance;
+
+    // Emuladores locales (pruebas de punta a punta). Solo con la bandera
+    // explícita y NUNCA en un build de producción.
+    if (
+      process.env.NEXT_PUBLIC_USE_EMULATORS === "1" &&
+      process.env.NODE_ENV !== "production"
+    ) {
+      if (authInstance) {
+        connectAuthEmulator(authInstance, "http://127.0.0.1:9099", {
+          disableWarnings: true,
+        });
+      }
+      connectFirestoreEmulator(firestoreInstance, "127.0.0.1", 8080);
+      connectStorageEmulator(storageInstance, "127.0.0.1", 9199);
+    }
 
     if (typeof window !== "undefined") {
       // La persistencia ya se configura arriba en initializeFirestore

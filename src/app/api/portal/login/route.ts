@@ -109,8 +109,16 @@ async function verificarCredenciales(
     throw new Error("Falta NEXT_PUBLIC_FIREBASE_API_KEY");
   }
 
+  // Con el emulador de Auth (solo desarrollo local) la misma API vive en él.
+  const emulador =
+    process.env.NODE_ENV !== "production"
+      ? process.env.FIREBASE_AUTH_EMULATOR_HOST
+      : undefined;
+  const base = emulador
+    ? `http://${emulador}/identitytoolkit.googleapis.com`
+    : "https://identitytoolkit.googleapis.com";
   const resp = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
+    `${base}/v1/accounts:signInWithPassword?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

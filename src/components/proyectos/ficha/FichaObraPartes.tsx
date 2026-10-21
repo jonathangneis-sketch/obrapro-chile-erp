@@ -53,7 +53,7 @@ function Baldosa({ icono: Icono, etiqueta }: { icono: LucideIcon; etiqueta: stri
       <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--text-primary)] text-[var(--text-primary)] group-hover:border-[var(--bg-surface)] group-hover:text-[var(--bg-surface)]">
         <Icono size={20} strokeWidth={1.75} />
       </span>
-      <span className="block break-words font-sans text-[12px] font-bold leading-tight tracking-tight text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] @2xl:font-mono @2xl:uppercase @2xl:tracking-wide">
+      <span lang="es" className="block hyphens-auto font-sans text-[12px] font-bold leading-tight tracking-tight text-[var(--text-primary)] [overflow-wrap:normal] group-hover:text-[var(--bg-surface)] @2xl:font-mono @2xl:text-[11px] @2xl:uppercase @2xl:tracking-normal">
         {etiqueta}
       </span>
     </>

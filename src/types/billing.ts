@@ -322,9 +322,7 @@ export const CATALOGO_PLANES: PlanConfig[] = [
     features: [
       "Todo lo de Pro",
       "Usuarios ilimitados",
-      "Multi-organización (próximamente)",
-      "Inicio de sesión único corporativo (próximamente)",
-      "Bitácora de auditoría (próximamente)",
+      "Bitácora de auditoría y registro de accesos",
       "Soporte con SLA contractual",
       "Capacitación en terreno",
       "Precio a convenir",

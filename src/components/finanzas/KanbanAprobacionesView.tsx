@@ -286,11 +286,12 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
   const repo = new SubcontratoRepository();
 
   async function loadData() {
+    if (!sesion?.organizationId) return;
     setLoading(true);
     try {
       const [aprobData, subcData] = await Promise.all([
         repo.listAprobaciones(projectId),
-        repo.listSubcontratos(projectId),
+        repo.listSubcontratos(projectId, sesion.organizationId),
       ]);
       setAprobaciones(aprobData);
       const dict: Record<string, Subcontrato> = {};
@@ -310,7 +311,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
   useEffect(() => {
     setTimeout(() => void loadData(), 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId]);
+  }, [projectId, sesion?.organizationId]);
 
   const subcList = Object.values(subcontratos);
 

@@ -426,9 +426,9 @@ export default function Sidebar() {
   const nombreUsuario =
     workspaceActivo?.nombre ||
     user?.displayName ||
-    (user?.email ? user.email.split("@")[0] : "Jonathan Orellana (Personal)");
+    (user?.email ? user.email.split("@")[0] : "Mi cuenta");
 
-  const emailUsuario = user?.email || "jonathan.gneis@gmail.com";
+  const emailUsuario = user?.email || "";
 
   return (
     <>

@@ -3,7 +3,11 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   debeBorrarSesionServidor,
+  debeSincronizarSesion,
   escribirMarcaSesion,
+  escribirSyncSesion,
+  huellaToken,
+  leerSyncSesion,
 } from "@/lib/auth/marcaSesionServidor";
 import {
   User,
@@ -75,15 +79,31 @@ async function setSessionCookie(
       if (!debeBorrarSesionServidor({ forzar })) return;
       await fetch("/api/auth/session", { method: "DELETE" });
       escribirMarcaSesion(false);
+      escribirSyncSesion(null);
     } else {
       const idToken = await user.getIdToken();
       if (!idToken) return; // Demo stub sin token real — no hay cookie que setear
+      const huella = await huellaToken(idToken);
+      if (
+        !forzar &&
+        !debeSincronizarSesion(
+          huella,
+          window.location.pathname,
+          Date.now(),
+          leerSyncSesion(),
+        )
+      ) {
+        return;
+      }
       const res = await fetch("/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken }),
       });
-      if (res.ok) escribirMarcaSesion(true);
+      if (res.ok) {
+        escribirMarcaSesion(true);
+        escribirSyncSesion(huella);
+      }
     }
   } catch {
     // Non-fatal: el proxy revalidará en la próxima request

@@ -19,7 +19,7 @@
  * hace falta y evita dejar abierta una vía de acceso directo.
  */
 import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth } from "firebase/auth";
+import { getAuth, connectAuthEmulator, type Auth } from "firebase/auth";
 
 const NOMBRE_APP = "portal-trabajador";
 
@@ -55,6 +55,14 @@ export function getPortalAuth(): Auth | null {
       ? getApp(NOMBRE_APP)
       : initializeApp(firebaseConfig, NOMBRE_APP);
     authPortal = getAuth(appPortal);
+    if (
+      process.env.NEXT_PUBLIC_USE_EMULATORS === "1" &&
+      process.env.NODE_ENV !== "production"
+    ) {
+      connectAuthEmulator(authPortal, "http://127.0.0.1:9099", {
+        disableWarnings: true,
+      });
+    }
     return authPortal;
   } catch (error) {
     console.error("[firebasePortal] No se pudo inicializar la sesión del portal:", error);

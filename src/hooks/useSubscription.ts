@@ -37,8 +37,16 @@ export function useSubscription(): SubscriptionState {
           headers: { Authorization: `Bearer ${idToken}` },
         });
         if (res.ok && activo) {
-          const json = (await res.json()) as { plan?: Plan };
+          const json = (await res.json()) as {
+            plan?: Plan;
+            claimsActualizados?: boolean;
+          };
           setPlan((json.plan as Plan) ?? "free");
+          // El servidor re-estampó el plan en el token: se refresca para que
+          // las reglas de Firestore vean el plan contratado sin re-login.
+          if (json.claimsActualizados) {
+            await user.getIdToken(true).catch(() => undefined);
+          }
         }
       } catch {
         /* degradar a free silenciosamente */

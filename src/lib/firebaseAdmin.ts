@@ -20,6 +20,19 @@ function ensureAdminApp(): App {
   const existing = getApps();
   if (existing.length) return existing[0];
 
+  // 0. Emuladores locales: el Admin SDK los usa solo con estas variables y no
+  // necesita credenciales. Nunca aplica en producción.
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.FIRESTORE_EMULATOR_HOST &&
+    process.env.FIREBASE_AUTH_EMULATOR_HOST
+  ) {
+    return initializeApp({
+      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    });
+  }
+
   // 1. JSON completo del service account (Opcional, legacy)
   const sdkKey = process.env.FIREBASE_ADMIN_SDK_KEY;
   if (sdkKey && sdkKey !== SENTINEL) {

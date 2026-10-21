@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useRouter } from "next/navigation";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { Save, UserPlus, Briefcase, FileText, Loader2, Phone, CreditCard, HeartPulse, Building2, ChevronLeft } from "lucide-react";
@@ -125,21 +126,27 @@ export default function NuevoTrabajadorPage() {
         sexo: formData.sexo,
         genero: formData.genero,
         
-        contacto: {
-          emailEmpresa: formData.emailEmpresa.trim(),
-          telefonoEmpresa: formData.telefonoEmpresa.trim(),
-          anexo: formData.anexo.trim(),
-          emailPersonal: formData.emailPersonal.trim(),
-          telefonoPersonal: formData.telefonoPersonal.trim(),
-          direccion: formData.direccion.trim(),
-          comuna: formData.comuna.trim(),
-          ciudad: formData.ciudad.trim(),
+        // Contacto en el NIVEL SUPERIOR de la ficha, como define `Trabajador`
+        // (@/types/rrhh). Antes iba anidado en `contacto: {...}`, un campo que
+        // nadie lee: el trabajador quedaba sin correo, sin teléfono y sin
+        // dirección, y sus liquidaciones nunca se le enviaban.
+        ...(formData.emailEmpresa.trim() && { emailEmpresa: formData.emailEmpresa.trim() }),
+        ...(formData.telefonoEmpresa.trim() && { telefonoEmpresa: formData.telefonoEmpresa.trim() }),
+        ...(formData.anexo.trim() && { anexo: formData.anexo.trim() }),
+        ...(formData.emailPersonal.trim() && { emailPersonal: formData.emailPersonal.trim() }),
+        ...(formData.telefonoPersonal.trim() && { telefonoPersonal: formData.telefonoPersonal.trim() }),
+        ...(formData.direccion.trim() && { direccion: formData.direccion.trim() }),
+        ...(formData.comuna.trim() && { comuna: formData.comuna.trim() }),
+        ...(formData.ciudad.trim() && { ciudad: formData.ciudad.trim() }),
+        ...((formData.contactoEmergNombre.trim() || formData.contactoEmergTelefono.trim()) && {
           contactoEmergencia: {
             nombre: formData.contactoEmergNombre.trim(),
-            telefono: formData.contactoEmergTelefono.trim()
-          }
-        },
+            telefono: formData.contactoEmergTelefono.trim(),
+            parentesco: "",
+          },
+        }),
 
+        ...(formData.profesion.trim() && { profesion: formData.profesion.trim() }),
         cargoId: formData.cargoId,
         tipoContrato: formData.tipoContrato,
         sueldoBase: Number(formData.sueldoBase) || 0,
@@ -172,7 +179,9 @@ export default function NuevoTrabajadorPage() {
       router.push("/dashboard/rrhh/trabajadores");
       router.refresh(); 
     } catch (err: any) {
-      toast.error("Error al registrar trabajador", { description: err.message });
+      toast.error("No se pudo registrar al trabajador", {
+        description: mensajeErrorUsuario(err),
+      });
     } finally {
       setLoading(false);
     }
@@ -272,6 +281,10 @@ export default function NuevoTrabajadorPage() {
               <div>
                 <Label>Teléfono Personal</Label>
                 <B2BInput name="telefonoPersonal" value={formData.telefonoPersonal} onChange={handleChange} />
+              </div>
+              <div className="@5xl:col-span-2">
+                <Label>Email Personal (recibe sus liquidaciones)</Label>
+                <B2BInput type="email" name="emailPersonal" value={formData.emailPersonal} onChange={handleChange} />
               </div>
               <div className="@xl:col-span-2 @5xl:col-span-3">
                 <Label>Dirección Completa</Label>

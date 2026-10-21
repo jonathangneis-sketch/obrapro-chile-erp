@@ -55,9 +55,17 @@ export class SubcontratoRepository {
    * updateEstadoAprobacion sigue consultando ambas rutas a propósito, porque
    * ahí no encontrar el dato debe bloquear el pago, no dejarlo pasar.
    */
-  async listSubcontratos(projectId: string): Promise<Subcontrato[]> {
+  async listSubcontratos(
+    projectId: string,
+    organizationId: string,
+  ): Promise<Subcontrato[]> {
+    // El filtro por organización es obligatorio: las reglas solo permiten
+    // listar `subcontratos` cuando la consulta demuestra que todo lo que
+    // devuelve es de la organización del usuario. Sin él, la pantalla de
+    // subcontratos y el kanban de aprobaciones fallaban con permission-denied.
     const q = query(
       collection(db, "subcontratos"),
+      where("organizationId", "==", organizationId),
       where("projectId", "==", projectId),
     );
     const snap = await getDocs(q);

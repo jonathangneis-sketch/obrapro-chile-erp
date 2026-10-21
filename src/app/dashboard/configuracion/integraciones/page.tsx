@@ -458,7 +458,16 @@ const INTEGRACIONES: IntegConfig[] = [
   },
 ];
 
-const CATEGORIAS = [...new Set(INTEGRACIONES.map((i) => i.categoria))];
+/**
+ * Solo se muestran integraciones que existen. Las que están «en desarrollo»
+ * quedan en el catálogo (para no perder su configuración) pero no se ofrecen a
+ * la empresa: anunciar algo que no funciona resta seriedad al producto.
+ */
+const INTEGRACIONES_VISIBLES = INTEGRACIONES.filter(
+  (i) => i.status !== "coming_soon",
+);
+
+const CATEGORIAS = [...new Set(INTEGRACIONES_VISIBLES.map((i) => i.categoria))];
 
 /** Integración que se guarda por el servidor (la API key se cifra y no pasa por Firestore desde el navegador). */
 const PROVEEDOR_DTE_ID = "openfactura";
@@ -1121,8 +1130,8 @@ export default function IntegracionesPage() {
   }, [sesion?.organizationId, isAnonymous]);
 
   const integFiltradas = catActiva
-    ? INTEGRACIONES.filter((i) => i.categoria === catActiva)
-    : INTEGRACIONES;
+    ? INTEGRACIONES_VISIBLES.filter((i) => i.categoria === catActiva)
+    : INTEGRACIONES_VISIBLES;
 
   const connected = INTEGRACIONES.filter(
     (i) => i.status === "connected",

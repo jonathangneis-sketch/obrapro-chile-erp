@@ -81,7 +81,11 @@ const securityHeaders = [
       // Flow (pasarela de pago) y Anthropic (copiloto) son llamadas server→server,
       // pero Sentry SDK sí reporta desde el browser, y se listan por defensa en profundidad.
       // Nominatim geocoding pasa por nuestro proxy /api/geocode → no necesita connect-src directo.
-      "connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.google.com wss://*.firebaseio.com https://www.flow.cl https://sandbox.flow.cl https://api.anthropic.com https://*.sentry.io https://*.ingest.sentry.io https://firebasestorage.googleapis.com https://*.firebaseapp.com",
+      "connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.google.com wss://*.firebaseio.com https://www.flow.cl https://sandbox.flow.cl https://api.anthropic.com https://*.sentry.io https://*.ingest.sentry.io https://firebasestorage.googleapis.com https://*.firebaseapp.com" +
+        // Emuladores locales de Firebase: solo en desarrollo con la bandera.
+        (isDev && process.env.NEXT_PUBLIC_USE_EMULATORS === "1"
+          ? " http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:9199 ws://127.0.0.1:8080"
+          : ""),
       "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
       "object-src 'none'",
       "base-uri 'self'",

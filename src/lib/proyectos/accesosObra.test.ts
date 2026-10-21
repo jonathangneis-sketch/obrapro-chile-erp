@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACCESOS_MAS_OBRA, ACCESOS_PRINCIPALES_OBRA } from "./accesosObra";
 
@@ -15,6 +15,13 @@ describe("accesos de la ficha de obra", () => {
 
   it("cada acceso apunta a una página que existe", () => {
     for (const a of todos) expect(existsSync(pagina(a.ruta)), a.ruta).toBe(true);
+  });
+
+  it("ningún acceso lleva a una pantalla «aún no disponible»", () => {
+    for (const a of todos) {
+      const codigo = readFileSync(pagina(a.ruta), "utf8");
+      expect(codigo.includes("EstadoNoDisponible"), a.ruta).toBe(false);
+    }
   });
 
   it("no hay accesos repetidos", () => {

@@ -30,6 +30,23 @@ export async function verificarTokenEdge(
   token: string,
 ): Promise<ClaimsToken | null> {
   if (!token) return null;
+  // Emulador de Auth (solo desarrollo local): sus tokens no van firmados, así
+  // que se decodifican sin verificar firma. Doble candado: la variable del
+  // emulador Y un entorno que no sea producción.
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.FIREBASE_AUTH_EMULATOR_HOST
+  ) {
+    try {
+      const [, cuerpo] = token.split(".");
+      const json = JSON.parse(
+        atob(cuerpo.replace(/-/g, "+").replace(/_/g, "/")),
+      ) as ClaimsToken;
+      return json.sub ? json : null;
+    } catch {
+      return null;
+    }
+  }
   try {
     const { payload } = await jwtVerify(token, JWKS, {
       issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,

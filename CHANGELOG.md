@@ -123,6 +123,56 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.27.1] — 2026-10-21
+
+Correcciones que salieron de recorrer el ERP completo con una empresa ficticia
+(registro, panel, ~145 pantallas, alta de trabajador, portal por RUT y
+liquidaciones), corriendo ObraPro con Firebase local.
+
+**Errores que afectaban a empresas reales**
+
+- **Alta de trabajador sin correo ni teléfono**: la pantalla «Registrar nuevo
+  trabajador» guardaba el contacto dentro de un objeto `contacto` que nadie lee.
+  El trabajador quedaba sin correo, teléfono ni dirección y sus liquidaciones
+  nunca se le enviaban. Ahora se guarda donde lo lee toda la app; además se
+  agregó el campo **correo personal** (no existía en el alta) y la profesión.
+- **La empresa pagada seguía como «gratis» en el token**: el plan solo se
+  estampaba en la sesión al registrarse, así que tras contratar, las reglas de
+  Firestore bloqueaban RR.HH., finanzas y abastecimiento («PERMISSION_DENIED»).
+  `/api/billing/status` ahora re-estampa el plan vigente y el panel refresca la
+  sesión solo.
+- **La cabecera decía «Admin (Personal)» en vez del nombre de la empresa**: el
+  navegador no puede listar organizaciones (las reglas lo impiden) y caía al
+  espacio personal. Nuevo `GET /api/org/mis-organizaciones` (Admin SDK).
+- **Subcontratos y Aprobaciones de pago no cargaban** (permission-denied): la
+  consulta no filtraba por organización.
+- **Cupo de inicio de sesión agotado navegando**: cada carga de página hacía
+  `POST /api/auth/session`, que comparte el límite de 10/min por IP con el
+  login. Abrir ~10 pantallas en un minuto (o una oficina detrás de la misma IP)
+  daba 429 y dejaba una fila por página en el registro de accesos. Ahora solo
+  se envía cuando el token cambia (o cada 40 min, y siempre en `/login`).
+- Errores técnicos de Firestore ya no se muestran tal cual al usuario
+  (`mensajeErrorUsuario`).
+- El menú lateral tenía un nombre y correo personales escritos como respaldo.
+
+**Seriedad del producto**
+
+- Fuera de la vista lo que no existe: el plan Enterprise ya no ofrece funciones
+  «(próximamente)»; Integraciones oculta las que están en desarrollo; la ficha
+  de obra ya no enlaza Calidad ni Documentación (pantallas «aún no disponible»)
+  y el hub de Ingeniería ya no muestra BIM. Un test impide volver a enlazar una
+  pantalla en construcción desde la ficha.
+- Baldosas de la ficha de obra: «Presupuesto» ya no se corta letra a letra.
+
+**Pruebas con Firebase local**
+
+- La app se conecta a los emuladores de Auth, Firestore y Storage con
+  `NEXT_PUBLIC_USE_EMULATORS=1`, **solo fuera de producción** (doble candado:
+  bandera + `NODE_ENV`). `npm run emuladores` y `e2e/emuladores.env.example`.
+  Permite probar el ERP completo con datos ficticios sin cuentas reales.
+
+---
+
 ## [0.27.0] — 2026-10-21
 
 Acceso seguro con RUT, liquidaciones al correo real de la ficha y endurecimiento

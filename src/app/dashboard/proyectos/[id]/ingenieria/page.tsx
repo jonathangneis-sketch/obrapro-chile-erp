@@ -143,16 +143,6 @@ const MODULES: ModuleConfig[] = [
     normativa: "Manual MOP Vol.5",
     group: "modelado",
   },
-  {
-    disciplina: "bim",
-    title: "Modelo BIM",
-    subtitle: "Modelado",
-    description: "PEB, visor IFC 5D y vínculo con partidas de presupuesto.",
-    icon: Box,
-    accent: "#8b5cf6",
-    normativa: "ISO 19650 · BIM Chile MINVU",
-    group: "modelado",
-  },
 ];
 
 const GROUPS = [

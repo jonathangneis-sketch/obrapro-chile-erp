@@ -282,9 +282,10 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
   const repo = new SubcontratoRepository();
 
   async function loadData() {
+    if (!sesion?.organizationId) return;
     setLoading(true);
     try {
-      const data = await repo.listSubcontratos(projectId);
+      const data = await repo.listSubcontratos(projectId, sesion.organizationId);
       setSubcontratos(data);
     } catch (error: unknown) {
       console.error(error);
@@ -296,7 +297,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
   useEffect(() => {
     void loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId]);
+  }, [projectId, sesion?.organizationId]);
 
   const handleSubmit = async () => {
     if (!sesion?.organizationId || !form.rut || !form.razonSocial) return;

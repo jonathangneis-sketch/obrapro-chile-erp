@@ -15,6 +15,7 @@
  *   export const POST = withAuth(async (req, uid) => { ... });
  */
 
+import { verificarTokenEdge } from "@/lib/auth/verifySession";
 import { NextResponse } from "next/server";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import type { JWTPayload } from "jose";
@@ -96,10 +97,16 @@ export async function verifyRequestAuth(
   const token = authHeader.slice(7); // "Bearer ".length === 7
 
   try {
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: `https://securetoken.google.com/${projectId}`,
-      audience: projectId,
-    });
+    // Con el emulador de Auth (solo desarrollo local) los tokens no van
+    // firmados: se reusa la verificación central, que ya lo contempla.
+    const { payload } =
+      process.env.NODE_ENV !== "production" &&
+      process.env.FIREBASE_AUTH_EMULATOR_HOST
+        ? { payload: (await verificarTokenEdge(token)) ?? {} }
+        : await jwtVerify(token, JWKS, {
+            issuer: `https://securetoken.google.com/${projectId}`,
+            audience: projectId,
+          });
 
     const uid = payload.sub;
     if (!uid) {

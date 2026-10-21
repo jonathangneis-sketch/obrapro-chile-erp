@@ -1,6 +1,6 @@
 {
   "name": "obrapro-chile",
-  "version": "0.27.0",
+  "version": "0.27.1",
   "type": "module",
   "private": true,
   "scripts": {
@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "status": "npx ts-node --esm --transpile-only scripts/status.ts",
+    "emuladores": "firebase emulators:start --only auth,firestore,storage --project demo-obrapro",
     "correo:prueba": "npx --yes tsx scripts/correo-prueba.ts",
     "test": "vitest run",
     "test:watch": "vitest",

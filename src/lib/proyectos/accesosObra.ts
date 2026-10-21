@@ -4,6 +4,10 @@
  *
  * Los principales son lo que se usa en terreno todos los días (pensados para
  * el pulgar del jefe de obra); el resto queda detrás de «Más».
+ *
+ * Nunca se enlaza una pantalla «aún no disponible» (Calidad, Documentación):
+ * un botón principal que lleva a un aviso de «en construcción» le quita
+ * seriedad al producto frente a la empresa. Vuelven cuando tengan backend.
  */
 export type IconoObra =
   | "parte" | "asistencia" | "plan" | "bodega" | "sso" | "calidad" | "oc"
@@ -23,7 +27,7 @@ export const ACCESOS_PRINCIPALES_OBRA: AccesoObra[] = [
   { ruta: "plan-semanal", etiqueta: "Plan semanal", icono: "plan" },
   { ruta: "bodega", etiqueta: "Bodega", icono: "bodega" },
   { ruta: "sso", etiqueta: "Prevención", icono: "sso" },
-  { ruta: "calidad", etiqueta: "Calidad", icono: "calidad" },
+  { ruta: "compras", etiqueta: "Compras", icono: "compras" },
   { ruta: "abastecimiento/aprobaciones", etiqueta: "Aprobar OC", icono: "oc" },
   { ruta: "presupuesto", etiqueta: "Presupuesto", icono: "presupuesto" },
 ];
@@ -37,10 +41,8 @@ export const ACCESOS_MAS_OBRA: AccesoObra[] = [
   { ruta: "finanzas/gastos", etiqueta: "Gastos", icono: "gastos" },
   { ruta: "finanzas/edp", etiqueta: "Estados de pago", icono: "edp" },
   { ruta: "ejecucion/subcontratos", etiqueta: "Subcontratos", icono: "subcontratos" },
-  { ruta: "compras", etiqueta: "Compras", icono: "compras" },
   { ruta: "permisos", etiqueta: "Permisos", icono: "permisos" },
   { ruta: "ejecucion/expediente-dom", etiqueta: "Expediente DOM", icono: "expediente" },
-  { ruta: "documentacion", etiqueta: "Documentación", icono: "documentos" },
   { ruta: "asistentes", etiqueta: "Asistentes", icono: "ia" },
   { ruta: "ia", etiqueta: "Copiloto IA", icono: "ia" },
 ];

@@ -11,7 +11,7 @@
  *    real queda igualmente bloqueado por el proxy (sin token JWT).
  */
 
-import { db, isFirebaseReady } from "@/lib/firebase";
+import { auth, db, isFirebaseReady } from "@/lib/firebase";
 import {
   doc,
   getDoc,
@@ -131,6 +131,45 @@ export const organizacionService = {
     };
 
     if (!isFirebaseReady) return [fallback];
+
+    // Camino principal: el servidor lista con Admin SDK. Desde el navegador la
+    // consulta por `members.{uid}` la rechazan las reglas (solo dejan leer la
+    // organización del claim activo), y el resultado era caer siempre al
+    // espacio personal y mostrar «Admin (Personal)» en vez de la empresa.
+    try {
+      const actual = auth?.currentUser;
+      if (actual && actual.uid === uid) {
+        const token = await actual.getIdToken();
+        const res = await fetch("/api/org/mis-organizaciones", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const cuerpo = (await res.json()) as {
+            workspaces?: Array<{
+              id: string;
+              nombre: string;
+              tipo: "personal" | "empresa";
+              rut?: string;
+              rol: string;
+            }>;
+          };
+          const lista = (cuerpo.workspaces ?? []).map(
+            (w): Organizacion => ({
+              id: w.id,
+              nombre: w.nombre,
+              tipo: w.tipo,
+              members: { [uid]: w.rol as Organizacion["members"][string] },
+              creadoEn: "",
+              creadoPor: "",
+              ...(w.rut ? { rut: w.rut } : {}),
+            }),
+          );
+          if (lista.length) return lista;
+        }
+      }
+    } catch {
+      // Se sigue con la consulta directa (y su respaldo).
+    }
 
     try {
       // Buscar todas las orgs donde el uid es miembro

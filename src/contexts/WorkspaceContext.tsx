@@ -81,6 +81,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setWorkspaces(lista);
 
       // Sincronizar workspaceActivo con la sesión actual
+      // Si la lista no trae la organización activa (respaldo sin servidor), se
+      // lee directamente: las reglas sí permiten leer la del claim.
+      if (
+        sesion?.organizationId &&
+        !lista.some((w) => w.id === sesion.organizationId)
+      ) {
+        const activa = await organizacionService.obtener(sesion.organizationId);
+        if (activa) lista.unshift({ ...activa, id: sesion.organizationId });
+        setWorkspaces([...lista]);
+      }
       const activo =
         lista.find((w) => w.id === sesion?.organizationId) ??
         lista.find((w) => w.id === orgPersonalId(user.uid)) ??
