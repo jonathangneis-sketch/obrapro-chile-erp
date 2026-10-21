@@ -123,6 +123,79 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.27.0] — 2026-10-21
+
+Acceso seguro con RUT, liquidaciones al correo real de la ficha y endurecimiento
+del panel de empresas (Parte C detrás de bandera).
+
+**Portal del trabajador — entrada solo con RUT**
+
+- El login del portal pide **RUT + contraseña**, sin correo. El RUT se valida con
+  el dígito verificador (módulo 11) antes de tocar Firebase: un RUT inválido
+  responde 400 sin gastar un intento de acceso.
+- `/api/portal/login` resuelve la cuenta por RUT: cuenta el límite por cuenta
+  sobre el correo sintético canónico y luego busca la ficha por RUT, usando su
+  correo de portal real si ya tiene uno vinculado. El correo resuelto nunca se
+  expone al cliente; el mensaje de error es siempre «RUT o contraseña
+  incorrectos.»
+- Se quitó el enlace «¿Olvidaste tu contraseña?» del portal: las cuentas usan
+  correos sintéticos que no son buzones reales, así que la recuperación por
+  correo no aplica. El aviso manda a Recursos Humanos.
+
+**RUT — un solo validador en todo el ERP**
+
+- `src/lib/rut.ts` es la fuente única (cuerpo de 7-8 dígitos, rechazo de todos
+  los dígitos iguales, dígito verificador módulo 11). Los validadores que había
+  repartidos (`utils`, `planNomina`, `security/rut`, `abastecimientoService`,
+  `dtChileService`) delegan en él.
+- `InputRut` es el campo único de RUT: formatea mientras se escribe, marca el
+  dígito verificador incorrecto y se usa en el alta de trabajador y en el
+  registro de empresa.
+
+**Liquidaciones al correo real**
+
+- `correoDeTrabajador` fija una sola regla de destinatario: correo personal →
+  correo de empresa → correo de portal **solo si es real**. El correo sintético
+  `@portal.obrapro.cl` nunca es destinatario. Antes iba primero, así que la
+  liquidación de un trabajador habilitado por RUT se enviaba a una dirección que
+  no existe, Resend la aceptaba y `notificadaEn` quedaba marcado sin que nadie
+  reintentara.
+- Las rutas de vacaciones (aprobar/rechazar) usaban el mismo orden defectuoso;
+  ahora usan la regla única. Contratos y finiquitos ya la usaban.
+- `habilitarPorRut` valida el RUT con el validador único: un RUT con el DV malo
+  ya no crea una cuenta que el login nunca podría canjear.
+
+**Panel de empresas — endurecimiento (Parte C)**
+
+- **Contraseña**: `validarClavePanel` exige mínimo 10 caracteres con letra y
+  número, y rechaza las claves obvias, el mismo carácter repetido, el correo y
+  el RUT. La misma función valida en la pantalla y en el servidor; antes vivía
+  suelta en el login con mínimo 8 y sin control en el servidor.
+- **Correo verificado en el servidor** (`emailVerificado.ts`): se exige en
+  `verificarSesionStaff`, `verificarSesionStaffPorIdToken`, `assertAccesoProyecto`
+  y las rutas de `/api/org` que gestionan membresía. Google queda exento (ya
+  viene verificado).
+- **Revocación de sesiones** (`verificacionRevocada.ts`): se comprueba con
+  `checkRevoked`, cacheado por uid 60 s. La ventana de un token revocado que
+  todavía pasa una ruta sensible baja de 60 minutos a 60 segundos sin pagar una
+  consulta de red en cada request.
+- **RUT único de empresa**: el alta de organización pasa al servidor
+  (`/api/org/crear`); el RUT se valida y se guarda normalizado, y su unicidad se
+  comprueba en una transacción sobre un documento reclamo
+  (`rut_empresas/{rut compacto}`), porque Firestore no tiene índices únicos.
+- **Registro de accesos** (`/dashboard/configuracion/seguridad`): hora, IP y
+  dispositivo de cada acceso al panel, con aviso por correo la primera vez que
+  aparece un equipo. La huella no depende de la IP.
+- **Segundo factor TOTP detrás de `NEXT_PUBLIC_MFA_TOTP=1`**: la política (roles
+  `SUPER_ADMIN`, `ADMIN` y `RRHH`; 7 días de gracia) es una función pura y
+  testeada. Encenderlo requiere activar Identity Platform y el proveedor TOTP en
+  la consola de Google Cloud.
+
+**Requiere desplegar `firestore.rules`** (colecciones `rut_empresas` y
+`accesos_panel`, solo Admin SDK).
+
+---
+
 ## [0.26.4] — 2026-10-21
 
 Falla en producción: el historial de marcas del portal del trabajador
