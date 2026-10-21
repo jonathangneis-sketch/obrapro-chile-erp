@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   onAuthStateChanged,
-  signInWithEmailAndPassword,
+  signInWithCustomToken,
   sendPasswordResetEmail,
   signOut,
   type User,
@@ -106,15 +106,48 @@ export function usePortalSession(): PortalSession {
     return () => unsub();
   }, []);
 
-  const entrar = useCallback(async (email: string, password: string) => {
-    const auth = getPortalAuth();
-    if (!auth) throw new Error("El portal no está disponible en este momento.");
-    try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
-    } catch (err) {
-      throw new Error(mensajeDeError((err as { code?: string })?.code ?? ""));
-    }
-  }, []);
+  const entrar = useCallback(
+    async (identificador: string, password: string) => {
+      const auth = getPortalAuth();
+      if (!auth)
+        throw new Error("El portal no está disponible en este momento.");
+      // El login pasa por NUESTRA ruta, no por el SDK directo: es la única forma
+      // de aplicar el límite de intentos propio (por IP y por cuenta) antes de
+      // que se pruebe siquiera una contraseña. La ruta verifica las credenciales
+      // y devuelve un custom token que aquí se canjea por una sesión real.
+      let resp: Response;
+      try {
+        resp = await fetch("/api/portal/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identificador: identificador.trim(),
+            password,
+          }),
+        });
+      } catch {
+        throw new Error(
+          "No hay conexión. Revisa tu señal e inténtalo de nuevo.",
+        );
+      }
+
+      const data = (await resp.json().catch(() => ({}))) as {
+        customToken?: string;
+        error?: string;
+      };
+
+      if (!resp.ok || !data.customToken) {
+        throw new Error(data.error ?? "Correo o contraseña incorrectos.");
+      }
+
+      try {
+        await signInWithCustomToken(auth, data.customToken);
+      } catch (err) {
+        throw new Error(mensajeDeError((err as { code?: string })?.code ?? ""));
+      }
+    },
+    [],
+  );
 
   const salir = useCallback(async () => {
     const auth = getPortalAuth();

@@ -1,0 +1,192 @@
+/**
+ * POST /api/portal/login
+ *
+ * Inicio de sesión del Portal del Trabajador con límite de intentos PROPIO.
+ *
+ * ── Por qué esta ruta existe ──────────────────────────────────────────────────
+ * Antes la pantalla llamaba directo a `signInWithEmailAndPassword` del SDK de
+ * Firebase desde el navegador. Firebase tiene su propio freno
+ * (`auth/too-many-requests`), pero es un freno COMPARTIDO y opaco: no lo
+ * controlamos, no distingue por cuenta de nuestra forma, no deja rastro
+ * auditable y un atacante distribuido (muchas IP, la misma cuenta) lo esquiva.
+ *
+ * El identificador de este login no es secreto: es el RUT, que está en la ficha,
+ * el contrato y la credencial de la obra. Lo único secreto es la contraseña, así
+ * que el ataque realista es fuerza bruta contra la cuenta de un compañero
+ * conocido. Para frenarlo hacen falta DOS cubetas de límite:
+ *
+ *   1. Por IP      → corta a un mismo origen probando muchas cuentas (spray).
+ *   2. Por cuenta  → corta a muchas IP probando la MISMA cuenta (fuerza bruta
+ *                    distribuida), que es justo lo que el freno de Google deja
+ *                    pasar.
+ *
+ * ── Verificación de la contraseña en el servidor ─────────────────────────────
+ * El Admin SDK no sabe comprobar una contraseña (solo las gestiona). Se usa la
+ * API REST de Identity Toolkit (`accounts:signInWithPassword`) con la API key
+ * pública del proyecto —la misma que ya viaja en el bundle del cliente, así que
+ * no agrega ningún secreto nuevo—. El flujo es:
+ *
+ *   rate-limit (por IP y por cuenta)
+ *     → REST verifica la contraseña
+ *       → si es correcta, se emite un CUSTOM TOKEN con `createCustomToken`
+ *         → el cliente lo canjea con `signInWithCustomToken` y obtiene una
+ *           sesión de Firebase normal, con refresh incluido.
+ *
+ * Nunca se devuelve el motivo exacto del fallo (cuenta inexistente vs.
+ * contraseña incorrecta): distinguirlos permite enumerar cuentas.
+ *
+ * ── Aislamiento de identidades ────────────────────────────────────────────────
+ * Los claims `{ portal, portalOrgId, trabajadorId }` los pone el alta del
+ * trabajador (`portalTrabajadorService`), NO esta ruta. Aquí solo se emite el
+ * token para un usuario YA existente; si el correo no tiene cuenta, no se crea
+ * ninguna. Un token de staff jamás pasa por aquí porque las cuentas de staff no
+ * tienen `debeCambiarClave`/`portal` y, sobre todo, porque no las crea el
+ * portal: si un correo de ERP se colara, `verificarSesionPortal` lo rechazaría
+ * después (no tiene los tres claims de portal).
+ */
+import { NextRequest } from "next/server";
+import { adminAuth } from "@/lib/firebaseAdmin";
+import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
+import { resolverIdentificadorPortal } from "@/lib/portal/loginPortal";
+import { json } from "@/lib/portal/perfil/respuesta";
+
+export const runtime = "nodejs";
+
+/**
+ * Límite por IP: un mismo origen no puede probar más de 15 combinaciones por
+ * cuenta en un minuto. Se deja algo más holgado que el AUTH genérico (10)
+ * porque el portal lo usa gente real desde redes compartidas de obra (una
+ * misma salida a internet para muchos trabajadores): un límite demasiado bajo
+ * bloquearía a los compañeros, no al atacante.
+ */
+const LIMITE_POR_IP = { maxRequests: 15, windowMs: 60_000 };
+
+/**
+ * Límite por CUENTA: 5 intentos por minuto contra la misma cuenta. Es el
+ * estrecho a propósito: es el que frena la fuerza bruta contra el RUT de un
+ * compañero, incluso si el atacante rota IP.
+ */
+const LIMITE_POR_CUENTA = { maxRequests: 5, windowMs: 60_000 };
+
+/** Respuesta única para todo fallo de credenciales: no revela si la cuenta existe. */
+const ERROR_CREDENCIALES = "RUT/correo o contraseña incorrectos.";
+
+interface RespuestaIdentityToolkit {
+  idToken?: string;
+  localId?: string;
+  error?: { message?: string };
+}
+
+/**
+ * Comprueba usuario y contraseña contra Firebase Auth por REST.
+ *
+ * Devuelve el `uid` si las credenciales son válidas, o `null` en cualquier otro
+ * caso (contraseña mala, cuenta inexistente, cuenta deshabilitada). No
+ * distingue el motivo hacia afuera.
+ *
+ * La API key es la pública del proyecto (NEXT_PUBLIC_*): no es un secreto, ya
+ * está en el navegador. El endpoint de Identity Toolkit solo la usa para
+ * identificar el proyecto, no autoriza nada por sí mismo.
+ */
+async function verificarCredenciales(
+  email: string,
+  password: string,
+): Promise<string | null> {
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  if (!apiKey) {
+    // Sin API key no se puede verificar; se trata como fallo de configuración
+    // (500 aguas arriba), no como credenciales malas.
+    throw new Error("Falta NEXT_PUBLIC_FIREBASE_API_KEY");
+  }
+
+  const resp = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: false }),
+    },
+  );
+
+  const data = (await resp
+    .json()
+    .catch(() => ({}))) as RespuestaIdentityToolkit;
+  if (resp.ok && typeof data.localId === "string" && data.localId) {
+    return data.localId;
+  }
+  // Ningún código de error se propaga al cliente: todos significan lo mismo
+  // desde afuera ("no entras"). Se registran solo del lado del servidor.
+  if (data.error?.message) {
+    console.warn(
+      `[api/portal/login] login rechazado (${data.error.message}) para ${email}`,
+    );
+  }
+  return null;
+}
+
+export async function POST(request: NextRequest) {
+  let body: { identificador?: unknown; password?: unknown } = {};
+  try {
+    body = (await request.json()) ?? {};
+  } catch {
+    return json({ error: "Solicitud inválida." }, 400);
+  }
+
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!password) {
+    return json({ error: "Escribe tu contraseña." }, 400);
+  }
+
+  const email = resolverIdentificadorPortal(body.identificador);
+  if (!email) {
+    return json({ error: "Escribe tu RUT o tu correo." }, 400);
+  }
+
+  // Límite por IP: frena el barrido de muchas cuentas desde un mismo origen.
+  const ip = getClientIp(request);
+  const limiteIp = await checkRateLimit(`portal-login-ip:${ip}`, LIMITE_POR_IP);
+  if (!limiteIp.allowed) {
+    return json(
+      { error: "Demasiados intentos. Espera un minuto e inténtalo de nuevo." },
+      429,
+    );
+  }
+
+  // Límite por CUENTA: el que realmente frena la fuerza bruta contra un RUT
+  // conocido. Se cuenta sobre la forma canónica del identificador, así que
+  // cambiar los puntos o las mayúsculas NO evade el límite.
+  const limiteCuenta = await checkRateLimit(
+    `portal-login-cuenta:${email}`,
+    LIMITE_POR_CUENTA,
+  );
+  if (!limiteCuenta.allowed) {
+    return json(
+      {
+        error:
+          "Demasiados intentos para esta cuenta. Espera un minuto y vuelve a intentarlo.",
+      },
+      429,
+    );
+  }
+
+  try {
+    const uid = await verificarCredenciales(email, password);
+    if (!uid) {
+      return json({ error: ERROR_CREDENCIALES }, 401);
+    }
+
+    // Credenciales correctas: se emite el token que el cliente canjeará por
+    // una sesión real. Los claims de portal los puso el alta del trabajador.
+    const customToken = await adminAuth().createCustomToken(uid);
+    return json({ ok: true, customToken });
+  } catch (err) {
+    console.error("[api/portal/login] Error:", err);
+    return json(
+      {
+        error:
+          "No pudimos iniciar tu sesión. Inténtalo de nuevo en un momento.",
+      },
+      500,
+    );
+  }
+}

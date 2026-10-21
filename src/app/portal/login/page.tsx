@@ -79,7 +79,10 @@ export default function PortalLogin() {
 
     setEnviando(true);
     try {
-      await entrar(resolverLoginEmail(email), password);
+      // Se pasa el identificador tal como lo escribió el trabajador: el
+      // servidor lo normaliza (RUT → correo interno o correo tal cual) y aplica
+      // el límite de intentos. Ver `src/lib/portal/loginPortal.ts`.
+      await entrar(email, password);
       router.replace("/portal");
     } catch (err) {
       setError(

@@ -16,7 +16,7 @@
  *      organización: el orden importa para no dejar un oráculo de PINes.
  */
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 
 // ── Firebase Admin simulado ────────────────────────────────────────────────────
 type DocData = Record<string, unknown>;
@@ -206,9 +206,23 @@ async function cargarRuta() {
   return mod.POST;
 }
 
+/**
+ * El módulo de la ruta se carga UNA vez antes de las pruebas.
+ *
+ * Antes se importaba dentro de cada test. El primer `import` de un archivo que
+ * arrastra `firebase-admin` y compiladores de hash cuesta más que el tiempo por
+ * defecto de Vitest (5 s) cuando la suite completa corre en paralelo: el test 1
+ * fallaba por timeout de forma intermitente aunque su lógica fuera correcta y en
+ * aislado tardara menos de un segundo. Cargarlo en `beforeAll` quita esa
+ * contención y no esconde un test realmente lento.
+ */
+let POST: Awaited<ReturnType<typeof cargarRuta>>;
+beforeAll(async () => {
+  POST = await cargarRuta();
+});
+
 describe("SEC-01 · marcaje por QR con sesión anónima", () => {
   it("1. sin PIN y sin vínculo previo RECHAZA y no escribe nada", async () => {
-    const POST = await cargarRuta();
     const res = await POST(req({ ...BASE, trabajadorId: "trab_1" }));
 
     expect(res.status).toBe(401);
@@ -219,7 +233,6 @@ describe("SEC-01 · marcaje por QR con sesión anónima", () => {
   });
 
   it("2. con PIN incorrecto RECHAZA y no escribe nada", async () => {
-    const POST = await cargarRuta();
     const res = await POST(
       req({ ...BASE, trabajadorId: "trab_1", pin: "0000" }),
     );
@@ -230,7 +243,6 @@ describe("SEC-01 · marcaje por QR con sesión anónima", () => {
   });
 
   it("3. con PIN válido ACEPTA y vincula la sesión a ESE trabajador", async () => {
-    const POST = await cargarRuta();
     const res = await POST(
       req({ ...BASE, trabajadorId: "trab_1", pin: "1234" }),
     );
@@ -249,8 +261,6 @@ describe("SEC-01 · marcaje por QR con sesión anónima", () => {
   });
 
   it("4. ATAQUE: sesión vinculada a trab_1 no puede marcar por trab_2, ni con PIN válido", async () => {
-    const POST = await cargarRuta();
-
     // Primer marcaje legitimo: vincula la sesión a trab_1.
     const ok = await POST(
       req({ ...BASE, trabajadorId: "trab_1", pin: "1234" }),
@@ -271,8 +281,6 @@ describe("SEC-01 · marcaje por QR con sesión anónima", () => {
   });
 
   it("5. no deja oráculo de PINes: un trabajador de otra organización no se puede sondar", async () => {
-    const POST = await cargarRuta();
-
     // trab_ajeno es de org_b. El servidor debe responder 404 ("no encontrado")
     // por pertenencia, ANTES de mirar el PIN: si respondiera 401/409 revelaría
     // que el registro existe.
@@ -288,7 +296,6 @@ describe("SEC-01 · marcaje por QR con sesión anónima", () => {
   it("6. el método capataz NO exige PIN (tiene sesión real con organización)", async () => {
     // verifyRequestAuth está mockeado sin organizationId, así que el camino de
     // capataz debe fallar por falta de organización — y no por falta de PIN.
-    const POST = await cargarRuta();
     const res = await POST(
       req({
         metodo: "capataz",
