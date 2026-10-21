@@ -181,7 +181,7 @@ describe("POST /api/rrhh/trabajadores/importar", () => {
 
   it("carga la nómina y devuelve el conteo", async () => {
     const r = await post({
-      filas: [fila("12.345.678-5"), fila("11.111.111-1")],
+      filas: [fila("12.345.678-5"), fila("20.544.034-8")],
       mapeo: MAPEO,
       proyectoId: "proj_1",
     });
@@ -234,7 +234,7 @@ describe("POST /api/rrhh/trabajadores/importar", () => {
 
   it("IDEMPOTENTE: reimportar el mismo archivo no duplica a nadie", async () => {
     const payload = {
-      filas: [fila("12.345.678-5"), fila("11.111.111-1")],
+      filas: [fila("12.345.678-5"), fila("20.544.034-8")],
       mapeo: MAPEO,
       proyectoId: "proj_1",
     };
@@ -243,7 +243,7 @@ describe("POST /api/rrhh/trabajadores/importar", () => {
     expect((await primera.json()).creados).toBe(2);
 
     // Segunda pasada: la base ya tiene esos RUTs.
-    h.rutsEnBase = ["12.345.678-5", "11.111.111-1"];
+    h.rutsEnBase = ["12.345.678-5", "20.544.034-8"];
     const segunda = await post(payload);
     const cuerpo = await segunda.json();
 
@@ -257,9 +257,9 @@ describe("POST /api/rrhh/trabajadores/importar", () => {
     // Regresión: los RUTs ya guardados pueden estar formateados
     // ("12.345.678-5") mientras el archivo trae el normalizado. Comparar en
     // crudo hacía que la deduplicación fallara y se duplicara el trabajador.
-    h.rutsEnBase = ["12.345.678-5", "11.111.111-1"];
+    h.rutsEnBase = ["12.345.678-5", "20.544.034-8"];
     const r = await post({
-      filas: [fila("12.345.678-5"), fila("11.111.111-1")],
+      filas: [fila("12.345.678-5"), fila("20.544.034-8")],
       mapeo: MAPEO,
       proyectoId: "proj_1",
     });

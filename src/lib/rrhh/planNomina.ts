@@ -22,6 +22,7 @@
  *     se cuela hasta la planilla de cotizaciones y falla meses después.
  */
 import { validarRut } from "@/lib/utils";
+import { limpiarRut } from "@/lib/rut";
 import { parseNumeroChileno } from "@/lib/import/planPresupuesto";
 
 export const MUTUALES_VALIDAS = ["achs", "ist", "museg", "isl"] as const;
@@ -90,16 +91,19 @@ export interface PlanNómina {
   totalFilas: number;
 }
 
-/** Normaliza un RUT a `12345678-9`. Acepta "12.345.678-9" y "123456789". */
+/**
+ * Normaliza un RUT a `12345678-9`. Acepta "12.345.678-9" y "123456789".
+ *
+ * NO valida el dígito verificador: es un normalizador que se usa para detectar
+ * duplicados en un archivo de nómina antes de validar cada fila con
+ * `validarRut`. Delega en `@/lib/rut` para que el formateo sea el mismo en todo
+ * el sistema (antes era una cuarta implementación).
+ */
 export function normalizarRut(bruto: string): string {
-  const limpio = String(bruto ?? "")
-    .replace(/\./g, "")
-    .replace(/\s/g, "")
-    .replace(/-/g, "")
-    .toUpperCase();
-
+  const limpio = limpiarRut(bruto);
   if (limpio.length < 2) return limpio;
-  const cuerpo = limpio.slice(0, -1).replace(/^0+(?=\d)/, "");
+
+  const cuerpo = limpio.slice(0, -1);
   const dv = limpio.slice(-1);
   return `${cuerpo}-${dv}`;
 }

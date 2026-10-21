@@ -10,6 +10,7 @@ import type {
   MonedaOC,
 } from "@/types/abastecimiento";
 import { TRANSICIONES_OC } from "@/types/abastecimiento";
+import { esRutValido, formatearRut as formatearRutCanonico } from "@/lib/rut";
 
 // ── Cálculos OC ───────────────────────────────────────────────────────────────
 
@@ -34,7 +35,9 @@ export function calcularItemOC(
   descuento: number,
   moneda: MonedaOC = "CLP",
 ): number {
-  const desc = Number.isFinite(descuento) ? Math.min(100, Math.max(0, descuento)) : 0;
+  const desc = Number.isFinite(descuento)
+    ? Math.min(100, Math.max(0, descuento))
+    : 0;
   return redondearMoneda(cantidad * precioUnitario * (1 - desc / 100), moneda);
 }
 
@@ -58,33 +61,17 @@ export function generarNumeroOC(ultimo: number, year?: number): string {
 }
 
 // ── Validación RUT chileno (módulo 11) ────────────────────────────────────────
+//
+// Delegado a `@/lib/rut` (fuente única, 2026-10-21). Antes era una copia más del
+// módulo 11 con su propia regla; ahora hay una sola en todo el ERP.
 
 export function validarRUT(rut: string): boolean {
-  if (!rut) return false;
-  const clean = rut.replace(/[.\-\s]/g, "").toUpperCase();
-  if (clean.length < 2) return false;
-  const cuerpo = clean.slice(0, -1);
-  const dv = clean.slice(-1);
-  if (!/^\d+$/.test(cuerpo)) return false;
-
-  let suma = 0;
-  let multiplo = 2;
-  for (let i = cuerpo.length - 1; i >= 0; i--) {
-    suma += parseInt(cuerpo[i], 10) * multiplo;
-    multiplo = multiplo < 7 ? multiplo + 1 : 2;
-  }
-  const resto = suma % 11;
-  const dvEsperado = resto === 1 ? "K" : resto === 0 ? "0" : String(11 - resto);
-  return dv === dvEsperado;
+  return esRutValido(rut);
 }
 
 /** Formatea RUT a 12.345.678-9 */
 export function formatearRUT(rut: string): string {
-  const clean = rut.replace(/[.\-\s]/g, "").toUpperCase();
-  if (clean.length < 2) return rut;
-  const cuerpo = clean.slice(0, -1);
-  const dv = clean.slice(-1);
-  return cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + dv;
+  return formatearRutCanonico(rut);
 }
 
 // ── Permisos ──────────────────────────────────────────────────────────────────
@@ -174,16 +161,13 @@ export async function procesarAprobacionCascade(
   itemsSinPartida: number;
   ledgerResults: Array<{ status: string; partidaId: string; monto: number }>;
 }> {
-  const { CostLedgerApplicationService } = await import(
-    "@/lib/finance/application/CostLedgerApplicationService"
-  );
-  const { FirestoreCostLedgerRepository } = await import(
-    "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository"
-  );
+  const { CostLedgerApplicationService } =
+    await import("@/lib/finance/application/CostLedgerApplicationService");
+  const { FirestoreCostLedgerRepository } =
+    await import("@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository");
   const { db } = await import("@/lib/firebase");
-  const { doc, writeBatch, increment, serverTimestamp } = await import(
-    "firebase/firestore"
-  );
+  const { doc, writeBatch, increment, serverTimestamp } =
+    await import("firebase/firestore");
 
   const repo = new FirestoreCostLedgerRepository();
   const appService = new CostLedgerApplicationService(repo);
@@ -213,10 +197,12 @@ export async function procesarAprobacionCascade(
   }
 
   const fechaHoy = new Date().toISOString().split("T")[0];
-  const imputaciones = Array.from(porPartida.entries()).map(([partidaId, monto]) => ({
-    partidaId,
-    monto,
-  }));
+  const imputaciones = Array.from(porPartida.entries()).map(
+    ([partidaId, monto]) => ({
+      partidaId,
+      monto,
+    }),
+  );
 
   // ── PASO 1: Escribir al Cost Ledger (fuente de verdad) ────────────────────
   const ledgerResults = await appService.recordCommittedCost({
@@ -243,7 +229,13 @@ export async function procesarAprobacionCascade(
 
     if (resultado.status === "CREATED") {
       batch.update(
-        doc(db, "proyectos", proyectoId, "presupuesto_partidas", imputacion.partidaId),
+        doc(
+          db,
+          "proyectos",
+          proyectoId,
+          "presupuesto_partidas",
+          imputacion.partidaId,
+        ),
         {
           costoComprometido: increment(imputacion.monto),
           actualizadoEn: serverTimestamp(),
@@ -286,18 +278,23 @@ export async function reversarCompromiso(
   orgId: string,
   reversadoPor: string,
 ): Promise<{ revertidas: number; montoReversado: number }> {
-  const { FirestoreCostLedgerRepository } = await import(
-    "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository"
-  );
-  const { CostLedgerApplicationService } = await import(
-    "@/lib/finance/application/CostLedgerApplicationService"
-  );
-  const { CostEntryType, CostEntryOriginType } = await import(
-    "@/lib/finance/domain/enums/CostLedgerTypes"
-  );
+  const { FirestoreCostLedgerRepository } =
+    await import("@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository");
+  const { CostLedgerApplicationService } =
+    await import("@/lib/finance/application/CostLedgerApplicationService");
+  const { CostEntryType, CostEntryOriginType } =
+    await import("@/lib/finance/domain/enums/CostLedgerTypes");
   const { db } = await import("@/lib/firebase");
-  const { doc, writeBatch, increment, serverTimestamp, getDocs, query, collection, where } =
-    await import("firebase/firestore");
+  const {
+    doc,
+    writeBatch,
+    increment,
+    serverTimestamp,
+    getDocs,
+    query,
+    collection,
+    where,
+  } = await import("firebase/firestore");
 
   const repo = new FirestoreCostLedgerRepository();
   const appService = new CostLedgerApplicationService(repo);
@@ -319,7 +316,11 @@ export async function reversarCompromiso(
   let montoReversado = 0;
 
   for (const docSnap of snap.docs) {
-    const entryData = docSnap.data() as { id: string; partidaId?: string; monto: number };
+    const entryData = docSnap.data() as {
+      id: string;
+      partidaId?: string;
+      monto: number;
+    };
 
     // Crear reversa en el Ledger
     await appService.reverseEntry({
@@ -331,7 +332,13 @@ export async function reversarCompromiso(
     // Rollup legacy: deshacer el increment
     if (entryData.partidaId) {
       batch.update(
-        doc(db, "proyectos", proyectoId, "presupuesto_partidas", entryData.partidaId),
+        doc(
+          db,
+          "proyectos",
+          proyectoId,
+          "presupuesto_partidas",
+          entryData.partidaId,
+        ),
         {
           costoComprometido: increment(-entryData.monto),
           actualizadoEn: serverTimestamp(),
@@ -348,6 +355,3 @@ export async function reversarCompromiso(
     montoReversado,
   };
 }
-
-
-

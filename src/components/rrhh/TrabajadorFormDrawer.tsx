@@ -1,7 +1,20 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, UserPlus, Save, Briefcase, FileText, AlertCircle, Calendar, Hash, ShieldCheck, Landmark, Phone, HeartHandshake } from "lucide-react";
+import {
+  X,
+  UserPlus,
+  Save,
+  Briefcase,
+  FileText,
+  AlertCircle,
+  Calendar,
+  Hash,
+  ShieldCheck,
+  Landmark,
+  Phone,
+  HeartHandshake,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Timestamp } from "firebase/firestore";
@@ -11,8 +24,17 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { validarRUT } from "@/lib/security/rut";
 import { sanitizeRUT, sanitizeString } from "@/lib/security/sanitize";
+import { InputRut } from "@/components/ui/InputRut";
 
-const AFPS = ["Capital", "Cuprum", "Habitat", "Modelo", "PlanVital", "ProVida", "Uno"];
+const AFPS = [
+  "Capital",
+  "Cuprum",
+  "Habitat",
+  "Modelo",
+  "PlanVital",
+  "ProVida",
+  "Uno",
+];
 
 interface TrabajadorFormDrawerProps {
   isOpen: boolean;
@@ -50,7 +72,9 @@ const ESTADO_INICIAL = {
   aniosTrabajoPreviosRespaldo: "",
   mutual: "achs" as Trabajador["mutual"],
   banco: "",
-  tipoCuenta: "vista" as NonNullable<Trabajador["datosBancarios"]>["tipoCuenta"],
+  tipoCuenta: "vista" as NonNullable<
+    Trabajador["datosBancarios"]
+  >["tipoCuenta"],
   numeroCuenta: "",
   emailPersonal: "",
   emailEmpresa: "",
@@ -62,7 +86,8 @@ const ESTADO_INICIAL = {
   contactoNombre: "",
   contactoTelefono: "",
   contactoParentesco: "",
-  asignacionTramo: "" as "" | NonNullable<Trabajador["asignacionFamiliar"]>["tramo"],
+  asignacionTramo: "" as
+    "" | NonNullable<Trabajador["asignacionFamiliar"]>["tramo"],
   numeroCargas: "0",
   discapacidad: false,
 };
@@ -70,7 +95,9 @@ const ESTADO_INICIAL = {
 /** Formatea una fecha (Timestamp de Firestore o Date) al `yyyy-MM-dd` que espera un `<input type="date">`. */
 function fechaInput(t: unknown): string {
   if (!t) return "";
-  const d = (t as { toDate?: () => Date }).toDate ? (t as { toDate: () => Date }).toDate() : new Date(t as string);
+  const d = (t as { toDate?: () => Date }).toDate
+    ? (t as { toDate: () => Date }).toDate()
+    : new Date(t as string);
   if (Number.isNaN(d.getTime())) return "";
   return d.toISOString().slice(0, 10);
 }
@@ -97,7 +124,8 @@ function formDesdeTrabajador(t: Trabajador): typeof ESTADO_INICIAL {
     prevision: t.prevision ?? "fonasa",
     planSalud: t.planSalud ?? "",
     valorPlanSalud: t.valorPlanSalud != null ? String(t.valorPlanSalud) : "",
-    aniosTrabajoPrevios: t.aniosTrabajoPrevios != null ? String(t.aniosTrabajoPrevios) : "",
+    aniosTrabajoPrevios:
+      t.aniosTrabajoPrevios != null ? String(t.aniosTrabajoPrevios) : "",
     aniosTrabajoPreviosRespaldo: t.aniosTrabajoPreviosRespaldo ?? "",
     mutual: t.mutual ?? "achs",
     banco: t.datosBancarios?.banco ?? "",
@@ -114,12 +142,21 @@ function formDesdeTrabajador(t: Trabajador): typeof ESTADO_INICIAL {
     contactoTelefono: t.contactoEmergencia?.telefono ?? "",
     contactoParentesco: t.contactoEmergencia?.parentesco ?? "",
     asignacionTramo: t.asignacionFamiliar?.tramo ?? "",
-    numeroCargas: t.asignacionFamiliar?.numeroCargas != null ? String(t.asignacionFamiliar.numeroCargas) : "0",
+    numeroCargas:
+      t.asignacionFamiliar?.numeroCargas != null
+        ? String(t.asignacionFamiliar.numeroCargas)
+        : "0",
     discapacidad: t.discapacidad ?? false,
   };
 }
 
-export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, onSaved, trabajador = null }: TrabajadorFormDrawerProps) {
+export default function TrabajadorFormDrawer({
+  isOpen,
+  organizationId,
+  onClose,
+  onSaved,
+  trabajador = null,
+}: TrabajadorFormDrawerProps) {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState(ESTADO_INICIAL);
@@ -136,17 +173,23 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
     setForm(trabajador ? formDesdeTrabajador(trabajador) : ESTADO_INICIAL);
   }, [isOpen, trabajador]);
 
-  const set = <K extends keyof typeof ESTADO_INICIAL>(key: K, value: (typeof ESTADO_INICIAL)[K]) =>
-    setForm((f) => ({ ...f, [key]: value }));
+  const set = <K extends keyof typeof ESTADO_INICIAL>(
+    key: K,
+    value: (typeof ESTADO_INICIAL)[K],
+  ) => setForm((f) => ({ ...f, [key]: value }));
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!organizationId) {
-      toast.error("No se pudo identificar tu organización. Vuelve a iniciar sesión.");
+      toast.error(
+        "No se pudo identificar tu organización. Vuelve a iniciar sesión.",
+      );
       return;
     }
     if (!validarRUT(form.rut)) {
-      toast.error("El RUT ingresado no es válido (dígito verificador incorrecto).");
+      toast.error(
+        "El RUT ingresado no es válido (dígito verificador incorrecto).",
+      );
       return;
     }
     const sueldo = Number(form.sueldoBase);
@@ -183,12 +226,24 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
           afp: form.afp,
           prevision: form.prevision,
           planSalud: sanitizeString(form.planSalud, 100) || null,
-          valorPlanSalud: form.valorPlanSalud ? Number(form.valorPlanSalud) : null,
-          aniosTrabajoPrevios: form.aniosTrabajoPrevios ? Math.min(10, Math.max(0, Math.round(Number(form.aniosTrabajoPrevios)))) : null,
-          aniosTrabajoPreviosRespaldo: sanitizeString(form.aniosTrabajoPreviosRespaldo, 120) || null,
+          valorPlanSalud: form.valorPlanSalud
+            ? Number(form.valorPlanSalud)
+            : null,
+          aniosTrabajoPrevios: form.aniosTrabajoPrevios
+            ? Math.min(
+                10,
+                Math.max(0, Math.round(Number(form.aniosTrabajoPrevios))),
+              )
+            : null,
+          aniosTrabajoPreviosRespaldo:
+            sanitizeString(form.aniosTrabajoPreviosRespaldo, 120) || null,
           mutual: form.mutual,
-          nacionalidad: form.nacionalidad.trim() ? sanitizeString(form.nacionalidad, 60) : null,
-          fechaNacimiento: form.fechaNacimiento ? `${form.fechaNacimiento}T00:00:00` : null,
+          nacionalidad: form.nacionalidad.trim()
+            ? sanitizeString(form.nacionalidad, 60)
+            : null,
+          fechaNacimiento: form.fechaNacimiento
+            ? `${form.fechaNacimiento}T00:00:00`
+            : null,
           estadoCivil: form.estadoCivil || null,
           sexo: form.sexo || null,
           genero: sanitizeString(form.genero, 40) || null,
@@ -201,27 +256,45 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
           comuna: sanitizeString(form.comuna, 60) || null,
           ciudad: sanitizeString(form.ciudad, 60) || null,
           datosBancarios: form.numeroCuenta.trim()
-            ? { banco: sanitizeString(form.banco, 60), tipoCuenta: form.tipoCuenta, numeroCuenta: sanitizeString(form.numeroCuenta, 40) }
+            ? {
+                banco: sanitizeString(form.banco, 60),
+                tipoCuenta: form.tipoCuenta,
+                numeroCuenta: sanitizeString(form.numeroCuenta, 40),
+              }
             : null,
           contactoEmergencia: form.contactoNombre.trim()
-            ? { nombre: sanitizeString(form.contactoNombre, 100), telefono: sanitizeString(form.contactoTelefono, 30), parentesco: sanitizeString(form.contactoParentesco, 40) }
+            ? {
+                nombre: sanitizeString(form.contactoNombre, 100),
+                telefono: sanitizeString(form.contactoTelefono, 30),
+                parentesco: sanitizeString(form.contactoParentesco, 40),
+              }
             : null,
           asignacionFamiliar: form.asignacionTramo
-            ? { tramo: form.asignacionTramo, numeroCargas: Math.max(0, Number(form.numeroCargas) || 0) }
+            ? {
+                tramo: form.asignacionTramo,
+                numeroCargas: Math.max(0, Number(form.numeroCargas) || 0),
+              }
             : null,
         };
         const idToken = await user.getIdToken();
         const res = await fetch(`/api/rrhh/trabajadores/${trabajador.id}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
           body: JSON.stringify(cambios),
         });
-        const data: { ok?: boolean; error?: string } = await res.json().catch(() => ({}));
+        const data: { ok?: boolean; error?: string } = await res
+          .json()
+          .catch(() => ({}));
         if (!res.ok || !data.ok) {
           toast.error(data.error || "No se pudo guardar el cambio.");
           return;
         }
-        toast.success(`${form.nombres} ${form.apellidos} actualizado correctamente.`);
+        toast.success(
+          `${form.nombres} ${form.apellidos} actualizado correctamente.`,
+        );
         onSaved();
       } catch (error) {
         console.error("Error actualizando trabajador:", error);
@@ -241,7 +314,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
         cargoId: sanitizeString(form.cargo, 100),
         tipoContrato: form.tipoContrato,
         jornada: form.jornada,
-        fechaIngreso: Timestamp.fromDate(new Date(`${form.fechaIngreso}T00:00:00`)),
+        fechaIngreso: Timestamp.fromDate(
+          new Date(`${form.fechaIngreso}T00:00:00`),
+        ),
         sueldoBase: sueldo,
         afp: form.afp,
         prevision: form.prevision,
@@ -256,28 +331,54 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
         // ── Art. 10 Código del Trabajo — todos opcionales, solo se
         // incluyen si el usuario cargó algo (evita guardar objetos
         // anidados vacíos en Firestore).
-        ...(form.nacionalidad.trim() && { nacionalidad: sanitizeString(form.nacionalidad, 60) }),
+        ...(form.nacionalidad.trim() && {
+          nacionalidad: sanitizeString(form.nacionalidad, 60),
+        }),
         ...(form.fechaNacimiento && {
-          fechaNacimiento: Timestamp.fromDate(new Date(`${form.fechaNacimiento}T00:00:00`)),
+          fechaNacimiento: Timestamp.fromDate(
+            new Date(`${form.fechaNacimiento}T00:00:00`),
+          ),
         }),
         ...(form.estadoCivil && { estadoCivil: form.estadoCivil }),
         ...(form.sexo && { sexo: form.sexo as Trabajador["sexo"] }),
         ...(form.genero.trim() && { genero: sanitizeString(form.genero, 40) }),
-        ...(form.profesion.trim() && { profesion: sanitizeString(form.profesion, 100) }),
-        ...(form.emailPersonal.trim() && { emailPersonal: sanitizeString(form.emailPersonal, 100) }),
-        ...(form.emailEmpresa.trim() && { emailEmpresa: sanitizeString(form.emailEmpresa, 100) }),
-        ...(form.telefonoPersonal.trim() && { telefonoPersonal: sanitizeString(form.telefonoPersonal, 30) }),
-        ...(form.telefonoEmpresa.trim() && { telefonoEmpresa: sanitizeString(form.telefonoEmpresa, 30) }),
-        ...(form.direccion.trim() && { direccion: sanitizeString(form.direccion, 150) }),
+        ...(form.profesion.trim() && {
+          profesion: sanitizeString(form.profesion, 100),
+        }),
+        ...(form.emailPersonal.trim() && {
+          emailPersonal: sanitizeString(form.emailPersonal, 100),
+        }),
+        ...(form.emailEmpresa.trim() && {
+          emailEmpresa: sanitizeString(form.emailEmpresa, 100),
+        }),
+        ...(form.telefonoPersonal.trim() && {
+          telefonoPersonal: sanitizeString(form.telefonoPersonal, 30),
+        }),
+        ...(form.telefonoEmpresa.trim() && {
+          telefonoEmpresa: sanitizeString(form.telefonoEmpresa, 30),
+        }),
+        ...(form.direccion.trim() && {
+          direccion: sanitizeString(form.direccion, 150),
+        }),
         ...(form.comuna.trim() && { comuna: sanitizeString(form.comuna, 60) }),
         ...(form.ciudad.trim() && { ciudad: sanitizeString(form.ciudad, 60) }),
-        ...(form.planSalud.trim() && { planSalud: sanitizeString(form.planSalud, 100) }),
-        ...(form.valorPlanSalud && { valorPlanSalud: Number(form.valorPlanSalud) }),
+        ...(form.planSalud.trim() && {
+          planSalud: sanitizeString(form.planSalud, 100),
+        }),
+        ...(form.valorPlanSalud && {
+          valorPlanSalud: Number(form.valorPlanSalud),
+        }),
         ...(form.aniosTrabajoPrevios && {
-          aniosTrabajoPrevios: Math.min(10, Math.max(0, Math.round(Number(form.aniosTrabajoPrevios)))),
+          aniosTrabajoPrevios: Math.min(
+            10,
+            Math.max(0, Math.round(Number(form.aniosTrabajoPrevios))),
+          ),
         }),
         ...(form.aniosTrabajoPreviosRespaldo.trim() && {
-          aniosTrabajoPreviosRespaldo: sanitizeString(form.aniosTrabajoPreviosRespaldo, 120),
+          aniosTrabajoPreviosRespaldo: sanitizeString(
+            form.aniosTrabajoPreviosRespaldo,
+            120,
+          ),
         }),
         ...(form.numeroCuenta.trim() && {
           datosBancarios: {
@@ -302,12 +403,16 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
         ...(form.discapacidad && { discapacidad: true }),
       };
       await RRHHDocumentosRepository.crearTrabajador(organizationId, data);
-      toast.success(`${data.nombres} ${data.apellidos} registrado correctamente.`);
+      toast.success(
+        `${data.nombres} ${data.apellidos} registrado correctamente.`,
+      );
       setForm(ESTADO_INICIAL);
       onSaved();
     } catch (error) {
       console.error("Error guardando trabajador:", error);
-      toast.error("No se pudo guardar el trabajador. Revisa los datos e inténtalo de nuevo.");
+      toast.error(
+        "No se pudo guardar el trabajador. Revisa los datos e inténtalo de nuevo.",
+      );
     } finally {
       setLoading(false);
     }
@@ -334,7 +439,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
+            transition={{
+              type: "spring",
+              damping: 30,
+              stiffness: 400,
+              mass: 0.8,
+            }}
             className="relative w-full max-w-4xl max-h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
             {/* Header del Modal */}
@@ -348,7 +458,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                     {modoEdicion ? "Editar Trabajador" : "Registrar Trabajador"}
                   </h2>
                   <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">
-                    {modoEdicion ? "Corrige los datos de la ficha de Capital Humano" : "Ingresa los datos para la ficha de Capital Humano"}
+                    {modoEdicion
+                      ? "Corrige los datos de la ficha de Capital Humano"
+                      : "Ingresa los datos para la ficha de Capital Humano"}
                   </p>
                 </div>
               </div>
@@ -362,11 +474,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
             </div>
 
             {/* Formulario Scrolleable Interno */}
-            <form onSubmit={handleSave} className="flex-1 overflow-y-auto flex flex-col">
+            <form
+              onSubmit={handleSave}
+              className="flex-1 overflow-y-auto flex flex-col"
+            >
               <div className="p-4 sm:p-8 space-y-10">
-
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                  
                   {/* COLUMNA IZQUIERDA: IDENTIFICACIÓN */}
                   <div className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
@@ -379,77 +492,111 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                     <div className="space-y-5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Nombres</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Nombres
+                          </label>
                           <input
                             type="text"
                             placeholder="Ej. Juan Carlos"
                             required
                             value={form.nombres}
-                            onChange={(e) => set("nombres", sanitizeString(e.target.value, 100))}
+                            onChange={(e) =>
+                              set(
+                                "nombres",
+                                sanitizeString(e.target.value, 100),
+                              )
+                            }
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Apellidos</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Apellidos
+                          </label>
                           <input
                             type="text"
                             placeholder="Ej. Pérez Soto"
                             required
                             value={form.apellidos}
-                            onChange={(e) => set("apellidos", sanitizeString(e.target.value, 100))}
+                            onChange={(e) =>
+                              set(
+                                "apellidos",
+                                sanitizeString(e.target.value, 100),
+                              )
+                            }
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">RUT</label>
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                          RUT
+                        </label>
                         <div className="relative">
-                          <Hash size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-                          <input
-                            type="text"
-                            placeholder="12.345.678-9"
-                            required
+                          <Hash
+                            size={16}
+                            className="absolute left-3.5 top-[22px] -translate-y-1/2 text-[var(--text-muted)] pointer-events-none z-10"
+                          />
+                          <InputRut
                             value={form.rut}
-                            onChange={(e) => set("rut", sanitizeRUT(e.target.value))}
-                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                            onChange={(valor) => set("rut", valor)}
+                            aria-label="RUT del trabajador"
+                            className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Nacionalidad</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Nacionalidad
+                          </label>
                           <input
                             type="text"
                             placeholder="Chilena"
                             value={form.nacionalidad}
-                            onChange={(e) => set("nacionalidad", e.target.value)}
+                            onChange={(e) =>
+                              set("nacionalidad", e.target.value)
+                            }
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de Nacimiento</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Fecha de Nacimiento
+                          </label>
                           <input
                             type="date"
                             value={form.fechaNacimiento}
-                            onChange={(e) => set("fechaNacimiento", e.target.value)}
+                            onChange={(e) =>
+                              set("fechaNacimiento", e.target.value)
+                            }
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Estado Civil</label>
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                          Estado Civil
+                        </label>
                         <select
                           value={form.estadoCivil}
-                          onChange={(e) => set("estadoCivil", e.target.value as typeof form.estadoCivil)}
+                          onChange={(e) =>
+                            set(
+                              "estadoCivil",
+                              e.target.value as typeof form.estadoCivil,
+                            )
+                          }
                           className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                         >
                           <option value="">Sin especificar</option>
                           <option value="soltero">Soltero/a</option>
                           <option value="casado">Casado/a</option>
-                          <option value="conviviente_civil">Conviviente Civil (AUC)</option>
+                          <option value="conviviente_civil">
+                            Conviviente Civil (AUC)
+                          </option>
                           <option value="divorciado">Divorciado/a</option>
                           <option value="viudo">Viudo/a</option>
                         </select>
@@ -457,10 +604,14 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Sexo</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Sexo
+                          </label>
                           <select
                             value={form.sexo}
-                            onChange={(e) => set("sexo", e.target.value as typeof form.sexo)}
+                            onChange={(e) =>
+                              set("sexo", e.target.value as typeof form.sexo)
+                            }
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           >
                             <option value="">Sin especificar</option>
@@ -469,7 +620,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                           </select>
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Género</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Género
+                          </label>
                           <input
                             type="text"
                             placeholder="Hombre, Mujer..."
@@ -481,7 +634,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Profesión / Oficio</label>
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                          Profesión / Oficio
+                        </label>
                         <input
                           type="text"
                           placeholder="Ej. Constructor Civil, Jornalero"
@@ -505,7 +660,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                     <div className="space-y-5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Cargo / Especialidad</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Cargo / Especialidad
+                          </label>
                           <input
                             type="text"
                             placeholder="Ej. Trazador Nivel 1"
@@ -516,15 +673,28 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Tipo de Contrato</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Tipo de Contrato
+                          </label>
                           <select
                             value={form.tipoContrato}
-                            onChange={(e) => set("tipoContrato", e.target.value as Trabajador["tipoContrato"])}
+                            onChange={(e) =>
+                              set(
+                                "tipoContrato",
+                                e.target.value as Trabajador["tipoContrato"],
+                              )
+                            }
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           >
-                            <option value="plazo_fijo">Directo (Plazo Fijo)</option>
-                            <option value="indefinido">Directo (Indefinido)</option>
-                            <option value="por_faena">Directo (Por Obra/Faena)</option>
+                            <option value="plazo_fijo">
+                              Directo (Plazo Fijo)
+                            </option>
+                            <option value="indefinido">
+                              Directo (Indefinido)
+                            </option>
+                            <option value="por_faena">
+                              Directo (Por Obra/Faena)
+                            </option>
                             <option value="subcontrato">Subcontrato</option>
                           </select>
                         </div>
@@ -532,7 +702,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Sueldo Base ($)</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Sueldo Base ($)
+                          </label>
                           <input
                             type="number"
                             placeholder="Ej. 850000"
@@ -544,14 +716,21 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de Ingreso</label>
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                            Fecha de Ingreso
+                          </label>
                           <div className="relative">
-                            <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                            <Calendar
+                              size={16}
+                              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                            />
                             <input
                               type="date"
                               required
                               value={form.fechaIngreso}
-                              onChange={(e) => set("fechaIngreso", e.target.value)}
+                              onChange={(e) =>
+                                set("fechaIngreso", e.target.value)
+                              }
                               className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                             />
                           </div>
@@ -560,17 +739,29 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                       <div className="space-y-2">
                         <label className="text-[12px] font-bold text-[var(--text-secondary)]">
-                          Jornada {modoEdicion && <span className="font-normal normal-case text-[var(--text-muted)]">(no editable aún desde aquí)</span>}
+                          Jornada{" "}
+                          {modoEdicion && (
+                            <span className="font-normal normal-case text-[var(--text-muted)]">
+                              (no editable aún desde aquí)
+                            </span>
+                          )}
                         </label>
                         <select
                           value={form.jornada}
                           disabled={modoEdicion}
-                          onChange={(e) => set("jornada", e.target.value as typeof form.jornada)}
+                          onChange={(e) =>
+                            set(
+                              "jornada",
+                              e.target.value as typeof form.jornada,
+                            )
+                          }
                           className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-50"
                         >
                           <option value="ordinaria">Ordinaria</option>
                           <option value="parcial">Parcial</option>
-                          <option value="excepcional">Excepcional (Art. 38 — turnos/faena)</option>
+                          <option value="excepcional">
+                            Excepcional (Art. 38 — turnos/faena)
+                          </option>
                         </select>
                       </div>
                     </div>
@@ -588,7 +779,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Email Personal</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Email Personal
+                      </label>
                       <input
                         type="email"
                         placeholder="Ej. juan@gmail.com"
@@ -598,7 +791,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Email Empresa</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Email Empresa
+                      </label>
                       <input
                         type="email"
                         placeholder="Ej. juan.perez@empresa.com"
@@ -611,17 +806,23 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Teléfono Personal</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Teléfono Personal
+                      </label>
                       <input
                         type="tel"
                         placeholder="+56 9 1234 5678"
                         value={form.telefonoPersonal}
-                        onChange={(e) => set("telefonoPersonal", e.target.value)}
+                        onChange={(e) =>
+                          set("telefonoPersonal", e.target.value)
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Teléfono Empresa</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Teléfono Empresa
+                      </label>
                       <input
                         type="tel"
                         placeholder="+56 9 8765 4321"
@@ -634,7 +835,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div className="space-y-2 md:col-span-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Dirección</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Dirección
+                      </label>
                       <input
                         type="text"
                         placeholder="Ej. Pasaje los alerces 123"
@@ -644,7 +847,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Comuna</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Comuna
+                      </label>
                       <input
                         type="text"
                         placeholder="Ej. Santiago"
@@ -667,23 +872,34 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">AFP</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        AFP
+                      </label>
                       <select
                         value={form.afp}
                         onChange={(e) => set("afp", e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       >
                         {AFPS.map((afp) => (
-                          <option key={afp} value={afp}>{afp}</option>
+                          <option key={afp} value={afp}>
+                            {afp}
+                          </option>
                         ))}
                       </select>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Previsión Salud</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Previsión Salud
+                      </label>
                       <select
                         value={form.prevision}
-                        onChange={(e) => set("prevision", e.target.value as Trabajador["prevision"])}
+                        onChange={(e) =>
+                          set(
+                            "prevision",
+                            e.target.value as Trabajador["prevision"],
+                          )
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       >
                         <option value="fonasa">Fonasa</option>
@@ -692,16 +908,22 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Mutual</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Mutual
+                      </label>
                       <select
                         value={form.mutual}
-                        onChange={(e) => set("mutual", e.target.value as Trabajador["mutual"])}
+                        onChange={(e) =>
+                          set("mutual", e.target.value as Trabajador["mutual"])
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       >
                         <option value="achs">ACHS</option>
                         <option value="museg">Mutual de Seguridad CChC</option>
                         <option value="ist">IST</option>
-                        <option value="isl">ISL (Instituto de Seguridad Laboral)</option>
+                        <option value="isl">
+                          ISL (Instituto de Seguridad Laboral)
+                        </option>
                       </select>
                     </div>
                   </div>
@@ -709,7 +931,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                   {form.prevision === "isapre" && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
                       <div className="space-y-2">
-                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Plan de Salud (Opcional)</label>
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                          Plan de Salud (Opcional)
+                        </label>
                         <input
                           type="text"
                           placeholder="Nombre del plan"
@@ -719,13 +943,17 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Valor Plan (UF)</label>
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                          Valor Plan (UF)
+                        </label>
                         <input
                           type="number"
                           step="0.01"
                           placeholder="Ej. 2.5"
                           value={form.valorPlanSalud}
-                          onChange={(e) => set("valorPlanSalud", e.target.value)}
+                          onChange={(e) =>
+                            set("valorPlanSalud", e.target.value)
+                          }
                           className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                         />
                       </div>
@@ -745,7 +973,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div className="space-y-2">
-                      <label htmlFor="anios-previos" className="text-[12px] font-bold text-[var(--text-secondary)]">Años con empleadores anteriores</label>
+                      <label
+                        htmlFor="anios-previos"
+                        className="text-[12px] font-bold text-[var(--text-secondary)]"
+                      >
+                        Años con empleadores anteriores
+                      </label>
                       <input
                         id="anios-previos"
                         type="number"
@@ -754,25 +987,36 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         step={1}
                         placeholder="0 a 10"
                         value={form.aniosTrabajoPrevios}
-                        onChange={(e) => set("aniosTrabajoPrevios", e.target.value)}
+                        onChange={(e) =>
+                          set("aniosTrabajoPrevios", e.target.value)
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)]"
                       />
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <label htmlFor="anios-previos-respaldo" className="text-[12px] font-bold text-[var(--text-secondary)]">Acreditado con</label>
+                      <label
+                        htmlFor="anios-previos-respaldo"
+                        className="text-[12px] font-bold text-[var(--text-secondary)]"
+                      >
+                        Acreditado con
+                      </label>
                       <input
                         id="anios-previos-respaldo"
                         type="text"
                         placeholder="Ej. certificado de cotizaciones AFP del 10-03-2026"
                         value={form.aniosTrabajoPreviosRespaldo}
-                        onChange={(e) => set("aniosTrabajoPreviosRespaldo", e.target.value)}
+                        onChange={(e) =>
+                          set("aniosTrabajoPreviosRespaldo", e.target.value)
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2.5 text-[14px] focus:outline-none focus:border-[var(--primary)]"
                       />
                     </div>
                   </div>
                   <p className="text-[12px] text-[var(--text-secondary)]">
-                    Con 10 años de trabajo se gana un día más de feriado por cada 3 años nuevos. De otros empleadores se pueden hacer valer
-                    hasta 10 años, siempre acreditados. El saldo de vacaciones lo suma solo.
+                    Con 10 años de trabajo se gana un día más de feriado por
+                    cada 3 años nuevos. De otros empleadores se pueden hacer
+                    valer hasta 10 años, siempre acreditados. El saldo de
+                    vacaciones lo suma solo.
                   </p>
                 </section>
 
@@ -790,7 +1034,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Banco</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Banco
+                      </label>
                       <input
                         type="text"
                         placeholder="Ej. BancoEstado"
@@ -800,10 +1046,17 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Tipo de Cuenta</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Tipo de Cuenta
+                      </label>
                       <select
                         value={form.tipoCuenta}
-                        onChange={(e) => set("tipoCuenta", e.target.value as typeof form.tipoCuenta)}
+                        onChange={(e) =>
+                          set(
+                            "tipoCuenta",
+                            e.target.value as typeof form.tipoCuenta,
+                          )
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       >
                         <option value="vista">Cuenta Vista</option>
@@ -813,7 +1066,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">N° de Cuenta</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        N° de Cuenta
+                      </label>
                       <input
                         type="text"
                         placeholder="Ej. 00123456789"
@@ -838,22 +1093,30 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Teléfono</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Teléfono
+                      </label>
                       <input
                         type="tel"
                         placeholder="+56 9 1234 5678"
                         value={form.contactoTelefono}
-                        onChange={(e) => set("contactoTelefono", e.target.value)}
+                        onChange={(e) =>
+                          set("contactoTelefono", e.target.value)
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Parentesco</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Parentesco
+                      </label>
                       <input
                         type="text"
                         placeholder="Ej. Cónyuge, Madre"
                         value={form.contactoParentesco}
-                        onChange={(e) => set("contactoParentesco", e.target.value)}
+                        onChange={(e) =>
+                          set("contactoParentesco", e.target.value)
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       />
                     </div>
@@ -866,7 +1129,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       </label>
                       <select
                         value={form.asignacionTramo}
-                        onChange={(e) => set("asignacionTramo", e.target.value as typeof form.asignacionTramo)}
+                        onChange={(e) =>
+                          set(
+                            "asignacionTramo",
+                            e.target.value as typeof form.asignacionTramo,
+                          )
+                        }
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       >
                         <option value="">Sin asignación</option>
@@ -877,7 +1145,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">N° de Cargas</label>
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        N° de Cargas
+                      </label>
                       <input
                         type="number"
                         min={0}
@@ -897,7 +1167,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         className="w-4 h-4 rounded accent-[var(--primary)] disabled:opacity-50"
                       />
                       <span className="text-[12px] font-bold text-[var(--text-secondary)]">
-                        Trabajador con discapacidad (Ley 21.015) {modoEdicion && <span className="font-normal text-[var(--text-muted)]">— no editable aún</span>}
+                        Trabajador con discapacidad (Ley 21.015){" "}
+                        {modoEdicion && (
+                          <span className="font-normal text-[var(--text-muted)]">
+                            — no editable aún
+                          </span>
+                        )}
                       </span>
                     </label>
                   </div>
@@ -909,13 +1184,16 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                     <AlertCircle size={16} />
                   </div>
                   <div>
-                    <h4 className="text-[13px] font-bold text-[var(--text-primary)]">Validación en tiempo real</h4>
+                    <h4 className="text-[13px] font-bold text-[var(--text-primary)]">
+                      Validación en tiempo real
+                    </h4>
                     <p className="text-[12px] text-[var(--text-secondary)] mt-1 leading-relaxed">
-                      El RUT se valida automáticamente. Asegúrate de que los datos de previsión y AFP sean exactos para evitar cruces negativos con Previred.
+                      El RUT se valida automáticamente. Asegúrate de que los
+                      datos de previsión y AFP sean exactos para evitar cruces
+                      negativos con Previred.
                     </p>
                   </div>
                 </div>
-
               </div>
 
               {/* FOOTER DEL MODAL */}
@@ -937,7 +1215,13 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                   ) : (
                     <Save size={16} />
                   )}
-                  {loading ? (modoEdicion ? "Guardando..." : "Registrando...") : (modoEdicion ? "Guardar Cambios" : "Confirmar Registro")}
+                  {loading
+                    ? modoEdicion
+                      ? "Guardando..."
+                      : "Registrando..."
+                    : modoEdicion
+                      ? "Guardar Cambios"
+                      : "Confirmar Registro"}
                 </button>
               </div>
             </form>

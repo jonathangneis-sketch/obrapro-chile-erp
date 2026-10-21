@@ -29,17 +29,18 @@
  */
 
 import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
+import { esRutValido, formatearRut as formatearRutCanonico } from "@/lib/rut";
 
 const DT_MINDICADOR_BASE = "https://mindicador.cl/api";
 
 export interface IndicadoresLaborales {
-  imm:        number | null;  // Ingreso Mínimo Mensual (pesos)
-  uf:         number | null;  // UF del día (pesos)
-  utm:        number | null;  // UTM del mes (pesos)
-  topeUF:     number | null;  // Tope imponible en UF (90 UF según art. 16 DL 3500)
+  imm: number | null; // Ingreso Mínimo Mensual (pesos)
+  uf: number | null; // UF del día (pesos)
+  utm: number | null; // UTM del mes (pesos)
+  topeUF: number | null; // Tope imponible en UF (90 UF según art. 16 DL 3500)
   topeUFPesos: number | null; // Tope imponible en pesos
-  fecha:      string;
-  fuente:     string;
+  fecha: string;
+  fuente: string;
 }
 
 /**
@@ -51,20 +52,24 @@ export interface IndicadoresLaborales {
  */
 export async function obtenerIndicadoresLaborales(): Promise<IndicadoresLaborales> {
   const fecha = new Date().toISOString().slice(0, 10);
-  
+
   try {
     const [resImm, resUF, resUTM] = await Promise.allSettled([
       fetch(`${DT_MINDICADOR_BASE}/imacec`, { next: { revalidate: 3600 } }),
-      fetch(`${DT_MINDICADOR_BASE}/uf`,     { next: { revalidate: 3600 } }),
-      fetch(`${DT_MINDICADOR_BASE}/utm`,    { next: { revalidate: 3600 } }),
+      fetch(`${DT_MINDICADOR_BASE}/uf`, { next: { revalidate: 3600 } }),
+      fetch(`${DT_MINDICADOR_BASE}/utm`, { next: { revalidate: 3600 } }),
     ]);
 
-    const parseValue = async (res: PromiseSettledResult<Response>): Promise<number | null> => {
+    const parseValue = async (
+      res: PromiseSettledResult<Response>,
+    ): Promise<number | null> => {
       if (res.status !== "fulfilled" || !res.value.ok) return null;
       try {
         const json = await res.value.json();
         return json?.serie?.[0]?.valor ?? null;
-      } catch { return null; }
+      } catch {
+        return null;
+      }
     };
 
     // El IMM (Ingreso Mínimo Mensual) se obtiene por endpoint separado
@@ -77,12 +82,16 @@ export async function obtenerIndicadoresLaborales(): Promise<IndicadoresLaborale
     // Obtener IMM por separado (es el que necesitamos para contratos)
     let imm: number | null = null;
     try {
-      const resImmActual = await fetch(`${DT_MINDICADOR_BASE}/imm`, { next: { revalidate: 86400 } });
+      const resImmActual = await fetch(`${DT_MINDICADOR_BASE}/imm`, {
+        next: { revalidate: 86400 },
+      });
       if (resImmActual.ok) {
         const json = await resImmActual.json();
         imm = json?.serie?.[0]?.valor ?? null;
       }
-    } catch { /* no-op */ }
+    } catch {
+      /* no-op */
+    }
 
     const uf = ufData;
     const topeUF = 90;
@@ -91,15 +100,23 @@ export async function obtenerIndicadoresLaborales(): Promise<IndicadoresLaborale
     return {
       imm,
       uf,
-      utm:           utmData,
+      utm: utmData,
       topeUF,
       topeUFPesos,
       fecha,
-      fuente:        "mindicador.cl (CMF / Banco Central)",
+      fuente: "mindicador.cl (CMF / Banco Central)",
     };
   } catch (error) {
     console.error("[dtChileService] Error obteniendo indicadores:", error);
-    return { imm: null, uf: null, utm: null, topeUF: 90, topeUFPesos: null, fecha, fuente: "error" };
+    return {
+      imm: null,
+      uf: null,
+      utm: null,
+      topeUF: 90,
+      topeUFPesos: null,
+      fecha,
+      fuente: "error",
+    };
   }
 }
 
@@ -111,38 +128,14 @@ export async function obtenerIndicadoresLaborales(): Promise<IndicadoresLaborale
  * @returns true si el RUT es válido
  */
 export function validarRutChileno(rut: string): boolean {
-  if (!rut || typeof rut !== "string") return false;
-  const clean = rut.replace(/[.\-\s]/g, "").toUpperCase();
-  if (clean.length < 2) return false;
-
-  const cuerpo = clean.slice(0, -1);
-  const dv     = clean.slice(-1);
-
-  if (!/^\d+$/.test(cuerpo)) return false;
-
-  let suma  = 0;
-  let mult  = 2;
-  for (let i = cuerpo.length - 1; i >= 0; i--) {
-    suma += parseInt(cuerpo[i], 10) * mult;
-    mult = mult === 7 ? 2 : mult + 1;
-  }
-
-  const dvCalculado = 11 - (suma % 11);
-  const dvEsperado  = dvCalculado === 11 ? "0" : dvCalculado === 10 ? "K" : String(dvCalculado);
-
-  return dv === dvEsperado;
+  return esRutValido(rut);
 }
 
 /**
  * Formatea un RUT para mostrarlo: "12.345.678-K"
  */
 export function formatearRut(rut: string): string {
-  const clean = rut.replace(/[.\-\s]/g, "").toUpperCase();
-  if (clean.length < 2) return rut;
-  const cuerpo = clean.slice(0, -1);
-  const dv     = clean.slice(-1);
-  const formateado = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${formateado}-${dv}`;
+  return formatearRutCanonico(rut);
 }
 
 /**
@@ -153,19 +146,26 @@ export function formatearRut(rut: string): string {
  * @param imm IMM actual (de obtenerIndicadoresLaborales)
  * @returns Objeto con cumple (boolean) y diferencia (si no cumple)
  */
-export function validarSueldoMinimo(sueldoBase: number, imm: number): {
-  cumple:     boolean;
+export function validarSueldoMinimo(
+  sueldoBase: number,
+  imm: number,
+): {
+  cumple: boolean;
   diferencia: number;
-  mensaje:    string;
+  mensaje: string;
 } {
   if (sueldoBase >= imm) {
-    return { cumple: true, diferencia: 0, mensaje: "Sueldo sobre el mínimo legal." };
+    return {
+      cumple: true,
+      diferencia: 0,
+      mensaje: "Sueldo sobre el mínimo legal.",
+    };
   }
   const diferencia = imm - sueldoBase;
   return {
-    cumple:     false,
+    cumple: false,
     diferencia,
-    mensaje:    `El sueldo base (${sueldoBase.toLocaleString("es-CL")} CLP) es menor al IMM (${imm.toLocaleString("es-CL")} CLP). Diferencia: ${diferencia.toLocaleString("es-CL")} CLP.`,
+    mensaje: `El sueldo base (${sueldoBase.toLocaleString("es-CL")} CLP) es menor al IMM (${imm.toLocaleString("es-CL")} CLP). Diferencia: ${diferencia.toLocaleString("es-CL")} CLP.`,
   };
 }
 
@@ -175,15 +175,51 @@ export function validarSueldoMinimo(sueldoBase: number, imm: number): {
  * Útil para poblar selectores en la UI de finiquitos.
  */
 export const CAUSALES_TERMINO_CONTRATO = [
-  { codigo: "159_1", articulo: "Art. 159 N°1", descripcion: "Mutuo acuerdo de las partes" },
-  { codigo: "159_2", articulo: "Art. 159 N°2", descripcion: "Renuncia voluntaria del trabajador" },
-  { codigo: "159_3", articulo: "Art. 159 N°3", descripcion: "Muerte del trabajador" },
-  { codigo: "159_4", articulo: "Art. 159 N°4", descripcion: "Vencimiento del plazo convenido" },
-  { codigo: "159_5", articulo: "Art. 159 N°5", descripcion: "Conclusión del trabajo o servicio que dio origen al contrato" },
-  { codigo: "159_6", articulo: "Art. 159 N°6", descripcion: "Caso fortuito o fuerza mayor" },
-  { codigo: "160",   articulo: "Art. 160",     descripcion: "Caducidad — falta grave imputable al trabajador" },
-  { codigo: "161",   articulo: "Art. 161",     descripcion: "Necesidades de la empresa, establecimiento o servicio" },
-  { codigo: "161_A", articulo: "Art. 161 A",   descripcion: "Desahucio (trabajadores de casa particular o de confianza)" },
+  {
+    codigo: "159_1",
+    articulo: "Art. 159 N°1",
+    descripcion: "Mutuo acuerdo de las partes",
+  },
+  {
+    codigo: "159_2",
+    articulo: "Art. 159 N°2",
+    descripcion: "Renuncia voluntaria del trabajador",
+  },
+  {
+    codigo: "159_3",
+    articulo: "Art. 159 N°3",
+    descripcion: "Muerte del trabajador",
+  },
+  {
+    codigo: "159_4",
+    articulo: "Art. 159 N°4",
+    descripcion: "Vencimiento del plazo convenido",
+  },
+  {
+    codigo: "159_5",
+    articulo: "Art. 159 N°5",
+    descripcion: "Conclusión del trabajo o servicio que dio origen al contrato",
+  },
+  {
+    codigo: "159_6",
+    articulo: "Art. 159 N°6",
+    descripcion: "Caso fortuito o fuerza mayor",
+  },
+  {
+    codigo: "160",
+    articulo: "Art. 160",
+    descripcion: "Caducidad — falta grave imputable al trabajador",
+  },
+  {
+    codigo: "161",
+    articulo: "Art. 161",
+    descripcion: "Necesidades de la empresa, establecimiento o servicio",
+  },
+  {
+    codigo: "161_A",
+    articulo: "Art. 161 A",
+    descripcion: "Desahucio (trabajadores de casa particular o de confianza)",
+  },
 ] as const;
 
 /**
@@ -194,6 +230,8 @@ export const CAUSALES_TERMINO_CONTRATO = [
  * desde el 26-04-2026 y 40 h desde el 26-04-2028, y cambia en abril, no en
  * enero. Delega en `resolverJornadaSemanalMaxima`, la única fuente.
  */
-export function obtenerMaxHorasSemana(fecha: Date | string = new Date()): number {
+export function obtenerMaxHorasSemana(
+  fecha: Date | string = new Date(),
+): number {
   return resolverJornadaSemanalMaxima(fecha);
 }

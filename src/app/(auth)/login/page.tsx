@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import "@/app/landing.css";
 import { validarRUT } from "@/lib/security/rut";
+import { InputRut } from "@/components/ui/InputRut";
 
 // ── Rate Limiting Local ─────────────────────────────────────────────────
 const LOGIN_LOCKOUT_KEY = "obrapro_login_attempts";
@@ -540,15 +541,11 @@ export default function LoginPage({
                     <label htmlFor="reg-rut" className="lp-field-label">
                       RUT
                     </label>
-                    <input
+                    <InputRut
                       id="reg-rut"
-                      name="rut"
-                      type="text"
-                      autoComplete="off"
-                      required
                       value={rut}
-                      onChange={(e) => setRut(e.target.value)}
-                      placeholder="76.000.000-K"
+                      onChange={(valor) => setRut(valor)}
+                      aria-label="RUT de la empresa"
                       className="lp-field"
                     />
                   </div>

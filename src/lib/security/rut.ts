@@ -1,22 +1,22 @@
 /**
- * Validación de RUT chileno — algoritmo módulo 11.
- * Verifica el dígito verificador real, no solo el formato.
+ * Validación de RUT chileno.
+ *
+ * Consolidado 2026-10-21: antes había seis implementaciones distintas del
+ * módulo 11 en el repo (`utils.ts`, `planNomina.ts`, este archivo,
+ * `abastecimientoService.ts`, `dtChileService.ts` y el formateo del SII), cada
+ * una aceptando un formato distinto. Ahora todas delegan en `@/lib/rut`, que es
+ * la única fuente de verdad.
+ *
+ * `validarRUT` se mantiene con su nombre por compatibilidad: los 21 sitios que
+ * la importan siguen funcionando igual. La regla es la de `esRutValido`:
+ * cuerpo de 7 u 8 dígitos y rechazo de los cuerpos con todos los dígitos
+ * iguales (`11.111.111-1`, `00000000-0`), que pasan el módulo 11 pero no son
+ * RUT reales.
  */
+import { esRutValido, formatearRut } from "@/lib/rut";
+
 export function validarRUT(rutSucio: string): boolean {
-  const rut = rutSucio.replace(/[^0-9kK]/g, "").toUpperCase();
-  if (rut.length < 2) return false;
-
-  const cuerpo = rut.slice(0, -1);
-  const dv = rut.slice(-1);
-  if (!/^\d+$/.test(cuerpo)) return false;
-
-  let suma = 0;
-  let multiplo = 2;
-  for (let i = cuerpo.length - 1; i >= 0; i--) {
-    suma += parseInt(cuerpo[i], 10) * multiplo;
-    multiplo = multiplo === 7 ? 2 : multiplo + 1;
-  }
-  const resto = 11 - (suma % 11);
-  const dvEsperado = resto === 11 ? "0" : resto === 10 ? "K" : String(resto);
-  return dv === dvEsperado;
+  return esRutValido(rutSucio);
 }
+
+export { formatearRut };
