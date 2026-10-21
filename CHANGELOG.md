@@ -123,6 +123,21 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.26.3] — 2026-10-21
+
+Falla en producción: no se podía cerrar la nómina de un trabajador sin obra
+asignada.
+
+**RR.HH.**
+
+- **`HRRepository` ya no escribe campos `undefined`:** `saveLiquidacion` y las
+  dos escrituras de asistencia pasan por `sinUndefined` antes del `batch.set`.
+  Antes, un `proyectoId` vacío hacía fallar todo el guardado con «Unsupported
+  field value: undefined» (`liquidaciones_sueldo/{trabajadorId}_{periodo}`).
+- Test de regresión `HRRepository.sinUndefined.test.ts`.
+
+---
+
 ## [0.26.2] — 2026-10-20
 
 Cierre de brechas de seguridad críticas identificadas en auditoría: revocación

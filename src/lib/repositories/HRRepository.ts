@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { getOrganizationId } from "./base";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 import { motivoLiquidacionCerrada } from "@/lib/domain/hr/liquidacionCerrada";
 import type {
   AsistenciaDiaria,
@@ -95,7 +96,10 @@ export class HRRepository {
     const newCost =
       registro.estado === "presente" ? (registro.sueldoBase || 0) / 30 : 0;
 
-    batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
+    batch.set(
+      docRef,
+      sinUndefined({ ...payload, _syncedAt: serverTimestamp() }),
+    );
 
     await batch.commit();
 
@@ -186,11 +190,14 @@ export class HRRepository {
       const docRef = doc(db, ASISTENCIA_COLLECTION, id);
       // `costoImputado` se persiste para que la próxima corrección sepa qué
       // revertir. Sin él, el delta no sería reconstruible.
-      batch.set(docRef, {
-        ...payload,
-        costoImputado: costoNuevo,
-        _syncedAt: serverTimestamp(),
-      });
+      batch.set(
+        docRef,
+        sinUndefined({
+          ...payload,
+          costoImputado: costoNuevo,
+          _syncedAt: serverTimestamp(),
+        }),
+      );
 
       return payload;
     });
@@ -245,7 +252,9 @@ export class HRRepository {
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => d.data() as AsistenciaDiaria)
-      .filter((a) => typeof a.fecha === "string" && a.fecha.startsWith(`${periodo}-`))
+      .filter(
+        (a) => typeof a.fecha === "string" && a.fecha.startsWith(`${periodo}-`),
+      )
       .sort((a, b) => a.fecha.localeCompare(b.fecha));
   }
 
@@ -313,7 +322,10 @@ export class HRRepository {
     };
 
     const batch = writeBatch(db);
-    batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
+    batch.set(
+      docRef,
+      sinUndefined({ ...payload, _syncedAt: serverTimestamp() }),
+    );
     await batch.commit();
 
     return payload;
