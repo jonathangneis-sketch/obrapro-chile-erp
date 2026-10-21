@@ -123,6 +123,31 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.26.2] — 2026-10-20
+
+Cierre de brechas de seguridad críticas identificadas en auditoría: revocación
+de refresh tokens al cerrar sesión, verificación estricta de correo en
+aceptación de invitaciones a organizaciones y protección contra ataques de
+temporización (timing attacks) en la autenticación de todos los endpoints de
+cron jobs.
+
+**Seguridad y Sesiones**
+
+- **Revocación de tokens en logout (`DELETE /api/auth/session`):** al cerrar sesión
+  se invoca `adminAuth().revokeRefreshTokens(decoded.uid)` para invalidar
+  cualquier sesión activa previa del usuario, mitigando riesgos de secuestro o
+  reutilización de tokens.
+- **Validación de identidad en invitaciones (`POST /api/org/join`):** se verifica
+  que el correo del usuario autenticado coincida estrictamente con `emailInvitado`,
+  impidiendo que un token de invitación sea canjeado por un tercero no autorizado.
+- **Timing-safe en Cron Jobs (`src/lib/infrastructure/apiError.ts`):** se
+  centraliza la validación de `CRON_SECRET` mediante `verificarSecretoCron()` usando
+  `crypto.timingSafeEqual`, previniendo ataques de análisis de tiempo en los endpoints
+  `/api/cron/indicadores-chile`, `/api/cron/mercado-publico/licitaciones`,
+  `/api/cron/reporte-semanal` y `/api/cron/vencimientos-rrhh`.
+
+---
+
 ## [0.26.1] — 2026-10-20
 
 Tres fallas que estaban rompiendo funciones en producción: el historial de
