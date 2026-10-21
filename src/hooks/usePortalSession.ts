@@ -17,7 +17,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   onAuthStateChanged,
   signInWithCustomToken,
-  sendPasswordResetEmail,
   signOut,
   type User,
 } from "firebase/auth";
@@ -39,7 +38,8 @@ export interface PortalSession {
   debeCambiarClave: boolean;
   entrar: (email: string, password: string) => Promise<void>;
   salir: () => Promise<void>;
-  recuperarClave: (email: string) => Promise<void>;
+  /** Pide el enlace de recuperación; devuelve el mensaje a mostrar. */
+  recuperarClave: (rut: string) => Promise<string>;
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
 }
 
@@ -148,22 +148,31 @@ export function usePortalSession(): PortalSession {
     if (auth) await signOut(auth);
   }, []);
 
-  const recuperarClave = useCallback(async (email: string) => {
-    // Se conserva por si alguna pantalla del portal la necesita más adelante,
-    // pero el login ya no la usa: la entrada es solo con RUT y las cuentas del
-    // portal usan correos sintéticos (`…@portal.obrapro.cl`) que no son buzones
-    // reales. La clave la restablece Recursos Humanos desde la ficha.
-    const auth = getPortalAuth();
-    if (!auth) throw new Error("El portal no está disponible en este momento.");
+  const recuperarClave = useCallback(async (rut: string): Promise<string> => {
+    // El enlace lo genera y lo envía el servidor al correo REAL de la ficha
+    // (`/api/portal/recuperar`). Las cuentas por RUT usan un correo sintético
+    // que no es un buzón, así que no sirve `sendPasswordResetEmail` del SDK.
+    let resp: Response;
     try {
-      await sendPasswordResetEmail(auth, email.trim());
-    } catch (err) {
-      const code = (err as { code?: string })?.code ?? "";
-      if (code === "auth/too-many-requests") {
-        throw new Error("Demasiados intentos. Espera unos minutos.");
-      }
-      // Silencio deliberado para el resto de códigos.
+      resp = await fetch("/api/portal/recuperar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rut: rut.trim() }),
+      });
+    } catch {
+      throw new Error("No hay conexión. Revisa tu señal e inténtalo de nuevo.");
     }
+    const data = (await resp.json().catch(() => ({}))) as {
+      mensaje?: string;
+      error?: string;
+    };
+    if (!resp.ok) {
+      throw new Error(data.error ?? "No pudimos procesar la solicitud.");
+    }
+    return (
+      data.mensaje ??
+      "Si tu RUT está habilitado y tiene un correo registrado, te enviamos un enlace."
+    );
   }, []);
 
   const authFetch = useCallback(

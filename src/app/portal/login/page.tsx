@@ -30,7 +30,7 @@ const CAMPO =
 
 export default function PortalLogin() {
   const router = useRouter();
-  const { user, cargando, disponible, debeCambiarClave, entrar } =
+  const { user, cargando, disponible, debeCambiarClave, entrar, recuperarClave } =
     usePortalSession();
 
   const [rut, setRut] = useState("");
@@ -38,6 +38,8 @@ export default function PortalLogin() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verClave, setVerClave] = useState(false);
+  const [recuperando, setRecuperando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     if (!cargando && user) {
@@ -64,6 +66,25 @@ export default function PortalLogin() {
       );
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const handleRecuperar = async () => {
+    setError(null);
+    setAviso(null);
+    if (!rut.trim()) {
+      setError("Escribe tu RUT arriba y vuelve a tocar «¿Olvidaste tu contraseña?».");
+      return;
+    }
+    setRecuperando(true);
+    try {
+      setAviso(await recuperarClave(rut));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No pudimos procesar la solicitud.",
+      );
+    } finally {
+      setRecuperando(false);
     }
   };
 
@@ -180,6 +201,7 @@ export default function PortalLogin() {
             </div>
 
             {error && <Aviso tono="peligro">{error}</Aviso>}
+            {aviso && <Aviso tono="ok">{aviso}</Aviso>}
 
             <Boton
               type="submit"
@@ -190,13 +212,22 @@ export default function PortalLogin() {
             >
               {enviando ? "Entrando…" : "Entrar al portal"}
             </Boton>
+
+            <button
+              type="button"
+              onClick={handleRecuperar}
+              disabled={recuperando || !disponible}
+              className="-my-1 inline-flex min-h-11 items-center justify-center text-[14px] font-semibold text-[var(--pt-text)] underline underline-offset-4 hover:text-[var(--pt-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)] disabled:opacity-60"
+            >
+              {recuperando ? "Enviando…" : "¿Olvidaste tu contraseña?"}
+            </button>
           </form>
         </Tarjeta>
 
         <Aviso titulo="¿Primera vez o no puedes entrar?">
           Pídele a Recursos Humanos de tu empresa que habilite tu acceso desde
-          tu ficha de trabajador. Si olvidaste tu contraseña, ellos también
-          pueden restablecerla.
+          tu ficha de trabajador. Si olvidaste tu contraseña y tienes un correo
+          registrado, te enviamos un enlace; si no, ellos pueden restablecerla.
         </Aviso>
       </main>
 

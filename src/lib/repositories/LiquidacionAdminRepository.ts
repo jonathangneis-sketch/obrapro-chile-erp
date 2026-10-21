@@ -20,7 +20,10 @@
 import { esSolicitudDeFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
-import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type {
+  EnvioCorreoLiquidacion,
+  LiquidacionSueldo,
+} from "@/lib/domain/hr/remuneracionesTypes";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
 import type { Trabajador } from "@/types/rrhh";
 import type { Organizacion } from "@/types/organizacion";
@@ -151,6 +154,34 @@ export class LiquidacionAdminRepository {
       tx.update(ref, { estado: "pagada", pagadaEn });
       return { ok: true as const };
     });
+  }
+
+  /** Guarda el resultado del último intento de aviso por correo (también fallos). */
+  async registrarEnvioCorreo(
+    id: string,
+    envio: EnvioCorreoLiquidacion,
+  ): Promise<void> {
+    const limpio: Record<string, unknown> = { estado: envio.estado, en: envio.en };
+    if (envio.destinatario) limpio.destinatario = envio.destinatario;
+    if (envio.motivo) limpio.motivo = envio.motivo.slice(0, 300);
+    await adminDb()
+      .collection(LIQUIDACIONES)
+      .doc(id)
+      .update({ envioCorreo: limpio });
+  }
+
+  /** Liquidaciones de un periodo (`YYYY-MM`) de la organización. */
+  async listLiquidacionesPorPeriodo(
+    organizationId: string,
+    periodo: string,
+  ): Promise<LiquidacionSueldo[]> {
+    const snap = await adminDb()
+      .collection(LIQUIDACIONES)
+      .where("organizationId", "==", organizationId)
+      .where("periodo", "==", periodo)
+      .limit(1000)
+      .get();
+    return snap.docs.map((d) => d.data() as LiquidacionSueldo);
   }
 
   /** Marca la notificación al trabajador (envío de correo efectivamente aceptado). */

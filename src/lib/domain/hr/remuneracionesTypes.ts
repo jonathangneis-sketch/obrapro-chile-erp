@@ -91,6 +91,15 @@ export type EstadoLiquidacion = "borrador" | "emitida" | "pagada";
 export type { ItemLiquidacion, TipoItemLiquidacion } from "./itemsLiquidacion";
 export type { CostoEmpleadorLiquidacion } from "./costoEmpleador";
 
+export interface EnvioCorreoLiquidacion {
+  estado: "enviada" | "sin_correo" | "error";
+  /** ISO del intento. */
+  en: string;
+  destinatario?: string;
+  /** Motivo legible cuando no fue `enviada`. */
+  motivo?: string;
+}
+
 export interface LiquidacionSueldo {
   id: string;
   trabajadorId: string;
@@ -241,6 +250,13 @@ export interface LiquidacionSueldo {
   firmadaEn?: string;
   firmaIp?: string;
   notificadaEn?: string;
+  /**
+   * Resultado del ÚLTIMO intento de avisar por correo al trabajador. A
+   * diferencia de `notificadaEn` (solo se escribe si el proveedor aceptó el
+   * envío), esto guarda también los fallos y los «sin correo real», para que
+   * RR.HH. vea qué liquidaciones no llegaron y por qué.
+   */
+  envioCorreo?: EnvioCorreoLiquidacion;
 
   /**
    * Ruta del PDF oficial dentro de Firebase Storage

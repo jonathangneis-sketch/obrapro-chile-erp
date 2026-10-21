@@ -60,6 +60,8 @@ export interface TrabajadorOption {
   tipoContrato: TipoContratoCesantia;
   /** Obra/proyecto actual del trabajador (Trabajador.proyectoId) — se snapshotea en la liquidación al emitir. */
   proyectoId?: string;
+  /** La ficha tiene un correo REAL (personal/empresa) al que enviar la liquidación. */
+  tieneCorreoReal?: boolean;
   /** `Trabajador.estado === "activo"`. El cierre masivo solo liquida activos. */
   activo?: boolean;
   /** Fecha de ingreso `YYYY-MM-DD`: el cierre masivo no liquida a quien ingresa después del período. */

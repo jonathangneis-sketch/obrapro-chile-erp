@@ -138,9 +138,20 @@ del panel de empresas (Parte C detrás de bandera).
   correo de portal real si ya tiene uno vinculado. El correo resuelto nunca se
   expone al cliente; el mensaje de error es siempre «RUT o contraseña
   incorrectos.»
-- Se quitó el enlace «¿Olvidaste tu contraseña?» del portal: las cuentas usan
-  correos sintéticos que no son buzones reales, así que la recuperación por
-  correo no aplica. El aviso manda a Recursos Humanos.
+- **Bloqueo progresivo por RUT**: 10 fallos en 15 minutos bloquean los intentos
+  durante 15 minutos (colección `portal_bloqueos`, solo Admin SDK). El conteo va
+  por RUT canónico y no depende de que la cuenta exista, así que no sirve para
+  averiguar qué RUT están registrados. Al bloquearse, si la ficha tiene un
+  correo real, se le avisa. Un fallo durante el bloqueo no lo extiende.
+- **Registro de accesos del portal** (`portal_accesos`): resultado (entró,
+  clave incorrecta, bloqueado), hora, IP truncada y dispositivo, con el RUT
+  enmascarado. RR.HH. los ve en la ficha del trabajador («Últimos accesos al
+  portal»).
+- **«¿Olvidaste tu contraseña?» por RUT** (`/api/portal/recuperar`): el
+  trabajador escribe su RUT y el enlace de un solo uso se envía al correo REAL de
+  su ficha, nunca a uno que mande quien llama. La respuesta es siempre la misma
+  (exista o no el RUT, tenga o no correo) y hay límite por IP y por RUT. Sin
+  correo registrado, la pantalla indica pedir el restablecimiento a RR.HH.
 
 **RUT — un solo validador en todo el ERP**
 
@@ -164,6 +175,19 @@ del panel de empresas (Parte C detrás de bandera).
   ahora usan la regla única. Contratos y finiquitos ya la usaban.
 - `habilitarPorRut` valida el RUT con el validador único: un RUT con el DV malo
   ya no crea una cuenta que el login nunca podría canjear.
+- **Estado de entrega persistido** (`envioCorreo` en la liquidación): enviada,
+  sin correo registrado o error con su motivo. La tabla de liquidaciones lo
+  muestra («Sin correo registrado», «Error al enviar») en vez de un genérico
+  «Emitida sin avisar». `notificadaEn` sigue escribiéndose solo si el proveedor
+  aceptó el envío.
+- **Enviar todas** (`/api/rrhh/liquidaciones/emitir-lote`): emite y avisa las
+  liquidaciones de un periodo de a tramos de 20, en serie y con pausa (Resend
+  admite ~2 correos/s). Es idempotente: lo ya avisado y lo firmado se omite, así
+  que repetirlo tras un corte no duplica correos. Un fallo no detiene al resto.
+- **Pre-cierre**: avisa qué trabajadores activos no tienen correo real y por lo
+  tanto no recibirán su liquidación por correo.
+- **`npm run correo:prueba -- tu@correo.cl`**: envía una liquidación ficticia
+  para comprobar Resend y el dominio remitente antes de la nómina real.
 
 **Panel de empresas — endurecimiento (Parte C)**
 
@@ -192,8 +216,8 @@ del panel de empresas (Parte C detrás de bandera).
   la consola de Google Cloud.
 
 **Requiere desplegar `firestore.rules` e `firestore.indexes.json`** (colecciones
-`rut_empresas` y `accesos_panel` solo Admin SDK; índice compuesto `accesos_panel`
-por `uid` + `fecha`).
+`rut_empresas`, `accesos_panel`, `portal_bloqueos` y `portal_accesos` solo Admin
+SDK; índice compuesto `accesos_panel` por `uid` + `fecha`).
 
 ---
 

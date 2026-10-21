@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "status": "npx ts-node --esm --transpile-only scripts/status.ts",
+    "correo:prueba": "npx --yes tsx scripts/correo-prueba.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run -c vitest.rules.config.ts\"",

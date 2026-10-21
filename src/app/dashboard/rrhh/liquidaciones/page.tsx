@@ -46,6 +46,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
 import {
   parametrosEmpleadorDesdePerfil,
@@ -331,6 +332,27 @@ function EntregaBadge({ liq }: { liq: LiquidacionSueldo }) {
       </span>
     );
   }
+  // Último intento fallido: se dice POR QUÉ, en vez de «Emitida sin avisar».
+  if (liq.envioCorreo?.estado === "sin_correo") {
+    return (
+      <span
+        title={liq.envioCorreo.motivo}
+        className={`${base} bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]`}
+      >
+        <AlertTriangle size={12} /> Sin correo registrado
+      </span>
+    );
+  }
+  if (liq.envioCorreo?.estado === "error") {
+    return (
+      <span
+        title={liq.envioCorreo.motivo}
+        className={`${base} bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]`}
+      >
+        <AlertTriangle size={12} /> Error al enviar
+      </span>
+    );
+  }
   if (liq.pdfStoragePath) {
     return (
       <span
@@ -357,6 +379,8 @@ interface PreCierreModalProps {
   trabajadores: TrabajadorOption[];
   /** Activos sin liquidación todavía en el período (los que generará el cierre). */
   pendientes: TrabajadorOption[];
+  /** Activos sin correo real: no recibirán su liquidación por correo. */
+  sinCorreo: TrabajadorOption[];
   onCerrarNomina: () => void;
   saving: boolean;
 }
@@ -366,6 +390,7 @@ function PreCierreModal({
   onClose,
   trabajadores,
   pendientes,
+  sinCorreo,
   onCerrarNomina,
   saving,
 }: PreCierreModalProps) {
@@ -438,6 +463,30 @@ function PreCierreModal({
               </div>
               <span className="font-mono font-bold">{faltantes.length}</span>
             </div>
+
+            {sinCorreo.length > 0 && (
+              <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle
+                    size={16}
+                    className="text-[var(--status-warning)]"
+                  />
+                  <span className="text-sm font-medium text-[var(--status-warning)]">
+                    {sinCorreo.length} trabajador(es) sin correo registrado
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] pl-6">
+                  No recibirán su liquidación por correo (entrarán a verla en el
+                  portal con su RUT):{" "}
+                  {sinCorreo
+                    .slice(0, 5)
+                    .map((t) => t.nombre)
+                    .join(", ")}
+                  {sinCorreo.length > 5 ? "…" : ""}. Agrega su correo en la
+                  ficha si quieres que les llegue.
+                </p>
+              </div>
+            )}
 
             {sinAfp.length > 0 && (
               <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex flex-col gap-1">
@@ -560,6 +609,7 @@ function LiquidacionesInner() {
   };
 
   const [emitiendo, setEmitiendo] = useState<string | null>(null);
+  const [enviandoLote, setEnviandoLote] = useState(false);
   const [pagando, setPagando] = useState<string | null>(null);
   const fetchDataRef = useRef<() => Promise<void>>(async () => {});
 
@@ -685,6 +735,72 @@ function LiquidacionesInner() {
     // `fetchData` se lee por ref: el callback se crea antes de que `fetchData`
     // exista y, capturado por cierre, refrescaba con la sesión de un render
     // anterior (a veces sin organización) y la tabla seguía mostrando "borrador".
+    [obtenerToken],
+  );
+
+  /**
+   * Emite y envía por correo TODAS las liquidaciones del periodo, de a tramos
+   * (el servidor procesa hasta 20 por llamada, con pausa entre correos). Lo ya
+   * avisado y lo firmado se omite, así que repetirlo tras un corte no duplica.
+   */
+  const handleEnviarTodas = useCallback(
+    async (periodo: string) => {
+      setEnviandoLote(true);
+      const toastId = toast.loading("Enviando liquidaciones…");
+      const total = { enviada: 0, sin_correo: 0, error: 0, omitidas: 0 };
+      try {
+        const token = await obtenerToken();
+        if (!token) throw new Error("Tu sesión expiró. Vuelve a entrar.");
+        let desde: string | undefined;
+        // Tope de seguridad: 100 tramos × 20 = 2.000 liquidaciones.
+        for (let vuelta = 0; vuelta < 100; vuelta++) {
+          const res = await fetch("/api/rrhh/liquidaciones/emitir-lote", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ periodo, desde }),
+          });
+          const cuerpo = await res.json().catch(() => ({}));
+          if (!res.ok)
+            throw new Error(cuerpo?.error ?? "No se pudo enviar el lote.");
+          for (const f of cuerpo.resultados ?? []) {
+            if (f.estado === "enviada") total.enviada++;
+            else if (f.estado === "sin_correo") total.sin_correo++;
+            else if (f.estado === "error") total.error++;
+            else total.omitidas++;
+          }
+          toast.loading(
+            `Enviando liquidaciones… ${total.enviada} enviadas`,
+            { id: toastId },
+          );
+          if (!cuerpo.siguiente) break;
+          desde = cuerpo.siguiente;
+        }
+        const partes = [`${total.enviada} enviadas`];
+        if (total.sin_correo) partes.push(`${total.sin_correo} sin correo registrado`);
+        if (total.error) partes.push(`${total.error} con error`);
+        if (total.omitidas) partes.push(`${total.omitidas} ya enviadas o firmadas`);
+        const mensaje = partes.join(" · ");
+        if (total.sin_correo || total.error) {
+          toast.warning(mensaje, { id: toastId, duration: 10000 });
+        } else {
+          toast.success(mensaje, { id: toastId });
+        }
+        void fetchDataRef.current();
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo enviar el lote.",
+          { id: toastId },
+        );
+        void fetchDataRef.current();
+      } finally {
+        setEnviandoLote(false);
+      }
+    },
     [obtenerToken],
   );
 
@@ -859,6 +975,7 @@ function LiquidacionesInner() {
         tipoContrato: (t.tipoContrato || "indefinido") as TipoContratoCesantia,
         proyectoId: t.proyectoId,
         activo: t.estado === "activo",
+        tieneCorreoReal: Boolean(correoDeTrabajador(t)),
         fechaIngresoISO: t.fechaIngreso?.toDate
           ? fechaISOLocal(t.fechaIngreso.toDate())
           : undefined,
@@ -1423,6 +1540,21 @@ function LiquidacionesInner() {
               <Upload size={16} /> Importar CSV
             </button>
             <button
+              disabled={periodoCerrado || enviandoLote || liquidacionesEnFiltro.length === 0}
+              onClick={() =>
+                requirePro(() => handleEnviarTodas(filtroPeriodo), "pro")
+              }
+              title="Genera el PDF oficial de cada liquidación del periodo y lo envía al correo de cada trabajador"
+              className="flex items-center justify-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {enviandoLote ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Send size={16} />
+              )}{" "}
+              Enviar todas
+            </button>
+            <button
               disabled={periodoCerrado}
               onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
               className="flex items-center justify-center gap-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] hover:bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1720,6 +1852,9 @@ function LiquidacionesInner() {
         onClose={() => setShowPreCierre(false)}
         trabajadores={trabajadores.filter((t) => t.activo !== false)}
         pendientes={trabajadoresParaCierre(liquidacionesEnFiltro)}
+        sinCorreo={trabajadores.filter(
+          (t) => t.activo !== false && t.tieneCorreoReal === false,
+        )}
         onCerrarNomina={handleCerrarNomina}
         saving={saving}
       />

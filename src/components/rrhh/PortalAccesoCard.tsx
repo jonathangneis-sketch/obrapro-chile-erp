@@ -8,7 +8,7 @@
  * como miembro de la organización ni puede consultar Firestore directamente.
  * El razonamiento completo está en `src/lib/services/portalTrabajadorService.ts`.
  */
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   UserCheck,
@@ -17,10 +17,25 @@ import {
   Loader2,
   Info,
   KeyRound,
+  History,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { avisoPortalFiniquito } from "@/lib/rrhh/portalFiniquito";
+
+interface AccesoFila {
+  rutMascarado: string;
+  ip: string | null;
+  userAgent: string | null;
+  resultado: "ok" | "fallo" | "bloqueado";
+  en: string;
+}
+
+const ETIQUETA_ACCESO: Record<AccesoFila["resultado"], string> = {
+  ok: "Entró",
+  fallo: "Clave incorrecta",
+  bloqueado: "Intento bloqueado",
+};
 
 interface Props {
   trabajador: Trabajador;
@@ -40,6 +55,29 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
 
   const [enviando, setEnviando] = useState(false);
   const [claveGenerada, setClaveGenerada] = useState<string | null>(null);
+
+  const [accesos, setAccesos] = useState<AccesoFila[] | null>(null);
+  const [errorAccesos, setErrorAccesos] = useState(false);
+
+  const cargarAccesos = useCallback(async () => {
+    if (!user || !trabajador.id || !trabajador.portalUid) return;
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/rrhh/trabajadores/${trabajador.id}/accesos`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error();
+      const cuerpo = (await res.json()) as { accesos?: AccesoFila[] };
+      setAccesos(cuerpo.accesos ?? []);
+      setErrorAccesos(false);
+    } catch {
+      setErrorAccesos(true);
+    }
+  }, [user, trabajador.id, trabajador.portalUid]);
+
+  useEffect(() => {
+    void cargarAccesos();
+  }, [cargarAccesos]);
 
   const conToken = async (): Promise<string> => {
     if (!user) throw new Error("Tu sesión expiró. Vuelve a entrar.");
@@ -175,6 +213,48 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
               Anótala y entrégasela al trabajador. La primera vez que entre, el
               portal le pedirá cambiarla por una que solo él sepa.
             </p>
+          </div>
+        )}
+
+        {habilitado && (
+          <div className="border-t border-[var(--border-subtle)] pt-4">
+            <p className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <History size={13} aria-hidden /> Últimos accesos al portal
+            </p>
+            {errorAccesos ? (
+              <p className="text-[13px] text-[var(--text-muted)]">
+                No pudimos leer el registro de accesos ahora.
+              </p>
+            ) : accesos === null ? (
+              <p className="text-[13px] text-[var(--text-muted)]">Cargando…</p>
+            ) : accesos.length === 0 ? (
+              <p className="text-[13px] text-[var(--text-muted)]">
+                Aún no hay accesos registrados.
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--border-subtle)] text-[13px]">
+                {accesos.map((a, i) => (
+                  <li
+                    key={`${a.en}-${i}`}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5"
+                  >
+                    <span
+                      className={
+                        a.resultado === "ok"
+                          ? "font-semibold text-[var(--text-primary)]"
+                          : "font-semibold text-[var(--status-error)]"
+                      }
+                    >
+                      {ETIQUETA_ACCESO[a.resultado]}
+                    </span>
+                    <span className="text-[var(--text-muted)]">
+                      {new Date(a.en).toLocaleString("es-CL")}
+                      {a.ip ? ` · ${a.ip}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 

@@ -1041,6 +1041,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    /**
+     * portal_bloqueos / portal_accesos: seguridad del login del Portal del
+     * Trabajador (2026-10-21). Bloqueo progresivo por RUT y registro de accesos.
+     * Solo Admin SDK: los escribe /api/portal/login y los lee la ficha de RR.HH.
+     * por /api/rrhh/trabajadores/[id]/accesos (acotado por organización en el
+     * servidor).
+     */
+    match /portal_bloqueos/{id} {
+      allow read, write: if false;
+    }
+
+    match /portal_accesos/{id} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -17,13 +17,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { checkRateLimit, createCustomToken, buscarTrabajadorPorRut, estado } =
-  vi.hoisted(() => ({
-    checkRateLimit: vi.fn(),
-    createCustomToken: vi.fn(),
-    buscarTrabajadorPorRut: vi.fn(),
-    estado: { fetch: vi.fn() },
-  }));
+const {
+  checkRateLimit,
+  createCustomToken,
+  buscarTrabajadorPorRut,
+  leerBloqueo,
+  anotarFallo,
+  limpiarBloqueo,
+  registrarAcceso,
+  enviarAvisoBloqueoPortal,
+  estado,
+} = vi.hoisted(() => ({
+  checkRateLimit: vi.fn(),
+  createCustomToken: vi.fn(),
+  buscarTrabajadorPorRut: vi.fn(),
+  leerBloqueo: vi.fn(),
+  anotarFallo: vi.fn(),
+  limpiarBloqueo: vi.fn(),
+  registrarAcceso: vi.fn(),
+  enviarAvisoBloqueoPortal: vi.fn(),
+  estado: { fetch: vi.fn() },
+}));
 
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   checkRateLimit,
@@ -34,6 +48,18 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 }));
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
   liquidacionAdminRepository: { buscarTrabajadorPorRut },
+}));
+
+vi.mock("@/lib/repositories/PortalSeguridadRepository", () => ({
+  portalSeguridadRepository: {
+    leerBloqueo,
+    anotarFallo,
+    limpiarBloqueo,
+    registrarAcceso,
+  },
+}));
+vi.mock("@/lib/services/email/portalSeguridad", () => ({
+  enviarAvisoBloqueoPortal,
 }));
 
 import { POST } from "../route";
@@ -68,6 +94,11 @@ beforeEach(() => {
   checkRateLimit.mockResolvedValue({ allowed: true });
   createCustomToken.mockResolvedValue("custom-token-123");
   buscarTrabajadorPorRut.mockResolvedValue(null);
+  leerBloqueo.mockResolvedValue({ fallos: [] });
+  anotarFallo.mockResolvedValue({ estado: { fallos: [1] }, recienBloqueado: false });
+  limpiarBloqueo.mockResolvedValue(undefined);
+  registrarAcceso.mockResolvedValue(undefined);
+  enviarAvisoBloqueoPortal.mockResolvedValue({ ok: true });
   process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "api-key-publica";
   vi.stubGlobal("fetch", estado.fetch);
   estado.fetch.mockResolvedValue(credencialesOk());
@@ -189,5 +220,82 @@ describe("POST /api/portal/login", () => {
     const texto = JSON.stringify(await r.json());
     expect(texto).not.toContain("secreta");
     expect(texto).not.toContain("123456785");
+  });
+});
+
+describe("POST /api/portal/login — bloqueo progresivo y registro de accesos", () => {
+  const FICHA = {
+    id: "t1",
+    organizationId: "org1",
+    nombres: "Ana",
+    emailPersonal: "ana@correo.cl",
+    portalUid: "u1",
+    portalEmail: "123456785@portal.obrapro.cl",
+  };
+
+  it("una cuenta bloqueada responde 429 sin consultar Firebase", async () => {
+    leerBloqueo.mockResolvedValue({ fallos: [], bloqueadoHasta: Date.now() + 10 * 60_000 });
+    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    const r = await post({ rut: "12.345.678-5", password: "clave" });
+    expect(r.status).toBe(429);
+    expect((await r.json()).error).toContain("bloqueamos");
+    expect(estado.fetch).not.toHaveBeenCalled();
+    expect(registrarAcceso).toHaveBeenCalledWith(
+      expect.objectContaining({ resultado: "bloqueado", trabajadorId: "t1" }),
+    );
+  });
+
+  it("un fallo de clave se cuenta y queda registrado, sin revelar el motivo", async () => {
+    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    estado.fetch.mockResolvedValue(credencialesMalas());
+    const r = await post({ rut: "12.345.678-5", password: "mala" });
+    expect(r.status).toBe(401);
+    expect((await r.json()).error).toBe("RUT o contraseña incorrectos.");
+    expect(anotarFallo).toHaveBeenCalledWith("12345678-5", expect.any(Number));
+    expect(registrarAcceso).toHaveBeenCalledWith(
+      expect.objectContaining({ resultado: "fallo", rutMascarado: "12.***.678-5" }),
+    );
+  });
+
+  it("el fallo que cruza el umbral avisa al correo real de la ficha, una vez", async () => {
+    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    estado.fetch.mockResolvedValue(credencialesMalas());
+    anotarFallo.mockResolvedValue({ estado: { fallos: [] }, recienBloqueado: true });
+    await post({ rut: "12.345.678-5", password: "mala" });
+    expect(enviarAvisoBloqueoPortal).toHaveBeenCalledTimes(1);
+    expect(enviarAvisoBloqueoPortal).toHaveBeenCalledWith("ana@correo.cl", "Ana");
+  });
+
+  it("nunca avisa al correo sintético: sin correo real no se envía nada", async () => {
+    buscarTrabajadorPorRut.mockResolvedValue({
+      ...FICHA,
+      emailPersonal: undefined,
+    });
+    estado.fetch.mockResolvedValue(credencialesMalas());
+    anotarFallo.mockResolvedValue({ estado: { fallos: [] }, recienBloqueado: true });
+    await post({ rut: "12.345.678-5", password: "mala" });
+    expect(enviarAvisoBloqueoPortal).not.toHaveBeenCalled();
+  });
+
+  it("un RUT inexistente igual se cuenta (no es un oráculo) y no registra acceso", async () => {
+    estado.fetch.mockResolvedValue(credencialesMalas());
+    const r = await post({ rut: "12.345.678-5", password: "mala" });
+    expect(r.status).toBe(401);
+    expect(anotarFallo).toHaveBeenCalled();
+    expect(registrarAcceso).not.toHaveBeenCalled();
+  });
+
+  it("un ingreso correcto limpia el bloqueo y registra el acceso", async () => {
+    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    const r = await post({ rut: "12.345.678-5", password: "clave" });
+    expect(r.status).toBe(200);
+    expect(limpiarBloqueo).toHaveBeenCalledWith("12345678-5");
+    expect(registrarAcceso).toHaveBeenCalledWith(expect.objectContaining({ resultado: "ok" }));
+  });
+
+  it("si Firestore falla al leer el bloqueo, el login no se cae", async () => {
+    leerBloqueo.mockRejectedValue(new Error("firestore caído"));
+    const r = await post({ rut: "12.345.678-5", password: "clave" });
+    expect(r.status).toBe(200);
   });
 });

@@ -18,7 +18,10 @@ import { enviarEmailLiquidacion } from "@/lib/services/email/liquidacion";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
-import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type {
+  EnvioCorreoLiquidacion,
+  LiquidacionSueldo,
+} from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
@@ -36,6 +39,21 @@ async function nombreProyecto(
     return nombre?.trim() || undefined;
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * El estado de entrega es información de apoyo: si no se puede guardar, la
+ * emisión (que ya ocurrió) no debe fallar por eso.
+ */
+async function guardarEnvio(
+  liquidacionId: string,
+  envio: EnvioCorreoLiquidacion,
+): Promise<void> {
+  try {
+    await liquidacionAdminRepository.registrarEnvioCorreo(liquidacionId, envio);
+  } catch (err) {
+    console.warn("[liquidacionEmisionService] No se guardó envioCorreo:", err);
   }
 }
 
@@ -225,10 +243,21 @@ export const liquidacionEmisionService = {
           new Date().toISOString(),
         );
       }
+      await guardarEnvio(liq.id, {
+        estado: envio.ok ? "enviada" : "error",
+        en: new Date().toISOString(),
+        destinatario,
+        motivo: envio.ok ? undefined : (envio.error ?? "Error de envío"),
+      });
     } else if (input.notificar && !destinatario) {
       correo.intentado = true;
       correo.error =
         "El trabajador no tiene un correo real registrado (personal o de empresa). La cuenta del portal por RUT no recibe correo.";
+      await guardarEnvio(liq.id, {
+        estado: "sin_correo",
+        en: new Date().toISOString(),
+        motivo: correo.error,
+      });
     }
 
     await registrarAuditoria({

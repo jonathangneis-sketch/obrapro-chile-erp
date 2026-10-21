@@ -53,6 +53,12 @@ import {
 } from "@/lib/portal/loginPortal";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { json } from "@/lib/portal/perfil/respuesta";
+import { estaBloqueado, mensajeBloqueo } from "@/lib/portal/bloqueoLogin";
+import { construirAccesoPortal, type ResultadoAccesoPortal } from "@/lib/portal/accesoPortal";
+import { portalSeguridadRepository } from "@/lib/repositories/PortalSeguridadRepository";
+import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
+import { enviarAvisoBloqueoPortal } from "@/lib/services/email/portalSeguridad";
+import type { Trabajador } from "@/types/rrhh";
 
 export const runtime = "nodejs";
 
@@ -147,15 +153,18 @@ async function verificarCredenciales(
 async function resolverCuenta(
   emailSintetico: string,
   rutCrudo: unknown,
-): Promise<string> {
+): Promise<{ email: string; ficha: Trabajador | null }> {
   const rutCanonico = rutCanonicoPortal(rutCrudo);
-  if (!rutCanonico) return emailSintetico;
+  if (!rutCanonico) return { email: emailSintetico, ficha: null };
 
   try {
     const ficha =
       await liquidacionAdminRepository.buscarTrabajadorPorRut(rutCanonico);
     const portalEmail = ficha?.portalEmail?.trim();
-    if (portalEmail && ficha?.portalUid) return portalEmail;
+    if (ficha && portalEmail && ficha.portalUid) {
+      return { email: portalEmail, ficha };
+    }
+    return { email: emailSintetico, ficha: ficha ?? null };
   } catch (err) {
     // Si la búsqueda falla, se sigue con el correo sintético: un error de
     // lectura no debe convertirse en un login imposible. El fallo queda en el
@@ -165,7 +174,35 @@ async function resolverCuenta(
       err,
     );
   }
-  return emailSintetico;
+  return { email: emailSintetico, ficha: null };
+}
+
+/**
+ * Deja constancia del acceso (ok / fallo / bloqueado). Nunca debe romper el
+ * login: si no hay ficha (no se sabe la organización) o la escritura falla, se
+ * registra en el log del servidor y se sigue.
+ */
+async function anotarAcceso(
+  ficha: Trabajador | null,
+  rutCanonico: string,
+  request: NextRequest,
+  resultado: ResultadoAccesoPortal,
+): Promise<void> {
+  if (!ficha?.id || !ficha.organizationId) return;
+  try {
+    await portalSeguridadRepository.registrarAcceso(
+      construirAccesoPortal({
+        organizationId: ficha.organizationId,
+        trabajadorId: ficha.id,
+        rutCanonico,
+        ip: getClientIp(request),
+        userAgent: request.headers.get("user-agent"),
+        resultado,
+      }),
+    );
+  } catch (err) {
+    console.warn("[api/portal/login] No se pudo registrar el acceso:", err);
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -217,16 +254,56 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const rutCanonico = rutCanonicoPortal(body.rut) ?? "";
+
   try {
-    const email = await resolverCuenta(emailSintetico, body.rut);
+    const { email, ficha } = await resolverCuenta(emailSintetico, body.rut);
+
+    // Bloqueo progresivo por RUT (10 fallos en 15 min → 15 min). La clave es el
+    // RUT canónico y no depende de que la cuenta exista: no es un oráculo. Si la
+    // lectura falla se deja pasar (el límite por minuto sigue vigente) antes que
+    // dejar a todos los trabajadores fuera por una falla de Firestore.
+    try {
+      const bloqueo = estaBloqueado(
+        await portalSeguridadRepository.leerBloqueo(rutCanonico),
+        Date.now(),
+      );
+      if (bloqueo.bloqueado) {
+        await anotarAcceso(ficha, rutCanonico, request, "bloqueado");
+        return json({ error: mensajeBloqueo(bloqueo.reintentarEnMs) }, 429);
+      }
+    } catch (err) {
+      console.warn("[api/portal/login] No se pudo leer el bloqueo:", err);
+    }
+
     const uid = await verificarCredenciales(email, password);
     if (!uid) {
+      try {
+        const fallo = await portalSeguridadRepository.anotarFallo(
+          rutCanonico,
+          Date.now(),
+        );
+        if (fallo.recienBloqueado) {
+          const destino = correoDeTrabajador(ficha);
+          if (destino) {
+            void enviarAvisoBloqueoPortal(
+              destino,
+              ficha?.nombres?.trim() || "trabajador",
+            ).catch(() => undefined);
+          }
+        }
+      } catch (err) {
+        console.warn("[api/portal/login] No se pudo anotar el fallo:", err);
+      }
+      await anotarAcceso(ficha, rutCanonico, request, "fallo");
       return json({ error: ERROR_CREDENCIALES }, 401);
     }
 
     // Credenciales correctas: se emite el token que el cliente canjeará por
     // una sesión real. Los claims de portal los puso el alta del trabajador.
     const customToken = await adminAuth().createCustomToken(uid);
+    void portalSeguridadRepository.limpiarBloqueo(rutCanonico).catch(() => undefined);
+    await anotarAcceso(ficha, rutCanonico, request, "ok");
     return json({ ok: true, customToken });
   } catch (err) {
     console.error("[api/portal/login] Error:", err);
