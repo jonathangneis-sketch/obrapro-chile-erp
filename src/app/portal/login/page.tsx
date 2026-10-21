@@ -4,61 +4,39 @@
  * Portal del Trabajador — Entrar.
  *
  * Una sola columna, sin foto: papel liso, texto grande y un botón de tinta. El
- * trabajador entra con su RUT (o su correo) y su contraseña. Lo usan desde el
- * celular, a veces al sol, así que los campos miden 48 px y las letras de los
- * campos 16 px (con menos, el iPhone hace zoom al tocarlos).
+ * trabajador entra SOLO con su RUT y su contraseña. Lo usan desde el celular, a
+ * veces al sol, así que los campos miden 48 px y las letras de los campos
+ * 16 px (con menos, el iPhone hace zoom al tocarlos).
+ *
+ * ── Por qué solo RUT y no también correo ─────────────────────────────────────
+ * La mayoría de los trabajadores de obra no tiene correo propio. Aceptarlo como
+ * identificador obligaba a mantener dos caminos de entrada y a explicarle al
+ * trabajador cuál era el suyo. El correo sigue en la ficha para RECIBIR avisos
+ * (liquidaciones, contratos), pero no para entrar.
  */
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock } from "lucide-react";
 import { Aviso, Boton, CargandoPagina, Tarjeta } from "@/components/portal/ui";
+import { InputRut } from "@/components/ui/InputRut";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { usePortalSession } from "@/hooks/usePortalSession";
-import { validarRUT } from "@/lib/security/rut";
 
 const CAMPO =
   "min-h-12 w-full border border-[var(--pt-border)] bg-[var(--pt-surface)] pl-11 text-[16px] text-[var(--pt-text)] placeholder:text-[var(--pt-text-muted)] focus:border-[var(--pt-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)]";
 
-/**
- * Convierte un RUT escrito por el trabajador al formato de correo interno que
- * espera Firebase Auth. Si ya viene como correo, lo devuelve tal cual. Está
- * aparte para que `handleLogin` y `handleRecuperar` no repitan la heurística.
- */
-function resolverLoginEmail(input: string): string {
-  const trimmed = input.trim().toLowerCase();
-  const soloNumerosYK = input.replace(/[^0-9Kk]/g, "").toUpperCase();
-  const pareceRut =
-    soloNumerosYK.length >= 7 &&
-    soloNumerosYK.length <= 9 &&
-    (input.includes("-") || !input.includes("@"));
-  return pareceRut ? `${soloNumerosYK}@portal.obrapro.cl` : trimmed;
-}
-
-const MSJ_RUT_INVALIDO =
-  "El RUT no es válido. Revisa que esté completo y con su dígito verificador, por ejemplo 12345678-9.";
-
 export default function PortalLogin() {
   const router = useRouter();
-  const {
-    user,
-    cargando,
-    disponible,
-    debeCambiarClave,
-    entrar,
-    recuperarClave,
-  } = usePortalSession();
+  const { user, cargando, disponible, debeCambiarClave, entrar } =
+    usePortalSession();
 
-  const [email, setEmail] = useState("");
+  const [rut, setRut] = useState("");
   const [password, setPassword] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [recuperando, setRecuperando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [avisoRecuperacion, setAvisoRecuperacion] = useState<string | null>(
-    null,
-  );
   const [verClave, setVerClave] = useState(false);
 
   useEffect(() => {
@@ -70,19 +48,13 @@ export default function PortalLogin() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setAvisoRecuperacion(null);
-
-    if (!email.includes("@") && email.trim() !== "" && !validarRUT(email)) {
-      setError(MSJ_RUT_INVALIDO);
-      return;
-    }
 
     setEnviando(true);
     try {
-      // Se pasa el identificador tal como lo escribió el trabajador: el
-      // servidor lo normaliza (RUT → correo interno o correo tal cual) y aplica
-      // el límite de intentos. Ver `src/lib/portal/loginPortal.ts`.
-      await entrar(email, password);
+      // Se pasa el RUT tal como lo escribió el trabajador: el servidor lo
+      // normaliza (RUT → cuenta interna) y aplica el límite de intentos. Ver
+      // `src/lib/portal/loginPortal.ts`.
+      await entrar(rut, password);
       router.replace("/portal");
     } catch (err) {
       setError(
@@ -92,48 +64,6 @@ export default function PortalLogin() {
       );
     } finally {
       setEnviando(false);
-    }
-  };
-
-  const handleRecuperar = async () => {
-    setError(null);
-    setAvisoRecuperacion(null);
-    if (!email.trim()) {
-      setError(
-        "Escribe tu RUT arriba y luego toca «¿Olvidaste tu contraseña?».",
-      );
-      return;
-    }
-    if (!email.includes("@") && !validarRUT(email)) {
-      setError(MSJ_RUT_INVALIDO);
-      return;
-    }
-
-    // Las cuentas creadas por RUT usan un correo sintético
-    // (rut@portal.obrapro.cl) que no es un buzón real: mandar un correo de
-    // recuperación ahí no llega a nadie y hace ruido. Para esas cuentas la
-    // clave la restablece Recursos Humanos desde la ficha del trabajador.
-    if (!email.includes("@")) {
-      setAvisoRecuperacion(
-        "Tu cuenta entra con tu RUT. Para restablecer la clave, pídele a Recursos Humanos que la restablezca desde tu ficha de trabajador.",
-      );
-      return;
-    }
-
-    setRecuperando(true);
-    try {
-      await recuperarClave(resolverLoginEmail(email));
-      setAvisoRecuperacion(
-        "Si ese correo tiene una cuenta en el portal, te enviaremos un enlace para crear una contraseña nueva. Si no te llega, pídele a Recursos Humanos que te la restablezca.",
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No pudimos enviar el enlace. Inténtalo de nuevo en un momento.",
-      );
-    } finally {
-      setRecuperando(false);
     }
   };
 
@@ -190,32 +120,22 @@ export default function PortalLogin() {
               >
                 Tu RUT
               </label>
-              <div className="relative">
-                <User
-                  size={18}
-                  aria-hidden
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pt-text-muted)]"
-                />
-                <input
-                  id="portal-rut"
-                  type="text"
-                  required
-                  autoComplete="username"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="12345678-9"
-                  aria-describedby="portal-rut-ayuda"
-                  className={`${CAMPO} pr-3`}
-                />
-              </div>
+              <InputRut
+                id="portal-rut"
+                variante="portal"
+                value={rut}
+                onChange={(valor) => setRut(valor)}
+                placeholder="12345678-9"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-describedby="portal-rut-ayuda"
+              />
               <p
                 id="portal-rut-ayuda"
                 className="mt-1.5 text-[13px] text-[var(--pt-text-muted)]"
               >
-                Con guion y dígito verificador. También puedes usar tu correo.
+                Escríbelo con o sin puntos. Incluye el dígito verificador.
               </p>
             </div>
 
@@ -260,33 +180,23 @@ export default function PortalLogin() {
             </div>
 
             {error && <Aviso tono="peligro">{error}</Aviso>}
-            {avisoRecuperacion && <Aviso tono="ok">{avisoRecuperacion}</Aviso>}
 
             <Boton
               type="submit"
               completo
               icono={ArrowRight}
               cargando={enviando}
-              disabled={!disponible || !email.trim() || !password}
+              disabled={!disponible || !rut.trim() || !password}
             >
               {enviando ? "Entrando…" : "Entrar al portal"}
-            </Boton>
-
-            <Boton
-              variante="texto"
-              completo
-              onClick={() => void handleRecuperar()}
-              cargando={recuperando}
-              disabled={!disponible}
-            >
-              ¿Olvidaste tu contraseña?
             </Boton>
           </form>
         </Tarjeta>
 
         <Aviso titulo="¿Primera vez o no puedes entrar?">
           Pídele a Recursos Humanos de tu empresa que habilite tu acceso desde
-          tu ficha de trabajador.
+          tu ficha de trabajador. Si olvidaste tu contraseña, ellos también
+          pueden restablecerla.
         </Aviso>
       </main>
 

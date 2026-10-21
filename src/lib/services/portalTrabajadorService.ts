@@ -296,6 +296,9 @@ export const portalTrabajadorService = {
       return { ok: false, motivo: "rut_invalido" };
     }
 
+    // La cuenta sintética se arma con la forma COMPACTA del RUT (sin guion) para
+    // coincidir exactamente con la que resuelve `loginPortal.ts`:
+    // `123456785@portal.obrapro.cl`.
     const emailSintetico = `${rutLimpio}@portal.obrapro.cl`.toLowerCase();
     // Aleatoria, no derivada del RUT: es una contraseña, no un identificador.
     const claveInicial = generarClaveInicial();

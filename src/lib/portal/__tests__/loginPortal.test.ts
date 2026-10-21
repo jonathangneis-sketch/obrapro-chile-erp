@@ -1,12 +1,16 @@
 /**
- * Normalización del identificador de acceso del portal.
+ * Normalización del identificador de acceso del portal (solo RUT).
  *
- * Fija la propiedad que hace posible el rate-limit por cuenta: todas las formas
- * de escribir el mismo RUT tienen que caer en la MISMA clave canónica. Si no,
- * un atacante evade el límite con solo cambiar los puntos.
+ * Fija dos propiedades:
+ *   1. Todas las formas de escribir el mismo RUT caen en la MISMA clave
+ *      canónica: si no, un atacante evade el rate-limit con cambiar los puntos.
+ *   2. El dígito verificador se EXIGE: `12.345.678-0` no llega a Firebase.
  */
 import { describe, expect, it } from "vitest";
-import { resolverIdentificadorPortal } from "@/lib/portal/loginPortal";
+import {
+  resolverIdentificadorPortal,
+  rutCanonicoPortal,
+} from "@/lib/portal/loginPortal";
 
 describe("resolverIdentificadorPortal", () => {
   it("normaliza el RUT a la cuenta sintética, sin puntos ni guion", () => {
@@ -28,38 +32,43 @@ describe("resolverIdentificadorPortal", () => {
     }
   });
 
-  it("asegura que una forma de RUT con guion y su variante sin guion coinciden", () => {
-    expect(resolverIdentificadorPortal("12345678-5")).toBe(
-      resolverIdentificadorPortal("12.345.678-5"),
+  it("acepta un RUT con dígito verificador K", () => {
+    expect(resolverIdentificadorPortal("12.345.670-K")).toBe(
+      "12345670K@portal.obrapro.cl",
     );
   });
 
-  it("normaliza también un RUT con dígito verificador K", () => {
-    expect(resolverIdentificadorPortal("12.345.678-K")).toBe(
-      "12345678K@portal.obrapro.cl",
-    );
+  it("RECHAZA un RUT con el dígito verificador incorrecto", () => {
+    // El bug que se corrige: `12.345.678-0` no es un RUT válido.
+    expect(resolverIdentificadorPortal("12.345.678-0")).toBeNull();
+    expect(resolverIdentificadorPortal("12.345.678-9")).toBeNull();
   });
 
-  it("acepta un correo y lo pasa a minúsculas", () => {
-    expect(resolverIdentificadorPortal("  Ana@Personal.CL ")).toBe(
-      "ana@personal.cl",
-    );
+  it("RECHAZA un correo: el portal se entra solo con RUT", () => {
+    expect(resolverIdentificadorPortal("ana@personal.cl")).toBeNull();
+    expect(resolverIdentificadorPortal("1234@empresa.cl")).toBeNull();
   });
 
-  it("no confunde un correo con números con un RUT", () => {
-    expect(resolverIdentificadorPortal("1234@empresa.cl")).toBe(
-      "1234@empresa.cl",
-    );
-  });
-
-  it("rechaza lo que no es ni RUT ni correo", () => {
+  it("rechaza basura, vacíos y cuerpos imposibles", () => {
     expect(resolverIdentificadorPortal("")).toBeNull();
     expect(resolverIdentificadorPortal("abc")).toBeNull();
     expect(resolverIdentificadorPortal("123")).toBeNull();
     expect(resolverIdentificadorPortal("sin arroba ni rut")).toBeNull();
-    expect(resolverIdentificadorPortal("persona@sinpunto")).toBeNull();
+    expect(resolverIdentificadorPortal("11.111.111-1")).toBeNull();
     expect(resolverIdentificadorPortal(null)).toBeNull();
+    expect(resolverIdentificadorPortal(undefined)).toBeNull();
     expect(resolverIdentificadorPortal(42)).toBeNull();
-    expect(resolverIdentificadorPortal(`${"a".repeat(200)}@x.cl`)).toBeNull();
+  });
+});
+
+describe("rutCanonicoPortal", () => {
+  it("devuelve la forma con guion para mensajes y registros", () => {
+    expect(rutCanonicoPortal("12.345.678-5")).toBe("12345678-5");
+    expect(rutCanonicoPortal("123456785")).toBe("12345678-5");
+  });
+
+  it("devuelve null si el RUT no es válido", () => {
+    expect(rutCanonicoPortal("12.345.678-0")).toBeNull();
+    expect(rutCanonicoPortal("")).toBeNull();
   });
 });

@@ -54,9 +54,9 @@ function mensajeDeError(code: string): string {
       return "No hay conexión. Revisa tu señal e inténtalo de nuevo.";
     default:
       // No se distingue "no existe la cuenta" de "contraseña incorrecta": ese
-      // detalle permite averiguar qué correos están registrados (enumeración de
+      // detalle permite averiguar qué RUT están registrados (enumeración de
       // cuentas). Mismo criterio que el login del ERP.
-      return "Correo o contraseña incorrectos.";
+      return "RUT o contraseña incorrectos.";
   }
 }
 
@@ -106,48 +106,42 @@ export function usePortalSession(): PortalSession {
     return () => unsub();
   }, []);
 
-  const entrar = useCallback(
-    async (identificador: string, password: string) => {
-      const auth = getPortalAuth();
-      if (!auth)
-        throw new Error("El portal no está disponible en este momento.");
-      // El login pasa por NUESTRA ruta, no por el SDK directo: es la única forma
-      // de aplicar el límite de intentos propio (por IP y por cuenta) antes de
-      // que se pruebe siquiera una contraseña. La ruta verifica las credenciales
-      // y devuelve un custom token que aquí se canjea por una sesión real.
-      let resp: Response;
-      try {
-        resp = await fetch("/api/portal/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            identificador: identificador.trim(),
-            password,
-          }),
-        });
-      } catch {
-        throw new Error(
-          "No hay conexión. Revisa tu señal e inténtalo de nuevo.",
-        );
-      }
+  const entrar = useCallback(async (rut: string, password: string) => {
+    const auth = getPortalAuth();
+    if (!auth) throw new Error("El portal no está disponible en este momento.");
+    // El login pasa por NUESTRA ruta, no por el SDK directo: es la única forma
+    // de aplicar el límite de intentos propio (por IP y por cuenta) antes de
+    // que se pruebe siquiera una contraseña. La ruta verifica las credenciales
+    // y devuelve un custom token que aquí se canjea por una sesión real.
+    let resp: Response;
+    try {
+      resp = await fetch("/api/portal/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rut: rut.trim(),
+          password,
+        }),
+      });
+    } catch {
+      throw new Error("No hay conexión. Revisa tu señal e inténtalo de nuevo.");
+    }
 
-      const data = (await resp.json().catch(() => ({}))) as {
-        customToken?: string;
-        error?: string;
-      };
+    const data = (await resp.json().catch(() => ({}))) as {
+      customToken?: string;
+      error?: string;
+    };
 
-      if (!resp.ok || !data.customToken) {
-        throw new Error(data.error ?? "Correo o contraseña incorrectos.");
-      }
+    if (!resp.ok || !data.customToken) {
+      throw new Error(data.error ?? "RUT o contraseña incorrectos.");
+    }
 
-      try {
-        await signInWithCustomToken(auth, data.customToken);
-      } catch (err) {
-        throw new Error(mensajeDeError((err as { code?: string })?.code ?? ""));
-      }
-    },
-    [],
-  );
+    try {
+      await signInWithCustomToken(auth, data.customToken);
+    } catch (err) {
+      throw new Error(mensajeDeError((err as { code?: string })?.code ?? ""));
+    }
+  }, []);
 
   const salir = useCallback(async () => {
     const auth = getPortalAuth();
@@ -155,10 +149,12 @@ export function usePortalSession(): PortalSession {
   }, []);
 
   const recuperarClave = useCallback(async (email: string) => {
+    // Se conserva por si alguna pantalla del portal la necesita más adelante,
+    // pero el login ya no la usa: la entrada es solo con RUT y las cuentas del
+    // portal usan correos sintéticos (`…@portal.obrapro.cl`) que no son buzones
+    // reales. La clave la restablece Recursos Humanos desde la ficha.
     const auth = getPortalAuth();
     if (!auth) throw new Error("El portal no está disponible en este momento.");
-    // Siempre se responde igual haya o no cuenta con ese correo: confirmar la
-    // existencia sería, otra vez, enumeración de cuentas.
     try {
       await sendPasswordResetEmail(auth, email.trim());
     } catch (err) {

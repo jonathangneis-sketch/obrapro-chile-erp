@@ -213,6 +213,51 @@ export class LiquidacionAdminRepository {
     return { ...data, id: snap.id };
   }
 
+  /**
+   * Busca la ficha de un trabajador por su RUT (forma canónica `12345678-5`).
+   *
+   * Para el login del portal: el trabajador escribe su RUT y hay que resolver su
+   * cuenta de Firebase Auth. Se consultan DOS formas porque los RUT guardados no
+   * están garantizadamente normalizados — la ficha pudo guardarse con puntos
+   * (`12.345.678-5`) o sin ellos (`12345678-5`) según el camino de alta. Se
+   * devuelve la primera ficha que calce.
+   *
+   * No se filtra por organización a propósito: el RUT es único a nivel nacional
+   * y el login no sabe de qué empresa es el trabajador. Si el RUT apareciera en
+   * dos fichas, se devuelve la que tenga cuenta de portal vinculada (y la
+   * auditoría de altas ya impide crear dos cuentas con el mismo RUT).
+   */
+  async buscarTrabajadorPorRut(
+    rutCanonico: string,
+  ): Promise<Trabajador | null> {
+    const [cuerpo, dv] = rutCanonico.split("-");
+    if (!cuerpo || !dv) return null;
+
+    // Con puntos: 12.345.678-5
+    const conPuntos = `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}-${dv}`;
+    const formas = [rutCanonico, conPuntos];
+
+    const encontrados: Trabajador[] = [];
+    for (const forma of formas) {
+      const snap = await adminDb()
+        .collection(TRABAJADORES)
+        .where("rut", "==", forma)
+        .limit(10)
+        .get();
+      for (const doc of snap.docs) {
+        encontrados.push({ ...(doc.data() as Trabajador), id: doc.id });
+      }
+      if (encontrados.length) break;
+    }
+
+    // Preferir la ficha que ya tiene portal vinculado: es la que tiene cuenta.
+    return (
+      encontrados.find((t) => Boolean(t.portalUid && t.portalEmail)) ??
+      encontrados[0] ??
+      null
+    );
+  }
+
   /** Vincula la cuenta de portal (uid de Firebase Auth) a la ficha del trabajador. */
   async vincularCuentaPortal(
     trabajadorId: string,

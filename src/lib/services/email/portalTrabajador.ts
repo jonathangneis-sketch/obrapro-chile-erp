@@ -79,8 +79,8 @@ function buildHtml(p: PortalInviteEmailParams): string {
 
               <p style="margin:24px 0 0;font-size:12px;color:#6B7280;line-height:1.6;">
                 Una vez definida, entra en <a href="${esc(p.portalUrl)}" style="color:#2563EB;">${esc(p.portalUrl)}</a>
-                con tu correo y esa contraseña. El enlace de arriba es de un solo uso y caduca:
-                si expira, usa "¿Olvidaste tu contraseña?" en la pantalla de acceso.
+                con tu RUT y esa contraseña. El enlace de arriba es de un solo uso y caduca:
+                si expira, pídele a Recursos Humanos que restablezca tu clave.
               </p>
               <p style="margin:16px 0 0;font-size:12px;color:#9CA3AF;line-height:1.6;">
                 Tu cuenta del portal es personal: solo da acceso a TUS documentos, no a información de la
@@ -120,7 +120,10 @@ export async function enviarEmailInvitacionPortal(
       "[email:portal] RESEND_API_KEY no configurada — no se envió invitación a",
       params.destinatario,
     );
-    return { ok: false, error: "RESEND_API_KEY no configurada: no se envió ningún correo." };
+    return {
+      ok: false,
+      error: "RESEND_API_KEY no configurada: no se envió ningún correo.",
+    };
   }
 
   try {
