@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import type { RolObrasPro } from "@/types/core";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { verificarCupoUsuarios } from "@/lib/services/cupoUsuariosService";
@@ -42,7 +43,10 @@ const EMAIL_REGEX = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{1,63}$/;
 /** Limpia un string de caracteres de control y lo trunca al máximo permitido. */
 function sanitizeString(value: unknown, maxLen: number): string {
   if (typeof value !== "string") return "";
-  return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").slice(0, maxLen).trim();
+  return value
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
+    .slice(0, maxLen)
+    .trim();
 }
 
 /**
@@ -52,7 +56,12 @@ function sanitizeString(value: unknown, maxLen: number): string {
 async function verifyBearer(
   request: NextRequest,
 ): Promise<
-  | { ok: true; uid: string; organizationId: string; rolAplicacion: string | undefined }
+  | {
+      ok: true;
+      uid: string;
+      organizationId: string;
+      rolAplicacion: string | undefined;
+    }
   | { ok: false; response: NextResponse }
 > {
   const authHeader = request.headers.get("Authorization") ?? "";
@@ -60,22 +69,22 @@ async function verifyBearer(
     return { ok: false, response: unauthorized() };
   }
   const idToken = authHeader.slice(7);
-  try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
-    const uid = decoded.uid;
-    const organizationId = decoded.organizationId as string | undefined;
-    if (!organizationId) {
-      return { ok: false, response: forbidden("Sin organización activa") };
-    }
+  const ses = await verificarSesionStaffPorIdToken(idToken);
+  if (!ses.ok) {
     return {
-      ok: true,
-      uid,
-      organizationId,
-      rolAplicacion: decoded.rolAplicacion as string | undefined,
+      ok: false,
+      response: NextResponse.json({ error: ses.error }, { status: ses.status }),
     };
-  } catch {
-    return { ok: false, response: unauthorized("Token inválido o expirado") };
   }
+  if (!ses.sesion.organizationId) {
+    return { ok: false, response: forbidden("Sin organización activa") };
+  }
+  return {
+    ok: true,
+    uid: ses.sesion.uid,
+    organizationId: ses.sesion.organizationId,
+    rolAplicacion: ses.sesion.rolAplicacion,
+  };
 }
 
 /**
@@ -106,7 +115,10 @@ export async function GET(request: NextRequest) {
       .doc(organizationId)
       .get();
     if (!orgSnap.exists) {
-      return NextResponse.json({ error: "Organización no encontrada" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Organización no encontrada" },
+        { status: 404 },
+      );
     }
     const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
     if (!members[uid]) {
@@ -155,7 +167,10 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const rl = await checkRateLimit(`invitations:post:${ip}`, RATE_LIMIT_CONFIGS.AUTH);
+  const rl = await checkRateLimit(
+    `invitations:post:${ip}`,
+    RATE_LIMIT_CONFIGS.AUTH,
+  );
   if (!rl.allowed) {
     return tooManyRequests(Math.ceil(rl.resetInMs / 1000));
   }
@@ -168,13 +183,21 @@ export async function POST(request: NextRequest) {
     const orgRef = adminDb().collection("organizaciones").doc(organizationId);
     const orgSnap = await orgRef.get();
     if (!orgSnap.exists) {
-      return NextResponse.json({ error: "Organización no encontrada" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Organización no encontrada" },
+        { status: 404 },
+      );
     }
     const orgData = orgSnap.data() ?? {};
     const members = (orgData.members ?? {}) as Record<string, string>;
-    const actor = { rolTenancy: members[uid], rolAplicacion: auth.rolAplicacion };
+    const actor = {
+      rolTenancy: members[uid],
+      rolAplicacion: auth.rolAplicacion,
+    };
     if (!members[uid] || !puedeGestionarEquipo(actor)) {
-      return forbidden("Solo un administrador de la organización puede invitar miembros");
+      return forbidden(
+        "Solo un administrador de la organización puede invitar miembros",
+      );
     }
 
     const rawBody = (await request.json()) as Record<string, unknown>;
@@ -184,7 +207,10 @@ export async function POST(request: NextRequest) {
       "GERENTE_PROYECTO";
     const email = sanitizeString(rawBody.email, 254).toLowerCase();
 
-    if (!ROLES_PERMITIDOS.includes(rolPedido as RolObrasPro) || !esRolAplicacion(rolPedido)) {
+    if (
+      !ROLES_PERMITIDOS.includes(rolPedido as RolObrasPro) ||
+      !esRolAplicacion(rolPedido)
+    ) {
       return badRequest(
         `Rol inválido. Valores aceptados: ${ROLES_PERMITIDOS.join(", ")}`,
       );
@@ -215,7 +241,8 @@ export async function POST(request: NextRequest) {
       Date.now() + 7 * 24 * 60 * 60 * 1000,
     ).toISOString();
     const rolTenancy = tenancyParaRolAplicacion(rolAplicacion);
-    const organizacionNombre = (orgData.nombre as string | undefined) || "la organización";
+    const organizacionNombre =
+      (orgData.nombre as string | undefined) || "la organización";
 
     // Mismo esquema que /api/org/invite: `rol` = tenancy, `rolAplicacion` = RolObrasPro.
     const docRef = await adminDb().collection("invitaciones").add({

@@ -1,4 +1,6 @@
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
+import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 
 /**
  * Guard de tenancy para Server Actions.
@@ -45,11 +47,21 @@ export async function assertAccesoProyecto(
   if (!idToken) throw new Error("No autorizado: falta token de autenticación.");
   if (!proyectoId) throw new Error("Falta el identificador del proyecto.");
 
-  const decoded = await adminAuth().verifyIdToken(idToken);
+  // Revocación comprobada, con caché de 60 s por uid (Parte C, punto 3): si la
+  // sesión fue revocada (despido, robo de equipo, cambio de rol), el token deja
+  // de servir en cuanto pasa la ventana, en vez de seguir válido hasta que
+  // expire por su cuenta. Antes se omitía el flag y esta era la brecha
+  // documentada como SEC-05.
+  const decoded = await verificarTokenConRevocacion(idToken);
   const organizationId = decoded.organizationId as string | undefined;
   if (!organizationId) {
     throw new Error("No autorizado: la sesión no tiene organización asociada.");
   }
+
+  // Correo verificado (Parte C, punto 2): la interfaz bloquea al usuario sin
+  // verificar, pero eso es cosmético; el token se puede pedir a mano.
+  const emailNoVerificado = motivoEmailNoVerificado(decoded);
+  if (emailNoVerificado) throw new Error(emailNoVerificado);
 
   const snap = await adminDb().collection("proyectos").doc(proyectoId).get();
   if (!snap.exists) throw new Error("Proyecto no encontrado.");
@@ -63,7 +75,9 @@ export async function assertAccesoProyecto(
   if (orgDelProyecto !== organizationId) {
     // Mismo mensaje que "no encontrado" sería más discreto, pero aquí interesa
     // que el operador entienda el rechazo; el id ya lo conocía el llamador.
-    throw new Error("No autorizado: el proyecto pertenece a otra organización.");
+    throw new Error(
+      "No autorizado: el proyecto pertenece a otra organización.",
+    );
   }
 
   const rolAplicacion = decoded.rolAplicacion as string | undefined;

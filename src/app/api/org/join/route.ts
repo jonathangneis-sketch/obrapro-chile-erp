@@ -10,6 +10,7 @@ import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { handleApiError, tooManyRequests } from "@/lib/infrastructure/apiError";
 import { getActivePlan } from "@/lib/services/planService";
 import { normalizarRolesInvitacion } from "@/lib/auth/rolesOrg";
+import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 import { setRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
 
 // Mensaje genérico para evitar enumeración de tokens.
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
     let uid: string;
     let emailUsuario: string | undefined;
     try {
-      const decoded = await adminAuth().verifyIdToken(idToken);
+      const decoded = await adminAuth().verifyIdToken(idToken, true);
       /**
        * Una cuenta del Portal del Trabajador no puede unirse a una organización:
        * `setCustomUserClaims` REEMPLAZA el objeto completo de claims, así que
@@ -69,6 +70,12 @@ export async function POST(request: NextRequest) {
           },
           { status: 403 },
         );
+      }
+      // Correo verificado (Parte C, punto 2): unirse a una organización es una
+      // operación sensible; sin el correo confirmado no se concede membresía.
+      const emailNoVerificado = motivoEmailNoVerificado(decoded);
+      if (emailNoVerificado) {
+        return NextResponse.json({ error: emailNoVerificado }, { status: 403 });
       }
       uid = decoded.uid;
       emailUsuario = decoded.email;

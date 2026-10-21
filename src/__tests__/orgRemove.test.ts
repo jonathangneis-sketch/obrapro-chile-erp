@@ -33,7 +33,9 @@ const h = vi.hoisted(() => {
   const auditCalls: Record<string, unknown>[] = [];
 
   const isDelete = (v: unknown) =>
-    !!v && typeof v === "object" && (v as { __delete__?: boolean }).__delete__ === true;
+    !!v &&
+    typeof v === "object" &&
+    (v as { __delete__?: boolean }).__delete__ === true;
 
   const applyMerge = (cur: Doc | undefined, patch: Doc): Doc => {
     const next: Doc = { ...(cur ?? {}) };
@@ -96,7 +98,11 @@ const h = vi.hoisted(() => {
     revokedUids.length = 0;
     claimsCleared.length = 0;
     auditCalls.length = 0;
-    authState.current = { uid: "uid_owner", organizationId: "org_A", role: "owner" };
+    authState.current = {
+      uid: "uid_owner",
+      organizationId: "org_A",
+      role: "owner",
+    };
   };
 
   return {
@@ -113,10 +119,25 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/auth/apiAuth", () => ({
-  verifyRequestAuth: async () => ({ ...h.authState.current, payload: {}, error: null }),
+  verifyRequestAuth: async () => ({
+    ...h.authState.current,
+    payload: {},
+    error: null,
+  }),
 }));
 vi.mock("@/lib/firebaseAdmin", () => ({
-  adminAuth: h.adminAuth,
+  adminAuth: () => ({
+    // Parte C (2026-10-21): /api/org/remove dejó de verificar con
+    // `verifyRequestAuth` (jose/JWKS, sin revocación) y ahora usa
+    // `verificarSesionStaffPorIdToken`, que además exige el correo
+    // verificado. La sesión de prueba es un staff con correo confirmado.
+    verifyIdToken: async () => ({
+      ...h.authState.current,
+      email_verified: true,
+    }),
+    revokeRefreshTokens: h.adminAuth().revokeRefreshTokens,
+    setCustomUserClaims: h.adminAuth().setCustomUserClaims,
+  }),
   adminDb: h.adminDb,
 }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: h.FieldValue }));
@@ -150,24 +171,36 @@ beforeEach(() => {
       uid_sin_perfil: "lector",
     },
   };
-  h.store.usuarios["uid_editor"] = { organizationId: "org_A", rolAplicacion: "ADMIN" };
+  h.store.usuarios["uid_editor"] = {
+    organizationId: "org_A",
+    rolAplicacion: "ADMIN",
+  };
   // uid_sin_perfil NO tiene doc en usuarios/ NI en users/ a propósito — es
   // el caso que reproduce el bug original.
 });
 
 describe("POST /api/org/remove", () => {
   it("un lector no autorizado (rolAplicacion inexistente, role editor/owner ausente) no puede remover", async () => {
-    h.authState.current = { uid: "uid_lector", organizationId: "org_A", role: "lector" };
+    h.authState.current = {
+      uid: "uid_lector",
+      organizationId: "org_A",
+      role: "lector",
+    };
     const res = await removeMember(req({ targetUid: "uid_editor" }));
     expect(res.status).toBe(403);
-    expect(h.store.organizaciones["org_A"].members).toHaveProperty("uid_editor");
+    expect(h.store.organizaciones["org_A"].members).toHaveProperty(
+      "uid_editor",
+    );
   });
 
   it("el owner remueve a un editor exitosamente: members actualizado, tokens revocados, claims limpiados, auditoría registrada", async () => {
     const res = await removeMember(req({ targetUid: "uid_editor" }));
     expect(res.status).toBe(200);
 
-    const members = h.store.organizaciones["org_A"].members as Record<string, string>;
+    const members = h.store.organizaciones["org_A"].members as Record<
+      string,
+      string
+    >;
     expect(members).not.toHaveProperty("uid_editor");
     expect(members).toHaveProperty("uid_owner"); // el resto queda intacto
 
@@ -188,7 +221,10 @@ describe("POST /api/org/remove", () => {
     const res = await removeMember(req({ targetUid: "uid_sin_perfil" }));
     expect(res.status).toBe(200);
 
-    const members = h.store.organizaciones["org_A"].members as Record<string, string>;
+    const members = h.store.organizaciones["org_A"].members as Record<
+      string,
+      string
+    >;
     expect(members).not.toHaveProperty("uid_sin_perfil"); // la parte crítica sí ocurrió
     expect(h.revokedUids).toContain("uid_sin_perfil");
   });
@@ -200,7 +236,11 @@ describe("POST /api/org/remove", () => {
   });
 
   it("un editor (no owner) no puede remover a un owner", async () => {
-    h.authState.current = { uid: "uid_editor", organizationId: "org_A", role: "editor" };
+    h.authState.current = {
+      uid: "uid_editor",
+      organizationId: "org_A",
+      role: "editor",
+    };
     h.store.organizaciones["org_A"].members = {
       ...(h.store.organizaciones["org_A"].members as Record<string, string>),
       uid_owner2: "owner",

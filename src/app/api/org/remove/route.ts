@@ -11,7 +11,7 @@ import {
   rateLimitedResponse,
   badRequestResponse,
 } from "@/lib/security/apiAuth";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { puedeGestionarEquipo } from "@/lib/auth/rolesOrg";
 import { deleteRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
@@ -25,8 +25,25 @@ import { deleteRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdmi
  * Body: { targetUid: string }
  */
 export async function POST(req: NextRequest) {
-  const authResult = await verifyRequestAuth(req);
-  if (authResult.error !== null) return authResult.error;
+  // Antes usaba `verifyRequestAuth` (jose/JWKS), que NO comprueba revocación ni
+  // el correo verificado. Expulsar a un miembro es una operación de máxima
+  // sensibilidad (Parte C, punto 3): ahora verifica con `checkRevoked = true`.
+  const idToken =
+    req.headers
+      .get("Authorization")
+      ?.replace(/^Bearer\s+/, "")
+      .trim() ?? "";
+  const ses = await verificarSesionStaffPorIdToken(idToken);
+  if (!ses.ok) {
+    return NextResponse.json({ error: ses.error }, { status: ses.status });
+  }
+  const authResult = {
+    uid: ses.sesion.uid,
+    organizationId: ses.sesion.organizationId,
+    role: ses.sesion.role,
+    rolAplicacion: ses.sesion.rolAplicacion,
+    error: null as null,
+  };
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`org-remove:${ip}`, API_RATE_LIMIT);
@@ -40,12 +57,13 @@ export async function POST(req: NextRequest) {
     !(
       authResult.role === "owner" ||
       (authResult.role === "editor" &&
-        (authResult.rolAplicacion === "SUPER_ADMIN" || authResult.rolAplicacion === "ADMIN"))
+        (authResult.rolAplicacion === "SUPER_ADMIN" ||
+          authResult.rolAplicacion === "ADMIN"))
     )
   ) {
     return NextResponse.json(
       { error: "No tienes permisos para remover miembros." },
-      { status: 403, headers: rateLimitHeaders(rl) }
+      { status: 403, headers: rateLimitHeaders(rl) },
     );
   }
 
@@ -71,14 +89,16 @@ export async function POST(req: NextRequest) {
 
   const organizationId = authResult.organizationId;
   if (!organizationId) {
-    return badRequestResponse("El usuario no pertenece a ninguna organización.");
+    return badRequestResponse(
+      "El usuario no pertenece a ninguna organización.",
+    );
   }
 
   try {
     // 1. Validar que el usuario sea miembro de la organización
     const orgRef = adminDb().collection("organizaciones").doc(organizationId);
     const orgSnap = await orgRef.get();
-    
+
     if (!orgSnap.exists) {
       return badRequestResponse("Organización no encontrada.");
     }
@@ -96,7 +116,7 @@ export async function POST(req: NextRequest) {
     ) {
       return NextResponse.json(
         { error: "No tienes permisos para remover miembros." },
-        { status: 403, headers: rateLimitHeaders(rl) }
+        { status: 403, headers: rateLimitHeaders(rl) },
       );
     }
 
@@ -110,7 +130,7 @@ export async function POST(req: NextRequest) {
       if (members[authResult.uid] !== "owner") {
         return NextResponse.json(
           { error: "No puedes expulsar a un propietario." },
-          { status: 403 }
+          { status: 403 },
         );
       }
     }
@@ -163,9 +183,11 @@ export async function POST(req: NextRequest) {
 
     // 4. Revocar tokens JWT para invalidar sesiones activas de inmediato
     await adminAuth().revokeRefreshTokens(targetUid);
-    
+
     // Además borramos los custom claims para mayor seguridad
-    await adminAuth().setCustomUserClaims(targetUid, null).catch(() => {});
+    await adminAuth()
+      .setCustomUserClaims(targetUid, null)
+      .catch(() => {});
 
     // 5. Log de auditoría
     await registrarAuditoria({
@@ -181,13 +203,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       { ok: true, message: "Miembro removido exitosamente." },
-      { headers: rateLimitHeaders(rl) }
+      { headers: rateLimitHeaders(rl) },
     );
   } catch (err) {
     console.error("[/api/org/remove]", err);
     return NextResponse.json(
       { error: "Error interno al remover el miembro." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

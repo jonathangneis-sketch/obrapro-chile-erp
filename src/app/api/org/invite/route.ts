@@ -22,6 +22,7 @@ import {
   puedeOtorgarRol,
   type RolTenancy,
 } from "@/lib/auth/rolesOrg";
+import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 
 // ── Zod Schema para Validación ────────────────────────────────────────────────
 import { z } from "zod";
@@ -121,7 +122,14 @@ export async function POST(request: NextRequest) {
     let organizationId: string | undefined;
     let rolAplicacionActor: string | undefined;
     try {
-      const decoded = await adminAuth().verifyIdToken(idToken);
+      // checkRevoked = true: invitar gente es una operación sensible; una sesión
+      // revocada (despido, robo) no debe poder seguir invitando.
+      const decoded = await adminAuth().verifyIdToken(idToken, true);
+      if (decoded.portal === true) {
+        return forbidden("Esta cuenta no puede gestionar el equipo.");
+      }
+      const emailNoVerificado = motivoEmailNoVerificado(decoded);
+      if (emailNoVerificado) return forbidden(emailNoVerificado);
       uid = decoded.uid;
       organizationId = decoded.organizationId as string | undefined;
       rolAplicacionActor = decoded.rolAplicacion as string | undefined;
@@ -145,13 +153,19 @@ export async function POST(request: NextRequest) {
     const orgData = orgSnap.data() ?? {};
     const members = (orgData.members ?? {}) as Record<string, string>;
     const rolSolicitante = members[uid];
-    const actor = { rolTenancy: rolSolicitante, rolAplicacion: rolAplicacionActor };
+    const actor = {
+      rolTenancy: rolSolicitante,
+      rolAplicacion: rolAplicacionActor,
+    };
     if (!rolSolicitante || !puedeGestionarEquipo(actor)) {
-      return forbidden("Solo un administrador de la organización puede invitar miembros");
+      return forbidden(
+        "Solo un administrador de la organización puede invitar miembros",
+      );
     }
 
     // ── 2b. Coherencia y techo de privilegio del rol pedido ────────────────
-    const permitidosParaTenancy = ROLES_PERMITIDOS_POR_TENANCY[rol as RolTenancy];
+    const permitidosParaTenancy =
+      ROLES_PERMITIDOS_POR_TENANCY[rol as RolTenancy];
     if (!permitidosParaTenancy.includes(rolAplicacion)) {
       return badRequest(
         `El rol ${rolAplicacion} no es compatible con el acceso "${rol}".`,

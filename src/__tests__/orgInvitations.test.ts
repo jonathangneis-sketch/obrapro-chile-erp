@@ -127,6 +127,10 @@ const h = vi.hoisted(() => {
         uid,
         organizationId: org || undefined,
         email: email || undefined,
+        // Parte C (2026-10-21): /api/org/invitations ahora exige correo
+        // verificado en el servidor. Las sesiones de prueba son staff con
+        // correo confirmado.
+        email_verified: true,
       };
     },
     setCustomUserClaims: async (uid: string, claims: unknown) => {

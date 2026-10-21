@@ -136,6 +136,15 @@ describe("POST /api/org/join — verificación de email (fix 2026-10-21)", () =>
     vi.clearAllMocks();
     mockCheckRateLimit.mockResolvedValue({ allowed: true, resetInMs: 0 });
     mockSetCustomUserClaims.mockResolvedValue(undefined);
+    /**
+     * Parte C (2026-10-21): /api/org/join ahora exige correo verificado en el
+     * servidor. Estas pruebas son de la comparación de correo con la
+     * invitación, no del correo verificado, así que el token se considera
+     * verificado salvo que el caso lo diga explícitamente.
+     */
+    mockVerifyIdToken.mockImplementation(async () => ({
+      email_verified: true,
+    }));
   });
 
   it("rechaza 403 cuando el email del token NO coincide con emailInvitado", async () => {
@@ -143,6 +152,7 @@ describe("POST /api/org/join — verificación de email (fix 2026-10-21)", () =>
       uid: "uid-2",
       email: "otro@empresa.com",
       portal: false,
+      email_verified: true,
     });
     setupMocks();
 
@@ -158,6 +168,7 @@ describe("POST /api/org/join — verificación de email (fix 2026-10-21)", () =>
       uid: "uid-3",
       email: undefined,
       portal: false,
+      email_verified: true,
     });
     setupMocks();
 
@@ -171,6 +182,7 @@ describe("POST /api/org/join — verificación de email (fix 2026-10-21)", () =>
       uid: "uid-4",
       email: "cualquier@empresa.com",
       portal: false,
+      email_verified: true,
     });
     // Sin emailInvitado — legado
     setupMocks({ emailInvitado: undefined });
@@ -186,6 +198,7 @@ describe("POST /api/org/join — verificación de email (fix 2026-10-21)", () =>
       uid: "uid-5",
       email: "INVITADO@EMPRESA.COM",
       portal: false,
+      email_verified: true,
     });
     setupMocks({ emailInvitado: "invitado@empresa.com" });
 

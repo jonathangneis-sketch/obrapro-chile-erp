@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { puedeGestionarEquipo } from "@/lib/auth/rolesOrg";
+import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 import {
   checkRateLimit,
   getClientIp,
@@ -14,7 +15,6 @@ import {
   forbidden,
   tooManyRequests,
 } from "@/lib/infrastructure/apiError";
-
 
 /**
  * POST /api/org/invitations/revoke
@@ -29,7 +29,10 @@ import {
 export async function POST(request: NextRequest) {
   // ── Rate limiting ────────────────────────────────────────────────────────
   const ip = getClientIp(request);
-  const rl = await checkRateLimit(`invitations:revoke:${ip}`, RATE_LIMIT_CONFIGS.AUTH);
+  const rl = await checkRateLimit(
+    `invitations:revoke:${ip}`,
+    RATE_LIMIT_CONFIGS.AUTH,
+  );
   if (!rl.allowed) {
     return tooManyRequests(Math.ceil(rl.resetInMs / 1000));
   }
@@ -55,7 +58,12 @@ export async function POST(request: NextRequest) {
   let organizationId: string | undefined;
   let rolAplicacionActor: string | undefined;
   try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    const decoded = await adminAuth().verifyIdToken(idToken, true);
+    if (decoded.portal === true) {
+      return forbidden("Esta cuenta no puede gestionar el equipo.");
+    }
+    const emailNoVerificado = motivoEmailNoVerificado(decoded);
+    if (emailNoVerificado) return forbidden(emailNoVerificado);
     uid = decoded.uid;
     organizationId = decoded.organizationId as string | undefined;
     rolAplicacionActor = decoded.rolAplicacion as string | undefined;
@@ -76,9 +84,14 @@ export async function POST(request: NextRequest) {
     const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
     if (
       !orgSnap.exists ||
-      !puedeGestionarEquipo({ rolTenancy: members[uid], rolAplicacion: rolAplicacionActor })
+      !puedeGestionarEquipo({
+        rolTenancy: members[uid],
+        rolAplicacion: rolAplicacionActor,
+      })
     ) {
-      return forbidden("Solo un administrador de la organización puede revocar invitaciones");
+      return forbidden(
+        "Solo un administrador de la organización puede revocar invitaciones",
+      );
     }
 
     // ── Buscar y validar la invitación ────────────────────────────────────
@@ -102,7 +115,9 @@ export async function POST(request: NextRequest) {
     const estadoActual = invSnap.data()?.estado as string;
     if (estadoActual !== "pendiente") {
       return NextResponse.json(
-        { error: `No se puede revocar una invitación en estado '${estadoActual}'` },
+        {
+          error: `No se puede revocar una invitación en estado '${estadoActual}'`,
+        },
         { status: 409 },
       );
     }

@@ -30,6 +30,8 @@
 import type { NextRequest } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { requiereCambioClave } from "@/lib/portal/clave";
+import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
+import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 import type { RolObrasPro } from "@/types/core";
 
 /** Roles con acceso a nómina — espejo de `rolesPermitidos('liquidaciones_sueldo')` en firestore.rules. */
@@ -106,10 +108,11 @@ export async function verificarSesionStaff(
 
   let decoded;
   try {
-    // checkRevoked = true: si la sesión fue revocada (despido, robo de equipo),
-    // el token deja de servir de inmediato en vez de seguir válido hasta que
-    // expire por su cuenta.
-    decoded = await adminAuth().verifyIdToken(idToken, true);
+    // Revocación comprobada, con caché de 60 s por uid (Parte C, punto 3): si la
+    // sesión fue revocada (despido, robo de equipo), el token deja de servir en
+    // cuanto pasa la ventana, en vez de seguir válido hasta que expire por su
+    // cuenta. La caché evita pagar una consulta de red en cada request.
+    decoded = await verificarTokenConRevocacion(idToken);
   } catch {
     return { ok: false, status: 401, error: "Sesión inválida o expirada." };
   }
@@ -120,6 +123,17 @@ export async function verificarSesionStaff(
       status: 403,
       error: "Esta sección no está disponible para cuentas del portal.",
     };
+  }
+
+  /**
+   * Correo verificado (Parte C, punto 2). La interfaz ya bloquea al usuario sin
+   * verificar, pero eso es cosmético: el token se puede pedir a mano. La barrera
+   * real es aquí, sobre el token verificado. Google ya viene verificado, así que
+   * la regla general lo deja pasar (ver `emailVerificado.ts`).
+   */
+  const emailNoVerificado = motivoEmailNoVerificado(decoded);
+  if (emailNoVerificado) {
+    return { ok: false, status: 403, error: emailNoVerificado };
   }
 
   const organizationId = decoded.organizationId as string | undefined;
@@ -155,6 +169,66 @@ export async function verificarSesionStaff(
 }
 
 /**
+ * Verifica una sesión de STAFF del ERP recibida como `idToken` en el body
+ * (así lo hacen varias rutas de `/api/org/*`), no en el header.
+ *
+ * Añadida en la Parte C (2026-10-21) para que esas rutas dejen de verificar a
+ * mano con `adminAuth().verifyIdToken(token)` —que omitía `checkRevoked` y no
+ * comprobaba el correo verificado—. Reúne aquí las tres reglas:
+ *   1. Token de staff, no de portal.
+ *   2. `checkRevoked = true`.
+ *   3. Correo verificado (salvo Google/anónimo/portal).
+ */
+export async function verificarSesionStaffPorIdToken(
+  idToken: string,
+  rolesPermitidos?: readonly string[],
+): Promise<ResultadoSesion<SesionStaff>> {
+  if (!idToken) {
+    return { ok: false, status: 401, error: "Token de sesión requerido." };
+  }
+
+  let decoded;
+  try {
+    decoded = await verificarTokenConRevocacion(idToken);
+  } catch {
+    return { ok: false, status: 401, error: "Sesión inválida o expirada." };
+  }
+
+  if (decoded.portal === true) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Esta sección no está disponible para cuentas del portal.",
+    };
+  }
+
+  const emailNoVerificado = motivoEmailNoVerificado(decoded);
+  if (emailNoVerificado) {
+    return { ok: false, status: 403, error: emailNoVerificado };
+  }
+
+  const rolAplicacion = (decoded.rolAplicacion as string | undefined) ?? "";
+  if (rolesPermitidos && !rolesPermitidos.includes(rolAplicacion)) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Tu rol no tiene permiso para esta operación.",
+    };
+  }
+
+  return {
+    ok: true,
+    sesion: {
+      uid: decoded.uid,
+      organizationId: (decoded.organizationId as string | undefined) ?? "",
+      role: (decoded.role as string | undefined) ?? "",
+      rolAplicacion,
+      email: decoded.email,
+    },
+  };
+}
+
+/**
  * Verifica una sesión del PORTAL DEL TRABAJADOR.
  *
  * Exige los tres claims (`portal`, `portalOrgId`, `trabajadorId`). Si falta
@@ -172,7 +246,7 @@ export async function verificarSesionPortal(
 
   let decoded;
   try {
-    decoded = await adminAuth().verifyIdToken(idToken, true);
+    decoded = await verificarTokenConRevocacion(idToken);
   } catch {
     return { ok: false, status: 401, error: "Sesión inválida o expirada." };
   }
