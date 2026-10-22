@@ -41,10 +41,14 @@ describe("secLicenseTypes — SEC_LICENSE_CATALOG", () => {
     expect(() => getLicenseMeta("TX9")).toThrow();
   });
 
-  it("ninguna entrada cita RIC N°15 (no existe como pliego — verificado en el diseño)", () => {
-    for (const lic of SEC_LICENSE_CATALOG) {
-      expect(lic.normativa.join(" ")).not.toMatch(/RIC N°15/);
-    }
+  it("TE5 cita RIC N°15 (recarga de VE, versión 2024), RIC N°09 y RIC N°18 con su materia correcta", () => {
+    const normativa = getLicenseMeta("TE5").normativa.join(" | ");
+    expect(normativa).toMatch(/RIC N°15 \(infraestructura para la recarga/);
+    expect(normativa).toMatch(/RIC N°09 \(autogeneración/);
+    expect(normativa).toMatch(/RIC N°18 \(contenido del proyecto/);
+    // citas erróneas del diseño original
+    expect(normativa).not.toMatch(/RIC N°13/);
+    expect(normativa).not.toMatch(/fotovoltaicas/);
   });
 
   it("TE5 no cita DS N°244/2021 como el reglamento de la instalación (corrección aplicada)", () => {

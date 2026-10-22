@@ -22,6 +22,36 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] — rama `fix/post-0.30.0`
+
+Pliegos RIC especiales codificados desde el texto oficial de la SEC
+(Res. Ex. N°33.877/2020 y versión 2024 del RIC N°15). Cada módulo cita el
+numeral del pliego; un dato que el proyectista no declara queda «verificar»,
+nunca «cumple».
+
+- Nuevos verificadores en `src/lib/electrico/pliegos/`: RIC N°08 (emergencia),
+  N°09 (autogeneración sin inyección), N°11 (centros asistenciales, recintos
+  educacionales, húmedos/mojados/piscinas/fuentes, baños, provisionales),
+  N°12 (ambientes explosivos), N°13 (subestaciones), N°15 (recarga de
+  vehículos eléctricos), N°16 (subsistemas de distribución), N°17 (operación y
+  mantenimiento) y N°19 (puesta en servicio, Tablas 19.1 y 19.2.1).
+- `verificarProyectoRIC` acepta bloques opcionales por pliego (`pliegos`) y
+  agrega avisos «verificar» cuando el tipo de instalación o la potencia los
+  activan (MT, local de reunión, ambiente explosivo, > 300 kW). `resumenHallazgos`
+  informa `porVerificar`.
+- Corrección: el RIC N°15 sí existe y está vigente (versión 2024). El catálogo
+  de licencias SEC lo citaba como inexistente y atribuía a RIC N°13 y N°18
+  materias que no tratan (generación distribuida, fotovoltaicas).
+- `ricRules.ts`: los textos de RIC N°11, 12 y 13 ahora citan numerales; los
+  destinos «estacionamiento» activan por defecto la regla de RIC N°12 (Anexo
+  12.2: garajes con más de 5 vehículos y talleres) como hipótesis a confirmar.
+- Tests: `pliegosEspeciales.test.ts` (32).
+- Pendiente de cobertura: RIC N°11 secciones 7–15 y 17–22 (grúas, ascensores,
+  data center, agrícolas, cercos, minería, flotantes, muelles, eventos,
+  teatros, lugares públicos, letreros, deportivos, inteligentes); las tablas del
+  PDF con maquetación degradada (RIC N°08 Tabla 8.3, N°11 tabla de baños,
+  N°13 Tabla 13.3) deben confrontarse con el impreso.
+
 ## [0.12.0] — 2026-10-01
 
 Control financiero automatizado, pasada de diseño sobre todo el módulo de

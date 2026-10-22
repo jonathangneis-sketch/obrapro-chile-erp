@@ -15,6 +15,13 @@
 > Eléctricos** (con versión actualizada 2024, disponible en sec.cl). No
 > eliminar las citas a RIC N°15 del motor IRVE por este motivo; sí sigue
 > pendiente verificar el contenido exacto del pliego contra el PDF oficial.
+>
+> ⚠️ **TERCERA CORRECCIÓN (2026-10-22):** el contenido de RIC N°08, 09, 11, 12,
+> 13, 15, 16, 17 y 19 se leyó contra los textos oficiales de la SEC y se
+> codificó en `src/lib/electrico/pliegos/`. RIC N°13 es «Subestaciones» y
+> RIC N°18 es «Contenido del proyecto y la memoria»; ninguno trata de
+> generación distribuida. La autogeneración en paralelo con la red, sin
+> inyección, es RIC N°09; la recarga de vehículos eléctricos, RIC N°15.
 
 ---
 

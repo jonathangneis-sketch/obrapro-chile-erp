@@ -13,17 +13,21 @@
  *     padre es DS N°8/2019 (Ministerio de Energía). DS N°244 sí es
  *     pertinente para TE5 pero como reglamento de Net Billing (Ley 20.571),
  *     no como reglamento de la instalación — se cita aparte, no como único.
- *   - TE5 citaba "RIC N°15" para IRVE. §0.5 del mismo documento dice
- *     explícitamente "No existe RIC N°15" — son 18 pliegos (N°1-14, 16-19).
- *     Esa cita se elimina; el pliego real para IRVE queda `null` (pendiente).
+ *   - TE5 citaba "RIC N°15" para IRVE y el diseño original (§0.5) afirmaba
+ *     «No existe RIC N°15». Eso era un error: el texto oficial de la SEC
+ *     (RIC N°15 «Infraestructura para la recarga de vehículos eléctricos»,
+ *     versión 2024, leído en octubre de 2026) existe y está vigente. Se
+ *     restituye la cita. Además se corrigieron dos citas equivocadas del
+ *     diseño: RIC N°13 es «Subestaciones» (no conexión de generadores) y
+ *     RIC N°18 es «Contenido del proyecto y la memoria» (no fotovoltaicas);
+ *     la autogeneración en paralelo con la red, sin inyección, es RIC N°09.
  *
  * Todo lo demás del catálogo (TE1-TE4, TM1-TM3, TC1-TC3) coincide con las
  * correcciones del §0 del documento y se traspasa tal cual.
  *
- * ⚠ Pendiente de verificación directa contra los PDFs oficiales de la SEC
- * antes de usar estas citas en un documento legal (Memoria Técnica): el
- * pliego IRVE específico, y el contenido exacto de RIC N°13/RIC N°18 para
- * generación distribuida. Ver `normativaVerificada` por entrada.
+ * ⚠ Pendiente de verificación contra la normativa de generación distribuida
+ * (Ley 20.571 / art. 149 bis LGSE / NT Netbilling), que rige la inyección a la
+ * red y que el RIC N°09 deja fuera de su alcance. Ver `normativaVerificada`.
  */
 
 export type SECLicenseCategory = "nueva" | "ampliacion" | "conexion";
@@ -129,13 +133,15 @@ export const SEC_LICENSE_CATALOG: SECLicenseMeta[] = [
     potenciaMaxKw: Infinity,
     // Corregido vs. diseño original (ver caveat de archivo): DS N°8/2019 es
     // el reglamento eléctrico; DS N°244/2021 aplica aparte para Net Billing
-    // (Ley 20.571), no como reglamento de la instalación. El pliego IRVE
-    // específico queda sin citar — RIC N°15 NO existe (18 pliegos vigentes).
+    // (Ley 20.571), no como reglamento de la instalación. La recarga de
+    // vehículos eléctricos (IRVE) es el RIC N°15 (versión 2024) y la
+    // autogeneración en paralelo sin inyección es el RIC N°09.
     normativa: [
       "DS N°8/2019 (reglamento eléctrico)",
       "DS N°244/2021 (Net Billing — Ley 20.571, aspecto tarifario/interconexión, no la instalación en sí)",
-      "RIC N°13 (conexión de generadores dentro de instalaciones)",
-      "RIC N°18 (instalaciones fotovoltaicas)",
+      "RIC N°09 (autogeneración en paralelo con la red, sin inyección)",
+      "RIC N°15 (infraestructura para la recarga de vehículos eléctricos, versión 2024)",
+      "RIC N°18 (contenido del proyecto y la memoria explicativa)",
     ],
     normativaVerificada: false,
   },

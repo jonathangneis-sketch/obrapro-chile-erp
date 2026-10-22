@@ -22,6 +22,13 @@
 import type { DestinoInstalacion, ReglaActivada } from "./types";
 
 /**
+ * Los numerales citados en `descripcion`/`exigencia` se verificaron contra el
+ * texto oficial de los pliegos (Res. Ex. SEC N°33.877/2020, octubre de 2026).
+ * El `codigo` se mantiene a nivel de pliego; el detalle por numeral vive en
+ * `src/lib/electrico/pliegos/` (verificadores RIC N°11, 12 y 13).
+ */
+
+/**
  * Pistas de contexto que refinan la activación. Si no se entregan, se asumen
  * valores conservadores derivados del destino (peor caso razonable).
  */
@@ -32,6 +39,11 @@ export interface ContextoDestino {
   ambienteHumedoMojado?: boolean;
   /** Hay atmósferas potencialmente explosivas (gas, polvo, vapores). */
   ambienteExplosivo?: boolean;
+  /**
+   * Estacionamiento o garaje con más de 5 vehículos, o taller (RIC N°12,
+   * Anexo 12.2). Solo se usa cuando el destino es «estacionamiento».
+   */
+  garajeMasDe5VehiculosOTaller?: boolean;
   /** Hay subestación o sala eléctrica dedicada. */
   tieneSalaElectricaOSubestacion?: boolean;
 }
@@ -64,7 +76,10 @@ export function reglasPorDestino(
   const humedoMojado =
     ctx.ambienteHumedoMojado ??
     ["estacionamiento", "industrial"].includes(destino);
-  const explosivo = ctx.ambienteExplosivo ?? destino === "industrial";
+  const explosivo =
+    ctx.ambienteExplosivo ??
+    (destino === "industrial" ||
+      (destino === "estacionamiento" && (ctx.garajeMasDe5VehiculosOTaller ?? true)));
   const salaElectrica =
     ctx.tieneSalaElectricaOSubestacion ??
     ["industrial", "recinto_medico"].includes(destino);
@@ -77,9 +92,9 @@ export function reglasPorDestino(
         codigo: "RIC11",
         pliego: "RIC11",
         destino,
-        descripcion: "Centro asistencial / sala de uso médico.",
+        descripcion: "Centro asistencial / sala de uso médico (RIC N°11 sección 3).",
         exigencia:
-          "Protección diferencial de alta sensibilidad (RCD ≤ 30 mA) y, según el tipo de sala, posible esquema IT médico y redundancia. Requiere verificación del proyectista.",
+          "Circuitos finales de grupos 0 y 1 con diferencial tipo A ≤ 30 mA (3.8.1.1); salas del grupo 2 (quirófanos, UCI, partos) con sistema médico IT, vigilante de aislamiento y equipotencial suplementaria (3.6.4.1, 3.8.3, 3.8.4); respaldo de emergencia para grupos 0, 1 y 2 (3.4.8); listado de circuitos por grupo en la memoria (3.4.5); instalador clase A o B (3.4.1.2). Requiere verificación del proyectista.",
         trazabilidad: "conservadora",
         cumple: null, // exige verificación manual del tipo de sala
         esDura: true,
@@ -93,9 +108,9 @@ export function reglasPorDestino(
         codigo: "RIC11",
         pliego: "RIC11",
         destino,
-        descripcion: "Recinto educacional / lugar de alta concurrencia.",
+        descripcion: "Recinto educacional / lugar de alta concurrencia (RIC N°11 sección 4; RIC N°08 6.1).",
         exigencia:
-          "Alumbrado de emergencia y señalización de evacuación, y protección reforzada en zonas accesibles al público. Requiere verificación del proyectista.",
+          "Alumbrado de emergencia y señalización de evacuación (RIC N°08 6.1 y 4.3.8 de RIC N°11, que remite a locales de reunión); en recintos educacionales, enchufes de alvéolos protegidos con diferencial dedicado por circuito de enchufes y diferencial en los de iluminación (4.3.5), mínimo de enchufes por sala (4.3.3, 4.3.6). Requiere verificación del proyectista.",
         trazabilidad: "conservadora",
         cumple: null,
         esDura: true,
@@ -109,9 +124,9 @@ export function reglasPorDestino(
         codigo: "RIC11",
         pliego: "RIC11",
         destino,
-        descripcion: "Local con bañera o ducha (zonas de protección).",
+        descripcion: "Local con bañera o ducha (zonas de protección) — RIC N°11 sección 6.",
         exigencia:
-          "Respetar volúmenes/zonas de protección, grado IP adecuado por zona y RCD ≤ 30 mA en circuitos del recinto.",
+          "Respetar los volúmenes 0 a 3 (6.4.1), la conexión equipotencial local suplementaria (6.4.2.2) y el grado IPX mínimo por volumen (6.4.3: volumen 0 IPX7; volúmenes 1 y 2 IPX4, IPX5 en baños comunes con chorros de limpieza), con protección diferencial ≤ 30 mA donde esa tabla la exige.",
         trazabilidad: "conservadora",
         cumple: null,
         esDura: false,
@@ -125,9 +140,9 @@ export function reglasPorDestino(
         codigo: "RIC11",
         pliego: "RIC11",
         destino,
-        descripcion: "Ambiente húmedo, mojado o sumergido.",
+        descripcion: "Ambiente húmedo, mojado o sumergido — RIC N°11 sección 5.",
         exigencia:
-          "Grado de protección IP acorde a la condición de humedad y materiales aptos. Verificar por recinto.",
+          "Local húmedo: IPX1 y cubiertas no metálicas (5.5.1). Local mojado: diferencial ≤ 30 mA (≤ 10 mA en portátiles), canalizaciones estancas y aparatos IPX4 (5.6.1, 5.6.3, 5.6.5). Piscinas y fuentes: IPX por zona (5.7.3.4, 5.8.4), iluminación subacuática ≤ 24 V c.a. (5.7.7.1). Verificar por recinto.",
         trazabilidad: "hipotesis",
         cumple: null,
         esDura: false,
@@ -143,9 +158,9 @@ export function reglasPorDestino(
         codigo: "RIC12",
         pliego: "RIC12",
         destino,
-        descripcion: "Posible atmósfera explosiva (clasificación de zonas).",
+        descripcion: "Posible atmósfera explosiva (clasificación de zonas) — RIC N°12.",
         exigencia:
-          "Clasificación de zonas (gas/polvo) y equipos Ex certificados para la zona. Aplicabilidad a confirmar: no todo recinto industrial es atmósfera explosiva.",
+          "Clasificación de áreas con lista de sustancias, fuentes de escape y plano de zonas (7.4); equipos con modo de protección admisible para la zona (5.1–5.3) y marcado para polvo en zonas 20–22 (10.3.2); detector de arco en los circuitos (8.3.3). El Anexo 12.2 incluye garajes y talleres de reparación (se excluyen los garajes privados de 5 vehículos o menos), salas de bombas y compresores, y cabinas de pintura. Aplicabilidad a confirmar: no todo recinto industrial es atmósfera explosiva.",
         trazabilidad: "hipotesis",
         cumple: null,
         esDura: false,
@@ -161,9 +176,9 @@ export function reglasPorDestino(
         codigo: "RIC13",
         pliego: "RIC13",
         destino,
-        descripcion: "Subestación o sala eléctrica.",
+        descripcion: "Subestación o sala eléctrica — RIC N°13.",
         exigencia:
-          "Condiciones de recinto eléctrico: accesos, ventilación, distancias de seguridad y señalización. Aplica solo si el proyecto contempla sala/subestación dedicada.",
+          "Proyecto por instalador clase A (6.1.2) con unilineal visible (6.1.3); distancias de seguridad entre fases y a tierra (6.4.1, Tablas 13.1–13.2); puertas de servicio (8.6); ventilación natural o forzada (8.10); foso y umbral para transformadores con aceite (8.8–8.9); protección con automático o reconectador desde 500 kW en MT (13.6). Aplica solo si el proyecto contempla sala/subestación dedicada.",
         trazabilidad: "hipotesis",
         cumple: null,
         esDura: false,

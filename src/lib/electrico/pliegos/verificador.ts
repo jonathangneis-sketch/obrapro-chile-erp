@@ -11,6 +11,15 @@
  */
 
 import { limiteTierraServicioOhm } from "./tierra";
+import { verificarSubestacionRIC13, type DatosSubestacion } from "./subestaciones";
+import { verificarEmergenciaRIC08, type DatosEmergencia } from "./emergencia";
+import { verificarAutogeneracionRIC09, type DatosAutogeneracion } from "./autogeneracion";
+import { verificarAmbienteExplosivoRIC12, type DatosAmbienteExplosivo } from "./ambientesExplosivos";
+import { verificarInstalacionesEspecialesRIC11, type DatosInstalacionesEspeciales } from "./instalacionesEspeciales";
+import { verificarIRVERIC15, type DatosIRVE } from "./recargaVE";
+import { verificarPuestaEnServicioRIC19, type DatosPuestaEnServicio } from "./puestaEnServicio";
+import { verificarSubsistemaDistribucionRIC16, type DatosSubsistemaDistribucion } from "./distribucion";
+import { verificarMantenimientoRIC17, exigeProgramaSeguridadElectrica, type DatosMantenimiento } from "./mantenimiento";
 
 export type TipoInstalacion =
   | "VIVIENDA"
@@ -87,6 +96,24 @@ export interface ProyectoRIC {
     coordinacionSelectividad?: boolean;
     calculoIluminacion?: boolean;
     disenoTierraConMedicion?: boolean;
+  };
+  /**
+   * Bloques opcionales por pliego (RIC N°08, 09, 11, 12, 13, 15, 16, 17 y 19).
+   * Un bloque ausente no se verifica; en ese caso, cuando el tipo de
+   * instalación o la potencia lo sugieren, el verificador agrega un aviso
+   * «verificar» que indica qué pliego falta revisar. Jamás se da por cumplido
+   * un pliego cuyos datos no se declararon.
+   */
+  pliegos?: {
+    subestacion?: DatosSubestacion;
+    emergencia?: DatosEmergencia;
+    autogeneracion?: DatosAutogeneracion;
+    ambienteExplosivo?: DatosAmbienteExplosivo;
+    especiales?: DatosInstalacionesEspeciales;
+    irve?: DatosIRVE;
+    puestaEnServicio?: DatosPuestaEnServicio;
+    subsistemaDistribucion?: DatosSubsistemaDistribucion;
+    mantenimiento?: Omit<DatosMantenimiento, "potenciaKw" | "empalmeMT" | "uso"> & { uso?: DatosMantenimiento["uso"] };
   };
 }
 
@@ -292,6 +319,42 @@ export function verificarProyectoRIC(p: ProyectoRIC): HallazgoRIC[] {
       out.push(h("N18-6.2.3.2.8-3", "RIC N°18", "6.2.3.2.8 (3)", "bloqueante", "> 20 kW o MT: diseño de puesta a tierra con registro de mediciones de resistividad (Schlumberger o Wenner)", !!m.disenoTierraConMedicion, m.disenoTierraConMedicion ? "Incluido." : "Falta el diseño con mediciones."));
     }
   }
+  out.push(...verificarPliegosEspeciales(p));
+  return out;
+}
+
+function aviso(id: string, pliego: string, numeral: string, exigencia: string, detalle: string): HallazgoRIC {
+  return { id, pliego, numeral, severidad: "advertencia", estado: "verificar", exigencia, detalle };
+}
+
+/** Pliegos que se activan por bloque declarado o por avisos automáticos según el tipo de instalación. */
+function verificarPliegosEspeciales(p: ProyectoRIC): HallazgoRIC[] {
+  const out: HallazgoRIC[] = [];
+  const b = p.pliegos ?? {};
+
+  if (b.subestacion) out.push(...verificarSubestacionRIC13(b.subestacion));
+  else if (p.empalmeMT) out.push(aviso("N13-aviso", "RIC N°13", "6 · 13.6", "Empalme en media tensión: subestación según RIC N°13", "Empalme MT declarado sin datos de subestación; completar el bloque de RIC N°13 (13.6: protección con interruptor automático o reconectador desde 500 kW)."));
+
+  if (b.emergencia) out.push(...verificarEmergenciaRIC08(b.emergencia));
+  else if (p.tipo === "LOCAL_REUNION") out.push(aviso("N08-aviso", "RIC N°08", "6.1", "Locales de reunión: sistemas de emergencia", "Local de reunión de personas sin datos de emergencia; completar el bloque de RIC N°08."));
+
+  if (b.autogeneracion) out.push(...verificarAutogeneracionRIC09(b.autogeneracion));
+
+  if (b.ambienteExplosivo) out.push(...verificarAmbienteExplosivoRIC12(b.ambienteExplosivo));
+  else if (p.tipo === "AMBIENTE_EXPLOSIVO") out.push(aviso("N12-aviso", "RIC N°12", "6.1 · 7.5", "Ambiente explosivo: clasificación de áreas, modos de protección y documentación", "Instalación en ambiente explosivo sin datos; completar el bloque de RIC N°12 (clasificación de zonas, equipos Ex, documentación)."));
+
+  if (b.especiales) out.push(...verificarInstalacionesEspecialesRIC11(b.especiales));
+  if (b.irve) out.push(...verificarIRVERIC15(b.irve));
+  if (b.subsistemaDistribucion) out.push(...verificarSubsistemaDistribucionRIC16(b.subsistemaDistribucion));
+
+  const usoMant = b.mantenimiento?.uso ?? (p.tipo === "INDUSTRIAL" ? "INDUSTRIAL" : p.tipo === "LOCAL_REUNION" ? "LOCAL_REUNION" : p.tipo === "LOCAL_COMERCIAL" || p.tipo === "OFICINA" ? "COMERCIAL" : p.tipo === "VIVIENDA" || p.tipo === "EDIFICIO_VIVIENDAS" ? "VIVIENDA" : "OTRO");
+  if (b.mantenimiento) {
+    out.push(...verificarMantenimientoRIC17({ ...b.mantenimiento, uso: usoMant, potenciaKw: p.potenciaInstaladaKw, empalmeMT: p.empalmeMT, atmosferaExplosiva: b.mantenimiento.atmosferaExplosiva ?? p.tipo === "AMBIENTE_EXPLOSIVO" }));
+  } else if (exigeProgramaSeguridadElectrica({ potenciaKw: p.potenciaInstaladaKw, empalmeMT: p.empalmeMT, uso: usoMant })) {
+    out.push(aviso("N17-aviso", "RIC N°17", "5.3", "Más de 300 kW o empalme MT (industrial, comercial, educacional, asistencial, reunión): programa de seguridad eléctrica", "Se exige programa de seguridad eléctrica con profesionales competentes; completar el bloque de RIC N°17."));
+  }
+
+  if (b.puestaEnServicio) out.push(...verificarPuestaEnServicioRIC19(b.puestaEnServicio));
   return out;
 }
 
@@ -303,6 +366,8 @@ export function resumenHallazgos(hs: HallazgoRIC[]) {
     cumplen: cuenta("cumple"),
     incumplen: cuenta("incumple"),
     noAplican: cuenta("no_aplica"),
+    /** Exigencias cuyos datos no fueron declarados: no cuentan como cumplidas. */
+    porVerificar: cuenta("verificar"),
     bloqueantes,
     aprobado: bloqueantes === 0,
   };
