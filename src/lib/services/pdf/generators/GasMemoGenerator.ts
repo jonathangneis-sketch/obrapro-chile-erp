@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { BOMItemV1 } from "@/types/engineering";
 import type { GasAuditResult } from "@/lib/engines/gas";
+import { LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII } from "@/lib/engines/gas";
 import type { GasNetworkResult } from "@/lib/domain/gas/types";
 
 const WARN: [number, number, number] = [220, 38, 38];
@@ -159,8 +160,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       head: [["CAP.", "CONTENIDO", "PÁG."]],
       body: items,
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
-      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 9,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 9,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       columnStyles: {
         0: { cellWidth: 12 },
         2: { cellWidth: 12, halign: "center" },
@@ -264,8 +278,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ],
       ],
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
-      styles: { font: "courier", fontSize: 8.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 9,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 8.5,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       margin: { left: 20, right: 20 },
     });
   }
@@ -303,8 +330,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ],
       ],
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
-      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 9,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 9,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       margin: { left: 20, right: 20 },
     });
   }
@@ -352,7 +392,13 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       body: rows,
       foot: [["", "", "", "QMS TOTAL:", caudalSimultaneoM3h.toFixed(4)]],
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 8 },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 8,
+      },
       footStyles: {
         font: "courier",
         fillColor: [0, 0, 0],
@@ -360,7 +406,14 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         fontStyle: "bold",
         fontSize: 8.5,
       },
-      styles: { font: "courier", fontSize: 8.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      styles: {
+        font: "courier",
+        fontSize: 8.5,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       margin: { left: 20, right: 20 },
     });
     this.doc.setTextColor(0, 0, 0);
@@ -426,8 +479,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       ],
       body: rows,
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 7 },
-      styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 7,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 7.5,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       didParseCell: (hook) => {
         if (hook.section === "body" && hook.column.index === 9) {
           hook.cell.styles.textColor =
@@ -493,8 +559,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ],
       ],
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
-      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 9,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 9,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       margin: { left: 20, right: 20 },
     });
 
@@ -519,8 +598,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         s.isValid ? "CUMPLE" : "NO CUMPLE",
       ]),
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
-      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 9,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 9,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       margin: { left: 20, right: 20 },
     });
   }
@@ -545,8 +637,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         String(i.quantity),
       ]),
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
-      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 9,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 9,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       margin: { left: 20, right: 20 },
     });
   }
@@ -582,7 +687,17 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       ? `${nr.deltaPMaxPermitidoPa} Pa (${nr.deltaPMaxPermitidoMbar} mbar)`
       : audit
         ? `${(audit.maxAllowedDropMbar * 100).toFixed(0)} Pa`
-        : "—";
+        : "-";
+
+    /**
+     * Nota OBLIGATORIA (Parte D). Se imprime DESPUES de la tabla, para no
+     * pisarla. Mientras la bandera siga en false, la perdida de carga admisible
+     * del gas (120/150 Pa) NO esta verificada: la Tabla VIII del DS N°66 es una
+     * imagen del Diario Oficial del 19-07-2007 y no esta en el texto de la BCN.
+     * Una memoria no puede afirmar que cumple un limite que no se verifico,
+     * asi que el PDF lo declara.
+     */
+    const notaLimitePendiente = !LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII;
 
     autoTable(this.doc, {
       startY: 40,
@@ -600,8 +715,21 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ["Estado global", isValid ? "CUMPLE" : "NO CUMPLE", "DS N°66/2007"],
       ],
       theme: "grid",
-      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
-      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: {
+        font: "courier",
+        fillColor: [0, 0, 0],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 9,
+      },
+      styles: {
+        font: "courier",
+        fontSize: 9,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       didParseCell: (hook) => {
         if (
           hook.section === "body" &&
@@ -614,6 +742,34 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       },
       margin: { left: 20, right: 20 },
     });
+
+    if (notaLimitePendiente) {
+      let yAviso =
+        (this.doc as unknown as { lastAutoTable: { finalY: number } })
+          .lastAutoTable?.finalY ?? 40;
+      yAviso += 10;
+      if (yAviso > 240) {
+        this.doc.addPage();
+        yAviso = 30;
+      }
+      this.doc.setFont("courier", "bold");
+      this.doc.setFontSize(8.5);
+      this.doc.setTextColor(...WARN);
+      this.doc.text(
+        "LIMITE DE PERDIDA DE CARGA ADMISIBLE: NO VERIFICADO",
+        20,
+        yAviso,
+      );
+      yAviso += 6;
+      this.doc.setFont("courier", "normal");
+      this.doc.setFontSize(8);
+      const aviso = this.doc.splitTextToSize(
+        "La perdida de carga admisible (120/150 Pa) NO pudo contrastarse con la Tabla VIII del DS N°66: es una imagen del Diario Oficial del 19-07-2007 y no esta disponible en el texto oficial. El valor consignado proviene del calculo y NO constituye verificacion de cumplimiento. La discrepancia entre 1,0 y 1,4 mbar queda pendiente de confirmar con la tabla original antes de declarar el proyecto ante la SEC.",
+        170,
+      );
+      this.doc.text(aviso, 20, yAviso);
+      this.doc.setTextColor(0, 0, 0);
+    }
 
     if (allWarnings.length) this.renderWarnings(allWarnings);
 

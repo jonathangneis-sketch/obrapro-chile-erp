@@ -10,6 +10,12 @@
 import { useMemo } from "react";
 import { B2BBadge, B2BKpi, B2BPanel, B2BSectionTitle } from "@/components/b2b";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import {
+  construirEstadoInicial,
+  normalizarEstado,
+  INICIAL,
+  type VerificacionRICEstado,
+} from "@/lib/electrico/estadoVerificacionRIC";
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import {
@@ -46,51 +52,6 @@ const TIPOS_CIRCUITO: { v: TipoCircuito; l: string }[] = [
   { v: "CLIMA", l: "Climatización" },
   { v: "OTRO", l: "Otro" },
 ];
-
-const INICIAL: ProyectoRIC = {
-  tipo: "VIVIENDA",
-  nuevo: true,
-  superficieM2: 80,
-  potenciaInstaladaKw: 6,
-  empalmeMT: false,
-  esquemaTierra: "TN-S",
-  empalmeAmp: 32,
-  alimentadorSeccionMm2: 6,
-  caidaAlimentadorPct: 1,
-  caidaDerivacionPct: 2,
-  circuitos: [
-    {
-      id: "C1",
-      tipo: "ILUMINACION",
-      inA: 10,
-      seccionMm2: 1.5,
-      diferencial30mA: true,
-    },
-    {
-      id: "C2",
-      tipo: "ENCHUFES",
-      inA: 16,
-      seccionMm2: 2.5,
-      diferencial30mA: true,
-    },
-    {
-      id: "C3",
-      tipo: "COCINA_LAVADERO",
-      inA: 16,
-      seccionMm2: 2.5,
-      diferencial30mA: true,
-    },
-  ],
-  tablero: {
-    omnipolarGeneral: true,
-    lucesPilotoPorFase: false,
-    instrumentosVyI: false,
-    reservaPct: 25,
-    gradoIP: 20,
-    ubicacion: "INTERIOR",
-  },
-  memoria: {},
-};
 
 const ESTADO_TONO = {
   cumple: "ok",
@@ -150,54 +111,8 @@ function num(v: string, def = 0): number {
   return Number.isFinite(n) ? n : def;
 }
 
-/**
- * Estado de la pestaña, persistido por proyecto.
- *
- * Antes vivía en `useState`: el proyectista llenaba treinta campos, cambiaba
- * de pestaña y los perdía. Ahora va a
- * `proyectos/{id}/herramientas/verificacion-ric` (mismo servicio que el resto
- * de las memorias de ingeniería), y con `projectId` nulo sigue funcionando en
- * memoria, como el modo herramienta suelta.
- */
-export interface VerificacionRICEstado {
-  /** Declaraciones del proyectista y datos del proyecto. */
-  proyecto: ProyectoRIC;
-  /** Filtro de la tabla: mostrar solo las exigencias que no se cumplen. */
-  soloIncumplen: boolean;
-}
-
-export function construirEstadoInicial(): VerificacionRICEstado {
-  return { proyecto: INICIAL, soloIncumplen: false };
-}
-
-/**
- * Migra un estado guardado antes de que existiera la pestaña.
- *
- * Un documento guardado con la forma anterior (el `ProyectoRIC` suelto, sin
- * envoltorio) se acepta y se normaliza: si falta un campo, se completa con el
- * valor inicial en vez de romper la pantalla.
- */
-export function normalizarEstado(bruto: unknown): VerificacionRICEstado {
-  const base = construirEstadoInicial();
-  if (!bruto || typeof bruto !== "object") return base;
-  const dato = bruto as Partial<VerificacionRICEstado> & {
-    proyecto?: Partial<ProyectoRIC>;
-  };
-  // Forma nueva: { proyecto, soloIncumplen }.
-  // Forma anterior: el ProyectoRIC se guardaba suelto, sin envoltorio. Se
-  // reconoce por NO traer la clave `proyecto` y traer alguna del proyecto.
-  const esFormaAnterior =
-    dato.proyecto === undefined &&
-    (dato as Partial<ProyectoRIC>).tipo !== undefined;
-  const proyecto = esFormaAnterior
-    ? (bruto as Partial<ProyectoRIC>)
-    : (dato.proyecto ?? {});
-  return {
-    proyecto: { ...base.proyecto, ...proyecto },
-    soloIncumplen:
-      typeof dato.soloIncumplen === "boolean" ? dato.soloIncumplen : false,
-  };
-}
+export { construirEstadoInicial, normalizarEstado, INICIAL };
+export type { VerificacionRICEstado };
 
 export default function VerificacionRIC({ projectId }: { projectId?: string }) {
   const {

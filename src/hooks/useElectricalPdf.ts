@@ -16,7 +16,7 @@
 
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ElectricalMemoGenerator,
   ElectricalMemoPayload,
@@ -29,6 +29,15 @@ import type {
   ProjectSummary,
 } from "./useElectricalState";
 import { ComplianceStatus } from "./useElectricalState";
+import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
+import {
+  construirEstadoInicial,
+  normalizarEstado,
+} from "@/lib/electrico/estadoVerificacionRIC";
+import {
+  verificarProyectoRIC,
+  type HallazgoRIC,
+} from "@/lib/electrico/pliegos/verificador";
 
 // ─── Format helpers (local, no side effects) ─────────────────────────────────
 
@@ -57,6 +66,11 @@ interface UseElectricalPdfOptions {
   summary: ProjectSummary;
   rawAudit: TableroAuditResult;
   unilinealUri?: string;
+  /**
+   * Proyecto cuyas declaraciones de verificacion RIC se vuelcan en la
+   * memoria (Parte D). Sin proyecto, el PDF declara que no hay verificacion.
+   */
+  projectId?: string;
 }
 
 export function useElectricalPdf({
@@ -65,7 +79,47 @@ export function useElectricalPdf({
   summary,
   rawAudit,
   unilinealUri,
+  projectId,
 }: UseElectricalPdfOptions) {
+  /**
+   * Hallazgos de la verificacion contra los pliegos RIC (Parte D).
+   *
+   * Se leen del estado guardado de la pestaña de verificacion —el mismo que
+   * ve el proyectista en pantalla— y se recalculan con el verificador, para
+   * que el PDF diga exactamente lo que dice la pantalla. `undefined` = no se
+   * pudo cargar (el PDF lo declara); `[]` = se cargo y no hay hallazgos.
+   */
+  const [hallazgosRIC, setHallazgosRIC] = useState<HallazgoRIC[] | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    let vigente = true;
+    (async () => {
+      if (!projectId) {
+        setHallazgosRIC(undefined);
+        return;
+      }
+      try {
+        const { estado } = await estadoHerramientaService.cargar<unknown>(
+          projectId,
+          "verificacion-ric",
+        );
+        if (!vigente) return;
+        if (!estado) {
+          setHallazgosRIC([]);
+          return;
+        }
+        const proyecto = normalizarEstado(estado.data).proyecto;
+        setHallazgosRIC(verificarProyectoRIC(proyecto));
+      } catch {
+        if (vigente) setHallazgosRIC(undefined);
+      }
+    })();
+    return () => {
+      vigente = false;
+    };
+  }, [projectId]);
   /**
    * Construye el payload completo para el generador de memorias.
    * Incluye la extracción del BOM desde el motor eléctrico.
@@ -93,8 +147,9 @@ export function useElectricalPdf({
         profesionalResponsable: projectInfo.profesionalResponsable,
       },
       unilinealDataUri: unilinealUri,
+      hallazgosRIC,
     };
-  }, [projectInfo, rawAudit, unilinealUri]);
+  }, [projectInfo, rawAudit, unilinealUri, hallazgosRIC]);
 
   /**
    * Exporta la planilla de cargas SEC en formato PDF (jsPDF + autoTable).
@@ -109,8 +164,13 @@ export function useElectricalPdf({
       const doc = new jsPDF();
 
       // ── Membrete ObraPro con el logo de la empresa (0.20.0) ─────────────
-      const { dibujarMembreteJsPdf, estamparIdentidadJsPdf, ESTILO_TABLA_OBRAPRO } = await import("@/lib/pdf/marca/jspdfMarca");
-      const { empresaDocumentosActual } = await import("@/lib/pdf/marca/empresaActual");
+      const {
+        dibujarMembreteJsPdf,
+        estamparIdentidadJsPdf,
+        ESTILO_TABLA_OBRAPRO,
+      } = await import("@/lib/pdf/marca/jspdfMarca");
+      const { empresaDocumentosActual } =
+        await import("@/lib/pdf/marca/empresaActual");
       const empresa = empresaDocumentosActual();
       let y = dibujarMembreteJsPdf(doc, {
         empresa,

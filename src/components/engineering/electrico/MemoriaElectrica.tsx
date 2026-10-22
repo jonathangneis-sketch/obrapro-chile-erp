@@ -15,6 +15,11 @@
 
 import { toast } from "sonner";
 import React from "react";
+import { normalizarEstado } from "@/lib/electrico/estadoVerificacionRIC";
+import {
+  verificarProyectoRIC,
+  type HallazgoRIC,
+} from "@/lib/electrico/pliegos/verificador";
 import JSZip from "jszip";
 import { motion } from "framer-motion";
 import {
@@ -152,6 +157,42 @@ export default function MemoriaElectrica({
     handleRemoveRow,
   } = useElectricalState(projectId);
 
+  /**
+   * Hallazgos de la verificacion contra los pliegos RIC (Parte D).
+   *
+   * Se leen del estado guardado de la pestana de verificacion —el mismo que ve
+   * el proyectista en pantalla— y se recalculan con el verificador, para que el
+   * PDF que se firma diga exactamente lo que dice la pantalla.
+   */
+  const [hallazgosRIC, setHallazgosRIC] = React.useState<
+    HallazgoRIC[] | undefined
+  >(undefined);
+
+  React.useEffect(() => {
+    let vigente = true;
+    (async () => {
+      if (!activeProject?.id) return;
+      try {
+        const { estado } = await estadoHerramientaService.cargar<unknown>(
+          activeProject.id,
+          "verificacion-ric",
+        );
+        if (!vigente) return;
+        if (!estado) {
+          setHallazgosRIC([]);
+          return;
+        }
+        const proyecto = normalizarEstado(estado.data).proyecto;
+        setHallazgosRIC(verificarProyectoRIC(proyecto));
+      } catch {
+        if (vigente) setHallazgosRIC(undefined);
+      }
+    })();
+    return () => {
+      vigente = false;
+    };
+  }, [activeProject?.id]);
+
   const calcById = React.useMemo(() => {
     const m = new Map<string, CircuitCalculated>();
     for (const c of calculatedCircuits) m.set(c.id, c);
@@ -177,7 +218,9 @@ export default function MemoriaElectrica({
     setSyncingBOM(true);
     try {
       await importarBOMElectricoAPresupuesto(activeProject.id, rawAudit.bom);
-      toast.success("¡Cubicación (BOM) enviada exitosamente al Presupuesto Maestro!");
+      toast.success(
+        "¡Cubicación (BOM) enviada exitosamente al Presupuesto Maestro!",
+      );
     } catch (e) {
       console.error(e);
       toast.error("Error al sincronizar la cubicación con el Presupuesto.");
@@ -243,6 +286,7 @@ export default function MemoriaElectrica({
           resistenciaEsperada: puestaTierraOhms,
         },
         bomData: rawAudit.bom,
+        hallazgosRIC,
       });
       const pdfBlob = doc.output("blob");
       zip.file(
@@ -360,6 +404,7 @@ export default function MemoriaElectrica({
           resistenciaEsperada: puestaTierraOhms,
         },
         bomData: rawAudit.bom,
+        hallazgosRIC,
       });
       doc.save(`Memoria_TE1_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`);
     } catch (err) {
@@ -392,9 +437,15 @@ export default function MemoriaElectrica({
         <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
           <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
             {overall === ComplianceStatus.OK ? (
-              <CheckCircle2 size={32} className="text-[var(--status-success)] shrink-0" />
+              <CheckCircle2
+                size={32}
+                className="text-[var(--status-success)] shrink-0"
+              />
             ) : (
-              <ShieldAlert size={32} className="text-[var(--status-warning)] shrink-0" />
+              <ShieldAlert
+                size={32}
+                className="text-[var(--status-warning)] shrink-0"
+              />
             )}
             <div className="flex-1">
               <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
@@ -1168,7 +1219,10 @@ export default function MemoriaElectrica({
       {rawAudit.complianceSummary.infractions.length > 0 && (
         <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#ef4444]">
           <div className="flex items-center gap-3 mb-4">
-            <ShieldAlert size={20} className="text-[var(--status-error)] shrink-0" />
+            <ShieldAlert
+              size={20}
+              className="text-[var(--status-error)] shrink-0"
+            />
             <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--status-error)]">
               Infracciones normativas detectadas (
               {rawAudit.complianceSummary.infractions.length})
