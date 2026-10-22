@@ -191,7 +191,15 @@ export default function VerificacionRIC({ projectId }: { projectId?: string }) {
 
       <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         <B2BKpi etiqueta="Exigencias evaluadas" valor={resumen.total} />
-        <B2BKpi etiqueta="Cumplen" valor={resumen.cumplen} />
+        <B2BKpi
+          etiqueta="Cumplen"
+          valor={resumen.cumplen}
+          nota={
+            resumen.porVerificar > 0
+              ? `${resumen.porVerificar} por verificar (sin datos)`
+              : undefined
+          }
+        />
         <B2BKpi
           etiqueta="No cumplen"
           valor={resumen.incumplen}
