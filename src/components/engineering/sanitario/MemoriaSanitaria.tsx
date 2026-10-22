@@ -41,6 +41,7 @@ import {
 } from "@/lib/engines/sewer";
 import { LogicQMPExcepciones } from "@/lib/engines/logic-qmp-excepciones";
 import VerificacionRIDAA from "./VerificacionRIDAA";
+import type { ChequeoRIDAA } from "@/lib/sanitario/ridaa";
 
 // Data
 import { dotacionesDiarias } from "@/lib/data/sanitaryData";
@@ -603,6 +604,13 @@ export default function MemoriaSanitaria({
     sewerCamarasResult,
   ]);
 
+  // Chequeos RIDAA que el panel de verificación calcula; se guardan en una
+  // referencia (no en estado) para no re-renderizar la memoria completa.
+  const chequeosRIDAARef = useRef<ChequeoRIDAA[]>([]);
+  const alCambiarChequeos = useCallback((c: ChequeoRIDAA[]) => {
+    chequeosRIDAARef.current = c;
+  }, []);
+
   const previewPDF = async () => {
     try {
       const { SanitarioMemoGenerator } =
@@ -620,6 +628,7 @@ export default function MemoriaSanitaria({
         auditResult: globalResultFria,
         bomData: bomMaterials,
         date: new Date().toLocaleDateString("es-CL"),
+        chequeosRIDAA: chequeosRIDAARef.current,
       };
       const doc = generator.generate(payload);
       const blob = doc.output("blob");
@@ -646,6 +655,7 @@ export default function MemoriaSanitaria({
         auditResult: globalResultFria,
         bomData: bomMaterials,
         date: new Date().toLocaleDateString("es-CL"),
+        chequeosRIDAA: chequeosRIDAARef.current,
       };
       generator.generate(payload);
       generator.save(
@@ -946,6 +956,7 @@ export default function MemoriaSanitaria({
       <div className="mt-8">
         <VerificacionRIDAA
           projectId={projectId}
+          onChequeos={alCambiarChequeos}
           artefactos={networks.AGUA_FRIA.map((s) => ({
             id: s.artefactoId,
             cantidad: s.cantidad,

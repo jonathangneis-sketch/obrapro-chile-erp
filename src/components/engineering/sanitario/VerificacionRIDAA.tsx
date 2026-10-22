@@ -7,7 +7,7 @@
  * proyectista y viven en el estado local del panel.
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { B2BBadge, B2BKpi, B2BPanel, B2BSectionTitle } from "@/components/b2b";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
@@ -32,6 +32,11 @@ interface Props {
    * suelta) la pantalla funciona igual, pero en memoria: no se persiste nada.
    */
   projectId?: string;
+  /**
+   * Se llama con los chequeos cada vez que se recalculan. Lo usa la memoria
+   * para volcar en el PDF exactamente lo que el proyectista ve en pantalla.
+   */
+  onChequeos?: (chequeos: ChequeoRIDAA[]) => void;
 }
 
 /**
@@ -130,6 +135,7 @@ export default function VerificacionRIDAA({
   tramosAlcantarillado,
   camaras,
   projectId,
+  onChequeos,
 }: Props) {
   const {
     estado: estadoCrudo,
@@ -219,6 +225,9 @@ export default function VerificacionRIDAA({
       camaras,
     ],
   );
+  useEffect(() => {
+    onChequeos?.(chequeos);
+  }, [chequeos, onChequeos]);
   const resumen = useMemo(() => resumenChequeos(chequeos), [chequeos]);
   const visibles: ChequeoRIDAA[] = soloIncumplen
     ? chequeos.filter((c) => c.estado === "NO_CUMPLE")

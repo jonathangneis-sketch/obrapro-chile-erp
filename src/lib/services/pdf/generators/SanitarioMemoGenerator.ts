@@ -2,6 +2,8 @@ import { BasePdfGenerator } from "./BasePdfGenerator";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { BOMItemV1 } from "@/types/engineering";
+import type { ChequeoRIDAA } from "@/lib/sanitario/ridaa";
+import { renderTablaHallazgos } from "./tablaHallazgos";
 import type {
   RedAPResult,
   TramoAlcantarilladoResult,
@@ -22,6 +24,12 @@ export interface SanitarioMemoPayload {
   redAPResult?: RedAPResult | null;
   sewerResults?: TramoAlcantarilladoResult[] | null;
   camaraResults?: CamaCIResult[] | null;
+  /**
+   * Chequeos del proyecto contra el RIDAA (`verificarProyectoRIDAA`), los
+   * mismos que se ven en pantalla. Lo que se ve en pantalla tiene que estar
+   * en el documento que se firma, incluidos los «No cumple».
+   */
+  chequeosRIDAA?: ChequeoRIDAA[] | null;
 }
 
 // ── Helper types ─────────────────────────────────────────────────────────────
@@ -48,6 +56,7 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
     this.renderSewer(data);
     this.renderCamaras(data);
     this.renderBOM(data.bomData);
+    this.renderVerificacionRIDAA(data);
     this.renderConclusiones(data);
 
     return this.doc;
@@ -154,7 +163,8 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       ["5", "Red de Alcantarillado — Auditoría UEH (RIDAA Anexo N°5)", "7"],
       ["6", "Cámaras de Inspección — Cotas Topográficas", "8"],
       ["7", "Cubicación y Lista de Materiales", "9"],
-      ["8", "Conclusiones Normativas", "10"],
+      ["8", "Verificación contra el RIDAA (DS N°50)", "10"],
+      ["9", "Conclusiones Normativas", "11"],
     ];
     autoTable(this.doc, {
       startY: 40,
@@ -543,9 +553,66 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
 
   // ── Conclusiones ──────────────────────────────────────────────────────────
 
+  // ── Verificación contra el RIDAA ──────────────────────────────────────────
+
+  private renderVerificacionRIDAA(data: SanitarioMemoPayload) {
+    this.doc.addPage();
+    this.header("7. VERIFICACIÓN CONTRA EL RIDAA (DS N°50)");
+
+    const chequeos = data.chequeosRIDAA ?? [];
+    if (chequeos.length === 0) {
+      this.doc.setFont("courier", "normal");
+      this.doc.setFontSize(9);
+      this.doc.setTextColor(WARN[0], WARN[1], WARN[2]);
+      const l = this.doc.splitTextToSize(
+        "La verificación contra el RIDAA no se ejecutó para este documento. Sin ella, la memoria no acredita cumplimiento de los artículos y anexos del DS N°50.",
+        170,
+      );
+      this.doc.text(l, 20, 40);
+      this.doc.setTextColor(0, 0, 0);
+      return;
+    }
+
+    const etiqueta = {
+      CUMPLE: "CUMPLE",
+      NO_CUMPLE: "NO CUMPLE",
+      ADVERTENCIA: "VERIFICAR",
+      INFO: "DATO",
+    } as const;
+    // Los «No cumple» van primero: no se esconden al final del listado.
+    const orden = { NO_CUMPLE: 0, ADVERTENCIA: 1, CUMPLE: 2, INFO: 3 } as const;
+    const filas: Row[] = [...chequeos]
+      .sort((a, b) => orden[a.estado] - orden[b.estado])
+      .map((c) => [etiqueta[c.estado], c.titulo, c.detalle, c.referencia]);
+
+    const noCumple = chequeos.filter((c) => c.estado === "NO_CUMPLE").length;
+    const porVerificar = chequeos.filter(
+      (c) => c.estado === "ADVERTENCIA",
+    ).length;
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(8.5);
+    this.doc.setTextColor(60, 60, 60);
+    const intro = this.doc.splitTextToSize(
+      `Se evaluaron ${chequeos.length} puntos del proyecto contra el RIDAA (DS MOP N°50) y sus anexos: ${noCumple} no se cumplen y ${porVerificar} quedan por verificar. Los puntos «VERIFICAR» requieren confirmación del proyectista antes de presentar el proyecto; «DATO» es información de apoyo, no un resultado.`,
+      170,
+    );
+    this.doc.text(intro, 20, 34);
+    this.doc.setTextColor(0, 0, 0);
+
+    renderTablaHallazgos(this.doc, {
+      titulo: "Resultado por exigencia",
+      headers: ["Estado", "Verificación", "Detalle", "Referencia"],
+      anchos: [20, 42, 80, 28],
+      filas,
+      columnaEstado: 0,
+      y: 34 + intro.length * 4.2 + 8,
+      fontSize: 7.5,
+    });
+  }
+
   private renderConclusiones(data: SanitarioMemoPayload) {
     this.doc.addPage();
-    this.header("7. CONCLUSIONES NORMATIVAS");
+    this.header("8. CONCLUSIONES NORMATIVAS");
 
     const ap = data.redAPResult;
     const sewer = data.sewerResults;
@@ -579,6 +646,29 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
         ok
           ? "Alturas y pendientes dentro de rango RIDAA"
           : "Ver advertencias Sección 5",
+      ]);
+    }
+
+    const chequeos = data.chequeosRIDAA;
+    if (chequeos && chequeos.length > 0) {
+      const noCumple = chequeos.filter((c) => c.estado === "NO_CUMPLE").length;
+      const porVerificar = chequeos.filter(
+        (c) => c.estado === "ADVERTENCIA",
+      ).length;
+      resumen.push([
+        "Verificación RIDAA (artículos y anexos)",
+        noCumple > 0 ? "NO CUMPLE" : "CUMPLE",
+        noCumple > 0
+          ? `${noCumple} exigencia(s) no se cumplen — ver Sección 7`
+          : porVerificar > 0
+            ? `${porVerificar} punto(s) por verificar — ver Sección 7`
+            : "Sin observaciones — ver Sección 7",
+      ]);
+    } else {
+      resumen.push([
+        "Verificación RIDAA (artículos y anexos)",
+        "NO CUMPLE",
+        "No se ejecutó la verificación: este documento no acredita cumplimiento del RIDAA",
       ]);
     }
 
