@@ -225,7 +225,7 @@ export async function POST(
         aprobadoPor: sesion.uid,
         aprobadoEn: FieldValue.serverTimestamp(),
         comprobanteUrl: comprobanteApiUrl,
-        comprobantePath: pdfResultado.storagePath,
+        ...(pdfResultado.almacenado ? { comprobantePath: pdfResultado.storagePath } : {}),
         comprobantePdfHash: pdfResultado.pdfHash,
         saldoAntes: saldoActual,
         saldoDespues: saldoRestante,

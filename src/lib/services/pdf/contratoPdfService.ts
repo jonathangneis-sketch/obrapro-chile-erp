@@ -14,7 +14,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
 import { createHash } from "node:crypto";
-import { adminStorage } from "@/lib/firebaseAdmin";
+import { guardarPdfTolerante, leerPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import type { ContratoTrabajo } from "@/types/rrhh";
 import { ContratoPdfDocument } from "./generators/ContratoPdfDocument";
 
@@ -55,6 +55,8 @@ export interface ContratoPdfResultado {
   /** Formato corto del contenidoHash: XXXX-XXXX-XXXX */
   codigoVerificacion: string;
   storagePath: string;
+  /** `false` si Storage no estaba disponible: el PDF existe sólo en memoria. */
+  almacenado: boolean;
   verificationUrl: string;
 }
 
@@ -150,23 +152,15 @@ export async function generarYSubirContratoPdf(
   const pdfHash = sha256(buffer);
 
   const storagePath = rutaStorageContrato(contrato);
-  await adminStorage()
-    .file(storagePath)
-    .save(buffer, {
-      contentType: "application/pdf",
-      metadata: {
-        cacheControl: "private, max-age=0, no-store",
-        metadata: {
-          organizationId:    contrato.organizationId ?? "",
-          trabajadorId:      contrato.trabajadorId ?? "",
-          tipoContrato:      contrato.tipoContrato ?? "",
-          pdfSha256:         pdfHash,
-          contenidoSha256:   contenidoHash,
-        },
-      },
-    });
+  const almacenado = await guardarPdfTolerante(storagePath, buffer, {
+    organizationId:  contrato.organizationId ?? "",
+    trabajadorId:    contrato.trabajadorId ?? "",
+    tipoContrato:    contrato.tipoContrato ?? "",
+    pdfSha256:       pdfHash,
+    contenidoSha256: contenidoHash,
+  });
 
-  return { buffer, pdfHash, contenidoHash, codigoVerificacion, storagePath, verificationUrl };
+  return { buffer, pdfHash, contenidoHash, codigoVerificacion, storagePath, almacenado, verificationUrl };
 }
 
 /**
@@ -174,9 +168,5 @@ export async function generarYSubirContratoPdf(
  * Sirve para streaming autenticado desde el route handler, sin URL firmada.
  */
 export async function descargarPdfContrato(storagePath: string): Promise<Buffer | null> {
-  const file = adminStorage().file(storagePath);
-  const [existe] = await file.exists();
-  if (!existe) return null;
-  const [buffer] = await file.download();
-  return buffer;
+  return leerPdfTolerante(storagePath);
 }

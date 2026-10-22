@@ -8,7 +8,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
 import { createHash } from "node:crypto";
-import { adminStorage } from "@/lib/firebaseAdmin";
+import { guardarPdfTolerante, leerPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import {
   CartaAvisoPdfDocument,
   type CartaAviso162,
@@ -41,6 +41,8 @@ export interface CartaPdfResultado {
   contenidoHash: string;
   codigoVerificacion: string;
   storagePath: string;
+  /** `false` si Storage no estaba disponible: el PDF existe sólo en memoria. */
+  almacenado: boolean;
   verificationUrl: string;
   numeroDocumento: string;
 }
@@ -133,21 +135,13 @@ export async function generarYSubirCartaPdf(
   const pdfHash = sha256(buffer);
   const storagePath = rutaStorageCarta(carta);
 
-  await adminStorage()
-    .file(storagePath)
-    .save(buffer, {
-      contentType: "application/pdf",
-      metadata: {
-        cacheControl: "private, max-age=0, no-store",
-        metadata: {
-          organizationId: carta.organizationId ?? "",
-          trabajadorId: carta.trabajadorId ?? "",
-          causal: carta.causal ?? "",
-          pdfSha256: pdfHash,
-          contenidoSha256: contenidoHash,
-        },
-      },
-    });
+  const almacenado = await guardarPdfTolerante(storagePath, buffer, {
+    organizationId:  carta.organizationId ?? "",
+    trabajadorId:    carta.trabajadorId ?? "",
+    causal:          carta.causal ?? "",
+    pdfSha256:       pdfHash,
+    contenidoSha256: contenidoHash,
+  });
 
   return {
     buffer,
@@ -155,6 +149,7 @@ export async function generarYSubirCartaPdf(
     contenidoHash,
     codigoVerificacion,
     storagePath,
+    almacenado,
     verificationUrl,
     numeroDocumento: numero,
   };
@@ -164,9 +159,5 @@ export async function generarYSubirCartaPdf(
 export async function descargarPdfCarta(
   storagePath: string,
 ): Promise<Buffer | null> {
-  const file = adminStorage().file(storagePath);
-  const [existe] = await file.exists();
-  if (!existe) return null;
-  const [buffer] = await file.download();
-  return buffer;
+  return leerPdfTolerante(storagePath);
 }

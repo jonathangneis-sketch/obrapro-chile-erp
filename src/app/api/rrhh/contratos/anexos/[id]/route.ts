@@ -152,7 +152,7 @@ export async function POST(
 
     // 4. Actualizar Firestore
     await adminDb().collection("contratos_anexos").doc(id).update({
-      pdfStoragePath: resultado.storagePath,
+      ...(resultado.almacenado ? { pdfStoragePath: resultado.storagePath } : {}),
       pdfHash: resultado.pdfHash,
       contenidoHash: resultado.contenidoHash,
       codigoVerificacion: resultado.codigoVerificacion,

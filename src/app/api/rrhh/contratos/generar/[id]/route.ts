@@ -141,7 +141,7 @@ export async function POST(
 
     // 4. Actualizar Firestore con la ruta del PDF y metadata de integridad
     await adminDb().collection("contratos_trabajo").doc(id).update({
-      pdfStoragePath: resultado.storagePath,
+      ...(resultado.almacenado ? { pdfStoragePath: resultado.storagePath } : {}),
       pdfHash:        resultado.pdfHash,
       contenidoHash:  resultado.contenidoHash,
       codigoVerificacion: resultado.codigoVerificacion,

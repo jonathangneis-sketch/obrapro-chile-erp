@@ -20,6 +20,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
 import { createHash } from "node:crypto";
 import { adminDb, adminStorage } from "@/lib/firebaseAdmin";
+import { guardarPdfTolerante, leerPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import type { Finiquito } from "@/types/rrhh";
 import { FiniquitoPdfDocument } from "./generators/FiniquitoPdfDocument";
 
@@ -46,6 +47,8 @@ export interface FiniquitoPdfResultado {
   buffer: Buffer;
   pdfHash: string;
   storagePath: string;
+  /** `false` si Storage no estaba disponible: el PDF existe sólo en memoria. */
+  almacenado: boolean;
   numeroDocumento: string;
 }
 
@@ -103,31 +106,30 @@ export async function generarYSubirFiniquitoPdf(
   const pdfHash     = sha256(buffer);
   const storagePath = rutaStorageFiniquito(finiquito);
 
-  // Subir a Storage con metadatos de privacidad (datos personales — no cachear)
-  await adminStorage()
-    .file(storagePath)
-    .save(buffer, {
-      contentType: "application/pdf",
-      metadata: {
-        cacheControl: "private, max-age=0, no-store",
-        metadata: {
-          organizationId: finiquito.organizationId,
-          trabajadorId:   finiquito.trabajadorId,
-          pdfSha256:      pdfHash,
-          numeroDocumento: numDoc,
-        },
-      },
-    });
+  // Archivar en Storage (datos personales: sin caché). Si el bucket no existe
+  // el finiquito se emite igual y el PDF se regenera al pedirlo.
+  const almacenado = await guardarPdfTolerante(storagePath, buffer, {
+    organizationId:  finiquito.organizationId,
+    trabajadorId:    finiquito.trabajadorId,
+    pdfSha256:       pdfHash,
+    numeroDocumento: numDoc,
+  });
 
-  // Obtener URL firmada de larga duración (10 años) para referencia en Firestore.
-  // La descarga real siempre va por el route handler (streaming autenticado),
-  // pero guardar la URL es útil para envíos por email del portal.
-  const [signedUrl] = await adminStorage()
-    .file(storagePath)
-    .getSignedUrl({
-      action:  "read",
-      expires: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000,
-    });
+  // La descarga real siempre va por el route handler (streaming autenticado);
+  // la URL firmada de larga duración sólo se guarda si el archivo existe.
+  let signedUrl: string | undefined;
+  if (almacenado) {
+    try {
+      [signedUrl] = await adminStorage()
+        .file(storagePath)
+        .getSignedUrl({
+          action:  "read",
+          expires: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000,
+        });
+    } catch (err) {
+      console.warn("[finiquitoPdfService] No se pudo firmar la URL:", err instanceof Error ? err.message : err);
+    }
+  }
 
   // Persistir referencia en Firestore para que el portal del trabajador
   // y la lista de RRHH sepan que el PDF existe.
@@ -135,14 +137,14 @@ export async function generarYSubirFiniquitoPdf(
     .collection("finiquitos")
     .doc(finiquito.id)
     .update({
-      urlDocumento:    signedUrl,
-      pdfStoragePath:  storagePath,
+      ...(signedUrl ? { urlDocumento: signedUrl } : {}),
+      ...(almacenado ? { pdfStoragePath: storagePath } : {}),
       pdfHash,
       numeroDocumento: numDoc,
       pdfEmitidoEn:   new Date().toISOString(),
     });
 
-  return { buffer, pdfHash, storagePath, numeroDocumento: numDoc };
+  return { buffer, pdfHash, storagePath, almacenado, numeroDocumento: numDoc };
 }
 
 /**
@@ -153,9 +155,5 @@ export async function generarYSubirFiniquitoPdf(
  * descarga vuelve a verificar la sesión del solicitante.
  */
 export async function descargarPdfFiniquito(storagePath: string): Promise<Buffer | null> {
-  const file = adminStorage().file(storagePath);
-  const [existe] = await file.exists();
-  if (!existe) return null;
-  const [buffer] = await file.download();
-  return buffer;
+  return leerPdfTolerante(storagePath);
 }

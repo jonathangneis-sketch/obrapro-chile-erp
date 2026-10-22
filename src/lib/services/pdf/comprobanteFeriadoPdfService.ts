@@ -5,7 +5,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
 import { createHash } from "node:crypto";
-import { adminStorage } from "@/lib/firebaseAdmin";
+import { guardarPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import { ComprobanteFeriadoPdfDocument } from "./generators/ComprobanteFeriadoPdfDocument";
 import type { ComprobanteFeriadoProps } from "./generators/ComprobanteFeriadoPdfDocument";
 
@@ -32,6 +32,8 @@ export interface ComprobanteFeriadoResultado {
   pdfHash: string;
   codigoVerificacion: string;
   storagePath: string;
+  /** `false` si Storage no estaba disponible: el PDF existe sólo en memoria. */
+  almacenado: boolean;
 }
 
 export async function generarYSubirComprobanteFeriado(
@@ -58,19 +60,11 @@ export async function generarYSubirComprobanteFeriado(
   const pdfHash = sha256(buffer);
 
   const storagePath = rutaStorageComprobanteFeriado(input.organizationId, input.solicitudId);
-  await adminStorage()
-    .file(storagePath)
-    .save(buffer, {
-      contentType: "application/pdf",
-      metadata: {
-        cacheControl: "private, max-age=0, no-store",
-        metadata: {
-          organizationId: input.organizationId,
-          trabajadorRut:  input.trabajadorRut,
-          pdfSha256:      pdfHash,
-        },
-      },
-    });
+  const almacenado = await guardarPdfTolerante(storagePath, buffer, {
+    organizationId: input.organizationId,
+    trabajadorRut:  input.trabajadorRut,
+    pdfSha256:      pdfHash,
+  });
 
-  return { buffer, pdfHash, codigoVerificacion, storagePath };
+  return { buffer, pdfHash, codigoVerificacion, storagePath, almacenado };
 }
