@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verificarTokenEdge, esTokenDePortal } from "@/lib/auth/verifySession";
-import { checkRateLimitRedis, isRateLimitConfigured } from "@/lib/security/rateLimitRedis";
+import {
+  checkRateLimitRedis,
+  isRateLimitConfigured,
+} from "@/lib/security/rateLimitRedis";
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  ObraPro Chile — Proxy (Middleware Next 16+)
@@ -20,13 +23,14 @@ import { checkRateLimitRedis, isRateLimitConfigured } from "@/lib/security/rateL
 // Fallback in-memory (para desarrollo sin Redis configurado)
 const _ipStore = new Map<string, { count: number; windowStart: number }>();
 const RATE_LIMITS = {
-  auth:    { limit: 10,  windowMs: 60_000 },
-  api:     { limit: 120, windowMs: 60_000 },
+  auth: { limit: 10, windowMs: 60_000 },
+  api: { limit: 120, windowMs: 60_000 },
   default: { limit: 300, windowMs: 60_000 },
 };
 
 function _getRateLimitCfg(pathname: string) {
-  if (pathname.startsWith("/api/auth") || pathname.startsWith("/login")) return RATE_LIMITS.auth;
+  if (pathname.startsWith("/api/auth") || pathname.startsWith("/login"))
+    return RATE_LIMITS.auth;
   if (pathname.startsWith("/api")) return RATE_LIMITS.api;
   return RATE_LIMITS.default;
 }
@@ -34,8 +38,12 @@ function _getRateLimitCfg(pathname: string) {
 function _checkRateLimitLocal(ip: string, pathname: string): boolean {
   const { limit, windowMs } = _getRateLimitCfg(pathname);
   const now = Date.now();
-  const bucket = pathname.startsWith("/api/auth") || pathname.startsWith("/login") ? "auth"
-    : pathname.startsWith("/api") ? "api" : "default";
+  const bucket =
+    pathname.startsWith("/api/auth") || pathname.startsWith("/login")
+      ? "auth"
+      : pathname.startsWith("/api")
+        ? "api"
+        : "default";
   const key = `${ip}:${bucket}`;
   const entry = _ipStore.get(key);
   if (!entry || now - entry.windowStart > windowMs) {
@@ -66,7 +74,11 @@ function getClientIP(req: NextRequest): string {
   );
 }
 
-const BAD_BOTS = /sqlmap|nikto|nmap|masscan|zgrab|curl\/7\.[0-4]/i;
+const BAD_BOTS =
+  /sqlmap|nikto|nmap|masscan|zgrab|acunetix|dirbuster|gobuster|nuclei|wpscan|shodan|havij|burpcollaborator|netsparker|openvas|arachni|fuzz/i;
+const PATH_TRAVERSAL = /(?:\.{2}[\/\\]|%2e%2e[\/\\]|\.{2}%2f|\.{2}%5c)/i;
+const SQLI_XSS_PROBE =
+  /(?:union(?:\s+all)?\s+select|information_schema|waitfor\s+delay|sleep\s*\(\d+\)|benchmark\s*\(|<script[\s>]|javascript\s*:)/i;
 
 export async function proxy(request: NextRequest) {
   _maybeCleanupLocal();
@@ -87,7 +99,12 @@ export async function proxy(request: NextRequest) {
   const isProduction = appUrl.includes("obrapro.cl");
   const stagingPassword = process.env.STAGING_PASSWORD;
 
-  if (!isProduction && stagingPassword && !pathname.startsWith("/_next") && pathname !== "/favicon.ico") {
+  if (
+    !isProduction &&
+    stagingPassword &&
+    !pathname.startsWith("/_next") &&
+    pathname !== "/favicon.ico"
+  ) {
     const authHeader = request.headers.get("authorization");
     const isBasicAuth = authHeader?.startsWith("Basic ") ?? false;
 
@@ -120,11 +137,34 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 1. Bloquear bots
+  // 1. Bloquear bots maliciosos y escáneres de vulnerabilidades
   if (BAD_BOTS.test(ua)) return new NextResponse("Forbidden", { status: 403 });
 
+  // 1.1 Bloquear intentos de path traversal y cargas sospechosas en URL
+  const rawSearch = request.nextUrl.search;
+  if (
+    PATH_TRAVERSAL.test(pathname) ||
+    (rawSearch && PATH_TRAVERSAL.test(rawSearch))
+  ) {
+    return new NextResponse("Bad Request", { status: 400 });
+  }
+
+  // Sondas automatizadas de inyección SQL y XSS en query string
+  if (rawSearch) {
+    let decodedSearch = "";
+    try {
+      decodedSearch = decodeURIComponent(rawSearch);
+    } catch {
+      decodedSearch = rawSearch;
+    }
+    if (SQLI_XSS_PROBE.test(decodedSearch)) {
+      return new NextResponse("Bad Request", { status: 400 });
+    }
+  }
+
   // 2. Rate limiting — rutas API + /login
-  const needsRateLimit = pathname.startsWith("/api") || pathname.startsWith("/login");
+  const needsRateLimit =
+    pathname.startsWith("/api") || pathname.startsWith("/login");
   if (needsRateLimit) {
     let allowed = true;
     let retryAfterSeconds = 60;
@@ -153,17 +193,37 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 3. Archivos sensibles
+  // 3. Archivos sensibles y sondas de explotación comunes
   const BLOCKED_PATHS = [
     "/.env",
     "/.git",
+    "/.aws",
+    "/.idea",
+    "/.vscode",
     "/serviceAccountKey",
     "/firebase-adminsdk",
     "/wp-admin",
+    "/wp-login",
+    "/wp-includes",
+    "/wp-content",
+    "/xmlrpc.php",
     "/phpmyadmin",
+    "/pma",
+    "/phpinfo",
     "/.htaccess",
+    "/web.config",
+    "/actuator",
+    "/swagger-ui",
+    "/eval-stdin",
+    "/dump.sql",
+    "/backup.sql",
+    "/database.sqlite",
+    "/etc/passwd",
+    "/etc/shadow",
+    "/win.ini",
   ];
-  if (BLOCKED_PATHS.some((p) => pathname.includes(p)))
+  const lowerPath = pathname.toLowerCase();
+  if (BLOCKED_PATHS.some((p) => lowerPath.includes(p.toLowerCase())))
     return new NextResponse("Not Found", { status: 404 });
 
   let res = NextResponse.next();
@@ -203,8 +263,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 5. Security Headers
+  // 5. Security Headers (Defensa en profundidad en Edge)
   res.headers.set("X-Request-ID", crypto.randomUUID());
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  res.headers.set("X-Frame-Options", "DENY");
+  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set("X-Permitted-Cross-Domain-Policies", "none");
   res.headers.set("Cross-Origin-Embedder-Policy", "unsafe-none");
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");

@@ -57,16 +57,19 @@ export interface IndicadorVigencia {
 export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   {
     clave: "tasas_afp",
-    descripcion: "Tasa total del trabajador por AFP (10% obligatorio + comisión)",
-    verificadoEl: "2026-09-20",
+    descripcion:
+      "Tasa total del trabajador por AFP (10% obligatorio + comisión)",
+    verificadoEl: "2026-10-21",
     fuente: "https://www.previred.com/indicadores-previsionales/",
     revisarCadaDias: REVISION.MENSUAL,
   },
   {
     clave: "topes_imponibles",
-    descripcion: "Tope imponible AFP/salud (90 UF) y seguro de cesantía (135,2 UF)",
+    descripcion:
+      "Tope imponible AFP/salud (90 UF) y seguro de cesantía (135,2 UF)",
     verificadoEl: "2026-09-20",
-    fuente: "https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html",
+    fuente:
+      "https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html",
     revisarCadaDias: REVISION.ANUAL,
     // La Superintendencia fija los topes definitivos a comienzos de cada año.
     cambiaPorCalendarioEl: "2027-02-01",
@@ -80,8 +83,9 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   },
   {
     clave: "utm_fallback",
-    descripcion: "UTM de respaldo para el impuesto único si falla el cron de indicadores",
-    verificadoEl: "2026-09-20",
+    descripcion:
+      "UTM de respaldo para el impuesto único si falla el cron de indicadores",
+    verificadoEl: "2026-10-21",
     fuente: "https://www.sii.cl/valores_y_fechas/utm/utm2026.htm",
     revisarCadaDias: REVISION.MENSUAL,
   },
@@ -89,14 +93,17 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "sis",
     descripcion: "Seguro de Invalidez y Sobrevivencia, de cargo del empleador",
     verificadoEl: "2026-09-20",
-    fuente: "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-9917.html",
+    fuente:
+      "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-9917.html",
     revisarCadaDias: REVISION.SEMESTRAL,
   },
   {
     clave: "reforma_ley_21735",
-    descripcion: "Cotización del empleador de la reforma previsional (3,5% desde agosto 2026)",
+    descripcion:
+      "Cotización del empleador de la reforma previsional (3,5% desde agosto 2026)",
     verificadoEl: "2026-09-20",
-    fuente: "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-10906.html",
+    fuente:
+      "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-10906.html",
     revisarCadaDias: REVISION.SEMESTRAL,
     // La tasa sube por tramos anuales; el siguiente escalón se espera en la
     // misma fecha aniversario de la entrada en vigencia.
@@ -106,7 +113,8 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "impuesto_unico_tramos",
     descripcion: "Tramos del impuesto único de segunda categoría (Art. 43 LIR)",
     verificadoEl: "2026-09-20",
-    fuente: "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2da_categoria.htm",
+    fuente:
+      "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2da_categoria.htm",
     revisarCadaDias: REVISION.ANUAL,
   },
   {
@@ -120,7 +128,8 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   },
   {
     clave: "mutual_basica",
-    descripcion: "Cotización básica Ley 16.744 (0,93%), sin la adicional del DS 67",
+    descripcion:
+      "Cotización básica Ley 16.744 (0,93%), sin la adicional del DS 67",
     verificadoEl: "2026-09-20",
     fuente: "https://www.isl.gob.cl/cotizaciones/",
     revisarCadaDias: REVISION.ANUAL,
@@ -163,11 +172,19 @@ export function indicadoresPorRevisar(
       ahora >= parsearFecha(ind.cambiaPorCalendarioEl).getTime();
 
     if (cambioYaOcurrio) {
-      vencidos.push({ ...ind, diasDesdeVerificacion, motivo: "cambio_por_calendario" });
+      vencidos.push({
+        ...ind,
+        diasDesdeVerificacion,
+        motivo: "cambio_por_calendario",
+      });
       continue;
     }
     if (diasDesdeVerificacion > ind.revisarCadaDias) {
-      vencidos.push({ ...ind, diasDesdeVerificacion, motivo: "plazo_cumplido" });
+      vencidos.push({
+        ...ind,
+        diasDesdeVerificacion,
+        motivo: "plazo_cumplido",
+      });
     }
   }
 
