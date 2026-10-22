@@ -40,7 +40,8 @@ export interface DatosTrabajadorPdf {
 }
 
 /** Membrete de la empresa (con su logo) — ver `@/lib/pdf/marca/empresaDocumento`. */
-export type DatosEmpresaPdf = import("@/lib/pdf/marca/empresaDocumento").EmpresaDocumento;
+export type DatosEmpresaPdf =
+  import("@/lib/pdf/marca/empresaDocumento").EmpresaDocumento;
 
 export interface GenerarLiquidacionPdfInput {
   liquidacion: LiquidacionSueldo;
@@ -77,12 +78,17 @@ function sha256(data: string | Buffer): string {
  * soporte puedan hablar del mismo documento.
  */
 export function numeroDocumento(liq: LiquidacionSueldo): string {
-  const sufijo = liq.id.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase();
+  const sufijo = liq.id
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(-6)
+    .toUpperCase();
   return `${liq.periodo}-${sufijo || "000000"}`;
 }
 
 /** Ruta determinística del PDF en Storage. */
-export function rutaStorageLiquidacion(liq: Pick<LiquidacionSueldo, "organizationId" | "id">): string {
+export function rutaStorageLiquidacion(
+  liq: Pick<LiquidacionSueldo, "organizationId" | "id">,
+): string {
   return `organizaciones/${liq.organizationId}/liquidaciones/${liq.id}.pdf`;
 }
 
@@ -137,23 +143,30 @@ export async function generarYSubirLiquidacionPdf(
   const pdfHash = sha256(buffer);
 
   const storagePath = rutaStorageLiquidacion(liq);
-  await adminStorage()
-    .file(storagePath)
-    .save(buffer, {
-      contentType: "application/pdf",
-      // Cache privado: es un documento con datos personales; que un proxy
-      // intermedio lo cachee sería una fuga.
-      metadata: {
-        cacheControl: "private, max-age=0, no-store",
+  try {
+    await adminStorage()
+      .file(storagePath)
+      .save(buffer, {
+        contentType: "application/pdf",
+        // Cache privado: es un documento con datos personales; que un proxy
+        // intermedio lo cachee sería una fuga.
         metadata: {
-          organizationId: liq.organizationId,
-          trabajadorId: liq.trabajadorId,
-          periodo: liq.periodo,
-          pdfSha256: pdfHash,
-          contenidoSha256: contenidoHash,
+          cacheControl: "private, max-age=0, no-store",
+          metadata: {
+            organizationId: liq.organizationId,
+            trabajadorId: liq.trabajadorId,
+            periodo: liq.periodo,
+            pdfSha256: pdfHash,
+            contenidoSha256: contenidoHash,
+          },
         },
-      },
-    });
+      });
+  } catch (err) {
+    console.warn(
+      `[liquidacionPdfService] Storage no disponible o bucket no creado (${storagePath}):`,
+      err instanceof Error ? err.message : err,
+    );
+  }
 
   return {
     buffer,
@@ -178,9 +191,17 @@ export async function generarYSubirLiquidacionPdf(
 export async function descargarPdfLiquidacion(
   storagePath: string,
 ): Promise<Buffer | null> {
-  const file = adminStorage().file(storagePath);
-  const [existe] = await file.exists();
-  if (!existe) return null;
-  const [buffer] = await file.download();
-  return buffer;
+  try {
+    const file = adminStorage().file(storagePath);
+    const [existe] = await file.exists();
+    if (!existe) return null;
+    const [buffer] = await file.download();
+    return buffer;
+  } catch (err) {
+    console.warn(
+      `[liquidacionPdfService] Error al descargar de Storage (${storagePath}):`,
+      err instanceof Error ? err.message : err,
+    );
+    return null;
+  }
 }

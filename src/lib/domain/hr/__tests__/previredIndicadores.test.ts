@@ -48,7 +48,7 @@ describe("getTasaAFP", () => {
     expect(TASAS_AFP_VIGENTES).toHaveLength(7);
     for (const t of TASAS_AFP_VIGENTES) {
       // Ninguna AFP real cobra hoy sobre ~11.5% ni bajo el 10% obligatorio.
-      expect(t.tasaTotal).toBeGreaterThanOrEqual(0.10);
+      expect(t.tasaTotal).toBeGreaterThanOrEqual(0.1);
       expect(t.tasaTotal).toBeLessThan(0.12);
     }
   });
@@ -58,17 +58,23 @@ describe("aplicarTopeImponible", () => {
   const valorUF = 71_506; // UF 30-jun-2026 (Previred)
 
   it("no afecta una renta bajo el tope", () => {
-    expect(aplicarTopeImponible(5_000_000, TOPE_IMPONIBLE_UF, valorUF)).toBe(5_000_000);
+    expect(aplicarTopeImponible(5_000_000, TOPE_IMPONIBLE_UF, valorUF)).toBe(
+      5_000_000,
+    );
   });
 
   it("capa una renta sobre el tope (90 UF)", () => {
     const topeClp = 90 * valorUF; // 6.435.540
-    expect(aplicarTopeImponible(8_000_000, TOPE_IMPONIBLE_UF, valorUF)).toBe(topeClp);
+    expect(aplicarTopeImponible(8_000_000, TOPE_IMPONIBLE_UF, valorUF)).toBe(
+      topeClp,
+    );
   });
 
   it("una renta exactamente en el tope no cambia", () => {
     const topeClp = 90 * valorUF;
-    expect(aplicarTopeImponible(topeClp, TOPE_IMPONIBLE_UF, valorUF)).toBe(topeClp);
+    expect(aplicarTopeImponible(topeClp, TOPE_IMPONIBLE_UF, valorUF)).toBe(
+      topeClp,
+    );
   });
 
   it("maneja renta cero o negativa sin lanzar", () => {
@@ -175,14 +181,18 @@ describe("Reforma previsional Ley 21.735 — cotización del empleador", () => {
   it("los tres componentes suman exactamente el total (no se pierde un peso al redondear)", () => {
     for (const base of [333_333, 1_234_567, 2_999_999, 87_654]) {
       const r = calcularAporteReformaEmpleador(base, "2026-09");
-      expect(r.capitalizacionIndividual + r.rentabilidadProtegida + r.seguroSocial).toBe(r.total);
+      expect(
+        r.capitalizacionIndividual + r.rentabilidadProtegida + r.seguroSocial,
+      ).toBe(r.total);
     }
   });
 
   it("avisa cuando el periodo va más allá de la última tasa verificada", () => {
     // Guardia contra el envejecimiento silencioso: cuando la reforma suba de
     // tramo, este flag se enciende y obliga a revisar la tabla.
-    expect(periodoPosteriorAUltimaTasaVerificada(REFORMA_VERIFICADA_HASTA_PERIODO)).toBe(false);
+    expect(
+      periodoPosteriorAUltimaTasaVerificada(REFORMA_VERIFICADA_HASTA_PERIODO),
+    ).toBe(false);
     expect(periodoPosteriorAUltimaTasaVerificada("2027-01")).toBe(true);
   });
 
@@ -193,8 +203,9 @@ describe("Reforma previsional Ley 21.735 — cotización del empleador", () => {
 });
 
 describe("Indicadores con fecha de vencimiento", () => {
-  it("UTM de respaldo corresponde a la vigente verificada (septiembre 2026)", () => {
-    expect(UTM_VIGENTE).toBe(71_721);
+  it("UTM de respaldo corresponde a la vigente verificada (octubre 2026)", () => {
+    // Verificada el 2026-10-22 contra la tabla UTM-UTA 2026 del SII.
+    expect(UTM_VIGENTE).toBe(72_151);
   });
 
   it("IMM vigente es el de la Ley 21.830 (desde 01-05-2026)", () => {

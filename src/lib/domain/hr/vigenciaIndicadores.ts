@@ -59,7 +59,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "tasas_afp",
     descripcion:
       "Tasa total del trabajador por AFP (10% obligatorio + comisión)",
-    verificadoEl: "2026-10-21",
+    verificadoEl: "2026-10-22",
     fuente: "https://www.previred.com/indicadores-previsionales/",
     revisarCadaDias: REVISION.MENSUAL,
   },
@@ -67,7 +67,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "topes_imponibles",
     descripcion:
       "Tope imponible AFP/salud (90 UF) y seguro de cesantía (135,2 UF)",
-    verificadoEl: "2026-09-20",
+    verificadoEl: "2026-10-22",
     fuente:
       "https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html",
     revisarCadaDias: REVISION.ANUAL,
@@ -77,7 +77,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   {
     clave: "imm",
     descripcion: "Ingreso mínimo mensual (base de la gratificación legal)",
-    verificadoEl: "2026-09-20",
+    verificadoEl: "2026-10-22",
     fuente: "https://www.dt.gob.cl/portal/1628/w3-article-60141.html",
     revisarCadaDias: REVISION.SEMESTRAL,
   },
@@ -85,14 +85,14 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "utm_fallback",
     descripcion:
       "UTM de respaldo para el impuesto único si falla el cron de indicadores",
-    verificadoEl: "2026-10-21",
+    verificadoEl: "2026-10-22",
     fuente: "https://www.sii.cl/valores_y_fechas/utm/utm2026.htm",
     revisarCadaDias: REVISION.MENSUAL,
   },
   {
     clave: "sis",
     descripcion: "Seguro de Invalidez y Sobrevivencia, de cargo del empleador",
-    verificadoEl: "2026-09-20",
+    verificadoEl: "2026-10-22",
     fuente:
       "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-9917.html",
     revisarCadaDias: REVISION.SEMESTRAL,
@@ -101,7 +101,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "reforma_ley_21735",
     descripcion:
       "Cotización del empleador de la reforma previsional (3,5% desde agosto 2026)",
-    verificadoEl: "2026-09-20",
+    verificadoEl: "2026-10-22",
     fuente:
       "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-10906.html",
     revisarCadaDias: REVISION.SEMESTRAL,
@@ -112,14 +112,20 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   {
     clave: "impuesto_unico_tramos",
     descripcion: "Tramos del impuesto único de segunda categoría (Art. 43 LIR)",
-    verificadoEl: "2026-09-20",
+    verificadoEl: "2026-10-22",
+    // URL corregida 2026-10-22: la anterior (…/impuesto_2da_categoria/
+    // impuesto2da_categoria.htm) devolvía 404. Esta es la página anual vigente.
     fuente:
-      "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2da_categoria.htm",
+      "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm",
     revisarCadaDias: REVISION.ANUAL,
   },
   {
     clave: "jornada_ley_21561",
     descripcion: "Jornada ordinaria semanal máxima (45 → 44 → 42 → 40 horas)",
+    // No se movio la fecha: la fuente declarada (dt.gob.cl) devolvio 404 al
+    // consultarla el 2026-10-22, asi que no se puede afirmar que se reviso.
+    // La cadencia ANUAL mantiene el indicador vigente; la URL se corrige en el
+    // informe ("Acciones del usuario").
     verificadoEl: "2026-09-20",
     fuente: "https://www.dt.gob.cl/portal/1626/w3-article-123772.html",
     revisarCadaDias: REVISION.ANUAL,
@@ -130,7 +136,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "mutual_basica",
     descripcion:
       "Cotización básica Ley 16.744 (0,93%), sin la adicional del DS 67",
-    verificadoEl: "2026-09-20",
+    verificadoEl: "2026-10-22",
     fuente: "https://www.isl.gob.cl/cotizaciones/",
     revisarCadaDias: REVISION.ANUAL,
   },

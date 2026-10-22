@@ -11,7 +11,7 @@
  * previred-mutual y src/lib/services/PreviredService.ts) â€” auditorÃ­a
  * 2026-07-17. Se consolidan aquÃ­.
  *
- * âš ï¸ VIGENCIA: valores verificados el 2026-07-17 contra fuentes oficiales.
+ * âš ï¸ VIGENCIA: valores verificados el 2026-10-22 contra fuentes oficiales.
  * La tasa de comisiÃ³n de cada AFP la publica Previred MENSUALMENTE â€” no es
  * una constante normativa fija como el 10% obligatorio (DL 3.500). El tope
  * imponible y el IMM se reajustan por ley (anual/semestral). Estos valores
@@ -19,10 +19,13 @@
  * previsionales de Previred antes de procesar remuneraciones reales; este
  * mÃ³dulo no sustituye la validaciÃ³n de un contador o asesor previsional.
  *
- * Fuentes (consultadas 2026-07-17):
+ * Fuentes (consultadas 2026-10-22):
  *  - Tope imponible 2026: https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html
- *  - Tasas AFP julio 2026: https://www.previred.com/wp-content/uploads/2026/06/Indicadores-Previsionales-Previred-Junio-2026.pdf
+ *  - Tasas AFP, SIS, topes y cesantia: https://www.previred.com/indicadores-previsionales/
+ *    (boletin de octubre 2026, para cotizaciones a pagar en noviembre 2026)
  *  - IMM vigente: https://www.dt.gob.cl/portal/1628/w3-article-60141.html
+ *  - UTM 2026: https://www.sii.cl/valores_y_fechas/utm/utm2026.htm
+ *  - Tramos del impuesto unico: https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm
  *  - Mutual/SIS: https://www.isl.gob.cl/cotizaciones/
  */
 
@@ -68,7 +71,9 @@ export const TASAS_AFP_VIGENTES: TasaAFP[] = [
  * llamador NUNCA debe adivinar una tasa por defecto en silencio: un
  * descuento previsional mal calculado es un problema legal, no cosmÃ©tico.
  */
-export function getTasaAFP(nombreAFP: string | undefined | null): TasaAFP | null {
+export function getTasaAFP(
+  nombreAFP: string | undefined | null,
+): TasaAFP | null {
   if (!nombreAFP) return null;
   // Rango Unicode de marcas diacrÃ­ticas combinantes (U+0300â€“U+036F),
   // construido con codePointAt para evitar caracteres invisibles ambiguos
@@ -129,10 +134,7 @@ export const TASA_CESANTIA_TRABAJADOR_PLAZO_FIJO = 0;
 export const TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO = 0.03;
 
 export type TipoContratoCesantia =
-  | "indefinido"
-  | "plazo_fijo"
-  | "por_faena"
-  | "subcontrato";
+  "indefinido" | "plazo_fijo" | "por_faena" | "subcontrato";
 
 /** Tasa de cesantÃ­a del trabajador segÃºn tipo de contrato (Trabajador.tipoContrato). */
 export function getTasaCesantiaTrabajador(tipo: TipoContratoCesantia): number {
@@ -163,7 +165,14 @@ export function getTasaCesantiaEmpleador(tipo: TipoContratoCesantia): number {
 export const TASA_MUTUAL_BASICA = 0.0093;
 
 /** Seguro de Invalidez y Sobrevivencia (DL 3.500), 100% de cargo del empleador. */
-export const TASA_SIS_EMPLEADOR = 0.0162;
+/**
+ * Seguro de Invalidez y Sobrevivencia (DL 3.500), 100% de cargo del empleador.
+ *
+ * Verificado el 2026-10-22 contra el boletin de indicadores previsionales de
+ * Previred (Octubre 2026, para cotizaciones a pagar en noviembre 2026), que
+ * declara "Seguro de Invalidez y Sobrevivencia (SIS) 1,78%". Antes 1,62%.
+ */
+export const TASA_SIS_EMPLEADOR = 0.0178;
 
 // ---------------------------------------------------------------------------
 // Reforma previsional (Ley 21.735) — cotización adicional de cargo del EMPLEADOR
@@ -235,15 +244,21 @@ export function periodoActualYYYYMM(hoy: Date = new Date()): string {
 }
 
 /** Tramo aplicable a un periodo "YYYY-MM", o null si es anterior a la vigencia. */
-export function getTramoReformaPrevisional(periodo: string): TramoReformaPrevisional | null {
-  const aplicables = REFORMA_TASAS_POR_PERIODO.filter((t) => periodo >= t.desdePeriodo);
+export function getTramoReformaPrevisional(
+  periodo: string,
+): TramoReformaPrevisional | null {
+  const aplicables = REFORMA_TASAS_POR_PERIODO.filter(
+    (t) => periodo >= t.desdePeriodo,
+  );
   if (aplicables.length === 0) return null;
   // El tramo con la fecha de inicio más alta entre los ya vigentes.
   return aplicables.reduce((a, b) => (b.desdePeriodo > a.desdePeriodo ? b : a));
 }
 
 /** true si el periodo va más allá de lo verificado — la tasa podría estar vencida. */
-export function periodoPosteriorAUltimaTasaVerificada(periodo: string): boolean {
+export function periodoPosteriorAUltimaTasaVerificada(
+  periodo: string,
+): boolean {
   return periodo > REFORMA_VERIFICADA_HASTA_PERIODO;
 }
 
@@ -266,11 +281,15 @@ export function calcularAporteReformaEmpleador(
       seguroSocial: 0,
       total: 0,
       tasaTotal: tramo
-        ? tramo.capitalizacionIndividual + tramo.rentabilidadProtegida + tramo.seguroSocial
+        ? tramo.capitalizacionIndividual +
+          tramo.rentabilidadProtegida +
+          tramo.seguroSocial
         : 0,
     };
   }
-  const capitalizacionIndividual = Math.round(base * tramo.capitalizacionIndividual);
+  const capitalizacionIndividual = Math.round(
+    base * tramo.capitalizacionIndividual,
+  );
   const rentabilidadProtegida = Math.round(base * tramo.rentabilidadProtegida);
   const seguroSocial = Math.round(base * tramo.seguroSocial);
   return {
@@ -279,7 +298,9 @@ export function calcularAporteReformaEmpleador(
     seguroSocial,
     total: capitalizacionIndividual + rentabilidadProtegida + seguroSocial,
     tasaTotal:
-      tramo.capitalizacionIndividual + tramo.rentabilidadProtegida + tramo.seguroSocial,
+      tramo.capitalizacionIndividual +
+      tramo.rentabilidadProtegida +
+      tramo.seguroSocial,
   };
 }
 
@@ -338,38 +359,47 @@ export function calcularGratificacionLegal(
  * pasaba nunca `valorUtm`, así que TODA liquidación emitida por el sistema
  * usaba este valor fijo para el impuesto único, sin que nadie lo supiera.
  */
-export const UTM_VIGENTE = 71_721;
+/**
+ * UTM de octubre 2026 = $72.151 (SII, tabla UTM-UTA 2026, consulta 2026-10-22).
+ * Antes 71.721 (septiembre 2026): el fallback congelado iba una UTM atrasada y
+ * por lo tanto el impuesto unico de respaldo salia mas bajo que el real.
+ */
+export const UTM_VIGENTE = 72_151;
 
 /**
  * Calcula el Impuesto Único de Segunda Categoría.
  * La base tributable es: Total Imponible - Descuentos Previsionales (AFP, Salud, Cesantía).
  * Los tramos están definidos en UTM mensuales (Art 43 LIR).
  */
-export function calcularImpuestoUnico(baseTributable: number, valorUtm: number = UTM_VIGENTE): number {
-    if (baseTributable <= 0) return 0;
+export function calcularImpuestoUnico(
+  baseTributable: number,
+  valorUtm: number = UTM_VIGENTE,
+): number {
+  if (baseTributable <= 0) return 0;
 
-    // Tramos expresados en UTM según el SII (verificados contra tabla oficial
-    // vigente — auditoría 2026-09-16: el tramo superior estaba mal, con el
-    // corte en 150 UTM y rebaja 30,82 en vez de 310 UTM / 38,82. Los dos
-    // valores están acoplados: si se corrige uno sin el otro, el impuesto
-    // queda discontinuo en el punto de corte real).
-    const tramosUtm = [
-        { hasta: 13.5, factor: 0.00, rebajaUtm: 0.00 },
-        { hasta: 30.0, factor: 0.04, rebajaUtm: 0.54 },
-        { hasta: 50.0, factor: 0.08, rebajaUtm: 1.74 },
-        { hasta: 70.0, factor: 0.135, rebajaUtm: 4.49 },
-        { hasta: 90.0, factor: 0.23, rebajaUtm: 11.14 },
-        { hasta: 120.0, factor: 0.304, rebajaUtm: 17.80 },
-        { hasta: 310.0, factor: 0.35, rebajaUtm: 23.32 },
-        { hasta: Infinity, factor: 0.40, rebajaUtm: 38.82 }
-    ];
+  // Tramos expresados en UTM según el SII (verificados contra tabla oficial
+  // vigente — auditoría 2026-09-16: el tramo superior estaba mal, con el
+  // corte en 150 UTM y rebaja 30,82 en vez de 310 UTM / 38,82. Los dos
+  // valores están acoplados: si se corrige uno sin el otro, el impuesto
+  // queda discontinuo en el punto de corte real).
+  const tramosUtm = [
+    { hasta: 13.5, factor: 0.0, rebajaUtm: 0.0 },
+    { hasta: 30.0, factor: 0.04, rebajaUtm: 0.54 },
+    { hasta: 50.0, factor: 0.08, rebajaUtm: 1.74 },
+    { hasta: 70.0, factor: 0.135, rebajaUtm: 4.49 },
+    { hasta: 90.0, factor: 0.23, rebajaUtm: 11.14 },
+    { hasta: 120.0, factor: 0.304, rebajaUtm: 17.8 },
+    { hasta: 310.0, factor: 0.35, rebajaUtm: 23.32 },
+    { hasta: Infinity, factor: 0.4, rebajaUtm: 38.82 },
+  ];
 
-    const rentaUtm = baseTributable / valorUtm;
-    const tramo = tramosUtm.find(t => rentaUtm <= t.hasta);
-    if (!tramo || tramo.factor === 0) return 0;
+  const rentaUtm = baseTributable / valorUtm;
+  const tramo = tramosUtm.find((t) => rentaUtm <= t.hasta);
+  if (!tramo || tramo.factor === 0) return 0;
 
-    const impuestoClp = (baseTributable * tramo.factor) - (tramo.rebajaUtm * valorUtm);
-    return Math.max(0, Math.round(impuestoClp));
+  const impuestoClp =
+    baseTributable * tramo.factor - tramo.rebajaUtm * valorUtm;
+  return Math.max(0, Math.round(impuestoClp));
 }
 
 // ---------------------------------------------------------------------------
@@ -407,7 +437,10 @@ export const TASA_MUTUAL_ADICIONAL_TOPE = 0.034;
  * adicional es SIEMPRE un parámetro explícito, nunca un default oculto.
  */
 export function calcularTasaMutualTotal(tasaAdicional: number = 0): number {
-  const adicional = Math.min(Math.max(tasaAdicional, 0), TASA_MUTUAL_ADICIONAL_TOPE);
+  const adicional = Math.min(
+    Math.max(tasaAdicional, 0),
+    TASA_MUTUAL_ADICIONAL_TOPE,
+  );
   return TASA_MUTUAL_BASICA + adicional;
 }
 
@@ -436,7 +469,9 @@ export const CODIGOS_MUTUALIDAD_PREVIRED: Record<
 
 /** Código Previred de mutualidad para el valor de `Trabajador.mutual`. */
 export function getCodigoMutual(mutual: string | undefined | null): string {
-  const clave = (mutual || "").trim().toLowerCase() as keyof typeof CODIGOS_MUTUALIDAD_PREVIRED;
+  const clave = (mutual || "")
+    .trim()
+    .toLowerCase() as keyof typeof CODIGOS_MUTUALIDAD_PREVIRED;
   return CODIGOS_MUTUALIDAD_PREVIRED[clave] ?? "00";
 }
 
@@ -526,7 +561,9 @@ export function calcularCostoCCAF(
  * Se resuelve por FECHA y no como constante fija: el límite semanal cambia
  * por calendario legal, no es una regla de negocio de la organización.
  */
-export function resolverJornadaSemanalMaxima(fecha: Date | string = new Date()): number {
+export function resolverJornadaSemanalMaxima(
+  fecha: Date | string = new Date(),
+): number {
   const f = typeof fecha === "string" ? new Date(fecha) : fecha;
   const t = f.getTime();
   if (Number.isNaN(t)) return 42;

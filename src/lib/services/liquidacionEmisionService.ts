@@ -12,6 +12,7 @@
  */
 import {
   generarYSubirLiquidacionPdf,
+  descargarPdfLiquidacion,
   numeroDocumento,
 } from "@/lib/services/pdf/liquidacionPdfService";
 import { enviarEmailLiquidacion } from "@/lib/services/email/liquidacion";
@@ -285,5 +286,71 @@ export const liquidacionEmisionService = {
       pdfHash: pdf.pdfHash,
       correo,
     };
+  },
+
+  /**
+   * Obtiene los bytes del PDF de una liquidación. Intenta primero desde Storage
+   * y, si Storage no está configurado o falla, regenera el documento en memoria
+   * de forma determinística con los mismos datos.
+   */
+  async obtenerPdf(
+    liquidacionId: string,
+    organizationId: string,
+    appOrigin: string,
+  ): Promise<{ buffer: Buffer; rut: string; periodo: string } | null> {
+    const liq = await liquidacionAdminRepository.getLiquidacion(
+      liquidacionId,
+      organizationId,
+    );
+    if (!liq) return null;
+
+    if (liq.pdfStoragePath) {
+      const almacenado = await descargarPdfLiquidacion(liq.pdfStoragePath);
+      if (almacenado) {
+        return {
+          buffer: almacenado,
+          rut: liq.trabajadorRut,
+          periodo: liq.periodo,
+        };
+      }
+    }
+
+    // Regenerar en memoria con los mismos datos
+    const [trabajador, empresa, todasDelTrabajador] = await Promise.all([
+      liquidacionAdminRepository.getTrabajador(
+        liq.trabajadorId,
+        organizationId,
+      ),
+      liquidacionAdminRepository.getOrganizacionCompleta(organizationId),
+      liquidacionAdminRepository.listLiquidacionesPorTrabajador(
+        organizationId,
+        liq.trabajadorId,
+      ),
+    ]);
+
+    const [nombresSnap, ...apellidosSnap] = liq.trabajadorNombre
+      .trim()
+      .split(/\s+/);
+
+    const pdf = await generarYSubirLiquidacionPdf({
+      liquidacion: liq,
+      trabajador: {
+        nombres: nombresSnap ?? liq.trabajadorNombre,
+        apellidos: apellidosSnap.join(" "),
+        rut: liq.trabajadorRut,
+        cargo: trabajador?.cargoId,
+        proyectoNombre: await nombreProyecto(
+          liq.proyectoId ?? trabajador?.proyectoId,
+        ),
+        fechaIngreso: trabajador?.fechaIngreso,
+      },
+      empresa: empresaDocumentoDesdeOrganizacion(
+        empresa as unknown as Record<string, unknown>,
+      ),
+      historico: construirHistorico(todasDelTrabajador, liq.periodo),
+      appOrigin,
+    });
+
+    return { buffer: pdf.buffer, rut: liq.trabajadorRut, periodo: liq.periodo };
   },
 };

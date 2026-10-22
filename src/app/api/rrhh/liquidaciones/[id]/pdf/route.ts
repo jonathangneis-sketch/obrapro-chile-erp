@@ -11,8 +11,8 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
-import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
-import { descargarPdfLiquidacion } from "@/lib/services/pdf/liquidacionPdfService";
+import { liquidacionEmisionService } from "@/lib/services/liquidacionEmisionService";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
 
@@ -22,36 +22,36 @@ export async function GET(
 ) {
   const { id } = await params;
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok)
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   try {
-    const liq = await liquidacionAdminRepository.getLiquidacion(id, auth.sesion.organizationId);
-    if (!liq) {
-      return NextResponse.json({ error: "Liquidación no encontrada." }, { status: 404 });
-    }
-    if (!liq.pdfStoragePath) {
+    const resultado = await liquidacionEmisionService.obtenerPdf(
+      id,
+      auth.sesion.organizationId,
+      resolverAppOrigin(request),
+    );
+    if (!resultado) {
       return NextResponse.json(
-        { error: "Esta liquidación todavía no ha sido emitida. Emítela para generar el documento oficial." },
-        { status: 409 },
+        { error: "Liquidación o archivo no disponible." },
+        { status: 404 },
       );
     }
 
-    const buffer = await descargarPdfLiquidacion(liq.pdfStoragePath);
-    if (!buffer) {
-      return NextResponse.json({ error: "El archivo no está disponible." }, { status: 404 });
-    }
-
-    return new NextResponse(new Uint8Array(buffer), {
+    return new NextResponse(new Uint8Array(resultado.buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf"`,
+        "Content-Disposition": `inline; filename="Liquidacion_${resultado.periodo}_${resultado.rut}.pdf"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {
     console.error("[api/rrhh/liquidaciones/pdf] Error:", error);
-    return NextResponse.json({ error: "No se pudo abrir el documento." }, { status: 500 });
+    return NextResponse.json(
+      { error: "No se pudo abrir el documento." },
+      { status: 500 },
+    );
   }
 }

@@ -13,7 +13,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
-import { descargarPdfLiquidacion } from "@/lib/services/pdf/liquidacionPdfService";
+import { liquidacionEmisionService } from "@/lib/services/liquidacionEmisionService";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
 
@@ -23,32 +24,44 @@ export async function GET(
 ) {
   const { id } = await params;
   const auth = await verificarSesionPortal(request);
-  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.ok)
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
 
   try {
-    const liq = await liquidacionAdminRepository.getLiquidacion(id, sesion.organizationId);
+    const liq = await liquidacionAdminRepository.getLiquidacion(
+      id,
+      sesion.organizationId,
+    );
 
     // Mismo 404 para "no existe", "es de otra empresa" y "es de otro
     // trabajador": distinguirlos convertiría esta ruta en un oráculo para
     // averiguar qué liquidaciones existen.
-    if (!liq || liq.trabajadorId !== sesion.trabajadorId || liq.estado === "borrador") {
-      return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
-    }
-    if (!liq.pdfStoragePath) {
+    if (
+      !liq ||
+      liq.trabajadorId !== sesion.trabajadorId ||
+      liq.estado === "borrador"
+    ) {
       return NextResponse.json(
-        { error: "Esta liquidación aún no tiene documento emitido." },
-        { status: 409 },
+        { error: "Documento no encontrado." },
+        { status: 404 },
       );
     }
 
-    const buffer = await descargarPdfLiquidacion(liq.pdfStoragePath);
-    if (!buffer) {
-      return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
+    const resultado = await liquidacionEmisionService.obtenerPdf(
+      id,
+      sesion.organizationId,
+      resolverAppOrigin(request),
+    );
+    if (!resultado) {
+      return NextResponse.json(
+        { error: "Documento no encontrado." },
+        { status: 404 },
+      );
     }
 
-    const nombre = `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`;
-    return new NextResponse(new Uint8Array(buffer), {
+    const nombre = `Liquidacion_${resultado.periodo}_${resultado.rut}.pdf`;
+    return new NextResponse(new Uint8Array(resultado.buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
@@ -60,6 +73,9 @@ export async function GET(
     });
   } catch (error) {
     console.error("[api/portal/liquidaciones/pdf] Error:", error);
-    return NextResponse.json({ error: "No se pudo abrir el documento." }, { status: 500 });
+    return NextResponse.json(
+      { error: "No se pudo abrir el documento." },
+      { status: 500 },
+    );
   }
 }

@@ -38,7 +38,10 @@ function liq(parcial: Partial<LiquidacionSueldo>): LiquidacionSueldo {
 describe("filasPrevisionalesDesdeLiquidaciones", () => {
   it("ignora borradores: no se declaran cotizaciones que aún no existen", () => {
     const filas = filasPrevisionalesDesdeLiquidaciones(
-      [liq({ estado: "borrador" }), liq({ id: "t2_2026-08", trabajadorId: "t2", estado: "pagada" })],
+      [
+        liq({ estado: "borrador" }),
+        liq({ id: "t2_2026-08", trabajadorId: "t2", estado: "pagada" }),
+      ],
       40_000,
     );
     expect(filas).toHaveLength(1);
@@ -49,7 +52,11 @@ describe("filasPrevisionalesDesdeLiquidaciones", () => {
     const [f] = filasPrevisionalesDesdeLiquidaciones(
       [
         liq({
-          costoEmpleador: { sis: 16_200, mutual: 18_500, afcEmpleador: 24_000 } as LiquidacionSueldo["costoEmpleador"],
+          costoEmpleador: {
+            sis: 16_200,
+            mutual: 18_500,
+            afcEmpleador: 24_000,
+          } as LiquidacionSueldo["costoEmpleador"],
           horasExtrasMonto: 50_000,
           totalImponible: 1_050_000,
         }),
@@ -68,8 +75,11 @@ describe("filasPrevisionalesDesdeLiquidaciones", () => {
 
   it("sin snapshot de costo empleador recalcula con el tope imponible", () => {
     // 200 millones de imponible, UF 40.000 -> tope 90 UF = 3.600.000
-    const [f] = filasPrevisionalesDesdeLiquidaciones([liq({ totalImponible: 200_000_000 })], 40_000);
-    expect(f.sis).toBe(Math.round(3_600_000 * 0.0162));
+    const [f] = filasPrevisionalesDesdeLiquidaciones(
+      [liq({ totalImponible: 200_000_000 })],
+      40_000,
+    );
+    expect(f.sis).toBe(Math.round(3_600_000 * 0.0178));
   });
 });
 
@@ -78,13 +88,25 @@ describe("totalizarFilasPrevisionales", () => {
     const filas = filasPrevisionalesDesdeLiquidaciones(
       [
         liq({
-          costoEmpleador: { sis: 10, mutual: 20, afcEmpleador: 30 } as LiquidacionSueldo["costoEmpleador"],
+          costoEmpleador: {
+            sis: 10,
+            mutual: 20,
+            afcEmpleador: 30,
+          } as LiquidacionSueldo["costoEmpleador"],
         }),
         liq({
           id: "t2_2026-08",
           trabajadorId: "t2",
-          descuentoAFP: { porcentaje: 0, monto: 0, institucion: "AFP Inventada" },
-          costoEmpleador: { sis: 1, mutual: 2, afcEmpleador: 3 } as LiquidacionSueldo["costoEmpleador"],
+          descuentoAFP: {
+            porcentaje: 0,
+            monto: 0,
+            institucion: "AFP Inventada",
+          },
+          costoEmpleador: {
+            sis: 1,
+            mutual: 2,
+            afcEmpleador: 3,
+          } as LiquidacionSueldo["costoEmpleador"],
         }),
       ],
       40_000,
@@ -93,18 +115,34 @@ describe("totalizarFilasPrevisionales", () => {
     expect(t.totalTrabajadores).toBe(2);
     expect(t.totalCesantia).toBe(6_000 + 30 + 6_000 + 3);
     expect(t.trabajadoresAfpNoReconocida).toBe(1);
-    expect(t.totalAPagar).toBe(t.totalAFP + t.totalSalud + t.totalCesantia + t.totalMutual + t.totalSIS);
+    expect(t.totalAPagar).toBe(
+      t.totalAFP + t.totalSalud + t.totalCesantia + t.totalMutual + t.totalSIS,
+    );
   });
 });
 
 describe("resumenPrevisionalPorObra", () => {
-  const costo = { sis: 16_200, mutual: 18_500, afcEmpleador: 24_000 } as LiquidacionSueldo["costoEmpleador"];
+  const costo = {
+    sis: 16_200,
+    mutual: 18_500,
+    afcEmpleador: 24_000,
+  } as LiquidacionSueldo["costoEmpleador"];
 
   it("agrupa por la obra del snapshot de la liquidación, no por la obra actual del trabajador", () => {
     const r = resumenPrevisionalPorObra(
       [
-        liq({ id: "t1_2026-08", trabajadorId: "t1", proyectoId: "obraA", costoEmpleador: costo }),
-        liq({ id: "t2_2026-08", trabajadorId: "t2", proyectoId: "obraB", costoEmpleador: costo }),
+        liq({
+          id: "t1_2026-08",
+          trabajadorId: "t1",
+          proyectoId: "obraA",
+          costoEmpleador: costo,
+        }),
+        liq({
+          id: "t2_2026-08",
+          trabajadorId: "t2",
+          proyectoId: "obraB",
+          costoEmpleador: costo,
+        }),
       ],
       40_000,
       () => "obraZ", // el trabajador fue trasladado después: no debe re-asignar el mes cerrado
@@ -129,12 +167,19 @@ describe("resumenPrevisionalPorObra", () => {
     const r = resumenPrevisionalPorObra(
       [
         liq({ proyectoId: "obraA", costoEmpleador: costo }),
-        liq({ id: "t2_2026-08", trabajadorId: "t2", proyectoId: "obraA", estado: "borrador" }),
+        liq({
+          id: "t2_2026-08",
+          trabajadorId: "t2",
+          proyectoId: "obraA",
+          estado: "borrador",
+        }),
       ],
       40_000,
     );
     expect(r).toHaveLength(1);
     expect(r[0].totalTrabajadores).toBe(1);
-    expect(r[0].totalAPagar).toBe(114_400 + 70_000 + 6_000 + 24_000 + 18_500 + 16_200);
+    expect(r[0].totalAPagar).toBe(
+      114_400 + 70_000 + 6_000 + 24_000 + 18_500 + 16_200,
+    );
   });
 });
