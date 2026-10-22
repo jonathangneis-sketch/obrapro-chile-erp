@@ -53,6 +53,7 @@ screenshot_*.mjs
 
 # Artefactos locales (no versionar)
 *.docx
+docs/normativa/ric/*.pdf
 firestore-debug.log
 jre/
 jre21/

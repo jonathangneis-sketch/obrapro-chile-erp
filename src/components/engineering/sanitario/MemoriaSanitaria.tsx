@@ -42,6 +42,19 @@ import {
 import { LogicQMPExcepciones } from "@/lib/engines/logic-qmp-excepciones";
 import VerificacionRIDAA from "./VerificacionRIDAA";
 import type { ChequeoRIDAA } from "@/lib/sanitario/ridaa";
+import type { SanitarioMemoPayload } from "@/lib/services/pdf/generators/SanitarioMemoGenerator";
+import type {
+  RedAPResult,
+  TramoAPResult,
+  TramoAlcantarillado,
+  CamaraCI,
+  QMPResult,
+  MaterialTuberia,
+} from "@/lib/domain/sanitary/types";
+import {
+  calculateCotasCI,
+  auditTramosSewer,
+} from "@/lib/domain/sanitary/validators";
 
 // Data
 import { dotacionesDiarias } from "@/lib/data/sanitaryData";
@@ -173,6 +186,7 @@ export default function MemoriaSanitaria({
     networks,
     fittingsMap,
     sewerCamaras,
+    sewerTramos,
     designParams,
     sewerCotaInicial,
   } = estado;
@@ -611,25 +625,169 @@ export default function MemoriaSanitaria({
     chequeosRIDAARef.current = c;
   }, []);
 
+  const armarPayloadSanitario = useCallback((): SanitarioMemoPayload => {
+    const tramosFria: TramoAPResult[] = networks.AGUA_FRIA.map((s, i) => {
+      const aud = globalResultFria.segmentsAudit[i];
+      const lReal = s.longitudCm / 100;
+      const diamInt = aud?.diametroInteriorMm || 15;
+      const lEquiv = lReal * 1.5;
+      return {
+        tramo: {
+          id: s.id,
+          nombre: s.tramo || `Tramo AP-${i + 1}`,
+          longitudM: lReal,
+          diametroInteriorMm: diamInt,
+          material: (s.material as MaterialTuberia) || "PVC",
+          qmpLmin: aud?.qmpLmin ?? 0,
+          cotaOrigen: 0,
+          cotaDestino: 0,
+          esInterior: true,
+          fittings: [],
+        },
+        headLoss: {
+          velocidadMs: aud?.velocidadMs ?? 0,
+          longitudEfectiva: lEquiv,
+          jTuberiaMcaM: 0,
+          jTuberia: aud?.perdidaCargaTramoMca ?? 0,
+          jSingular: 0,
+          hfTotal: aud?.perdidaCargaTramoMca ?? 0,
+        },
+        presionFinalMca: aud?.presionResidualMca ?? 15,
+        isVelocidadOk: (aud?.velocidadMs ?? 0) <= 2.0,
+        isPresionOk: (aud?.presionResidualMca ?? 0) >= 4.0,
+        isValid: aud?.isValid ?? true,
+        warnings: aud?.warnings ?? [],
+      };
+    });
+
+    const tramosCaliente: TramoAPResult[] = networks.AGUA_CALIENTE.map((s, i) => {
+      const aud = globalResultCaliente.segmentsAudit[i];
+      const lReal = s.longitudCm / 100;
+      const diamInt = aud?.diametroInteriorMm || 15;
+      const lEquiv = lReal * 1.5;
+      return {
+        tramo: {
+          id: s.id,
+          nombre: `${s.tramo || `Tramo AC-${i + 1}`} (AC)`,
+          longitudM: lReal,
+          diametroInteriorMm: diamInt,
+          material: (s.material as MaterialTuberia) || "Cobre",
+          qmpLmin: aud?.qmpLmin ?? 0,
+          cotaOrigen: 0,
+          cotaDestino: 0,
+          esInterior: true,
+          fittings: [],
+        },
+        headLoss: {
+          velocidadMs: aud?.velocidadMs ?? 0,
+          longitudEfectiva: lEquiv,
+          jTuberiaMcaM: 0,
+          jTuberia: aud?.perdidaCargaTramoMca ?? 0,
+          jSingular: 0,
+          hfTotal: aud?.perdidaCargaTramoMca ?? 0,
+        },
+        presionFinalMca: aud?.presionResidualMca ?? 15,
+        isVelocidadOk: (aud?.velocidadMs ?? 0) <= 2.0,
+        isPresionOk: (aud?.presionResidualMca ?? 0) >= 4.0,
+        isValid: aud?.isValid ?? true,
+        warnings: aud?.warnings ?? [],
+      };
+    });
+
+    const qmpResult: QMPResult = {
+      qmp: globalResultFria.maxQmpLmin,
+      sumQI: globalResultFria.totalQiLmin,
+      formulaQMP: globalResultFria.maxQmpLmin,
+      top2QI: globalResultFria.maxQmpLmin,
+      excepcion: "FORMULA",
+    };
+
+    const redAPResult: RedAPResult = {
+      method: "EQUIVALENT_LENGTH",
+      qmpResult,
+      medidorJmapMm: globalResultFria.medidorSugeridoMm,
+      tramoResults: [...tramosFria, ...tramosCaliente],
+      isValid: globalResultFria.isValid,
+      warnings: globalResultFria.warnings ?? [],
+    };
+
+    const camarasCI: CamaraCI[] = sewerCamaras.map((c) => ({
+      id: c.id,
+      nombre: c.nombre,
+      cotaTerreno: c.cotaTerreno,
+      pendientePercent: c.pendientePercent,
+      longitudM: c.longitudM,
+      diametroColectorMm: c.diametroMm || 110,
+    }));
+    const camaraResults = calculateCotasCI(camarasCI, sewerCotaInicial);
+
+    let tramosSewer: TramoAlcantarillado[] = sewerTramos.map((st) => ({
+      id: st.id,
+      nombre: `${st.nudoOrigen} - ${st.nudoDestino}`,
+      longitudM: st.longitudM,
+      pendientePercent: st.pendientePercent,
+      diametroMm: st.diametroMm,
+      uehAcumuladas:
+        st.uehAcumuladas > 0
+          ? st.uehAcumuladas
+          : globalResultFria.totalUeh || 10,
+      cotaTerrenoOrigen: st.cotaTerrenoOrigen,
+      cotaTerrenoDestino: st.cotaTerrenoDestino,
+    }));
+
+    if (tramosSewer.length === 0 && sewerCamaras.length > 1) {
+      tramosSewer = sewerCamaras.slice(0, -1).map((c, i) => {
+        const next = sewerCamaras[i + 1];
+        return {
+          id: `tramo_c_${i}`,
+          nombre: `${c.nombre} - ${next.nombre}`,
+          longitudM: c.longitudM || 10,
+          pendientePercent: c.pendientePercent || 3,
+          diametroMm: c.diametroMm || 110,
+          uehAcumuladas: globalResultFria.totalUeh || 10,
+          cotaTerrenoOrigen: c.cotaTerreno,
+          cotaTerrenoDestino: next.cotaTerreno,
+        };
+      });
+    }
+    const sewerResults = auditTramosSewer(tramosSewer);
+
+    return {
+      projectId: isToolMode ? undefined : effectiveProjectId,
+      projectName,
+      clientName: "Cliente Proyecto (ObraPro)",
+      location: {
+        lat: "-33.4569",
+        lng: "-70.6483",
+        address: "Av. Principal 1234, Santiago",
+      },
+      date: new Date().toLocaleDateString("es-CL"),
+      bomData: bomMaterials,
+      method: "EQUIVALENT_LENGTH",
+      redAPResult,
+      sewerResults,
+      camaraResults,
+      chequeosRIDAA: chequeosRIDAARef.current,
+    };
+  }, [
+    isToolMode,
+    effectiveProjectId,
+    projectName,
+    bomMaterials,
+    networks,
+    globalResultFria,
+    globalResultCaliente,
+    sewerCamaras,
+    sewerCotaInicial,
+    sewerTramos,
+  ]);
+
   const previewPDF = async () => {
     try {
       const { SanitarioMemoGenerator } =
         await import("@/lib/services/pdf/generators/SanitarioMemoGenerator");
       const generator = new SanitarioMemoGenerator();
-      const payload = {
-        projectId: isToolMode ? undefined : effectiveProjectId,
-        projectName: projectName,
-        clientName: "Cliente Proyecto (ObraPro)",
-        location: {
-          lat: "-33.4569",
-          lng: "-70.6483",
-          address: "Av. Principal 1234, Santiago",
-        },
-        auditResult: globalResultFria,
-        bomData: bomMaterials,
-        date: new Date().toLocaleDateString("es-CL"),
-        chequeosRIDAA: chequeosRIDAARef.current,
-      };
+      const payload = armarPayloadSanitario();
       const doc = generator.generate(payload);
       const blob = doc.output("blob");
       window.open(URL.createObjectURL(blob), "_blank");
@@ -643,20 +801,7 @@ export default function MemoriaSanitaria({
       const { SanitarioMemoGenerator } =
         await import("@/lib/services/pdf/generators/SanitarioMemoGenerator");
       const generator = new SanitarioMemoGenerator();
-      const payload = {
-        projectId: isToolMode ? undefined : effectiveProjectId,
-        projectName: projectName,
-        clientName: "Cliente Proyecto (ObraPro)",
-        location: {
-          lat: "-33.4569",
-          lng: "-70.6483",
-          address: "Av. Principal 1234, Santiago",
-        },
-        auditResult: globalResultFria,
-        bomData: bomMaterials,
-        date: new Date().toLocaleDateString("es-CL"),
-        chequeosRIDAA: chequeosRIDAARef.current,
-      };
+      const payload = armarPayloadSanitario();
       generator.generate(payload);
       generator.save(
         `Memoria_SANITARIA_RIDAA_${isToolMode ? "TOOL" : effectiveProjectId}.pdf`,

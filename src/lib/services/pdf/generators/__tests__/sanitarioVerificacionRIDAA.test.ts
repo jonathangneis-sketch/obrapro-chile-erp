@@ -61,4 +61,97 @@ describe("SanitarioMemoGenerator — verificación RIDAA en el PDF", () => {
     expect(texto).toContain("no se ejecut");
     expect(texto).toContain("no acredita cumplimiento");
   });
+
+  it("vuelca los tramos de agua potable, alcantarillado y cámaras cuando se entregan los resultados", async () => {
+    const doc = new SanitarioMemoGenerator().generate({
+      ...BASE,
+      redAPResult: {
+        method: "EQUIVALENT_LENGTH",
+        qmpResult: {
+          qmp: 24.5,
+          sumQI: 42,
+          formulaQMP: 24.5,
+          top2QI: 20,
+          excepcion: "FORMULA",
+        },
+        medidorJmapMm: 19,
+        tramoResults: [
+          {
+            tramo: {
+              id: "t1",
+              nombre: "Tramo AP-1",
+              longitudM: 8.5,
+              diametroInteriorMm: 16.2,
+              material: "PPR",
+              qmpLmin: 24.5,
+              cotaOrigen: 0,
+              cotaDestino: 0,
+              esInterior: true,
+              fittings: [],
+            },
+            headLoss: {
+              velocidadMs: 1.25,
+              longitudEfectiva: 12.75,
+              jTuberiaMcaM: 0.045,
+              jTuberia: 0.573,
+              jSingular: 0,
+              hfTotal: 0.573,
+            },
+            presionFinalMca: 14.42,
+            isVelocidadOk: true,
+            isPresionOk: true,
+            isValid: true,
+            warnings: [],
+          },
+        ],
+        isValid: true,
+        warnings: [],
+      },
+      sewerResults: [
+        {
+          tramo: {
+            id: "st1",
+            nombre: "CI-1 - CI-2",
+            longitudM: 12.0,
+            pendientePercent: 3.0,
+            diametroMm: 110,
+            uehAcumuladas: 10,
+            cotaTerrenoOrigen: 100,
+            cotaTerrenoDestino: 99.5,
+          },
+          capacidadUEH: 180,
+          velocidadEstimadaMs: 0.95,
+          isCapacidadOk: true,
+          isVelocidadOk: true,
+          isValid: true,
+          warnings: [],
+        },
+      ],
+      camaraResults: [
+        {
+          camara: {
+            id: "ci1",
+            nombre: "CI-1",
+            cotaTerreno: 100,
+            pendientePercent: 3.0,
+            longitudM: 12.0,
+            diametroColectorMm: 110,
+          },
+          cotaRadierEntrada: 99.2,
+          cotaRadierSalida: 99.18,
+          alturaMm: 820,
+          isValid: true,
+          warnings: [],
+        },
+      ],
+    });
+
+    const texto = await textoDelPdf(doc);
+    expect(texto).toContain("AP-1");
+    expect(texto).toContain("CI-1");
+    expect(texto).toContain("CI-2");
+    expect(texto).not.toContain("Sin tramos de agua potable registrados.");
+    expect(texto).not.toContain("Sin tramos de alcantarillado registrados.");
+    expect(texto).not.toContain("Sin cámaras de inspección registradas.");
+  });
 });
