@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Box, Loader2, CheckCircle2, AlertTriangle, Save } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BBadge, B2BPanel } from "@/components/b2b";
 import { useAuth } from "@/contexts/AuthContext";
 import { IngenieriaRepository } from "@/lib/repositories/IngenieriaRepository";
 import {
@@ -46,8 +47,16 @@ const SISTEMAS: { value: SistemaEstructural; label: string }[] = [
 const CATEGORIAS: { value: string; label: string; importancia: number }[] = [
   { value: "I", label: "I — Menor (obras provisorias)", importancia: 1.0 },
   { value: "II", label: "II — Normal (habitacional)", importancia: 1.0 },
-  { value: "III", label: "III — Importante (escuelas, recintos públicos)", importancia: 1.2 },
-  { value: "IV", label: "IV — Esencial (hospitales, cuarteles)", importancia: 1.2 },
+  {
+    value: "III",
+    label: "III — Importante (escuelas, recintos públicos)",
+    importancia: 1.2,
+  },
+  {
+    value: "IV",
+    label: "IV — Esencial (hospitales, cuarteles)",
+    importancia: 1.2,
+  },
 ];
 
 type FormState = {
@@ -81,11 +90,10 @@ export default function EstructuralPage() {
 
   useEffect(() => {
     if (!sesion?.organizationId || !id) return;
-    IngenieriaRepository.cargarCalculo<{ input: FormState; resultado: ResultadoNCh433 }>(
-      sesion.organizationId,
-      id,
-      "estructural",
-    )
+    IngenieriaRepository.cargarCalculo<{
+      input: FormState;
+      resultado: ResultadoNCh433;
+    }>(sesion.organizationId, id, "estructural")
       .then((calc) => {
         if (calc?.data?.input) setForm(calc.data.input);
         if (calc?.data?.resultado) setResultado(calc.data.resultado);
@@ -120,7 +128,8 @@ export default function EstructuralPage() {
       return;
     }
 
-    const categoria = CATEGORIAS.find((c) => c.value === form.categoria) ?? CATEGORIAS[1];
+    const categoria =
+      CATEGORIAS.find((c) => c.value === form.categoria) ?? CATEGORIAS[1];
     const input: InputNCh433 = {
       vs30_ms,
       zona: form.zona,
@@ -176,7 +185,8 @@ export default function EstructuralPage() {
           >
             {guardando ? (
               <>
-                <Loader2 size={16} className="animate-spin" aria-hidden /> Guardando...
+                <Loader2 size={16} className="animate-spin" aria-hidden />{" "}
+                Guardando...
               </>
             ) : (
               <>
@@ -188,7 +198,7 @@ export default function EstructuralPage() {
       >
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
-            NCh 433
+            NCh433 Of.96 Mod.2009 (DS61/2011)
           </span>
           {resultado && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
@@ -200,126 +210,198 @@ export default function EstructuralPage() {
       </EncabezadoPagina>
 
       <div className="flex flex-col gap-6">
-          {/* Formulario */}
+        {/*
+            Aviso de alcance (Parte F). Lo que sale de esta pantalla es
+            PRE-DIMENSIONAMIENTO de referencia: el motor implementa la
+            NCh433.Of1996 Mod.2009 (DS61/2011) de forma simplificada —el
+            período fundamental T* es una estimación empírica, no un análisis
+            modal— y el proyecto ejecutivo lo firma un ingeniero civil
+            estructural. DS N°10/2018 y LGUC Art. 17 lo exigen; no es una
+            formalidad de la interfaz.
+          */}
+        <B2BPanel marcas className="p-4 @xl:p-5">
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              size={18}
+              aria-hidden
+              className="shrink-0 mt-0.5"
+              style={{ color: "var(--status-warning)" }}
+            />
+            <div className="flex flex-col gap-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="text-[12px] font-bold"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Pre-dimensionamiento de referencia — no es el proyecto
+                  ejecutivo
+                </span>
+                <B2BBadge tono="alerta">Requiere firma profesional</B2BBadge>
+              </div>
+              <p
+                className="text-[12px] leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Los resultados de esta pantalla (coeficiente sísmico, cortante
+                basal, espesores y armaduras de referencia) provienen de
+                cálculos simplificados: el período fundamental T* es una
+                estimación empírica y no un análisis modal, como exige el Art.
+                6.2.4 de la norma. El proyecto ejecutivo lo calcula y lo firma
+                un ingeniero civil estructural habilitado (DS N°10/2018 y LGUC
+                Art. 17). No usar estos valores para emitir planos ni para
+                declarar una instalación.
+              </p>
+            </div>
+          </div>
+        </B2BPanel>
+
+        {/* Formulario */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm flex items-start gap-6"
+        >
+          <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] rounded-lg hidden @xl:flex items-center justify-center shrink-0">
+            <Box size={24} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-base font-bold text-[var(--text-primary)] mb-4">
+              Parámetros del edificio
+            </h2>
+            <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
+              <Field label="Zona Sísmica">
+                <select
+                  value={form.zona}
+                  onChange={(e) =>
+                    handleChange({ zona: e.target.value as ZonaSismica })
+                  }
+                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+                >
+                  {ZONAS.map((z) => (
+                    <option key={z.value} value={z.value}>
+                      {z.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Vs30 (m/s)">
+                <input
+                  type="number"
+                  min={0}
+                  value={form.vs30}
+                  onChange={(e) => handleChange({ vs30: e.target.value })}
+                  placeholder="ej. 400"
+                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+                />
+              </Field>
+              <Field label="Sistema Estructural">
+                <select
+                  value={form.sistema}
+                  onChange={(e) =>
+                    handleChange({
+                      sistema: e.target.value as SistemaEstructural,
+                    })
+                  }
+                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+                >
+                  {SISTEMAS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="N° de Pisos">
+                <input
+                  type="number"
+                  min={1}
+                  value={form.pisos}
+                  onChange={(e) => handleChange({ pisos: e.target.value })}
+                  placeholder="ej. 5"
+                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+                />
+              </Field>
+              <Field label="Peso Sísmico W (kN)">
+                <input
+                  type="number"
+                  min={0}
+                  value={form.pesoW}
+                  onChange={(e) => handleChange({ pesoW: e.target.value })}
+                  placeholder="ej. 12000"
+                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+                />
+              </Field>
+              <Field label="Categoría del Edificio">
+                <select
+                  value={form.categoria}
+                  onChange={(e) => handleChange({ categoria: e.target.value })}
+                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+                >
+                  {CATEGORIAS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Resultado */}
+        {resultado && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm flex items-start gap-6"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
           >
-            <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] rounded-lg hidden @xl:flex items-center justify-center shrink-0">
-              <Box size={24} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-base font-bold text-[var(--text-primary)] mb-4">
-                Parámetros del edificio
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Resultado
               </h2>
-              <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
-                <Field label="Zona Sísmica">
-                  <select
-                    value={form.zona}
-                    onChange={(e) => handleChange({ zona: e.target.value as ZonaSismica })}
-                    className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
-                  >
-                    {ZONAS.map((z) => (
-                      <option key={z.value} value={z.value}>{z.label}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Vs30 (m/s)">
-                  <input
-                    type="number"
-                    min={0}
-                    value={form.vs30}
-                    onChange={(e) => handleChange({ vs30: e.target.value })}
-                    placeholder="ej. 400"
-                    className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
-                  />
-                </Field>
-                <Field label="Sistema Estructural">
-                  <select
-                    value={form.sistema}
-                    onChange={(e) => handleChange({ sistema: e.target.value as SistemaEstructural })}
-                    className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
-                  >
-                    {SISTEMAS.map((s) => (
-                      <option key={s.value} value={s.value}>{s.label}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="N° de Pisos">
-                  <input
-                    type="number"
-                    min={1}
-                    value={form.pisos}
-                    onChange={(e) => handleChange({ pisos: e.target.value })}
-                    placeholder="ej. 5"
-                    className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
-                  />
-                </Field>
-                <Field label="Peso Sísmico W (kN)">
-                  <input
-                    type="number"
-                    min={0}
-                    value={form.pesoW}
-                    onChange={(e) => handleChange({ pesoW: e.target.value })}
-                    placeholder="ej. 12000"
-                    className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
-                  />
-                </Field>
-                <Field label="Categoría del Edificio">
-                  <select
-                    value={form.categoria}
-                    onChange={(e) => handleChange({ categoria: e.target.value })}
-                    className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
-                  >
-                    {CATEGORIAS.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Resultado */}
-          {resultado && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <h2 className="text-base font-bold text-[var(--text-primary)]">Resultado</h2>
-                {ultimoGuardado && (
-                  <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                    Guardado {new Date(ultimoGuardado).toLocaleString("es-CL")}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4 mb-4">
-                <Metric label="Clase de Suelo" value={resultado.claseSuelo} />
-                <Metric label="Coef. Sísmico Cs" value={resultado.Cs_usado.toFixed(4)} sub={resultado.gobernadoPor} />
-                <Metric label="Cortante Basal V" value={`${resultado.cortante_base_V_kN.toFixed(1)} kN`} />
-                <Metric label="Factor R" value={resultado.factor_R.toString()} sub={resultado.descripcion_sistema} />
-              </div>
-              <p className="text-xs text-[var(--text-muted)] mb-3">{resultado.descripcion_suelo}</p>
-              {resultado.advertencias.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  {resultado.advertencias.map((a, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-2 text-xs text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg p-2.5"
-                    >
-                      <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-                      <span>{a}</span>
-                    </div>
-                  ))}
-                </div>
+              {ultimoGuardado && (
+                <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                  Guardado {new Date(ultimoGuardado).toLocaleString("es-CL")}
+                </span>
               )}
-            </motion.div>
-          )}
+            </div>
+            <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4 mb-4">
+              <Metric label="Clase de Suelo" value={resultado.claseSuelo} />
+              <Metric
+                label="Coef. Sísmico Cs"
+                value={resultado.Cs_usado.toFixed(4)}
+                sub={resultado.gobernadoPor}
+              />
+              <Metric
+                label="Cortante Basal V"
+                value={`${resultado.cortante_base_V_kN.toFixed(1)} kN`}
+              />
+              <Metric
+                label="Factor R"
+                value={resultado.factor_R.toString()}
+                sub={resultado.descripcion_sistema}
+              />
+            </div>
+            <p className="text-xs text-[var(--text-muted)] mb-3">
+              {resultado.descripcion_suelo}
+            </p>
+            {resultado.advertencias.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {resultado.advertencias.map((a, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-2 text-xs text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg p-2.5"
+                  >
+                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                    <span>{a}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
 
-          <PredimensionamientoPanel />
+        <PredimensionamientoPanel />
       </div>
     </div>
   );
@@ -333,7 +415,9 @@ export default function EstructuralPage() {
 // que los cálculos rápidos de suelos/topografía.
 
 function PredimensionamientoPanel() {
-  const [tipo, setTipo] = useState<"losa" | "viga" | "pilar" | "zapata">("losa");
+  const [tipo, setTipo] = useState<"losa" | "viga" | "pilar" | "zapata">(
+    "losa",
+  );
 
   return (
     <motion.div
@@ -345,7 +429,8 @@ function PredimensionamientoPanel() {
         Predimensionamiento de Elementos
       </h2>
       <p className="text-xs text-[var(--text-muted)] mb-4">
-        Prediseño de referencia (NCh 430) — no reemplaza el cálculo estructural definitivo con firma de Ingeniero Civil habilitado.
+        Prediseño de referencia (NCh 430) — no reemplaza el cálculo estructural
+        definitivo con firma de Ingeniero Civil habilitado.
       </p>
       <div className="flex gap-2 mb-5 flex-wrap">
         {(
@@ -390,18 +475,42 @@ function CalcLosa() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         <Field label="Luz libre (m)">
-          <input type="number" min={0} value={luce} onChange={(e) => setLuce(e.target.value)} placeholder="ej. 4.5" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={luce}
+            onChange={(e) => setLuce(e.target.value)}
+            placeholder="ej. 4.5"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
         <Field label="Sobrecarga w (kN/m²)">
-          <input type="number" min={0} value={w} onChange={(e) => setW(e.target.value)} placeholder="ej. 3" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={w}
+            onChange={(e) => setW(e.target.value)}
+            placeholder="ej. 3"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button
+        onClick={calcular}
+        type="button"
+        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+      >
+        Calcular
+      </button>
       {r && (
         <>
           <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
             <Metric label="Espesor mín." value={`${r.espesorMinMm} mm`} />
-            <Metric label="Flecha máx." value={`${r.flechaMaxMm.toFixed(1)} mm`} sub={r.cumpleFlechaMin ? "cumple" : "no cumple"} />
+            <Metric
+              label="Flecha máx."
+              value={`${r.flechaMaxMm.toFixed(1)} mm`}
+              sub={r.cumpleFlechaMin ? "cumple" : "no cumple"}
+            />
             <Metric label="Momento" value={`${r.momentoKNm} kN·m`} />
             <Metric label="Cortante" value={`${r.cortanteKN} kN`} />
           </div>
@@ -424,19 +533,42 @@ function CalcViga() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         <Field label="Luz libre (m)">
-          <input type="number" min={0} value={luce} onChange={(e) => setLuce(e.target.value)} placeholder="ej. 6" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={luce}
+            onChange={(e) => setLuce(e.target.value)}
+            placeholder="ej. 6"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
         <Field label="Carga distribuida w (kN/m)">
-          <input type="number" min={0} value={w} onChange={(e) => setW(e.target.value)} placeholder="ej. 15" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={w}
+            onChange={(e) => setW(e.target.value)}
+            placeholder="ej. 15"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button
+        onClick={calcular}
+        type="button"
+        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+      >
+        Calcular
+      </button>
       {r && (
         <>
           <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
             <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
             <Metric label="Base recomendada" value={`${r.baseRecomMm} mm`} />
-            <Metric label="Armadura (+)" value={`${r.armaduraPositiva_cm2} cm²`} />
+            <Metric
+              label="Armadura (+)"
+              value={`${r.armaduraPositiva_cm2} cm²`}
+            />
             <Metric label="Armadura (-)" value={`${r.armaduraNeg_cm2} cm²`} />
           </div>
           <ObservacionesList items={r.observaciones} />
@@ -454,30 +586,78 @@ function CalcPilar() {
   const [r, setR] = useState<PilarResult | null>(null);
   const calcular = () => {
     if (!Number(largo) || !Number(ancho) || !Number(alto) || !Number(p)) return;
-    setR(StructuralEngine.calcPilar(Number(largo), Number(ancho), Number(alto), Number(p)));
+    setR(
+      StructuralEngine.calcPilar(
+        Number(largo),
+        Number(ancho),
+        Number(alto),
+        Number(p),
+      ),
+    );
   };
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4">
         <Field label="Largo sección (cm)">
-          <input type="number" min={0} value={largo} onChange={(e) => setLargo(e.target.value)} placeholder="30" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={largo}
+            onChange={(e) => setLargo(e.target.value)}
+            placeholder="30"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
         <Field label="Ancho sección (cm)">
-          <input type="number" min={0} value={ancho} onChange={(e) => setAncho(e.target.value)} placeholder="30" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={ancho}
+            onChange={(e) => setAncho(e.target.value)}
+            placeholder="30"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
         <Field label="Altura libre (m)">
-          <input type="number" min={0} value={alto} onChange={(e) => setAlto(e.target.value)} placeholder="2.8" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={alto}
+            onChange={(e) => setAlto(e.target.value)}
+            placeholder="2.8"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
         <Field label="Carga axial P (kN)">
-          <input type="number" min={0} value={p} onChange={(e) => setP(e.target.value)} placeholder="800" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={p}
+            onChange={(e) => setP(e.target.value)}
+            placeholder="800"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button
+        onClick={calcular}
+        type="button"
+        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+      >
+        Calcular
+      </button>
       {r && (
         <>
           <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
-            <Metric label="Esbeltez λ" value={r.esbeltez.toString()} sub={r.cumpleEsbeltez ? "cumple" : "no cumple"} />
-            <Metric label="P crítica Euler" value={`${r.cargaCriticaEulerKN} kN`} />
+            <Metric
+              label="Esbeltez λ"
+              value={r.esbeltez.toString()}
+              sub={r.cumpleEsbeltez ? "cumple" : "no cumple"}
+            />
+            <Metric
+              label="P crítica Euler"
+              value={`${r.cargaCriticaEulerKN} kN`}
+            />
             <Metric label="Acero mín." value={`${r.pAreaMinCm2} cm²`} />
           </div>
           <ObservacionesList items={r.observaciones} />
@@ -499,13 +679,33 @@ function CalcZapata() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         <Field label="Carga P (kN)">
-          <input type="number" min={0} value={p} onChange={(e) => setP(e.target.value)} placeholder="800" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={p}
+            onChange={(e) => setP(e.target.value)}
+            placeholder="800"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
         <Field label="Tensión admisible σ (kN/m²)">
-          <input type="number" min={0} value={sigma} onChange={(e) => setSigma(e.target.value)} placeholder="150" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+          <input
+            type="number"
+            min={0}
+            value={sigma}
+            onChange={(e) => setSigma(e.target.value)}
+            placeholder="150"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
         </Field>
       </div>
-      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      <button
+        onClick={calcular}
+        type="button"
+        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+      >
+        Calcular
+      </button>
       {r && (
         <>
           <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
@@ -525,7 +725,10 @@ function ObservacionesList({ items }: { items: string[] }) {
   return (
     <div className="flex flex-col gap-2">
       {items.map((a, i) => (
-        <div key={i} className="flex items-start gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-2.5">
+        <div
+          key={i}
+          className="flex items-start gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-2.5"
+        >
           <AlertTriangle size={13} className="shrink-0 mt-0.5" />
           <span>{a}</span>
         </div>
@@ -534,7 +737,13 @@ function ObservacionesList({ items }: { items: string[] }) {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
       <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase mb-1">
@@ -545,14 +754,28 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Metric({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Metric({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+}) {
   return (
     <div className="min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-3">
       <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-1">
         {label}
       </div>
-      <div className="text-lg font-bold text-[var(--text-primary)] font-mono break-words">{value}</div>
-      {sub && <div className="text-[10px] text-[var(--text-muted)] mt-0.5 break-words">{sub}</div>}
+      <div className="text-lg font-bold text-[var(--text-primary)] font-mono break-words">
+        {value}
+      </div>
+      {sub && (
+        <div className="text-[10px] text-[var(--text-muted)] mt-0.5 break-words">
+          {sub}
+        </div>
+      )}
     </div>
   );
 }

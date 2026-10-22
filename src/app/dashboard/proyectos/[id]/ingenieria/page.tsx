@@ -53,7 +53,8 @@ const MODULES: ModuleConfig[] = [
     disciplina: "electrico",
     title: "Eléctrico",
     subtitle: "Instalaciones",
-    description: "Tableros, circuitos, conductores y verificación RIC completa.",
+    description:
+      "Tableros, circuitos, conductores y verificación RIC completa.",
     icon: Zap,
     accent: "#eab308",
     normativa: "Pliegos RIC SEC N°01 al N°19",
@@ -83,7 +84,8 @@ const MODULES: ModuleConfig[] = [
     disciplina: "termico",
     title: "Térmico",
     subtitle: "Instalaciones",
-    description: "Envolvente térmica CEV, acondicionamiento y certificación MINVU.",
+    description:
+      "Envolvente térmica CEV, acondicionamiento y certificación MINVU.",
     icon: Thermometer,
     accent: "#f43f5e",
     normativa: "NCh 853 · OGUC Art. 4.1.10",
@@ -93,14 +95,15 @@ const MODULES: ModuleConfig[] = [
     disciplina: "estructural",
     title: "Estructural",
     subtitle: "Cálculo Avanzado",
-    description: "Análisis sísmico NCh 433, vigas HA, losas, pilares y zapatas.",
+    description:
+      "Análisis sísmico NCh 433, vigas HA, losas, pilares y zapatas.",
     icon: FlaskConical,
     accent: "#64748b",
     // FIX 07-ago-2026 (auditoría de ingeniería): decía "NCh 433:2009", pero la
     // página de Estructural usa engines/motor-nch433-2026.ts — la norma
     // publicada este año, no la de 2009. La etiqueta llevaba meses sin
     // reflejar el motor real.
-    normativa: "NCh 433:2026 · NCh 430 · NCh 427",
+    normativa: "NCh433 Of.96 Mod.2009 (DS61/2011) · NCh 430 · NCh 427",
     isPro: true,
     group: "calculo",
   },
@@ -146,8 +149,16 @@ const MODULES: ModuleConfig[] = [
 ];
 
 const GROUPS = [
-  { id: "instalaciones", label: "Instalaciones", description: "Sistemas del edificio" },
-  { id: "calculo", label: "Cálculo Estructural", description: "Análisis y presupuesto" },
+  {
+    id: "instalaciones",
+    label: "Instalaciones",
+    description: "Sistemas del edificio",
+  },
+  {
+    id: "calculo",
+    label: "Cálculo Estructural",
+    description: "Análisis y presupuesto",
+  },
   { id: "modelado", label: "Modelado Digital", description: "Geometría y BIM" },
 ] as const;
 
@@ -155,7 +166,13 @@ const GROUPS = [
 
 const ESTADO_CONFIG: Record<
   EstadoModuloIngenieria,
-  { label: string; icon: React.ElementType; color: string; bg: string; dot: string }
+  {
+    label: string;
+    icon: React.ElementType;
+    color: string;
+    bg: string;
+    dot: string;
+  }
 > = {
   sin_datos: {
     label: "Sin iniciar",
@@ -258,10 +275,10 @@ function ModuleCard({
         {/* Footer: estado (indicador LED) */}
         <div className="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
+            <span className={`w-2 h-2 ${cfg.dot}`} />
             <span
-              className={`w-2 h-2 ${cfg.dot}`}
-            />
-            <span className={`font-mono text-[10px] font-bold uppercase tracking-wider ${cfg.color}`}>
+              className={`font-mono text-[10px] font-bold uppercase tracking-wider ${cfg.color}`}
+            >
               {cfg.label}
             </span>
           </div>
@@ -315,7 +332,6 @@ export default function IngenieriaHubPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 pb-20">
-
       {/* ── Breadcrumb ──────────────────────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -323,7 +339,10 @@ export default function IngenieriaHubPage() {
         transition={{ duration: 0.2 }}
         className="mb-8"
       >
-        <BackLink href={`/dashboard/proyectos/${id}`} label="Volver al Proyecto" />
+        <BackLink
+          href={`/dashboard/proyectos/${id}`}
+          label="Volver al Proyecto"
+        />
       </motion.div>
 
       {/* ── Header + Stats ─────────────────────────────────────────────────── */}
@@ -353,9 +372,11 @@ export default function IngenieriaHubPage() {
             {/* Big fraction */}
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-5xl font-bold text-[var(--text-primary)] leading-none">
-                {String(totalCalculados).padStart(2, '0')}
+                {String(totalCalculados).padStart(2, "0")}
               </span>
-              <span className="font-mono text-xl text-[var(--text-muted)]">/ {String(MODULES.length).padStart(2, '0')}</span>
+              <span className="font-mono text-xl text-[var(--text-muted)]">
+                / {String(MODULES.length).padStart(2, "0")}
+              </span>
             </div>
 
             {/* Chips de estado */}
@@ -419,18 +440,21 @@ export default function IngenieriaHubPage() {
                 </div>
                 <div className="flex items-center gap-2 font-mono text-[10px] font-bold text-[var(--text-muted)]">
                   <TrendingUp size={12} />
-                  {String(groupCompleted).padStart(2, '0')}/{String(groupModules.length).padStart(2, '0')}
+                  {String(groupCompleted).padStart(2, "0")}/
+                  {String(groupModules.length).padStart(2, "0")}
                 </div>
               </div>
 
               {/* Cards Grid */}
-              <div className={`grid gap-4 ${
-                groupModules.length === 4
-                  ? "grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4"
-                  : groupModules.length === 3
-                  ? "grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3"
-                  : "grid-cols-1 @xl:grid-cols-2"
-              }`}>
+              <div
+                className={`grid gap-4 ${
+                  groupModules.length === 4
+                    ? "grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4"
+                    : groupModules.length === 3
+                      ? "grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3"
+                      : "grid-cols-1 @xl:grid-cols-2"
+                }`}
+              >
                 {groupModules.map((m, idx) => (
                   <ModuleCard
                     key={m.disciplina}

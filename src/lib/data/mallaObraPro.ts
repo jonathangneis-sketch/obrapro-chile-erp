@@ -206,7 +206,7 @@ export const MALLA_OBRAPRO: Asignatura[] = [
     nombre: "Diseño Sísmico",
     semestre: 4,
     descripcion:
-      "Análisis sísmico según NCh 433:2009 actualización 2026 y DS N°61.",
+      "Análisis sísmico según NCh433.Of1996 Mod.2009 (DS61/2011) y DS N°61.",
   },
   {
     codigo: "OP-403",
