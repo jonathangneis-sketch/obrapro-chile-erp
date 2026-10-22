@@ -670,7 +670,8 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           valor: Number(maxVelocidad.toFixed(2)),
           unidad: "m/s",
           limiteNormativo: "≤ 20 m/s",
-          normativa: "Resguardo de diseño (DS N°66 45.2.9 d: 40 m/s sobre presión directa)",
+          normativa:
+            "Resguardo de diseño (DS N°66 45.2.9 d: 40 m/s sobre presión directa)",
           cumple: maxVelocidad <= 20,
         },
       ],
@@ -714,10 +715,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div
-      className="pb-24"
-      style={{ background: "var(--bg-base)" }}
-    >
+    <div className="pb-24" style={{ background: "var(--bg-base)" }}>
       {/* ── HEADER ───────────────────────────────────────────────────────── */}
       <div
         className="relative overflow-hidden rounded-2xl border m-4 md:m-6"
@@ -760,8 +758,8 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 className="text-[10px] mt-0.5"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Renouard lineal · Tabla IX accesorios · QMS simultáneo ·
-                Batería GLP
+                Renouard lineal · Tabla IX accesorios · QMS simultáneo · Batería
+                GLP
               </p>
             </div>
           </div>
@@ -873,9 +871,15 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                   style={{ color: "#F97316" }}
                 />
               ) : syncStatus === "SUCCESS" ? (
-                <CheckCircle2 size={12} className="text-[var(--status-success)]" />
+                <CheckCircle2
+                  size={12}
+                  className="text-[var(--status-success)]"
+                />
               ) : syncStatus === "ERROR" ? (
-                <AlertTriangle size={12} className="text-[var(--status-error)]" />
+                <AlertTriangle
+                  size={12}
+                  className="text-[var(--status-error)]"
+                />
               ) : (
                 <Database size={12} style={{ color: "#F97316" }} />
               )}
@@ -1035,11 +1039,18 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
       {/* ── Advertencia de Fase Beta ── */}
       <div className="mx-4 md:mx-6 mb-4 p-4 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] flex items-start gap-3">
-        <AlertTriangle className="text-[var(--status-warning)] shrink-0 mt-0.5" size={18} />
+        <AlertTriangle
+          className="text-[var(--status-warning)] shrink-0 mt-0.5"
+          size={18}
+        />
         <div>
-          <h4 className="text-[13px] font-bold text-[var(--status-warning)]">Módulo en Fase Beta (Renouard BP)</h4>
+          <h4 className="text-[13px] font-bold text-[var(--status-warning)]">
+            Módulo en Fase Beta (Renouard BP)
+          </h4>
           <p className="text-[12px] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)] leading-relaxed mt-1">
-            Los cálculos de pérdida de carga basados en la fórmula de Renouard simplificada están en fase de calibración. Verifica los resultados manualmente antes de incluirlos en el anexo de cálculo SEC.
+            Los cálculos de pérdida de carga basados en la fórmula de Renouard
+            simplificada están en fase de calibración. Verifica los resultados
+            manualmente antes de incluirlos en el anexo de cálculo SEC.
           </p>
         </div>
       </div>
@@ -1092,16 +1103,18 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           </div>
           <div className="p-2 overflow-x-auto">
             <div className="min-w-[960px]">
-            <EnterpriseDataGrid
-              columns={gridColumns}
-              data={gridData}
-              onChange={handleCircuitsChange}
-              onDeleteRow={deleteTramo}
-              emptyMessage="Sin tramos. Agrega el primero con el botón de arriba."
-              rowClassName={(row) =>
-                row.status === "FALLA" ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]" : ""
-              }
-            />
+              <EnterpriseDataGrid
+                columns={gridColumns}
+                data={gridData}
+                onChange={handleCircuitsChange}
+                onDeleteRow={deleteTramo}
+                emptyMessage="Sin tramos. Agrega el primero con el botón de arriba."
+                rowClassName={(row) =>
+                  row.status === "FALLA"
+                    ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
+                    : ""
+                }
+              />
             </div>
           </div>
         </div>
@@ -1380,7 +1393,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               className="flex flex-wrap items-center gap-2 px-4 py-3 border-b"
               style={{ borderColor: "var(--border-subtle)" }}
             >
-              <ShieldAlert size={13} className="shrink-0" style={{ color: "#DC2626" }} />
+              <ShieldAlert
+                size={13}
+                className="shrink-0"
+                style={{ color: "#DC2626" }}
+              />
               <div className="min-w-0 flex-1">
                 <p
                   className="text-[10px] font-black uppercase tracking-widest"
@@ -1770,14 +1787,24 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               className="px-4 pb-3 flex flex-wrap gap-x-4 gap-y-0.5 border-t"
               style={{ borderColor: "var(--border-subtle)", paddingTop: 8 }}
             >
-              <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
-                <b>Art. 70.2.1 (Tabla XX) — criterio provisional:</b> V_min (m³) = P (kW) − 8 [P &gt; 16 kW]
+              <p
+                className="text-[9.5px]"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <b>Art. 70.2.1 (Tabla XX) — criterio provisional:</b> V_min (m³)
+                = P (kW) − 8 [P &gt; 16 kW]
               </p>
-              <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
-                <b>Art. 70.2.2 (Tabla XXI) — criterio provisional:</b> A_min = P × 4 cm²
-                (directa) / P × 5 cm² (indirecta) [P &gt; 25 kW]
+              <p
+                className="text-[9.5px]"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <b>Art. 70.2.2 (Tabla XXI) — criterio provisional:</b> A_min = P
+                × 4 cm² (directa) / P × 5 cm² (indirecta) [P &gt; 25 kW]
               </p>
-              <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
+              <p
+                className="text-[9.5px]"
+                style={{ color: "var(--text-muted)" }}
+              >
                 <Home size={8} className="inline mr-0.5" />
                 Tipo A: combustión con aire interior — sin flue propio
                 (calefones murales, calefactores).
@@ -1791,6 +1818,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
         {/* ── VERIFICACIÓN DS 66 ─────────────────────────────────────────── */}
         <VerificacionDS66
+          projectId={projectId}
           tramos={tramos}
           gasType={gasType}
           potenciaTotalKw={artefactos.reduce((s, a) => s + a.potenciaKw, 0)}
@@ -1823,12 +1851,14 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 unidad: "m/s",
                 limiteNormativo: "≤ 20 m/s",
                 cumple: maxVelocidad <= 20,
-                normativa: "Resguardo de diseño (DS N°66 45.2.9 d: 40 m/s sobre presión directa)",
+                normativa:
+                  "Resguardo de diseño (DS N°66 45.2.9 d: 40 m/s sobre presión directa)",
               },
               ...(resultado?.qmsResult
                 ? [
                     {
-                      descripcion: "Caudal de diseño (simultaneidad 1,0, DS N°66 45.2.9 b.2)",
+                      descripcion:
+                        "Caudal de diseño (simultaneidad 1,0, DS N°66 45.2.9 b.2)",
                       valorCalculado:
                         resultado.qmsResult.caudalSimultaneoM3h.toFixed(4),
                       unidad: "m³/h",

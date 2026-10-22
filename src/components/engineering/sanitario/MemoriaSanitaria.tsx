@@ -428,8 +428,12 @@ export default function MemoriaSanitaria({
           longTotal: lTotal.toFixed(2),
           diametro: diam,
           velocidad: aud?.velocidadMs ? aud.velocidadMs.toFixed(2) : "0.00",
-          perdida: aud?.perdidaCargaTramoMca ? aud.perdidaCargaTramoMca.toFixed(3) : "0.000",
-          p_res: aud?.presionResidualMca ? aud.presionResidualMca.toFixed(2) : "0.00",
+          perdida: aud?.perdidaCargaTramoMca
+            ? aud.perdidaCargaTramoMca.toFixed(3)
+            : "0.000",
+          p_res: aud?.presionResidualMca
+            ? aud.presionResidualMca.toFixed(2)
+            : "0.00",
           status: aud?.isValid ? "CUMPLE" : "FALLA",
         };
       },
@@ -743,16 +747,28 @@ export default function MemoriaSanitaria({
       {/* METADATA BLOCK BRUTALIST */}
       <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
         <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">Presión Matriz / Red</span>
-          <span className="block text-2xl font-black break-words">15.00 m.c.a.</span>
+          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+            Presión Matriz / Red
+          </span>
+          <span className="block text-2xl font-black break-words">
+            15.00 m.c.a.
+          </span>
         </div>
         <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">Ecuación Fricción Activa</span>
-          <span className="block text-2xl font-black break-words text-[var(--status-info)]">FAIR-WHIPPLE</span>
+          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+            Ecuación Fricción Activa
+          </span>
+          <span className="block text-2xl font-black break-words text-[var(--status-info)]">
+            FAIR-WHIPPLE
+          </span>
         </div>
         <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">Cálculo Caudales</span>
-          <span className="block text-2xl font-black break-words text-[var(--status-success)]">NCh 2485 + RIDAA</span>
+          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+            Cálculo Caudales
+          </span>
+          <span className="block text-2xl font-black break-words text-[var(--status-success)]">
+            NCh 2485 + RIDAA
+          </span>
         </div>
       </div>
 
@@ -815,7 +831,10 @@ export default function MemoriaSanitaria({
               Consumo Diario Total
             </p>
             <p className="text-3xl font-black text-[var(--bg-surface)] break-all">
-              {consumoDiarioTotal} <span className="text-sm font-mono text-[var(--text-muted)]">L/día</span>
+              {consumoDiarioTotal}{" "}
+              <span className="text-sm font-mono text-[var(--text-muted)]">
+                L/día
+              </span>
             </p>
           </div>
         </div>
@@ -864,20 +883,24 @@ export default function MemoriaSanitaria({
               </div>
               <div className="border-2 border-[var(--text-primary)] overflow-x-auto">
                 <div className="min-w-[1100px]">
-                <EnterpriseDataGrid
-                  columns={apColumns}
-                  data={apData}
-                  onChange={handleAPChange}
-                  onDeleteRow={(idx) => {
-                    const list =
-                      networks[activeNetwork as "AGUA_FRIA" | "AGUA_CALIENTE"];
-                    if (list.length > 1) deleteAPSegment(idx);
-                  }}
-                  emptyMessage="No hay tramos registrados."
-                  rowClassName={(row) =>
-                    row.status === "FALLA" ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]" : ""
-                  }
-                />
+                  <EnterpriseDataGrid
+                    columns={apColumns}
+                    data={apData}
+                    onChange={handleAPChange}
+                    onDeleteRow={(idx) => {
+                      const list =
+                        networks[
+                          activeNetwork as "AGUA_FRIA" | "AGUA_CALIENTE"
+                        ];
+                      if (list.length > 1) deleteAPSegment(idx);
+                    }}
+                    emptyMessage="No hay tramos registrados."
+                    rowClassName={(row) =>
+                      row.status === "FALLA"
+                        ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]"
+                        : ""
+                    }
+                  />
                 </div>
               </div>
             </div>
@@ -899,18 +922,20 @@ export default function MemoriaSanitaria({
                 </button>
               </div>
               <div className="overflow-x-auto">
-              <div className="min-w-[640px]">
-              <EnterpriseDataGrid
-                columns={sewerCamarasColumns}
-                data={sewerCamarasData}
-                onChange={handleSewerCamarasChange}
-                onDeleteRow={(idx) => {
-                  if (sewerCamaras.length > 1)
-                    setSewerCamaras((prev) => prev.filter((_, i) => i !== idx));
-                }}
-                emptyMessage="No hay cámaras registradas."
-              />
-              </div>
+                <div className="min-w-[640px]">
+                  <EnterpriseDataGrid
+                    columns={sewerCamarasColumns}
+                    data={sewerCamarasData}
+                    onChange={handleSewerCamarasChange}
+                    onDeleteRow={(idx) => {
+                      if (sewerCamaras.length > 1)
+                        setSewerCamaras((prev) =>
+                          prev.filter((_, i) => i !== idx),
+                        );
+                    }}
+                    emptyMessage="No hay cámaras registradas."
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -920,10 +945,18 @@ export default function MemoriaSanitaria({
       {/* VERIFICACIÓN RIDAA */}
       <div className="mt-8">
         <VerificacionRIDAA
-          artefactos={networks.AGUA_FRIA.map((s) => ({ id: s.artefactoId, cantidad: s.cantidad }))}
+          projectId={projectId}
+          artefactos={networks.AGUA_FRIA.map((s) => ({
+            id: s.artefactoId,
+            cantidad: s.cantidad,
+          }))}
           consumoDiarioM3={consumoDiarioTotal / 1000}
           tramosAlcantarillado={estado.sewerTramos}
-          camaras={sewerCamaras.map((c) => ({ nombre: c.nombre, longitudM: c.longitudM, diametroMm: c.diametroMm ?? 110 }))}
+          camaras={sewerCamaras.map((c) => ({
+            nombre: c.nombre,
+            longitudM: c.longitudM,
+            diametroMm: c.diametroMm ?? 110,
+          }))}
         />
       </div>
 

@@ -53,7 +53,13 @@ export type HerramientaId =
   | "ridda"
   | "cuadro-cargas-sec"
   | "programacion"
-  | "sso";
+  | "sso"
+  // Pestañas de verificacion normativa (Parte A, 0.30.0): antes vivian en
+  // useState y se perdian al cambiar de pestaña.
+  | "verificacion-ric"
+  | "cortocircuito-ric"
+  | "verificacion-ridaa"
+  | "verificacion-ds66";
 
 export interface EstadoHerramienta<T> {
   data: T;

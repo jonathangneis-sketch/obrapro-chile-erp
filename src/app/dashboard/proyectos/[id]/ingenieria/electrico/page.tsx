@@ -21,7 +21,9 @@ import CortocircuitoRIC from "@/components/engineering/electrico/CortocircuitoRI
 
 export default function ElectricoPage() {
   const { id } = useParams<{ id: string }>();
-  const [activeTab, setActiveTab] = useState<"cargas" | "alimentador" | "tierra" | "verificacion" | "cortocircuito">("cargas");
+  const [activeTab, setActiveTab] = useState<
+    "cargas" | "alimentador" | "tierra" | "verificacion" | "cortocircuito"
+  >("cargas");
   const [licencia, setLicencia] = useState<"A" | "B" | "C" | "D">("D");
 
   return (
@@ -79,14 +81,16 @@ export default function ElectricoPage() {
           >
             Verificación RIC
           </button>
-          
+
           {licencia !== "D" && (
             <button
               disabled
               className="hidden @5xl:block px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed relative group border-t-2 border-transparent"
             >
               RIC N°13 - S/E
-              <span className="absolute top-1 right-1 text-[9.5px] text-[var(--text-muted)]">PRÓX.</span>
+              <span className="absolute top-1 right-1 text-[9.5px] text-[var(--text-muted)]">
+                PRÓX.
+              </span>
             </button>
           )}
         </div>
@@ -94,9 +98,11 @@ export default function ElectricoPage() {
         {/* License Selector pulled to the right side of the tabs row */}
         <div className="flex-1 flex justify-start @5xl:justify-end items-center px-4 py-3 bg-[var(--bg-base)] border-t-2 border-[var(--text-primary)] @5xl:border-t-transparent sm:h-[42px]">
           <div className="flex items-center gap-2 font-mono text-[10px] uppercase w-full @5xl:w-auto">
-            <span className="font-bold text-[var(--text-muted)]">Licencia:</span>
-            <select 
-              value={licencia} 
+            <span className="font-bold text-[var(--text-muted)]">
+              Licencia:
+            </span>
+            <select
+              value={licencia}
               onChange={(e) => setLicencia(e.target.value as any)}
               className="bg-transparent text-[var(--text-primary)] font-bold outline-none cursor-pointer border-b border-dashed border-[var(--border-strong)] hover:border-[var(--text-primary)] flex-1 @5xl:flex-none"
             >
@@ -109,14 +115,18 @@ export default function ElectricoPage() {
         </div>
       </div>
 
-
-
       {/* CONTENT */}
-      {activeTab === "cargas" && <MemoriaElectrica projectId={id} licencia={licencia} />}
-      {activeTab === "alimentador" && <MemoriaAlimentador projectId={id} licencia={licencia} />}
-      {activeTab === "tierra" && <MemoriaPuestaTierra projectId={id} licencia={licencia} />}
-      {activeTab === "cortocircuito" && <CortocircuitoRIC />}
-      {activeTab === "verificacion" && <VerificacionRIC />}
+      {activeTab === "cargas" && (
+        <MemoriaElectrica projectId={id} licencia={licencia} />
+      )}
+      {activeTab === "alimentador" && (
+        <MemoriaAlimentador projectId={id} licencia={licencia} />
+      )}
+      {activeTab === "tierra" && (
+        <MemoriaPuestaTierra projectId={id} licencia={licencia} />
+      )}
+      {activeTab === "cortocircuito" && <CortocircuitoRIC projectId={id} />}
+      {activeTab === "verificacion" && <VerificacionRIC projectId={id} />}
     </div>
   );
 }
