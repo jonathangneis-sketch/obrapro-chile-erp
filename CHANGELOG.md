@@ -123,6 +123,89 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.30.0] — 2026-10-22
+
+Cierre de la auditoría normativa de las especialidades. Esta entrada declara
+**también lo que quedó sin hacer**, porque es lo que impide que alguien firme
+una memoria creyendo que se verificó algo que no se verificó.
+
+**Parte A — Las pestañas de verificación guardan por proyecto**
+
+- `VerificacionRIC`, `CortocircuitoRIC`, `VerificacionRIDAA` y
+  `VerificacionDS66` guardaban todo en `useState`: el proyectista llenaba
+  treinta campos, cambiaba de pestaña y los perdía. Ahora van a
+  `proyectos/{id}/herramientas/{id}` (mismo servicio que el resto de las
+  memorias), con autoguardado y paracaídas en LocalStorage.
+- Cuatro ids nuevos en `HerramientaId`: `verificacion-ric`,
+  `cortocircuito-ric`, `verificacion-ridaa`, `verificacion-ds66`.
+- `VerificacionRIC` y `CortocircuitoRIC` reciben `projectId`; en modo
+  herramienta suelta siguen funcionando en memoria.
+- Migración real: un documento guardado con la forma anterior (el
+  `ProyectoRIC` suelto, sin envoltorio) se reconoce y se convierte; si falta
+  un campo, se completa con el valor inicial en vez de romper la pantalla.
+
+**Parte D — Las verificaciones llegan al PDF que se firma**
+
+- `ElectricalMemoGenerator`: nueva sección 5 «Verificación contra los pliegos
+  técnicos normativos RIC», con una fila por exigencia (pliego, numeral,
+  exigencia, detalle, estado). Las filas «No cumple» van visibles.
+- Si **no** hay verificación registrada, el PDF lo declara: «NO SE REGISTRO
+  UNA VERIFICACIÓN… este documento NO afirma cumplimiento normativo». Una
+  memoria no puede callarse lo que no se verificó.
+- `MemoriaElectrica` lee el estado guardado de la pestaña de verificación y lo
+  recalcula con `verificarProyectoRIC`, para que el PDF diga exactamente lo
+  que dice la pantalla (expediente SEC en ZIP y descarga suelta).
+- `GasMemoGenerator`: nota **obligatoria** en la sección 8 mientras la bandera
+  `LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII` siga en `false`. Declara
+  que la pérdida de carga admisible (120/150 Pa) no pudo contrastarse con la
+  Tabla VIII del DS N°66 (imagen del Diario Oficial del 19-07-2007, no
+  disponible en el texto de la BCN) y que la discrepancia 1,0 vs 1,4 mbar sigue
+  pendiente. El valor que trae el cálculo no es verificación de cumplimiento.
+
+**Parte E — Valores legales de RR.HH. verificados contra la fuente oficial**
+
+- Los nueve valores del registro de vigencia se comprobaron uno por uno el
+  2026-10-22. **Dos estaban equivocados**:
+  - Tasa del SIS: 1,62 % → **1,78 %** (boletín de Previred de octubre 2026).
+  - UTM de respaldo: 71.721 (septiembre) → **72.151** (octubre 2026, tabla
+    UTM-UTA del SII). El fallback congelado iba una UTM atrasada.
+- Confirmados sin cambio: IMM $553.553 (DT, Ley 21.830), topes 90 UF y
+  135,2 UF, las siete tasas de AFP, cesantía, salud 7 %, mutual básica 0,93 %
+  (ISL) y los tramos del impuesto único de segunda categoría (SII).
+- Trazabilidad: la URL del impuesto único en el registro estaba rota (404) y
+  se corrigió a `…/impuesto_2da_categoria/impuesto2026.htm`. La URL declarada
+  para la jornada (dt.gob.cl) también devolvió 404, así que **su fecha no se
+  movió**: no se puede afirmar que se revisó.
+
+**Parte F — Estructural y mecánica de suelos: decir la verdad en pantalla**
+
+- La advertencia de que el cálculo es pre-dimensionamiento existía solo como
+  comentario en la cabecera del motor. Ahora hay un aviso con `B2BPanel` en la
+  pantalla de Ingeniería Estructural: el resultado es de referencia, el
+  período fundamental T* es una estimación empírica y no un análisis modal
+  (Art. 6.2.4), y el proyecto ejecutivo lo firma un ingeniero civil
+  estructural habilitado (DS N°10/2018, LGUC Art. 17).
+- La tarjeta del módulo Estructural decía «NCh 433:2026» como si esa revisión
+  rigiera. No está oficializada por decreto supremo MINVU: el motor implementa
+  la NCh433.Of1996 Mod.2009 (DS61/2011). Corregido el rótulo, el badge de la
+  pantalla y la malla de formación.
+
+**Quedó SIN hacer en 0.30.0**
+
+- **Parte B** (aviso de proyectos con cálculos anteriores a 0.28.0, con
+  descarte por proyecto y auditoría): no implementado.
+- **Parte C** (pliegos RIC N°01, N°04, N°08, N°09, N°11, N°12, N°13, N°15,
+  N°16, N°17 y N°19): no implementado. El índice oficial de los 19 pliegos se
+  confirmó en la SEC (Resolución Exenta N° 33.877/2020, Diario Oficial
+  12-01-2021, CVE 1877968) y los textos se descargaron y extrajeron, pero no
+  se codificó ningún pliego nuevo.
+- **Parte D, tramo sanitario**: la tabla de chequeos del RIDAA todavía no
+  llega al PDF de la memoria sanitaria. El eléctrico y la nota del gas, sí.
+- **Parte F, PDF estructural**: no hay generador de PDF estructural, así que no
+  hay dónde poner el descargo.
+
+---
+
 ## [0.29.0] — 2026-10-22
 
 Ingeniería sanitaria y de gas verificada contra el RIDAA (DS MOP 50) y el
