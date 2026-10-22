@@ -1,10 +1,18 @@
-import {
-  CONDUCTORES_RIC_4,
-  CANALIZACIONES_RIC,
-  FACTORES_TEMPERATURA_RIC4,
-  FACTORES_AGRUPAMIENTO_RIC4,
-} from "../data/electricData";
 import { runRicRules, RicRuleContext } from "./ricRules";
+import {
+  capacidadTabulada,
+  demandaAlumbradoW,
+  diametroExteriorCableMm,
+  ductoNominalMm,
+  factorAgrupamiento,
+  factorTemperatura,
+  ocupacionMaximaTuberiaPct,
+  seccionPEProteccion,
+  seleccionarEmpalme,
+  SECCION_MINIMA_MM2,
+  SECCIONES_NORMALIZADAS_MM2,
+} from "../electrico/pliegos";
+import type { FamiliaAislacion, MetodoInstalacionRIC } from "../electrico/pliegos";
 
 // --- V3 ENTERPRISE TYPES ---
 export type RICType =
@@ -153,11 +161,25 @@ export type TipoConsumidorRIC03 =
 
 export interface AlimentadorInput {
   tipoEdificio: TipoEdificio;
+  /**
+   * Potencia instalada total (W). Si no se informa `potenciaFuerzaW`, se trata
+   * toda como alumbrado y enchufes y se le aplica la Tabla 3.1 (RIC N°03).
+   */
   potenciaTotalW: number;
+  /**
+   * Parte de `potenciaTotalW` que es fuerza o climatización (W). La Tabla 3.1
+   * aplica solo al alumbrado (RIC N°03, 6.3): esta parte se demanda al 100 %.
+   */
+  potenciaFuerzaW?: number;
   longitudM: number;
   fases: 1 | 3;
   temperaturaAmbC: number;
+  /** Conductores CON CARGA en el mismo ducto (el de tierra no cuenta). */
   numCondDucto: number;
+  /** Método de instalación de la Tabla 4.4. Por defecto B1 (ducto adosado). */
+  metodoInstalacion?: MetodoInstalacionRIC;
+  /** Familia de aislación: 90 °C (RZ1-K, por defecto) o 70 °C (H07). */
+  familiaAislacion?: FamiliaAislacion;
 }
 
 export interface AlimentadorResult {
@@ -172,6 +194,14 @@ export interface AlimentadorResult {
   cumpleVDrop: boolean;
   warnings: string[];
   normRef: string;
+  /** Factores aplicados (Tablas 4.7 y 4.6) y conductores asociados. */
+  factorTemperatura?: number;
+  factorAgrupamiento?: number;
+  seccionPEMm2?: number;
+  /** Ø nominal de tubería (Tabla 4.19) para fases + neutro + tierra, si está tabulado. */
+  ductoNominalMm?: number | null;
+  /** Empalme normalizado que cubre la demanda (RIC N°01, Anexo 1.3). */
+  empalmeAmp?: number;
 }
 
 export interface BPCConductor {
@@ -200,23 +230,29 @@ export interface IPResult {
   aplicaciones: string[];
 }
 
-const CONDUCTOR_OD_TABLE: Record<number, number> = {
-  1.5: 5.5,
-  2.5: 6.5,
-  4: 7.5,
-  6: 9.0,
-  10: 11.0,
-  16: 13.5,
-  25: 16.5,
-  35: 19.0,
-  50: 22.5,
-};
+/**
+ * Diámetro exterior (mm) de un conductor de cobre aislado — RIC N°04, Tabla
+ * N°4.17 (H07, uso interior). Para secciones fuera de tabla se estima por
+ * área, de forma conservadora.
+ */
+function odConductorMm(seccionMm2: number): number {
+  return (
+    diametroExteriorCableMm(seccionMm2, "H07") ??
+    Math.sqrt(seccionMm2) * 1.35 + 1.2
+  );
+}
 
 const CANALIZACIONES_AREA: { id: string; areaInteriorMm2: number }[] = [
   { id: "pvc_16", areaInteriorMm2: Math.PI * (13.0 / 2) ** 2 },
   { id: "pvc_20", areaInteriorMm2: Math.PI * (16.8 / 2) ** 2 },
   { id: "pvc_25", areaInteriorMm2: Math.PI * (21.6 / 2) ** 2 },
   { id: "pvc_32", areaInteriorMm2: Math.PI * (28.0 / 2) ** 2 },
+  // Diámetros nominales mayores de las Tablas 4.17/4.19 (diámetro interior típico).
+  { id: "pvc_40", areaInteriorMm2: Math.PI * (35.6 / 2) ** 2 },
+  { id: "pvc_50", areaInteriorMm2: Math.PI * (44.8 / 2) ** 2 },
+  { id: "pvc_63", areaInteriorMm2: Math.PI * (57.0 / 2) ** 2 },
+  { id: "pvc_75", areaInteriorMm2: Math.PI * (68.0 / 2) ** 2 },
+  { id: "pvc_100", areaInteriorMm2: Math.PI * (91.0 / 2) ** 2 },
   { id: "emt_12", areaInteriorMm2: Math.PI * (15.8 / 2) ** 2 },
   { id: "emt_34", areaInteriorMm2: Math.PI * (20.9 / 2) ** 2 },
   { id: "emt_1", areaInteriorMm2: Math.PI * (26.6 / 2) ** 2 },
@@ -227,49 +263,24 @@ export class ElectricalEngine {
   private static readonly RHO_COPPER = 0.021;
   private static readonly TEMP_AMBIENTE_DEFAULT = 25;
 
-  // ── Empalmes BT normalizados — RIC N°01 Anexo 1.3 ──────────────────────────
-  // { amp: interruptor nominal (A), kw: potencia nominal de conexión (kW) }
-  private static readonly EMPALMES_MONO: { amp: number; kw: number }[] = [
-    { amp: 6, kw: 1 },
-    { amp: 10, kw: 2 },
-    { amp: 16, kw: 3 },
-    { amp: 20, kw: 4 },
-    { amp: 25, kw: 5 },
-    { amp: 30, kw: 6 },
-    { amp: 32, kw: 6.5 },
-    { amp: 40, kw: 8 },
-    { amp: 50, kw: 10 },
-    { amp: 63, kw: 13 },
-  ];
-  private static readonly EMPALMES_TRI: { amp: number; kw: number }[] = [
-    { amp: 6, kw: 3.7 },
-    { amp: 10, kw: 6.1 },
-    { amp: 16, kw: 9.8 },
-    { amp: 20, kw: 12.2 },
-    { amp: 25, kw: 15.3 },
-    { amp: 35, kw: 21.4 },
-    { amp: 45, kw: 27.5 },
-    { amp: 60, kw: 36.7 },
-    { amp: 90, kw: 55.1 },
-    { amp: 160, kw: 97.9 },
-  ];
-  /** Potencia máx. de un empalme monofásico normalizado: 63 A / 13 kW — RIC N°01 Anexo 1.3 */
-  private static readonly MONO_MAX_KW = 13;
+  // Empalmes BT normalizados: ver `seleccionarEmpalme` (RIC N°01, Anexo 1.3).
 
-  private static getTempFactor(temp: number): number {
-    if (temp <= 30) return 1.0;
-    const factorObj = FACTORES_TEMPERATURA_RIC4.find(
-      (f) => temp >= f.tempMin && temp <= f.tempMax,
-    );
-    return factorObj ? factorObj.factor : 0.5;
+  /** Factor ft — RIC N°04, Tabla 4.7 (según familia de aislación). */
+  private static getTempFactor(
+    temp: number,
+    familia: FamiliaAislacion = "70C",
+  ): number {
+    return factorTemperatura(familia, "B1", temp);
   }
 
-  private static getAgrupamientoFactor(numCond: number): number {
-    if (numCond < 4) return 1.0;
-    const factorObj = FACTORES_AGRUPAMIENTO_RIC4.find(
-      (f) => numCond >= f.numConductoresMin && numCond <= f.numConductoresMax,
-    );
-    return factorObj ? factorObj.factor : 0.5;
+  /** Factor fn — RIC N°04, Tabla 4.6, sobre conductores CON CARGA. */
+  private static getAgrupamientoFactor(conductoresActivos: number): number {
+    return factorAgrupamiento(conductoresActivos);
+  }
+
+  /** Capacidad tabulada (A) de la Tabla 4.4, método B1, según familia. */
+  private static ampacidadB1(seccionMm2: number, familia: FamiliaAislacion): number {
+    return capacidadTabulada(seccionMm2, familia, "B1") ?? 0;
   }
 
   /**
@@ -322,136 +333,41 @@ export class ElectricalEngine {
   }
 
   /**
-   * RIC N°03 - Dimensionamiento de Alimentadores y Subalimentadores
-   * Verifica la sección del conductor, capacidad del disyuntor y caída de tensión.
+   * RIC N°03 — dimensionamiento de alimentadores y subalimentadores.
+   * Delegado en `calculateFeeder` (única implementación, tablas oficiales).
    */
   public static auditAlimentador(input: AlimentadorInput): AlimentadorResult {
-    // 1. Factor de Demanda
-    const tipo = input.tipoEdificio === "VIVIENDA" ? "CASA_HABITACION" : "COMERCIAL_OFICINA";
-    const potenciaDemandadaW = this.calculateDemandedPower(input.potenciaTotalW, tipo as TipoConsumidorRIC03);
-    const factorDemanda = input.potenciaTotalW > 0 ? (potenciaDemandadaW / input.potenciaTotalW) : 1;
-
-    // 2. Cálculo de Corriente de Diseño (Id)
-    const tension = input.fases === 3 ? 380 : 220;
-    const fp = 0.93;
-    const corrienteA = input.fases === 3 
-      ? potenciaDemandadaW / (1.732 * tension * fp)
-      : potenciaDemandadaW / (tension * fp);
-
-    // 3. Selección de conductor base (Grupo B1/B2 típico, ducto embutido)
-    const tempFactor = this.getTempFactor(input.temperaturaAmbC);
-    const numCondFactor = this.getAgrupamientoFactor(input.numCondDucto);
-    
-    let seccionMm2 = 1.5;
-    let izBase = 0;
-    let izCorregidaA = 0;
-    let conductorTipo = "RZ1-K"; // Conductor libre de halógenos típico RIC 4
-
-    for (const cond of CONDUCTORES_RIC_4) {
-      if (cond.tipo === "RZ1-K") {
-        const izCalculada = cond.capacidadAmp * tempFactor * numCondFactor;
-        if (izCalculada >= corrienteA) {
-          seccionMm2 = cond.seccionMm2;
-          izBase = cond.capacidadAmp;
-          izCorregidaA = izCalculada;
-          break;
-        }
-      }
-    }
-
-    // 4. Caída de Tensión (ΔV) - Alimentador (máximo 3.0%)
-    const vDrop = input.fases === 3 
-      ? (1.732 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2 
-      : (2 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2;
-    
-    let voltageDropPct = (vDrop / tension) * 100;
-    
-    // Si excede 3.0%, aumentamos sección hasta que cumpla
-    while (voltageDropPct > LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
-      const nextIndex = CONDUCTORES_RIC_4.findIndex(c => c.seccionMm2 > seccionMm2 && c.tipo === "RZ1-K");
-      if (nextIndex === -1) break;
-      const nextCond = CONDUCTORES_RIC_4[nextIndex];
-      seccionMm2 = nextCond.seccionMm2;
-      izBase = nextCond.capacidadAmp;
-      izCorregidaA = izBase * tempFactor * numCondFactor;
-      
-      const newVDrop = input.fases === 3 
-        ? (1.732 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2 
-        : (2 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2;
-      voltageDropPct = (newVDrop / tension) * 100;
-    }
-
-    // 5. Selección de Disyuntor (In)
-    // Regla de Oro: Id <= In <= Iz_corr
-    const DISYUNTORES = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400];
-    let disyuntorAmp = 0;
-    for (const inNom of DISYUNTORES) {
-      if (inNom >= corrienteA && inNom <= izCorregidaA) {
-        disyuntorAmp = inNom;
-        break;
-      }
-    }
-    
-    // Fallback
-    if (disyuntorAmp === 0) {
-      const posibles = DISYUNTORES.filter(d => d <= izCorregidaA);
-      disyuntorAmp = posibles.length > 0 ? posibles[posibles.length - 1] : DISYUNTORES[0];
-    }
-
-    const cumpleVDrop = voltageDropPct <= LIMITES_RIC.caidaTensionAlimentadorMaxPct;
-    const warnings: string[] = [];
-    
-    if (!cumpleVDrop) {
-      warnings.push(`Caída de tensión (${voltageDropPct.toFixed(1)}%) excede el máximo permitido del ${LIMITES_RIC.caidaTensionAlimentadorMaxPct}% (Art. 5.1.3 RIC N°03).`);
-    }
-    if (corrienteA > disyuntorAmp) {
-      warnings.push(`Regla de Oro incumplida: Corriente de diseño (${corrienteA.toFixed(1)}A) es mayor que la capacidad del disyuntor (${disyuntorAmp}A).`);
-    }
-
-    return {
-      factorDemanda,
-      potenciaDemandadaW,
-      corrienteA,
-      seccionMm2,
-      conductorTipo,
-      disyuntorAmp,
-      voltageDropPct,
-      izCorregidaA,
-      cumpleVDrop,
-      warnings,
-      normRef: "RIC N°03 - Art. 4.1 y 5.1",
-    };
+    return this.calculateFeeder(input);
   }
 
+  /**
+   * Tubería PVC para `numConductores` activos más el conductor de tierra.
+   * Primero la Tabla 4.17 (RIC N°04, 7.16.1.12); si el tramo no está tabulado
+   * (más de 5 conductores o sección fuera de tabla) se calcula por área con
+   * los límites de la Tabla 4.21 (50 % / 33 %).
+   */
   private static calcularDucto(
     sectionMm2: number,
     numConductores: number,
   ): string {
-    const od =
-      CONDUCTOR_OD_TABLE[sectionMm2] ?? Math.sqrt(sectionMm2) * 2.5 + 2;
-    const areaCondutor = Math.PI * (od / 2) ** 2;
+    const totalConductores = numConductores + 1; // incluye tierra (Tabla 4.21)
+    const nominal = ductoNominalMm(sectionMm2, totalConductores, "H07");
+    if (nominal !== null) return `pvc_${nominal}`;
 
-    const groundMm2 = sectionMm2 > 16 ? sectionMm2 / 2 : sectionMm2;
-    const odTierra =
-      CONDUCTOR_OD_TABLE[groundMm2] ?? Math.sqrt(groundMm2) * 2.5 + 2;
-    const areaTierra = Math.PI * (odTierra / 2) ** 2;
+    const areaFase = Math.PI * (odConductorMm(sectionMm2) / 2) ** 2;
+    const areaTierra =
+      Math.PI * (odConductorMm(seccionPEProteccion(sectionMm2)) / 2) ** 2;
+    const totalArea = areaFase * numConductores + areaTierra;
+    const minDuctoArea =
+      totalArea / (ocupacionMaximaTuberiaPct(totalConductores) / 100);
 
-    const totalConductores = numConductores + 1;
-    const totalArea = areaCondutor * numConductores + areaTierra;
-    // RIC N°4 Art. 6.3: 1 cond→53% · 2 cond→31% · ≥3 cond→33% (ductos/conduit)
-    // Bandejas portaconductores usan límite independiente del 40% — ver calcBPC()
-    const fillFactor =
-      totalConductores === 1 ? 0.53 : totalConductores === 2 ? 0.31 : 0.33;
-    const minDuctoArea = totalArea / fillFactor;
-
-    const candidatos = CANALIZACIONES_AREA.filter((c) =>
+    const seleccionado = CANALIZACIONES_AREA.filter((c) =>
       c.id.startsWith("pvc_"),
-    );
-    const seleccionado = candidatos
+    )
       .sort((a, b) => a.areaInteriorMm2 - b.areaInteriorMm2)
       .find((c) => c.areaInteriorMm2 >= minDuctoArea);
 
-    return seleccionado?.id ?? "pvc_32";
+    return seleccionado?.id ?? "pvc_100";
   }
 
   /**
@@ -468,28 +384,35 @@ export class ElectricalEngine {
       input.powerWatts /
       (voltage * (input.phases === 3 ? Math.sqrt(3) : 1) * fp);
 
-    const standardBreakers = [10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
-    const standardSections = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50];
+    const standardBreakers = [10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250];
+    const standardSections = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
 
-    const minSectionByType = input.type === "ALUMBRADO" ? 1.5 : 2.5;
-    const numCond = input.phases === 3 ? 4 : 2; // Fases + Neutro (sin contar tierra explícita en factor de ocupación térmica en algunos casos, pero aquí asumimos 2 o 4 activos)
+    // Sección mínima — RIC N°04, 5.4 (iluminación 1,5 mm²; enchufes/fuerza 2,5 mm²).
+    const minSectionByType =
+      input.type === "ALUMBRADO"
+        ? SECCION_MINIMA_MM2.ILUMINACION
+        : SECCION_MINIMA_MM2.ENCHUFES;
+    // Conductores del circuito: fases + neutro (el de tierra se suma en el ducto).
+    const numCond = input.phases === 3 ? 4 : 2;
+    // Conductores CON CARGA para el factor de agrupamiento (Tabla 4.6): en un
+    // circuito trifásico equilibrado el neutro no transporta corriente.
+    const numActivos = input.phases === 3 ? 3 : 2;
 
     let selectedBreaker = 10;
     let selectedSection = minSectionByType;
     const conductorTipo = "H07Z1-K"; // Obligamos libre de halógenos enterprise
+    const familia: FamiliaAislacion = "70C"; // H07Z1: columna 70 °C de la Tabla 4.4
 
     // Encontrar el par (Breaker, Sección) que cumple
     for (const section of standardSections) {
       if (section < minSectionByType) continue;
 
-      const condSpec = CONDUCTORES_RIC_4.find(
-        (c) => c.seccionMm2 === section && c.tipo === conductorTipo,
-      );
-      const izBase = condSpec ? condSpec.capacidadAmp : 15;
+      // Tabla 4.4 (método B1) × ft (Tabla 4.7) × fn (Tabla 4.6)
+      const izBase = this.ampacidadB1(section, familia);
       const izCorregido =
         izBase *
-        this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT) *
-        this.getAgrupamientoFactor(numCond);
+        this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT, familia) *
+        this.getAgrupamientoFactor(numActivos);
 
       const breaker = standardBreakers.find(
         (In) => In >= Id && In <= izCorregido,
@@ -579,17 +502,21 @@ export class ElectricalEngine {
       (sum, c) => sum + c.powerWatts,
       0,
     );
+    // RIC N°03, 6.3: la Tabla 3.1 aplica solo al alumbrado (y enchufes de uso
+    // general); la fuerza se demanda al 100 %.
+    const potenciaAlumbradoYEnchufesW = computedCircuits
+      .filter((c) => c.type === "ALUMBRADO" || c.type === "ENCHUFES")
+      .reduce((sum, c) => sum + c.powerWatts, 0);
     const potenciaDemandadaWatts =
-      this.calculateDemandedPower(potenciaTotalWatts);
+      this.calculateDemandedPower(potenciaAlumbradoYEnchufesW) +
+      (potenciaTotalWatts - potenciaAlumbradoYEnchufesW);
 
     const demandaKW = potenciaDemandadaWatts / 1000;
-    let tipoEmpalme: "Monofásico" | "Trifásico" =
-      input.phases === 3 ? "Trifásico" : "Monofásico";
-    if (tipoEmpalme === "Monofásico" && demandaKW > this.MONO_MAX_KW) {
-      // Supera el empalme monofásico máximo normalizado (63 A / 13 kW) →
-      // se exige trifásico. RIC N°01 Anexo 1.3.
-      tipoEmpalme = "Trifásico";
-    }
+    // Empalme normalizado — RIC N°01, Anexo 1.3 (monofásico hasta 63 A / 13 kW;
+    // sobre eso, trifásico hasta 1000 A / 612 kW).
+    const seleccion = seleccionarEmpalme(demandaKW, input.phases === 3 ? 3 : 1);
+    const tipoEmpalme: "Monofásico" | "Trifásico" =
+      seleccion.fases === 3 ? "Trifásico" : "Monofásico";
 
     const voltage = tipoEmpalme === "Trifásico" ? 380 : 220;
     const factor = tipoEmpalme === "Trifásico" ? Math.sqrt(3) : 1;
@@ -597,12 +524,12 @@ export class ElectricalEngine {
       potenciaDemandadaWatts / (voltage * factor * 0.93);
 
     // Empalme normalizado seleccionado por potencia de conexión — RIC N°01 Anexo 1.3
-    const tablaEmpalmes =
-      tipoEmpalme === "Trifásico" ? this.EMPALMES_TRI : this.EMPALMES_MONO;
-    const empalmeSel =
-      tablaEmpalmes.find((e) => e.kw >= demandaKW) ??
-      tablaEmpalmes[tablaEmpalmes.length - 1];
-    const empalmeAmp = empalmeSel.amp;
+    const empalmeAmp = seleccion.empalme.amp;
+    if (seleccion.excedeBajaTension) {
+      warnings.push(
+        `La demanda (${demandaKW.toFixed(1)} kW) supera el mayor empalme de baja tensión normalizado (612 kW): corresponde empalme en media tensión (RIC N°01 y N°13).`,
+      );
+    }
 
     // 4. Armar resultado
     const computedTablero: RICTableroComputed = {
@@ -616,18 +543,20 @@ export class ElectricalEngine {
     };
 
     const circuitResults: CircuitAuditResult[] = computedCircuits.map((c) => {
-      const V = voltage;
+      // Tensión propia del circuito: un circuito monofásico en un tablero
+      // trifásico trabaja a 220 V fase-neutro, no a 380 V (antes se auditaba
+      // con la del tablero y se subestimaba la corriente en 42 %).
+      const V = c.phases === 3 ? 380 : 220;
       const factorF = c.phases === 1 ? 2 : Math.sqrt(3);
       const Id =
         c.powerWatts / (V * (c.phases === 3 ? Math.sqrt(3) : 1) * c.fp);
 
       // ── Ampacidad corregida real (RIC N°4 Tabla 4.1) ────────────────────────
-      const condSpec = CONDUCTORES_RIC_4.find(
-        (s) => s.seccionMm2 === c.sectionMm2 && s.tipo === c.conductorTipo,
-      );
-      const izBase = condSpec ? condSpec.capacidadAmp : 15;
-      const fTemp = this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT);
-      const fAgrup = this.getAgrupamientoFactor(c.numConductores + 1); // +1 incluye tierra
+      // Tabla 4.4 (B1, familia 70 °C) × ft (4.7) × fn (4.6). El conductor de
+      // tierra y el neutro de un circuito equilibrado no llevan carga.
+      const izBase = this.ampacidadB1(c.sectionMm2, "70C");
+      const fTemp = this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT, "70C");
+      const fAgrup = this.getAgrupamientoFactor(c.phases === 3 ? 3 : 2);
       const izCorregida = izBase * fTemp * fAgrup;
 
       // ── Caída de tensión (RIC N°3 Art. 5.1.3) ──────────────────────────────
@@ -636,18 +565,16 @@ export class ElectricalEngine {
         (factorF * c.lengthMeters * Id * this.RHO_COPPER) / c.sectionMm2;
       const vDropPct = (vDrop / V) * 100;
 
-      // ── Ocupación de ducto (RIC N°4 Art. 6.3) ──────────────────────────────
-      // ≤ 33% para ≥ 3 conductores, ≤ 50% para 1 conductor
-      const odFase =
-        CONDUCTOR_OD_TABLE[c.sectionMm2] ?? Math.sqrt(c.sectionMm2) * 2.5 + 2;
-      const groundMm2 = c.sectionMm2 > 16 ? c.sectionMm2 / 2 : c.sectionMm2;
-      const odTierra =
-        CONDUCTOR_OD_TABLE[groundMm2] ?? Math.sqrt(groundMm2) * 2.5 + 2;
+      // ── Ocupación de ducto (RIC N°04, 7.16.1.14, Tabla 4.21) ───────────────
+      // ≤ 50 % con 1 conductor, ≤ 33 % con 2 o más (el de tierra se incluye).
+      const odFase = odConductorMm(c.sectionMm2);
+      const groundMm2 = seccionPEProteccion(c.sectionMm2); // RIC N°06, Anexo 6.7
+      const odTierra = odConductorMm(groundMm2);
       const areaFase = Math.PI * (odFase / 2) ** 2;
       const areaTierra = Math.PI * (odTierra / 2) ** 2;
       const conductoresAreaTotal = areaFase * c.numConductores + areaTierra;
       const totalCond = c.numConductores + 1; // incluye conductor de tierra
-      const fillLimit = totalCond >= 3 ? 0.33 : totalCond === 2 ? 0.31 : 0.53;
+      const fillLimit = ocupacionMaximaTuberiaPct(totalCond) / 100;
 
       const ductoData = CANALIZACIONES_AREA.find(
         (a) => a.id === c.canalizacionId,
@@ -694,9 +621,9 @@ export class ElectricalEngine {
 
       if (ocupacionPct > fillLimit * 100) {
         warnings.push(
-          `INFRACCIÓN RIC N°4 Art. 6.3: Ocupación ducto (${ocupacionPct.toFixed(1)}%) supera límite de ${(fillLimit * 100).toFixed(0)}% para ${totalCond} conductores.`,
+          `INFRACCIÓN RIC N°04, 7.16.1.14 (Tabla 4.21): Ocupación ducto (${ocupacionPct.toFixed(1)}%) supera límite de ${(fillLimit * 100).toFixed(0)}% para ${totalCond} conductores.`,
         );
-        normativeRefs.push("RIC N°4 Art. 6.3 — Ocupación máx. ductos");
+        normativeRefs.push("RIC N°04, 7.16.1.14 — Tabla 4.21: ocupación máx. de tuberías");
       }
 
       return {
@@ -721,8 +648,20 @@ export class ElectricalEngine {
     // 5. Desequilibrio Fases (solo si es trifásico)
     let desequilibrioFasesPct = 0;
     if (tipoEmpalme === "Trifásico" && computedCircuits.length > 0) {
+      // Reparto de diseño: los circuitos trifásicos se dividen en las tres
+      // fases y los monofásicos se asignan, de mayor a menor, a la fase menos
+      // cargada (lo que haría el proyectista al equilibrar el tablero).
       const powers = [0, 0, 0];
-      computedCircuits.forEach((c, idx) => (powers[idx % 3] += c.powerWatts));
+      computedCircuits
+        .filter((c) => c.phases === 3)
+        .forEach((c) => powers.forEach((_, k) => (powers[k] += c.powerWatts / 3)));
+      [...computedCircuits]
+        .filter((c) => c.phases !== 3)
+        .sort((a, b) => b.powerWatts - a.powerWatts)
+        .forEach((c) => {
+          const k = powers.indexOf(Math.min(...powers));
+          powers[k] += c.powerWatts;
+        });
       const avgP = (powers[0] + powers[1] + powers[2]) / 3;
       if (avgP > 0) {
         const maxP = Math.max(...powers);
@@ -842,7 +781,7 @@ export class ElectricalEngine {
         "m"
       );
       
-      const groundMm2 = c.sectionMm2 > 16 ? c.sectionMm2 / 2 : c.sectionMm2;
+      const groundMm2 = seccionPEProteccion(c.sectionMm2);
       addBom(
         `COND_TIERRA_${groundMm2}`,
         "CONDUCTOR",
@@ -931,31 +870,39 @@ export class ElectricalEngine {
     };
   }
 
-  // ── Alimentador Principal — RIC N°3 Tabla 3.1 ─────────────────────────────
+  // ── Alimentador principal — RIC N°03 (Tabla 3.1) y N°04 (Tablas 4.4, 4.6, 4.7) ─
   public static calculateFeeder(input: AlimentadorInput): AlimentadorResult {
-    let demandedW: number;
+    const warnings: string[] = [];
+    const fuerzaW = Math.min(
+      Math.max(input.potenciaFuerzaW ?? 0, 0),
+      Math.max(input.potenciaTotalW, 0),
+    );
+    const alumbradoW = Math.max(input.potenciaTotalW - fuerzaW, 0);
+
+    // ── Demanda: Tabla 3.1 solo al alumbrado; la fuerza al 100 % ─────────────
+    let tipoN03: "CASA_HABITACION" | "COMERCIAL_OFICINA" | "OTRO";
     let normRef: string;
     switch (input.tipoEdificio) {
       case "VIVIENDA":
-        demandedW = this.calculateDemandedPower(
-          input.potenciaTotalW,
-          "CASA_HABITACION",
-        );
+        tipoN03 = "CASA_HABITACION";
         normRef =
-          "RIC N°3 Tabla 3.1 — Casa habitación: 100% primeros 3 kW · 35% (3–120 kW) · 25% sobre 120 kW";
+          "RIC N°03 Tabla 3.1 — Casa habitación: 100% primeros 3 kW · 35% (3–120 kW) · 25% sobre 120 kW";
         break;
       case "COMERCIO":
-        demandedW = this.calculateDemandedPower(
-          input.potenciaTotalW,
-          "COMERCIAL_OFICINA",
-        );
+        tipoN03 = "COMERCIAL_OFICINA";
         normRef =
-          "RIC N°3 Tabla 3.1 — Locales comerciales y oficinas: 100% primeros 50 kW · 80% sobre 50 kW";
+          "RIC N°03 Tabla 3.1 — Locales comerciales y oficinas: 100% primeros 50 kW · 80% sobre 50 kW";
         break;
       default:
-        // Industrial / Lugar de reunión → "todo otro tipo": 100% sin reducción
-        demandedW = input.potenciaTotalW;
-        normRef = "RIC N°3 Tabla 3.1 — Todo otro tipo: 100% sin reducción";
+        // Industrial / Lugar de reunión → «todo otro tipo»: 100 % sin reducción
+        tipoN03 = "OTRO";
+        normRef = "RIC N°03 Tabla 3.1 — Todo otro tipo: 100% sin reducción";
+    }
+    const demandedW = demandaAlumbradoW(alumbradoW, tipoN03) + fuerzaW;
+    if (input.potenciaFuerzaW === undefined && tipoN03 !== "OTRO" && input.potenciaTotalW > 3000) {
+      warnings.push(
+        "No se separó la potencia de fuerza/climatización: la Tabla 3.1 (RIC N°03) aplica solo al alumbrado. Informe `potenciaFuerzaW` para no subestimar la demanda.",
+      );
     }
     const factorDemanda = demandedW / Math.max(input.potenciaTotalW, 1);
 
@@ -963,58 +910,84 @@ export class ElectricalEngine {
     const phFactor = input.fases === 3 ? Math.sqrt(3) : 1;
     const Id = demandedW / (voltage * phFactor * 0.93);
 
-    const fTemp = this.getTempFactor(input.temperaturaAmbC);
-    const fAgrup = this.getAgrupamientoFactor(input.numCondDucto);
+    const familia: FamiliaAislacion = input.familiaAislacion ?? "90C";
+    const metodo: MetodoInstalacionRIC = input.metodoInstalacion ?? "B1";
+    const fTemp = factorTemperatura(familia, metodo, input.temperaturaAmbC);
+    const fAgrup = factorAgrupamiento(input.numCondDucto);
     const kFactor = input.fases === 1 ? 2 : Math.sqrt(3);
 
-    const sections = [2.5, 4, 6, 10, 16, 25, 35, 50];
-    const breakers = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160];
+    const sections = SECCIONES_NORMALIZADAS_MM2.filter(
+      (sec) => sec >= SECCION_MINIMA_MM2.ALIMENTADOR,
+    );
+    const breakers = [
+      16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000,
+    ];
 
-    let selSection = 2.5;
-    let selBreaker = 16;
+    let selSection = sections[sections.length - 1];
+    let selBreaker = 0;
+    let found = false;
     for (const section of sections) {
-      const spec = CONDUCTORES_RIC_4.find((c) => c.seccionMm2 === section);
-      const iz = (spec?.capacidadAmp ?? 15) * fTemp * fAgrup;
+      const it = capacidadTabulada(section, familia, metodo);
+      if (it === null) continue;
+      const iz = it * fTemp * fAgrup;
       const bk = breakers.find((In) => In >= Id && In <= iz);
-      if (bk) {
-        const vdPct =
-          ((kFactor * input.longitudM * Id * this.RHO_COPPER) /
-            section /
-            voltage) *
-          100;
-        if (vdPct <= 3.0) {
-          selSection = section;
-          selBreaker = bk;
-          break;
-        }
+      if (!bk) continue;
+      const vdPct =
+        ((kFactor * input.longitudM * Id * this.RHO_COPPER) / section / voltage) * 100;
+      if (vdPct <= LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
+        selSection = section;
+        selBreaker = bk;
+        found = true;
+        break;
       }
     }
 
-    const spec = CONDUCTORES_RIC_4.find((c) => c.seccionMm2 === selSection);
-    const izCorregidaA = (spec?.capacidadAmp ?? 15) * fTemp * fAgrup;
-    const vDropV =
-      (kFactor * input.longitudM * Id * this.RHO_COPPER) / selSection;
-    const voltageDropPct = (vDropV / voltage) * 100;
-
-    const warnings: string[] = [];
-    if (input.tipoEdificio === "LUGAR_REUNION") {
+    const itSel = capacidadTabulada(selSection, familia, metodo) ?? 0;
+    const izCorregidaA = itSel * fTemp * fAgrup;
+    if (!found) {
+      const posibles = breakers.filter((d) => d <= izCorregidaA);
+      selBreaker = posibles.length > 0 ? posibles[posibles.length - 1] : breakers[0];
       warnings.push(
-        "LUGAR DE REUNIÓN — RIC N°4: obligatorio conductor Libre de Halógenos (RZ1-K o H07Z1-K). Cables PVC/THHN prohibidos.",
+        `Ninguna sección única hasta ${selSection} mm² cumple corriente y caída de tensión: usar conductores en paralelo (RIC N°04, 5.28.6; RIC N°03 Anexo 3.1) o revisar la longitud.`,
       );
     }
-    if (voltageDropPct > 3.0) {
+    const vDropV = (kFactor * input.longitudM * Id * this.RHO_COPPER) / selSection;
+    const voltageDropPct = (vDropV / voltage) * 100;
+
+    if (input.tipoEdificio === "LUGAR_REUNION") {
       warnings.push(
-        `INFRACCIÓN RIC N°3 Art. 5.1.3: ΔV alimentador ${voltageDropPct.toFixed(2)}% > 3%. Aumentar sección.`,
+        "LUGAR DE REUNIÓN — RIC N°04: obligatorio conductor Libre de Halógenos (RZ1-K o H07Z1-K). Cables PVC/THHN prohibidos.",
+      );
+    }
+    if (voltageDropPct > LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
+      warnings.push(
+        `INFRACCIÓN RIC N°03, 5.1.3: ΔV alimentador ${voltageDropPct.toFixed(2)}% > ${LIMITES_RIC.caidaTensionAlimentadorMaxPct}%. Aumentar sección.`,
+      );
+    }
+    if (Id > selBreaker) {
+      warnings.push(
+        `Regla de oro incumplida: Id ${Id.toFixed(1)} A > In ${selBreaker} A.`,
       );
     }
     if (input.temperaturaAmbC > 30) {
       warnings.push(
-        `Temperatura ${input.temperaturaAmbC}°C > 30°C → f_t = ${fTemp.toFixed(2)} aplicado — RIC N°4 Tabla 4.2.`,
+        `Temperatura ${input.temperaturaAmbC}°C → ft = ${fTemp.toFixed(2)} aplicado (RIC N°04, Tabla 4.7).`,
+      );
+    }
+    if (input.temperaturaAmbC > 60) {
+      warnings.push(
+        "Temperatura ambiente sobre 60 °C: fuera de la Tabla 4.7; requiere estudio específico.",
       );
     }
     if (input.numCondDucto >= 4) {
       warnings.push(
-        `Agrupamiento: ${input.numCondDucto} conductores en ducto → f_n = ${fAgrup.toFixed(2)} — RIC N°4 Tabla 4.3.`,
+        `Agrupamiento: ${input.numCondDucto} conductores con carga → fn = ${fAgrup.toFixed(2)} (RIC N°04, Tabla 4.6).`,
+      );
+    }
+    const empalme = seleccionarEmpalme(demandedW / 1000, input.fases === 3 ? 3 : 1);
+    if (empalme.excedeBajaTension) {
+      warnings.push(
+        "La demanda supera el mayor empalme de baja tensión normalizado (612 kW): corresponde media tensión (RIC N°13 y N°16).",
       );
     }
 
@@ -1023,13 +996,22 @@ export class ElectricalEngine {
       potenciaDemandadaW: demandedW,
       corrienteA: Id,
       seccionMm2: selSection,
-      conductorTipo: "RZ1-K",
+      conductorTipo: familia === "90C" ? "RZ1-K" : "H07Z1-K",
       disyuntorAmp: selBreaker,
       voltageDropPct,
       izCorregidaA,
-      cumpleVDrop: voltageDropPct <= 3.0,
+      cumpleVDrop: voltageDropPct <= LIMITES_RIC.caidaTensionAlimentadorMaxPct,
       warnings,
       normRef,
+      factorTemperatura: fTemp,
+      factorAgrupamiento: fAgrup,
+      seccionPEMm2: seccionPEProteccion(selSection),
+      ductoNominalMm: ductoNominalMm(
+        selSection,
+        input.fases === 3 ? 5 : 3,
+        "FUERZA",
+      ),
+      empalmeAmp: empalme.empalme.amp,
     };
   }
 
@@ -1079,8 +1061,10 @@ export class ElectricalEngine {
   public static calcBPC(input: BPCInput): BPCResult {
     let areaTotalMm2 = 0;
     for (const c of input.conductores) {
+      // Tabla 4.19: cables de fuerza (RZ1-K, RV-K), más voluminosos que H07.
       const od =
-        CONDUCTOR_OD_TABLE[c.seccionMm2] ?? Math.sqrt(c.seccionMm2) * 2.5 + 2;
+        diametroExteriorCableMm(c.seccionMm2, "FUERZA") ??
+        odConductorMm(c.seccionMm2);
       areaTotalMm2 += Math.PI * (od / 2) ** 2 * c.cantidad;
     }
     const areaTransversalMm2 = input.anchoBandejaMm * input.altoBandejaMm;

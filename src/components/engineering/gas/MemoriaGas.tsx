@@ -642,7 +642,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       especialidad: "gas",
       normativaAplicable: [
         "DS N°66/2007 SEC",
-        "Renouard BP Fórmula 2 Pág. 74",
+        "Renouard BP (lineal)",
         "Tabla IX accesorios",
       ],
       descripcionProyecto: `Instalación ${GAS_NAMES[gasType]}. Presión nominal: ${resultado.presionNominalMbar} mbar. ${tramos.length} tramo(s) — Motor DDD Renouard.`,
@@ -759,7 +759,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 className="text-[10px] mt-0.5"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Fórmula 2 Pág. 74 · Tabla IX accesorios · QMS simultáneo ·
+                Renouard lineal · Tabla IX accesorios · QMS simultáneo ·
                 Batería GLP
               </p>
             </div>
@@ -1065,13 +1065,13 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 className="text-[11px] font-black"
                 style={{ color: "var(--text-primary)" }}
               >
-                Red de Tuberías — Renouard BP (DS N°66 Pág. 74 Fórmula 2)
+                Red de Tuberías — Renouard BP lineal (DS N°66)
               </p>
               <p
                 className="text-[9.5px] mt-0.5"
                 style={{ color: "var(--text-muted)" }}
               >
-                ΔP (mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82 ·{" "}
+                ΔP (mmCa) = 232000 × d × L_eq × Q^1.82 / D^4.82 ·{" "}
                 {metodoFittings === "TABLA_IX"
                   ? "Tabla IX accesorios"
                   : "Accesorios: factor 20% longitud física"}

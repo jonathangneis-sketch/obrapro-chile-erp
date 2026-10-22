@@ -16,10 +16,12 @@ import { useState } from "react";
 import MemoriaElectrica from "@/components/engineering/electrico/MemoriaElectrica";
 import MemoriaPuestaTierra from "@/components/engineering/electrico/MemoriaPuestaTierra";
 import MemoriaAlimentador from "@/components/engineering/electrico/MemoriaAlimentador";
+import VerificacionRIC from "@/components/engineering/electrico/VerificacionRIC";
+import CortocircuitoRIC from "@/components/engineering/electrico/CortocircuitoRIC";
 
 export default function ElectricoPage() {
   const { id } = useParams<{ id: string }>();
-  const [activeTab, setActiveTab] = useState<"cargas" | "alimentador" | "tierra">("cargas");
+  const [activeTab, setActiveTab] = useState<"cargas" | "alimentador" | "tierra" | "verificacion" | "cortocircuito">("cargas");
   const [licencia, setLicencia] = useState<"A" | "B" | "C" | "D">("D");
 
   return (
@@ -57,6 +59,26 @@ export default function ElectricoPage() {
           >
             RIC N°06 - Tierra
           </button>
+          <button
+            onClick={() => setActiveTab("cortocircuito")}
+            className={`flex-1 @5xl:flex-none px-4 py-3 font-mono text-[11px] @5xl:text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors ${
+              activeTab === "cortocircuito"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-t-2 border-l-2 border-r-2 border-b-0 border-[var(--text-primary)] @5xl:translate-y-[2px]"
+                : "bg-[var(--bg-base)] text-[var(--text-muted)] hover:bg-[var(--border-subtle)] border-t-2 border-transparent border-b-2 border-[var(--text-primary)] @5xl:border-b-0"
+            }`}
+          >
+            RIC N°02 - Cortocircuito
+          </button>
+          <button
+            onClick={() => setActiveTab("verificacion")}
+            className={`flex-1 @5xl:flex-none px-4 py-3 font-mono text-[11px] @5xl:text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-colors ${
+              activeTab === "verificacion"
+                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-t-2 border-l-2 border-r-2 border-b-0 border-[var(--text-primary)] @5xl:translate-y-[2px]"
+                : "bg-[var(--bg-base)] text-[var(--text-muted)] hover:bg-[var(--border-subtle)] border-t-2 border-transparent border-b-2 border-[var(--text-primary)] @5xl:border-b-0"
+            }`}
+          >
+            Verificación RIC
+          </button>
           
           {licencia !== "D" && (
             <button
@@ -93,6 +115,8 @@ export default function ElectricoPage() {
       {activeTab === "cargas" && <MemoriaElectrica projectId={id} licencia={licencia} />}
       {activeTab === "alimentador" && <MemoriaAlimentador projectId={id} licencia={licencia} />}
       {activeTab === "tierra" && <MemoriaPuestaTierra projectId={id} licencia={licencia} />}
+      {activeTab === "cortocircuito" && <CortocircuitoRIC />}
+      {activeTab === "verificacion" && <VerificacionRIC />}
     </div>
   );
 }

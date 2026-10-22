@@ -1,3 +1,5 @@
+import { TUBERIAS_SANITA } from "../data/sanitaryData";
+
 export type SanitaryNetworkType =
   | "AGUA_FRIA"
   | "AGUA_CALIENTE"
@@ -88,6 +90,8 @@ export interface SegmentAuditResult {
   presionResidualMca: number;
   diametroCalculadoMm: number;
   diametroComercialMm: number;
+  /** Diámetro interior real (mm) del tubo comercial elegido — con él se calculan velocidad y pérdida de carga. */
+  diametroInteriorMm: number;
   isValid: boolean;
   warnings: string[];
 }
@@ -158,6 +162,65 @@ export class SanitaryEngine {
     return standards.find((s) => s >= internalDiamMm) || 50;
   }
 
+  /** Nominales comerciales por material, de menor a mayor (mm). */
+  private static nominalesComerciales(material: string): number[] {
+    if (material === "PVC" || material === "PPR")
+      return [20, 25, 32, 40, 50, 63, 75, 90, 110];
+    return [13, 19, 25, 32, 38, 50]; // Cobre
+  }
+
+  /**
+   * Diámetro interior real (mm) de un tubo comercial. Usa la tabla normativa
+   * `TUBERIAS_SANITA`; si el material/medida no está, estima por espesor típico.
+   * Antes el motor usaba el diámetro nominal como si fuera el interior, lo que
+   * en PPR (pared gruesa) subestimaba la velocidad hasta en 2,3 veces.
+   */
+  public static diametroInterior(material: string, nominalMm: number): number {
+    const cobreIn: Record<number, string> = {
+      13: '1/2"',
+      19: '3/4"',
+      25: '1"',
+      32: '1 1/4"',
+      38: '1 1/2"',
+      50: '2"',
+    };
+    const esCobre = material.startsWith("Cobre");
+    const hit = TUBERIAS_SANITA.find((t) => {
+      if (esCobre) {
+        return t.material.startsWith("Cobre") && t.diametroNominal === cobreIn[nominalMm];
+      }
+      return (
+        t.material === material &&
+        new RegExp(`^${nominalMm}\\s*mm`).test(t.diametroNominal)
+      );
+    });
+    if (hit) return hit.diametroInteriorMm;
+    return nominalMm * (material === "PPR" ? 0.72 : 0.9);
+  }
+
+  /**
+   * Pérdida de carga unitaria (m.c.a. por metro) por Hazen-Williams, la misma
+   * ley de `HydraulicEngine.calculateHeadLoss`. Antes se usaba un coeficiente
+   * Fair-Whipple-Hsiao mal escalado que daba una pérdida ~10^6 veces menor
+   * que la real: la presión residual casi nunca bajaba y la red siempre pasaba.
+   */
+  public static perdidaUnitariaMcaPorM(
+    qmpLmin: number,
+    diametroInteriorMm: number,
+    material: string,
+  ): number {
+    if (qmpLmin <= 0 || diametroInteriorMm <= 0) return 0;
+    const c = material.startsWith("Cobre") ? 140 : 150;
+    const q = qmpLmin / 60000; // m³/s
+    const d = diametroInteriorMm / 1000; // m
+    return (10.67 * Math.pow(q, 1.852)) / (Math.pow(c, 1.852) * Math.pow(d, 4.87));
+  }
+
+  private static velocidadMs(qM3s: number, dInteriorMm: number): number {
+    const r = dInteriorMm / 1000 / 2;
+    return qM3s / (Math.PI * r * r);
+  }
+
   public static auditNetwork(
     type: SanitaryNetworkType,
     segments: SanitarySegment[],
@@ -202,29 +265,37 @@ export class SanitaryEngine {
       const qmpLmin = this.calculateQMP(segUeh);
       const qmpLs = qmpLmin / 60;
 
-      // Calculate Internal Diameter
-      // V = Q / A => A = Q / V => pi*r^2 = Q / V => d = sqrt(4*Q / (pi*V))
-      // Max Velocity RIDAA = 2.5 m/s. We design for 1.5 m/s for good measure.
+      // Dimensionamiento: el menor diámetro comercial cuyo diámetro INTERIOR
+      // real mantenga la velocidad de diseño (1,5 m/s). Si el usuario ingresó
+      // un diámetro, se audita ese en vez de dimensionar.
       const designVelocity = 1.5;
       const qM3s = qmpLs / 1000;
-      const dMetros = Math.sqrt((4 * qM3s) / (Math.PI * designVelocity));
-      let dMmCalculated = dMetros * 1000;
-
-      if (type === "ALCANTARILLADO") {
-        dMmCalculated = Math.max(dMmCalculated, 50); // Alcantarillado min 50mm typically
-      } else {
-        dMmCalculated = Math.max(dMmCalculated, 13); // Min 13mm
-      }
-
-      const dMmComercial = this.getDiametroComercial(
-        seg.material,
+      let dMmCalculated =
+        Math.sqrt((4 * qM3s) / (Math.PI * designVelocity)) * 1000;
+      dMmCalculated = Math.max(
         dMmCalculated,
+        type === "ALCANTARILLADO" ? 50 : 13,
       );
 
-      // Recalculate actual velocity with commercial diameter
-      const rM = dMmComercial / 1000 / 2;
-      const area = Math.PI * rM * rM;
-      const actualVelocity = qM3s / area;
+      let dMmComercial: number;
+      if (seg.diametroIngresadoMm && seg.diametroIngresadoMm > 0) {
+        dMmComercial = seg.diametroIngresadoMm;
+      } else if (type === "ALCANTARILLADO") {
+        dMmComercial = this.getDiametroComercial(seg.material, dMmCalculated);
+      } else {
+        const lista = this.nominalesComerciales(seg.material);
+        dMmComercial =
+          lista.find(
+            (n) =>
+              this.velocidadMs(qM3s, this.diametroInterior(seg.material, n)) <=
+              designVelocity,
+          ) ?? lista[lista.length - 1];
+      }
+      const dInterior =
+        type === "ALCANTARILLADO"
+          ? dMmComercial
+          : this.diametroInterior(seg.material, dMmComercial);
+      const actualVelocity = this.velocidadMs(qM3s, dInterior);
 
       const warnings: string[] = [];
       let segmentValid = true;
@@ -237,11 +308,11 @@ export class SanitaryEngine {
         segmentValid = false;
       }
 
-      // Fair-Whipple-Hsiao (J = 0.000695 * Q^1.75 / D^4.75) para agua a presión
       let perdidaTramo = 0;
       if (type !== "ALCANTARILLADO") {
-        const j = 0.000695 * (Math.pow(qmpLmin, 1.75) / Math.pow(dMmComercial, 4.75));
-        perdidaTramo = j * (seg.longitudCm / 100);
+        perdidaTramo =
+          this.perdidaUnitariaMcaPorM(qmpLmin, dInterior, seg.material) *
+          (seg.longitudCm / 100);
         presionAcumulada -= perdidaTramo;
         if (presionAcumulada < 4.0) {
           warnings.push(`Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido 4 m.c.a.`);
@@ -258,6 +329,7 @@ export class SanitaryEngine {
         velocidadMs: actualVelocity,
         diametroCalculadoMm: dMmCalculated,
         diametroComercialMm: dMmComercial,
+        diametroInteriorMm: dInterior,
         perdidaCargaTramoMca: perdidaTramo,
         presionResidualMca: type === "ALCANTARILLADO" ? 0 : presionAcumulada,
         isValid: segmentValid,

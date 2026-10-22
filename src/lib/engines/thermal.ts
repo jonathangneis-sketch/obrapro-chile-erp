@@ -126,6 +126,27 @@ export interface MaterialLayer {
   name: string;
   thicknessMeters: number;
   conductivityLambda: number; // W/mK
+  /**
+   * Resistencia térmica fija (m²K/W). Si se informa, reemplaza e/λ: se usa
+   * para cámaras de aire (ver `resistenciaCamaraAire`) o para productos con
+   * R declarada (p. ej. fieltros, membranas con R certificada).
+   */
+  resistenciaFijaM2KW?: number;
+}
+
+/** Sección en paralelo de un elemento heterogéneo (montantes + aislación). */
+export interface SeccionTermica {
+  /** Fracción de área (0–1); la suma de todas las secciones debe ser 1. */
+  fraccion: number;
+  /** Capas de la sección; mismo número y orden de capas en todas las secciones. */
+  layers: MaterialLayer[];
+}
+
+/** Puente térmico lineal (ISO 14683 / NCh 853): ψ [W/mK] × longitud [m]. */
+export interface PuenteTermicoLineal {
+  nombre: string;
+  psiWmK: number;
+  longitudM: number;
 }
 
 export interface ThermalComplex {
@@ -135,6 +156,15 @@ export interface ThermalComplex {
   layers: MaterialLayer[];
   rsi: number; // Resistencia superficial interior (m2K/W)
   rse: number; // Resistencia superficial exterior (m2K/W)
+  /**
+   * Elemento heterogéneo (p. ej. tabiquería con montantes): secciones en
+   * paralelo. Si se informa, se calcula por el método combinado de ISO 6946
+   * (promedio de los límites superior e inferior) y `layers` se ignora.
+   */
+  secciones?: SeccionTermica[];
+  /** Puentes térmicos lineales y área del elemento para sumarlos al U. */
+  puentes?: PuenteTermicoLineal[];
+  areaM2?: number;
 }
 
 export interface ThermalAuditResult {
@@ -143,35 +173,156 @@ export interface ThermalAuditResult {
     id: string;
     type: ThermalComplex["type"];
     rtTotal: number;
+    /** U del elemento sin puentes lineales. */
     uValue: number;
+    /** U efectivo con puentes térmicos lineales (= uValue si no hay). */
+    uEfectivo: number;
     uMaxAllowed: number;
     isValid: boolean;
     warnings: string[];
+    /** Incertidumbre ± del método combinado (m²K/W), si el elemento es heterogéneo. */
+    errorRtM2KW?: number;
   }>;
   zonaClimatica: ZonaClimatica;
   globalWarnings: string[];
 }
 
+export type FlujoCalor = "horizontal" | "ascendente" | "descendente";
+
+const CAMARA_AIRE: Array<[number, number, number, number]> = [
+  // espesor mm, horizontal, ascendente, descendente
+  [0, 0, 0, 0],
+  [5, 0.11, 0.11, 0.11],
+  [7, 0.13, 0.13, 0.13],
+  [10, 0.15, 0.15, 0.15],
+  [15, 0.17, 0.16, 0.17],
+  [25, 0.18, 0.16, 0.19],
+  [50, 0.18, 0.16, 0.21],
+  [100, 0.18, 0.16, 0.22],
+  [300, 0.18, 0.16, 0.23],
+];
+
+/**
+ * Resistencia térmica (m²K/W) de una cámara de aire sin ventilar — ISO 6946
+ * (Tabla 2), base de NCh 853. Espesor en mm (0–300; sobre 300 mm se usa el
+ * valor de 300); interpolación lineal entre filas.
+ */
+export function resistenciaCamaraAire(espesorMm: number, flujo: FlujoCalor): number {
+  const col = flujo === "horizontal" ? 1 : flujo === "ascendente" ? 2 : 3;
+  if (espesorMm <= 0) return 0;
+  if (espesorMm >= 300) return CAMARA_AIRE[CAMARA_AIRE.length - 1][col];
+  for (let i = 1; i < CAMARA_AIRE.length; i++) {
+    const [e1] = CAMARA_AIRE[i];
+    if (espesorMm <= e1) {
+      const e0 = CAMARA_AIRE[i - 1][0];
+      const r0 = CAMARA_AIRE[i - 1][col];
+      const r1 = CAMARA_AIRE[i][col];
+      return r0 + ((r1 - r0) * (espesorMm - e0)) / (e1 - e0);
+    }
+  }
+  return CAMARA_AIRE[CAMARA_AIRE.length - 1][col];
+}
+
+/** Resistencia de una capa: R fija si existe, si no e / λ. */
+export function resistenciaCapa(l: MaterialLayer): number {
+  if (l.resistenciaFijaM2KW !== undefined) return l.resistenciaFijaM2KW;
+  return l.conductivityLambda > 0 ? l.thicknessMeters / l.conductivityLambda : 0;
+}
+
+/**
+ * Punto de rocío (°C) por la fórmula de Magnus (a = 17,62; b = 243,12 °C),
+ * válida entre −45 y 60 °C.
+ */
+export function puntoRocioC(tempC: number, humedadRelativaPct: number): number {
+  const a = 17.62;
+  const b = 243.12;
+  const g = Math.log(humedadRelativaPct / 100) + (a * tempC) / (b + tempC);
+  return (b * g) / (a - g);
+}
+
+export interface RiesgoCondensacion {
+  tempSuperficialInteriorC: number;
+  puntoRocioC: number;
+  margenC: number;
+  hayRiesgo: boolean;
+}
+
+/**
+ * Condensación superficial interior en régimen permanente:
+ * θsi = θi − U · Rsi · (θi − θe). Hay riesgo si θsi ≤ punto de rocío del aire
+ * interior (condiciones de NCh 853: 19 °C y 75 % HR por defecto).
+ */
+export function riesgoCondensacionSuperficial(
+  uValue: number,
+  rsi: number,
+  tempExtC: number,
+  tempIntC: number = CONDICIONES_INTERIORES.tempIntC,
+  humedadRelativaPct: number = CONDICIONES_INTERIORES.humedadRelativaIntPct,
+): RiesgoCondensacion {
+  const tsi = tempIntC - uValue * rsi * (tempIntC - tempExtC);
+  const rocio = puntoRocioC(tempIntC, humedadRelativaPct);
+  return {
+    tempSuperficialInteriorC: tsi,
+    puntoRocioC: rocio,
+    margenC: tsi - rocio,
+    hayRiesgo: tsi <= rocio,
+  };
+}
+
 export class ThermalEngine {
   /**
-   * Cálculo de Resistencia Térmica Total (Rt) y Transmitancia (U) - NCh 853
-   * Rt = Rsi + Sum(e / lambda) + Rse
-   * U = 1 / Rt
+   * Cálculo de Resistencia Térmica Total (Rt) y Transmitancia (U) — NCh 853 / ISO 6946.
+   *  - Elemento homogéneo:   Rt = Rsi + Σ(e/λ) + Rse;  U = 1/Rt.
+   *  - Elemento heterogéneo (`secciones`): método combinado,
+   *      R'T (límite superior) = 1 / Σ(fᵢ / RTᵢ)           — flujo unidireccional por sección
+   *      R''T (límite inferior) = Rsi + Σⱼ 1/Σ(fᵢ/Rᵢⱼ) + Rse — capas equivalentes
+   *      RT = (R'T + R''T) / 2,  error relativo máx. = (R'T − R''T) / (2 RT).
+   *  - Puentes lineales: U efectivo = U + Σ(ψ·L) / A  (ISO 14683).
    */
   public static calculateTransmitance(complex: ThermalComplex): {
     rtTotal: number;
     uValue: number;
+    uEfectivo: number;
+    errorRtM2KW?: number;
   } {
-    let sumR = 0;
-    for (const layer of complex.layers) {
-      if (layer.conductivityLambda > 0) {
-        sumR += layer.thicknessMeters / layer.conductivityLambda;
-      }
-    }
-    const rtTotal = complex.rsi + sumR + complex.rse;
-    const uValue = rtTotal > 0 ? 1 / rtTotal : 0;
+    let rtTotal: number;
+    let errorRtM2KW: number | undefined;
 
-    return { rtTotal, uValue };
+    if (complex.secciones && complex.secciones.length > 0) {
+      const secs = complex.secciones;
+      const sumF = secs.reduce((a, x) => a + x.fraccion, 0);
+      const nCapas = secs[0].layers.length;
+      const coherente =
+        Math.abs(sumF - 1) < 1e-6 && secs.every((x) => x.layers.length === nCapas);
+      if (!coherente) {
+        // Datos incoherentes: no se inventa un resultado.
+        return { rtTotal: 0, uValue: 0, uEfectivo: 0 };
+      }
+      const rts = secs.map(
+        (x) => complex.rsi + x.layers.reduce((a, l) => a + resistenciaCapa(l), 0) + complex.rse,
+      );
+      const rSup = 1 / secs.reduce((a, x, i) => a + x.fraccion / rts[i], 0);
+      let rInf = complex.rsi + complex.rse;
+      for (let j = 0; j < nCapas; j++) {
+        const inv = secs.reduce((a, x) => {
+          const r = resistenciaCapa(x.layers[j]);
+          return a + (r > 0 ? x.fraccion / r : 0);
+        }, 0);
+        if (inv > 0) rInf += 1 / inv;
+      }
+      rtTotal = (rSup + rInf) / 2;
+      errorRtM2KW = Math.abs(rSup - rInf) / 2;
+    } else {
+      const sumR = complex.layers.reduce((a, l) => a + resistenciaCapa(l), 0);
+      rtTotal = complex.rsi + sumR + complex.rse;
+    }
+
+    const uValue = rtTotal > 0 ? 1 / rtTotal : 0;
+    const psiL = (complex.puentes ?? []).reduce((a, p) => a + p.psiWmK * p.longitudM, 0);
+    const uEfectivo =
+      complex.areaM2 && complex.areaM2 > 0 ? uValue + psiL / complex.areaM2 : uValue;
+
+    return { rtTotal, uValue, uEfectivo, errorRtM2KW };
   }
 
   public static auditProject(
@@ -183,16 +334,26 @@ export class ThermalEngine {
     let allValid = true;
 
     const complexResults = complexes.map((comp) => {
-      const { rtTotal, uValue } = this.calculateTransmitance(comp);
+      const { rtTotal, uValue, uEfectivo, errorRtM2KW } = this.calculateTransmitance(comp);
       const uMaxAllowed = limits[comp.type];
 
       const warnings: string[] = [];
-      const isValid = uValue <= uMaxAllowed;
+      const isValid = uEfectivo <= uMaxAllowed;
 
       if (!isValid) {
         allValid = false;
         warnings.push(
-          `INFRACCIÓN OGUC 4.1.10: Transmitancia U (${uValue.toFixed(2)} W/m²K) supera límite de ${uMaxAllowed.toFixed(2)} W/m²K para Zona ${zona}.`,
+          `INFRACCIÓN OGUC 4.1.10: Transmitancia U${uEfectivo !== uValue ? " efectivo (con puentes térmicos)" : ""} (${uEfectivo.toFixed(2)} W/m²K) supera límite de ${uMaxAllowed.toFixed(2)} W/m²K para Zona ${zona}.`,
+        );
+      }
+      if (comp.secciones && errorRtM2KW !== undefined && rtTotal > 0 && errorRtM2KW / rtTotal > 0.1) {
+        warnings.push(
+          `El método combinado (ISO 6946) tiene una incertidumbre de ±${((errorRtM2KW / rtTotal) * 100).toFixed(0)} % en Rt: la relación entre límites supera la admisible; use cálculo numérico (ISO 10211).`,
+        );
+      }
+      if (comp.puentes?.length && !(comp.areaM2 && comp.areaM2 > 0)) {
+        warnings.push(
+          "Se declararon puentes térmicos lineales pero no el área del elemento: no se sumaron al U.",
         );
       }
 
@@ -201,9 +362,11 @@ export class ThermalEngine {
         type: comp.type,
         rtTotal,
         uValue,
+        uEfectivo,
         uMaxAllowed,
         isValid,
         warnings,
+        errorRtM2KW,
       };
     });
 

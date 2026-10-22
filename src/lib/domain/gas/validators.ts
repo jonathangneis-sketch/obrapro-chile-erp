@@ -50,11 +50,17 @@ const LEQD_TABLA_IX: Record<keyof GasFittings, number> = {
   llavesPaso: 5,
 };
 
-/** Coeficiente Renouard BP (DS N°66 Pág. 74 Fórmula 2) en mmCa units.
- *  ΔP (mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82
+/** Coeficiente Renouard BP en unidades mmCa.
+ *  ΔP (mmCa) = 232000 × d × L_eq × Q^1.82 / D^4.82   (≡ 23200 en mbar)
  *  Conversión: 1 mbar = 10.197 mmCa · 1 Pa = 0.102 mmCa
+ *
+ *  Corregido en 0.28.0. Antes: 20160, que quedaba ~11,5 veces bajo la
+ *  física: GN d=0,6, Q=6 m³/h, D=25 mm, L=15 m → Darcy-Weisbach 97 Pa,
+ *  Renouard 232000 → 97,6 Pa, valor anterior → 8,5 Pa. Subdimensionaba las
+ *  redes de gas. El coeficiente 23200 (mbar) es el de la literatura técnica
+ *  (UNE 60621, SEDIGAS).
  */
-const K_RENOUARD_BP = 20160;
+export const K_RENOUARD_BP = 232000;
 const MMCA_PER_MBAR = 10.197;
 const PA_PER_MBAR = 100;
 
@@ -96,9 +102,9 @@ export function calcEquivalentLength(
 // ── Renouard BP ──────────────────────────────────────────────────────────────
 
 /**
- * Fórmula 2 DS N°66 Pág. 74 — Pérdida de presión en baja presión.
+ * Renouard lineal — Pérdida de presión en baja presión.
  * Resultado en mbar.
- *   ΔP (mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82
+ *   ΔP (mmCa) = 232000 × d × L_eq × Q^1.82 / D^4.82
  *   donde Q en m³/h, D en mm, L en m
  */
 export function renouardBP(
@@ -115,7 +121,7 @@ export function renouardBP(
 
 /**
  * Inverso algebraico de Renouard BP:
- * D_min (mm) = (20160 × d × L_eq × Q^1.82 / ΔP_mmCa)^(1/4.82)
+ * D_min (mm) = (232000 × d × L_eq × Q^1.82 / ΔP_mmCa)^(1/4.82)
  *
  * Dado Q, L_eq, d y ΔP máx → retorna el diámetro interior mínimo en mm.
  * Luego se busca el primer diámetro comercial disponible ≥ D_min.

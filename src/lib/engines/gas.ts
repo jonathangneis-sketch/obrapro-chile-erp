@@ -144,18 +144,11 @@ export class GasEngine {
    * Fórmula de Renouard lineal (Baja Presión: P <= 50 mbar)
    * dP = coef * d * L_eq * Q^1.82 / D^4.82
    *
-   * ⚠️ COEFICIENTE NO CONFIRMADO CONTRA FUENTE PRIMARIA DS N°66 (verificado 2026-07-17).
-   * El texto del decreto (BCN/SEC) no incluye la fórmula de Renouard explícita —
-   * suele figurar en manuales técnicos/anexos, no en el articulado legal.
-   * La referencia más citada en literatura técnica en español (UNE 60621,
-   * manuales Cepsa/Gas Natural) da el coeficiente **23000** (a veces citado
-   * como 23200) para dP en BAR con D en mm — no 20160 para mmca como usa este
-   * código. Son convenciones de unidades distintas y no se pudo verificar que
-   * la conversión aquí implementada (20160 mmca → /10.197 → mbar) sea
-   * equivalente a la fórmula oficial chilena. Antes de usar este cálculo para
-   * un proyecto real, un gasfíter/instalador autorizado SEC debe validar el
-   * coeficiente contra el manual técnico vigente de la instaladora de gas
-   * (Metrogas, Lipigas, etc.) o la norma técnica que DS N°66 referencia.
+   * Coeficiente 23200 (ΔP en mbar), corregido en 0.28.0: el valor anterior
+   * (20160 mm c.a.) quedaba ~11,5 veces bajo la física y la literatura. El
+   * DS N°66 no trae la fórmula en su articulado (sus tablas del Anexo se
+   * calcularon con otra expresión), así que todo proyecto real debe ser
+   * validado por un instalador autorizado SEC.
    */
   public static calculateRenouardDrop(
     d: number,
@@ -165,13 +158,17 @@ export class GasEngine {
   ): number {
     if (D <= 0 || Q <= 0 || L <= 0) return 0;
 
-    // Usando el coeficiente de la base de datos de NotebookLM: 20.160 (Ojo: 20160 o 20.160? Es 20160, en Chile se usa coma para decimal y punto para mil).
-    // Revisando: "20,160 * d * ..." en el prompt indica 20.160 o 20160. Es 20160 si es GN (0.6).
-    // Asumamos 20160 para obtener mmca.
-    const deltaP_mmca = (20160 * d * L * Math.pow(Q, 1.82)) / Math.pow(D, 4.82);
-
-    // Convertir mmca a mbar (1 mbar = 10.197 mmca)
-    const deltaP_mbar = deltaP_mmca / 10.197;
+    // Renouard lineal (BP, P ≤ 50 mbar): ΔP[mbar] = 23200 · d · L · Q^1,82 / D^4,82
+    // con L en m, Q en m³/h y D interior en mm. Es la forma estándar de la
+    // literatura técnica (UNE 60621, manuales SEDIGAS) y equivale a
+    // 232 000 · d · L · Q^1,82 / D^4,82 en mm c.a.
+    //
+    // Verificación física (Darcy-Weisbach + Colebrook, GN d=0,6, Q=6 m³/h,
+    // D=25 mm, L=15 m): Darcy 97 Pa · Renouard 23200 → 97,6 Pa. El
+    // coeficiente anterior (20160 «mm c.a.», dividido por 10,197) daba 8,5 Pa:
+    // subestimaba la pérdida ~11,5 veces y dimensionaba las redes de gas
+    // por debajo de lo necesario.
+    const deltaP_mbar = (23200 * d * L * Math.pow(Q, 1.82)) / Math.pow(D, 4.82);
     return deltaP_mbar;
   }
 
@@ -253,7 +250,7 @@ export class GasEngine {
       // Regla comercial: Asumimos +20% de L. Real por concepto de fittings (reducción de data entry)
       const leq = sec.lengthPhysicalMeters * 0.2;
       const totalL = sec.lengthPhysicalMeters + leq;
-      // DS N°66 Pág. 74 Fórmula 2: Renouard BP (coeficiente 20160 mmca)
+      // Renouard BP lineal (coeficiente 23200 mbar)
       const drop = this.calculateRenouardDrop(
         props.d,
         totalL,

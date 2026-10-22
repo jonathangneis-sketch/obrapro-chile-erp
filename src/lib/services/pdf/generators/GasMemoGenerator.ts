@@ -175,7 +175,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     this.doc.setTextColor(80, 80, 80);
     [
       "DS N°66/2007 — Reglamento de Instalaciones Interiores y Medidores de Gas (SEC)",
-      "Fórmula Renouard BP — DS N°66 Pág. 74 Fórmula 2: ΔP(mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82",
+      "Fórmula Renouard BP (lineal): ΔP(mmCa) = 232000 × d × L_eq × Q^1.82 / D^4.82",
       "Límites ΔP: GLP ≤ 150 Pa (1.5 mbar) · GN ≤ 120 Pa (1.176 mbar) — DS N°66 Art. 72",
       "Velocidad máxima en red BP ≤ 20 m/s — DS N°66 Art. 75",
       "Longitudes equivalentes accesorios: Tabla IX DS N°66",
@@ -247,8 +247,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
           "Velocidad máxima en red de baja presión: 20 m/s",
         ],
         [
-          "DS N°66/2007 Pág. 74",
-          "Fórmula Renouard BP (Fórmula 2): ΔP(mmCa) = 20160 × d × Leq × Q^1.82 / D^4.82",
+          "DS N°66/2007 · Renouard BP",
+          "Fórmula Renouard BP: ΔP(mmCa) = 232000 × d × Leq × Q^1.82 / D^4.82",
         ],
         [
           "DS N°66/2007 Tabla IX",
@@ -290,7 +290,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
           "DS N°66 Art. 72",
         ],
         ["Velocidad máxima", "20 m/s", "DS N°66 Art. 75"],
-        ["Fórmula hidráulica", "Renouard BP (DS N°66 Pág. 74 Fórmula 2)", "—"],
+        ["Fórmula hidráulica", "Renouard BP lineal (DS N°66)", "—"],
         [
           "Temperatura diseño",
           `${nr.temperaturaDisenoCelsius}°C`,

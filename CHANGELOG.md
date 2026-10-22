@@ -123,6 +123,57 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.28.0] — 2026-10-22
+
+Ingeniería: el módulo eléctrico se contrastó línea por línea con los 19 pliegos
+RIC vigentes (Decreto N°8/2019, Res. Ex. SEC N°33.877/2020) y se corrigieron
+errores de cálculo en eléctrico, agua potable y gas que daban resultados
+favorables sin serlo.
+
+**Errores de cálculo corregidos**
+
+- **Gas:** la pérdida de carga de Renouard en baja presión subestimaba ~11,5
+  veces (coeficiente 20160 «mm c.a.» dividido por 10,197). Ahora
+  `ΔP[mbar] = 23200·d·L·Q^1,82 / D^4,82`, contrastado con Darcy-Weisbach.
+  Las redes de gas calculadas antes de esta versión deben recalcularse.
+- **Agua potable:** la pérdida de carga usaba un coeficiente mal escalado (~10⁶
+  veces menor), por lo que la presión residual casi nunca bajaba y todas las
+  redes «cumplían». Ahora Hazen-Williams con diámetro interior real del tubo.
+- **Eléctrico:** un circuito monofásico en un tablero trifásico se auditaba a
+  380 V (corriente subestimada 42 %); la demanda de la Tabla 3.1 se aplicaba a
+  la fuerza (reducía el empalme); el conductor de tierra se calculaba como S/2
+  sobre 16 mm² en vez de la regla del Anexo 6.7; el factor de ocupación de
+  ductos usaba 53/31/33 % en vez de 50/33/33 % (Tabla 4.21); la tabla de
+  empalmes trifásicos se cortaba en 160 A; el factor de agrupamiento contaba el
+  conductor de tierra; el desequilibrio de fases se calculaba por índice.
+
+**Eléctrico — capa normativa de los pliegos** (`src/lib/electrico/pliegos/`)
+
+- Tablas oficiales: 4.4 (capacidad de corriente 70/90 °C, métodos A1–F), 4.6,
+  4.7, 4.17/4.19/4.21 (tuberías), Anexo 1.3 (empalmes hasta 1000 A / 612 kW),
+  Tablas 3.1 y 3.2 (demanda y simultaneidad), RIC N°07 (motores), Anexo 6.7
+  (conductor PE), RIC N°06 (límites 20/80/5 Ω), Anexo 10.1 (iluminación).
+- Alimentadores con secciones hasta 240 mm², mínimo 4 mm², separación de
+  fuerza/alumbrado y selección de empalme normalizado.
+- Cortocircuito por impedancias (IEC 60909 simplificado) con verificación de
+  poder de corte, disparo magnético y esfuerzo térmico del cable.
+- Verificador de proyecto contra los pliegos (N°02, 03, 05, 06, 10, 14, 18) con
+  cita de numeral.
+- Dos pestañas nuevas en Ingeniería Eléctrica: «Cortocircuito» y «Verificación RIC».
+
+**Otras especialidades**
+
+- Térmico: método combinado ISO 6946 para elementos heterogéneos, cámaras de aire,
+  puentes térmicos lineales y riesgo de condensación superficial.
+- Puesta a tierra: límite de servicio 20/80 Ω según condiciones, protección
+  R ≤ V_S/I0 y subestación MT 5 Ω, con numeral citado.
+
+**Pendiente conocido:** estructural sigue siendo un predimensionamiento
+simplificado; el límite de presión de gas de DS N°66 (1,0 vs 1,4 mbar según
+fuente) debe confirmarse con el instalador SEC.
+
+---
+
 ## [0.27.1] — 2026-10-21
 
 Correcciones que salieron de recorrer el ERP completo con una empresa ficticia

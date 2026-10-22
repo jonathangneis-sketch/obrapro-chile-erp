@@ -5,6 +5,13 @@
  * de mallas de tierra en BT, utilizando la fórmula clásica de Laurent.
  */
 
+import {
+  limiteTierraServicioOhm,
+  resistenciaProteccionMaxOhm,
+  tensionSeguridadV,
+  type CondicionServicio80,
+} from "../electrico/pliegos";
+
 export interface GroundingInput {
   /** Resistividad del terreno equivalente (Ω-m) medida por método Schlumberger o Wenner */
   resistividadOhmM: number;
@@ -16,6 +23,18 @@ export interface GroundingInput {
   reticuladoM: number;
   /** Tipo de sistema a proteger (afecta al límite normativo exigido) */
   tipoPuestaTierra: "Servicio_BT" | "Proteccion_BT" | "Subestacion_MT";
+  /**
+   * Tierra de servicio: condiciones que permiten hasta 80 Ω (RIC N°06, 6.2).
+   * Si se omite se aplica el límite general de 20 Ω (6.1).
+   */
+  condicionesServicio?: CondicionServicio80;
+  /**
+   * Tierra de protección: corriente de operación I0 de la protección (A) y
+   * tipo de lugar. El límite es R ≤ V_S / I0 (RIC N°06, 7.3). Si se omite I0
+   * se conserva el criterio práctico de 20 Ω.
+   */
+  corrienteOperacionProteccionA?: number;
+  lugar?: "SECO" | "HUMEDO_O_MOJADO";
 }
 
 export interface GroundingResult {
@@ -31,6 +50,8 @@ export interface GroundingResult {
   cumpleNorma: boolean;
   /** Recomendaciones o justificaciones si no cumple */
   recomendaciones: string[];
+  /** Numeral del pliego que fija el límite aplicado. */
+  referenciaLimite: string;
 }
 
 export class GroundingEngine {
@@ -60,12 +81,29 @@ export class GroundingEngine {
       resistenciaOhm = (input.resistividadOhmM / (4 * r)) + (input.resistividadOhmM / longitudTotalConductorM);
     }
 
-    // Determinar límite normativo (RIC N°06)
-    // Para Baja Tensión, la resistencia de la PtS y PtP generalmente debe ser <= 20 ohms.
-    // Para recintos específicos o subestaciones puede ser <= 5 ohms.
+    // Límite normativo (RIC N°06)
+    //  - Servicio BT: 20 Ω (6.1); hasta 80 Ω con las condiciones de 6.2.1 o 6.2.2.
+    //  - Protección BT: R ≤ V_S / I0 (7.3), con V_S de RIC N°05 5.8 (50 V seco, 24 V húmedo).
+    //  - Red interna con subestación MT: resistencia combinada ≤ 5 Ω (6.7.3).
     let limiteNormativoOhm = 20;
+    let referenciaLimite = "RIC N°06, 6.1";
     if (input.tipoPuestaTierra === "Subestacion_MT") {
       limiteNormativoOhm = 5;
+      referenciaLimite = "RIC N°06, 6.7.3";
+    } else if (input.tipoPuestaTierra === "Servicio_BT" && input.condicionesServicio) {
+      const l = limiteTierraServicioOhm(input.condicionesServicio);
+      limiteNormativoOhm = l.ohm;
+      referenciaLimite = l.referencia;
+    } else if (
+      input.tipoPuestaTierra === "Proteccion_BT" &&
+      input.corrienteOperacionProteccionA &&
+      input.corrienteOperacionProteccionA > 0
+    ) {
+      limiteNormativoOhm = resistenciaProteccionMaxOhm(
+        tensionSeguridadV(input.lugar ?? "SECO"),
+        input.corrienteOperacionProteccionA,
+      );
+      referenciaLimite = "RIC N°06, 7.3 (R ≤ V_S / I0)";
     }
 
     const cumpleNorma = resistenciaOhm > 0 && resistenciaOhm <= limiteNormativoOhm;
@@ -85,6 +123,7 @@ export class GroundingEngine {
       limiteNormativoOhm,
       cumpleNorma,
       recomendaciones,
+      referenciaLimite,
     };
   }
 }
