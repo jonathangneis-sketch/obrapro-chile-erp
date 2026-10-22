@@ -660,39 +660,41 @@ export default function MemoriaSanitaria({
       };
     });
 
-    const tramosCaliente: TramoAPResult[] = networks.AGUA_CALIENTE.map((s, i) => {
-      const aud = globalResultCaliente.segmentsAudit[i];
-      const lReal = s.longitudCm / 100;
-      const diamInt = aud?.diametroInteriorMm || 15;
-      const lEquiv = lReal * 1.5;
-      return {
-        tramo: {
-          id: s.id,
-          nombre: `${s.tramo || `Tramo AC-${i + 1}`} (AC)`,
-          longitudM: lReal,
-          diametroInteriorMm: diamInt,
-          material: (s.material as MaterialTuberia) || "Cobre",
-          qmpLmin: aud?.qmpLmin ?? 0,
-          cotaOrigen: 0,
-          cotaDestino: 0,
-          esInterior: true,
-          fittings: [],
-        },
-        headLoss: {
-          velocidadMs: aud?.velocidadMs ?? 0,
-          longitudEfectiva: lEquiv,
-          jTuberiaMcaM: 0,
-          jTuberia: aud?.perdidaCargaTramoMca ?? 0,
-          jSingular: 0,
-          hfTotal: aud?.perdidaCargaTramoMca ?? 0,
-        },
-        presionFinalMca: aud?.presionResidualMca ?? 15,
-        isVelocidadOk: (aud?.velocidadMs ?? 0) <= 2.0,
-        isPresionOk: (aud?.presionResidualMca ?? 0) >= 4.0,
-        isValid: aud?.isValid ?? true,
-        warnings: aud?.warnings ?? [],
-      };
-    });
+    const tramosCaliente: TramoAPResult[] = networks.AGUA_CALIENTE.map(
+      (s, i) => {
+        const aud = globalResultCaliente.segmentsAudit[i];
+        const lReal = s.longitudCm / 100;
+        const diamInt = aud?.diametroInteriorMm || 15;
+        const lEquiv = lReal * 1.5;
+        return {
+          tramo: {
+            id: s.id,
+            nombre: `${s.tramo || `Tramo AC-${i + 1}`} (AC)`,
+            longitudM: lReal,
+            diametroInteriorMm: diamInt,
+            material: (s.material as MaterialTuberia) || "Cobre",
+            qmpLmin: aud?.qmpLmin ?? 0,
+            cotaOrigen: 0,
+            cotaDestino: 0,
+            esInterior: true,
+            fittings: [],
+          },
+          headLoss: {
+            velocidadMs: aud?.velocidadMs ?? 0,
+            longitudEfectiva: lEquiv,
+            jTuberiaMcaM: 0,
+            jTuberia: aud?.perdidaCargaTramoMca ?? 0,
+            jSingular: 0,
+            hfTotal: aud?.perdidaCargaTramoMca ?? 0,
+          },
+          presionFinalMca: aud?.presionResidualMca ?? 15,
+          isVelocidadOk: (aud?.velocidadMs ?? 0) <= 2.0,
+          isPresionOk: (aud?.presionResidualMca ?? 0) >= 4.0,
+          isValid: aud?.isValid ?? true,
+          warnings: aud?.warnings ?? [],
+        };
+      },
+    );
 
     const qmpResult: QMPResult = {
       qmp: globalResultFria.maxQmpLmin,
