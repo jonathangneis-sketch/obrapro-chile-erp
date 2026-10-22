@@ -867,7 +867,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         {form.afiliadaCCAF && (
                           <>
                             <span className="text-[10px] text-[var(--text-muted)] block">
-                              Sin costo legal para la empresa: el 0,6% que recibe la Caja sale del 7% de salud de los trabajadores Fonasa.
+                              Sin costo legal para la empresa: el 4,2% que recibe la Caja sale del 7% de salud de los trabajadores Fonasa.
                             </span>
                             <label className="text-[11px] font-bold text-[var(--text-muted)] block">Convenio pagado por la empresa (opcional, %)</label>
                             <input

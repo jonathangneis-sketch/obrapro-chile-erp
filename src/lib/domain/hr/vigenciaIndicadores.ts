@@ -133,6 +133,18 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     cambiaPorCalendarioEl: "2028-04-26",
   },
   {
+    clave: "reparto_salud_ccaf",
+    descripcion:
+      "Reparto del 7% de salud Fonasa entre CCAF y Fonasa (4,2% / 2,8%) para empleadores afiliados a caja",
+    verificadoEl: "2026-10-22",
+    fuente:
+      "https://www.fonasa.gob.cl/empleadores/noticias/nuevo-cambio-distribucion-7-por-ciento-salud-caja-de-compensacion/",
+    revisarCadaDias: REVISION.ANUAL,
+    // Lo fija la Ley de Presupuestos; cada año entra en vigencia con las
+    // remuneraciones de febrero.
+    cambiaPorCalendarioEl: "2027-02-01",
+  },
+  {
     clave: "mutual_basica",
     descripcion:
       "Cotización básica Ley 16.744 (0,93%), sin la adicional del DS 67",

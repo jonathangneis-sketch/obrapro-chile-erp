@@ -511,14 +511,27 @@ export const CODIGO_FONASA_PREVIRED = "07";
 // ---------------------------------------------------------------------------
 
 /**
- * Fracción del 7% de salud que, en una empresa afiliada a Caja de
- * Compensación, se entera a la CCAF en vez de a Fonasa (0,6% de la renta
- * imponible de los trabajadores Fonasa; Fonasa recibe el 6,4%). Sale de la
- * cotización de SALUD DEL TRABAJADOR: no es un costo adicional del empleador
- * ni un descuento extra en la liquidación. Sirve para repartir el 7% en
- * Previred, no para el costo empresa.
+ * Reparto del 7% de salud de un trabajador Fonasa cuando su empleador está
+ * afiliado a una Caja de Compensación: una parte se entera a la CCAF y el
+ * resto a Fonasa. Sale de la cotización de SALUD DEL TRABAJADOR: no es un
+ * costo adicional del empleador ni un descuento extra en la liquidación.
+ * Sirve para repartir el 7% en Previred, no para el costo empresa. Si el
+ * empleador NO está afiliado, el 7% completo va a Fonasa.
+ *
+ * ⚠ CORREGIDO 2026-10-22 — antes 0,6 % CCAF / 6,4 % Fonasa. Desde las
+ * remuneraciones de febrero de 2026 el reparto es 4,2 % CCAF / 2,8 % Fonasa
+ * (Ley de Presupuestos del Sector Público 2026, Decreto N°18 del
+ * 23-ene-2026, art. 27 Ley 18.833). Fuente: Fonasa, «Nuevo cambio en la
+ * distribución del 7% destinado a salud para empleadores adscritos a una
+ * Caja de Compensación» (https://www.fonasa.gob.cl/empleadores/noticias/
+ * nuevo-cambio-distribucion-7-por-ciento-salud-caja-de-compensacion/).
+ * Lo fija la Ley de Presupuestos, así que puede cambiar cada año: vigilarlo
+ * en el registro de vigencia (`reparto_salud_ccaf`).
  */
-export const TASA_CCAF_DESDE_SALUD_FONASA = 0.006;
+export const TASA_CCAF_DESDE_SALUD_FONASA = 0.042;
+
+/** Parte del 7% de salud que se entera a Fonasa cuando el empleador está afiliado a CCAF (2,8 %). */
+export const TASA_FONASA_CON_CCAF = 0.028;
 
 /**
  * Costo de cargo del EMPLEADOR por estar afiliado a una CCAF.

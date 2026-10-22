@@ -484,7 +484,7 @@ export default function EmpresaPerfilPage() {
                 ))}
               </select>
               <p className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
-                Con caja, el 0,6% del 7% de salud de los trabajadores Fonasa se entera a la CCAF en Previred. No es un costo adicional para la empresa.
+                Con caja, el 4,2% del 7% de salud de los trabajadores Fonasa se entera a la CCAF en Previred (y el 2,8% a Fonasa). No es un costo adicional para la empresa.
               </p>
             </div>
           </div>

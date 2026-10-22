@@ -18,6 +18,8 @@ import {
   TASA_CESANTIA_TRABAJADOR_INDEFINIDO,
   TASA_CESANTIA_TRABAJADOR_PLAZO_FIJO,
   TASA_MUTUAL_BASICA,
+  TASA_CCAF_DESDE_SALUD_FONASA,
+  TASA_FONASA_CON_CCAF,
   TASA_SALUD_LEGAL,
   TASA_SIS_EMPLEADOR,
   TASAS_AFP_VIGENTES,
@@ -45,6 +47,22 @@ describe("valores legales verificados contra la fuente oficial (2026-10-22)", ()
 
   it("tasa del SIS = la del boletin de Previred de octubre 2026 (1,78%)", () => {
     expect(TASA_SIS_EMPLEADOR).toBe(0.0178);
+  });
+
+  it("reparto del 7% de salud con CCAF: 4,2% caja / 2,8% Fonasa (Fonasa, Decreto 18 de 2026)", () => {
+    expect(TASA_CCAF_DESDE_SALUD_FONASA).toBe(0.042);
+    expect(TASA_FONASA_CON_CCAF).toBe(0.028);
+    // Solo cambia el reparto: el trabajador sigue cotizando el 7% completo.
+    expect(
+      Math.round((TASA_CCAF_DESDE_SALUD_FONASA + TASA_FONASA_CON_CCAF) * 1e6) / 1e6,
+    ).toBe(TASA_SALUD_LEGAL);
+  });
+
+  it("el reparto CCAF/Fonasa esta en el registro de vigencia con fuente de Fonasa", () => {
+    const ind = REGISTRO_VIGENCIA_INDICADORES.find((i) => i.clave === "reparto_salud_ccaf");
+    expect(ind?.fuente).toContain("fonasa.gob.cl");
+    expect(ind?.verificadoEl).toBe(VERIFICADO);
+    expect(ind?.cambiaPorCalendarioEl).toBe("2027-02-01");
   });
 
   it("tasa basica de mutualidad = 0,93% (ISL, Decreto Supremo 110)", () => {
