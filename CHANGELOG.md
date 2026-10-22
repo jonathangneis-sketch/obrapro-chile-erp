@@ -22,12 +22,20 @@ perdió la trazabilidad.
 
 ---
 
-## [Sin publicar] — rama `fix/post-0.30.0`
+## [0.30.1] — 2026-10-22
 
-Pliegos RIC especiales codificados desde el texto oficial de la SEC
-(Res. Ex. N°33.877/2020 y versión 2024 del RIC N°15). Cada módulo cita el
-numeral del pliego; un dato que el proyectista no declara queda «verificar»,
-nunca «cumple».
+Parche normativo y de exportación: corrección del reparto legal Fonasa/CCAF (febrero 2026), verificación RIDAA y traspaso completo de redes de agua potable, alcantarillado y cámaras al PDF de la memoria sanitaria, y codificación de pliegos especiales RIC (Parte C).
+
+**Salud (RRHH)**
+- Reparto CCAF / Fonasa corregido a 4,2% / 2,8% desde febrero 2026 (Decreto 18 de 2026). Actualizado en código, registro de vigencia (`vigenciaIndicadores.ts`), perfil de empresa y modal de liquidación.
+
+**Ingeniería Sanitaria**
+- Memoria PDF incluye la sección de verificación contra el RIDAA (DS N°50) con chequeos normativos visibles y conclusiones renumeradas.
+- Traspaso completo de redes: las secciones de agua potable, alcantarillado y cámaras de inspección en el PDF ahora vuelcan los resultados reales calculados en pantalla (`redAPResult`, `sewerResults`, `camaraResults`).
+
+**Pliegos RIC especiales (Parte C)**
+- Textos oficiales de la SEC incorporados en `docs/normativa/ric/`.
+- Pliegos RIC especiales codificados desde el texto oficial de la SEC (Res. Ex. N°33.877/2020 y versión 2024 del RIC N°15). Cada módulo cita el numeral del pliego; un dato que el proyectista no declara queda «verificar», nunca «cumple».
 
 - Nuevos verificadores en `src/lib/electrico/pliegos/`: RIC N°08 (emergencia),
   N°09 (autogeneración sin inyección), N°11 (centros asistenciales, recintos
