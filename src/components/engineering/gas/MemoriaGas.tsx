@@ -54,6 +54,7 @@ import { projectService } from "@/lib/services/projectService";
 import { BOMService } from "@/lib/services/bomService";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import { IsometricoGas } from "./IsometricoGas";
+import VerificacionDS66 from "./VerificacionDS66";
 
 // ── Artefactos de referencia ──────────────────────────────────────────────────
 
@@ -661,7 +662,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           valor: Number(resultado.deltaPTotalPa.toFixed(1)),
           unidad: "Pa",
           limiteNormativo: `≤ ${resultado.deltaPMaxPermitidoPa} Pa`,
-          normativa: "DS N°66 Art. 72",
+          normativa: "DS N°66 45.2.9 d (Tabla VIII)",
           cumple: resultado.isValid,
         },
         {
@@ -669,7 +670,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           valor: Number(maxVelocidad.toFixed(2)),
           unidad: "m/s",
           limiteNormativo: "≤ 20 m/s",
-          normativa: "DS N°66 Art. 75",
+          normativa: "Resguardo de diseño (DS N°66 45.2.9 d: 40 m/s sobre presión directa)",
           cumple: maxVelocidad <= 20,
         },
       ],
@@ -1770,11 +1771,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               style={{ borderColor: "var(--border-subtle)", paddingTop: 8 }}
             >
               <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
-                <b>Art. 62:</b> V_min (m³) = P (kW) − 8 [solo para P &gt; 16 kW]
+                <b>Art. 70.2.1 (Tabla XX) — criterio provisional:</b> V_min (m³) = P (kW) − 8 [P &gt; 16 kW]
               </p>
               <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
-                <b>Art. 63:</b> A_min = P × 4 cm² (directa) / P × 5 cm²
-                (indirecta) [P &gt; 25 kW]
+                <b>Art. 70.2.2 (Tabla XXI) — criterio provisional:</b> A_min = P × 4 cm²
+                (directa) / P × 5 cm² (indirecta) [P &gt; 25 kW]
               </p>
               <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
                 <Home size={8} className="inline mr-0.5" />
@@ -1787,6 +1788,14 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
         {/* ── ISOMÉTRICO ─────────────────────────────────────────────────── */}
         <IsometricoGas segments={tramos} onImageGenerated={setIsoUri} />
+
+        {/* ── VERIFICACIÓN DS 66 ─────────────────────────────────────────── */}
+        <VerificacionDS66
+          tramos={tramos}
+          gasType={gasType}
+          potenciaTotalKw={artefactos.reduce((s, a) => s + a.potenciaKw, 0)}
+          maxVelocidadMs={maxVelocidad}
+        />
 
         {/* ── PLANILLA TÉCNICA ───────────────────────────────────────────── */}
         <PlanillaTecnica
@@ -1806,7 +1815,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 unidad: "Pa",
                 limiteNormativo: `≤ ${limitePa} Pa`,
                 cumple: resultado !== null && resultado.isValid,
-                normativa: "DS N°66 Art. 72",
+                normativa: "DS N°66 45.2.9 d (Tabla VIII)",
               },
               {
                 descripcion: "Velocidad máxima en red BP",
@@ -1814,12 +1823,12 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 unidad: "m/s",
                 limiteNormativo: "≤ 20 m/s",
                 cumple: maxVelocidad <= 20,
-                normativa: "DS N°66 Art. 75",
+                normativa: "Resguardo de diseño (DS N°66 45.2.9 d: 40 m/s sobre presión directa)",
               },
               ...(resultado?.qmsResult
                 ? [
                     {
-                      descripcion: "QMS (factores simultáneidad DS N°66)",
+                      descripcion: "Caudal de diseño (simultaneidad 1,0, DS N°66 45.2.9 b.2)",
                       valorCalculado:
                         resultado.qmsResult.caudalSimultaneoM3h.toFixed(4),
                       unidad: "m³/h",

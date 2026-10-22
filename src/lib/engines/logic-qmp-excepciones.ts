@@ -1,27 +1,32 @@
 /**
- * LOGIC QMP EXCEPCIONES — NCh2485 Art.5.2.1
- * Reglas especiales de Caudal Máximo Probable para redes con pocos artefactos.
- * Se aplica ANTES de la fórmula cinética general (Hunter adaptada).
+ * LOGIC QMP EXCEPCIONES — Caudal Máximo Probable de redes de agua potable.
  *
- * Reglas:
- *   1 artefacto  → QMP = QI del artefacto
- *   2 artefactos → QMP = QI₁ + QI₂
- *   ≥3 artefactos → QMP = suma de los 2 mayores QI individuales
+ * Reglas (RIDAA DS 50 Art. 52 b y excepciones NCh 2485):
+ *   1 artefacto   → QMP = QI del artefacto
+ *   2 artefactos  → QMP = QI₁ + QI₂
+ *   ≥3 artefactos → QMP = 1,7391 · (ΣQI)^0,6891, acotado entre la suma de los
+ *                   dos mayores QI (resguardo) y ΣQI (máximo de diseño)
+ *
+ * Antes, con 3 o más artefactos, devolvía "la suma de los 2 mayores QI", una
+ * regla que no está en el reglamento, y la tabla de QI no coincidía con el
+ * Anexo 3 (inodoro 6 en vez de 10 L/min, lavamanos 3 en vez de 8...).
  */
+import { gastoInstalado, qmpFormula } from "@/lib/sanitario/ridaa";
 
-/** Caudales individuales QI por tipo de artefacto — NCh2485 Tabla 3 (L/min) */
+/** Caudales individuales QI por tipo de artefacto — RIDAA Anexo 3 (L/min agua fría) */
 export const QI_ARTEFACTOS: Record<string, number> = {
-  wc: 6.0, // Inodoro de cisterna
-  lavamanos: 3.0, // Lavamanos / Lave manos
-  ducha: 6.0, // Ducha individual
-  tina: 9.0, // Bañera / Tina
-  lavaplatos: 6.0, // Lavaplatos doméstico
-  lavadero: 6.0, // Lavadero / Pila de lavar
-  lavadora: 6.0, // Lavadora doméstica
-  // Aliases habituales
-  lavamanos_publico: 4.5,
-  urinario: 3.0,
-  bebedero: 1.5,
+  wc: 10, // Inodoro corriente
+  lavamanos: 8, // Lavatorio
+  ducha: 10, // Baño lluvia
+  tina: 15, // Baño tina
+  lavaplatos: 12,
+  lavadero: 15,
+  lavadora: 15, // se trata como lavadero
+  lavamanos_publico: 8,
+  urinario: 6,
+  bidet: 6,
+  lavacopas: 12,
+  bebedero: 5,
 };
 
 export interface ArtefactoInput {
@@ -54,7 +59,7 @@ export class LogicQMPExcepciones {
     // Expandir artefactos por cantidad, asignar QI
     const instancias: { id: string; qi: number }[] = [];
     for (const art of artefactos) {
-      const qi = art.qi ?? QI_ARTEFACTOS[art.id] ?? 3.0;
+      const qi = art.qi ?? gastoInstalado(art.id, "fria") ?? QI_ARTEFACTOS[art.id] ?? 8.0;
       for (let i = 0; i < Math.max(1, art.cantidad); i++) {
         instancias.push({ id: art.id, qi });
       }
@@ -102,25 +107,18 @@ export class LogicQMPExcepciones {
         d.incluido = true;
       });
     } else {
-      // Regla 3: QMP = suma de los 2 mayores QI individuales
-      qmpLmin = ordenadas[0].qi + ordenadas[1].qi;
+      // Regla 3: fórmula del Art. 52 b.b, acotada por abajo por los 2 mayores QI
+      // y por arriba por el gasto instalado (Art. 52 b.d)
+      const sumQI = instancias.reduce((a, b) => a + b.qi, 0);
+      const piso = ordenadas[0].qi + ordenadas[1].qi;
+      qmpLmin = Math.min(sumQI, Math.max(qmpFormula(sumQI), piso));
       regla = "3_o_mas_artefactos";
       descripcion =
-        `NCh2485 Art.5.2.1 — ≥3 artefactos (${total} total): QMP = suma 2 mayores QI` +
-        ` (${ordenadas[0].qi.toFixed(1)} + ${ordenadas[1].qi.toFixed(1)} L/min)`;
-      // Marcar los 2 incluidos (primeros en lista ordenada)
-      const incluirIds = new Set<number>();
-      ordenadas.slice(0, 2).forEach((inst, idx) => {
-        const globalIdx = instancias.findIndex(
-          (original, i) =>
-            original.id === inst.id &&
-            original.qi === inst.qi &&
-            !incluirIds.has(i),
-        );
-        if (globalIdx >= 0) {
-          incluirIds.add(globalIdx);
-          detalle[globalIdx].incluido = true;
-        }
+        `RIDAA Art.52 b.b — ≥3 artefactos (${total}): QMP = 1,7391·(ΣQI=${sumQI.toFixed(1)})^0,6891` +
+        ` = ${qmpFormula(sumQI).toFixed(1)} L/min (mín. ${piso.toFixed(1)}, máx. ΣQI)`;
+      // La fórmula considera todos los artefactos instalados
+      detalle.forEach((d) => {
+        d.incluido = true;
       });
     }
 
@@ -136,7 +134,7 @@ export class LogicQMPExcepciones {
 
   /** Retorna el QI de un artefacto por su ID */
   static getQI(artefactoId: string): number {
-    return QI_ARTEFACTOS[artefactoId] ?? 3.0;
+    return gastoInstalado(artefactoId, "fria") ?? QI_ARTEFACTOS[artefactoId] ?? 8.0;
   }
 
   /** Indica si aplica la excepción (1 o 2 artefactos, no fórmula cinética) */

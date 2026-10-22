@@ -1,4 +1,15 @@
 import { TUBERIAS_SANITA } from "../data/sanitaryData";
+import {
+  gastoInstalado,
+  uehArtefacto,
+  qmpRIDAA,
+  seleccionMedidor,
+  perdidaMedidorMca,
+  diametroMinimoCobreMm,
+  presionMinArtefactoMca,
+  P_MIN_LLAVE_PASO_MCA,
+  TABLA_MEDIDORES,
+} from "@/lib/sanitario/ridaa";
 
 export type SanitaryNetworkType =
   | "AGUA_FRIA"
@@ -8,55 +19,28 @@ export type SanitaryNetworkType =
 export interface SanitaryArtifact {
   id: string;
   name: string;
+  /** UEH Anexo 5 (clase 1) — sólo se usa para dimensionar alcantarillado */
   uehFria: number;
   uehCaliente: number;
   uehAlcantarillado: number;
+  /** Gasto instalado Anexo 3 (L/min). El agua potable se calcula con ESTE valor, no con UEH. */
+  qiFria: number;
+  qiCaliente: number;
 }
 
+/**
+ * Antes el motor dimensionaba el agua con "UEH" (que en el RIDAA son unidades de
+ * descarga para alcantarillado) y una curva propia. El Art. 52 b usa el gasto
+ * instalado QI de cada artefacto (Anexo 3) y Q.M.P. = 1,7391·QI^0,6891.
+ */
 export const SANITARY_ARTIFACTS: SanitaryArtifact[] = [
-  { id: "wc", name: "WC", uehFria: 3, uehCaliente: 0, uehAlcantarillado: 3 },
-  {
-    id: "lavamanos",
-    name: "Lavamanos",
-    uehFria: 1,
-    uehCaliente: 1,
-    uehAlcantarillado: 1,
-  },
-  {
-    id: "ducha",
-    name: "Ducha",
-    uehFria: 2,
-    uehCaliente: 2,
-    uehAlcantarillado: 2,
-  },
-  {
-    id: "tina",
-    name: "Tina",
-    uehFria: 3,
-    uehCaliente: 3,
-    uehAlcantarillado: 3,
-  },
-  {
-    id: "lavaplatos",
-    name: "Lavaplatos",
-    uehFria: 3,
-    uehCaliente: 3,
-    uehAlcantarillado: 3,
-  },
-  {
-    id: "lavadero",
-    name: "Lavadero",
-    uehFria: 3,
-    uehCaliente: 3,
-    uehAlcantarillado: 3,
-  },
-  {
-    id: "lavadora",
-    name: "Lavadora",
-    uehFria: 3,
-    uehCaliente: 3,
-    uehAlcantarillado: 3,
-  },
+  { id: "wc", name: "WC", uehFria: 3, uehCaliente: 0, uehAlcantarillado: 3, qiFria: 10, qiCaliente: 0 },
+  { id: "lavamanos", name: "Lavamanos", uehFria: 1, uehCaliente: 1, uehAlcantarillado: 1, qiFria: 8, qiCaliente: 8 },
+  { id: "ducha", name: "Ducha", uehFria: 2, uehCaliente: 2, uehAlcantarillado: 2, qiFria: 10, qiCaliente: 10 },
+  { id: "tina", name: "Tina", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3, qiFria: 15, qiCaliente: 15 },
+  { id: "lavaplatos", name: "Lavaplatos", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3, qiFria: 12, qiCaliente: 12 },
+  { id: "lavadero", name: "Lavadero", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3, qiFria: 15, qiCaliente: 15 },
+  { id: "lavadora", name: "Lavadora", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3, qiFria: 15, qiCaliente: 0 },
 ];
 
 // ── Límites Normativos DS N°50 Art. 52 ──────────────────────────────────────
@@ -66,6 +50,8 @@ export const VELOCIDAD_MAX_INTERIOR_MS = 2.0;
 export const VELOCIDAD_MAX_EXTERIOR_MS = 2.5;
 /** Presión mínima en artefacto más desfavorable (abastecido por medios mecánicos) — DS N°50 Art. 52d */
 export const PRESION_MIN_KPA = 70; // 7 m.c.a. = 70 kPa
+/** Presión mínima en el artefacto desde la matriz (ver nota en `ridaa/agua.ts`). */
+export const PRESION_MIN_MATRIZ_MCA = presionMinArtefactoMca("MATRIZ");
 /** Presión máxima en instalaciones interiores — DS N°50 / NCh2485 */
 export const PRESION_MAX_KPA = 500;
 
@@ -98,15 +84,31 @@ export interface SegmentAuditResult {
 
 export interface NetworkAuditResult {
   networkType: SanitaryNetworkType;
+  /** Σ UEH Anexo 5 (clase 1) de los artefactos de la red: dato para alcantarillado */
   totalUeh: number;
+  /** Gasto instalado ΣQI de la red (Anexo 3), L/min */
+  totalQiLmin: number;
   maxQmpLmin: number;
   medidorSugeridoMm: number;
   segmentsAudit: SegmentAuditResult[];
   isValid: boolean;
+  /** advertencias de la red completa (no de un tramo) */
+  warnings?: string[];
+}
+
+export interface AuditOptions {
+  /** presión disponible tras el medidor, m.c.a. (por defecto 15) */
+  presionRedMca?: number;
+  /** MATRIZ (4 m.c.a. mínimo en artefacto) o MECANICO (7 m.c.a.) */
+  abastecimiento?: "MATRIZ" | "MECANICO";
 }
 
 export class SanitaryEngine {
-  // RIDAA Formula for QMP in L/min based on UEH + NCh2485 Excepciones
+  /**
+   * @deprecated Curva sobre UEH: las UEH son del alcantarillado. El agua se
+   * calcula con `qmpRIDAA` sobre los QI del Anexo 3. Se conserva sólo por
+   * compatibilidad con código antiguo.
+   */
   public static calculateQMP(ueh: number): number {
     if (ueh <= 0) return 0;
 
@@ -123,25 +125,30 @@ export class SanitaryEngine {
     return K * Math.pow(ueh, 0.6891);
   }
 
-  // Pérdida en Medidor (MAP)
-  public static calcularPerdidaMedidor(qmpLmin: number, qmdLmin: number, diametroMedidorMm: number = 19): number {
-    const qmpLseg = qmpLmin / 60;
-    const qmdLseg = qmdLmin / 60;
-    
-    if (diametroMedidorMm === 13) {
-      return 0.035 * Math.pow(qmpLseg, 2) + 0.015 * qmdLseg;
-    }
-    return 0.008 * Math.pow(qmpLseg, 2) + 0.005 * qmdLseg;
+  /**
+   * Pérdida en el medidor (MAP) — RIDAA Art. 52 c.a: K = 0,036·(QMP/C)² [m],
+   * con C = capacidad máxima del medidor en m³/día. `_qmdLmin` queda sólo por
+   * compatibilidad (la fórmula oficial no lo usa).
+   */
+  public static calcularPerdidaMedidor(
+    qmpLmin: number,
+    _qmdLmin: number,
+    diametroMedidorMm: number = 19,
+  ): number {
+    const m =
+      TABLA_MEDIDORES.find((x) => x.diametroMm === diametroMedidorMm) ??
+      TABLA_MEDIDORES[TABLA_MEDIDORES.length - 1];
+    return perdidaMedidorMca(qmpLmin, m.cM3Dia);
   }
 
-  // Medidor sugerido MAP
+  /**
+   * Medidor sugerido (MAP) a partir del QMP en L/min — RIDAA Art. 52 c.b:
+   * 13 mm hasta 50 L/min, 19 mm hasta 80, 25 mm hasta 117, 38 mm hasta 333.
+   * Sobre 333 L/min rige el fabricante (se devuelve 50 como referencia).
+   * (Antes se multiplicaba el QMP por 1.440 para obtener "m³/día".)
+   */
   public static calculateMAP(qmpLmin: number): number {
-    const qm3d = (qmpLmin * 60 * 24) / 1000;
-    if (qm3d <= 3) return 13;
-    if (qm3d <= 5) return 19;
-    if (qm3d <= 7) return 25;
-    if (qm3d <= 20) return 38;
-    return 50;
+    return seleccionMedidor({ qmpLmin }).diametroMm ?? 50;
   }
 
   public static getDiametroComercial(
@@ -221,48 +228,76 @@ export class SanitaryEngine {
     return qM3s / (Math.PI * r * r);
   }
 
+  /** Gasto instalado (Anexo 3) y UEH (Anexo 5, clase 1) de un tramo según la red. */
+  private static cargaSegmento(
+    type: SanitaryNetworkType,
+    seg: SanitarySegment,
+  ): { qis: number[]; ueh: number } {
+    const art = SANITARY_ARTIFACTS.find((a) => a.id === seg.artefactoId);
+    const cant = Math.max(0, seg.cantidad);
+    const u = uehArtefacto(seg.artefactoId, 1);
+    const uehUnit = u ? u.ueh : art?.uehAlcantarillado ?? 0;
+    if (type === "ALCANTARILLADO") {
+      return { qis: [], ueh: uehUnit * cant };
+    }
+    const red = type === "AGUA_FRIA" ? "fria" : "caliente";
+    const qi =
+      gastoInstalado(seg.artefactoId, red) ??
+      (red === "fria" ? art?.qiFria : art?.qiCaliente) ??
+      0;
+    const qis: number[] = [];
+    for (let i = 0; i < cant; i++) if (qi > 0) qis.push(qi);
+    return { qis, ueh: (type === "AGUA_FRIA" ? uehUnit : qi > 0 ? uehUnit : 0) * cant };
+  }
+
   public static auditNetwork(
     type: SanitaryNetworkType,
     segments: SanitarySegment[],
+    opciones: AuditOptions = {},
   ): NetworkAuditResult {
     const segmentsAudit: SegmentAuditResult[] = [];
     let isValid = true;
+    const abastecimiento = opciones.abastecimiento ?? "MATRIZ";
+    const presionMinArtefacto = presionMinArtefactoMca(abastecimiento);
 
-    // Calcular totales primero para sacar el medidor MAP y su pérdida
+    // Totales de la red: QI (Anexo 3) para agua; UEH (Anexo 5) para alcantarillado
+    const qisRed: number[] = [];
     let totalUehNetwork = 0;
     for (const seg of segments) {
-      const art = SANITARY_ARTIFACTS.find((a) => a.id === seg.artefactoId);
-      let uehBase = 0;
-      if (art) {
-        if (type === "AGUA_FRIA") uehBase = art.uehFria;
-        if (type === "AGUA_CALIENTE") uehBase = art.uehCaliente;
-        if (type === "ALCANTARILLADO") uehBase = art.uehAlcantarillado;
-      }
-      totalUehNetwork += (uehBase * seg.cantidad);
+      const c = this.cargaSegmento(type, seg);
+      qisRed.push(...c.qis);
+      totalUehNetwork += c.ueh;
     }
 
-    const maxQmpLmin = this.calculateQMP(totalUehNetwork);
+    // Gasto máximo probable de la red completa (Art. 52 b.b)
+    const redQ = qmpRIDAA(qisRed);
+    const maxQmpLmin = redQ.qmp;
     const medidorMm = this.calculateMAP(maxQmpLmin);
-    
-    // Asumimos presión matriz base = 15 m.c.a.
-    const presionBaseMatriz = 15.0; 
-    // QMD general asumido para el ejemplo
-    const qmdGeneral = maxQmpLmin * 0.4; 
-    const perdidaMAP = type === "AGUA_FRIA" ? this.calcularPerdidaMedidor(maxQmpLmin, qmdGeneral, medidorMm) : 0;
-    
+
+    // Presión disponible tras la llave de paso del medidor (por defecto 15 m.c.a.)
+    const presionBaseMatriz = opciones.presionRedMca ?? 15.0;
+    const perdidaMAP =
+      type === "AGUA_FRIA"
+        ? this.calcularPerdidaMedidor(maxQmpLmin, 0, medidorMm)
+        : 0;
     let presionAcumulada = presionBaseMatriz - perdidaMAP;
 
-    for (const seg of segments) {
-      const art = SANITARY_ARTIFACTS.find((a) => a.id === seg.artefactoId);
-      let uehBase = 0;
-      if (art) {
-        if (type === "AGUA_FRIA") uehBase = art.uehFria;
-        if (type === "AGUA_CALIENTE") uehBase = art.uehCaliente;
-        if (type === "ALCANTARILLADO") uehBase = art.uehAlcantarillado;
-      }
-      const segUeh = uehBase * seg.cantidad;
+    const netWarnings: string[] = [];
+    if (
+      type !== "ALCANTARILLADO" &&
+      abastecimiento === "MATRIZ" &&
+      presionBaseMatriz < P_MIN_LLAVE_PASO_MCA
+    ) {
+      netWarnings.push(
+        `Presión tras el medidor ${presionBaseMatriz} m.c.a. < ${P_MIN_LLAVE_PASO_MCA} m.c.a. (Art. 52 f): el prestador debe justificar la excepción.`,
+      );
+    }
 
-      const qmpLmin = this.calculateQMP(segUeh);
+    for (const seg of segments) {
+      const carga = this.cargaSegmento(type, seg);
+      const segUeh = carga.ueh;
+      const qmpSeg = qmpRIDAA(carga.qis);
+      const qmpLmin = qmpSeg.qmp;
       const qmpLs = qmpLmin / 60;
 
       // Dimensionamiento: el menor diámetro comercial cuyo diámetro INTERIOR
@@ -277,6 +312,12 @@ export class SanitaryEngine {
         type === "ALCANTARILLADO" ? 50 : 13,
       );
 
+      // Art. 52 a: cobre de 13 mm sólo para un artefacto; 19 mm si sirve a dos o más
+      const esCobre = seg.material.startsWith("Cobre");
+      const nArt = qmpSeg.nArtefactos;
+      const dMinCobre = diametroMinimoCobreMm(nArt);
+      const dIntMinCobre = this.diametroInterior("Cobre", dMinCobre);
+
       let dMmComercial: number;
       if (seg.diametroIngresadoMm && seg.diametroIngresadoMm > 0) {
         dMmComercial = seg.diametroIngresadoMm;
@@ -285,11 +326,13 @@ export class SanitaryEngine {
       } else {
         const lista = this.nominalesComerciales(seg.material);
         dMmComercial =
-          lista.find(
-            (n) =>
-              this.velocidadMs(qM3s, this.diametroInterior(seg.material, n)) <=
-              designVelocity,
-          ) ?? lista[lista.length - 1];
+          lista.find((n) => {
+            const dInt = this.diametroInterior(seg.material, n);
+            return (
+              this.velocidadMs(qM3s, dInt) <= designVelocity &&
+              (nArt < 2 || dInt >= dIntMinCobre - 1e-9)
+            );
+          }) ?? lista[lista.length - 1];
       }
       const dInterior =
         type === "ALCANTARILLADO"
@@ -308,14 +351,27 @@ export class SanitaryEngine {
         segmentValid = false;
       }
 
+      if (type !== "ALCANTARILLADO" && nArt >= 2 && dInterior < dIntMinCobre - 1e-9) {
+        warnings.push(
+          `Tramo con ${nArt} artefactos: diámetro hidráulicamente inferior a Ø${dMinCobre} mm de cobre (Art. 52 a).`,
+        );
+        segmentValid = false;
+      }
+      if (type !== "ALCANTARILLADO" && esCobre && nArt >= 2 && dMmComercial < 19) {
+        warnings.push(`Cobre Ø${dMmComercial} mm sirviendo a ${nArt} artefactos: mínimo 19 mm (Art. 52 a).`);
+        segmentValid = false;
+      }
+
       let perdidaTramo = 0;
       if (type !== "ALCANTARILLADO") {
         perdidaTramo =
           this.perdidaUnitariaMcaPorM(qmpLmin, dInterior, seg.material) *
           (seg.longitudCm / 100);
         presionAcumulada -= perdidaTramo;
-        if (presionAcumulada < 4.0) {
-          warnings.push(`Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido 4 m.c.a.`);
+        if (presionAcumulada < presionMinArtefacto) {
+          warnings.push(
+            `Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido ${presionMinArtefacto} m.c.a. (Art. 52 d.a).`,
+          );
           segmentValid = false;
         }
       }
@@ -339,14 +395,15 @@ export class SanitaryEngine {
       if (!segmentValid) isValid = false;
     }
 
-
     return {
       networkType: type,
       totalUeh: totalUehNetwork,
+      totalQiLmin: redQ.qi,
       maxQmpLmin,
       medidorSugeridoMm: this.calculateMAP(maxQmpLmin),
       segmentsAudit,
       isValid,
+      ...(netWarnings.length ? { warnings: netWarnings } : {}),
     };
   }
 }

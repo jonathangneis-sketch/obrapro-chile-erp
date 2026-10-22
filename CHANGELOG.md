@@ -123,6 +123,43 @@ cliente invocados desde el servidor, o colecciones sin regla en Firestore)
 
 ---
 
+## [0.29.0] — 2026-10-22
+
+Ingeniería sanitaria y de gas verificada contra el RIDAA (DS MOP 50) y el
+DS MINECON 66.
+
+**Agua potable y alcantarillado (RIDAA)**
+
+- Nuevo `src/lib/sanitario/ridaa/`: Anexos 3 (gasto instalado), 4 (consumos), 5 (UEH por clase), 6-A (descargas verticales), 6-B (colectores horizontales), 7 (ventilación) y 10-B (escurrimiento), más reglas de los Arts. 52, 55-56, 84, 87-99, 103 y 105. Es la fuente única para los cuatro motores sanitarios.
+- Corregido: el QMP usaba la suma de los dos mayores QI para 3 o más artefactos; ahora aplica QMP = 1,7391·QI^0,6891 (Art. 52 b). La tabla de QI no coincidía con el Anexo 3 (inodoro 6 en vez de 10 L/min, etc.).
+- Corregido: selección de medidor por consumo y por QMP (el mayor) y pérdida K = 0,036·(QMP/C)².
+- Corregido: capacidades de alcantarillado desde el Anexo 6-B (antes tabla propia); pendientes 3-15 % con justificación para 1-3 %; no se admite reducción de diámetro aguas abajo; distancia entre cámaras.
+- Dotaciones diarias según Anexo 4.
+- Nuevo panel «Verificación contra el RIDAA» en la memoria sanitaria.
+- 34 pruebas nuevas (`ridaaSanitario.test.ts`). Se reemplazó el test 5 de `sanitary.test.ts` (asumía una regla QMP→m³/día que el Art. 52 c.b no establece).
+
+**Gas (DS 66)**
+
+- Nuevo `src/lib/gas/ds66/`: clases de presión, material según presión, reguladores, velocidad sobre la presión de abastecimiento directo, prueba de hermeticidad (78.3.5), cilindros de GLP (Arts. 62-64) y recintos (Art. 70).
+- Corregido: factores de simultaneidad inventados (100/75/50/25 %) reemplazados por 1,0 por defecto, con factor explícito opcional.
+- Corregido: citas normativas erróneas en validadores, memoria en pantalla y PDF.
+- La pérdida de carga admisible (120/150 Pa) sigue **sin verificar**: la Tabla VIII del DS 66 es una imagen del Diario Oficial y no está en el texto de la BCN. Marcado con `LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII = false`.
+- Nuevo panel «Verificación contra el DS N°66» en la memoria de gas. 18 pruebas nuevas (`ds66Gas.test.ts`).
+
+**Pendiente de confirmar**: presión mínima en artefacto con abastecimiento desde matriz (se mantiene 4 m.c.a., marcado); filas con error de imprenta en los Anexos 6-B (secundaria Ø50) y 7 (Ø175), tratadas de forma conservadora.
+
+**Build**
+
+- `tsconfig.json` ya no incluye `.next/dev/types/**/*.ts` en el typecheck. Los
+  tipos de rutas que genera `next dev` se escriben de forma no atómica y un
+  `next dev` corriendo (o un borrado de `.next` mientras escribe) los deja
+  truncados: el `npm run build` fallaba con errores de sintaxis en
+  `routes.d.ts`/`validator.ts` — archivos generados, ajenos al código — y en
+  rutas que nadie había tocado. El proyecto no usa ninguno de esos tipos
+  (`RouteContext`, `PageProps`, `AppRouteHandlerRoutes`), y `.next/types` —que
+  genera el propio build— sigue incluido. El build de producción dejó de
+  depender de un servidor de desarrollo ajeno.
+
 ## [0.28.0] — 2026-10-22
 
 Ingeniería: el módulo eléctrico se contrastó línea por línea con los 19 pliegos

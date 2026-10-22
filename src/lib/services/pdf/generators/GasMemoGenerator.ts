@@ -176,8 +176,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     [
       "DS N°66/2007 — Reglamento de Instalaciones Interiores y Medidores de Gas (SEC)",
       "Fórmula Renouard BP (lineal): ΔP(mmCa) = 232000 × d × L_eq × Q^1.82 / D^4.82",
-      "Límites ΔP: GLP ≤ 150 Pa (1.5 mbar) · GN ≤ 120 Pa (1.176 mbar) — DS N°66 Art. 72",
-      "Velocidad máxima en red BP ≤ 20 m/s — DS N°66 Art. 75",
+      "Límites ΔP según Tabla VIII del DS N°66 (45.2.9 c.1 y d); valores de diseño adoptados: GLP ≤ 150 Pa · GN ≤ 120 Pa — confirmar contra la tabla del Diario Oficial",
+      "Velocidad en red BP ≤ 20 m/s (resguardo de diseño; DS N°66 45.2.9 d fija 40 m/s sobre la presión de abastecimiento directo)",
       "Longitudes equivalentes accesorios: Tabla IX DS N°66",
     ].forEach((n) => {
       this.doc.text(`• ${n}`, 22, y);
@@ -231,12 +231,12 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
           "Clasificación de artefactos: Tipo A (sin evacuación propia), Tipo B y Tipo C",
         ],
         [
-          "DS N°66/2007 Art. 62",
-          "Recintos con artefactos Tipo A — volumen mínimo: V_min (m³) = P (kW) − 8  [para P > 16 kW]",
+          "DS N°66/2007 Art. 70.2.1 (Tabla XX)",
+          "Recintos con artefactos Tipo A — volumen mínimo (criterio provisional): V_min (m³) = P (kW) − 8  [para P > 16 kW]",
         ],
         [
-          "DS N°66/2007 Art. 63",
-          "Celosías de ventilación: A_min (cm²) = P×4 (directa) / P×5 (indirecta)  [para P > 25 kW]",
+          "DS N°66/2007 Art. 70.2.2 (Tabla XXI)",
+          "Celosías de ventilación (criterio provisional): A_min (cm²) = P×4 (directa) / P×5 (indirecta)  [para P > 25 kW]",
         ],
         [
           "DS N°66/2007 Art. 72",

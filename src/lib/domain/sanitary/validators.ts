@@ -4,8 +4,15 @@
  * Sin efectos secundarios. Sin imports de React ni estado.
  */
 
-import { CAPACIDADES_ALCANTARILLADO } from "@/lib/data/sanitaryData";
-import { medidoresJMAP } from "@/lib/data/sanitaryData";
+import {
+  capacidadHorizontalUEH,
+  seleccionMedidor,
+  P_MIN_LLAVE_PASO_MCA,
+  PEND_MIN_NORMAL,
+  PEND_MAX,
+  PEND_MIN_ESPECIAL,
+  distanciaMaxCamarasM,
+} from "@/lib/sanitario/ridaa";
 import type {
   ArtefactoAP,
   TramoAP,
@@ -109,11 +116,20 @@ export function calculateQMP(artefactos: ArtefactoAP[]): QMPResult {
   };
 }
 
-/** Selecciona el medidor JMAP mínimo para el QMP calculado */
-export function calculateMedidorJMAP(qmpLmin: number): number {
-  const qm3d = (qmpLmin * 1440) / 1000; // L/min → m³/día
-  const entry = medidoresJMAP.find((m) => m.capacidadM3Dia >= qm3d);
-  return entry ? entry.diametroMm : 50; // 50mm si supera todos
+/**
+ * Selecciona el medidor mínimo para el QMP (RIDAA Art. 52 c.b: 13 mm hasta
+ * 50 L/min, 19 mm hasta 80, 25 mm hasta 117, 38 mm hasta 333). Antes se
+ * convertía el QMP instantáneo a m³/día multiplicándolo por 1.440, es decir se
+ * suponía que la instalación consume su caudal punta las 24 horas. Sobre
+ * 333 L/min rige la ficha del fabricante (se devuelve 50 como referencia).
+ * Si se conoce el consumo máximo diario pasarlo: se adopta el mayor de ambos.
+ */
+export function calculateMedidorJMAP(
+  qmpLmin: number,
+  consumoDiarioM3?: number,
+): number {
+  const sel = seleccionMedidor({ qmpLmin, consumoDiarioM3 });
+  return sel.diametroMm ?? 50;
 }
 
 // ── Pérdidas de carga (Hazen-Williams) ─────────────────────────────────────
@@ -184,6 +200,14 @@ export function auditRedAP(
   const medidorJmapMm = calculateMedidorJMAP(qmpResult.qmp);
   const pMin = fuente === "BOMBA" ? P_MIN_BOMBA_MCA : P_MIN_GRAVEDAD_MCA;
   const globalWarnings: string[] = [];
+  // RIDAA Art. 52 f: presión de diseño ≥ 14 m.c.a. tras la llave de paso del
+  // medidor (NCh 2485); bajo eso el prestador debe justificar la excepción.
+  // Sólo aplica a redes alimentadas desde la matriz.
+  if (fuente !== "BOMBA" && presionInicialMca < P_MIN_LLAVE_PASO_MCA) {
+    globalWarnings.push(
+      `PRESION_ENTRADA_BAJA: ${presionInicialMca.toFixed(1)} m.c.a. < ${P_MIN_LLAVE_PASO_MCA} m.c.a. tras la llave de paso del medidor — el prestador debe justificar la excepción (RIDAA Art. 52 f / NCh 2485).`,
+    );
+  }
 
   let presion = presionInicialMca;
   const tramoResults: TramoAPResult[] = [];
@@ -247,11 +271,13 @@ export function auditRedAP(
   };
 }
 
-// ── Auditoría Alcantarillado (RIDAA Anexo N°5) ──────────────────────────────
+// ── Auditoría Alcantarillado (RIDAA Anexo N°6-B y Art. 88) ──────────────────
 
 /**
  * Audita tramos de alcantarillado.
- * UEH vs capacidad Anexo N°5 RIDAA + Manning para velocidad.
+ * UEH vs capacidad del Anexo 6-B (columna de pendiente redondeada hacia abajo)
+ * + Manning para velocidad. `tipo` por defecto es PRINCIPAL; usar SECUNDARIA
+ * para ramales (la capacidad de un Ø100 pasa de 450 a 180 UEH a 1 %).
  */
 export function auditTramosSewer(
   tramos: TramoAlcantarillado[],
@@ -260,35 +286,31 @@ export function auditTramosSewer(
     .filter((t) => t.longitudM > 0 && t.uehAcumuladas > 0)
     .map((t) => {
       const warnings: string[] = [];
-      const cap = CAPACIDADES_ALCANTARILLADO.find(
-        (c) => c.diametroMm === t.diametroMm,
+      const cap = capacidadHorizontalUEH(
+        t.diametroMm,
+        t.pendientePercent,
+        t.tipo ?? "PRINCIPAL",
       );
-      let capacidadUEH = 0;
-
-      if (cap) {
-        if (t.pendientePercent >= 4) capacidadUEH = cap.pendiente4;
-        else if (t.pendientePercent >= 3) capacidadUEH = cap.pendiente3;
-        else if (t.pendientePercent >= 2) capacidadUEH = cap.pendiente2;
-        else capacidadUEH = cap.pendiente1;
-      } else {
-        warnings.push(
-          `SIN_DATOS: Ø${t.diametroMm}mm no está en tabla RIDAA Anexo N°5.`,
-        );
-      }
+      const capacidadUEH = cap.capacidadUEH;
+      if (cap.motivo) warnings.push(`SIN_DATOS: ${cap.motivo}`);
 
       const isCapacidadOk = capacidadUEH > 0 && t.uehAcumuladas <= capacidadUEH;
       if (!isCapacidadOk && capacidadUEH > 0) {
         warnings.push(
-          `CAPACIDAD_EXCEDIDA: ${t.uehAcumuladas} UEH > capacidad Ø${t.diametroMm}mm@${t.pendientePercent}% (máx: ${capacidadUEH} UEH) — RIDAA Anexo N°5`,
+          `CAPACIDAD_EXCEDIDA: ${t.uehAcumuladas} UEH > capacidad Ø${t.diametroMm}mm@${t.pendientePercent}% (máx: ${capacidadUEH} UEH) — RIDAA Anexo 6-B`,
         );
       }
-      if (t.pendientePercent < 1.0)
+      if (t.pendientePercent < PEND_MIN_ESPECIAL)
         warnings.push(
-          `PENDIENTE_BAJA: ${t.pendientePercent}% < 1% mínimo — RIDAA Art. 5.4`,
+          `PENDIENTE_BAJA: ${t.pendientePercent}% < 1% — bajo el mínimo absoluto (RIDAA Art. 88)`,
         );
-      if (t.pendientePercent > 15.0)
+      else if (t.pendientePercent < PEND_MIN_NORMAL)
         warnings.push(
-          `PENDIENTE_ALTA: ${t.pendientePercent}% > 15% máximo — NCh 2702`,
+          `JUSTIFICAR_PENDIENTE: ${t.pendientePercent}% < 3% — sólo admisible en losas o casos especiales justificados (RIDAA Art. 88)`,
+        );
+      if (t.pendientePercent > PEND_MAX)
+        warnings.push(
+          `PENDIENTE_ALTA: ${t.pendientePercent}% > ${PEND_MAX}% máximo — RIDAA Art. 88`,
         );
 
       // Manning (PVC n = 0.009) sección circular llena
@@ -314,7 +336,7 @@ export function auditTramosSewer(
         velocidadEstimadaMs: Number(v.toFixed(3)),
         isCapacidadOk,
         isVelocidadOk,
-        isValid: warnings.length === 0,
+        isValid: warnings.every((w) => w.startsWith("JUSTIFICAR_")),
         warnings,
       };
     });
@@ -359,13 +381,17 @@ export function calculateCotasCI(
         warnings.push(
           `ALTURA_EXCESIVA: ${alturaM.toFixed(2)} m > 3.50 m (revisar trazado).`,
         );
-      if (cam.pendientePercent < 1.0)
+      if (cam.pendientePercent < PEND_MIN_ESPECIAL)
         warnings.push(
-          `PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 5.4`,
+          `PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 88`,
         );
-      if (cam.pendientePercent > 15.0)
+      if (cam.pendientePercent > PEND_MAX)
         warnings.push(
-          `PENDIENTE_ALTA: ${cam.pendientePercent}% > 15% — NCh 2702`,
+          `PENDIENTE_ALTA: ${cam.pendientePercent}% > ${PEND_MAX}% — RIDAA Art. 88`,
+        );
+      if (cam.longitudM > distanciaMaxCamarasM(cam.diametroColectorMm))
+        warnings.push(
+          `DISTANCIA_CAMARAS: ${cam.longitudM} m > ${distanciaMaxCamarasM(cam.diametroColectorMm)} m máximo entre cámaras para Ø${cam.diametroColectorMm} — RIDAA Art. 92`,
         );
 
       results[i] = {
@@ -397,13 +423,17 @@ export function calculateCotasCI(
         );
       if (alturaM > 3.5)
         warnings.push(`ALTURA_EXCESIVA: ${alturaM.toFixed(2)} m > 3.50 m.`);
-      if (cam.pendientePercent < 1.0)
+      if (cam.pendientePercent < PEND_MIN_ESPECIAL)
         warnings.push(
-          `PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 5.4`,
+          `PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 88`,
         );
-      if (cam.pendientePercent > 15.0)
+      if (cam.pendientePercent > PEND_MAX)
         warnings.push(
-          `PENDIENTE_ALTA: ${cam.pendientePercent}% > 15% — NCh 2702`,
+          `PENDIENTE_ALTA: ${cam.pendientePercent}% > ${PEND_MAX}% — RIDAA Art. 88`,
+        );
+      if (cam.longitudM > distanciaMaxCamarasM(cam.diametroColectorMm))
+        warnings.push(
+          `DISTANCIA_CAMARAS: ${cam.longitudM} m > ${distanciaMaxCamarasM(cam.diametroColectorMm)} m máximo entre cámaras para Ø${cam.diametroColectorMm} — RIDAA Art. 92`,
         );
 
       results[i] = {

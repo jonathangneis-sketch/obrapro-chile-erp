@@ -7,7 +7,13 @@
 export type GasType = "GN" | "GLP" | "GC";
 
 // 1. Densidades Relativas (d) y PCI — DS N°66/2007 Art. 3
-// Fuente: cálculos normativos ObraPro — GLP: 150 Pa (1.5 mbar), GN: 120 Pa (1.176 mbar)
+// Los límites de pérdida de presión (maxLossPa/maxLossMbar) son valores de diseño
+// del proyecto: el DS N°66 los fija en su Tabla VIII (45.2.9 c.1 y d), que en el
+// texto consolidado de la BCN sólo aparece como imagen del Diario Oficial del
+// 19-07-2007 (pág. 25). No se han podido contrastar con el original (el código
+// ya traía dos lecturas distintas, 1,0 y 1,4 mbar): confirmar con la tabla antes
+// de emitir un proyecto a la SEC. No cambiar estas cifras de memoria.
+export const LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII = false;
 export const GAS_PROPERTIES: Record<
   GasType,
   {
@@ -24,8 +30,8 @@ export const GAS_PROPERTIES: Record<
     name: "Gas Natural",
     d: 0.59, // DS N°20 (Ministerio Economía Chile) — densidad relativa GN red chilena
     nominalPressureMbar: 20.0,
-    maxLossMbar: 1.2, // 120 Pa ÷ 100 Pa/mbar = 1.200 mbar — DS N°66 Art. 72 (GN)
-    maxLossPa: 120, // DS N°66 Art. 72: GN ≤ 120 Pa en BP
+    maxLossMbar: 1.2, // 120 Pa — Tabla VIII DS N°66 (45.2.9 c.1): valor SIN VERIFICAR, la tabla es imagen del D.O.
+    maxLossPa: 120, // idem
     pciMjM3: 34.4,
     description:
       "Gas menos denso que el aire. Permite instalación desde subterráneos.",
@@ -34,7 +40,7 @@ export const GAS_PROPERTIES: Record<
     name: "Gas Licuado de Petróleo",
     d: 1.52,
     nominalPressureMbar: 28.0,
-    maxLossMbar: 1.5, // 150 Pa = 1.5 mbar — DS 66 Art. 72 (GLP)
+    maxLossMbar: 1.5, // 150 Pa — Tabla VIII DS N°66: SIN VERIFICAR
     maxLossPa: 150, // confirmado: cálculos normativos ObraPro
     pciMjM3: 93.1,
     description:
@@ -44,7 +50,7 @@ export const GAS_PROPERTIES: Record<
     name: "Gas de Ciudad",
     d: 0.8,
     nominalPressureMbar: 15.0,
-    maxLossMbar: 1.5, // 150 Pa = 1.5 mbar — DS 66 Art. 72 (GC)
+    maxLossMbar: 1.5, // 150 Pa — Tabla VIII DS N°66: SIN VERIFICAR
     maxLossPa: 150,
     pciMjM3: 17.5,
     description: "Gas manufacturado menos denso que el aire.",
@@ -310,7 +316,7 @@ export class GasEngine {
     // ── Verificación ΔP total vs límite normativo ────────────────────────────
     if (totalPressureDropMbar > props.maxLossMbar) {
       globalWarnings.push(
-        `INFRACCIÓN DS N°66 Art. 72: Pérdida acumulada (${totalPressureDropMbar.toFixed(3)} mbar = ${(totalPressureDropMbar * 100).toFixed(0)} Pa) supera límite de ${props.maxLossPa} Pa (${props.maxLossMbar.toFixed(3)} mbar) para ${props.name}.`,
+        `INFRACCIÓN DS N°66 45.2.9 d (Tabla VIII): Pérdida acumulada (${totalPressureDropMbar.toFixed(3)} mbar = ${(totalPressureDropMbar * 100).toFixed(0)} Pa) supera límite de ${props.maxLossPa} Pa (${props.maxLossMbar.toFixed(3)} mbar) para ${props.name}.`,
       );
     }
 

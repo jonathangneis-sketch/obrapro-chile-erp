@@ -4,7 +4,15 @@
  * Includes: Topographic cascade, capacity validation (Anexo N°5), septic sizing.
  */
 
-import { CAPACIDADES_ALCANTARILLADO } from "../data/sanitaryData";
+import {
+  capacidadHorizontalUEH,
+  uehArtefacto,
+  idRIDAA,
+  PEND_MIN_NORMAL,
+  PEND_MIN_ESPECIAL,
+  PEND_MAX,
+  distanciaMaxCamarasM,
+} from "@/lib/sanitario/ridaa";
 
 export interface CamaraSewer {
   id: string;
@@ -42,6 +50,8 @@ export interface SewerTramo {
   uehAcumuladas: number; // UEH que pasan por este tramo
   cotaTerrenoOrigen: number;
   cotaTerrenoDestino: number;
+  /** Anexo 6-B: colector principal (por defecto) o ramal secundario */
+  tipo?: "PRINCIPAL" | "SECUNDARIA";
 }
 
 export interface SewerTramoResult {
@@ -64,45 +74,38 @@ export class SewerEngine {
     return tramos.map((t) => {
       const warnings: string[] = [];
 
-      // Lookup capacity from Anexo N°5
-      const capacityEntry = CAPACIDADES_ALCANTARILLADO.find(
-        (c) => c.diametroMm === t.diametroMm,
+      // Capacidad según Anexo 6-B RIDAA (pendiente redondeada hacia abajo)
+      const cap = capacidadHorizontalUEH(
+        t.diametroMm,
+        t.pendientePercent,
+        t.tipo ?? "PRINCIPAL",
       );
-      let capacidadUEH = 0;
-
-      if (capacityEntry) {
-        // Find nearest slope bucket (1%, 2%, 3%, 4%)
-        if (t.pendientePercent >= 4) {
-          capacidadUEH = capacityEntry.pendiente4;
-        } else if (t.pendientePercent >= 3) {
-          capacidadUEH = capacityEntry.pendiente3;
-        } else if (t.pendientePercent >= 2) {
-          capacidadUEH = capacityEntry.pendiente2;
-        } else {
-          capacidadUEH = capacityEntry.pendiente1;
-        }
-      } else {
-        warnings.push(
-          `SIN_DATOS_NORMATIVOS: No se encontró capacidad para diámetro ${t.diametroMm}mm en Anexo N°5.`,
-        );
+      const capacidadUEH = cap.capacidadUEH;
+      if (cap.motivo) {
+        warnings.push(`SIN_DATOS_NORMATIVOS: ${cap.motivo}`);
       }
 
-      const isCapacitySufficient = t.uehAcumuladas <= capacidadUEH;
+      const isCapacitySufficient =
+        capacidadUEH > 0 && t.uehAcumuladas <= capacidadUEH;
       if (!isCapacitySufficient && capacidadUEH > 0) {
         warnings.push(
-          `CAPACIDAD_EXCEDIDA: UEH acumuladas (${t.uehAcumuladas}) superan capacidad de Ø${t.diametroMm}mm al ${t.pendientePercent}% (máx: ${capacidadUEH} UEH).`,
+          `CAPACIDAD_EXCEDIDA: UEH acumuladas (${t.uehAcumuladas}) superan capacidad de Ø${t.diametroMm}mm al ${t.pendientePercent}% (máx: ${capacidadUEH} UEH, Anexo 6-B).`,
         );
       }
 
-      // Pendiente compliance
-      if (t.pendientePercent < 1.0) {
+      // Pendiente — RIDAA Art. 88: 3 % a 15 %; mínimo 1 % en losas/casos justificados
+      if (t.pendientePercent < PEND_MIN_ESPECIAL) {
         warnings.push(
-          `PENDIENTE_BAJA: Pendiente (${t.pendientePercent}%) es menor al 1% mínimo normativo.`,
+          `PENDIENTE_BAJA: Pendiente (${t.pendientePercent}%) es menor al 1% mínimo absoluto (Art. 88).`,
+        );
+      } else if (t.pendientePercent < PEND_MIN_NORMAL) {
+        warnings.push(
+          `JUSTIFICAR_PENDIENTE: Pendiente (${t.pendientePercent}%) menor al 3%: sólo admisible en losas o casos especiales justificados (Art. 88).`,
         );
       }
-      if (t.pendientePercent > 15.0) {
+      if (t.pendientePercent > PEND_MAX) {
         warnings.push(
-          `PENDIENTE_ALTA: Pendiente (${t.pendientePercent}%) excede el 15% máximo normativo.`,
+          `PENDIENTE_ALTA: Pendiente (${t.pendientePercent}%) excede el ${PEND_MAX}% máximo (Art. 88).`,
         );
       }
 
@@ -131,7 +134,8 @@ export class SewerEngine {
         capacidadUEH,
         isCapacitySufficient,
         velocidadEstimada: Number(velocidadEstimada.toFixed(3)),
-        isValid: warnings.length === 0,
+        // "JUSTIFICAR_*" no invalida: es una condición que el proyectista debe fundamentar
+        isValid: warnings.every((w) => w.startsWith("JUSTIFICAR_")),
         warnings,
       };
     });
@@ -172,47 +176,35 @@ export class SewerEngine {
 
   // ── TARGET 01: COMPLIANCE DICTIONARIES & LOGIC ──
 
-  public static getSewerClassFactor(sewerClass: string): number {
-    if (sewerClass.includes("Clase 1") || sewerClass.includes("Vivienda"))
-      return 1.0;
-    if (
-      sewerClass.includes("Clase 2") ||
-      sewerClass.includes("Comerciales") ||
-      sewerClass.includes("Oficina")
-    )
-      return 1.2;
-    if (
-      sewerClass.includes("Clase 3") ||
-      sewerClass.includes("Hospital") ||
-      sewerClass.includes("Industrias")
-    )
-      return 1.5;
+  /**
+   * El RIDAA NO aplica un factor de mayoración por clase: la clase (1, 2, 3)
+   * cambia las UEH de cada artefacto en el Anexo 5 (p. ej. inodoro 3 / 5 / 6).
+   * Antes este método multiplicaba el total por 1,0 / 1,2 / 1,5 — invento sin
+   * respaldo que además contaba dos veces la clase. Se conserva la firma por
+   * compatibilidad y devuelve siempre 1.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  public static getSewerClassFactor(_sewerClass: string): number {
     return 1.0;
   }
 
+  /**
+   * Diámetro de la descarga de cada artefacto — RIDAA Anexo 5 (inodoro 100 mm,
+   * lavatorio 38 mm, tina/baño lluvia/bidet/lavaplatos/lavadero 50 mm...).
+   * Los diámetros comerciales se leen contra el nominal (110 ≥ 100, 40 ≥ 38).
+   */
   public static verifyDiameterCompliance(
     diametroMm: number,
     connectedArtifactIds: string[],
   ): { isValid: boolean; reason?: string } {
-    const minDiameters: Record<string, number> = {
-      wc: 110,
-      lavamanos: 40,
-      ducha: 50,
-      lavaplatos: 50,
-      tina: 50,
-      lavadero: 50,
-      urinario: 50,
-      bidet: 40,
-      lavacopas: 50,
-    };
-
     for (const artId of connectedArtifactIds) {
-      const minD = minDiameters[artId] || 40;
+      const u = uehArtefacto(artId, 1);
+      const minD = u ? u.diametroDescargaMm : 38;
       if (diametroMm < minD) {
-        const artName = artId === "wc" ? "Inodoro (WC)" : artId;
+        const artName = idRIDAA(artId) === "inodoro" ? "Inodoro (WC)" : artId;
         return {
           isValid: false,
-          reason: `DIAMETRO_INSUFICIENTE: Diámetro (${diametroMm}mm) menor al mínimo requerido por ${artName} (${minD}mm).`,
+          reason: `DIAMETRO_INSUFICIENTE: Diámetro (${diametroMm}mm) menor al mínimo de descarga de ${artName} (${minD}mm, Anexo 5 RIDAA).`,
         };
       }
     }
@@ -266,14 +258,18 @@ export class SewerEngine {
             `ALTURA_MINIMA: Altura de cámara (${alturaM.toFixed(2)} m) es menor al mínimo de 0.60 m.`,
           );
         }
-        if (cam.pendientePercent < 1.0) {
+        if (cam.pendientePercent < PEND_MIN_ESPECIAL) {
           warnings.push(
-            `PENDIENTE_BAJA: Pendiente del tramo (${cam.pendientePercent}%) es menor al 1% mínimo.`,
+            `PENDIENTE_BAJA: Pendiente del tramo (${cam.pendientePercent}%) es menor al 1% mínimo (Art. 88).`,
+          );
+        } else if (cam.pendientePercent < PEND_MIN_NORMAL) {
+          warnings.push(
+            `JUSTIFICAR_PENDIENTE: Pendiente del tramo (${cam.pendientePercent}%) menor al 3%: sólo en losas o casos especiales justificados (Art. 88).`,
           );
         }
-        if (cam.pendientePercent > 15.0) {
+        if (cam.pendientePercent > PEND_MAX) {
           warnings.push(
-            `PENDIENTE_ALTA: Pendiente del tramo (${cam.pendientePercent}%) excede el 15% máximo.`,
+            `PENDIENTE_ALTA: Pendiente del tramo (${cam.pendientePercent}%) excede el ${PEND_MAX}% máximo (Art. 88).`,
           );
         }
 
@@ -286,14 +282,22 @@ export class SewerEngine {
           warnings.push(compliance.reason!);
         }
 
-        // Validación de capacidad de UEH
-        if (diametro === 110 && majoratedUEH > 780) {
-          warnings.push(
-            `CAPACIDAD_EXCEDIDA: Carga mayorada (${majoratedUEH.toFixed(1)} UEH) supera límite de 110mm (780 UEH).`,
+        // Capacidad según Anexo 6-B (colector principal, pendiente del tramo)
+        if (majoratedUEH > 0) {
+          const cap = capacidadHorizontalUEH(
+            diametro,
+            cam.pendientePercent,
+            "PRINCIPAL",
           );
-        } else if (diametro === 160 && majoratedUEH > 2300) {
+          if (cap.capacidadUEH > 0 && majoratedUEH > cap.capacidadUEH) {
+            warnings.push(
+              `CAPACIDAD_EXCEDIDA: Carga (${majoratedUEH.toFixed(1)} UEH) supera la capacidad de Ø${diametro}mm al ${cam.pendientePercent}% (${cap.capacidadUEH} UEH, Anexo 6-B).`,
+            );
+          }
+        }
+        if (cam.longitudM > distanciaMaxCamarasM(diametro)) {
           warnings.push(
-            `CAPACIDAD_EXCEDIDA: Carga mayorada (${majoratedUEH.toFixed(1)} UEH) supera límite de 160mm (2300 UEH).`,
+            `DISTANCIA_CAMARAS: ${cam.longitudM} m supera ${distanciaMaxCamarasM(diametro)} m máximo entre cámaras para Ø${diametro} (Art. 92).`,
           );
         }
 
@@ -302,7 +306,7 @@ export class SewerEngine {
           cotaRadierEntrada: Number(currentRadierEntrada.toFixed(3)),
           cotaRadierSalida: Number(cotaRadierSalida.toFixed(3)),
           alturaMm,
-          isValid: warnings.length === 0,
+          isValid: warnings.every((w) => w.startsWith("JUSTIFICAR_")),
           warnings,
         };
 
@@ -339,14 +343,18 @@ export class SewerEngine {
             `ALTURA_MINIMA: Altura de cámara (${alturaM.toFixed(2)} m) es menor al mínimo de 0.60 m.`,
           );
         }
-        if (cam.pendientePercent < 1.0) {
+        if (cam.pendientePercent < PEND_MIN_ESPECIAL) {
           warnings.push(
-            `PENDIENTE_BAJA: Pendiente del tramo (${cam.pendientePercent}%) es menor al 1% mínimo.`,
+            `PENDIENTE_BAJA: Pendiente del tramo (${cam.pendientePercent}%) es menor al 1% mínimo (Art. 88).`,
+          );
+        } else if (cam.pendientePercent < PEND_MIN_NORMAL) {
+          warnings.push(
+            `JUSTIFICAR_PENDIENTE: Pendiente del tramo (${cam.pendientePercent}%) menor al 3%: sólo en losas o casos especiales justificados (Art. 88).`,
           );
         }
-        if (cam.pendientePercent > 15.0) {
+        if (cam.pendientePercent > PEND_MAX) {
           warnings.push(
-            `PENDIENTE_ALTA: Pendiente del tramo (${cam.pendientePercent}%) excede el 15% máximo.`,
+            `PENDIENTE_ALTA: Pendiente del tramo (${cam.pendientePercent}%) excede el ${PEND_MAX}% máximo (Art. 88).`,
           );
         }
 
@@ -359,14 +367,22 @@ export class SewerEngine {
           warnings.push(compliance.reason!);
         }
 
-        // Validación de capacidad de UEH
-        if (diametro === 110 && majoratedUEH > 780) {
-          warnings.push(
-            `CAPACIDAD_EXCEDIDA: Carga mayorada (${majoratedUEH.toFixed(1)} UEH) supera límite de 110mm (780 UEH).`,
+        // Capacidad según Anexo 6-B (colector principal, pendiente del tramo)
+        if (majoratedUEH > 0) {
+          const cap = capacidadHorizontalUEH(
+            diametro,
+            cam.pendientePercent,
+            "PRINCIPAL",
           );
-        } else if (diametro === 160 && majoratedUEH > 2300) {
+          if (cap.capacidadUEH > 0 && majoratedUEH > cap.capacidadUEH) {
+            warnings.push(
+              `CAPACIDAD_EXCEDIDA: Carga (${majoratedUEH.toFixed(1)} UEH) supera la capacidad de Ø${diametro}mm al ${cam.pendientePercent}% (${cap.capacidadUEH} UEH, Anexo 6-B).`,
+            );
+          }
+        }
+        if (cam.longitudM > distanciaMaxCamarasM(diametro)) {
           warnings.push(
-            `CAPACIDAD_EXCEDIDA: Carga mayorada (${majoratedUEH.toFixed(1)} UEH) supera límite de 160mm (2300 UEH).`,
+            `DISTANCIA_CAMARAS: ${cam.longitudM} m supera ${distanciaMaxCamarasM(diametro)} m máximo entre cámaras para Ø${diametro} (Art. 92).`,
           );
         }
 
@@ -375,7 +391,7 @@ export class SewerEngine {
           cotaRadierEntrada: Number(cotaRadierEntrada.toFixed(3)),
           cotaRadierSalida: Number(currentRadierSalida.toFixed(3)),
           alturaMm,
-          isValid: warnings.length === 0,
+          isValid: warnings.every((w) => w.startsWith("JUSTIFICAR_")),
           warnings,
         };
 

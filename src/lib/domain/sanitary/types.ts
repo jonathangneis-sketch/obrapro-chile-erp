@@ -92,6 +92,8 @@ export interface TramoAlcantarillado {
   uehAcumuladas: number;
   cotaTerrenoOrigen: number;
   cotaTerrenoDestino: number;
+  /** Anexo 6-B: colector principal (por defecto) o ramal secundario */
+  tipo?: "PRINCIPAL" | "SECUNDARIA";
 }
 
 export interface TramoAlcantarilladoResult {

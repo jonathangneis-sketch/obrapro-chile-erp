@@ -10,6 +10,7 @@ import {
   medidoresJMAP,
   diametrosTuberiasAP,
 } from "../data/sanitaryData";
+import { seleccionMedidor, perdidaMedidorMca } from "@/lib/sanitario/ridaa";
 import {
   FittingCount,
   calculateTotalEquivalentLength,
@@ -294,16 +295,19 @@ export class HydraulicEngine {
     const consumoDiarioLiters = params.personas * params.dotacion;
     const consumoM3 = consumoDiarioLiters / 1000;
 
-    // Encontrar medidor adecuado por capacidad diaria (C)
+    // RIDAA Art. 52 c.b: el diámetro sale del consumo máximo diario (C) y del
+    // gasto de diseño (QMP); "en caso de discordancia se adoptará el mayor".
+    const sel = seleccionMedidor({
+      consumoDiarioM3: consumoM3,
+      qmpLmin: params.totalQMP,
+    });
     const medidor =
-      medidoresJMAP.find((m) => m.capacidadM3Dia >= consumoM3) ||
-      medidoresJMAP[medidoresJMAP.length - 1];
+      (sel.diametroMm !== null
+        ? medidoresJMAP.find((m) => m.diametroMm === sel.diametroMm)
+        : undefined) ?? medidoresJMAP[medidoresJMAP.length - 1];
 
-    // Pérdida del medidor JMAP = 0.036 * (QMP / C)^2
-    const jmap =
-      medidor.capacidadM3Dia > 0
-        ? 0.036 * Math.pow(params.totalQMP / medidor.capacidadM3Dia, 2)
-        : 0;
+    // Pérdida del medidor (Art. 52 c.a): K = 0,036·(QMP/C)² — sólo válida hasta 38 mm
+    const jmap = perdidaMedidorMca(params.totalQMP, medidor.capacidadM3Dia);
 
     // Diámetro nominal del arranque según el medidor seleccionado
     let diametroNominal = '1/2"';

@@ -66,17 +66,17 @@ describe("SanitaryEngine — Fórmula QMP y Límites NCh 2485 / RIDAA", () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
-  // TEST 5: calculateMAP — medidor sugerido según caudal (RIDAA)
-  // Q < 3 m³/día → DN 13mm; Q en 3-5 m³/día → DN 19mm
+  // TEST 5: calculateMAP — medidor según QMP, RIDAA Art. 52 c.b
+  // 13 mm ≤ 50 L/min · 19 mm ≤ 80 · 25 mm ≤ 117 · 38 mm ≤ 333
+  // (antes convertía el QMP a m³/día × 1.440, error: el QMP es un caudal punta)
   // ────────────────────────────────────────────────────────────────────────────
-  it("MAP: Q<3m³/día → DN13, 3-5m³/día → DN19 (RIDAA)", () => {
-    // Q = 2 m³/día → <3 → 13mm
+  it("MAP: 13 mm hasta 50 L/min, 19 hasta 80, 25 hasta 117, 38 hasta 333 (RIDAA Art. 52 c.b)", () => {
     expect(SanitaryEngine.calculateMAP(2)).toBe(13);
-    // Q = 4 m³/día → 3-5 → 19mm
-    // Convertir: qmpLmin × 60 × 24 / 1000 = m³/día
-    // Para que qm3d = 4, qmpLmin = 4*1000/(60*24) ≈ 2.78 L/min
-    const qForDN19 = (4 * 1000) / (60 * 24);
-    expect(SanitaryEngine.calculateMAP(qForDN19)).toBe(19);
+    expect(SanitaryEngine.calculateMAP(50)).toBe(13);
+    expect(SanitaryEngine.calculateMAP(50.1)).toBe(19);
+    expect(SanitaryEngine.calculateMAP(80)).toBe(19);
+    expect(SanitaryEngine.calculateMAP(100)).toBe(25);
+    expect(SanitaryEngine.calculateMAP(200)).toBe(38);
   });
 
   // ────────────────────────────────────────────────────────────────────────────

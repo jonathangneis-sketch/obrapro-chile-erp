@@ -35,7 +35,13 @@ import type {
 
 // ── Constantes normativas DS N°66 ────────────────────────────────────────────
 
-/** Velocidad máxima en redes de baja presión — DS N°66 Art. 75 */
+/**
+ * Velocidad máxima de diseño en redes de baja presión. NO es un límite del
+ * DS N°66 (el texto sólo fija v < 40 m/s para tuberías sobre la presión de
+ * abastecimiento directo, 45.2.9 d); 20 m/s es un resguardo de ruido y erosión
+ * de la práctica de diseño. Antes se citaba como "DS N°66 Art. 75", que trata
+ * de la conexión de artefactos.
+ */
 export const V_MAX_BP_MS = 20;
 
 /**
@@ -161,16 +167,24 @@ export function renouardBPInverseDiameter(
 // ── Caudal Máximo Simultáneo ─────────────────────────────────────────────────
 
 /**
- * Calcula el Caudal Máximo Simultáneo (QMS) por factores de simultaneidad DS N°66.
- * Artefactos ordenados de mayor a menor caudal:
- *   1er artefacto → 100%
- *   2do artefacto → 75%
- *   3er artefacto → 50%
- *   4to en adelante → 25% cada uno
+ * Caudal de diseño de la instalación interior.
+ *
+ * DS N°66 45.2.9 b.2: "se deberá considerar que todos los artefactos o equipos
+ * están operando a su máxima capacidad en forma simultánea, es decir, factor
+ * de simultaneidad = 1,0". Sólo se pueden usar factores menores a 1 en
+ * instalaciones industriales/comerciales con estudio ante la SEC (b.3) y, en
+ * matrices que abastecen más de una vivienda, los de la Tabla VII (b.4).
+ *
+ * Antes este método aplicaba 100 % / 75 % / 50 % / 25 % a los artefactos de
+ * una misma instalación (factores inventados), con lo que el caudal de diseño
+ * quedaba por debajo de la demanda máxima exigida. Ahora el factor es 1,0 por
+ * defecto; si se pasa `factorSimultaneidad` (< 1) debe venir justificado
+ * (Tabla VII del Diario Oficial o estudio aprobado).
  */
 export function calculateQMS(
   artefactos: ArtefactoGas[],
   gasType: GasType,
+  factorSimultaneidad = 1.0,
 ): QMSResult {
   const props = GAS_PROPERTIES[gasType];
   // Si no tiene caudalM3h, calcularlo de potencia y PCI
@@ -183,12 +197,8 @@ export function calculateQMS(
     (a, b) => (b.caudalM3h ?? 0) - (a.caudalM3h ?? 0),
   );
 
-  const factores: number[] = ordenados.map((_, i) => {
-    if (i === 0) return 1.0;
-    if (i === 1) return 0.75;
-    if (i === 2) return 0.5;
-    return 0.25;
-  });
+  const f = Math.min(1, Math.max(0, factorSimultaneidad));
+  const factores: number[] = ordenados.map(() => f);
 
   const caudalSimultaneo = ordenados.reduce((sum, a, i) => {
     return sum + (a.caudalM3h ?? 0) * factores[i];
@@ -206,7 +216,7 @@ export function calculateQMS(
 /**
  * Dimensiona la batería de cilindros o estanques GLP.
  * Usa tasas de vaporización de gasData.ts con interpolación lineal por temperatura.
- * DS N°66 Anexo B.
+ * DS N°66 Art. 63 (la razón de vaporización oficial es la Tabla XVIII; ver advertencia).
  */
 export function calcBateriaGLP(params: {
   potenciaTotalKw: number;
@@ -261,7 +271,15 @@ export function calcBateriaGLP(params: {
 
   const cantidadBase = Math.ceil(caudalMasicoKgh / tasaKgh);
   const cantidadMinima = Math.max(cantidadBase, 1);
-  const cantidadRespaldo = cantidadMinima * 2; // DS N°66: batería paralela = doble
+  const cantidadRespaldo = cantidadMinima * 2; // DS N°66 63.3.5: se duplica por la reposición
+  warnings.push(
+    "VERIFICAR_VAPORIZACION: las tasas de vaporización de gasData no provienen de la Tabla XVIII del DS N°66 (imagen del Diario Oficial, sin texto); confirmar con ella y con el consumo diario de la Tabla XVII (63.3.4: se adopta la mayor cantidad).",
+  );
+  if (params.tipo === "CILINDROS_45KG" && cantidadRespaldo > 12) {
+    warnings.push(
+      `CILINDROS_EXCEDEN_MAXIMO DS N°66 62.2: ${cantidadRespaldo} cilindros con reposición > 12 por equipo. Usar tanque de GLP o dividir en equipos.`,
+    );
+  }
 
   if (params.temperaturaDisenoCelsius < 5) {
     warnings.push(
@@ -331,12 +349,12 @@ export function auditGasNetwork(
       const dP = renouardBP(props.d, Lef, t.caudalM3h, t.diametroInteriorMm);
       deltaPAcumMbar += dP;
 
-      // ── Verificación ΔP acumulada por tramo — DS N°66 Art. 72 ─────────────
+      // ── Verificación ΔP acumulada por tramo — DS N°66 45.2.9 c.1/d (Tabla VIII) ─────────────
       // Semáforo de grilla: isValid=false si en este punto del trayecto ya se
       // superó el límite normativo, aunque los tramos previos sean válidos.
       if (deltaPAcumMbar > props.maxLossMbar) {
         tw.push(
-          `LÍMITE_EXCEDIDO DS N°66 Art. 72: ΔP acumulada hasta "${t.nombre}" = ${(deltaPAcumMbar * PA_PER_MBAR).toFixed(1)} Pa > ${props.maxLossPa} Pa (${props.name}). Aumentar Ø o reducir trayecto.`,
+          `LÍMITE_EXCEDIDO DS N°66 45.2.9 c.1/d (Tabla VIII): ΔP acumulada hasta "${t.nombre}" = ${(deltaPAcumMbar * PA_PER_MBAR).toFixed(1)} Pa > ${props.maxLossPa} Pa (${props.name}). Aumentar Ø o reducir trayecto.`,
         );
       }
 
@@ -347,7 +365,7 @@ export function auditGasNetwork(
         tw.push("DIAMETRO_INSUFICIENTE: Ø < 10mm no recomendable — DS N°66");
       if (v > V_MAX_BP_MS)
         tw.push(
-          `VEL_ELEVADA: ${v.toFixed(1)} m/s > 20 m/s (riesgo erosión/ruido) — DS N°66 Art. 75`,
+          `VEL_ELEVADA: ${v.toFixed(1)} m/s > 20 m/s (resguardo de diseño; el DS N°66 fija 40 m/s sólo sobre la presión de abastecimiento directo, 45.2.9 d)`,
         );
 
       return {
@@ -365,7 +383,7 @@ export function auditGasNetwork(
       };
     });
 
-  // Tramo crítico = mayor ΔP acumulada (extremo del camino crítico — DS N°66 Art. 72)
+  // Tramo crítico = mayor ΔP acumulada (extremo del camino crítico — DS N°66 45.2.9 c.1/d (Tabla VIII))
   if (tramoResults.length > 0) {
     const maxAcum = Math.max(...tramoResults.map((r) => r.deltaPAcumMbar));
     const crit = tramoResults.find((r) => r.deltaPAcumMbar === maxAcum);
@@ -379,7 +397,7 @@ export function auditGasNetwork(
   // ── Verificación ΔP total vs límite normativo ────────────────────────────
   if (deltaPTotalMbar > props.maxLossMbar) {
     warnings.push(
-      `INFRACCIÓN DS N°66 Art. 72: ΔP acumulada (${(deltaPTotalMbar * PA_PER_MBAR).toFixed(1)} Pa) supera límite de ${props.maxLossPa} Pa para ${props.name}. Aumentar diámetros.`,
+      `INFRACCIÓN DS N°66 45.2.9 c.1/d (Tabla VIII): ΔP acumulada (${(deltaPTotalMbar * PA_PER_MBAR).toFixed(1)} Pa) supera límite de ${props.maxLossPa} Pa para ${props.name}. Aumentar diámetros.`,
     );
   }
 
@@ -409,7 +427,10 @@ export function auditGasNetwork(
     presionNominalMbar: props.nominalPressureMbar,
     tramoCriticoId,
     bateriaResult,
-    isValid: warnings.length === 0 && tramoResults.every((r) => r.isValid),
+    // Las advertencias VERIFICAR_* piden confirmar un dato; no invalidan el cálculo
+    isValid:
+      warnings.every((w) => w.startsWith("VERIFICAR_")) &&
+      tramoResults.every((r) => r.isValid),
     warnings,
   };
 }
@@ -420,15 +441,20 @@ export function kwToM3h(potenciaKw: number, gasType: GasType): number {
   return (potenciaKw * 3.6) / props.pciMjM3;
 }
 
-// ── Auditoría artefactos Tipo A — DS N°66 Art. 61, 62, 63 ──────────────────
+// ── Auditoría artefactos Tipo A — DS N°66 Art. 70.2 (Tablas XX y XXI) ─────────
 
 /**
  * Verifica los requisitos de recinto y ventilación para artefactos Tipo A
  * (sin evacuación de humos hacia el exterior: calefones murales, calefactores
  * de tiro natural, etc.).
  *
- * Art. 62 — Volumen mínimo de recinto (P > 16 kW): V_min (m³) = P (kW) − 8
- * Art. 63 — Celosía de ventilación (P > 25 kW):
+ * OJO: las expresiones de abajo (V_min = P − 8, celosía P×4 / P×5 cm²) NO
+ * están en el texto del DS N°66: el articulado remite a las Tablas XX (volumen)
+ * y XXI (ventilación), que son imagen del Diario Oficial. Se conservan como
+ * criterio provisional y cada resultado lleva la advertencia VERIFICAR_TABLA.
+ * (Antes se citaban como Art. 62 y 63, que tratan de cilindros de GLP.)
+ *   Volumen mínimo de recinto (P > 16 kW): V_min (m³) = P (kW) − 8
+ *   Celosía de ventilación (P > 25 kW):
  *   Directa:  A_min (cm²) = P (kW) × 4
  *   Indirecta: A_min (cm²) = P (kW) × 5
  *   Para P ≤ 25 kW: mínimo general 200 cm² (directa) / 250 cm² (indirecta)
@@ -454,11 +480,11 @@ export function auditArtefactoTipoA(
       cumpleVolumen = volumenRecintoM3 >= volumenMin;
       if (!cumpleVolumen)
         tw.push(
-          `VOLUMEN_INSUFICIENTE DS N°66 Art. 62: Potencia ${P} kW → V_min = ${volumenMin.toFixed(1)} m³. Recinto ingresado = ${volumenRecintoM3} m³. Aumentar recinto o reemplazar por Tipo B/C.`,
+          `VOLUMEN_INSUFICIENTE DS N°66 70.2.1 (Tabla XX): Potencia ${P} kW → V_min = ${volumenMin.toFixed(1)} m³. Recinto ingresado = ${volumenRecintoM3} m³. Aumentar recinto o reemplazar por Tipo B/C.`,
         );
     } else {
       tw.push(
-        `SIN_DATO_VOLUMEN DS N°66 Art. 62: Potencia ${P} kW requiere V ≥ ${volumenMin.toFixed(1)} m³. Ingresar volumen bruto del recinto.`,
+        `SIN_DATO_VOLUMEN DS N°66 70.2.1 (Tabla XX): Potencia ${P} kW requiere V ≥ ${volumenMin.toFixed(1)} m³. Ingresar volumen bruto del recinto.`,
       );
     }
   }
@@ -477,7 +503,7 @@ export function auditArtefactoTipoA(
     cumpleCelosia = superficieCelosiaRealCm2 >= celosiaMin;
     if (!cumpleCelosia)
       tw.push(
-        `CELOSIA_INSUFICIENTE DS N°66 Art. 63: Ventilación ${tipoVentilacion.toLowerCase()} para ${P} kW → A_min = ${celosiaMin.toFixed(0)} cm²${requiereCelosiaEspecial ? ` (${P}×${factorCelosia})` : " (mínimo general)"}. Real: ${superficieCelosiaRealCm2} cm².`,
+        `CELOSIA_INSUFICIENTE DS N°66 70.2.2 (Tabla XXI): Ventilación ${tipoVentilacion.toLowerCase()} para ${P} kW → A_min = ${celosiaMin.toFixed(0)} cm²${requiereCelosiaEspecial ? ` (${P}×${factorCelosia})` : " (mínimo general)"}. Real: ${superficieCelosiaRealCm2} cm².`,
       );
   }
 

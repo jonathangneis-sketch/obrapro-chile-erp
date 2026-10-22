@@ -40,6 +40,7 @@ import {
   SewerTramoResult,
 } from "@/lib/engines/sewer";
 import { LogicQMPExcepciones } from "@/lib/engines/logic-qmp-excepciones";
+import VerificacionRIDAA from "./VerificacionRIDAA";
 
 // Data
 import { dotacionesDiarias } from "@/lib/data/sanitaryData";
@@ -914,6 +915,16 @@ export default function MemoriaSanitaria({
             </div>
           </div>
         )}
+      </div>
+
+      {/* VERIFICACIÓN RIDAA */}
+      <div className="mt-8">
+        <VerificacionRIDAA
+          artefactos={networks.AGUA_FRIA.map((s) => ({ id: s.artefactoId, cantidad: s.cantidad }))}
+          consumoDiarioM3={consumoDiarioTotal / 1000}
+          tramosAlcantarillado={estado.sewerTramos}
+          camaras={sewerCamaras.map((c) => ({ nombre: c.nombre, longitudM: c.longitudM, diametroMm: c.diametroMm ?? 110 }))}
+        />
       </div>
 
       {/* PLANILLA TÉCNICA NORMATIVA */}

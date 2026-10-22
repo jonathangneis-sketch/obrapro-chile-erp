@@ -3,6 +3,8 @@
  * Version: 2026.1
  */
 
+import { capacidadHorizontalUEH, TABLA_MEDIDORES } from "@/lib/sanitario/ridaa";
+
 export interface ArtefactoNormativo {
   id: string;
   nombre: string;
@@ -33,17 +35,21 @@ export interface CapacidadSewerAnexo {
   pendiente4: number; // UEH máx a 4%
 }
 
-// 1. Tabla Oficial de Artefactos Sanitario (RIDDA Anexo N°1 y N°2)
+// 1. Artefactos: gasto instalado QI (RIDAA Anexo N°3, L/min agua fría) y UEH de
+// descarga clase 1 (RIDAA Anexo N°5). Corregido con los anexos oficiales del
+// DS 50/2002: urinario 6 L/min (no 10) y 1 UEH (pedestal: 3), lavacopas 12 L/min
+// y 3 UEH en clase 1. Para otras clases usar `uehArtefacto()` del módulo RIDAA.
 export const ARTEFACTOS_SANITA: ArtefactoNormativo[] = [
   { id: "wc", nombre: "Inodoro (WC)", ueh: 3, qi: 10, claseRidda: 1 },
   { id: "lavamanos", nombre: "Lavamanos", ueh: 1, qi: 8, claseRidda: 1 },
-  { id: "ducha", nombre: "Ducha", ueh: 2, qi: 10, claseRidda: 1 },
+  { id: "ducha", nombre: "Ducha (baño lluvia)", ueh: 2, qi: 10, claseRidda: 1 },
   { id: "lavaplatos", nombre: "Lavaplatos", ueh: 3, qi: 12, claseRidda: 1 },
   { id: "tina", nombre: "Tina de Baño", ueh: 3, qi: 15, claseRidda: 1 },
   { id: "lavadero", nombre: "Lavadero", ueh: 3, qi: 15, claseRidda: 1 },
-  { id: "urinario", nombre: "Urinario", ueh: 3, qi: 10, claseRidda: 1 },
+  { id: "urinario", nombre: "Urinario", ueh: 1, qi: 6, claseRidda: 2 },
   { id: "bidet", nombre: "Bidet", ueh: 1, qi: 6, claseRidda: 1 },
-  { id: "lavacopas", nombre: "Lavacopas", ueh: 2, qi: 8, claseRidda: 1 },
+  { id: "lavacopas", nombre: "Lavacopas", ueh: 3, qi: 12, claseRidda: 1 },
+  { id: "bebedero", nombre: "Bebedero", ueh: 0, qi: 5, claseRidda: 1 },
 ];
 
 export const gastosInstalacion = ARTEFACTOS_SANITA;
@@ -51,27 +57,26 @@ export const gastosInstalacion = ARTEFACTOS_SANITA;
 // 2. Tabla de Consumos Diarios (Dotaciones) según tipo de recinto (RIDDA)
 export interface DotacionDiaria {
   recinto: string;
-  dotacion: number; // L/hab/día o L/unidad/día
+  dotacion: number; // L/hab/día o L/unidad/día (mínimo del rango del Anexo 4)
+  /** extremo superior del rango del Anexo 4, si lo hay */
+  dotacionMax?: number;
   unidad: string;
 }
 
 export const dotacionesDiarias: DotacionDiaria[] = [
-  { recinto: "Vivienda Unifamiliar", dotacion: 150, unidad: "L/hab/día" },
-  {
-    recinto: "Vivienda Completa con Jardín",
-    dotacion: 200,
-    unidad: "L/hab/día",
-  },
-  { recinto: "Departamento / Condominio", dotacion: 150, unidad: "L/hab/día" },
-  { recinto: "Oficinas", dotacion: 50, unidad: "L/persona/día" },
-  {
-    recinto: "Escuelas y Colegios (Externado)",
-    dotacion: 50,
-    unidad: "L/alumno/día",
-  },
-  { recinto: "Locales Comerciales", dotacion: 20, unidad: "L/m²/día" },
-  { recinto: "Hoteles", dotacion: 150, unidad: "L/cama/día" },
-  { recinto: "Hospitales y Clínicas", dotacion: 250, unidad: "L/cama/día" },
+  // Anexo N°4 RIDAA (valores referenciales; se usa el mínimo del rango y `dotacionMax` el máximo).
+  { recinto: "Vivienda Unifamiliar", dotacion: 150, dotacionMax: 450, unidad: "L/hab/día" },
+  { recinto: "Vivienda Completa con Jardín", dotacion: 200, dotacionMax: 450, unidad: "L/hab/día" },
+  { recinto: "Departamento / Condominio", dotacion: 200, dotacionMax: 300, unidad: "L/hab/día" },
+  { recinto: "Edificio de deptos. con arranque único", dotacion: 450, unidad: "L/hab/día" },
+  { recinto: "Oficinas", dotacion: 150, unidad: "L/empleado/día" },
+  { recinto: "Escuelas y Colegios (Externado)", dotacion: 50, unidad: "L/alumno/día" },
+  { recinto: "Escuelas (Medio pupilo)", dotacion: 100, unidad: "L/alumno/día" },
+  { recinto: "Escuelas (Internado)", dotacion: 200, unidad: "L/alumno/día" },
+  { recinto: "Locales Comerciales", dotacion: 10, unidad: "L/m²/día" },
+  { recinto: "Restaurantes y fuentes de soda", dotacion: 40, unidad: "L/m²/día" },
+  { recinto: "Hoteles", dotacion: 200, unidad: "L/cama/día" },
+  { recinto: "Hospitales y Clínicas", dotacion: 1300, dotacionMax: 2000, unidad: "L/cama/día" },
 ];
 
 // 3. Tabla de Medidores de Agua Potable (JMAP) y su capacidad máxima (C)
@@ -81,13 +86,21 @@ export interface MedidorJMAP {
   capacidadM3Dia: number; // C en m³/día
 }
 
+const NOMBRE_MEDIDOR: Record<number, string> = {
+  13: '13 mm (1/2")',
+  19: '19 mm (3/4")',
+  25: '25 mm (1")',
+  38: '38 mm (1 1/2")',
+};
+// Art. 52 c.b RIDAA: la tabla llega hasta 38 mm. Sobre eso rige la ficha del
+// fabricante; se deja 50 mm como último escalón referencial.
 export const medidoresJMAP: MedidorJMAP[] = [
-  { diametroMm: 13, nombre: '13 mm (1/2")', capacidadM3Dia: 3.0 },
-  { diametroMm: 19, nombre: '19 mm (3/4")', capacidadM3Dia: 5.0 },
-  { diametroMm: 25, nombre: '25 mm (1")', capacidadM3Dia: 7.0 },
-  { diametroMm: 32, nombre: '32 mm (1 1/4")', capacidadM3Dia: 10.0 },
-  { diametroMm: 40, nombre: '40 mm (1 1/2")', capacidadM3Dia: 20.0 },
-  { diametroMm: 50, nombre: '50 mm (2")', capacidadM3Dia: 30.0 },
+  ...TABLA_MEDIDORES.map((m) => ({
+    diametroMm: m.diametroMm,
+    nombre: NOMBRE_MEDIDOR[m.diametroMm] ?? `${m.diametroMm} mm`,
+    capacidadM3Dia: m.cM3Dia,
+  })),
+  { diametroMm: 50, nombre: '50 mm (2") — según fabricante', capacidadM3Dia: 30.0 },
 ];
 
 // 4. Tabla Comercial y Técnica de Diámetros Interiores (mm)
@@ -372,51 +385,18 @@ export const TUBERIAS_SANITA: TuberiaNormativa[] = [
 
 export const diametrosTuberiasAP = TUBERIAS_SANITA;
 
-// 5. Capacidades de Conducción en Tuberías Horizontales de Alcantarillado (RIDDA Anexo N°5 / NCh 2702)
-// Fuente confirmada: cálculos normativos ObraPro — valores RIDDA Anexo 5 y 6
-// 110mm @3% → 780 UEH (colector principal) | 110mm @2% → 630 UEH
-// 160mm @3% → 2300 UEH (proyectos grandes, edificios/colegios)
-export const CAPACIDADES_ALCANTARILLADO: CapacidadSewerAnexo[] = [
-  // Ø50mm — descarga individual de artefactos (RIDDA Art. 5.2)
-  {
-    diametroMm: 50,
-    pendiente1: 0,
-    pendiente2: 3,
-    pendiente3: 4,
-    pendiente4: 6,
-  },
-  // Ø75mm — ramales secundarios
-  {
-    diametroMm: 75,
-    pendiente1: 0,
-    pendiente2: 15,
-    pendiente3: 21,
-    pendiente4: 28,
-  },
-  // Ø110mm — colector domiciliario (RIDDA Anexo 5)
-  // @2%: 630 UEH | @3%: 780 UEH (fuente: cálculos normativos ObraPro)
-  {
-    diametroMm: 110,
-    pendiente1: 480,
-    pendiente2: 630,
-    pendiente3: 780,
-    pendiente4: 900,
-  },
-  // Ø160mm — colector edificios/colegios
-  // @3%: 2300 UEH (fuente: cálculos normativos ObraPro)
-  {
-    diametroMm: 160,
-    pendiente1: 1400,
-    pendiente2: 1800,
-    pendiente3: 2300,
-    pendiente4: 2700,
-  },
-  // Ø200mm — colector urbano (referencia NCh 2702)
-  {
-    diametroMm: 200,
-    pendiente1: 2500,
-    pendiente2: 3200,
-    pendiente3: 4000,
-    pendiente4: 4800,
-  },
-];
+// 5. Capacidades de tuberías horizontales de alcantarillado — RIDAA Anexo N°6-B,
+// "tuberías principales". Derivadas de la tabla oficial (antes eran cifras
+// propias sin respaldo: p. ej. Ø110 a 4 % daba 900 UEH y Ø160 a 3 % 2.300 UEH).
+// Los diámetros comerciales se leen contra el nominal RIDAA inmediatamente
+// inferior (110 → 100, 160 → 150).
+const DIAMETROS_CAPACIDAD = [75, 100, 110, 125, 150, 160, 175, 200, 250, 300];
+export const CAPACIDADES_ALCANTARILLADO: CapacidadSewerAnexo[] = DIAMETROS_CAPACIDAD.map(
+  (d) => ({
+    diametroMm: d,
+    pendiente1: capacidadHorizontalUEH(d, 1, "PRINCIPAL").capacidadUEH,
+    pendiente2: capacidadHorizontalUEH(d, 2, "PRINCIPAL").capacidadUEH,
+    pendiente3: capacidadHorizontalUEH(d, 3, "PRINCIPAL").capacidadUEH,
+    pendiente4: capacidadHorizontalUEH(d, 4, "PRINCIPAL").capacidadUEH,
+  }),
+);
