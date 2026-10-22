@@ -1,9 +1,10 @@
 ﻿import { TaxRule } from "../TaxRule";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 export class IvaRule implements TaxRule {
   public readonly code = "IVA";
   public readonly name = "Impuesto al Valor Agregado";
-  public readonly rate = 0.19; // 19%
+  public readonly rate = IVA_TASA; // 19% — fuente única en kernel/constants/tributario
   public readonly effectiveFrom = new Date('1975-01-01'); // Histórico
   public readonly effectiveTo?: Date;
   public readonly authority = "SII";
