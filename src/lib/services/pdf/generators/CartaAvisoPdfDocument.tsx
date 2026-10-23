@@ -15,10 +15,11 @@
  *     indemnización o el aviso de 30 días (Art. 162 inc. 4°).
  *   — Copia obligatoria a la Inspección del Trabajo dentro del mismo plazo.
  *   — La declaración de cotizaciones pagadas al día (Art. 162 inc. 5°) se
- *     incluye automáticamente en las causales que obligan a ella (160, 161).
+ *     incluye automáticamente en las causales que obligan a ella (159 N°4, 5 y
+ *     6, 160 y 161).
  */
 import React from "react";
-import { View } from "@react-pdf/renderer";
+import { View, Text } from "@react-pdf/renderer";
 import type { CausalFiniquito } from "@/lib/domain/hr/finiquitoCalculos";
 import { CAUSAL_FINIQUITO_LABELS } from "@/lib/domain/hr/finiquitoCalculos";
 import {
@@ -33,8 +34,13 @@ import {
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import { fmtCLP, fmtFechaDoc, fechaLarga } from "@/lib/pdf/marca/tokens";
 
-/** Causales del Art. 160 o Art. 161 — obligan a declarar cotizaciones al día. */
-const REQUIERE_DECLARACION_COTI = /^(160|161)/;
+/**
+ * Causales que obligan a informar el estado de pago de las cotizaciones
+ * (Art. 162 inc. 5°): las de los incisos precedentes, es decir 159 N°4, 5 y 6,
+ * 160 y 161. Antes solo se consideraban 160 y 161 y la carta por vencimiento
+ * de plazo, fin de obra o fuerza mayor salía sin la declaración.
+ */
+const REQUIERE_DECLARACION_COTI = /^(159_4|159_5|159_6|160|161|163_bis)/;
 
 /** Causales que dan 30 días de aviso previo o la indemnización sustitutiva. */
 const REQUIERE_AVISO_PREVIO = /^161/;
@@ -105,6 +111,7 @@ export function CartaAvisoPdfDocument({
   const requiereAviso = REQUIERE_AVISO_PREVIO.test(carta.causal);
   const fechaTermino = fmtFechaDoc(carta.fechaTermino);
   const lugar = empresa.comuna ?? BLANCO;
+  const plazoEntrega = carta.causal === "159_6" ? "6 días hábiles" : "3 días hábiles";
 
   return (
     <DocumentoObraPro
@@ -162,7 +169,8 @@ export function CartaAvisoPdfDocument({
           invocando la siguiente causal:
         </Parrafo>
         <Parrafo>
-          <strong>{causalLabel}.</strong>
+          {/* react-pdf no entiende <strong>: sin <Text> la causal no se imprimía. */}
+          <Text style={{ fontWeight: 700 }}>{causalLabel}.</Text>
         </Parrafo>
       </Seccion>
 
@@ -228,11 +236,24 @@ export function CartaAvisoPdfDocument({
         </Seccion>
       )}
 
+      {/* ── Finiquito y reserva de derechos (modelo DT) ───────────────────────── */}
+      <Seccion titulo="Finiquito y reserva de derechos">
+        <Parrafo>
+          Su finiquito se otorgará y pagará de forma presencial ante ministro de fe o por vía electrónica en el sitio de la
+          Dirección del Trabajo (con Clave Única), a elección suya; en este último caso el pago se realiza por la Tesorería
+          General de la República. En el finiquito usted podrá formular reserva de derechos conforme al Art. 162 del Código del
+          Trabajo, sin que ello impida recibir los montos ya acordados.
+        </Parrafo>
+      </Seccion>
+
       {/* ── Instrucciones legales ─────────────────────────────────────────────── */}
       <Aviso titulo="Obligaciones legales (Art. 162 CT)">
         Esta carta debe entregarse al trabajador en el día del despido o dentro
-        de los 3 días hábiles siguientes. Una copia debe enviarse a la
-        Inspección del Trabajo dentro del mismo plazo.
+        de los {plazoEntrega} siguientes (se cuenta el sábado como día hábil), o
+        enviarse por correo certificado al último domicilio registrado en el
+        contrato. Una copia debe remitirse a la Inspección del Trabajo dentro del
+        mismo plazo. Si la causal es del Art. 161, el aviso debe darse con al menos
+        30 días de anticipación.
         {carta.folioInspeccion ? `  Folio IT: ${carta.folioInspeccion}.` : ""}
       </Aviso>
 

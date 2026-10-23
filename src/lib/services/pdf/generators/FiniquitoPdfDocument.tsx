@@ -158,11 +158,16 @@ export function FiniquitoPdfDocument({ finiquito, trabajador, empresa, numeroDoc
         <Parrafo>
           El trabajador declara recibir a su entera satisfacción la suma indicada y que nada se le adeuda por remuneraciones,
           horas extraordinarias, feriados, indemnizaciones ni otro concepto derivado de la relación laboral, salvo lo que
-          expresamente se reserve a continuación. Se firma en dos ejemplares del mismo tenor.
+          expresamente se reserve a continuación. Se firma en tres ejemplares del mismo tenor, uno para cada parte y otro para el ministro de fe.
         </Parrafo>
         <View style={{ borderWidth: 0.6, borderColor: COLOR_DOC.linea, padding: 6, minHeight: 34, marginBottom: 8 }}>
           <Text style={{ fontSize: 6.5, color: COLOR_DOC.gris }}>RESERVA DE DERECHOS DEL TRABAJADOR (si corresponde)</Text>
         </View>
+        <Parrafo>
+          Reserva de derechos (Art. 162 inc. 8° CT): los conceptos reservados podrán reclamarse administrativamente ante la
+          Dirección del Trabajo, mediante conciliación individual, o ante los tribunales con competencia laboral o de cobranza
+          laboral y previsional. La reserva no impide recibir los montos ya acordados.
+        </Parrafo>
         <Aviso titulo="Ratificación obligatoria (Art. 177 CT)">
           Para que el empleador pueda invocar este finiquito, el trabajador debe firmarlo y ratificarlo ante un ministro de fe
           (inspector del trabajo, notario, oficial del Registro Civil o secretario municipal) o firmarlo electrónicamente en el
