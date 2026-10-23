@@ -1,6 +1,8 @@
 /**
- * REGULATORY DATA: THERMAL (OGUC Art. 4.1.10 / NCh 853 / PDA)
- * Version: 2026.1 — Res. Exenta MINVU N°1636
+ * LOCAL THERMAL REFERENCE DATA — not verified for current OGUC compliance.
+ * The commune map is incomplete and the 7-zone limits and glazing figures are
+ * legacy values. Do not use these arrays to declare compliance; the current
+ * DS N°15/2024 tables must be transcribed from an authoritative readable source.
  */
 
 // ── 1. ZONAS TÉRMICAS OGUC + PDA por COMUNAS ────────────────────────────────
@@ -8,8 +10,8 @@
 export interface ZonaTermicaComuna {
   comuna: string;
   region: string;
-  zonaOGUC: number; // 1–7
-  zonaPDA: string; // A–I
+  zonaOGUC: number; // Legacy 1–7 reference, not the current A–I table.
+  zonaPDA: string; // Local A–I lookup, incomplete and pending official cotejo.
 }
 
 export const zonasTermicas: ZonaTermicaComuna[] = [
@@ -86,6 +88,7 @@ export interface ExigenciaTermica {
   ventana_max_pct: number; // % máx de superficie vidriada respecto al muro
 }
 
+/** @deprecated Legacy limits; not for current compliance decisions. */
 export const exigenciasTermicas: ExigenciaTermica[] = [
   {
     zonaOGUC: 1,
@@ -161,6 +164,7 @@ export interface PorcentajeVidriado {
 // Tabla orientativa — basada en proporciones del notebook y OGUC.
 // Los valores exactos dependen también de la U de la ventana (U_ventana).
 // Esta tabla asume U_ventana de referencia ≈ 2.4 W/m²K (doble vidriado estándar).
+/** @deprecated Legacy glazing estimates; not for current compliance decisions. */
 export const vidriado_por_orientacion: PorcentajeVidriado[] = [
   // Zona 1 (Arica/Iquique) — climas cálidos, menos restricción
   { zonaOGUC: 1, norte: 70, este: 50, oeste: 50, sur: 50, global: 50 },
@@ -196,6 +200,8 @@ export interface MaterialTermico {
   categoria: CategoriaTermica;
   densidadKgM3: number;
   lambdaWmK: number; // Conductividad térmica
+  /** μ típico de referencia para difusión de vapor; verificar ficha del producto instalado. */
+  muDifusionVapor?: number;
 }
 
 export const conductividadMateriales: MaterialTermico[] = [
@@ -205,6 +211,7 @@ export const conductividadMateriales: MaterialTermico[] = [
     categoria: "Pétreos y Hormigones",
     densidadKgM3: 2400,
     lambdaWmK: 1.63,
+    muDifusionVapor: 80,
   },
   {
     nombre: "Hormigón Simple (HS)",
@@ -279,12 +286,14 @@ export const conductividadMateriales: MaterialTermico[] = [
     categoria: "Aislantes Minerales",
     densidadKgM3: 25,
     lambdaWmK: 0.04,
+    muDifusionVapor: 1,
   },
   {
     nombre: "Lana de Roca (LR)",
     categoria: "Aislantes Minerales",
     densidadKgM3: 50,
     lambdaWmK: 0.038,
+    muDifusionVapor: 1,
   },
   {
     nombre: "Lana de Oveja (LO)",
@@ -304,18 +313,21 @@ export const conductividadMateriales: MaterialTermico[] = [
     categoria: "Aislantes Sintéticos",
     densidadKgM3: 20,
     lambdaWmK: 0.038,
+    muDifusionVapor: 60,
   },
   {
     nombre: "XPS (Poliestireno Extruido)",
     categoria: "Aislantes Sintéticos",
     densidadKgM3: 35,
     lambdaWmK: 0.034,
+    muDifusionVapor: 150,
   },
   {
     nombre: "Poliuretano Rígido (PUR)",
     categoria: "Aislantes Sintéticos",
     densidadKgM3: 30,
     lambdaWmK: 0.026,
+    muDifusionVapor: 60,
   },
   {
     nombre: "PIR (Espuma Poliisocianurato)",
@@ -329,6 +341,7 @@ export const conductividadMateriales: MaterialTermico[] = [
     categoria: "Maderas",
     densidadKgM3: 550,
     lambdaWmK: 0.12,
+    muDifusionVapor: 50,
   },
   {
     nombre: "Madera Pino Oregón",
@@ -347,6 +360,7 @@ export const conductividadMateriales: MaterialTermico[] = [
     categoria: "Maderas",
     densidadKgM3: 620,
     lambdaWmK: 0.13,
+    muDifusionVapor: 200,
   },
   {
     nombre: "Terciado / Plywood",
@@ -360,6 +374,7 @@ export const conductividadMateriales: MaterialTermico[] = [
     categoria: "Morteros y Revoques",
     densidadKgM3: 2000,
     lambdaWmK: 1.4,
+    muDifusionVapor: 25,
   },
   {
     nombre: "Estuco de Yeso",

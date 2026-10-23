@@ -13,15 +13,7 @@ export type {
 
 // ── Zona térmica Res. 1636 (9 zonas) ─────────────────────────────────────────
 export type ZonaTermicaLetra =
-  | "A"
-  | "B"
-  | "C"
-  | "D"
-  | "E"
-  | "F"
-  | "G"
-  | "H"
-  | "I";
+  "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
 
 // ── Tipos de elemento constructivo ───────────────────────────────────────────
 export type TipoElemento = "MURO" | "TECHO" | "PISO" | "VENTANA";
@@ -31,10 +23,7 @@ export type TipoSolucion = "HOMOGENEA" | "HETEROGENEA";
 
 // ── Orientación de fachada ────────────────────────────────────────────────────
 export type OrientacionFachada =
-  | "NORTE"
-  | "SUR"
-  | "ORIENTE_PONIENTE"
-  | "GLOBAL";
+  "NORTE" | "SUR" | "ORIENTE_PONIENTE" | "GLOBAL";
 
 // ── Dirección de flujo de calor (determina RSi) ───────────────────────────────
 export type DireccionFlujoCalor = "HORIZONTAL" | "ASCENDENTE" | "DESCENDENTE";
@@ -97,7 +86,9 @@ export interface ElementoTermicoResult {
    * < 100% → NO CUMPLE.
    */
   eficienciaPct: number;
+  /** Comparación con los números de referencia locales; no acredita OGUC vigente. */
   cumple: boolean;
+  estadoNormativo: "verificar";
   warnings: string[];
 }
 
@@ -114,6 +105,7 @@ export interface VidriazaFachadaResult {
   cumplePorcentaje: boolean;
   cumpleU: boolean;
   cumple: boolean; // true solo si ambos checks pasan
+  estadoNormativo: "verificar";
   warnings: string[];
 }
 
@@ -126,5 +118,6 @@ export interface ThermalNetworkResult {
   elementosResultados: ElementoTermicoResult[];
   vidriazoPorFachada: VidriazaFachadaResult[];
   isValid: boolean;
+  estadoNormativo: "verificar";
   warnings: string[];
 }

@@ -1,12 +1,12 @@
 /**
  * Pure validators — Módulo Térmico
- * Normativa: NCh 853, Resolución Exenta MINVU N°1636/2019, PDA
+ * Métodos: NCh 853; los límites locales son referencias históricas sin cotejo DS N°15/2024.
  * Sin efectos secundarios. Sin imports de React ni estado.
  *
  * Algoritmos implementados:
  *   1. RT homogéneo  — NCh 853 Ec. 1: RT = RSi + Σ(e/λ) + RSe
  *   2. RT heterogéneo — Método paralelo: U_eq = Σ(fi × Ui) donde Ui = 1/(RSi + e/λ + RSe)
- *   3. Auditoría de superficie vidriada — Res. 1636 por orientación y zona
+ *   3. Comparación indicativa de superficie vidriada — referencias históricas
  */
 
 import { zonasTermicas, conductividadMateriales } from "@/lib/data/thermalData";
@@ -33,18 +33,11 @@ const RSI: Record<TipoElemento, number> = {
 };
 const RSE = 0.04; // m²K/W — exterior (viento estándar)
 
-// ── Exigencias Art. 4.1.10 OGUC — DS N°15/2024 MINVU ─────────────────────────
-// Zonas A–I (9 zonas). Valores en W/m²K.
-// Fuente: DS N°15/2024 MINVU (D.O. 27-may-2024, vigente desde 28-nov-2025),
-// que reemplazó la Res. Exenta N°1636/2019 citada aquí anteriormente.
-// techo/muro/pisoVentilado verificados 2026-07-17 contra la presentación
-// oficial MINVU "Actualización Art.4.1.10 OGUC" — coinciden exactamente con
-// @/lib/engines/thermal.ts (ZONAS_CLIMATICAS_OGUC), fuente ya corregida en
-// esta misma auditoría. Antes de esta corrección, este archivo usaba los
-// valores de muro de la Res.1636/2019 (derogada), hasta ~2-3x más laxos que
-// los vigentes (ej. Zona D: 1.7 W/m²K [2019] vs 0.6 W/m²K [vigente]).
+// ── Referencias locales por zona (no certifican OGUC vigente) ───────────────
+// Se conservan para comparación de diseño, pero no se han cotejado con la
+// imagen de la tabla oficial del DS N°15/2024. No emitir CUMPLE/NO CUMPLE.
 //
-// uVentanaMax / vidriadoXPct: NO re-verificados contra la matriz vigente —
+// uVentanaMax / vidriadoXPct: NO verificados contra la matriz vigente —
 // DS N°15/2024 reemplazó el "U máximo único de ventana" por una matriz de
 // % de superficie vidriada por orientación (Norte/Oriente-Poniente/Sur/OGT)
 // vs. U de la ventana, con 12 columnas de U por zona. Estos campos siguen
@@ -374,7 +367,7 @@ export function auditElemento(
   if (!cumple && uCalculadoWm2K > 0) {
     const pdaTag = isPDA ? " (PDA)" : "";
     tw.push(
-      `INFRACCIÓN Res. 1636${pdaTag} Art. U: ${el.nombre} — U calculada ${uCalculadoWm2K.toFixed(3)} W/m²K > U_exigida ${uExigidoWm2K.toFixed(3)} W/m²K (Zona ${zona}). Eficiencia: ${eficienciaPct.toFixed(0)}%.`,
+      `REFERENCIA_EXCEDIDA${pdaTag}: ${el.nombre} — U calculada ${uCalculadoWm2K.toFixed(3)} W/m²K > límite de referencia ${uExigidoWm2K.toFixed(3)} W/m²K (Zona ${zona}). Eficiencia comparativa: ${eficienciaPct.toFixed(0)}%.`,
     );
   }
 
@@ -385,6 +378,7 @@ export function auditElemento(
     uExigidoWm2K,
     eficienciaPct: Number(eficienciaPct.toFixed(1)),
     cumple,
+    estadoNormativo: "verificar",
     warnings: tw,
   };
 }
@@ -461,12 +455,12 @@ export function auditVidriazo(
 
     if (!cumplePorcentaje && superficieVentanasM2 > 0) {
       tw.push(
-        `VIDRIADO_EXCEDIDO Res. 1636: Fachada ${orientacion} — ${porcentajeReal.toFixed(1)}% > ${porcentajeMaximoPct}% permitido (Zona ${zona}). Reducir superficie vidriada.`,
+        `REFERENCIA_VIDRIADO_EXCEDIDA: Fachada ${orientacion} — ${porcentajeReal.toFixed(1)}% > referencia ${porcentajeMaximoPct}% (Zona ${zona}); confirmar con la matriz vigente del DS N°15/2024.`,
       );
     }
     if (!cumpleU && pesoTotal > 0) {
       tw.push(
-        `U_VENTANA_EXCEDIDA Res. 1636: Fachada ${orientacion} — U_prom ${uVentanaPromedio.toFixed(2)} W/m²K > ${uVentanaMaximaZona} W/m²K (Zona ${zona}). Usar DVH o Low-E.`,
+        `REFERENCIA_U_VENTANA_EXCEDIDA: Fachada ${orientacion} — U_prom ${uVentanaPromedio.toFixed(2)} W/m²K > referencia ${uVentanaMaximaZona} W/m²K (Zona ${zona}); confirmar con la matriz vigente del DS N°15/2024.`,
       );
     }
 
@@ -481,6 +475,7 @@ export function auditVidriazo(
       cumplePorcentaje,
       cumpleU,
       cumple: cumplePorcentaje && cumpleU,
+      estadoNormativo: "verificar",
       warnings: tw,
     });
   }
@@ -506,19 +501,18 @@ export function auditThermalNetwork(
 
   const allElementsValid = elementosResultados.every((r) => r.cumple);
   const allVidriazosValid = vidriazoPorFachada.every((r) => r.cumple);
-  const isValid = allElementsValid && allVidriazosValid;
 
   if (!allElementsValid) {
     const failing = elementosResultados
       .filter((r) => !r.cumple)
       .map((r) => r.elemento.nombre);
     warnings.push(
-      `INCUMPLIMIENTO Res. 1636: ${failing.length} elemento(s) no cumplen exigencia U — ${failing.join(", ")}.`,
+      `REFERENCIA_EXCEDIDA: ${failing.length} elemento(s) superan los límites locales de referencia — ${failing.join(", ")}.`,
     );
   }
   if (!allVidriazosValid) {
     warnings.push(
-      "INCUMPLIMIENTO Res. 1636: Superficie vidriada excede límites en al menos una fachada.",
+      "REFERENCIA_VIDRIADO_EXCEDIDA: superficie vidriada supera límites locales de referencia en al menos una fachada.",
     );
   }
   if (isPDA) {
@@ -526,6 +520,9 @@ export function auditThermalNetwork(
       `ZONA PDA: ${comuna || "Esta comuna"} aplica PDA — exigencias de muro y techo son una zona más estrictas.`,
     );
   }
+  warnings.push(
+    "VERIFICAR_OGUC_4_1_10: comparación indicativa con límites locales; validar zona por comuna, elemento y matriz de ventanas contra el DS N°15/2024 antes de usarla como cumplimiento.",
+  );
 
   return {
     zonaTermica: zona,
@@ -533,7 +530,8 @@ export function auditThermalNetwork(
     isPDA,
     elementosResultados,
     vidriazoPorFachada,
-    isValid,
+    isValid: false,
+    estadoNormativo: "verificar",
     warnings,
   };
 }

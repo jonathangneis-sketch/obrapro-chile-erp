@@ -13,8 +13,9 @@ import {
   ZONAS_CLIMATICAS_OGUC,
   type ThermalComplex,
 } from "../lib/engines/thermal";
+import { auditThermalNetwork } from "../lib/domain/thermal/validators";
 
-// ── Fixture: muro bien aislado (cumple zona más exigente) ────────────────────
+// ── Fixture: muro con U bajo el límite local de referencia ──────────────────
 const MURO_BIEN_AISLADO: ThermalComplex = {
   id: "M1",
   name: "Muro Alta Eficiencia",
@@ -61,6 +62,12 @@ const TECHO_MAL_AISLADO: ThermalComplex = {
 };
 
 describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
+  it("la auditoría DDD deja las exigencias térmicas vigentes en estado verificar", () => {
+    const result = auditThermalNetwork([], "D", false, "Santiago");
+    expect(result.isValid).toBe(false);
+    expect(result.estadoNormativo).toBe("verificar");
+    expect(result.warnings.join(" ")).toContain("VERIFICAR_OGUC_4_1_10");
+  });
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 1: Fórmula U = 1/Rt básica — verificación manual
   // Rt = 0.13 + (0.15/1.75) + (0.10/0.035) + (0.013/0.22) + 0.04
@@ -76,21 +83,25 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
-  // TEST 2: Muro bien aislado cumple en Zona H (exigente: U ≤ 0.30)
+  // TEST 2: cálculo térmico y comparación local no certifican la norma vigente
   // ────────────────────────────────────────────────────────────────────────────
-  it("Muro bien aislado cumple Zona H (U_max_muro = 0.30 W/m²K — OGUC 4.1.10)", () => {
+  it("muro bajo el límite de referencia conserva resultado no verificado (OGUC 4.1.10)", () => {
     const result = ThermalEngine.auditProject([MURO_BIEN_AISLADO], "H");
-    expect(result.complexResults[0].isValid).toBe(true);
-    expect(result.isValid).toBe(true);
+    expect(result.complexResults[0].cumpleReferencia).toBe(true);
+    expect(result.complexResults[0].isValid).toBe(false);
+    expect(result.estadoNormativo).toBe("verificar");
+    expect(result.isValid).toBe(false);
+    expect(result.globalWarnings.join(" ")).toContain("VERIFICAR_OGUC_4_1_10");
   });
 
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 3: Techo sin aislación falla en Zona H (U_max_techo = 0.25)
   // U techo sin aislación ≈ 1/(0.10 + 0.025/0.90 + 0.04) = 1/0.168 ≈ 5.95 W/m²K >> 0.25
   // ────────────────────────────────────────────────────────────────────────────
-  it("Techo sin aislación viola Zona H (U >> U_max=0.25 — OGUC 4.1.10)", () => {
+  it("techo sin aislación supera el límite local de referencia (OGUC 4.1.10)", () => {
     const result = ThermalEngine.auditProject([TECHO_MAL_AISLADO], "H");
     expect(result.complexResults[0].isValid).toBe(false);
+    expect(result.complexResults[0].cumpleReferencia).toBe(false);
     expect(result.complexResults[0].uValue).toBeGreaterThan(
       ZONAS_CLIMATICAS_OGUC.H.techo,
     );
@@ -101,7 +112,7 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   // TEST 4: Zona A más permisiva que Zona H (norte árido vs. austral)
   // U_techo_A = 0.84 > U_techo_H = 0.25
   // ────────────────────────────────────────────────────────────────────────────
-  it("Zona A tiene U_máx techo más permisivo que Zona H (OGUC 4.1.10)", () => {
+  it("valores locales de referencia difieren entre zonas A y H (OGUC 4.1.10)", () => {
     expect(ZONAS_CLIMATICAS_OGUC.A.techo).toBeGreaterThan(
       ZONAS_CLIMATICAS_OGUC.H.techo,
     );
@@ -138,7 +149,7 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 6: Techo bien aislado cumple Zona A pero los límites existen
   // ────────────────────────────────────────────────────────────────────────────
-  it("Límites Zona A correctamente definidos en constantes OGUC 4.1.10", () => {
+  it("conserva límites térmicos locales como referencias sin cotejo vigente", () => {
     expect(ZONAS_CLIMATICAS_OGUC.A.techo).toBe(0.84);
     expect(ZONAS_CLIMATICAS_OGUC.A.muro).toBe(2.1);
     expect(ZONAS_CLIMATICAS_OGUC.H.techo).toBe(0.25);
@@ -148,14 +159,14 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 7: Iquique (ZT1 -> A) vs Punta Arenas (ZT7 -> G)
   // ────────────────────────────────────────────────────────────────────────────
-  it("Transmitancia térmica mínima: Iquique (Zona A/ZT1) permite mayor U que Punta Arenas (Zona G/ZT7) (OGUC 4.1.10)", () => {
+  it("las referencias térmicas locales difieren entre zonas cálidas y australes", () => {
     // En Chile, Iquique corresponde a Zona A (clima cálido) y Punta Arenas a Zona G (clima frío/austral)
     const uMaxIquique = ZONAS_CLIMATICAS_OGUC.A.techo;
     const uMaxPuntaArenas = ZONAS_CLIMATICAS_OGUC.G.techo;
 
     // Iquique (A) tiene exigencias térmicas menores, por ende un límite U máximo más alto
     expect(uMaxIquique).toBeGreaterThan(uMaxPuntaArenas);
-    expect(uMaxIquique).toBe(0.84); // Límite normativo exacto para ZT1/A
-    expect(uMaxPuntaArenas).toBe(0.28); // Límite normativo exacto para ZT7/G
+    expect(uMaxIquique).toBe(0.84); // Referencia local; requiere cotejo oficial
+    expect(uMaxPuntaArenas).toBe(0.28); // Referencia local; requiere cotejo oficial
   });
 });

@@ -32,9 +32,21 @@ const MURO_BIEN_AISLADO_CON_BARRERA: MaterialLayerC[] = [
     lambda: 0.5,
     mu: 50000,
   },
-  { id: "L1", nombre: "Volcanita / Yeso", espesorM: 0.013, lambda: 0.24, mu: 8 },
+  {
+    id: "L1",
+    nombre: "Volcanita / Yeso",
+    espesorM: 0.013,
+    lambda: 0.24,
+    mu: 8,
+  },
   { id: "L2", nombre: "Lana de Vidrio", espesorM: 0.1, lambda: 0.04, mu: 1 },
-  { id: "L3", nombre: "OSB / Madera Tablero", espesorM: 0.011, lambda: 0.13, mu: 200 },
+  {
+    id: "L3",
+    nombre: "OSB / Madera Tablero",
+    espesorM: 0.011,
+    lambda: 0.13,
+    mu: 200,
+  },
   { id: "L4", nombre: "Estuco Exterior", espesorM: 0.02, lambda: 1.0, mu: 25 },
 ];
 
@@ -46,7 +58,13 @@ const MURO_BIEN_AISLADO_CON_BARRERA: MaterialLayerC[] = [
 // está fría — es el caso de manual de "aislación mal puesta" que el Glaser
 // simplificado existe para detectar (NCh 1973:2014 Art. 6.2).
 const MURO_MAL_AISLADO_SIN_BARRERA: MaterialLayerC[] = [
-  { id: "L1", nombre: "Volcanita / Yeso", espesorM: 0.013, lambda: 0.24, mu: 8 },
+  {
+    id: "L1",
+    nombre: "Volcanita / Yeso",
+    espesorM: 0.013,
+    lambda: 0.24,
+    mu: 8,
+  },
   { id: "L2", nombre: "Lana de Vidrio", espesorM: 0.1, lambda: 0.04, mu: 1 },
   { id: "L3", nombre: "Hormigón Armado", espesorM: 0.15, lambda: 1.63, mu: 80 },
 ];
@@ -54,8 +72,20 @@ const MURO_MAL_AISLADO_SIN_BARRERA: MaterialLayerC[] = [
 // ── Fixture: set de capas simple para el cross-check de U = 1/Rt ────────────
 const MURO_CROSSCHECK_U: MaterialLayerC[] = [
   { id: "L1", nombre: "Hormigón Armado", espesorM: 0.15, lambda: 1.63, mu: 80 },
-  { id: "L2", nombre: "EPS (Poliestireno exp.)", espesorM: 0.08, lambda: 0.04, mu: 60 },
-  { id: "L3", nombre: "Volcanita / Yeso", espesorM: 0.013, lambda: 0.24, mu: 8 },
+  {
+    id: "L2",
+    nombre: "EPS (Poliestireno exp.)",
+    espesorM: 0.08,
+    lambda: 0.04,
+    mu: 60,
+  },
+  {
+    id: "L3",
+    nombre: "Volcanita / Yeso",
+    espesorM: 0.013,
+    lambda: 0.24,
+    mu: 8,
+  },
 ];
 
 describe("Motor de Condensación — Fórmula de Magnus (NCh 1973 Art. 4.1.10)", () => {
@@ -158,22 +188,31 @@ describe("Motor de Condensación — calcularCondensacion() (Glaser simplificado
     expect(laLanaResult!.pvActual).toBeGreaterThan(laLanaResult!.pvSat);
 
     expect(result.warnings.length).toBeGreaterThan(0);
+    expect(result.warnings.some((w) => w.includes("BARRERA DE VAPOR"))).toBe(
+      true,
+    );
     expect(
-      result.warnings.some((w) => w.includes("BARRERA DE VAPOR")),
-    ).toBe(true);
-    expect(
-      result.warnings.some((w) => w.includes('CONDENSACIÓN EN "Lana de Vidrio"')),
+      result.warnings.some((w) =>
+        w.includes('CONDENSACIÓN EN "Lana de Vidrio"'),
+      ),
     ).toBe(true);
   });
 
   // ──────────────────────────────────────────────────────────────────────────
   // U = 1/Rt = 1/(Rsi + ΣR_capas + Rse)  (NCh 853:2021)
-  // Rt = 0.12 + (0.15/1.63) + (0.08/0.04) + (0.013/0.24) + 0.05
-  //    = 0.12 + 0.09202... + 2.0 + 0.05417... + 0.05 ≈ 2.31619 m²K/W
+  // Rt = 0.13 + (0.15/1.63) + (0.08/0.04) + (0.013/0.24) + 0.04
+  //    = 0.13 + 0.09202... + 2.0 + 0.05417... + 0.04 ≈ 2.31619 m²K/W
   // U  = 1/2.31619 ≈ 0.43174 W/m²K
   // ──────────────────────────────────────────────────────────────────────────
   it("uValue devuelto por calcularCondensacion es consistente con U = 1/Rt (NCh 853)", () => {
-    const result = calcularCondensacion(MURO_CROSSCHECK_U, "muro", 20, -5, 0.65, 0.8);
+    const result = calcularCondensacion(
+      MURO_CROSSCHECK_U,
+      "muro",
+      20,
+      -5,
+      0.65,
+      0.8,
+    );
 
     const rtEsperado =
       RSI_DEFAULT.muro +
@@ -189,10 +228,10 @@ describe("Motor de Condensación — calcularCondensacion() (Glaser simplificado
   });
 
   it("rsi/rse por tipo de elemento son los de NCh 853:2021 Tabla 7", () => {
-    expect(RSI_DEFAULT.muro).toBe(0.12);
+    expect(RSI_DEFAULT.muro).toBe(0.13);
     expect(RSI_DEFAULT.techo).toBe(0.1);
     expect(RSI_DEFAULT.piso).toBe(0.17);
-    expect(RSE_DEFAULT).toBe(0.05);
+    expect(RSE_DEFAULT).toBe(0.04);
   });
 
   it("Sin capas definidas → resultado neutro sin riesgo y con advertencia explícita", () => {
