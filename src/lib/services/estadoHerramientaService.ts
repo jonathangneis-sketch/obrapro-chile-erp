@@ -21,6 +21,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { CalculationEngine } from "@/lib/engines/CalculationEngine";
+import { MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA } from "@/lib/domain/engineering/motorVersiones";
 import { orgPersonalId } from "@/types/organizacion";
 
 export type HerramientaId =
@@ -45,6 +46,7 @@ export type HerramientaId =
   | "memoria-termico"
   | "memoria-estructural"
   | "gas-proyecto"
+  | "glp-dimensionamiento"
   | "sanitario-proyecto"
   | "termico-proyecto"
   | "expediente-dom"
@@ -64,6 +66,8 @@ export type HerramientaId =
 export interface EstadoHerramienta<T> {
   data: T;
   version: number;
+  /** Identifica la versión del motor que produjo el último estado de cálculo. */
+  versionMotor?: string;
   actualizadoEn: string;
   actualizadoPor: string;
   organizationId?: string;
@@ -138,6 +142,9 @@ export const estadoHerramientaService = {
     const estado: EstadoHerramienta<T> = {
       data,
       version: (previo.estado?.version ?? 0) + 1,
+      ...(MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA[herramienta]
+        ? { versionMotor: MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA[herramienta] }
+        : {}),
       actualizadoEn: new Date().toISOString(),
       actualizadoPor: userId,
       ...(userId !== "anonimo"

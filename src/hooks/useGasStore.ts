@@ -183,7 +183,6 @@ export const useGasStore = create<GasStore>((set, get) => ({
       temp,
       s.metodoFittings,
       s.artefactos,
-      s.tipoInstalacionGLP,
     );
     set({ resultado: { ...resultado, comuna: s.comuna } });
   },

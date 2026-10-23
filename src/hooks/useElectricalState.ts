@@ -233,8 +233,6 @@ function parseInputSafe(raw: string): number {
   return Number.isNaN(n) ? -1 : n;
 }
 
-
-
 function calcVoltageDrop(
   lengthCm: number,
   sectionMm2: number,
@@ -388,7 +386,7 @@ export function useElectricalState(externalProjectId?: string) {
   const projectId = externalProjectId || "demo";
 
   // En modo sandbox/demo, pasamos "demo" para que degrade graceful a localStorage
-  const { estado, setEstado } =
+  const { estado, setEstado, metadata } =
     useEstadoHerramienta<EstadoHerramientaElectrico>(
       projectId,
       "electrico",
@@ -473,33 +471,36 @@ export function useElectricalState(externalProjectId?: string) {
       id: "main-tablero",
       name: "Tablero Principal",
       phases: (hasTrifasico ? 3 : 1) as 1 | 3,
-      circuits: rows.filter(r => r.type !== CircuitType.Empalme).map((r) => ({
-        id: r.id,
-        name: r.ubicacion || `C-${r.id.slice(-4).toUpperCase()}`,
-        type:
-          r.type === CircuitType.Iluminacion
-            ? ("ALUMBRADO" as const)
-            : r.type === CircuitType.Fuerza
-            ? ("FUERZA" as const)
-            : r.type === CircuitType.Climatizacion
-            ? ("CLIMATIZACION" as const)
-            : r.type === CircuitType.CircuitoEspecial
-            ? ("INDUSTRIAL" as const)
-            : ("ENCHUFES" as const),
-        powerWatts: parseInputSafe(r.powerW) * (parseInputSafe(r.quantity) || 1),
-        lengthMeters: parseInputSafe(r.lengthM) || 10,
-        location: "INTERIOR" as const,
-        phases: (r.phases || 1) as 1 | 3,
-        cantidadCentros: parseInputSafe(r.quantity) || 1,
-        
-        centrosPort: parseInputSafe(r.centrosPort || "0"),
-        centrosEnch: parseInputSafe(r.centrosEnch || "0"),
-        centrosOtros: parseInputSafe(r.centrosOtros || "0"),
-        motorHp: parseInputSafe(r.motorHp || "0") || undefined,
-        motorKw: parseInputSafe(r.motorKw || "0") || undefined,
-        motorIn: parseInputSafe(r.motorIn || "0") || undefined,
-        partida: r.partida,
-      })),
+      circuits: rows
+        .filter((r) => r.type !== CircuitType.Empalme)
+        .map((r) => ({
+          id: r.id,
+          name: r.ubicacion || `C-${r.id.slice(-4).toUpperCase()}`,
+          type:
+            r.type === CircuitType.Iluminacion
+              ? ("ALUMBRADO" as const)
+              : r.type === CircuitType.Fuerza
+                ? ("FUERZA" as const)
+                : r.type === CircuitType.Climatizacion
+                  ? ("CLIMATIZACION" as const)
+                  : r.type === CircuitType.CircuitoEspecial
+                    ? ("INDUSTRIAL" as const)
+                    : ("ENCHUFES" as const),
+          powerWatts:
+            parseInputSafe(r.powerW) * (parseInputSafe(r.quantity) || 1),
+          lengthMeters: parseInputSafe(r.lengthM) || 10,
+          location: "INTERIOR" as const,
+          phases: (r.phases || 1) as 1 | 3,
+          cantidadCentros: parseInputSafe(r.quantity) || 1,
+
+          centrosPort: parseInputSafe(r.centrosPort || "0"),
+          centrosEnch: parseInputSafe(r.centrosEnch || "0"),
+          centrosOtros: parseInputSafe(r.centrosOtros || "0"),
+          motorHp: parseInputSafe(r.motorHp || "0") || undefined,
+          motorKw: parseInputSafe(r.motorKw || "0") || undefined,
+          motorIn: parseInputSafe(r.motorIn || "0") || undefined,
+          partida: r.partida,
+        })),
     };
 
     const audit = ElectricalEngine.auditTablero(engineInput);
@@ -539,16 +540,21 @@ export function useElectricalState(externalProjectId?: string) {
       const exceeds = dropPct > maxPct;
 
       const isReglaOroOk = res.reglaOroOk;
-      const status = (!isReglaOroOk || exceeds || !res.isValid) ? ComplianceStatus.CRITICAL : ComplianceStatus.OK;
+      const status =
+        !isReglaOroOk || exceeds || !res.isValid
+          ? ComplianceStatus.CRITICAL
+          : ComplianceStatus.OK;
       const alerts: string[] = [...res.warnings, ...res.normativeRefs];
-      
+
       if (exceeds) {
         alerts.push(
-          `RIC 03: Caída de tensión (${dropPct.toFixed(2)}%) supera el máximo permitido del ${maxPct}%.`
+          `RIC 03: Caída de tensión (${dropPct.toFixed(2)}%) supera el máximo permitido del ${maxPct}%.`,
         );
       }
-      const diff = audit.computedTablero.diferenciales.find(d => d.circuitIds.includes(r.id));
-      
+      const diff = audit.computedTablero.diferenciales.find((d) =>
+        d.circuitIds.includes(r.id),
+      );
+
       return {
         id: r.id,
         type: r.type,
@@ -563,7 +569,9 @@ export function useElectricalState(externalProjectId?: string) {
           breakerAmperes: comp.disyuntorAmp,
           conductorTipo: comp.conductorTipo,
           canalizacionId: comp.canalizacionId,
-          diferencialLabel: diff ? `${r.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA` : "—",
+          diferencialLabel: diff
+            ? `${r.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA`
+            : "—",
         },
         voltageDrop: {
           deltaV: 0,
@@ -625,6 +633,7 @@ export function useElectricalState(externalProjectId?: string) {
     calculatedCircuits,
     summary,
     rawAudit,
+    metadata,
 
     // Mutations
     handleAddRow,

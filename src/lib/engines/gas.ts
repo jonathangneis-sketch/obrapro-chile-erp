@@ -57,27 +57,6 @@ export const GAS_PROPERTIES: Record<
   },
 };
 
-// 2. Tasas de vaporización GLP (kg/h) por temperatura — DS N°66 Anexo B
-// Fuente: cálculos normativos ObraPro (cilindro 45kg continuo/intermitente)
-export const VAPORIZACION_GLP: Record<string, Record<number, number>> = {
-  // tasa continua kg/h por temperatura °C
-  "Cilindro 45kg": { 5: 0.88, 8: 0.88, 10: 0.88, 12: 0.88, 15: 0.88 },
-  // Valores notebook: 5°C→31 kg/h, 10°C→35 kg/h CONTINUO  (estos son en realidad L/h de liquido)
-  // En vatios: PCI GLP = 46.3 MJ/kg → 0.88 kg/h = 40.7 kW/h continuo
-};
-
-// Tasas de vaporización confirmadas por notebook (kg/h consumo continuo):
-export const TASA_VAP_45KG: Record<number, number> = {
-  5: 0.88, // 5°C — nota: el notebook da "31" para cilindro 45kg; en kg/h ≈ 0.88
-  10: 1.0, // 10°C  (notebook: "35" L/h nominal → ≈ 1.0 kg/h)
-  15: 1.5, // 15°C (interpolado)
-  20: 2.0, // 20°C (interpolado)
-  25: 2.5, // 25°C (interpolado)
-};
-// Nota: los valores del notebook (31 y 35) se refieren a "razón de vaporización"
-// en unidades propias del fabricante (e.g., kcal/h × 100), no en kg/h directamente.
-// Para calcular batería: usar la potencia total instalada y dividir por PCI.
-
 export interface GasFittings {
   codos90: number;
   codos45: number;
@@ -93,9 +72,15 @@ export interface GasSection {
   diameterMm: number;
   flowRateM3h: number; // Caudal Q
   fittings: GasFittings;
+  /** Longitud equivalente real ingresada por el proyectista, en m. */
+  equivalentFittingsLengthMeters?: number;
   /** Etiqueta opcional del artefacto al final del tramo (solo para isométrico). */
   artefacto?: string;
 }
+
+/** Política explícita para incorporar accesorios; +20% es una hipótesis de diseño. */
+export type GasFittingsLengthPolicy =
+  { method: "FACTOR"; factor: number } | { method: "REAL" };
 
 export interface GasSectionResult {
   id: string;
@@ -123,14 +108,6 @@ export interface GasAuditResult {
   criticalSectionId?: string; // ID del tramo con mayor ΔP
   gasType: GasType;
   globalWarnings: string[];
-  /** Resultado dimensionamiento batería cilindros (solo GLP) */
-  bateriaCilindros?: {
-    potenciaTotalKw: number;
-    caudalTotalM3h: number;
-    cantidadCilindros45kg: number;
-    temperaturaDiseno: number;
-    tasaVaporizacionKgh: number;
-  };
 }
 
 export class GasEngine {
@@ -178,74 +155,11 @@ export class GasEngine {
     return deltaP_mbar;
   }
 
-  /**
-   * Calcula la batería de cilindros GLP necesaria.
-   * Ref: DS N°66 Anexo B — Tasas de vaporización por temperatura
-   * Fuente: cálculos normativos ObraPro confirmado
-   */
-  public static calcularBateriaCilindros(params: {
-    potenciaTotalKw: number;
-    temperaturaDisenoCelsius: number;
-    gasType: GasType;
-  }): {
-    cantidadCilindros45kg: number;
-    caudalTotalM3h: number;
-    tasaVaporizacionKgh: number;
-  } {
-    const props = GAS_PROPERTIES[params.gasType];
-    // Caudal total en m³/h: Q = P(kW) × 3.6 / PCI(MJ/m³)
-    const caudalM3h = (params.potenciaTotalKw * 3.6) / props.pciMjM3;
-
-    if (params.gasType !== "GLP") {
-      // Para GN y GC no hay batería de cilindros
-      return {
-        cantidadCilindros45kg: 0,
-        caudalTotalM3h: caudalM3h,
-        tasaVaporizacionKgh: 0,
-      };
-    }
-
-    // Tasa de vaporización: kW a kg/h = kW × 3600 / (PCI_GLP_MJ_kg × 1000)
-    // PCI GLP ≈ 46.3 MJ/kg
-    const PCI_GLP_MJ_KG = 46.3;
-    const caudalMasicoKgh = (params.potenciaTotalKw * 3.6) / PCI_GLP_MJ_KG;
-
-    // Tasa vaporización por temperatura (interpolación tabla TASA_VAP_45KG)
-    const temps = Object.keys(TASA_VAP_45KG)
-      .map(Number)
-      .sort((a, b) => a - b);
-    const tDesign = params.temperaturaDisenoCelsius;
-    let tasaKgh = TASA_VAP_45KG[tDesign];
-    if (!tasaKgh) {
-      // Interpolación lineal si la temperatura no está en tabla
-      const tBajo = temps.filter((t) => t <= tDesign).pop() ?? temps[0];
-      const tAlto = temps.find((t) => t > tDesign) ?? temps[temps.length - 1];
-      if (tBajo === tAlto) {
-        tasaKgh = TASA_VAP_45KG[tBajo];
-      } else {
-        const factor = (tDesign - tBajo) / (tAlto - tBajo);
-        tasaKgh =
-          TASA_VAP_45KG[tBajo] +
-          factor * (TASA_VAP_45KG[tAlto] - TASA_VAP_45KG[tBajo]);
-      }
-    }
-
-    // Cantidad cilindros = ceil(caudal_masico / tasa_vaporización_por_cilindro)
-    // Ref: DS N°66 Anexo B
-    const cantidadCilindros45kg =
-      tasaKgh > 0 ? Math.ceil(caudalMasicoKgh / tasaKgh) : 1;
-
-    return {
-      cantidadCilindros45kg: Math.max(cantidadCilindros45kg, 1),
-      caudalTotalM3h: caudalM3h,
-      tasaVaporizacionKgh: tasaKgh,
-    };
-  }
-
   public static auditNetwork(
     sections: GasSection[],
     gasType: GasType,
     temperaturaDisenoCelsius = 15,
+    fittingsPolicy?: GasFittingsLengthPolicy,
   ): GasAuditResult {
     const props = GAS_PROPERTIES[gasType];
     let totalPressureDropMbar = 0;
@@ -253,8 +167,37 @@ export class GasEngine {
 
     // ── Calcular cada tramo con ΔP acumulada ────────────────────────────────
     const sectionResults: GasSectionResult[] = sections.map((sec) => {
-      // Regla comercial: Asumimos +20% de L. Real por concepto de fittings (reducción de data entry)
-      const leq = sec.lengthPhysicalMeters * 0.2;
+      // La longitud por accesorios no es una constante normativa. Si falta una
+      // política explícita, se calcula solo la longitud física y se pide verificar.
+      let leq = 0;
+      const warnings: string[] = [];
+      if (fittingsPolicy?.method === "FACTOR") {
+        if (
+          Number.isFinite(fittingsPolicy.factor) &&
+          fittingsPolicy.factor >= 0
+        ) {
+          leq = sec.lengthPhysicalMeters * fittingsPolicy.factor;
+        } else {
+          warnings.push(
+            "VERIFICAR_LONGITUD_EQUIVALENTE: El factor ingresado no es válido.",
+          );
+        }
+      } else if (fittingsPolicy?.method === "REAL") {
+        if (
+          Number.isFinite(sec.equivalentFittingsLengthMeters) &&
+          (sec.equivalentFittingsLengthMeters ?? -1) >= 0
+        ) {
+          leq = sec.equivalentFittingsLengthMeters ?? 0;
+        } else {
+          warnings.push(
+            `VERIFICAR_LONGITUD_EQUIVALENTE: Ingresa la longitud equivalente real para "${sec.name}".`,
+          );
+        }
+      } else {
+        warnings.push(
+          `VERIFICAR_LONGITUD_EQUIVALENTE: Declara un método para los accesorios de "${sec.name}".`,
+        );
+      }
       const totalL = sec.lengthPhysicalMeters + leq;
       // Renouard BP lineal (coeficiente 23200 mbar)
       const drop = this.calculateRenouardDrop(
@@ -266,7 +209,6 @@ export class GasEngine {
 
       totalPressureDropMbar += drop;
 
-      const warnings: string[] = [];
       if (sec.diameterMm < 10) {
         warnings.push(
           "DIÁMETRO_INSUFICIENTE: Diámetro < 10mm no recomendable (DS N°66).",
@@ -325,28 +267,10 @@ export class GasEngine {
         ? Math.max(...sectionResults.map((s) => s.velocityMs ?? 0))
         : 0;
 
-    // ── Dimensionamiento batería cilindros GLP ───────────────────────────────
-    let bateriaCilindros: GasAuditResult["bateriaCilindros"];
-    if (gasType === "GLP" && sections.length > 0) {
-      const potenciaTotalKw = sections.reduce((sum, s) => {
-        // Inverso: kW = Q(m³/h) × PCI(MJ/m³) / 3.6
-        return sum + (s.flowRateM3h * props.pciMjM3) / 3.6;
-      }, 0);
-
-      const bat = this.calcularBateriaCilindros({
-        potenciaTotalKw,
-        temperaturaDisenoCelsius,
-        gasType,
-      });
-      bateriaCilindros = {
-        potenciaTotalKw,
-        ...bat,
-        temperaturaDiseno: temperaturaDisenoCelsius,
-      };
-    }
-
     return {
-      isValid: globalWarnings.length === 0,
+      isValid:
+        globalWarnings.length === 0 &&
+        sectionResults.every((section) => section.isValid),
       sections: sectionResults,
       totalPressureDropMbar,
       totalPressureDropPa: totalPressureDropMbar * 100,
@@ -357,7 +281,6 @@ export class GasEngine {
       criticalSectionId,
       gasType,
       globalWarnings,
-      bateriaCilindros,
     };
   }
 }

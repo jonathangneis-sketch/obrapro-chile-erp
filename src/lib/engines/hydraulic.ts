@@ -38,13 +38,7 @@ export interface HydraulicInput {
   unidadesConsumo: number; // Corresponde a las unidades de equivalencia hidráulica (UEH) / U.C.F.
   longitudTramo: number; // Metros
   material:
-    | "Cobre"
-    | "Cobre Tipo L"
-    | "Cobre Tipo K"
-    | "PPR"
-    | "PEX"
-    | "PVC"
-    | "PE";
+    "Cobre" | "Cobre Tipo L" | "Cobre Tipo K" | "PPR" | "PEX" | "PVC" | "PE";
 }
 
 export interface HydraulicResult {
@@ -66,13 +60,7 @@ export interface TramoAP {
   cotaOrigen: number;
   cotaDestino: number;
   material:
-    | "Cobre"
-    | "Cobre Tipo L"
-    | "Cobre Tipo K"
-    | "PPR"
-    | "PEX"
-    | "PVC"
-    | "PE";
+    "Cobre" | "Cobre Tipo L" | "Cobre Tipo K" | "PPR" | "PEX" | "PVC" | "PE";
   diametroNominal: string;
   artefactoId: string; // Artefacto conectado en el nodo destino
   cantidadArtefactos: number; // Cantidad de artefactos conectados en el nodo destino
@@ -121,7 +109,10 @@ export class HydraulicEngine {
   /**
    * Método de Longitud Equivalente SIMPLIFICADO para medidores ≤ 19mm.
    * Factor = 1.5 × longitud física.
-   * Ref: NCh 2485 / RIDDA — Fuente: cálculos normativos ObraPro confirmado
+   * El RIDAA (DS MOP N°50/2002 y anexos codificados en
+   * `src/lib/sanitario/ridaa/tablas.ts`) no contiene esta longitud equivalente.
+   * Se conserva como simplificación declarada para medidores ≤19mm; no es un
+   * valor verificado contra un numeral de NCh 2485.
    * Aplica SOLO si diámetro medidor ≤ 19mm (instalaciones pequeñas).
    */
   public static calcularLongitudEquivalenteSimplificada(
@@ -247,13 +238,7 @@ export class HydraulicEngine {
     qmp: number,
     longitudM: number,
     material:
-      | "Cobre"
-      | "Cobre Tipo L"
-      | "Cobre Tipo K"
-      | "PPR"
-      | "PEX"
-      | "PVC"
-      | "PE",
+      "Cobre" | "Cobre Tipo L" | "Cobre Tipo K" | "PPR" | "PEX" | "PVC" | "PE",
     diametroInteriorMm: number,
   ): number {
     if (diametroInteriorMm <= 0 || qmp <= 0 || longitudM <= 0) return 0;
@@ -282,13 +267,7 @@ export class HydraulicEngine {
     dotacion: number;
     longitudArranqueM: number;
     materialArranque:
-      | "Cobre"
-      | "Cobre Tipo L"
-      | "Cobre Tipo K"
-      | "PPR"
-      | "PEX"
-      | "PVC"
-      | "PE";
+      "Cobre" | "Cobre Tipo L" | "Cobre Tipo K" | "PPR" | "PEX" | "PVC" | "PE";
     totalQMP: number;
     presionRedPublica: number;
   }): ArranqueResult {

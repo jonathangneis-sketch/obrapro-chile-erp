@@ -39,6 +39,7 @@ import {
   type CircuitCalculated,
 } from "@/hooks/useElectricalState";
 import { useProject } from "@/contexts/ProjectContext";
+import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";
 import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 import { AlimentadorMemoGenerator } from "@/lib/services/pdf/generators/AlimentadorMemoGenerator";
 import { GroundingMemoGenerator } from "@/lib/services/pdf/generators/GroundingMemoGenerator";
@@ -152,6 +153,7 @@ export default function MemoriaElectrica({
     calculatedCircuits,
     summary,
     rawAudit,
+    metadata: metadataMotor,
     handleAddRow,
     handleUpdateRow,
     handleRemoveRow,
@@ -415,6 +417,12 @@ export default function MemoriaElectrica({
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 md:px-10 py-8 space-y-8 overflow-hidden">
+      <AvisoMotorObsoleto
+        projectId={activeProject?.id ?? projectId ?? null}
+        herramienta="electrico"
+        metadata={metadataMotor}
+        correccion="En 0.28.0 se corrigió la tensión usada para circuitos monofásicos en tableros trifásicos: los estados anteriores podían calcularlos a 380 V en vez de 220 V."
+      />
       {/* Header */}
       <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
         <div className="flex-1 min-w-0">

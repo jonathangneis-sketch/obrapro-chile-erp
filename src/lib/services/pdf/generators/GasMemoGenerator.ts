@@ -5,6 +5,7 @@ import type { BOMItemV1 } from "@/types/engineering";
 import type { GasAuditResult } from "@/lib/engines/gas";
 import { LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII } from "@/lib/engines/gas";
 import type { GasNetworkResult } from "@/lib/domain/gas/types";
+import type { ResumenEquipoGLP } from "@/lib/gas/ds66";
 
 const WARN: [number, number, number] = [220, 38, 38];
 const OK: [number, number, number] = [22, 163, 74];
@@ -25,8 +26,10 @@ export interface GasMemoPayload {
   isometricDataUri?: string;
   /** Legacy — usado por MemoriaGas.tsx hasta migración completa */
   auditResult?: GasAuditResult | null;
-  /** Nuevo — resultado DDD con QMS, batería y camino crítico correcto */
+  /** Nuevo — resultado DDD con QMS y camino crítico correcto */
   networkResult?: GasNetworkResult | null;
+  /** Equipo de cilindros GLP dimensionado según DS 66 arts. 62–66 (método normativo). */
+  equipoGLP?: ResumenEquipoGLP | null;
 }
 
 export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
@@ -46,10 +49,10 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     if (data.networkResult) {
       this.renderQMS(data.networkResult);
       this.renderRedGas(data.networkResult);
-      this.renderBateria(data.networkResult);
     } else if (data.auditResult) {
       this.renderCalculosLegacy(data.auditResult);
     }
+    if (data.equipoGLP) this.renderEquipoGLP(data.equipoGLP);
 
     if (data.isometricDataUri) this.renderIsometrico(data.isometricDataUri);
     this.renderTablasTecnicas(data.bomData);
@@ -151,7 +154,9 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       ["3", "Bases y criterios de diseño (Renouard BP)", "4"],
       ["4", "Caudal Máximo Simultáneo (QMS)", "5"],
       ["5", "Cálculo hidráulico — red de tuberías", "6"],
-      ["6", "Dimensionamiento batería/estanque GLP", "7"],
+      ...(data.equipoGLP
+        ? [["6", "Equipo de cilindros GLP (DS N°66 arts. 62–66)", "7"]]
+        : []),
       ["7", "Cubicación y lista de materiales", "8"],
       ["8", "Validación y conclusiones normativas", "9"],
     ];
@@ -218,7 +223,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ? `Comuna de diseño: ${nr.comuna || "—"}  ·  T° diseño: ${nr.temperaturaDisenoCelsius}°C`
         : "",
       nr
-        ? `Método longitudes equivalentes: ${nr.metodoFittings === "TABLA_IX" ? "Tabla IX DS N°66" : "Factor 20% (simplificado)"}`
+        ? `Método longitudes equivalentes: ${nr.metodoFittings === "TABLA_IX" ? "Tabla IX DS N°66" : nr.metodoFittings === "FACTOR_20PCT" ? "Supuesto de diseño: se asumió +20 % de longitud física" : "Longitud real ingresada por tramo"}`
         : "",
     ].filter(Boolean);
 
@@ -325,7 +330,11 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ],
         [
           "Método accesorios",
-          nr.metodoFittings === "TABLA_IX" ? "Tabla IX DS N°66" : "Factor 20%",
+          nr.metodoFittings === "TABLA_IX"
+            ? "Tabla IX DS N°66"
+            : nr.metodoFittings === "FACTOR_20PCT"
+              ? "Supuesto de diseño: +20 % de la longitud física por tramo"
+              : "Longitud equivalente real ingresada por tramo",
           "DS N°66 Tabla IX",
         ],
       ],
@@ -510,54 +519,15 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     if (allW.length) this.renderWarnings(allW);
   }
 
-  // ── Batería ───────────────────────────────────────────────────────────────────
+  // ── Equipo de cilindros GLP (DS 66 arts. 62–66) ───────────────────────────────
 
-  private renderBateria(nr: GasNetworkResult) {
-    if (!nr.bateriaResult) return;
+  private renderEquipoGLP(r: ResumenEquipoGLP) {
     this.doc.addPage();
-    this.header("6. DIMENSIONAMIENTO BATERÍA / ESTANQUE GLP");
-    const b = nr.bateriaResult;
-
+    this.header("6. EQUIPO DE CILINDROS GLP — DS N°66 ARTS. 62 A 66");
     autoTable(this.doc, {
       startY: 40,
       head: [["Parámetro", "Valor", "Referencia"]],
-      body: [
-        [
-          "Tipo de instalación",
-          b.tipoInstalacion.replace(/_/g, " "),
-          "DS N°66 Anexo B",
-        ],
-        [
-          "Potencia total instalada",
-          `${b.potenciaTotalKw.toFixed(2)} kW`,
-          "Suma artefactos",
-        ],
-        [
-          "Caudal total en m³/h",
-          `${b.caudalTotalM3h.toFixed(4)} m³/h`,
-          "Q = P×3.6/PCI",
-        ],
-        [
-          "Temperatura de diseño",
-          `${b.temperaturaDisenoCelsius}°C`,
-          `DS N°66 Anexo B · ${nr.comuna}`,
-        ],
-        [
-          "Tasa vaporización por unidad",
-          `${b.tasaVaporizacionKgh.toFixed(3)} kg/h`,
-          "DS N°66 Tabla Vaporización",
-        ],
-        [
-          "Cantidad mínima (operación)",
-          String(b.cantidadUnidades),
-          "DS N°66 Anexo B",
-        ],
-        [
-          "Cantidad con batería doble (respaldo)",
-          String(b.cantidadMinimaPorRespaldo),
-          "DS N°66 — sistema paralelo",
-        ],
-      ],
+      body: r.filas,
       theme: "grid",
       headStyles: {
         font: "courier",
@@ -576,8 +546,13 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       },
       margin: { left: 20, right: 20 },
     });
-
-    if (b.warnings.length) this.renderWarnings(b.warnings);
+    const notas = [...r.observaciones];
+    if (!r.contrastado) {
+      notas.unshift(
+        "RESULTADO ESTIMATIVO: las Tablas XVI a XIX, las temperaturas por comuna y la fórmula f.7 no han sido contrastadas con el Diario Oficial (19-07-2007, pp. 37–38). Verificar antes de presentar a la SEC.",
+      );
+    }
+    if (notas.length) this.renderWarnings(notas);
   }
 
   // ── Legacy (MemoriaGas.tsx) ───────────────────────────────────────────────────
