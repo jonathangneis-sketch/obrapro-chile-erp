@@ -11,17 +11,10 @@
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
 export type GravedadAccidente =
-  | "leve"
-  | "grave"
-  | "fatal"
-  | "enfermedad_profesional";
+  "leve" | "grave" | "fatal" | "enfermedad_profesional";
 
 export type ClasificacionRiesgo =
-  | "trivial"
-  | "tolerable"
-  | "moderado"
-  | "importante"
-  | "intolerable";
+  "trivial" | "tolerable" | "moderado" | "importante" | "intolerable";
 
 export type ProbabilidadIPER = 1 | 2 | 3 | 4 | 5; // 1=Muy baja … 5=Muy alta
 export type ConsecuenciaIPER = 1 | 2 | 3 | 4 | 5; // 1=Insignificante … 5=Catastrófico
@@ -102,8 +95,9 @@ export interface ResultadoIPER {
 // ── Matriz IPER 5×5 ────────────────────────────────────────────────────────────
 
 /**
- * Clasificación de riesgo según nivel (Prob × Consecuencia)
- * Fuente: OHSAS 18001 / ISO 45001 adaptada a DS594
+ * Clasificación interna de riesgo según nivel (Prob × Consecuencia).
+ * La matriz 5×5 es una referencia metodológica; no es una clasificación
+ * prescrita por DS 594 ni sustituye la evaluación preventiva del empleador.
  */
 const CLASIFICACION_IPER: {
   max: number;
@@ -154,8 +148,9 @@ const CLASIFICACION_IPER: {
 // ── Umbrales IF para clasificación de riesgo empresa ──────────────────────────
 
 /**
- * Clasificación IF según estadísticas SUSESO promedio construcción Chile
- * Fuente: ACHS / IST Memorias anuales / SUSESO OD 585
+ * Umbrales orientativos internos para agrupar IF. No se identificó en SUSESO
+ * OD N°585 una clasificación legal de riesgo por esos cuatro cortes; no deben
+ * presentarse como categorías de cumplimiento normativo.
  */
 const UMBRALES_IF = {
   bajo: 20, // < 20 accidentes/millón HH — sector construcción promedio: 30-50
