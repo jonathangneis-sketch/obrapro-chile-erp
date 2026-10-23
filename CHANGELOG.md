@@ -22,18 +22,45 @@ perdió la trazabilidad.
 
 ---
 
+## [0.31.0] — 2026-10-23
+
+**Parte 0 · Documentos RRHH:** contrato y carta de aviso completan menciones de la Ley 21.327 (arts. 9 bis y 10 N°2 CT), compensación de horas extra con feriado (art. 32 inc. 4°), pago electrónico a solicitud (art. 54 inc. 2°) y deducciones permitidas (art. 58). La carta declara cotizaciones para las causales del art. 159 N°4–6; el finiquito incorpora reserva de derechos (art. 177 inc. 8°) y ejemplares.
+
+**Parte 0 · Estructural y GLP:** `structural.ts` calcula elementos de hormigón con ACI 318 y cargas mayoradas, incluido peso propio; la base chilena es NCh 430 con las enmiendas del DS N°60/2011. Se retiró el cálculo sísmico que no implementaba NCh 433. Se agrega dimensionamiento de equipos GLP conforme al DS N°66/2007, arts. 62–66; las Tablas XVI–XIX, la fórmula f.7 y las temperaturas por comuna permanecen marcadas sin contrastar con el Diario Oficial.
+
+**Parte A · RRHH:** los finiquitos registran pagos pendientes, días y montos de compensación de horas extra y reservas individualizadas como snapshot al otorgarse (arts. 32 inc. 4°, 63 bis, 73 inc. 2° y 177 CT); los documentos históricos no se reescriben. La jornada máxima del LRE se resuelve por fecha conforme a la Ley N°21.561. El enlace de vigencia apunta al minisitio oficial de la Dirección del Trabajo.
+
+**Parte B · Térmico y CEV:** transmitancia y condensación comparten la biblioteca de conductividades y resistencias superficiales; capas sin μ conocido quedan en «verificar». La pantalla y el motor CEV identifican sus resultados como estimaciones de referencia. Las exigencias y la zonificación comunal que dependen de tablas no legibles de OGUC art. 4.1.10 siguen pendientes de cotejo y no se presentan como verificación normativa.
+
+**Parte C · Mecánica de suelos:** se incorporan correcciones SPT según Youd et al. (2001) y asentamiento por capas con el método de Schmertmann (1970), identificado como método de literatura. La zapata consume la tensión admisible declarada en el informe geotécnico, sin volver a ingresarla; resultados de referencia y firma profesional se advierten en pantalla.
+
+**Parte D · Hidráulica y gas:** el RIDAA (DS MOP N°50/2002) no contiene en la transcripción vigente la tabla de longitudes equivalentes buscada; se conserva la simplificación hidráulica con su alcance declarado. En gas, el +20 % se identifica como supuesto de diseño, queda visible en la memoria y puede reemplazarse por longitud equivalente real. El dimensionamiento de baterías de cilindros usa el módulo común DS N°66/2007.
+
+**Parte E · Estructural:** el motor sísmico identifica la norma vigente como NCh 433.Of1996 Mod.2009 y DS N°61/2011; exige seleccionar y confirmar la zona según el emplazamiento en vez de inferirla por región. Las pantallas de cálculo indican que son predimensionamientos y requieren revisión y firma profesional (LGUC art. 17; DS N°10/2018). No se activan extensiones ACI que dependan de texto oficial no disponible.
+
+**Parte F · Resultados antiguos:** gas, agua y electricidad guardan la versión del motor; las memorias y el panel de proyectos alertan resultados anteriores a 0.28.0 o sin versión verificable. El aviso puede descartarse por proyecto y especialidad y registra quién y cuándo lo descartó.
+
+**Parte G · Formularios RIC:** la verificación captura declaraciones de subestaciones, emergencia, autogeneración, atmósferas explosivas, instalaciones especiales, recarga VE, distribución, mantenimiento y puesta en servicio. Datos incompletos quedan «verificar». Las tablas degradadas RIC N°08 Tabla 8.3, N°11 Tabla 6.4.3, N°13 Tabla 13.3 y N°15 Tabla 15.1, y las secciones RIC N°11 7–15 y 17–22, no se codifican como comprobadas sin el impreso oficial.
+
+**Parte H · Estándar de motores:** `CLAUDE.md` fija reglas de determinismo, fuentes normativas únicas y vigencia, trazabilidad, unidades, redondeo, tratamiento de datos faltantes y pruebas de invariantes; incluye el estado observado de cada motor.
+
+**Parte I · Verificación:** typecheck, lint (0 errores), suite Vitest (326 archivos / 3.973 pruebas), build de producción y auditoría responsive (72 rutas aprobadas; 1.336 omitidas por sesión o exclusión) completados.
+
 ## [0.30.1] — 2026-10-22
 
 Parche normativo y de exportación: corrección del reparto legal Fonasa/CCAF (febrero 2026), verificación RIDAA y traspaso completo de redes de agua potable, alcantarillado y cámaras al PDF de la memoria sanitaria, y codificación de pliegos especiales RIC (Parte C).
 
 **Salud (RRHH)**
+
 - Reparto CCAF / Fonasa corregido a 4,2% / 2,8% desde febrero 2026 (Decreto 18 de 2026). Actualizado en código, registro de vigencia (`vigenciaIndicadores.ts`), perfil de empresa y modal de liquidación.
 
 **Ingeniería Sanitaria**
+
 - Memoria PDF incluye la sección de verificación contra el RIDAA (DS N°50) con chequeos normativos visibles y conclusiones renumeradas.
 - Traspaso completo de redes: las secciones de agua potable, alcantarillado y cámaras de inspección en el PDF ahora vuelcan los resultados reales calculados en pantalla (`redAPResult`, `sewerResults`, `camaraResults`).
 
 **Pliegos RIC especiales (Parte C)**
+
 - Textos oficiales de la SEC incorporados en `docs/normativa/ric/`.
 - Pliegos RIC especiales codificados desde el texto oficial de la SEC (Res. Ex. N°33.877/2020 y versión 2024 del RIC N°15). Cada módulo cita el numeral del pliego; un dato que el proyectista no declara queda «verificar», nunca «cumple».
 
