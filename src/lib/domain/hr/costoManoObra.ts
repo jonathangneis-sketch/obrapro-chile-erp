@@ -2,6 +2,7 @@ import {
   TASA_SIS_EMPLEADOR,
   TASA_MUTUAL_BASICA,
   getTasaCesantiaEmpleador,
+  resolverJornadaSemanalMaxima,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
 
@@ -34,14 +35,6 @@ import {
 /** Días de un mes para efectos remuneracionales (convención chilena). */
 export const DIAS_MES_REMUNERACIONAL = 30;
 
-/**
- * Jornada ordinaria semanal máxima vigente.
- *
- * 42 horas desde el 26-abr-2026 (Ley 21.561, segunda reducción del tránsito
- * 45 → 44 → 42 → 40). Se usa para derivar el valor de la hora ordinaria.
- */
-export const JORNADA_SEMANAL_HORAS = 42;
-
 /** Recargo mínimo legal de la hora extraordinaria (Art. 32 CT). */
 export const RECARGO_HORA_EXTRA = 0.5;
 
@@ -52,6 +45,8 @@ export interface InputCostoDia {
   estado: "presente" | "ausente" | "licencia" | "vacaciones";
   /** Horas extraordinarias del día (Art. 32 CT). */
   horasExtras?: number;
+  /** Fecha de la asistencia, usada para resolver la jornada máxima legal. */
+  fecha?: Date | string;
   /** Determina la tasa de AFC de cargo del empleador. */
   tipoContrato?: TipoContratoCesantia;
   /**
@@ -81,10 +76,10 @@ export interface CostoDia {
  */
 export function valorHoraOrdinaria(
   sueldoBase: number,
-  jornadaSemanalHoras: number = JORNADA_SEMANAL_HORAS,
+  jornadaSemanalHoras: number,
 ): number {
   if (sueldoBase <= 0 || jornadaSemanalHoras <= 0) return 0;
-  return (sueldoBase / DIAS_MES_REMUNERACIONAL) * 28 / jornadaSemanalHoras;
+  return ((sueldoBase / DIAS_MES_REMUNERACIONAL) * 28) / jornadaSemanalHoras;
 }
 
 /**
@@ -97,7 +92,12 @@ export function valorHoraOrdinaria(
  * la partida, que es para lo que sirve este número.
  */
 export function calcularCostoDia(input: InputCostoDia): CostoDia {
-  const CERO: CostoDia = { sueldoDia: 0, sobresueldo: 0, leyesSociales: 0, total: 0 };
+  const CERO: CostoDia = {
+    sueldoDia: 0,
+    sobresueldo: 0,
+    leyesSociales: 0,
+    total: 0,
+  };
 
   if (input.estado !== "presente") return CERO;
   if (!input.sueldoBase || input.sueldoBase <= 0) return CERO;
@@ -105,10 +105,18 @@ export function calcularCostoDia(input: InputCostoDia): CostoDia {
   const sueldoDia = input.sueldoBase / DIAS_MES_REMUNERACIONAL;
 
   const horasExtras = Math.max(0, input.horasExtras ?? 0);
+  const jornadaSemanalHoras =
+    input.jornadaSemanalHoras ??
+    (input.fecha ? resolverJornadaSemanalMaxima(input.fecha) : undefined);
+  if (horasExtras > 0 && (!jornadaSemanalHoras || jornadaSemanalHoras <= 0)) {
+    throw new TypeError(
+      "Para valorizar horas extra informa la jornada semanal pactada o una fecha de asistencia.",
+    );
+  }
   const sobresueldo =
     horasExtras > 0
       ? horasExtras *
-        valorHoraOrdinaria(input.sueldoBase, input.jornadaSemanalHoras) *
+        valorHoraOrdinaria(input.sueldoBase, jornadaSemanalHoras!) *
         (1 + RECARGO_HORA_EXTRA)
       : 0;
 

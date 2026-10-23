@@ -1,11 +1,8 @@
 import { Timestamp } from "firebase/firestore";
+import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 
 export type EstadoTrabajador =
-  | "activo"
-  | "inactivo"
-  | "finiquitado"
-  | "licencia"
-  | "suspendido";
+  "activo" | "inactivo" | "finiquitado" | "licencia" | "suspendido";
 
 export type CodigoAsistencia = "P" | "F" | "L" | "V" | "S"; // P: Presente, F: Falta, L: Licencia, V: Vacaciones, S: Suspendido
 
@@ -89,7 +86,8 @@ export interface Trabajador {
 
   nacionalidad?: string;
   fechaNacimiento?: Timestamp;
-  estadoCivil?: "soltero" | "casado" | "viudo" | "divorciado" | "conviviente_civil";
+  estadoCivil?:
+    "soltero" | "casado" | "viudo" | "divorciado" | "conviviente_civil";
   sexo?: "masculino" | "femenino" | "otro";
   genero?: string;
   profesion?: string;
@@ -108,8 +106,8 @@ export interface Trabajador {
    * Distribución real de días de trabajo a la semana, elegida en el formulario
    * de contrato (sección 5. Jornada). Determina las horas ordinarias diarias:
    *
-   *   lunes_a_viernes → 42 / 5 = 8,4 h/día
-   *   lunes_a_sabado  → 42 / 6 = 7,0 h/día  ← lo habitual en construcción
+   *   lunes_a_viernes → jornada semanal legal vigente / 5
+   *   lunes_a_sabado  → jornada semanal legal vigente / 6 ← habitual en construcción
    *   turnos          → el gestor ingresa el valor manualmente por fila
    *
    * Si el campo está ausente, `horasOrdinariasDesdeDistribucion` cae a 6 días
@@ -161,7 +159,7 @@ export interface Trabajador {
   };
   planSalud?: string;
   valorPlanSalud?: number;
-  
+
   // Información Adicional
   alergiasEnfermedades?: string;
   acercaDe?: string;
@@ -330,10 +328,7 @@ export interface ContratoTrabajo {
  * para no romper los imports existentes — ver la nota de `AsistenciaDiaria`.
  */
 export type EstadoAsistencia =
-  | "presente"
-  | "ausente"
-  | "licencia"
-  | "vacaciones";
+  "presente" | "ausente" | "licencia" | "vacaciones";
 
 /**
  * Registro de asistencia de un trabajador en un día — colección
@@ -376,10 +371,9 @@ export interface AsistenciaDiaria {
   /** Hora de salida efectiva, ISO-8601 datetime. Vacío si la jornada sigue abierta. */
   horaSalida?: string;
   /**
-   * Horas ordinarias trabajadas el día (Art. 22 CT). La jornada ordinaria
-   * semanal máxima vigente es 42 horas (Ley 21.561, segunda reducción desde
-   * el 26-abr-2026) — validar el tope semanal es responsabilidad de la capa
-   * de servicio, no de este tipo.
+   * Horas ordinarias trabajadas el día (Art. 22 CT). La jornada semanal
+   * máxima depende de la fecha de vigencia de la Ley 21.561; validar el tope
+   * semanal es responsabilidad de la capa de servicio, no de este tipo.
    */
   horasOrdinarias: number;
   /** Horas por sobre la jornada pactada (Art. 32 CT — recargo mínimo 50%). */
@@ -464,6 +458,11 @@ export interface Vacacion {
   periodos: PeriodoVacacion[];
 }
 
+export interface PagoPendienteFiniquito {
+  concepto: string;
+  monto: number;
+}
+
 export interface Finiquito {
   id: string;
   organizationId: string;
@@ -486,6 +485,14 @@ export interface Finiquito {
   indemnizacionObraFaena?: number;
   feriado: number;
   aviso: number;
+  /** Remuneraciones u otras sumas devengadas y aún pendientes al otorgar el finiquito (Arts. 63 bis y 177 inc. 3° CT). */
+  pagosPendientes?: PagoPendienteFiniquito[];
+  /** Días de feriado adicional pendientes por compensación escrita de horas extra (Art. 32 inc. 4° CT). */
+  diasCompensacionHorasExtraPendientes?: number;
+  /** Importe acordado para pagar esos días al término, conforme al Art. 73 CT. */
+  montoCompensacionHorasExtraPendientes?: number;
+  /** Conceptos que el trabajador declara reservar; opcional para finiquitos históricos. */
+  reservaDerechos?: string[];
   total: number;
   firmado: boolean;
   urlDocumento?: string;
@@ -524,39 +531,50 @@ export interface RegistroAsistenciaMensual {
 
 // ─── Helpers de jornada ──────────────────────────────────────────────────────
 
-export type DistribucionJornada = NonNullable<Trabajador["distribucionJornada"]>;
+export type DistribucionJornada = NonNullable<
+  Trabajador["distribucionJornada"]
+>;
 
 /**
  * Horas ordinarias diarias según la distribución real de días.
  *
- * La reducción de la Ley 21.561 (42 h/semana) es SEMANAL, no diaria. Dividir
- * 42 entre los días efectivos que trabaja el operario es la única forma
- * correcta de derivar el umbral diario de horas ordinarias.
+ * La reducción gradual de la Ley 21.561 es SEMANAL, no diaria. Dividir el
+ * máximo legal vigente en la fecha entre los días efectivos que trabaja el
+ * operario deriva el umbral diario de horas ordinarias.
  *
  * Cuando no se conoce la distribución, se cae conservadoramente a 6 días
  * (7 h/día): en fiscalización de la DT es mejor haber pagado recargo de más
  * que de menos.
  *
  * @param distribucion - El valor guardado en `Trabajador.distribucionJornada`.
- * @param jornadaSemanal - Horas semanales pactadas (default: 42 — Ley 21.561).
+ * @param jornadaSemanal - Horas semanales pactadas; si falta, resuelve el límite
+ *   legal según `fecha` (calendario de la Ley 21.561).
+ * @param fecha - Fecha de vigencia que se evalúa.
  * @returns Número de horas ordinarias que corresponden a un día de trabajo normal.
  */
 export function horasOrdinariasDesdeDistribucion(
   distribucion: DistribucionJornada | undefined | null,
-  jornadaSemanal = 42,
+  fecha: Date | string,
+  jornadaSemanal?: number,
 ): number {
+  const semanal =
+    typeof jornadaSemanal === "number" &&
+    Number.isFinite(jornadaSemanal) &&
+    jornadaSemanal > 0
+      ? jornadaSemanal
+      : resolverJornadaSemanalMaxima(fecha);
   switch (distribucion) {
     case "lunes_a_viernes":
-      return Math.round((jornadaSemanal / 5) * 10) / 10; // 8,4 h
+      return Math.round((semanal / 5) * 10) / 10;
     case "lunes_a_sabado":
-      return Math.round((jornadaSemanal / 6) * 10) / 10; // 7,0 h
+      return Math.round((semanal / 6) * 10) / 10;
     case "turnos":
       // Turnos variables: devolver el valor de 5 días como referencia,
       // pero el capaz lo sobreescribe manualmente en la grilla de asistencia.
-      return Math.round((jornadaSemanal / 5) * 10) / 10;
+      return Math.round((semanal / 5) * 10) / 10;
     default:
       // Sin dato: asumir 6 días (lo más habitual en construcción y lo más
       // conservador en términos de pago de horas extras).
-      return Math.round((jornadaSemanal / 6) * 10) / 10;
+      return Math.round((semanal / 6) * 10) / 10;
   }
 }

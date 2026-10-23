@@ -24,7 +24,12 @@ CREATE TABLE rrhh_contratos (
     tipo_gratificacion tipo_gratificacion DEFAULT 'art_50_25_con_tope',
     fecha_inicio DATE NOT NULL,
     fecha_termino DATE,
-    jornada_semanal_horas INTEGER DEFAULT 42 NOT NULL, -- Actualizado Ley 40h (2026)
+    jornada_semanal_horas INTEGER NOT NULL DEFAULT CASE
+        WHEN CURRENT_DATE < DATE '2024-04-26' THEN 45
+        WHEN CURRENT_DATE < DATE '2026-04-26' THEN 44
+        WHEN CURRENT_DATE < DATE '2028-04-26' THEN 42
+        ELSE 40
+    END, -- Calendario gradual de jornada máxima, Ley 21.561
     trabajo_pesado BOOLEAN DEFAULT false,
     porcentaje_trabajo_pesado NUMERIC(5, 2) DEFAULT 0.00, -- Ej: 2.00 o 4.00
     centro_costo_id UUID, -- Cruce con el Proyecto de ObraPro
@@ -85,8 +90,8 @@ export interface Contrato {
   id: string;
   empleadoId: string;
   sueldoBase: number;
-  tipoContrato: 'indefinido' | 'plazo_fijo' | 'obra_faena';
-  tipoGratificacion: 'art_47_30_utilidades' | 'art_50_25_con_tope';
+  tipoContrato: "indefinido" | "plazo_fijo" | "obra_faena";
+  tipoGratificacion: "art_47_30_utilidades" | "art_50_25_con_tope";
   fechaInicio: Date;
   fechaTermino?: Date;
   jornadaSemanalHoras: number;

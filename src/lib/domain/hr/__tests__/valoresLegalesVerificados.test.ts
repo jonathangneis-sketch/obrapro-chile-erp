@@ -11,6 +11,7 @@
  * liquidacion.
  */
 import { describe, expect, it } from "vitest";
+import { horasOrdinariasDesdeDistribucion } from "@/types/rrhh";
 import {
   IMM_VIGENTE,
   TASA_CESANTIA_EMPLEADOR_INDEFINIDO,
@@ -54,12 +55,15 @@ describe("valores legales verificados contra la fuente oficial (2026-10-22)", ()
     expect(TASA_FONASA_CON_CCAF).toBe(0.028);
     // Solo cambia el reparto: el trabajador sigue cotizando el 7% completo.
     expect(
-      Math.round((TASA_CCAF_DESDE_SALUD_FONASA + TASA_FONASA_CON_CCAF) * 1e6) / 1e6,
+      Math.round((TASA_CCAF_DESDE_SALUD_FONASA + TASA_FONASA_CON_CCAF) * 1e6) /
+        1e6,
     ).toBe(TASA_SALUD_LEGAL);
   });
 
   it("el reparto CCAF/Fonasa esta en el registro de vigencia con fuente de Fonasa", () => {
-    const ind = REGISTRO_VIGENCIA_INDICADORES.find((i) => i.clave === "reparto_salud_ccaf");
+    const ind = REGISTRO_VIGENCIA_INDICADORES.find(
+      (i) => i.clave === "reparto_salud_ccaf",
+    );
     expect(ind?.fuente).toContain("fonasa.gob.cl");
     expect(ind?.verificadoEl).toBe(VERIFICADO);
     expect(ind?.cambiaPorCalendarioEl).toBe("2027-02-01");
@@ -102,6 +106,15 @@ describe("valores legales verificados contra la fuente oficial (2026-10-22)", ()
     expect(resolverJornadaSemanalMaxima("2026-04-25")).toBe(44);
     expect(resolverJornadaSemanalMaxima("2028-04-26")).toBe(40);
   });
+
+  it("deriva horas diarias con el límite semanal vigente en la fecha dada", () => {
+    expect(
+      horasOrdinariasDesdeDistribucion("lunes_a_viernes", "2028-04-26"),
+    ).toBe(8);
+    expect(
+      horasOrdinariasDesdeDistribucion("lunes_a_viernes", "2026-04-25"),
+    ).toBe(8.8);
+  });
 });
 
 describe("registro de vigencia: las fechas reflects la verificacion real", () => {
@@ -125,25 +138,25 @@ describe("registro de vigencia: las fechas reflects la verificacion real", () =>
 
   it("ninguna fuente del registro esta rota (404) — se comprobo al verificar", () => {
     // La URL del impuesto unico estaba rota (404) y se corrigio el 2026-10-22.
-    // Este test no puede hacer peticiones, pero si deja constancia de las URLs
-    // que se comprobaron y de la que quedo pendiente.
-    const pendientes = ["jornada_ley_21561"];
+    // La fuente de la jornada fue reemplazada por el minisitio oficial DT y se
+    // verificó el 2026-10-23. Este test fija las fuentes, no hace peticiones.
     const porClave = Object.fromEntries(
       REGISTRO_VIGENCIA_INDICADORES.map((i) => [i.clave, i.fuente]),
     );
-    for (const clave of pendientes) {
-      // La fuente de la jornada no cargo el 2026-10-22: su fecha NO se movio.
-      expect(porClave[clave]).toContain("dt.gob.cl");
-    }
+    const jornada = REGISTRO_VIGENCIA_INDICADORES.find(
+      (i) => i.clave === "jornada_ley_21561",
+    );
+    expect(porClave.jornada_ley_21561).toBe(
+      "https://www.dt.gob.cl/portal/1626/w3-propertyname-2556.html",
+    );
+    expect(jornada?.verificadoEl).toBe("2026-10-23");
     expect(porClave.impuesto_unico_tramos).toContain("impuesto2026.htm");
   });
 
   it("el registro no declara ningun indicador vencido a la fecha de hoy", () => {
     const hoy = new Date(VERIFICADO + "T12:00:00.000Z");
     const vencidos = indicadoresPorRevisar(hoy).map((v) => v.clave);
-    // La jornada no se pudo verificar: su fecha quedo en 2026-09-20, pero su
-    // cadencia es ANUAL, asi que no aparece vencida. Si aparece, hay que
-    // revisarlo antes de publicar.
+    // La jornada se verificó el 2026-10-23 contra la DT.
     expect(vencidos).toEqual([]);
   });
 });

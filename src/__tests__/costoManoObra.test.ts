@@ -4,13 +4,13 @@ import {
   calcularDeltaImputacion,
   valorHoraOrdinaria,
   DIAS_MES_REMUNERACIONAL,
-  JORNADA_SEMANAL_HORAS,
 } from "@/lib/domain/hr/costoManoObra";
 import {
   TASA_SIS_EMPLEADOR,
   TASA_MUTUAL_BASICA,
   TASA_CESANTIA_EMPLEADOR_INDEFINIDO,
   TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO,
+  resolverJornadaSemanalMaxima,
 } from "@/lib/domain/hr/previredIndicadores";
 
 /**
@@ -27,25 +27,35 @@ const SUELDO = 900_000; // sueldo base mensual de referencia
 describe("calcularCostoDia", () => {
   describe("qué días generan costo de obra", () => {
     it("un día presente genera costo", () => {
-      expect(calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" }).total).toBeGreaterThan(0);
+      expect(
+        calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" }).total,
+      ).toBeGreaterThan(0);
     });
 
     it("un día ausente no genera costo", () => {
-      expect(calcularCostoDia({ sueldoBase: SUELDO, estado: "ausente" }).total).toBe(0);
+      expect(
+        calcularCostoDia({ sueldoBase: SUELDO, estado: "ausente" }).total,
+      ).toBe(0);
     });
 
     it("licencia médica no se imputa a la obra (la paga la entidad previsional)", () => {
-      expect(calcularCostoDia({ sueldoBase: SUELDO, estado: "licencia" }).total).toBe(0);
+      expect(
+        calcularCostoDia({ sueldoBase: SUELDO, estado: "licencia" }).total,
+      ).toBe(0);
     });
 
     it("vacaciones no se imputan a la partida ejecutada ese día", () => {
       // El feriado es costo de la empresa, no de la partida en la que el
       // trabajador NO estuvo. Imputarlo distorsionaría el costo unitario.
-      expect(calcularCostoDia({ sueldoBase: SUELDO, estado: "vacaciones" }).total).toBe(0);
+      expect(
+        calcularCostoDia({ sueldoBase: SUELDO, estado: "vacaciones" }).total,
+      ).toBe(0);
     });
 
     it("sin sueldo base no inventa un costo", () => {
-      expect(calcularCostoDia({ sueldoBase: 0, estado: "presente" }).total).toBe(0);
+      expect(
+        calcularCostoDia({ sueldoBase: 0, estado: "presente" }).total,
+      ).toBe(0);
     });
   });
 
@@ -58,7 +68,9 @@ describe("calcularCostoDia", () => {
       expect(r.total).toBeGreaterThan(sueldoDia);
 
       const tasaEsperada =
-        TASA_SIS_EMPLEADOR + TASA_MUTUAL_BASICA + TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
+        TASA_SIS_EMPLEADOR +
+        TASA_MUTUAL_BASICA +
+        TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
       expect(r.leyesSociales).toBeCloseTo(sueldoDia * tasaEsperada, 6);
       expect(r.total).toBe(Math.round(sueldoDia * (1 + tasaEsperada)));
     });
@@ -90,34 +102,53 @@ describe("calcularCostoDia", () => {
 
   describe("horas extraordinarias (Art. 32 CT)", () => {
     it("aplica el recargo mínimo del 50%", () => {
-      const sinExtras = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" });
+      const sinExtras = calcularCostoDia({
+        sueldoBase: SUELDO,
+        estado: "presente",
+      });
       const conExtras = calcularCostoDia({
         sueldoBase: SUELDO,
         estado: "presente",
         horasExtras: 2,
+        fecha: "2026-10-23",
       });
-      const valorHora = valorHoraOrdinaria(SUELDO);
+      const valorHora = valorHoraOrdinaria(SUELDO, 42);
       expect(conExtras.sobresueldo).toBeCloseTo(2 * valorHora * 1.5, 6);
       expect(conExtras.total).toBeGreaterThan(sinExtras.total);
     });
 
     it("el sobresueldo también cotiza (es imponible)", () => {
-      const r = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", horasExtras: 4 });
+      const r = calcularCostoDia({
+        sueldoBase: SUELDO,
+        estado: "presente",
+        horasExtras: 4,
+        fecha: "2026-10-23",
+      });
       const imponible = r.sueldoDia + r.sobresueldo;
-      const tasa = TASA_SIS_EMPLEADOR + TASA_MUTUAL_BASICA + TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
+      const tasa =
+        TASA_SIS_EMPLEADOR +
+        TASA_MUTUAL_BASICA +
+        TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
       expect(r.leyesSociales).toBeCloseTo(imponible * tasa, 6);
     });
 
     it("horas extras negativas se ignoran", () => {
-      const r = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", horasExtras: -5 });
+      const r = calcularCostoDia({
+        sueldoBase: SUELDO,
+        estado: "presente",
+        horasExtras: -5,
+      });
       expect(r.sobresueldo).toBe(0);
     });
   });
 
   describe("valor hora ordinaria", () => {
-    it("usa la jornada de 42h vigente (Ley 21.561, abril 2026)", () => {
-      expect(JORNADA_SEMANAL_HORAS).toBe(42);
-      expect(valorHoraOrdinaria(SUELDO)).toBeCloseTo((SUELDO / 30) * 28 / 42, 6);
+    it("resuelve la jornada máxima vigente según la fecha (Ley 21.561)", () => {
+      const jornadaActual = resolverJornadaSemanalMaxima("2026-10-23");
+      expect(valorHoraOrdinaria(SUELDO, jornadaActual)).toBeCloseTo(
+        ((SUELDO / 30) * 28) / jornadaActual,
+        6,
+      );
     });
 
     it("respeta una jornada parcial pactada distinta", () => {
@@ -127,7 +158,7 @@ describe("calcularCostoDia", () => {
 
     it("no divide por cero", () => {
       expect(valorHoraOrdinaria(SUELDO, 0)).toBe(0);
-      expect(valorHoraOrdinaria(0)).toBe(0);
+      expect(valorHoraOrdinaria(0, 42)).toBe(0);
     });
   });
 });

@@ -165,6 +165,7 @@ export class HRRepository {
         sueldoBase: registro.sueldoBase ?? 0,
         estado: registro.estado,
         horasExtras: registro.horasExtras,
+        fecha: registro.fecha,
       }).total;
 
       const previo = docs[idx];

@@ -12,10 +12,9 @@
  *   writeBatch atómico para TODOS los trabajadores del día (evita que un
  *   corte de red deje el día a medio guardar), con `organizationId`
  *   inyectado server-side desde el JWT (nunca enviado por el cliente).
- * - Horas ordinarias: el valor pre-cargado usa la jornada semanal vigente
- *   (Ley 21.561 — 42h desde 26-abr-2026) repartida en 5 días; es solo el
- *   default del input, editable por fila — la regla legal en sí vive
- *   documentada en `@/lib/domain/hr/remuneracionesTypes.ts`, no aquí.
+ * - Horas ordinarias: el valor pre-cargado usa el tope legal de la fecha
+ *   elegida, resuelto por `resolverJornadaSemanalMaxima` y repartido según
+ *   los días pactados; es solo el default del input, editable por fila.
  * - Estética: misma cabina de control oscura que el resto del bloque
  *   financiero — `data-theme="midnight"` anclado en la raíz, sin colores
  *   Tailwind fijos.
@@ -51,13 +50,13 @@ import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { crearQRTokenAction } from "@/app/actions/asistenciaActions";
 import type { Trabajador } from "@/types/rrhh";
 import { horasOrdinariasDelDia } from "@/lib/domain/hr/jornadaDiaria";
+import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 import type { EstadoAsistencia } from "@/lib/domain/hr/remuneracionesTypes";
 import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
 
 // Repositorios abstraídos por Application Service
 
 // ─── Constantes de UI (no de dominio) ───────────────────────────────────────
-
 
 const ESTADO_OPCIONES: {
   value: EstadoAsistencia;
@@ -100,9 +99,20 @@ interface FilaAsistencia {
  * el resumen de los marcajes (`horasOrdinariasDelDia`). Jornada exenta: se
  * propone la jornada de referencia, sin horas extra.
  */
-function horasOrdinariasParaTrabajador(t: Trabajador, fechaISO: string): number {
-  const datos = { jornada: t.jornada, distribucionDias: t.distribucionDias, distribucionJornada: t.distribucionJornada };
-  return horasOrdinariasDelDia(datos, fechaISO) ?? horasOrdinariasDelDia({ ...datos, jornada: undefined }, fechaISO) ?? 7;
+function horasOrdinariasParaTrabajador(
+  t: Trabajador,
+  fechaISO: string,
+): number {
+  const datos = {
+    jornada: t.jornada,
+    distribucionDias: t.distribucionDias,
+    distribucionJornada: t.distribucionJornada,
+  };
+  return (
+    horasOrdinariasDelDia(datos, fechaISO) ??
+    horasOrdinariasDelDia({ ...datos, jornada: undefined }, fechaISO) ??
+    7
+  );
 }
 
 function filaInicial(t: Trabajador, fechaISO: string): FilaAsistencia {
@@ -143,7 +153,7 @@ function EstadoBadge({ estado }: { estado: EstadoAsistencia }) {
 // ─── Página ──────────────────────────────────────────────────────────────────
 
 export default function TabCargaDiaria() {
-  const { user, sesion , isAnonymous } = useAuth();
+  const { user, sesion, isAnonymous } = useAuth();
   const { proyectoId, proyecto } = useProyectoActivo();
 
   const [fecha, setFecha] = useState<string>(hoyISO());
@@ -201,7 +211,7 @@ export default function TabCargaDiaria() {
         organizationId: orgId,
         proyectoId,
         proyectoNombre: proyecto?.nombre ?? proyectoId,
-        geocerca: { lat: qrLat, lng: qrLng, radioMetros: qrRadio }
+        geocerca: { lat: qrLat, lng: qrLng, radioMetros: qrRadio },
       });
       setQrToken(qr.token);
     } catch (e) {
@@ -234,12 +244,13 @@ export default function TabCargaDiaria() {
 
     (async () => {
       try {
-        const { activos, existentes } = await rrhhApplicationService.getNominaConAsistencia(
-          organizationId,
-          proyectoId,
-          fecha
-        );
-        
+        const { activos, existentes } =
+          await rrhhApplicationService.getNominaConAsistencia(
+            organizationId,
+            proyectoId,
+            fecha,
+          );
+
         if (cancelado) return;
         setTrabajadores(activos);
 
@@ -421,7 +432,14 @@ export default function TabCargaDiaria() {
               cursor: "pointer",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                minWidth: 0,
+              }}
+            >
               <div
                 style={{
                   width: 32,
@@ -455,7 +473,14 @@ export default function TabCargaDiaria() {
                 </div>
               </div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                flexShrink: 0,
+              }}
+            >
               {qrToken && (
                 <span
                   style={{
@@ -1054,8 +1079,10 @@ export default function TabCargaDiaria() {
                 className="text-[11px] flex items-center gap-1.5"
                 style={{ color: "var(--text-muted)" }}
               >
-                <Clock size={12} className="shrink-0" /> Jornada ordinaria pre-cargada según Ley
-                21.561 (42h/semana vigente) — ajustable por trabajador.
+                <Clock size={12} className="shrink-0" /> Jornada ordinaria
+                pre-cargada según Ley 21.561 (
+                {resolverJornadaSemanalMaxima(fecha)} h/semana al {fecha}) —
+                ajustable por trabajador.
               </p>
               <button
                 type="button"

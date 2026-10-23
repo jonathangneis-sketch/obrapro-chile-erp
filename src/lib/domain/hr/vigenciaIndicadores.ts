@@ -122,12 +122,9 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   {
     clave: "jornada_ley_21561",
     descripcion: "Jornada ordinaria semanal máxima (45 → 44 → 42 → 40 horas)",
-    // No se movio la fecha: la fuente declarada (dt.gob.cl) devolvio 404 al
-    // consultarla el 2026-10-22, asi que no se puede afirmar que se reviso.
-    // La cadencia ANUAL mantiene el indicador vigente; la URL se corrige en el
-    // informe ("Acciones del usuario").
-    verificadoEl: "2026-09-20",
-    fuente: "https://www.dt.gob.cl/portal/1626/w3-article-123772.html",
+    // Minisitio oficial de la Dirección del Trabajo sobre la gradualidad de la Ley 21.561.
+    verificadoEl: "2026-10-23",
+    fuente: "https://www.dt.gob.cl/portal/1626/w3-propertyname-2556.html",
     revisarCadaDias: REVISION.ANUAL,
     // Último tramo del calendario de la Ley 21.561: 40 horas.
     cambiaPorCalendarioEl: "2028-04-26",

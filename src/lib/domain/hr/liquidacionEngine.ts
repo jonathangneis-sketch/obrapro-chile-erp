@@ -49,14 +49,21 @@ import {
   type TasaAFP,
   type TipoContratoCesantia,
 } from "./previredIndicadores";
-import { calcularHorasExtra, type ResultadoHorasExtra } from "./horasExtraCalculos";
+import {
+  calcularHorasExtra,
+  type ResultadoHorasExtra,
+} from "./horasExtraCalculos";
+import { jornadaSemanalParaPeriodo } from "./parametrosLiquidacion";
 import {
   sumarHaberesImponibles,
   sumarHaberesNoImponibles,
   sumarDescuentosAdicionales,
   type ItemLiquidacion,
 } from "./itemsLiquidacion";
-import { calcularCostoEmpleador, type CostoEmpleadorLiquidacion } from "./costoEmpleador";
+import {
+  calcularCostoEmpleador,
+  type CostoEmpleadorLiquidacion,
+} from "./costoEmpleador";
 
 export interface InputLiquidacionCompleta {
   /** Sueldo base mensual PACTADO (sin prorratear). */
@@ -176,13 +183,24 @@ export function calcularLiquidacionCompleta(
 
   const sueldoBaseEfectivo = Math.round((input.sueldoBase || 0) * proporcion);
 
+  const jornadaSemanalHoras =
+    input.jornadaSemanalHoras ??
+    (input.periodo
+      ? jornadaSemanalParaPeriodo(input.periodo, undefined)
+      : undefined);
+  if (!jornadaSemanalHoras) {
+    throw new TypeError(
+      "La liquidación requiere período o jornada semanal explícita para valorizar horas extra.",
+    );
+  }
+
   // El valor de la hora extra se deriva del sueldo PACTADO (no del
   // prorrateado): el valor-hora no depende de cuántos días trabajó el
   // trabajador este periodo, solo de su sueldo y jornada pactados.
   const horasExtra = calcularHorasExtra({
     sueldoBase: input.sueldoBase || 0,
     horasExtras: input.horasExtras || 0,
-    jornadaSemanalHoras: input.jornadaSemanalHoras,
+    jornadaSemanalHoras,
     diasTrabajados: input.diasTrabajados,
   });
 
@@ -192,8 +210,12 @@ export function calcularLiquidacionCompleta(
   // Base sobre la que se calcula la gratificación legal: sueldo + horas
   // extra + haberes imponibles adicionales — SIEMPRE la misma fórmula, sin
   // importar si la liquidación se emite una por una o en cierre masivo.
-  const imponibleBruto = sueldoBaseEfectivo + horasExtra.monto + totalItemsImponibles;
-  const gratificacionLegal = calcularGratificacionLegal(imponibleBruto, input.immMensual);
+  const imponibleBruto =
+    sueldoBaseEfectivo + horasExtra.monto + totalItemsImponibles;
+  const gratificacionLegal = calcularGratificacionLegal(
+    imponibleBruto,
+    input.immMensual,
+  );
   const totalImponible = imponibleBruto + gratificacionLegal;
 
   // ── Feriado legal (Art. 71 CT) ─────────────────────────────────────────
@@ -209,21 +231,30 @@ export function calcularLiquidacionCompleta(
   // vive en finiquitoCalculos.ts, no aquí.
   //
   // Los días se conservan solo como dato informativo para la liquidación.
-  const diasVacacionesPeriodo = Math.max(0, Math.floor(input.diasVacacionesPeriodo ?? 0));
+  const diasVacacionesPeriodo = Math.max(
+    0,
+    Math.floor(input.diasVacacionesPeriodo ?? 0),
+  );
   const montoVacaciones = 0;
 
   const itemsHaberesNoImponibles = input.itemsHaberesNoImponibles ?? [];
   const totalNoImponible = sumarHaberesNoImponibles(itemsHaberesNoImponibles);
   const totalHaberes = totalImponible + totalNoImponible;
 
-  const baseCotizableAFP = aplicarTopeImponible(totalImponible, TOPE_IMPONIBLE_UF, input.valorUF);
+  const baseCotizableAFP = aplicarTopeImponible(
+    totalImponible,
+    TOPE_IMPONIBLE_UF,
+    input.valorUF,
+  );
   const baseCotizableAFC = aplicarTopeImponible(
     totalImponible,
     TOPE_IMPONIBLE_CESANTIA_UF,
     input.valorUF,
   );
 
-  const montoAFP = input.tasaAFP ? Math.round(baseCotizableAFP * input.tasaAFP.tasaTotal) : 0;
+  const montoAFP = input.tasaAFP
+    ? Math.round(baseCotizableAFP * input.tasaAFP.tasaTotal)
+    : 0;
   const descuentoAFP: DescuentoCalculado = {
     porcentaje: (input.tasaAFP?.tasaTotal ?? 0) * 100,
     monto: montoAFP,
@@ -245,22 +276,34 @@ export function calcularLiquidacionCompleta(
   };
 
   const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(input.tipoContrato);
-  const descuentoSeguroCesantia = Math.round(baseCotizableAFC * tasaCesantiaTrabajador);
+  const descuentoSeguroCesantia = Math.round(
+    baseCotizableAFC * tasaCesantiaTrabajador,
+  );
 
   // Rebaja de salud para el impuesto único (Art. 42 N°1 LIR): la cotización
   // obligatoria más la adicional de Isapre se rebajan solo hasta el 7% del
   // tope imponible en UF (criterio SII). El exceso de un plan caro se
   // descuenta igual del líquido, pero tributa. Antes se rebajaba completo.
-  const topeRebajaSalud = Math.round(TASA_SALUD_LEGAL * TOPE_IMPONIBLE_UF * (input.valorUF || 0));
-  const saludRebajable = input.valorUF > 0 ? Math.min(montoSalud, topeRebajaSalud) : montoSalud;
-  const baseTributable = totalImponible - montoAFP - saludRebajable - descuentoSeguroCesantia;
+  const topeRebajaSalud = Math.round(
+    TASA_SALUD_LEGAL * TOPE_IMPONIBLE_UF * (input.valorUF || 0),
+  );
+  const saludRebajable =
+    input.valorUF > 0 ? Math.min(montoSalud, topeRebajaSalud) : montoSalud;
+  const baseTributable =
+    totalImponible - montoAFP - saludRebajable - descuentoSeguroCesantia;
   const impuestoUnico = calcularImpuestoUnico(baseTributable, input.utmVigente);
 
   const itemsDescuentosAdicionales = input.itemsDescuentosAdicionales ?? [];
-  const totalDescuentosAdicionales = sumarDescuentosAdicionales(itemsDescuentosAdicionales);
+  const totalDescuentosAdicionales = sumarDescuentosAdicionales(
+    itemsDescuentosAdicionales,
+  );
 
   const totalDescuentos =
-    montoAFP + montoSalud + descuentoSeguroCesantia + impuestoUnico + totalDescuentosAdicionales;
+    montoAFP +
+    montoSalud +
+    descuentoSeguroCesantia +
+    impuestoUnico +
+    totalDescuentosAdicionales;
   const alcanceLiquido = totalHaberes - totalDescuentos;
 
   const costoEmpleador = calcularCostoEmpleador({
@@ -315,7 +358,9 @@ export function calcularLiquidacionCompleta(
  * el total de todos los descuentos adicionales — así ningún lector legacy
  * ve un monto distinto al que muestran los items nuevos.
  */
-export function camposLegacyDesdeItems(resultado: ResultadoLiquidacionCompleta): {
+export function camposLegacyDesdeItems(
+  resultado: ResultadoLiquidacionCompleta,
+): {
   asignacionMovilizacion: number;
   asignacionColacion: number;
   viaticos: number;
@@ -325,8 +370,14 @@ export function camposLegacyDesdeItems(resultado: ResultadoLiquidacionCompleta):
     items.find((i) => i.concepto === concepto)?.monto ?? 0;
 
   return {
-    asignacionMovilizacion: buscar(resultado.itemsHaberesNoImponibles, "Asignación de Movilización"),
-    asignacionColacion: buscar(resultado.itemsHaberesNoImponibles, "Asignación de Colación"),
+    asignacionMovilizacion: buscar(
+      resultado.itemsHaberesNoImponibles,
+      "Asignación de Movilización",
+    ),
+    asignacionColacion: buscar(
+      resultado.itemsHaberesNoImponibles,
+      "Asignación de Colación",
+    ),
     viaticos: buscar(resultado.itemsHaberesNoImponibles, "Viáticos"),
     otrosDescuentos: resultado.totalDescuentosAdicionales,
   };

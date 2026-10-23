@@ -49,11 +49,14 @@ function sumarMesesISO(iso: string, meses: number): string {
   const ms = isoAMs(iso);
   if (ms === undefined) return iso;
   const f = new Date(ms);
-  const destino = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + meses, f.getUTCDate()));
+  const destino = new Date(
+    Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + meses, f.getUTCDate()),
+  );
   return destino.toISOString().slice(0, 10);
 }
 
-export type TipoContratoLegal = "indefinido" | "plazo_fijo" | "por_faena" | "subcontrato";
+export type TipoContratoLegal =
+  "indefinido" | "plazo_fijo" | "por_faena" | "subcontrato";
 
 // ---------------------------------------------------------------------------
 // Escrituración (Art. 9 CT)
@@ -83,7 +86,10 @@ export function fechaLimiteEscrituracion(
   fechaInicioISO: string,
   fechaTerminoISO?: string,
 ): string {
-  return sumarDiasISO(fechaInicioISO, plazoEscrituracionDias(tipo, fechaInicioISO, fechaTerminoISO));
+  return sumarDiasISO(
+    fechaInicioISO,
+    plazoEscrituracionDias(tipo, fechaInicioISO, fechaTerminoISO),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -117,14 +123,24 @@ export function validarPlazoContrato(params: {
 
   if (tipo === "plazo_fijo") {
     if (!fechaTerminoISO) {
-      errores.push("Un contrato a plazo fijo debe indicar su fecha de término (Art. 10 N°6 CT).");
+      errores.push(
+        "Un contrato a plazo fijo debe indicar su fecha de término (Art. 10 N°6 CT).",
+      );
     } else {
       // Último día permitido: un día antes de cumplir 1 (o 2) años desde el inicio.
       const limiteUnAnio = sumarDiasISO(sumarMesesISO(fechaInicioISO, 12), -1);
-      const limiteDosAnios = sumarDiasISO(sumarMesesISO(fechaInicioISO, 24), -1);
+      const limiteDosAnios = sumarDiasISO(
+        sumarMesesISO(fechaInicioISO, 24),
+        -1,
+      );
       if (diasEntreISO(limiteDosAnios, fechaTerminoISO) > 0) {
-        errores.push("Un contrato a plazo fijo no puede durar más de 2 años, ni siquiera para profesionales (Art. 159 N°4 CT).");
-      } else if (!params.esProfesional && diasEntreISO(limiteUnAnio, fechaTerminoISO) > 0) {
+        errores.push(
+          "Un contrato a plazo fijo no puede durar más de 2 años, ni siquiera para profesionales (Art. 159 N°4 CT).",
+        );
+      } else if (
+        !params.esProfesional &&
+        diasEntreISO(limiteUnAnio, fechaTerminoISO) > 0
+      ) {
         advertencias.push(
           "El plazo supera 1 año: solo es válido para gerentes o profesionales y técnicos titulados (hasta 2 años, Art. 159 N°4 CT). Para otros cargos se entiende indefinido.",
         );
@@ -185,7 +201,11 @@ export function evaluarPlazoFijo(params: {
   let renovaciones = 0;
   for (let i = 1; i < contratos.length; i++) {
     const finAnterior = contratos[i - 1].fechaTerminoISO;
-    if (finAnterior && diasEntreISO(finAnterior, contratos[i].fechaInicioISO) <= 1) renovaciones++;
+    if (
+      finAnterior &&
+      diasEntreISO(finAnterior, contratos[i].fechaInicioISO) <= 1
+    )
+      renovaciones++;
   }
 
   // La segunda renovación lo transforma en indefinido.
@@ -193,12 +213,17 @@ export function evaluarPlazoFijo(params: {
     return {
       estado: "indefinido_por_renovaciones",
       diasParaTermino,
-      mensaje: "Tiene una segunda renovación: el contrato ya es indefinido (Art. 159 N°4 CT).",
+      mensaje:
+        "Tiene una segunda renovación: el contrato ya es indefinido (Art. 159 N°4 CT).",
     };
   }
 
   // Seguir trabajando después del vencimiento lo transforma en indefinido.
-  if (diasParaTermino !== undefined && diasParaTermino < 0 && params.sigueActivo) {
+  if (
+    diasParaTermino !== undefined &&
+    diasParaTermino < 0 &&
+    params.sigueActivo
+  ) {
     return {
       estado: "vencido_continua",
       diasParaTermino,
@@ -213,7 +238,10 @@ export function evaluarPlazoFijo(params: {
     const finVentana = sumarMesesISO(primera, 15);
     let diasServidos = 0;
     for (const c of contratos) {
-      const fin = c.fechaTerminoISO && c.fechaTerminoISO < finVentana ? c.fechaTerminoISO : finVentana;
+      const fin =
+        c.fechaTerminoISO && c.fechaTerminoISO < finVentana
+          ? c.fechaTerminoISO
+          : finVentana;
       const dias = diasEntreISO(c.fechaInicioISO, fin) + 1;
       if (dias > 0) diasServidos += dias;
     }
@@ -221,7 +249,8 @@ export function evaluarPlazoFijo(params: {
       return {
         estado: "presuncion_indefinido",
         diasParaTermino,
-        mensaje: "Más de dos contratos a plazo con 12 meses de servicios en 15 meses: se presume indefinido.",
+        mensaje:
+          "Más de dos contratos a plazo con 12 meses de servicios en 15 meses: se presume indefinido.",
       };
     }
   }
@@ -257,8 +286,14 @@ export const COLACION_MINIMA_MINUTOS = 30;
  * Horas de trabajo efectivo por día a partir de un horario "08:00 a 17:30"
  * (acepta "a", "-", "–" o "hasta") menos la colación. `null` si no se puede leer.
  */
-export function horasDiariasDesdeHorario(horario: string, colacionMinutos: number): number | null {
-  const m = /(\d{1,2})[:.h](\d{2})\s*(?:a|-|–|—|hasta)\s*(\d{1,2})[:.h](\d{2})/i.exec(horario || "");
+export function horasDiariasDesdeHorario(
+  horario: string,
+  colacionMinutos: number,
+): number | null {
+  const m =
+    /(\d{1,2})[:.h](\d{2})\s*(?:a|-|–|—|hasta)\s*(\d{1,2})[:.h](\d{2})/i.exec(
+      horario || "",
+    );
   if (!m) return null;
   const ini = Number(m[1]) * 60 + Number(m[2]);
   let fin = Number(m[3]) * 60 + Number(m[4]);
@@ -271,9 +306,15 @@ export function horasDiariasDesdeHorario(horario: string, colacionMinutos: numbe
  * Horario de referencia que cumple la jornada pactada: entra 08:00 y suma
  * horas diarias + colación. Sirve de sugerencia en el formulario.
  */
-export function horarioSugerido(horasSemanales: number, dias: number, colacionMinutos: number): string {
+export function horarioSugerido(
+  horasSemanales: number,
+  dias: number,
+  colacionMinutos: number,
+): string {
   if (!horasSemanales || !dias) return "";
-  const minutosDia = Math.round((horasSemanales / dias) * 60) + Math.max(0, colacionMinutos || 0);
+  const minutosDia =
+    Math.round((horasSemanales / dias) * 60) +
+    Math.max(0, colacionMinutos || 0);
   const fin = 8 * 60 + minutosDia;
   const hh = String(Math.floor(fin / 60) % 24).padStart(2, "0");
   const mm = String(fin % 60).padStart(2, "0");
@@ -293,34 +334,52 @@ export function validarJornadaPactada(params: {
   const advertencias: string[] = [];
   if (params.tipo === "exenta") return { errores, advertencias };
 
-  const maxima = resolverJornadaSemanalMaxima(params.fechaInicioISO || new Date());
+  const maxima = resolverJornadaSemanalMaxima(params.fechaInicioISO);
   const horas = params.horasSemanales ?? 0;
   if (!horas || horas <= 0) {
-    errores.push("Indica las horas semanales de la jornada pactada (Art. 10 N°5 CT).");
+    errores.push(
+      "Indica las horas semanales de la jornada pactada (Art. 10 N°5 CT).",
+    );
     return { errores, advertencias };
   }
   if (params.tipo === "ordinaria" && horas > maxima) {
-    errores.push(`La jornada ordinaria no puede superar ${maxima} horas semanales a esa fecha (Ley 21.561).`);
+    errores.push(
+      `La jornada ordinaria no puede superar ${maxima} horas semanales a esa fecha (Ley 21.561).`,
+    );
   }
   if (params.tipo === "parcial" && horas > JORNADA_PARCIAL_MAXIMA_HORAS) {
-    errores.push(`Una jornada parcial no puede superar ${JORNADA_PARCIAL_MAXIMA_HORAS} horas semanales (Art. 40 bis CT).`);
+    errores.push(
+      `Una jornada parcial no puede superar ${JORNADA_PARCIAL_MAXIMA_HORAS} horas semanales (Art. 40 bis CT).`,
+    );
   }
-  if (params.dias !== undefined && params.tipo === "ordinaria" && (params.dias < 5 || params.dias > 6)) {
-    errores.push("La jornada ordinaria se distribuye en no menos de 5 ni más de 6 días (Art. 28 CT).");
+  if (
+    params.dias !== undefined &&
+    params.tipo === "ordinaria" &&
+    (params.dias < 5 || params.dias > 6)
+  ) {
+    errores.push(
+      "La jornada ordinaria se distribuye en no menos de 5 ni más de 6 días (Art. 28 CT).",
+    );
   }
 
   const colacion = params.colacionMinutos ?? 0;
   if (colacion < COLACION_MINIMA_MINUTOS) {
-    errores.push(`La colación debe ser de al menos ${COLACION_MINIMA_MINUTOS} minutos (Art. 34 CT).`);
+    errores.push(
+      `La colación debe ser de al menos ${COLACION_MINIMA_MINUTOS} minutos (Art. 34 CT).`,
+    );
   }
 
   if (params.horario && params.dias) {
     const diarias = horasDiariasDesdeHorario(params.horario, colacion);
     if (diarias === null) {
-      advertencias.push('No se pudo leer el horario. Escríbelo como "08:00 a 17:00".');
+      advertencias.push(
+        'No se pudo leer el horario. Escríbelo como "08:00 a 17:00".',
+      );
     } else {
       if (diarias > JORNADA_DIARIA_MAXIMA_HORAS) {
-        errores.push(`El horario da ${diarias.toLocaleString("es-CL")} h diarias: la jornada ordinaria no puede pasar de ${JORNADA_DIARIA_MAXIMA_HORAS} h por día (Art. 28 CT).`);
+        errores.push(
+          `El horario da ${diarias.toLocaleString("es-CL")} h diarias: la jornada ordinaria no puede pasar de ${JORNADA_DIARIA_MAXIMA_HORAS} h por día (Art. 28 CT).`,
+        );
       }
       const semanales = Math.round(diarias * params.dias * 100) / 100;
       if (Math.abs(semanales - horas) > 0.5) {

@@ -25,7 +25,10 @@
  * para que el modal individual, el cierre masivo y la importación CSV
  * calculen exactamente igual. Funciones puras, sin I/O.
  */
-import { diasRemunerablesConAusencias, type ResumenAusenciasPeriodo } from "./ausencias";
+import {
+  diasRemunerablesConAusencias,
+  type ResumenAusenciasPeriodo,
+} from "./ausencias";
 import {
   IMM_VIGENTE,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
@@ -42,11 +45,17 @@ import type { ItemLiquidacion } from "./itemsLiquidacion";
 /** Organismo administrador del seguro de la Ley 16.744. */
 export type OrganismoLey16744 = "achs" | "ist" | "museg" | "isl";
 
-export const ORGANISMOS_LEY_16744: { valor: OrganismoLey16744; etiqueta: string }[] = [
+export const ORGANISMOS_LEY_16744: {
+  valor: OrganismoLey16744;
+  etiqueta: string;
+}[] = [
   { valor: "achs", etiqueta: "ACHS — Asociación Chilena de Seguridad" },
   { valor: "museg", etiqueta: "Mutual de Seguridad CChC" },
   { valor: "ist", etiqueta: "IST — Instituto de Seguridad del Trabajo" },
-  { valor: "isl", etiqueta: "ISL — Instituto de Seguridad Laboral (sin mutual)" },
+  {
+    valor: "isl",
+    etiqueta: "ISL — Instituto de Seguridad Laboral (sin mutual)",
+  },
 ];
 
 /** Cajas de Compensación de Asignación Familiar vigentes (Ley 18.833). */
@@ -72,7 +81,8 @@ export interface ParametrosEmpleador {
  * devuelve como fracción. `null` si está vacío o no es un número.
  */
 export function porcentajeAFraccion(valor: unknown): number | null {
-  if (typeof valor === "number") return Number.isFinite(valor) ? valor / 100 : null;
+  if (typeof valor === "number")
+    return Number.isFinite(valor) ? valor / 100 : null;
   if (typeof valor !== "string") return null;
   const limpio = valor.replace("%", "").replace(",", ".").trim();
   if (!limpio) return null;
@@ -95,12 +105,18 @@ export function parametrosEmpleadorDesdePerfil(
     ? Math.min(Math.max(fraccion as number, 0), TASA_MUTUAL_ADICIONAL_TOPE)
     : TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL;
 
-  const organismo = typeof p.organismoLey16744 === "string" ? p.organismoLey16744.trim().toLowerCase() : "";
-  const organismoLey16744 = ORGANISMOS_LEY_16744.some((o) => o.valor === organismo)
+  const organismo =
+    typeof p.organismoLey16744 === "string"
+      ? p.organismoLey16744.trim().toLowerCase()
+      : "";
+  const organismoLey16744 = ORGANISMOS_LEY_16744.some(
+    (o) => o.valor === organismo,
+  )
     ? (organismo as OrganismoLey16744)
     : undefined;
 
-  const caja = typeof p.cajaCompensacion === "string" ? p.cajaCompensacion.trim() : "";
+  const caja =
+    typeof p.cajaCompensacion === "string" ? p.cajaCompensacion.trim() : "";
   const afiliadaCCAF = CAJAS_COMPENSACION.some((c) => c.valor === caja);
 
   return {
@@ -152,9 +168,17 @@ export function resolverIMMPeriodo(periodo: string | undefined): number {
 // ---------------------------------------------------------------------------
 
 /** Plan Isapre en UF si corresponde; `undefined` para Fonasa o sin plan informado (se descuenta el 7%). */
-export function planIsapreUFDe(prevision: string | undefined, valorPlanSaludUF: number | undefined): number | undefined {
+export function planIsapreUFDe(
+  prevision: string | undefined,
+  valorPlanSaludUF: number | undefined,
+): number | undefined {
   if ((prevision || "").trim().toLowerCase() !== "isapre") return undefined;
-  if (typeof valorPlanSaludUF !== "number" || !Number.isFinite(valorPlanSaludUF) || valorPlanSaludUF <= 0) return undefined;
+  if (
+    typeof valorPlanSaludUF !== "number" ||
+    !Number.isFinite(valorPlanSaludUF) ||
+    valorPlanSaludUF <= 0
+  )
+    return undefined;
   return valorPlanSaludUF;
 }
 
@@ -175,8 +199,13 @@ export function jornadaSemanalParaPeriodo(
 ): number | undefined {
   if (jornadaTipo === "exenta") return undefined;
   const rango = periodoARangoMs(periodo);
-  const maxima = resolverJornadaSemanalMaxima(rango ? new Date(rango.hasta) : new Date());
-  if (typeof horasPactadas === "number" && Number.isFinite(horasPactadas) && horasPactadas > 0) {
+  if (!rango) return undefined;
+  const maxima = resolverJornadaSemanalMaxima(new Date(rango.hasta));
+  if (
+    typeof horasPactadas === "number" &&
+    Number.isFinite(horasPactadas) &&
+    horasPactadas > 0
+  ) {
     return Math.min(horasPactadas, maxima);
   }
   return maxima;
@@ -210,8 +239,10 @@ export function diasRemunerablesEnPeriodo(
   const inicioMes = rango.desde;
   const ultimoDiaMes = rango.hasta - (rango.hasta % DIA_MS); // 00:00 del último día
 
-  const desde = ingreso !== undefined && ingreso > inicioMes ? ingreso : inicioMes;
-  const hasta = termino !== undefined && termino < ultimoDiaMes ? termino : ultimoDiaMes;
+  const desde =
+    ingreso !== undefined && ingreso > inicioMes ? ingreso : inicioMes;
+  const hasta =
+    termino !== undefined && termino < ultimoDiaMes ? termino : ultimoDiaMes;
   if (hasta < desde) return 0;
   if (desde === inicioMes && hasta === ultimoDiaMes) return 30;
   const dias = Math.round((hasta - desde) / DIA_MS) + 1;
@@ -233,12 +264,24 @@ export function haberesNoImponiblesDelContrato(
   const proporcion = Math.min(1, Math.max(0, diasRemunerables / 30));
   const items: ItemLiquidacion[] = [];
   const colacion = Math.round((contrato.bonoColacion || 0) * proporcion);
-  const movilizacion = Math.round((contrato.bonoMovilizacion || 0) * proporcion);
+  const movilizacion = Math.round(
+    (contrato.bonoMovilizacion || 0) * proporcion,
+  );
   if (colacion > 0) {
-    items.push({ id: `col-contrato${idSufijo}`, tipo: "haber_no_imponible", concepto: "Asignación de Colación", monto: colacion });
+    items.push({
+      id: `col-contrato${idSufijo}`,
+      tipo: "haber_no_imponible",
+      concepto: "Asignación de Colación",
+      monto: colacion,
+    });
   }
   if (movilizacion > 0) {
-    items.push({ id: `mov-contrato${idSufijo}`, tipo: "haber_no_imponible", concepto: "Asignación de Movilización", monto: movilizacion });
+    items.push({
+      id: `mov-contrato${idSufijo}`,
+      tipo: "haber_no_imponible",
+      concepto: "Asignación de Movilización",
+      monto: movilizacion,
+    });
   }
   return items;
 }
@@ -263,7 +306,10 @@ export interface ParametrosLiquidacionTrabajador {
   /** Días de contrato vigente en el mes, antes de descontar ausencias. */
   diasVigentes: number;
   /** Licencias y permisos del mes que se usaron (ceros si no se informaron). */
-  ausencias: Pick<ResumenAusenciasPeriodo, "diasLicencia" | "diasSinGoce" | "diasPermisoPagado" | "diasNoRemunerados">;
+  ausencias: Pick<
+    ResumenAusenciasPeriodo,
+    "diasLicencia" | "diasSinGoce" | "diasPermisoPagado" | "diasNoRemunerados"
+  >;
   planIsapreUF?: number;
   jornadaSemanalHoras?: number;
   diasTrabajados: number;
@@ -289,8 +335,18 @@ export function parametrosLiquidacionTrabajador(params: {
   ausencias?: ResumenAusenciasPeriodo;
 }): ParametrosLiquidacionTrabajador {
   const { periodo, trabajador, contrato, empleador } = params;
-  const diasVigentes = diasRemunerablesEnPeriodo(periodo, trabajador.fechaIngresoISO, trabajador.fechaTerminoISO);
-  const ausencias = params.ausencias ?? { diasLicencia: 0, diasSinGoce: 0, diasPermisoPagado: 0, diasNoRemunerados: 0, tramos: [] };
+  const diasVigentes = diasRemunerablesEnPeriodo(
+    periodo,
+    trabajador.fechaIngresoISO,
+    trabajador.fechaTerminoISO,
+  );
+  const ausencias = params.ausencias ?? {
+    diasLicencia: 0,
+    diasSinGoce: 0,
+    diasPermisoPagado: 0,
+    diasNoRemunerados: 0,
+    tramos: [],
+  };
   const diasTrabajados = diasRemunerablesConAusencias(diasVigentes, ausencias);
   return {
     periodo,
@@ -301,12 +357,23 @@ export function parametrosLiquidacionTrabajador(params: {
       diasPermisoPagado: ausencias.diasPermisoPagado,
       diasNoRemunerados: ausencias.diasNoRemunerados,
     },
-    planIsapreUF: planIsapreUFDe(trabajador.prevision, trabajador.valorPlanSalud),
-    jornadaSemanalHoras: jornadaSemanalParaPeriodo(periodo, contrato?.jornadaHorasSemanales, contrato?.jornadaTipo),
+    planIsapreUF: planIsapreUFDe(
+      trabajador.prevision,
+      trabajador.valorPlanSalud,
+    ),
+    jornadaSemanalHoras: jornadaSemanalParaPeriodo(
+      periodo,
+      contrato?.jornadaHorasSemanales,
+      contrato?.jornadaTipo,
+    ),
     diasTrabajados,
     immMensual: resolverIMMPeriodo(periodo),
     tasaMutualAdicional: empleador.tasaMutualAdicional,
     afiliadaCCAF: empleador.afiliadaCCAF,
-    itemsHaberesNoImponiblesContrato: haberesNoImponiblesDelContrato(contrato, diasTrabajados, params.idSufijo),
+    itemsHaberesNoImponiblesContrato: haberesNoImponiblesDelContrato(
+      contrato,
+      diasTrabajados,
+      params.idSufijo,
+    ),
   };
 }

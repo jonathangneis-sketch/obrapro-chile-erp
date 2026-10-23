@@ -7,11 +7,16 @@
  * 42h, AFP Habitat (11,27%), indefinido, UF 38.000.
  */
 import { describe, it, expect } from "vitest";
-import { calcularLiquidacionCompleta, camposLegacyDesdeItems } from "../liquidacionEngine";
+import {
+  calcularLiquidacionCompleta as calcularLiquidacionBase,
+  camposLegacyDesdeItems,
+} from "../liquidacionEngine";
 import { getTasaAFP } from "../previredIndicadores";
 import type { ItemLiquidacion } from "../itemsLiquidacion";
 
 const AFP_HABITAT = getTasaAFP("Habitat")!;
+const calcularLiquidacionCompleta: typeof calcularLiquidacionBase = (input) =>
+  calcularLiquidacionBase({ ...input, periodo: input.periodo ?? "2026-09" });
 
 describe("calcularLiquidacionCompleta — escenario completo verificado", () => {
   const resultado = calcularLiquidacionCompleta({
@@ -26,6 +31,7 @@ describe("calcularLiquidacionCompleta — escenario completo verificado", () => 
     // que hubiera ningún cambio de lógica.
     utmVigente: 71_721,
     periodo: "2026-09",
+    jornadaSemanalHoras: 42,
   });
 
   it("calcula las horas extra sobre la fórmula legal, no un monto libre", () => {
@@ -48,7 +54,9 @@ describe("calcularLiquidacionCompleta — escenario completo verificado", () => 
 
   it("expone el costo empleador junto al resultado, reusando costoEmpleador.ts", () => {
     expect(resultado.costoEmpleador.sueldoBruto).toBe(resultado.totalHaberes);
-    expect(resultado.costoEmpleador.costoTotalEmpleador).toBeGreaterThan(resultado.totalHaberes);
+    expect(resultado.costoEmpleador.costoTotalEmpleador).toBeGreaterThan(
+      resultado.totalHaberes,
+    );
   });
 });
 
@@ -69,24 +77,40 @@ describe("calcularLiquidacionCompleta — consistencia entre emisión individual
 
   it("la gratificación SIEMPRE incluye las horas extra en su base — antes, el cierre masivo las omitía", () => {
     const sinHoras = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     const conHoras = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 10,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 10,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
-    expect(conHoras.totalImponible).toBe(sinHoras.totalImponible + conHoras.horasExtra.monto);
+    expect(conHoras.totalImponible).toBe(
+      sinHoras.totalImponible + conHoras.horasExtra.monto,
+    );
     // Ambos quedan topados por el máximo de gratificación en este monto, así que no cambia — pero SÍ está incluida en la base antes de topar (ver totalImponible arriba).
-    expect(conHoras.gratificacionLegal).toBeGreaterThanOrEqual(sinHoras.gratificacionLegal);
+    expect(conHoras.gratificacionLegal).toBeGreaterThanOrEqual(
+      sinHoras.gratificacionLegal,
+    );
   });
 });
 
 describe("calcularLiquidacionCompleta — prorrateo por días trabajados", () => {
   it("prorratea sueldo base y gratificación cuando diasTrabajados < 30", () => {
     const resultado = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 15, horasExtras: 5,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 15,
+      horasExtras: 5,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     expect(resultado.sueldoBaseEfectivo).toBe(500_000);
     expect(resultado.horasExtra.monto).toBe(166_667);
@@ -96,8 +120,13 @@ describe("calcularLiquidacionCompleta — prorrateo por días trabajados", () =>
 
   it("con montosYaRebajados=true, no vuelve a prorratear (proporcion=1)", () => {
     const resultado = calcularLiquidacionCompleta({
-      sueldoBase: 500_000, diasTrabajados: 15, montosYaRebajados: true, horasExtras: 0,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 500_000,
+      diasTrabajados: 15,
+      montosYaRebajados: true,
+      horasExtras: 0,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     expect(resultado.proporcion).toBe(1);
     expect(resultado.sueldoBaseEfectivo).toBe(500_000);
@@ -106,45 +135,88 @@ describe("calcularLiquidacionCompleta — prorrateo por días trabajados", () =>
 
 describe("calcularLiquidacionCompleta — ítems configurables", () => {
   it("suma los haberes imponibles adicionales a la base de gratificación e imponible", () => {
-    const bonos: ItemLiquidacion[] = [{ id: "b1", concepto: "Bono término de obra", tipo: "haber_imponible", monto: 100_000 }];
+    const bonos: ItemLiquidacion[] = [
+      {
+        id: "b1",
+        concepto: "Bono término de obra",
+        tipo: "haber_imponible",
+        monto: 100_000,
+      },
+    ];
     const conBono = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0, itemsHaberesImponibles: bonos,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      itemsHaberesImponibles: bonos,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     const sinBono = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     expect(conBono.totalItemsImponibles).toBe(100_000);
     expect(conBono.totalImponible).toBeGreaterThan(sinBono.totalImponible);
   });
 
   it("los descuentos adicionales (incluidos anticipos) restan del líquido pero no del imponible", () => {
-    const descuentos: ItemLiquidacion[] = [{ id: "d1", concepto: "Anticipo del 2026-08-01", tipo: "descuento", monto: 50_000 }];
+    const descuentos: ItemLiquidacion[] = [
+      {
+        id: "d1",
+        concepto: "Anticipo del 2026-08-01",
+        tipo: "descuento",
+        monto: 50_000,
+      },
+    ];
     const conDescuento = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0, itemsDescuentosAdicionales: descuentos,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      itemsDescuentosAdicionales: descuentos,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     const sinDescuento = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     expect(conDescuento.totalImponible).toBe(sinDescuento.totalImponible);
-    expect(conDescuento.alcanceLiquido).toBe(sinDescuento.alcanceLiquido - 50_000);
+    expect(conDescuento.alcanceLiquido).toBe(
+      sinDescuento.alcanceLiquido - 50_000,
+    );
   });
 
   it("sin tasa AFP reconocida, el descuento AFP es 0 (nunca adivina una tasa)", () => {
     const resultado = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0,
-      tasaAFP: null, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      tasaAFP: null,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     expect(resultado.descuentoAFP.monto).toBe(0);
   });
 
   it("descuenta el mayor entre el plan Isapre pactado y el 7% legal de Fonasa", () => {
     const conIsapreCara = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0, planIsapreUF: 10,
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      planIsapreUF: 10,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     // 10 UF × 38.000 = 380.000, muy por sobre el 7% legal de este sueldo.
     expect(conIsapreCara.descuentoSalud.monto).toBe(380_000);
@@ -154,22 +226,47 @@ describe("calcularLiquidacionCompleta — ítems configurables", () => {
 describe("camposLegacyDesdeItems — vista derivada para lectores antiguos", () => {
   it("otrosDescuentos refleja el total de descuentos adicionales", () => {
     const resultado = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0,
-      itemsDescuentosAdicionales: [{ id: "d1", concepto: "Anticipo", tipo: "descuento", monto: 30_000 }],
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
+      itemsDescuentosAdicionales: [
+        { id: "d1", concepto: "Anticipo", tipo: "descuento", monto: 30_000 },
+      ],
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     expect(camposLegacyDesdeItems(resultado).otrosDescuentos).toBe(30_000);
   });
 
   it("asignacionMovilizacion/viaticos toman el monto del item con ese concepto exacto", () => {
     const resultado = calcularLiquidacionCompleta({
-      sueldoBase: 1_000_000, diasTrabajados: 30, horasExtras: 0,
+      sueldoBase: 1_000_000,
+      diasTrabajados: 30,
+      horasExtras: 0,
       itemsHaberesNoImponibles: [
-        { id: "m1", concepto: "Asignación de Movilización", tipo: "haber_no_imponible", monto: 20_000 },
-        { id: "v1", concepto: "Viáticos", tipo: "haber_no_imponible", monto: 15_000 },
-        { id: "o1", concepto: "Bono especial no imponible", tipo: "haber_no_imponible", monto: 5_000 },
+        {
+          id: "m1",
+          concepto: "Asignación de Movilización",
+          tipo: "haber_no_imponible",
+          monto: 20_000,
+        },
+        {
+          id: "v1",
+          concepto: "Viáticos",
+          tipo: "haber_no_imponible",
+          monto: 15_000,
+        },
+        {
+          id: "o1",
+          concepto: "Bono especial no imponible",
+          tipo: "haber_no_imponible",
+          monto: 5_000,
+        },
       ],
-      tasaAFP: AFP_HABITAT, tipoContrato: "indefinido", valorUF: 38_000,
+      tasaAFP: AFP_HABITAT,
+      tipoContrato: "indefinido",
+      valorUF: 38_000,
     });
     const legacy = camposLegacyDesdeItems(resultado);
     expect(legacy.asignacionMovilizacion).toBe(20_000);
@@ -196,7 +293,10 @@ describe("calcularLiquidacionCompleta — feriado legal (Art. 71 CT)", () => {
     periodo: "2026-09",
   };
   const sinVacaciones = calcularLiquidacionCompleta(base);
-  const conVacaciones = calcularLiquidacionCompleta({ ...base, diasVacacionesPeriodo: 10 });
+  const conVacaciones = calcularLiquidacionCompleta({
+    ...base,
+    diasVacacionesPeriodo: 10,
+  });
 
   it("no agrega dinero: haberes, imponible y líquido son idénticos con o sin feriado", () => {
     expect(conVacaciones.totalHaberes).toBe(sinVacaciones.totalHaberes);
@@ -206,14 +306,22 @@ describe("calcularLiquidacionCompleta — feriado legal (Art. 71 CT)", () => {
   });
 
   it("no rebaja cotizaciones ni impuesto por estar de vacaciones", () => {
-    expect(conVacaciones.descuentoAFP.monto).toBe(sinVacaciones.descuentoAFP.monto);
-    expect(conVacaciones.descuentoSalud.monto).toBe(sinVacaciones.descuentoSalud.monto);
+    expect(conVacaciones.descuentoAFP.monto).toBe(
+      sinVacaciones.descuentoAFP.monto,
+    );
+    expect(conVacaciones.descuentoSalud.monto).toBe(
+      sinVacaciones.descuentoSalud.monto,
+    );
     expect(conVacaciones.impuestoUnico).toBe(sinVacaciones.impuestoUnico);
   });
 
   it("conserva los días como dato informativo, sin monto ni ítem", () => {
     expect(conVacaciones.diasVacacionesPeriodo).toBe(10);
     expect(conVacaciones.montoVacaciones).toBe(0);
-    expect(conVacaciones.itemsHaberesNoImponibles.some((i) => /feriado/i.test(i.concepto))).toBe(false);
+    expect(
+      conVacaciones.itemsHaberesNoImponibles.some((i) =>
+        /feriado/i.test(i.concepto),
+      ),
+    ).toBe(false);
   });
 });
