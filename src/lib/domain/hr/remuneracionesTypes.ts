@@ -7,7 +7,7 @@
  *    semanal máxima. Calendario oficial:
  *      45h → hasta 25-abr-2024
  *      44h → 26-abr-2024
- *      42h → 26-abr-2026  (VIGENTE a la fecha de este archivo, jun-2026)
+ *      42h → 26-abr-2026 – 25-abr-2028
  *      40h → 26-abr-2028  (meta final)
  *    El límite semanal NO se hardcodea como constante de dominio: cambia por
  *    calendario legal, no es una regla de negocio de la organización. La capa

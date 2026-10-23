@@ -205,6 +205,11 @@ export class MotorNCh433_2026 {
   static calcular(input: InputNCh433): ResultadoNCh433 {
     const advertencias: string[] = [];
     const { vs30_ms, zona, sistema, pisos, peso_W_kN } = input;
+    if (zona !== "Z1" && zona !== "Z2" && zona !== "Z3") {
+      throw new RangeError(
+        "Selecciona la zona sísmica según el emplazamiento y la fuente oficial.",
+      );
+    }
     const I = input.importancia_I ?? 1.0;
     input.altura_total_m ?? pisos * 3.0;
 

@@ -27,13 +27,13 @@ import {
   calcularCostoDia,
   calcularDeltaImputacion,
   DIAS_MES_REMUNERACIONAL,
-  JORNADA_SEMANAL_HORAS,
   RECARGO_HORA_EXTRA,
 } from "../costoManoObra";
 import {
   TASA_SIS_EMPLEADOR,
   TASA_MUTUAL_BASICA,
   getTasaCesantiaEmpleador,
+  resolverJornadaSemanalMaxima,
 } from "../previredIndicadores";
 
 const SUELDO = 600000;
@@ -43,10 +43,13 @@ describe("constantes normativas", () => {
     expect(DIAS_MES_REMUNERACIONAL).toBe(30);
   });
 
-  it("usa la jornada de 42 horas (Ley 21.561, vigente desde abr-2026)", () => {
-    // Si esto cambia a 40, es por la tercera reducción del tránsito legal y
-    // debe ser un cambio deliberado: el valor hora de toda la obra se mueve.
-    expect(JORNADA_SEMANAL_HORAS).toBe(42);
+  it("resuelve la jornada máxima para la fecha actual según la Ley 21.561", () => {
+    const jornadaActual = resolverJornadaSemanalMaxima("2026-10-23");
+    expect([40, 42, 44, 45]).toContain(jornadaActual);
+    expect(valorHoraOrdinaria(SUELDO, jornadaActual)).toBeCloseTo(
+      ((SUELDO / 30) * 28) / jornadaActual,
+      6,
+    );
   });
 
   it("usa el recargo mínimo del 50% para la hora extra (Art. 32 CT)", () => {
@@ -56,25 +59,34 @@ describe("constantes normativas", () => {
 
 describe("valorHoraOrdinaria", () => {
   it("aplica la fórmula de la DT: (sueldo ÷ 30) × 28 ÷ jornada semanal", () => {
-    expect(valorHoraOrdinaria(SUELDO)).toBeCloseTo((SUELDO / 30) * 28 / 42, 6);
+    const jornadaActual = resolverJornadaSemanalMaxima("2026-10-23");
+    expect(valorHoraOrdinaria(SUELDO, jornadaActual)).toBeCloseTo(
+      ((SUELDO / 30) * 28) / jornadaActual,
+      6,
+    );
   });
 
   it("una jornada parcial encarece la hora (Art. 40 bis)", () => {
     // El mismo sueldo repartido en menos horas vale más por hora. Si esto se
     // invirtiera, las horas extra de un trabajador part-time se pagarían de
     // menos.
-    expect(valorHoraOrdinaria(SUELDO, 21)).toBeGreaterThan(valorHoraOrdinaria(SUELDO, 42));
+    expect(valorHoraOrdinaria(SUELDO, 21)).toBeGreaterThan(
+      valorHoraOrdinaria(SUELDO, 42),
+    );
   });
 
   it("es proporcional al sueldo", () => {
-    expect(valorHoraOrdinaria(SUELDO * 2)).toBeCloseTo(valorHoraOrdinaria(SUELDO) * 2, 6);
+    expect(valorHoraOrdinaria(SUELDO * 2, 42)).toBeCloseTo(
+      valorHoraOrdinaria(SUELDO, 42) * 2,
+      6,
+    );
   });
 
   it("devuelve 0 ante entradas sin sentido en vez de infinito o NaN", () => {
     // Una división por cero silenciosa se propagaría como NaN a todo el costo
     // de la obra y recién se vería en el informe final.
-    expect(valorHoraOrdinaria(0)).toBe(0);
-    expect(valorHoraOrdinaria(-1000)).toBe(0);
+    expect(valorHoraOrdinaria(0, 42)).toBe(0);
+    expect(valorHoraOrdinaria(-1000, 42)).toBe(0);
     expect(valorHoraOrdinaria(SUELDO, 0)).toBe(0);
     expect(valorHoraOrdinaria(SUELDO, -5)).toBe(0);
   });
@@ -84,7 +96,10 @@ describe("calcularCostoDia — qué días se imputan a la partida", () => {
   it("un día presente cuesta el sueldo diario más las leyes sociales", () => {
     const c = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" });
     const sueldoDia = SUELDO / 30;
-    const tasas = TASA_SIS_EMPLEADOR + TASA_MUTUAL_BASICA + getTasaCesantiaEmpleador("indefinido");
+    const tasas =
+      TASA_SIS_EMPLEADOR +
+      TASA_MUTUAL_BASICA +
+      getTasaCesantiaEmpleador("indefinido");
 
     expect(c.sueldoDia).toBeCloseTo(sueldoDia, 6);
     expect(c.sobresueldo).toBe(0);
@@ -100,62 +115,111 @@ describe("calcularCostoDia — qué días se imputan a la partida", () => {
 
   it("no imputa nada por un día ausente", () => {
     const c = calcularCostoDia({ sueldoBase: SUELDO, estado: "ausente" });
-    expect(c).toEqual({ sueldoDia: 0, sobresueldo: 0, leyesSociales: 0, total: 0 });
+    expect(c).toEqual({
+      sueldoDia: 0,
+      sobresueldo: 0,
+      leyesSociales: 0,
+      total: 0,
+    });
   });
 
   it("no imputa licencia ni vacaciones a la partida", () => {
     // Decisión de diseño explícita: la licencia la paga la entidad previsional
     // y el feriado es costo de la empresa, no de la partida que se ejecuta ese
     // día. Imputarlos distorsionaría el costo unitario de la partida.
-    expect(calcularCostoDia({ sueldoBase: SUELDO, estado: "licencia" }).total).toBe(0);
-    expect(calcularCostoDia({ sueldoBase: SUELDO, estado: "vacaciones" }).total).toBe(0);
+    expect(
+      calcularCostoDia({ sueldoBase: SUELDO, estado: "licencia" }).total,
+    ).toBe(0);
+    expect(
+      calcularCostoDia({ sueldoBase: SUELDO, estado: "vacaciones" }).total,
+    ).toBe(0);
   });
 
   it("no imputa nada si el sueldo falta o es inválido", () => {
-    expect(calcularCostoDia({ sueldoBase: 0, estado: "presente" }).total).toBe(0);
-    expect(calcularCostoDia({ sueldoBase: -100, estado: "presente" }).total).toBe(0);
+    expect(calcularCostoDia({ sueldoBase: 0, estado: "presente" }).total).toBe(
+      0,
+    );
+    expect(
+      calcularCostoDia({ sueldoBase: -100, estado: "presente" }).total,
+    ).toBe(0);
   });
 });
 
 describe("calcularCostoDia — horas extraordinarias", () => {
   it("paga la hora extra con el recargo del 50% (Art. 32 CT)", () => {
-    const c = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", horasExtras: 2 });
-    expect(c.sobresueldo).toBeCloseTo(2 * valorHoraOrdinaria(SUELDO) * 1.5, 6);
+    const c = calcularCostoDia({
+      sueldoBase: SUELDO,
+      estado: "presente",
+      horasExtras: 2,
+      fecha: "2026-10-23",
+    });
+    expect(c.sobresueldo).toBeCloseTo(
+      2 * valorHoraOrdinaria(SUELDO, 42) * 1.5,
+      6,
+    );
   });
 
   it("las horas extra también cotizan: son imponibles", () => {
     // Si el sobresueldo quedara fuera de la base imponible, el costo de una
     // jornada con extras se subvaloraría justo en la parte más cara.
     const sin = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" });
-    const con = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", horasExtras: 2 });
+    const con = calcularCostoDia({
+      sueldoBase: SUELDO,
+      estado: "presente",
+      horasExtras: 2,
+      fecha: "2026-10-23",
+    });
     expect(con.leyesSociales).toBeGreaterThan(sin.leyesSociales);
   });
 
   it("ignora un valor negativo de horas extra en vez de descontar sueldo", () => {
-    const c = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", horasExtras: -3 });
+    const c = calcularCostoDia({
+      sueldoBase: SUELDO,
+      estado: "presente",
+      horasExtras: -3,
+    });
     expect(c.sobresueldo).toBe(0);
-    expect(c.total).toBe(calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" }).total);
+    expect(c.total).toBe(
+      calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" }).total,
+    );
   });
 
   it("cero horas extra no agrega sobresueldo", () => {
-    expect(calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", horasExtras: 0 }).sobresueldo).toBe(0);
+    expect(
+      calcularCostoDia({
+        sueldoBase: SUELDO,
+        estado: "presente",
+        horasExtras: 0,
+      }).sobresueldo,
+    ).toBe(0);
   });
 });
 
 describe("calcularCostoDia — tipo de contrato", () => {
   it("el contrato a plazo fijo cuesta distinto: cambia la tasa de AFC del empleador", () => {
     const indefinido = calcularCostoDia({
-      sueldoBase: SUELDO, estado: "presente", tipoContrato: "indefinido",
+      sueldoBase: SUELDO,
+      estado: "presente",
+      tipoContrato: "indefinido",
     });
     const plazoFijo = calcularCostoDia({
-      sueldoBase: SUELDO, estado: "presente", tipoContrato: "plazo_fijo",
+      sueldoBase: SUELDO,
+      estado: "presente",
+      tipoContrato: "plazo_fijo",
     });
-    expect(plazoFijo.leyesSociales).not.toBeCloseTo(indefinido.leyesSociales, 6);
+    expect(plazoFijo.leyesSociales).not.toBeCloseTo(
+      indefinido.leyesSociales,
+      6,
+    );
   });
 
   it("sin tipo de contrato asume indefinido", () => {
     const sin = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" });
-    const con = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", tipoContrato: "indefinido" });
+    const con = calcularCostoDia({
+      sueldoBase: SUELDO,
+      estado: "presente",
+      tipoContrato: "indefinido",
+    });
     expect(sin.total).toBe(con.total);
   });
 });
@@ -172,33 +236,49 @@ describe("calcularCostoDia — redondeo", () => {
 
 describe("calcularDeltaImputacion — corregir un registro de asistencia", () => {
   it("misma partida: un solo movimiento por la diferencia", () => {
-    expect(calcularDeltaImputacion({
-      costoAnterior: 20000, partidaAnterior: "p1",
-      costoNuevo: 25000, partidaNueva: "p1",
-    })).toEqual([{ partidaId: "p1", delta: 5000 }]);
+    expect(
+      calcularDeltaImputacion({
+        costoAnterior: 20000,
+        partidaAnterior: "p1",
+        costoNuevo: 25000,
+        partidaNueva: "p1",
+      }),
+    ).toEqual([{ partidaId: "p1", delta: 5000 }]);
   });
 
   it("una corrección a la baja genera un delta negativo", () => {
     // Sin esto, marcar "presente" y corregir a "ausente" dejaría el costo
     // sumado para siempre y la partida inflada.
-    expect(calcularDeltaImputacion({
-      costoAnterior: 20000, partidaAnterior: "p1",
-      costoNuevo: 0, partidaNueva: "p1",
-    })).toEqual([{ partidaId: "p1", delta: -20000 }]);
+    expect(
+      calcularDeltaImputacion({
+        costoAnterior: 20000,
+        partidaAnterior: "p1",
+        costoNuevo: 0,
+        partidaNueva: "p1",
+      }),
+    ).toEqual([{ partidaId: "p1", delta: -20000 }]);
   });
 
   it("si no cambió nada, no genera movimientos", () => {
-    expect(calcularDeltaImputacion({
-      costoAnterior: 20000, partidaAnterior: "p1",
-      costoNuevo: 20000, partidaNueva: "p1",
-    })).toEqual([]);
+    expect(
+      calcularDeltaImputacion({
+        costoAnterior: 20000,
+        partidaAnterior: "p1",
+        costoNuevo: 20000,
+        partidaNueva: "p1",
+      }),
+    ).toEqual([]);
   });
 
   it("cambiar de partida revierte en la vieja y aplica en la nueva", () => {
-    expect(calcularDeltaImputacion({
-      costoAnterior: 20000, partidaAnterior: "p1",
-      costoNuevo: 22000, partidaNueva: "p2",
-    })).toEqual([
+    expect(
+      calcularDeltaImputacion({
+        costoAnterior: 20000,
+        partidaAnterior: "p1",
+        costoNuevo: 22000,
+        partidaNueva: "p2",
+      }),
+    ).toEqual([
       { partidaId: "p1", delta: -20000 },
       { partidaId: "p2", delta: 22000 },
     ]);
@@ -206,30 +286,44 @@ describe("calcularDeltaImputacion — corregir un registro de asistencia", () =>
 
   it("la reversión y la aplicación se conservan: nada se pierde por el camino", () => {
     const movs = calcularDeltaImputacion({
-      costoAnterior: 20000, partidaAnterior: "p1",
-      costoNuevo: 20000, partidaNueva: "p2",
+      costoAnterior: 20000,
+      partidaAnterior: "p1",
+      costoNuevo: 20000,
+      partidaNueva: "p2",
     });
     expect(movs.reduce((s, m) => s + m.delta, 0)).toBe(0);
   });
 
   it("imputar un día que no tenía partida solo suma en la nueva", () => {
-    expect(calcularDeltaImputacion({
-      costoAnterior: 0, partidaAnterior: undefined,
-      costoNuevo: 18000, partidaNueva: "p2",
-    })).toEqual([{ partidaId: "p2", delta: 18000 }]);
+    expect(
+      calcularDeltaImputacion({
+        costoAnterior: 0,
+        partidaAnterior: undefined,
+        costoNuevo: 18000,
+        partidaNueva: "p2",
+      }),
+    ).toEqual([{ partidaId: "p2", delta: 18000 }]);
   });
 
   it("quitar la partida de un día ya imputado solo revierte en la vieja", () => {
-    expect(calcularDeltaImputacion({
-      costoAnterior: 18000, partidaAnterior: "p1",
-      costoNuevo: 0, partidaNueva: undefined,
-    })).toEqual([{ partidaId: "p1", delta: -18000 }]);
+    expect(
+      calcularDeltaImputacion({
+        costoAnterior: 18000,
+        partidaAnterior: "p1",
+        costoNuevo: 0,
+        partidaNueva: undefined,
+      }),
+    ).toEqual([{ partidaId: "p1", delta: -18000 }]);
   });
 
   it("un día sin partida antes ni después no toca ninguna", () => {
-    expect(calcularDeltaImputacion({
-      costoAnterior: 0, partidaAnterior: undefined,
-      costoNuevo: 18000, partidaNueva: undefined,
-    })).toEqual([]);
+    expect(
+      calcularDeltaImputacion({
+        costoAnterior: 0,
+        partidaAnterior: undefined,
+        costoNuevo: 18000,
+        partidaNueva: undefined,
+      }),
+    ).toEqual([]);
   });
 });

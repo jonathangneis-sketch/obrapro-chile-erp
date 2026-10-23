@@ -3,12 +3,11 @@
  * Standard: OGUC Art. 4.1.10 (DS N°15 MINVU, D.O. 27-may-2024, vigente desde 28-nov-2025)
  * Compliance: PROTOCOL V3 - Zonificación Climática e Infiltraciones (CEV)
  *
- * Verificado 2026-07-17 contra la presentación oficial MINVU "Actualización
- * Art.4.1.10 OGUC" (tabla de Transmitancia térmica máxima Techo/Muro/P.vent.
- * por Zona Térmica A-I): los valores de techo, muro y piso ventilado de
- * ZONAS_CLIMATICAS_OGUC coinciden exactamente con la tabla vigente para las
- * 9 zonas. Corrección de una revisión anterior de este audit que había
- * comparado erróneamente contra la tabla antigua de 7 zonas (derogada).
+ * ALCANCE: los límites conservados en ZONAS_CLIMATICAS_OGUC son referencias
+ * históricas del motor y no se certifican contra la tabla vigente del DS
+ * N°15/2024. La tabla oficial relevante aparece como imagen en el documento
+ * consultado y no se transcriben valores sin cotejo legible. Los resultados de
+ * auditProject quedan siempre en estado "verificar"; no emiten cumplimiento.
  *
  * Puertas y ventanas: el estándar vigente NO usa un U máximo único por zona.
  * - Puertas: el U máximo varía además por uso (RESIDENCIAL vs EDUCACIÓN/SALUD).
@@ -24,6 +23,8 @@
  *   una referencia aproximada, no como el criterio normativo aplicable.
  */
 
+import { resistenciasSuperficiales } from "@/lib/data/thermalData";
+
 export type ZonaClimatica = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
 
 // Parámetros Base de Cálculo (NCh 853 / Res Exenta N°1802)
@@ -32,11 +33,22 @@ export const CONDICIONES_INTERIORES = {
   humedadRelativaIntPct: 75,
 };
 
+function resistenciaSuperficial(
+  flujo: "horizontal" | "ascendente" | "descendente",
+) {
+  const resistencia = resistenciasSuperficiales.find(
+    (item) => item.flujo === flujo,
+  );
+  if (!resistencia)
+    throw new Error(`Falta resistencia superficial para flujo ${flujo}.`);
+  return resistencia;
+}
+
 export const RESISTENCIAS_SUPERFICIALES = {
-  rsi_techo: 0.1, // m²K/W
-  rsi_muro: 0.13,
-  rsi_piso_ventilado: 0.17,
-  rse: 0.04, // m²K/W
+  rsi_techo: resistenciaSuperficial("ascendente").Rsi,
+  rsi_muro: resistenciaSuperficial("horizontal").Rsi,
+  rsi_piso_ventilado: resistenciaSuperficial("descendente").Rsi,
+  rse: resistenciaSuperficial("horizontal").Rse,
 };
 
 export const CONDUCTIVIDAD_TERRENO = {
@@ -169,6 +181,7 @@ export interface ThermalComplex {
 
 export interface ThermalAuditResult {
   isValid: boolean;
+  estadoNormativo: "verificar";
   complexResults: Array<{
     id: string;
     type: ThermalComplex["type"];
@@ -178,6 +191,8 @@ export interface ThermalAuditResult {
     /** U efectivo con puentes térmicos lineales (= uValue si no hay). */
     uEfectivo: number;
     uMaxAllowed: number;
+    /** Comparación aritmética con el límite de referencia local, no cumplimiento OGUC. */
+    cumpleReferencia: boolean;
     isValid: boolean;
     warnings: string[];
     /** Incertidumbre ± del método combinado (m²K/W), si el elemento es heterogéneo. */
@@ -207,7 +222,10 @@ const CAMARA_AIRE: Array<[number, number, number, number]> = [
  * (Tabla 2), base de NCh 853. Espesor en mm (0–300; sobre 300 mm se usa el
  * valor de 300); interpolación lineal entre filas.
  */
-export function resistenciaCamaraAire(espesorMm: number, flujo: FlujoCalor): number {
+export function resistenciaCamaraAire(
+  espesorMm: number,
+  flujo: FlujoCalor,
+): number {
   const col = flujo === "horizontal" ? 1 : flujo === "ascendente" ? 2 : 3;
   if (espesorMm <= 0) return 0;
   if (espesorMm >= 300) return CAMARA_AIRE[CAMARA_AIRE.length - 1][col];
@@ -226,7 +244,9 @@ export function resistenciaCamaraAire(espesorMm: number, flujo: FlujoCalor): num
 /** Resistencia de una capa: R fija si existe, si no e / λ. */
 export function resistenciaCapa(l: MaterialLayer): number {
   if (l.resistenciaFijaM2KW !== undefined) return l.resistenciaFijaM2KW;
-  return l.conductivityLambda > 0 ? l.thicknessMeters / l.conductivityLambda : 0;
+  return l.conductivityLambda > 0
+    ? l.thicknessMeters / l.conductivityLambda
+    : 0;
 }
 
 /**
@@ -293,13 +313,17 @@ export class ThermalEngine {
       const sumF = secs.reduce((a, x) => a + x.fraccion, 0);
       const nCapas = secs[0].layers.length;
       const coherente =
-        Math.abs(sumF - 1) < 1e-6 && secs.every((x) => x.layers.length === nCapas);
+        Math.abs(sumF - 1) < 1e-6 &&
+        secs.every((x) => x.layers.length === nCapas);
       if (!coherente) {
         // Datos incoherentes: no se inventa un resultado.
         return { rtTotal: 0, uValue: 0, uEfectivo: 0 };
       }
       const rts = secs.map(
-        (x) => complex.rsi + x.layers.reduce((a, l) => a + resistenciaCapa(l), 0) + complex.rse,
+        (x) =>
+          complex.rsi +
+          x.layers.reduce((a, l) => a + resistenciaCapa(l), 0) +
+          complex.rse,
       );
       const rSup = 1 / secs.reduce((a, x, i) => a + x.fraccion / rts[i], 0);
       let rInf = complex.rsi + complex.rse;
@@ -318,9 +342,14 @@ export class ThermalEngine {
     }
 
     const uValue = rtTotal > 0 ? 1 / rtTotal : 0;
-    const psiL = (complex.puentes ?? []).reduce((a, p) => a + p.psiWmK * p.longitudM, 0);
+    const psiL = (complex.puentes ?? []).reduce(
+      (a, p) => a + p.psiWmK * p.longitudM,
+      0,
+    );
     const uEfectivo =
-      complex.areaM2 && complex.areaM2 > 0 ? uValue + psiL / complex.areaM2 : uValue;
+      complex.areaM2 && complex.areaM2 > 0
+        ? uValue + psiL / complex.areaM2
+        : uValue;
 
     return { rtTotal, uValue, uEfectivo, errorRtM2KW };
   }
@@ -331,22 +360,30 @@ export class ThermalEngine {
   ): ThermalAuditResult {
     const limits = ZONAS_CLIMATICAS_OGUC[zona];
     const globalWarnings: string[] = [];
-    let allValid = true;
 
     const complexResults = complexes.map((comp) => {
-      const { rtTotal, uValue, uEfectivo, errorRtM2KW } = this.calculateTransmitance(comp);
+      const { rtTotal, uValue, uEfectivo, errorRtM2KW } =
+        this.calculateTransmitance(comp);
       const uMaxAllowed = limits[comp.type];
 
       const warnings: string[] = [];
-      const isValid = uEfectivo <= uMaxAllowed;
+      const cumpleReferencia = uEfectivo <= uMaxAllowed;
+      const isValid = false;
+      warnings.push(
+        "VERIFICAR_OGUC_4_1_10: el límite usado es una referencia local no contrastada con la tabla vigente del DS N°15/2024.",
+      );
 
-      if (!isValid) {
-        allValid = false;
+      if (!cumpleReferencia) {
         warnings.push(
-          `INFRACCIÓN OGUC 4.1.10: Transmitancia U${uEfectivo !== uValue ? " efectivo (con puentes térmicos)" : ""} (${uEfectivo.toFixed(2)} W/m²K) supera límite de ${uMaxAllowed.toFixed(2)} W/m²K para Zona ${zona}.`,
+          `REFERENCIA_EXCEDIDA: U${uEfectivo !== uValue ? " efectivo (con puentes térmicos)" : ""} (${uEfectivo.toFixed(2)} W/m²K) supera el límite de referencia ${uMaxAllowed.toFixed(2)} W/m²K para Zona ${zona}.`,
         );
       }
-      if (comp.secciones && errorRtM2KW !== undefined && rtTotal > 0 && errorRtM2KW / rtTotal > 0.1) {
+      if (
+        comp.secciones &&
+        errorRtM2KW !== undefined &&
+        rtTotal > 0 &&
+        errorRtM2KW / rtTotal > 0.1
+      ) {
         warnings.push(
           `El método combinado (ISO 6946) tiene una incertidumbre de ±${((errorRtM2KW / rtTotal) * 100).toFixed(0)} % en Rt: la relación entre límites supera la admisible; use cálculo numérico (ISO 10211).`,
         );
@@ -365,19 +402,19 @@ export class ThermalEngine {
         uEfectivo,
         uMaxAllowed,
         isValid,
+        cumpleReferencia,
         warnings,
         errorRtM2KW,
       };
     });
 
-    if (!allValid) {
-      globalWarnings.push(
-        "Existen complejos estructurales que no cumplen con los estándares de Eficiencia Energética (OGUC 4.1.10).",
-      );
-    }
+    globalWarnings.push(
+      "VERIFICAR_OGUC_4_1_10: el motor muestra una comparación de referencia y no acredita cumplimiento del DS N°15/2024.",
+    );
 
     return {
-      isValid: allValid,
+      isValid: false,
+      estadoNormativo: "verificar",
       complexResults,
       zonaClimatica: zona,
       globalWarnings,

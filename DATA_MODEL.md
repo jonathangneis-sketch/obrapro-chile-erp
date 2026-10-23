@@ -8,15 +8,16 @@
 
 **El nivel de un dato lo define su dueño y su ciclo de vida:**
 
-| Pregunta | Respuesta | Nivel |
-|---|---|---|
-| ¿Es igual para todas las empresas? | Sí | **Global** |
-| ¿Sobrevive al proyecto? | Sí | **Organización** |
-| ¿Nace y muere con la obra? | Sí | **Proyecto** |
+| Pregunta                           | Respuesta | Nivel            |
+| ---------------------------------- | --------- | ---------------- |
+| ¿Es igual para todas las empresas? | Sí        | **Global**       |
+| ¿Sobrevive al proyecto?            | Sí        | **Organización** |
+| ¿Nace y muere con la obra?         | Sí        | **Proyecto**     |
 
 ## Niveles
 
 ### 1. Global (plataforma)
+
 Datos de referencia compartidos. Solo lectura para tenants; escritura por
 admin/Cloud Functions.
 
@@ -39,6 +40,7 @@ admin/Cloud Functions.
   consultan desde la consola de Firebase hasta que exista un aviso o un panel.
 
 ### 2. Organización (tenant)
+
 **Patrón canónico: colecciones planas en raíz + campo `organizationId`**
 (decisión 03-07-2026; cubierto por `esColeccionPlanaConTenancy()` en rules).
 
@@ -48,6 +50,12 @@ admin/Cloud Functions.
   la colección `liquidaciones` quedó deprecada)
 - `asistencia_diaria` — id `${trabajadorId}_${fecha}`, vía `HRRepository`
 - `contratos_trabajo`, `finiquitos`, `vacaciones`, `sence_capacitaciones`
+- `finiquitos` guardan el documento legal como snapshot inmutable. Los campos opcionales
+  `pagosPendientes` (concepto + monto), `diasCompensacionHorasExtraPendientes`,
+  `montoCompensacionHorasExtraPendientes` y `reservaDerechos` registran las sumas
+  adeudadas y reservas individualizadas al otorgarlo (Arts. 32 inc. 4°, 63 bis,
+  73 y 177 inc. 3° del Código del Trabajo). Finiquitos históricos sin estos campos
+  se leen sin migrarlos ni reescribirlos.
 - `rrhh_ausencias` — licencias médicas y permisos legales (`AusenciaRRHH` de
   `@/lib/domain/hr/ausencias`): `tipo`, `fechaInicio`/`fechaFin` (YYYY-MM-DD,
   inclusive), `dias` (hábiles o corridos según el tipo), `folioLicencia`,
@@ -91,18 +99,18 @@ admin/Cloud Functions.
     opcionales; ausentes en documentos registrados a mano). Tipo: `CamposDTE` en
     `@/types/finanzas`.
 
-    | Campo | Significado |
-    |---|---|
-    | `folioDTE` | Folio asignado por el proveedor (CAF del emisor). Solo existe si el DTE se emitió. |
-    | `urlPdfDTE` | Ruta autenticada de ObraPro (`/api/integraciones/sii-dte/pdf?documento=…&id=…`); el PDF se sirve con el token del usuario. |
-    | `estadoDTE` | `emitiendo` (reclamado / resultado incierto, sin folio confirmado) · `pendiente` (emitido y enviado al SII) · `aceptado` · `rechazado` · `error` (rechazo del proveedor antes de emitir; sin folio). |
-    | `trackIdDTE` | Token de seguimiento del proveedor. |
-    | `tipoDTE` | 33, 34, 56 o 61. |
-    | `proveedorDTE`, `ambienteDTE` | Proveedor y ambiente con que se emitió (`sandbox` = sin validez tributaria). |
-    | `rutEmisorDTE`, `dteEmitidoEn`, `dteEstadoProveedor`, `dteError`, `dteAjusteRedondeo` | Auditoría de la emisión. `dteAjusteRedondeo` = ±1 CLP cuando el total pedido no es alcanzable con IVA 19% redondeado. |
-    | `dteIdempotencyKey`, `dteReclamadoEn` | Clave enviada al proveedor (`Idempotency-Key`) y reclamo (lease 90 s) que impide emitir dos veces. |
-    | `receptorDTE` (solo facturas) | Snapshot inmutable del receptor (rut, razón social, giro, dirección, comuna): las NC/ND lo reutilizan. |
-    | `descripcionDTE` | Descripción de la línea emitida (para reintentos). |
+    | Campo                                                                                 | Significado                                                                                                                                                                                          |
+    | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `folioDTE`                                                                            | Folio asignado por el proveedor (CAF del emisor). Solo existe si el DTE se emitió.                                                                                                                   |
+    | `urlPdfDTE`                                                                           | Ruta autenticada de ObraPro (`/api/integraciones/sii-dte/pdf?documento=…&id=…`); el PDF se sirve con el token del usuario.                                                                           |
+    | `estadoDTE`                                                                           | `emitiendo` (reclamado / resultado incierto, sin folio confirmado) · `pendiente` (emitido y enviado al SII) · `aceptado` · `rechazado` · `error` (rechazo del proveedor antes de emitir; sin folio). |
+    | `trackIdDTE`                                                                          | Token de seguimiento del proveedor.                                                                                                                                                                  |
+    | `tipoDTE`                                                                             | 33, 34, 56 o 61.                                                                                                                                                                                     |
+    | `proveedorDTE`, `ambienteDTE`                                                         | Proveedor y ambiente con que se emitió (`sandbox` = sin validez tributaria).                                                                                                                         |
+    | `rutEmisorDTE`, `dteEmitidoEn`, `dteEstadoProveedor`, `dteError`, `dteAjusteRedondeo` | Auditoría de la emisión. `dteAjusteRedondeo` = ±1 CLP cuando el total pedido no es alcanzable con IVA 19% redondeado.                                                                                |
+    | `dteIdempotencyKey`, `dteReclamadoEn`                                                 | Clave enviada al proveedor (`Idempotency-Key`) y reclamo (lease 90 s) que impide emitir dos veces.                                                                                                   |
+    | `receptorDTE` (solo facturas)                                                         | Snapshot inmutable del receptor (rut, razón social, giro, dirección, comuna): las NC/ND lo reutilizan.                                                                                               |
+    | `descripcionDTE`                                                                      | Descripción de la línea emitida (para reintentos).                                                                                                                                                   |
 
   - **Archivos del DTE**: subcolección `{coleccion}/{id}/dte_archivos/emision`
     (`pdfBase64`, `xmlBase64`). Sin `match` en las reglas → ningún cliente la lee;
@@ -122,7 +130,7 @@ admin/Cloud Functions.
   `planLimits(plan)` (`Infinity` = sin tope; los planes con `ia:false` ni llegan a
   contar). Campos: `mes` (`"2026-10"`), `consultas` (total del mes; es lo que se
   compara con el límite), `porAsistente` (`{ lookahead: n, reuniones: n,
-  "reporte-semanal": n, "revisor-contratos": n, expediente: n }`), `actualizadoEn`
+"reporte-semanal": n, "revisor-contratos": n, expediente: n }`), `actualizadoEn`
   (ISO 8601) y `ultimoUid`. Una consulta = una solicitud de generación del usuario
   (no cada reintento interno de validación); si el modelo falla, la consulta se
   devuelve. Lo escribe SOLO el servidor (`src/lib/ai/asistentes/cuota.ts`: Admin
@@ -151,6 +159,7 @@ admin/Cloud Functions.
   Canal de notificación (Resend) pendiente — ver docs/archivo/MAPA_DEUDA_TECNICA_Y_BACKLOG.md §Ola 2.
 
 ### 3. Proyecto
+
 Subcolecciones bajo `proyectos/{projectId}/...`:
 
 - `presupuesto_partidas` (con contadores `costoIncurrido*` alimentados
@@ -176,6 +185,18 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   tierra, cargas especiales (IRVE/Solar FV). Fase 1 = solo tipos + CRUD +
   store; el motor de cálculo y la migración de la UI existente
   (`electrico/page.tsx`) quedan para Fase 2+ — ver el doc de arquitectura.
+- `herramientas/mecanica-suelos` — estado del estudio geotécnico del proyecto,
+  guardado por `estadoHerramientaService` con historial. `tensionAdmisibleKNm2`,
+  `referenciaInforme`, `fechaInforme` (ISO `YYYY-MM-DD`) y
+  `profesionalResponsable` se transcriben del informe profesional; la zapata lee
+  esa misma tensión desde este documento y no mantiene un campo duplicado. Los
+  resultados SPT y de asentamiento son de referencia y no generan por sí solos
+  capacidad admisible ni declaración de cumplimiento.
+- `herramientas/{herramienta}` conserva `versionMotor` (nombre y versión
+  semántica del motor que guardó el estado) junto con `actualizadoEn` y
+  `actualizadoPor`. Los avisos descartados por especialidad se registran en
+  `herramientas/{herramienta}/alertas_motor/{tipoAviso}` con `descartadoPor` y
+  `descartadoEn`; descartar un aviso no modifica el resultado guardado.
 
 **Excepción pragmática documentada:** `proyectos/{id}` vive en raíz (no bajo
 `organizaciones/`) con campo `organizationId`. Migrar sus ~27 puntos de uso no
@@ -221,8 +242,8 @@ paga el costo. Es la segunda raíz de agregado del sistema y la única excepció
   script es de identidad de usuario, no de trabajadores). **Pendiente real**:
   correr el backfill contra producción (requiere credenciales del owner) y
   desplegar el índice compuesto `trabajadores: organizationId ASC + apellidos
-  ASC` ya declarado en `firestore.indexes.json` (`firebase deploy --only
-  firestore:indexes`) — sin ese índice, `RRHHRepo.listTrabajadores` falla en
+ASC` ya declarado en `firestore.indexes.json` (`firebase deploy --only
+firestore:indexes`) — sin ese índice, `RRHHRepo.listTrabajadores` falla en
   producción con `FAILED_PRECONDITION`.
 
 - **D2** — `organizaciones/{orgId}/recursos` (`ResourceRepository`, `presupuestoService`)
@@ -251,10 +272,10 @@ verificado ago-2026. Se documentan aquí en vez de dejarlos sin registro,
 para que quede claro que es trabajo de ingeniería aprovechable, no código
 muerto candidato a borrar:
 
-- `soilMechanics.ts` — clasificación USCS, capacidad portante (Terzaghi),
-  ensayo SPT. Candidato natural: sección de mecánica de suelos del hub de
-  Ingeniería (hoy solo tiene calculadoras de esponjamiento/balance de
-  tierras, no clasificación de suelo formal).
+- `soilMechanics.ts` — clasificación USCS y módulos históricos de Terzaghi /
+  percolación aún sin contraste oficial; SPT se normaliza con Youd et al. (2001)
+  y asentamiento por capas con Schmertmann (1970). `mecanica-suelos/page.tsx`
+  consume el motor y comparte la tensión transcrita del informe con la zapata.
 - `cev.ts` — Calificación Energética de Vivienda (OGUC 4.1.10 / NCh853).
   Candidato: módulo térmico, como complemento al cálculo de transmitancia
   ya cableado.
@@ -290,6 +311,7 @@ completo; si supera ~700 KB se guarda sin el detalle y `resultadoOmitido=true`),
 `cifrasNoRespaldadas`, `editadoPor`, `editadoEn`) o `null`, `guardadoPor`, `guardadoEn`.
 
 Fuentes que lee (no crea colecciones nuevas):
+
 - Cronograma: `herramientas/programacion` (`NodoGantt`, preferido) o, si no existe,
   `cronograma` (`TareaGantt`); cruce con partidas por `presupuesto_partidas`.
   Hay dos cronogramas independientes en el repo; si ambos existen se usa el primero y se avisa.
@@ -399,13 +421,13 @@ una licitación previa a la obra se revisa dentro del proyecto/estudio que la co
 
 - `asistente_contratos/{rev_<16 hex>}` — `titulo`, `estado` (borrador|revisado|emitido),
   `documentos[{id:"d1".., nombre, rol(bases|tdr|contrato|expediente|adenda|consultas), origen(pdf|texto),
-  hash, paginas, paginasConTexto, escaneado, paginasSinTexto[], excluido, motivoExclusion, caracteres}]`
+hash, paginas, paginasConTexto, escaneado, paginasSinTexto[], excluido, motivoExclusion, caracteres}]`
   (máx. 8; **un PDF escaneado queda registrado y `excluido:true`: sin OCR no se lee**), `analizada`,
   `cacheKey` (SHA-256 de documentos + `VERSION_PROMPT`), `hashEntradas`, `analizandoDesde` (bloqueo
   anti doble clic, 6 min), `trazabilidad` (modelo, versionPrompt, creadoPor, creadoEn, entradasHash)
   y el análisis: `riesgos[]` (categoria, clausula, titulo, descripcion, severidad alta|media|baja,
   accionSugerida, impacto{tipo,descripcion,penalidadId}, `cita{documentoId,documento,pagina,cita,
-  verificada,extracto,motivo}`, `estado` pendiente|revisado|descartado, `editado`), `conflictos[]`
+verificada,extracto,motivo}`, `estado` pendiente|revisado|descartado, `editado`), `conflictos[]`
   (`citaA` y `citaB`), `noEncontrado[]` (con `posiblesApariciones`), `penalidades[]` (parámetros
   extraídos + `impacto` **calculado por el código** + `incluidaEnTotales`), `datosContrato`, `impacto`
   (resumen), `resumenVerificacion`, `advertencias[]`, `cobertura`. Las citas no verificadas se guardan

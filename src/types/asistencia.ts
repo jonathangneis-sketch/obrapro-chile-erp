@@ -4,17 +4,10 @@ import type { Timestamp } from "firebase/firestore";
 
 export type MetodoMarcaje = "qr_scan" | "capataz" | "manual_supervisor";
 export type TipoMarcaje =
-  | "entrada"
-  | "salida"
-  | "inicio_colacion"
-  | "fin_colacion";
+  "entrada" | "salida" | "inicio_colacion" | "fin_colacion";
 export type EstadoMarcaje = "valido" | "en_disputa" | "corregido" | "anulado";
 export type AccionAuditoria =
-  | "creado"
-  | "corregido"
-  | "anulado"
-  | "disputado"
-  | "resuelto";
+  "creado" | "corregido" | "anulado" | "disputado" | "resuelto";
 export type RolUsuario = "admin" | "rrhh" | "capataz" | "trabajador";
 
 // ─── Geo ──────────────────────────────────────────────────────────────────────
@@ -158,17 +151,6 @@ export const METODO_LABELS: Record<MetodoMarcaje, string> = {
   capataz: "Marcaje Capataz",
   manual_supervisor: "Manual Supervisor",
 };
-
-/**
- * Jornada diaria de REFERENCIA para jornada de lunes a viernes (5 días).
- * Ley 21.561 — 42 h/semana desde el 26-abr-2026.
- *
- * ⚠ ESTA CONSTANTE ASUME 5 DÍAS. En construcción, la semana de 6 días es
- * habitual y el umbral correcto es 42 / 6 = 7 h/día.
- * Para obtener el valor correcto por trabajador usa:
- *   `horasOrdinariasDesdeDistribucion(t.distribucionJornada)` de `@/types/rrhh`.
- */
-export const HORAS_JORNADA_DIARIA = 42 / 5; // 8,4 h — solo para jornada L-V
 
 /** Radio por defecto de geocerca en metros */
 export const GEOCERCA_RADIO_DEFAULT = 250;

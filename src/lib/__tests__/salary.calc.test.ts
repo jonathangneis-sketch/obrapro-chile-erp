@@ -18,6 +18,8 @@ describe("Motor de Liquidaciones (salary.calc)", () => {
       valorUF: 38000,
       utmVigente: 66000,
       immMensual: 500000,
+      jornadaSemanalHoras: 42,
+      periodo: "2026-10",
     };
 
     const resultado = calcularLiquidacionCompleta(input);

@@ -1,5 +1,6 @@
 "use client";
 import { BackLink } from "@/components/kernel/BackLink";
+import ProyectosResultadosAntiguos from "@/components/engineering/ProyectosResultadosAntiguos";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -409,6 +410,8 @@ export default function IngenieriaHubPage() {
           </div>
         </div>
       </motion.div>
+
+      <ProyectosResultadosAntiguos />
 
       {/* ── Grupos de módulos ────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-12">

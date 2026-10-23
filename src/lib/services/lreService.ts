@@ -25,6 +25,7 @@
  */
 
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 import type { Trabajador } from "@/types/rrhh";
 
 // ── Tipos públicos ──────────────────────────────────────────────────────────
@@ -197,6 +198,9 @@ export function generarLRE(
     );
   }
 
+  const [anioP, mesP] = periodo.split("-").map(Number);
+  const jornadaLegalDelPeriodo = resolverJornadaSemanalMaxima(new Date(Date.UTC(anioP, mesP, 0)));
+
   const filas: string[] = [CABECERA_LRE];
   let totalHaberesBrutos = 0;
   let totalLiquido = 0;
@@ -243,7 +247,9 @@ export function generarLRE(
       fechaIngreso: fechaISO(tr?.fechaIngreso),
       fechaTermino: fechaISO(tr?.fechaTermino),
       tipoContrato: mapTipoContrato(liq.tipoContrato ?? tr?.tipoContrato),
-      jornadaSemanal: 44, // Ley 40 horas: 44h en 2024-2025, bajar a 42 en 2026
+      // Ley 21.561: tope legal vigente al cierre del período (44 h hasta el
+      // 25-abr-2026, 42 h hasta el 25-abr-2028, 40 h después). Estaba fijo en 44.
+      jornadaSemanal: jornadaLegalDelPeriodo,
       diasTrabajados: liq.diasTrabajados ?? 30,
       sueldoBase: liq.sueldoBase ?? 0,
       gratificacion,

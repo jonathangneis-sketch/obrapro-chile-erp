@@ -16,13 +16,10 @@ export type {
 
 /** Tipo de instalación GLP — determina limitaciones reglamentarias */
 export type TipoInstalacionGLP =
-  | "CILINDROS_45KG"
-  | "TANQUE_120KG"
-  | "TANQUE_500KG"
-  | "TANQUE_1000KG";
+  "CILINDROS_45KG" | "TANQUE_120KG" | "TANQUE_500KG" | "TANQUE_1000KG";
 
 /** Método para calcular longitudes equivalentes de accesorios */
-export type MetodoFittings = "TABLA_IX" | "FACTOR_20PCT";
+export type MetodoFittings = "TABLA_IX" | "FACTOR_20PCT" | "LONGITUD_REAL";
 
 // ── Artefacto de gas ─────────────────────────────────────────────────────────
 
@@ -40,6 +37,8 @@ export interface GasTramoDomainInput {
   id: string;
   nombre: string;
   longitudFisicaM: number;
+  /** Longitud equivalente real de accesorios ingresada por el proyectista (m). */
+  longitudEquivalenteRealM?: number;
   diametroInteriorMm: number;
   material: "Cobre Tipo L" | "Cobre Tipo K" | "Acero Sch 40" | "PE SDR 11";
   /** Caudal simultáneo que circula por este tramo (m³/h) */
@@ -100,19 +99,6 @@ export interface QMSResult {
   factoresPorArtefacto: number[];
 }
 
-// ── Resultado batería ─────────────────────────────────────────────────────────
-
-export interface BateriaResult {
-  tipoInstalacion: TipoInstalacionGLP;
-  potenciaTotalKw: number;
-  caudalTotalM3h: number;
-  temperaturaDisenoCelsius: number;
-  tasaVaporizacionKgh: number; // kg/h por unidad al temp de diseño
-  cantidadUnidades: number;
-  cantidadMinimaPorRespaldo: number; // 2× para instalaciones críticas
-  warnings: string[];
-}
-
 // ── Resultado red completa ────────────────────────────────────────────────────
 
 export interface GasNetworkResult {
@@ -128,7 +114,6 @@ export interface GasNetworkResult {
   deltaPMaxPermitidoPa: number;
   presionNominalMbar: number;
   tramoCriticoId: string | null;
-  bateriaResult: BateriaResult | null;
   isValid: boolean;
   warnings: string[];
 }

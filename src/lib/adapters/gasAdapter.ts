@@ -1,10 +1,18 @@
 import { BaseEngineeringEngine } from "../engines/base.engine";
-import { GasEngine, GasSection, GasAuditResult, GasType } from "../engines/gas";
+import {
+  GasEngine,
+  GasSection,
+  GasAuditResult,
+  GasType,
+  GasFittingsLengthPolicy,
+} from "../engines/gas";
 import { BOMItemV1, ValidationResult } from "@/types/engineering";
 
 export interface GasInputPayload {
   sections: GasSection[];
   gasType: GasType;
+  /** Política declarada; un factor debe mostrarse como hipótesis de diseño. */
+  fittingsPolicy?: GasFittingsLengthPolicy;
 }
 
 export class GasEngineAdapter extends BaseEngineeringEngine<
@@ -27,7 +35,12 @@ export class GasEngineAdapter extends BaseEngineeringEngine<
   }
 
   calculate(input: GasInputPayload): GasAuditResult {
-    return GasEngine.auditNetwork(input.sections, input.gasType);
+    return GasEngine.auditNetwork(
+      input.sections,
+      input.gasType,
+      15,
+      input.fittingsPolicy,
+    );
   }
 
   toBOM(output: GasAuditResult): BOMItemV1[] {

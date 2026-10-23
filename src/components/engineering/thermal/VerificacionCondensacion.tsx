@@ -21,11 +21,9 @@
  * `CapaHomogenea` (lib/domain/thermal/types.ts) sólo guarda espesor y lambda,
  * porque el cálculo de transmitancia no necesita más. La condensación sí
  * requiere `mu` (resistencia a la difusión de vapor), así que se resuelve por
- * nombre contra `MATERIALES_CONDENSA`. Cuando una capa no calza con ningún
- * material conocido, NO se inventa un valor: se informa al usuario cuáles
- * quedaron sin resolver y se usa mu=1 (el caso más permisivo, que nunca
- * fabrica un riesgo inexistente). Un falso "todo OK" silencioso sería peor que
- * una advertencia visible.
+ * nombre desde el catálogo térmico compartido. Si una capa no calza, se informa
+ * y el resultado intersticial se etiqueta "verificar"; μ=1 solo permite
+ * mostrar una estimación, no declarar que el elemento está libre de riesgo.
  */
 
 import { useMemo, useState } from "react";
@@ -41,11 +39,7 @@ import type { CapaHomogenea, TipoElemento } from "@/lib/domain/thermal/types";
 
 /** Normaliza para comparar nombres sin depender de tildes ni mayúsculas. */
 function normalizar(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim();
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 }
 
 /**
@@ -147,6 +141,7 @@ export default function VerificacionCondensacion({
   if (!tipoMotor || !resultado) return null;
 
   const riesgo = resultado.hasCondensationRisk;
+  const faltanMu = sinResolver.length > 0;
 
   const inputStyle: React.CSSProperties = {
     width: 52,
@@ -173,7 +168,7 @@ export default function VerificacionCondensacion({
       transition={{ duration: 0.175 }}
       style={{
         marginTop: 10,
-        border: `1px solid ${riesgo ? "var(--danger, #D64545)" : "var(--border-default)"}`,
+        border: `1px solid ${riesgo ? "var(--danger, #D64545)" : faltanMu ? "var(--warning, #C77700)" : "var(--border-default)"}`,
         borderRadius: 8,
         background: "var(--bg-elevated)",
         overflow: "hidden",
@@ -191,7 +186,10 @@ export default function VerificacionCondensacion({
           background: "var(--bg-surface)",
         }}
       >
-        <Droplets size={13} style={{ color: "var(--primary)", flexShrink: 0 }} />
+        <Droplets
+          size={13}
+          style={{ color: "var(--primary)", flexShrink: 0 }}
+        />
         <span
           style={{
             fontSize: 11,
@@ -275,18 +273,37 @@ export default function VerificacionCondensacion({
           borderTop: "1px solid var(--border-subtle)",
           background: riesgo
             ? "color-mix(in srgb, var(--danger, #D64545) 8%, transparent)"
-            : "color-mix(in srgb, var(--success, #2E9E6B) 8%, transparent)",
+            : faltanMu
+              ? "color-mix(in srgb, var(--warning, #C77700) 8%, transparent)"
+              : "color-mix(in srgb, var(--success, #2E9E6B) 8%, transparent)",
         }}
       >
         {riesgo ? (
           <AlertTriangle
             size={14}
-            style={{ color: "var(--danger, #D64545)", flexShrink: 0, marginTop: 1 }}
+            style={{
+              color: "var(--danger, #D64545)",
+              flexShrink: 0,
+              marginTop: 1,
+            }}
+          />
+        ) : faltanMu ? (
+          <Info
+            size={14}
+            style={{
+              color: "var(--warning, #C77700)",
+              flexShrink: 0,
+              marginTop: 1,
+            }}
           />
         ) : (
           <CheckCircle2
             size={14}
-            style={{ color: "var(--success, #2E9E6B)", flexShrink: 0, marginTop: 1 }}
+            style={{
+              color: "var(--success, #2E9E6B)",
+              flexShrink: 0,
+              marginTop: 1,
+            }}
           />
         )}
         <div style={{ minWidth: 0 }}>
@@ -298,14 +315,28 @@ export default function VerificacionCondensacion({
             }}
           >
             {riesgo
-              ? "Riesgo de condensación detectado"
-              : "Sin riesgo de condensación"}
+              ? faltanMu
+                ? "Riesgo detectado · parámetros por verificar"
+                : "Riesgo de condensación detectado"
+              : faltanMu
+                ? "Verificar · falta μ de una o más capas"
+                : "Sin riesgo detectado en esta estimación"}
           </div>
           {riesgo && resultado.criticalLayerName && (
-            <div style={{ fontSize: 10, color: "var(--text-secondary)", marginTop: 2 }}>
+            <div
+              style={{
+                fontSize: 10,
+                color: "var(--text-secondary)",
+                marginTop: 2,
+              }}
+            >
               Capa crítica: <strong>{resultado.criticalLayerName}</strong>
               {resultado.requiresVaporBarrier && (
-                <> · Requiere <strong>barrera de vapor</strong> por el lado cálido</>
+                <>
+                  {" "}
+                  · Requiere <strong>barrera de vapor</strong> por el lado
+                  cálido
+                </>
               )}
             </div>
           )}
@@ -329,12 +360,20 @@ export default function VerificacionCondensacion({
           {superficial.cumple ? (
             <CheckCircle2
               size={14}
-              style={{ color: "var(--success, #2E9E6B)", flexShrink: 0, marginTop: 1 }}
+              style={{
+                color: "var(--success, #2E9E6B)",
+                flexShrink: 0,
+                marginTop: 1,
+              }}
             />
           ) : (
             <AlertTriangle
               size={14}
-              style={{ color: "var(--warning, #C77700)", flexShrink: 0, marginTop: 1 }}
+              style={{
+                color: "var(--warning, #C77700)",
+                flexShrink: 0,
+                marginTop: 1,
+              }}
             />
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -367,8 +406,9 @@ export default function VerificacionCondensacion({
                 fontFamily: "var(--font-mono, monospace)",
               }}
             >
-              fRsi {superficial.fRsi.toFixed(3)} {superficial.cumple ? "≥" : "<"}{" "}
-              fRsi,mín {superficial.fRsiMin.toFixed(3)} · superficie{" "}
+              fRsi {superficial.fRsi.toFixed(3)}{" "}
+              {superficial.cumple ? "≥" : "<"} fRsi,mín{" "}
+              {superficial.fRsiMin.toFixed(3)} · superficie{" "}
               {superficial.tSuperficial.toFixed(1)} °C · rocío{" "}
               {superficial.tRocio.toFixed(1)} °C
             </div>
@@ -455,9 +495,8 @@ export default function VerificacionCondensacion({
             <strong style={{ color: "var(--text-secondary)" }}>
               {sinResolver.join(", ")}
             </strong>
-            . Se asumió μ=1 (permeable), el supuesto más permisivo — el riesgo
-            real puede ser mayor. Renombra la capa según la biblioteca
-            (ej. «EPS», «Lana de Vidrio», «Volcanita») para un cálculo exacto.
+            . La estimación usa μ=1 solo como valor provisional y no confirma
+            ausencia de riesgo. Completa μ desde la ficha técnica del producto.
           </span>
         </div>
       )}

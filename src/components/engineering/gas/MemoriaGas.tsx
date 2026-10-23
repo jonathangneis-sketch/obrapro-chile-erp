@@ -21,7 +21,6 @@ import {
   Eye,
   Database,
   MapPin,
-  Gauge,
   ShieldAlert,
   Home,
 } from "lucide-react";
@@ -53,8 +52,11 @@ import type { MemoriaExplicativa } from "@/lib/memoria-template";
 import { projectService } from "@/lib/services/projectService";
 import { BOMService } from "@/lib/services/bomService";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";
 import { IsometricoGas } from "./IsometricoGas";
 import VerificacionDS66 from "./VerificacionDS66";
+import DimensionamientoGLP from "./DimensionamientoGLP";
+import type { ResumenEquipoGLP } from "@/lib/gas/ds66";
 
 // ── Artefactos de referencia ──────────────────────────────────────────────────
 
@@ -219,6 +221,10 @@ function normalizeEstado(raw: unknown): GasProyectoEstado {
           s.diameterMm ?? s.diametroInteriorMm ?? 13.84,
         ),
         caudalM3h: Number(s.flowRateM3h ?? s.caudalM3h ?? 0.39),
+        longitudEquivalenteRealM:
+          typeof s.longitudEquivalenteRealM === "number"
+            ? s.longitudEquivalenteRealM
+            : undefined,
         material: "Cobre Tipo L" as const,
         artefacto: String(s.artefacto || ""),
         fittings: (s.fittings as GasFittings) || { ...DEFAULT_FITTINGS },
@@ -265,6 +271,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
     "IDLE" | "SAVING" | "SUCCESS" | "ERROR"
   >("IDLE");
   const [isoUri, setIsoUri] = useState("");
+  const [resumenGLP, setResumenGLP] = useState<ResumenEquipoGLP | null>(null);
 
   // ── Persistencia Firestore ────────────────────────────────────────────────
   const {
@@ -272,6 +279,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
     setEstado,
     cargando,
     version,
+    metadata,
   } = useEstadoHerramienta<GasProyectoEstado>(
     projectId ?? null,
     "gas-proyecto",
@@ -376,16 +384,8 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       tempDiseno,
       metodoFittings,
       artefactos,
-      tipoInstalacionGLP,
     );
-  }, [
-    tramos,
-    gasType,
-    tempDiseno,
-    metodoFittings,
-    artefactos,
-    tipoInstalacionGLP,
-  ]);
+  }, [tramos, gasType, tempDiseno, metodoFittings, artefactos]);
 
   const maxVelocidad = useMemo(
     () =>
@@ -396,8 +396,15 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   );
 
   const bomMaterials = useMemo(
-    () => BOMService.extractFromGasDDD(tramos, gasType, resultado),
-    [tramos, gasType, resultado],
+    () =>
+      BOMService.extractFromGasDDD(
+        tramos,
+        gasType,
+        gasType === "GLP" && tipoInstalacionGLP === "CILINDROS_45KG"
+          ? resumenGLP
+          : null,
+      ),
+    [tramos, gasType, tipoInstalacionGLP, resumenGLP],
   );
 
   // ── Auditoría Tipo A — DS N°66 Art. 61-63 ───────────────────────────────
@@ -482,6 +489,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             id: String(row.id || uid()),
             nombre: String(row.nombre || ""),
             longitudFisicaM: Number(row.longitudFisicaM) || 0,
+            longitudEquivalenteRealM:
+              row.longitudEquivalenteRealM === "" ||
+              row.longitudEquivalenteRealM === undefined
+                ? existing?.longitudEquivalenteRealM
+                : Math.max(0, Number(row.longitudEquivalenteRealM) || 0),
             diametroInteriorMm: Number(row.diametroInteriorMm) || 0,
             caudalM3h:
               Number(row.caudalM3h) || (existing?.caudalM3h ?? defaultQ),
@@ -513,6 +525,12 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       label: "L. Fís. (m)",
       type: "number",
       width: "8%",
+    },
+    {
+      key: "longitudEquivalenteRealM",
+      label: "L eq real (m)",
+      type: "number",
+      width: "9%",
     },
     { key: "caudalM3h", label: "Q (m³/h)", type: "number", width: "9%" },
     {
@@ -554,6 +572,10 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             <div className="w-6 h-6 rounded-full bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <CheckCircle2 size={14} />
             </div>
+          ) : val === "VERIFICAR" ? (
+            <div className="w-6 h-6 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+              <AlertTriangle size={14} />
+            </div>
           ) : (
             <div className="w-6 h-6 rounded-full bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] flex items-center justify-center animate-pulse">
               <AlertTriangle size={14} />
@@ -573,12 +595,19 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           nombre: t.nombre,
           artefacto: t.artefacto || "",
           longitudFisicaM: t.longitudFisicaM,
+          longitudEquivalenteRealM: t.longitudEquivalenteRealM ?? "",
           caudalM3h: t.caudalM3h,
           diametroInteriorMm: t.diametroInteriorMm,
           material: t.material,
           deltaPPa: res ? (res.deltaPMbar * 100).toFixed(1) : "—",
           deltaPAcumPa: res ? (res.deltaPAcumMbar * 100).toFixed(1) : "—",
-          status: res?.isValid ? "CUMPLE" : "FALLA",
+          status: res?.warnings.some((warning) =>
+            warning.startsWith("VERIFICAR_"),
+          )
+            ? "VERIFICAR"
+            : res?.isValid
+              ? "CUMPLE"
+              : "FALLA",
         };
       }),
     [tramos, resultado],
@@ -606,6 +635,10 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           isometricDataUri: isoUri,
           networkResult: resultado,
           auditResult: null,
+          equipoGLP:
+            gasType === "GLP" && tipoInstalacionGLP === "CILINDROS_45KG"
+              ? resumenGLP
+              : null,
         });
         if (isPreview) {
           window.open(URL.createObjectURL(doc.output("blob")), "_blank");
@@ -625,6 +658,9 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       effectiveProjectId,
       bomMaterials,
       isoUri,
+      resumenGLP,
+      gasType,
+      tipoInstalacionGLP,
     ],
   );
 
@@ -716,6 +752,14 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="pb-24" style={{ background: "var(--bg-base)" }}>
+      <div className="mx-4 mt-4">
+        <AvisoMotorObsoleto
+          projectId={projectId ?? null}
+          herramienta="gas-proyecto"
+          metadata={metadata}
+          correccion="En 0.28.0 se corrigió Renouard BP: las memorias anteriores podían subestimar aproximadamente 11,5 veces la pérdida de carga."
+        />
+      </div>
       {/* ── HEADER ───────────────────────────────────────────────────────── */}
       <div
         className="relative overflow-hidden rounded-2xl border m-4 md:m-6"
@@ -792,7 +836,13 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 border: "1px solid var(--border-default)",
               }}
             >
-              {(["TABLA_IX", "FACTOR_20PCT"] as MetodoFittings[]).map((m) => (
+              {(
+                [
+                  "TABLA_IX",
+                  "FACTOR_20PCT",
+                  "LONGITUD_REAL",
+                ] as MetodoFittings[]
+              ).map((m) => (
                 <button
                   key={m}
                   onClick={() => patchEstado({ metodoFittings: m })}
@@ -803,7 +853,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                     color: metodoFittings === m ? "#fff" : "var(--text-muted)",
                   }}
                 >
-                  {m === "TABLA_IX" ? "Tabla IX" : "20%"}
+                  {m === "TABLA_IX"
+                    ? "Tabla IX"
+                    : m === "FACTOR_20PCT"
+                      ? "+20%"
+                      : "L eq real"}
                 </button>
               ))}
             </div>
@@ -1085,8 +1139,10 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               >
                 ΔP (mmCa) = 232000 × d × L_eq × Q^1.82 / D^4.82 ·{" "}
                 {metodoFittings === "TABLA_IX"
-                  ? "Tabla IX accesorios"
-                  : "Accesorios: factor 20% longitud física"}
+                  ? "Longitudes equivalentes: Tabla IX DS N°66"
+                  : metodoFittings === "FACTOR_20PCT"
+                    ? "Se asumió +20 % de la longitud física por accesorios (supuesto de diseño)"
+                    : "Longitud equivalente real de accesorios ingresada por tramo"}
               </p>
             </div>
             <button
@@ -1119,9 +1175,9 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           </div>
         </div>
 
-        {/* ── QMS + BATERÍA ──────────────────────────────────────────────── */}
-        {resultado && (resultado.qmsResult || resultado.bateriaResult) && (
-          <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-4">
+        {/* ── QMS ──────────────────────────────────────────────── */}
+        {resultado && resultado.qmsResult && (
+          <div className="grid grid-cols-1 gap-4">
             {/* QMS */}
             {resultado.qmsResult && (
               <div
@@ -1277,102 +1333,6 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                       </tr>
                     </tfoot>
                   </table>
-                </div>
-              </div>
-            )}
-
-            {/* Batería GLP */}
-            {resultado.bateriaResult && (
-              <div
-                className="rounded-xl border shadow-card"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                  borderTop: "2px solid #EA580C",
-                }}
-              >
-                <div
-                  className="flex items-center gap-2 px-4 py-3 border-b"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                >
-                  <Gauge size={13} style={{ color: "#EA580C" }} />
-                  <p
-                    className="text-[10px] font-black uppercase tracking-widest"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    Batería / Estanque GLP
-                  </p>
-                  <span
-                    className="text-[9.5px] px-1.5 py-0.5 rounded font-black ml-auto"
-                    style={{
-                      background: "rgba(234,88,12,0.1)",
-                      color: "#C2410C",
-                    }}
-                  >
-                    DS N°66 Anexo B
-                  </span>
-                </div>
-                <div className="p-3 space-y-1.5">
-                  {[
-                    [
-                      "Tipo instalación",
-                      resultado.bateriaResult.tipoInstalacion.replace(
-                        /_/g,
-                        " ",
-                      ),
-                    ],
-                    [
-                      "Potencia total",
-                      `${resultado.bateriaResult.potenciaTotalKw.toFixed(2)} kW`,
-                    ],
-                    [
-                      "Caudal total",
-                      `${resultado.bateriaResult.caudalTotalM3h.toFixed(4)} m³/h`,
-                    ],
-                    [
-                      "T° diseño",
-                      `${resultado.bateriaResult.temperaturaDisenoCelsius}°C`,
-                    ],
-                    [
-                      "Tasa vaporización",
-                      `${resultado.bateriaResult.tasaVaporizacionKgh.toFixed(3)} kg/h/unidad`,
-                    ],
-                    [
-                      "Unidades operación",
-                      String(resultado.bateriaResult.cantidadUnidades),
-                    ],
-                    [
-                      "Batería doble (DS66)",
-                      String(resultado.bateriaResult.cantidadMinimaPorRespaldo),
-                    ],
-                  ].map(([k, v]) => (
-                    <div
-                      key={k}
-                      className="flex justify-between gap-3 py-1 border-b"
-                      style={{
-                        borderColor: "var(--border-subtle)",
-                        fontSize: "9.5px",
-                      }}
-                    >
-                      <span style={{ color: "var(--text-muted)" }}>{k}</span>
-                      <span
-                        className="font-mono font-bold text-right min-w-0 break-words"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        {v}
-                      </span>
-                    </div>
-                  ))}
-                  {resultado.bateriaResult.warnings.length > 0 && (
-                    <div
-                      className="mt-2 text-[9.5px] font-semibold"
-                      style={{ color: "#DC2626" }}
-                    >
-                      {resultado.bateriaResult.warnings.map((w, i) => (
-                        <div key={i}>• {w}</div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
             )}
@@ -1815,6 +1775,15 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
         {/* ── ISOMÉTRICO ─────────────────────────────────────────────────── */}
         <IsometricoGas segments={tramos} onImageGenerated={setIsoUri} />
+
+        {/* ── EQUIPO DE CILINDROS GLP (DS 66 arts. 62–66) ────────────────── */}
+        {gasType === "GLP" && tipoInstalacionGLP === "CILINDROS_45KG" && (
+          <DimensionamientoGLP
+            projectId={projectId ?? null}
+            comunaProyecto={comuna}
+            onResumen={setResumenGLP}
+          />
+        )}
 
         {/* ── VERIFICACIÓN DS 66 ─────────────────────────────────────────── */}
         <VerificacionDS66

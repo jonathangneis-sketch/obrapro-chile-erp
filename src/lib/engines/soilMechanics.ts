@@ -1,7 +1,12 @@
 /**
- * MOTOR MECÁNICA DE SUELOS — Pre-dimensionamiento Geotécnico
- * NCh 1508 (Mecánica de Suelos) / NCh 2369 (Fundaciones) / DS N°61
- * Módulos: USCS, Terzaghi, SPT, asentamiento, percolación
+ * MOTOR MECÁNICA DE SUELOS — cálculos de referencia geotécnica.
+ *
+ * `calcSPT` aplica la normalización de Youd et al. (2001), no una correlación
+ * chilena de capacidad portante. `calcAsentamientoPorCapas` aplica la suma por
+ * capas de Schmertmann (1970); Es, Iz y los factores C1/C2 deben venir del
+ * estudio profesional. Los módulos históricos de Terzaghi y percolación no
+ * están contrastados con el texto oficial chileno y no deben presentarse como
+ * resultados normativos.
  */
 
 // ── CLASIFICACIÓN USCS ─────────────────────────────────────────────────────────
@@ -48,20 +53,51 @@ export interface TerzaghiResult {
 // ── SPT — Correlaciones ───────────────────────────────────────────────────────
 
 export interface SPTResult {
-  N_corregido: number; // N1(60)
-  phi_grados?: number; // Solo para arenas
-  qu_kPa?: number; // Resistencia compresión simple (arcillas)
-  clasificacion: string;
-  capacidadPortante_kNm2: number;
+  /** Cuenta normalizada (N1)60; null si falta un factor tabulado por la fuente. */
+  N1_60: number | null;
+  factores: {
+    CN: number;
+    CE: number;
+    CB: number;
+    CR: number;
+    CS: number;
+  } | null;
+  estado: "referencia_literatura" | "verificar";
   observaciones: string[];
 }
 
-// ── ASENTAMIENTO ELÁSTICO ─────────────────────────────────────────────────────
+export interface SPTInput {
+  N_medido: number;
+  esfuerzoVerticalEfectivoKPa: number;
+  relacionEnergiaPct: number;
+  diametroPerforacionMm: number;
+  largoBarrasM: number;
+  muestreador: "estandar" | "sin_liners";
+  /** Debe declararse para un muestreador sin liners (Youd et al., Tabla 2: 1,1–1,3). */
+  factorMuestreador?: number;
+}
 
-export interface AsentamientoResult {
-  deltasMm: number;
-  deltaMaxPermMm: number;
-  cumple: boolean;
+export interface CapaAsentamientoSchmertmann {
+  espesorM: number;
+  moduloElasticidadMPa: number;
+  /** Factor Iz leído del diagrama de Schmertmann para esta capa. */
+  Iz: number;
+}
+
+export interface AsentamientoSchmertmannInput {
+  presionNetaKPa: number;
+  /** Correcciones C1 y C2 calculadas/seleccionadas desde el estudio, sin defaults. */
+  C1: number;
+  C2: number;
+  capas: CapaAsentamientoSchmertmann[];
+}
+
+// ── ASENTAMIENTO POR CAPAS — Schmertmann (método de literatura) ───────────────
+
+export interface AsentamientoSchmertmannResult {
+  asentamientoMm: number;
+  aportesCapasMm: number[];
+  estado: "referencia_literatura";
   observaciones: string[];
 }
 
@@ -231,130 +267,151 @@ export class SoilMechanicsEngine {
 
   // ── CORRELACIONES SPT ───────────────────────────────────────────────────────
 
-  static calcSPT(
-    N_campo: number,
-    tipoSuelo: "arena" | "arcilla",
-    profundidadM: number,
-    gamma: number,
-  ): SPTResult {
-    const obs: string[] = [];
-
-    // Corrección por energía y confinamiento: N1(60) (simplificado)
-    const sigma_v = gamma * profundidadM;
-    const CN = sigma_v > 0 ? Math.min(2.0, Math.sqrt(100 / sigma_v)) : 1.0;
-    const N_corr = Math.round(N_campo * CN);
-
-    let phi_grados: number | undefined;
-    let qu_kPa: number | undefined;
-    let clasificacion = "";
-    let qAdm_kNm2 = 0;
-
-    if (tipoSuelo === "arena") {
-      // Correlación Peck et al. φ vs N
-      if (N_corr < 4) {
-        phi_grados = 25;
-        clasificacion = "Arena muy suelta";
-        qAdm_kNm2 = 30;
-      } else if (N_corr < 10) {
-        phi_grados = 28;
-        clasificacion = "Arena suelta";
-        qAdm_kNm2 = 75;
-      } else if (N_corr < 30) {
-        phi_grados = 33;
-        clasificacion = "Arena media";
-        qAdm_kNm2 = 150;
-      } else if (N_corr < 50) {
-        phi_grados = 38;
-        clasificacion = "Arena densa";
-        qAdm_kNm2 = 250;
-      } else {
-        phi_grados = 42;
-        clasificacion = "Arena muy densa";
-        qAdm_kNm2 = 400;
-      }
-      obs.push(`φ ≈ ${phi_grados}° (correlación Peck et al. — referencia)`);
-    } else {
-      // Correlación Terzaghi & Peck qu vs N (arcillas)
-      if (N_corr < 2) {
-        qu_kPa = 25;
-        clasificacion = "Arcilla muy blanda";
-        qAdm_kNm2 = 25;
-      } else if (N_corr < 4) {
-        qu_kPa = 50;
-        clasificacion = "Arcilla blanda";
-        qAdm_kNm2 = 50;
-      } else if (N_corr < 8) {
-        qu_kPa = 100;
-        clasificacion = "Arcilla media";
-        qAdm_kNm2 = 100;
-      } else if (N_corr < 15) {
-        qu_kPa = 200;
-        clasificacion = "Arcilla firme";
-        qAdm_kNm2 = 200;
-      } else if (N_corr < 30) {
-        qu_kPa = 400;
-        clasificacion = "Arcilla rígida";
-        qAdm_kNm2 = 300;
-      } else {
-        qu_kPa = 800;
-        clasificacion = "Arcilla muy rígida";
-        qAdm_kNm2 = 400;
-      }
-      obs.push(`qu ≈ ${qu_kPa} kPa (correlación Terzaghi & Peck — referencia)`);
+  static calcSPT(input: SPTInput): SPTResult {
+    const {
+      N_medido,
+      esfuerzoVerticalEfectivoKPa,
+      relacionEnergiaPct,
+      diametroPerforacionMm,
+      largoBarrasM,
+      muestreador,
+      factorMuestreador,
+    } = input;
+    if (
+      !Number.isInteger(N_medido) ||
+      N_medido < 0 ||
+      !Number.isFinite(esfuerzoVerticalEfectivoKPa) ||
+      esfuerzoVerticalEfectivoKPa <= 0 ||
+      !Number.isFinite(relacionEnergiaPct) ||
+      relacionEnergiaPct <= 0 ||
+      !Number.isFinite(diametroPerforacionMm) ||
+      !Number.isFinite(largoBarrasM) ||
+      largoBarrasM <= 0
+    ) {
+      throw new RangeError(
+        "Los datos SPT deben ser positivos y finitos; N medido debe ser entero no negativo.",
+      );
     }
 
-    obs.push(
-      "Correlaciones empíricas — requieren validación con ensayos de laboratorio",
-    );
-    obs.push(
-      `N_campo = ${N_campo} | CN = ${CN.toFixed(2)} | N1(60) = ${N_corr}`,
-    );
+    const obs = [
+      "Método de literatura para normalizar SPT: Youd et al. (2001), ecuaciones 8–9 y Tabla 2; no determina φ, qu ni tensión admisible.",
+    ];
+    const CN = Math.min(1.7, Math.sqrt(100 / esfuerzoVerticalEfectivoKPa));
+    const CE = relacionEnergiaPct / 60;
+    const CB =
+      diametroPerforacionMm >= 65 && diametroPerforacionMm <= 115
+        ? 1
+        : diametroPerforacionMm === 150
+          ? 1.05
+          : diametroPerforacionMm === 200
+            ? 1.15
+            : null;
+    const CR =
+      largoBarrasM < 3
+        ? 0.75
+        : largoBarrasM < 4
+          ? 0.8
+          : largoBarrasM < 6
+            ? 0.85
+            : largoBarrasM < 10
+              ? 0.95
+              : largoBarrasM <= 30
+                ? 1
+                : null;
+    const CS =
+      muestreador === "estandar"
+        ? 1
+        : factorMuestreador !== undefined &&
+            factorMuestreador >= 1.1 &&
+            factorMuestreador <= 1.3
+          ? factorMuestreador
+          : null;
 
+    if (CB === null)
+      obs.push(
+        `Diámetro de perforación ${diametroPerforacionMm} mm sin factor tabulado en Youd et al. (2001), Tabla 2.`,
+      );
+    if (CR === null)
+      obs.push(
+        `Largo de barras ${largoBarrasM} m fuera del rango tabulado en Youd et al. (2001), Tabla 2 (hasta 30 m).`,
+      );
+    if (CS === null)
+      obs.push(
+        "Para muestreador sin liners, declara CS dentro del rango 1,1–1,3 de Youd et al. (2001), Tabla 2.",
+      );
+    if (CB === null || CR === null || CS === null) {
+      return {
+        N1_60: null,
+        factores: null,
+        estado: "verificar",
+        observaciones: obs,
+      };
+    }
+
+    const factores = { CN, CE, CB, CR, CS };
+    const N1_60 = N_medido * CN * CE * CB * CR * CS;
     return {
-      N_corregido: N_corr,
-      phi_grados,
-      qu_kPa,
-      clasificacion,
-      capacidadPortante_kNm2: qAdm_kNm2,
+      N1_60: Number(N1_60.toFixed(2)),
+      factores: Object.fromEntries(
+        Object.entries(factores).map(([key, value]) => [
+          key,
+          Number(value.toFixed(2)),
+        ]),
+      ) as SPTResult["factores"],
+      estado: "referencia_literatura",
       observaciones: obs,
     };
   }
 
-  // ── ASENTAMIENTO ELÁSTICO (simplificado) ─────────────────────────────────────
+  // ── ASENTAMIENTO POR CAPAS — Schmertmann 1970, método de literatura ───────────
 
-  static calcAsentamiento(
-    qKNm2: number,
-    BM: number,
-    nuPoissonRatio: number,
-    EMpa: number,
-    Iz: number = 0.5,
-  ): AsentamientoResult {
-    const obs: string[] = [];
-    // Asentamiento elástico inmediato (teoría de elasticidad, Poulos & Davis /
-    // Das "Principles of Foundation Engineering"): δ = q·B·(1-ν²)/E·Iz
-    // Nota: esto NO es el método de Schmertmann (que usa un factor de influencia
-    // de deformación por capas, Iz variable con la profundidad) — corregida
-    // una atribución incorrecta de una revisión anterior de este archivo.
-    const E_kNm2 = EMpa * 1000;
-    const deltaM = ((qKNm2 * BM * (1 - nuPoissonRatio ** 2)) / E_kNm2) * Iz;
-    const deltaMm = deltaM * 1000;
-    // Límite asentamiento diferencial recomendado: 25mm (edificios convencionales)
-    const deltaMaxMm = 25;
-    const cumple = deltaMm <= deltaMaxMm;
-
-    if (!cumple)
-      obs.push(
-        `Asentamiento ${deltaMm.toFixed(1)}mm > ${deltaMaxMm}mm — Aumentar rigidez o reducir carga`,
+  static calcAsentamientoPorCapas(
+    input: AsentamientoSchmertmannInput,
+  ): AsentamientoSchmertmannResult {
+    const { presionNetaKPa, C1, C2, capas } = input;
+    if (!Number.isFinite(presionNetaKPa) || presionNetaKPa <= 0) {
+      throw new RangeError("La presión neta debe ser positiva y finita (kPa).");
+    }
+    if (!Number.isFinite(C1) || C1 <= 0 || !Number.isFinite(C2) || C2 <= 0) {
+      throw new RangeError(
+        "C1 y C2 deben ser positivos, finitos y declarados desde el método/estudio.",
       );
-    obs.push(
-      "Fórmula simplificada — Para suelos estratificados usar método de capas (NCh 1508)",
+    }
+    if (!Array.isArray(capas) || capas.length === 0) {
+      throw new RangeError("Declara al menos una capa de suelo.");
+    }
+
+    const aportesM = capas.map((capa, indice) => {
+      if (
+        !Number.isFinite(capa.espesorM) ||
+        capa.espesorM <= 0 ||
+        !Number.isFinite(capa.moduloElasticidadMPa) ||
+        capa.moduloElasticidadMPa <= 0 ||
+        !Number.isFinite(capa.Iz) ||
+        capa.Iz < 0
+      ) {
+        throw new RangeError(
+          `Los datos de la capa ${indice + 1} deben ser finitos; espesor y Es positivos e Iz no negativo.`,
+        );
+      }
+      const EsKPa = capa.moduloElasticidadMPa * 1000;
+      return (C1 * C2 * presionNetaKPa * capa.Iz * capa.espesorM) / EsKPa;
+    });
+    const aportesCapasMm = aportesM.map((aporteM) =>
+      Number((aporteM * 1000).toFixed(2)),
+    );
+    const asentamientoMm = Number(
+      (aportesM.reduce((total, aporte) => total + aporte, 0) * 1000).toFixed(2),
     );
 
     return {
-      deltasMm: Number(deltaMm.toFixed(1)),
-      deltaMaxPermMm: deltaMaxMm,
-      cumple,
-      observaciones: obs,
+      asentamientoMm,
+      aportesCapasMm,
+      estado: "referencia_literatura",
+      observaciones: [
+        "Método de literatura: Schmertmann (1970), ASCE, ecuación de asentamiento por integración de Iz·Δz/Es. C1, C2, Iz y Es deben venir del estudio geotécnico y verificarse por el profesional responsable.",
+        "No se compara con un límite admisible: el resultado es una estimación de referencia, no una verificación normativa chilena.",
+      ],
     };
   }
 

@@ -574,12 +574,11 @@ export function calcularCostoCCAF(
  * Se resuelve por FECHA y no como constante fija: el límite semanal cambia
  * por calendario legal, no es una regla de negocio de la organización.
  */
-export function resolverJornadaSemanalMaxima(
-  fecha: Date | string = new Date(),
-): number {
+export function resolverJornadaSemanalMaxima(fecha: Date | string): number {
   const f = typeof fecha === "string" ? new Date(fecha) : fecha;
   const t = f.getTime();
-  if (Number.isNaN(t)) return 42;
+  if (Number.isNaN(t))
+    throw new RangeError("La fecha de vigencia de jornada no es válida.");
   if (t < Date.UTC(2024, 3, 26)) return 45;
   if (t < Date.UTC(2026, 3, 26)) return 44;
   if (t < Date.UTC(2028, 3, 26)) return 42;

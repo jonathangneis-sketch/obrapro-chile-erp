@@ -4,6 +4,11 @@
  * Referencia: NCh 1973:2014, Art. 4.1.10 OGUC, Res. Exenta MINVU N°1636
  */
 
+import {
+  conductividadMateriales,
+  resistenciasSuperficiales,
+} from "@/lib/data/thermalData";
+
 export interface MaterialLayerC {
   id: string;
   nombre: string;
@@ -49,18 +54,24 @@ export interface ChartPoint {
   hasCondensation: boolean;
 }
 
-// Resistencias superficiales (NCh 853:2021 / ISO 6946)
-// Fuente: cálculos normativos ObraPro:
-//   - Muro (flujo horizontal): Rsi=0.12, Rse=0.05 (viento < 10 km/h)
-//   - Si viento > 10 km/h: Rse = 0 (condición más desfavorable NCh 853)
-//   - Techo (flujo ascendente en invierno): Rsi=0.10, Rse=0.04
-//   - Piso ventilado (flujo descendente): Rsi=0.17, Rse=0.04
+function resistenciaSuperficial(
+  flujo: "horizontal" | "ascendente" | "descendente",
+) {
+  const resistencia = resistenciasSuperficiales.find(
+    (item) => item.flujo === flujo,
+  );
+  if (!resistencia)
+    throw new Error(`Falta resistencia superficial para flujo ${flujo}.`);
+  return resistencia;
+}
+
+// Se deriva del mismo catálogo que usa thermal.ts para evitar resistencias distintas.
 export const RSI_DEFAULT = {
-  muro: 0.12, // m²K/W — NCh 853:2021 Tabla 7, flujo horizontal
-  techo: 0.1, // m²K/W — NCh 853:2021 Tabla 7, flujo ascendente
-  piso: 0.17, // m²K/W — NCh 853:2021 Tabla 7, flujo descendente
+  muro: resistenciaSuperficial("horizontal").Rsi,
+  techo: resistenciaSuperficial("ascendente").Rsi,
+  piso: resistenciaSuperficial("descendente").Rsi,
 };
-export const RSE_DEFAULT = 0.05; // m²K/W — sin viento (< 10 km/h) per notebook
+export const RSE_DEFAULT = resistenciaSuperficial("horizontal").Rse;
 
 /**
  * Presión de vapor de saturación según Magnus (ASHRAE / NCh 1973)
@@ -337,22 +348,16 @@ export function calcularCondensacion(
 }
 
 // Catálogo de materiales con resistencia al vapor (mu)
-export const MATERIALES_CONDENSA = [
-  { nombre: "Hormigón Armado", lambda: 1.63, mu: 80 },
-  { nombre: "Mortero de Cemento", lambda: 1.4, mu: 25 },
-  { nombre: "Ladrillo Cerámico", lambda: 0.7, mu: 10 },
-  { nombre: "Bloque Hormigón", lambda: 0.99, mu: 10 },
-  { nombre: "EPS (Poliestireno exp.)", lambda: 0.04, mu: 60 },
-  { nombre: "XPS (Poliestireno ext.)", lambda: 0.03, mu: 150 },
-  { nombre: "Lana de Vidrio", lambda: 0.04, mu: 1 },
-  { nombre: "Lana de Roca", lambda: 0.04, mu: 1 },
-  { nombre: "Poliuretano (PUR)", lambda: 0.025, mu: 60 },
-  { nombre: "Volcanita / Yeso", lambda: 0.24, mu: 8 },
-  { nombre: "OSB / Madera Tablero", lambda: 0.13, mu: 200 },
-  { nombre: "Madera Pino Radiata", lambda: 0.12, mu: 50 },
-  { nombre: "Estuco Exterior", lambda: 1.0, mu: 25 },
-  { nombre: "Cámara de Aire 20mm", lambda: 0.18, mu: 1 },
-  { nombre: "Pizarreño Fibrocemento", lambda: 0.35, mu: 30 },
-  { nombre: "Policarbonato (panel)", lambda: 0.19, mu: 2500 },
-  { nombre: "Barrera de Vapor PE", lambda: 0.5, mu: 50000 },
-];
+/** Catálogo compartido: λ viene de la misma fuente que Memoria Térmica; μ es dato típico no universal. */
+export const MATERIALES_CONDENSA = conductividadMateriales.flatMap(
+  (material) =>
+    material.muDifusionVapor === undefined
+      ? []
+      : [
+          {
+            nombre: material.nombre,
+            lambda: material.lambdaWmK,
+            mu: material.muDifusionVapor,
+          },
+        ],
+);

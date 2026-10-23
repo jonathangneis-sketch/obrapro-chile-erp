@@ -1,6 +1,6 @@
 /**
  * Generador PDF — Memoria Técnica Térmica (DDD v2)
- * Normativa: NCh 853 · Res. Exenta MINVU N°1636/2019 · PDA · Ley N°21.305
+ * Método de referencia: NCh 853 · límites OGUC 4.1.10 pendientes de cotejo oficial
  */
 
 import { BasePdfGenerator } from "./BasePdfGenerator";
@@ -48,12 +48,8 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
 
   private renderPortada(docCode: string, data: ThermalMemoPayloadV2) {
     const { resultado } = data;
-    const estado = resultado.isValid
-      ? "CUMPLE NORMATIVA"
-      : "OBSERVACIONES TÉCNICAS";
-    const estadoColor: [number, number, number] = resultado.isValid
-      ? [22, 163, 74]
-      : RED;
+    const estado = "VERIFICAR — SIN DICTAMEN DE CUMPLIMIENTO";
+    const estadoColor: [number, number, number] = AMBER;
 
     // Brutalist shadow box
     this.doc.setFillColor(17, 24, 39);
@@ -93,7 +89,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.doc.setFontSize(10);
     this.doc.setTextColor(249, 115, 22);
     this.doc.text(
-      "ENVOLVENTE TÉRMICA — NCh 853 / RES. EXENTA MINVU N°1636/2019",
+      "ENVOLVENTE TÉRMICA — REFERENCIA NCh 853 / OGUC 4.1.10",
       103,
       92,
       { align: "center" },
@@ -201,8 +197,8 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           "Comportamiento térmico — Condensación superficial e intersticial en elementos de construcción",
         ],
         [
-          "Res. Exenta MINVU N°1636/2019",
-          `Reemplaza sistema anterior de 7 zonas; define exigencias U_max y porcentajes de vidriado para 9 zonas — Zona del proyecto: ${res.zonaTermica}${res.isPDA ? " + PDA" : ""}`,
+          "DS N°15/2024 MINVU — vigencia desde 28-11-2025",
+          `Exigencias vigentes pendientes de cotejo con las tablas oficiales — zona de referencia local: ${res.zonaTermica}${res.isPDA ? " + PDA" : ""}`,
         ],
         [
           "Ley N°21.305 (2021)",
@@ -233,7 +229,14 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
         fontStyle: "bold",
         fontSize: 9,
       },
-      styles: { font: "courier", fontSize: 8, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      styles: {
+        font: "courier",
+        fontSize: 8,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       columnStyles: {
         0: { cellWidth: 60, fontStyle: "bold" },
         1: { cellWidth: 115 },
@@ -253,7 +256,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.doc.setTextColor(0, 0, 0);
 
     const lineas = [
-      `Zona Térmica (Res. 1636): Zona ${res.zonaTermica}${res.isPDA ? " con PDA aplicable" : ""}`,
+      `Zona térmica de referencia: Zona ${res.zonaTermica}${res.isPDA ? " con PDA aplicable" : ""}`,
       `Comuna de referencia: ${res.comuna || "—"}`,
       "",
       "ALGORITMO NCh 853 — ELEMENTO HOMOGÉNEO (capas en serie):",
@@ -265,9 +268,9 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       "     Us = 1 / (RSi + es/λs + RSe)",
       "   U_equiv = Σ(fs × Us)            [W/m²K]",
       "",
-      "EFICIENCIA NORMATIVA:",
-      "   Eficiencia (%) = (U_exigido / U_calculado) × 100",
-      "   ≥ 100% → CUMPLE     |     < 100% → NO CUMPLE",
+      "COMPARACIÓN INDICATIVA (NO ACREDITA CUMPLIMIENTO):",
+      "   Eficiencia comparativa (%) = (límite de referencia / U_calculado) × 100",
+      "   Cotejar con la tabla vigente del DS N°15/2024 antes de emitir esta memoria.",
       "",
       "RESISTENCIAS SUPERFICIALES NCh 853 / ISO 6946:",
       "   Muros (flujo horizontal):   RSi = 0.13 m²K/W  —  RSe = 0.04 m²K/W",
@@ -334,7 +337,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           r.uCalculadoWm2K > 0 ? r.uCalculadoWm2K.toFixed(3) : "—",
           r.uExigidoWm2K.toFixed(3),
           r.eficienciaPct > 0 ? `${r.eficienciaPct.toFixed(0)}%` : "—",
-          r.cumple ? "CUMPLE" : "NO CUMPLE",
+          "VERIFICAR",
         ]),
         theme: "grid",
         headStyles: {
@@ -344,13 +347,18 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           fontStyle: "bold",
           fontSize: 7,
         },
-        styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+        styles: {
+          font: "courier",
+          fontSize: 7.5,
+          cellPadding: 3,
+          lineWidth: 1,
+          lineColor: [0, 0, 0],
+          textColor: [0, 0, 0],
+        },
         didParseCell: (hookData) => {
           if (hookData.column.index === 7 && hookData.section === "body") {
             const val = String(hookData.cell.raw);
-            if (val === "CUMPLE")
-              hookData.cell.styles.textColor = [22, 163, 74];
-            if (val === "NO CUMPLE") hookData.cell.styles.textColor = RED;
+            if (val === "VERIFICAR") hookData.cell.styles.textColor = AMBER;
           }
           if (hookData.column.index === 6 && hookData.section === "body") {
             const pct = parseFloat(String(hookData.cell.raw));
@@ -379,7 +387,11 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           this.doc.setFont("courier", "italic");
           this.doc.setFontSize(7);
           this.doc.setTextColor(80, 80, 80);
-          this.doc.text(`  CAPAS (${r.elemento.nombre.toUpperCase()}):`, 15, afterY + 4);
+          this.doc.text(
+            `  CAPAS (${r.elemento.nombre.toUpperCase()}):`,
+            15,
+            afterY + 4,
+          );
 
           autoTable(this.doc, {
             startY: afterY + 7,
@@ -399,7 +411,14 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
               fontSize: 7,
               fontStyle: "bold",
             },
-            styles: { font: "courier", fontSize: 7, cellPadding: 2, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+            styles: {
+              font: "courier",
+              fontSize: 7,
+              cellPadding: 2,
+              lineWidth: 0.5,
+              lineColor: [0, 0, 0],
+              textColor: [0, 0, 0],
+            },
             margin: { left: 25, right: 25 },
           });
         }
@@ -444,7 +463,14 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
               fontSize: 7,
               fontStyle: "bold",
             },
-            styles: { font: "courier", fontSize: 7, cellPadding: 2, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+            styles: {
+              font: "courier",
+              fontSize: 7,
+              cellPadding: 2,
+              lineWidth: 0.5,
+              lineColor: [0, 0, 0],
+              textColor: [0, 0, 0],
+            },
             margin: { left: 25, right: 25 },
           });
         }
@@ -477,7 +503,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.doc.setFontSize(9);
     this.doc.setTextColor(0, 0, 0);
     this.doc.text(
-      `ZONA ${res.zonaTermica}${res.isPDA ? " (PDA)" : ""} — RES. EXENTA MINVU N°1636/2019`,
+      `ZONA ${res.zonaTermica}${res.isPDA ? " (PDA)" : ""} — REFERENCIA LOCAL PENDIENTE DE COTEJO`,
       15,
       46,
     );
@@ -490,12 +516,12 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           "A_MURO (M²)",
           "A_VENTANA (M²)",
           "% REAL",
-          "% MÁX RES.1636",
-          "¿%OK?",
-          "U_PROM (W/M²K)",
-          "U_MAX ZONA",
-          "¿U_OK?",
+          "% MÁX. REF.",
           "ESTADO",
+          "U_PROM (W/M²K)",
+          "U REF. ZONA",
+          "ESTADO",
+          "ESTADO NORMATIVO",
         ],
       ],
       body: res.vidriazoPorFachada.map((v) => [
@@ -504,14 +530,21 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
         v.superficieVentanasM2.toFixed(1),
         `${v.porcentajeReal.toFixed(1)}%`,
         `${v.porcentajeMaximoPct}%`,
-        v.cumplePorcentaje ? "SÍ" : "NO",
+        "VERIFICAR",
         v.superficieVentanasM2 > 0 ? v.uVentanaPromedio.toFixed(2) : "—",
         v.uVentanaMaximaZona.toFixed(2),
-        v.cumpleU ? "SÍ" : "NO",
-        v.cumple ? "CUMPLE" : "NO CUMPLE",
+        "VERIFICAR",
+        "VERIFICAR",
       ]),
       theme: "grid",
-      styles: { font: "courier", fontSize: 8, cellPadding: 3, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      styles: {
+        font: "courier",
+        fontSize: 8,
+        cellPadding: 3,
+        lineWidth: 0.5,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
       headStyles: {
         fillColor: [0, 0, 0],
         textColor: 255,
@@ -521,8 +554,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       didParseCell: (hookData) => {
         if (hookData.column.index === 9 && hookData.section === "body") {
           const val = String(hookData.cell.raw);
-          hookData.cell.styles.textColor =
-            val === "CUMPLE" ? [22, 163, 74] : RED;
+          hookData.cell.styles.textColor = val === "VERIFICAR" ? AMBER : RED;
           hookData.cell.styles.fontStyle = "bold";
         }
         if (
@@ -560,18 +592,16 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
 
   private renderValidacion(res: ThermalNetworkResult) {
     this.doc.addPage();
-    this.header("5. VALIDACIÓN NORMATIVA");
+    this.header("5. ALCANCE Y VERIFICACIÓN NORMATIVA");
 
-    const color: [number, number, number] = res.isValid ? [22, 163, 74] : RED;
+    const color: [number, number, number] = AMBER;
     // NORMATIVA CORREGIDA 07-ago-2026: citaba la Res. Exenta MINVU
     // N°1636/2019, que fue REEMPLAZADA por el DS N°15/2024 MINVU (D.O.
     // 27-may-2024, vigente desde el 28-nov-2025). El propio código lo
     // documenta en lib/domain/thermal/validators.ts:36-53. Certificar
     // cumplimiento de una resolución derogada en un documento que se presenta
     // ante la DOM es peor que no certificar nada.
-    const text = res.isValid
-      ? `CUMPLE en techo, muro y piso ventilado — DS N°15/2024 MINVU, Art. 4.1.10 OGUC (Zona ${res.zonaTermica}${res.isPDA ? " PDA" : ""})`
-      : `NO CUMPLE — Existen observaciones técnicas en la envolvente (Zona ${res.zonaTermica}${res.isPDA ? " PDA" : ""})`;
+    const text = `VERIFICAR — esta salida compara datos con referencias locales y no certifica cumplimiento de DS N°15/2024 OGUC 4.1.10 (Zona ${res.zonaTermica}${res.isPDA ? " PDA" : ""}).`;
 
     this.doc.setFontSize(12);
     this.doc.setFont("courier", "bold");
@@ -622,16 +652,17 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.doc.addPage();
     this.header("6. CONCLUSIONES TÉCNICAS");
 
-    const cumplientes = res.elementosResultados.filter((r) => r.cumple).length;
+    const bajoReferencia = res.elementosResultados.filter(
+      (r) => r.cumple,
+    ).length;
     const total = res.elementosResultados.length;
-    const status = res.isValid ? "SATISFACTORIO" : "CON OBSERVACIONES";
+    const status = "PENDIENTE DE VERIFICACIÓN NORMATIVA";
 
     const texto = [
-      `Tras el análisis térmico según NCh 853 y Resolución Exenta MINVU N°1636/2019, se concluye que el diseño de`,
-      `la envolvente térmica del proyecto "${data.projectName}" presenta un estado ${status}.`,
+      `La estimación térmica de referencia del proyecto "${data.projectName}" presenta el estado ${status}.`,
       "",
       `Zona Térmica asignada: ${res.zonaTermica}${res.isPDA ? " (con Plan de Descontaminación Atmosférica)" : ""}  |  Comuna: ${res.comuna}`,
-      `Elementos auditados: ${total}  |  Cumplen normativa: ${cumplientes}  |  Con observaciones: ${total - cumplientes}`,
+      `Elementos comparados con referencias locales: ${total}  |  Bajo referencia: ${bajoReferencia}  |  Sobre referencia: ${total - bajoReferencia}`,
       "",
       // CONCLUSIÓN CORREGIDA 07-ago-2026: antes afirmaba que el proyecto
       // "se encuentra en condiciones de ser presentado a la DOM para
@@ -643,12 +674,8 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       // implementa (ver lib/domain/thermal/validators.ts:47-53).
       // Declarar un proyecto listo para permiso municipal sobre esa base
       // traslada un riesgo real al profesional que firma.
-      res.isValid
-        ? "Los complejos de techo, muro y piso ventilado verifican U_calculado ≤ U_exigida según DS N°15/2024 MINVU."
-        : "Se deben corregir los elementos marcados como NO CUMPLE antes de la presentación a la DOM.",
-      res.isValid
-        ? "PENDIENTE DE VERIFICACIÓN: los vidriados no fueron evaluados contra la matriz de % de superficie vidriada por orientación del DS N°15/2024. Revisar antes de presentar a la DOM."
-        : "Se recomienda incrementar el espesor de aislación o mejorar las unidades de ventanas según corresponda.",
+      "No se declara cumplimiento normativo: cotejar los límites por elemento y zona, la zonificación comunal y la matriz de ventanas con el texto vigente del DS N°15/2024.",
+      "La comparación con valores locales sirve como referencia de diseño y no reemplaza la revisión del profesional responsable.",
       "",
       "Se recomienda programar ensayo de hermeticidad (Blower Door Test a 50 Pa) para acreditación CEV y obtención",
       "de la Etiqueta de Eficiencia Energética según Ley N°21.305.",
@@ -682,10 +709,14 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     y += 5;
     this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8);
-    this.doc.text(`${data.profesional.toUpperCase()}`, 52, y, { align: "center" });
+    this.doc.text(`${data.profesional.toUpperCase()}`, 52, y, {
+      align: "center",
+    });
     this.doc.text("PROFESIONAL RESPONSABLE", 52, y + 5, { align: "center" });
     this.doc.text("REVISADO — ITO / COORDINADOR", 155, y, { align: "center" });
-    this.doc.text("FECHA: " + data.date.toUpperCase(), 155, y + 5, { align: "center" });
+    this.doc.text("FECHA: " + data.date.toUpperCase(), 155, y + 5, {
+      align: "center",
+    });
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

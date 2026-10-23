@@ -18,6 +18,7 @@ import {
 } from "@/lib/electrico/estadoVerificacionRIC";
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import PliegosRICDeclaraciones from "@/components/engineering/electrico/PliegosRICDeclaraciones";
 import {
   aplicaRicN14,
   exigeMemoriaExplicativa,
@@ -346,6 +347,11 @@ export default function VerificacionRIC({ projectId }: { projectId?: string }) {
           />
         </div>
       </B2BPanel>
+
+      <PliegosRICDeclaraciones
+        proyecto={p}
+        onChange={(pliegos) => set("pliegos", pliegos)}
+      />
 
       <B2BPanel className="p-5">
         <div className="mb-3 flex items-center justify-between">

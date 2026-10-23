@@ -11,7 +11,9 @@
  * verificación de un Ingeniero Civil Estructural habilitado.
  */
 
-export const DIAMETROS_COMERCIALES_MM = [8, 10, 12, 16, 18, 20, 22, 25, 28, 32, 36];
+export const DIAMETROS_COMERCIALES_MM = [
+  8, 10, 12, 16, 18, 20, 22, 25, 28, 32, 36,
+];
 
 export interface OpcionVarilla {
   descripcion: string; // ej: "4Ø16"
@@ -30,6 +32,8 @@ export interface OpcionVarillaMixta {
 }
 
 export interface VerificacionEspaciamiento {
+  /** Esta rutina geométrica no es una verificación normativa completa. */
+  estado: "verificar";
   cabe: boolean;
   espaciamientoCm: number;
   espaciamientoMinCm: number;
@@ -61,7 +65,8 @@ export class BuscadorVarillas {
     },
   ): OpcionVarilla[] {
     if (asRequeridoCm2 <= 0) return [];
-    const diametros = opciones?.diametrosDisponibles ?? DIAMETROS_COMERCIALES_MM;
+    const diametros =
+      opciones?.diametrosDisponibles ?? DIAMETROS_COMERCIALES_MM;
     const minBarras = opciones?.minBarras ?? 2;
     const maxBarras = opciones?.maxBarras ?? 10;
     const top = opciones?.top ?? 6;
@@ -69,7 +74,10 @@ export class BuscadorVarillas {
     const resultados: OpcionVarilla[] = [];
     for (const d of diametros) {
       const areaBarra = this.areaBarraCm2(d);
-      const cantidad = Math.max(minBarras, Math.ceil(asRequeridoCm2 / areaBarra));
+      const cantidad = Math.max(
+        minBarras,
+        Math.ceil(asRequeridoCm2 / areaBarra),
+      );
       if (cantidad > maxBarras) continue;
       const asProvisto = cantidad * areaBarra;
       const exceso = ((asProvisto - asRequeridoCm2) / asRequeridoCm2) * 100;
@@ -89,8 +97,9 @@ export class BuscadorVarillas {
   /**
    * Verifica si `cantidad` barras de `diametroMm` caben en una sola capa
    * dado el ancho disponible de la sección (b, cm), con recubrimiento y
-   * diámetro de estribo dados. Espaciamiento mínimo según NCh 430:
-   * el mayor entre 25mm, el diámetro de la barra, y 1.33× tamaño máx. árido.
+   * diámetro de estribo dados. Resultado siempre «verificar»: falta ingresar
+   * el tamaño máximo del árido y cotejar el numeral vigente de NCh 430/DS 60.
+   * El límite geométrico interno aquí usado no acredita cumplimiento normativo.
    */
   static verificarEspaciamiento(
     cantidad: number,
@@ -104,6 +113,7 @@ export class BuscadorVarillas {
 
     if (cantidad <= 1) {
       return {
+        estado: "verificar",
         cabe: true,
         espaciamientoCm: 0,
         espaciamientoMinCm,
@@ -113,11 +123,15 @@ export class BuscadorVarillas {
     }
 
     const anchoLibreCm =
-      anchoDisponibleCm - 2 * recubrimientoCm - 2 * (diametroEstriboMm / 10) - cantidad * (diametroMm / 10);
+      anchoDisponibleCm -
+      2 * recubrimientoCm -
+      2 * (diametroEstriboMm / 10) -
+      cantidad * (diametroMm / 10);
     const espaciamientoCm = anchoLibreCm / (cantidad - 1);
 
     if (espaciamientoCm >= espaciamientoMinCm) {
       return {
+        estado: "verificar",
         cabe: true,
         espaciamientoCm: Number(espaciamientoCm.toFixed(2)),
         espaciamientoMinCm: Number(espaciamientoMinCm.toFixed(2)),
@@ -130,13 +144,17 @@ export class BuscadorVarillas {
     const barrasPorCapa = Math.max(
       2,
       Math.floor(
-        (anchoDisponibleCm - 2 * recubrimientoCm - 2 * (diametroEstriboMm / 10) + espaciamientoMinCm) /
+        (anchoDisponibleCm -
+          2 * recubrimientoCm -
+          2 * (diametroEstriboMm / 10) +
+          espaciamientoMinCm) /
           (diametroMm / 10 + espaciamientoMinCm),
       ),
     );
     const capasNecesarias = Math.ceil(cantidad / barrasPorCapa);
 
     return {
+      estado: "verificar",
       cabe: false,
       espaciamientoCm: Number(Math.max(espaciamientoCm, 0).toFixed(2)),
       espaciamientoMinCm: Number(espaciamientoMinCm.toFixed(2)),

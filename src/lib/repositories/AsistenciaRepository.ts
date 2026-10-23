@@ -45,7 +45,7 @@ import type {
   AccionAuditoria,
   RolUsuario,
 } from "@/types/asistencia";
-import { HORAS_JORNADA_DIARIA } from "@/types/asistencia";
+import { horasOrdinariasDesdeDistribucion } from "@/types/rrhh";
 
 // ─── Rutas de colecciones ─────────────────────────────────────────────────────
 
@@ -56,7 +56,7 @@ const tsMs = (t: unknown): number => {
   return typeof v?.toMillis === "function" ? v.toMillis() : 0;
 };
 
-const marcajesCol =(orgId: string) => `${orgPath(orgId)}/marcajes_asistencia`;
+const marcajesCol = (orgId: string) => `${orgPath(orgId)}/marcajes_asistencia`;
 const auditCol = (orgId: string) => `${orgPath(orgId)}/audit_log_asistencia`;
 const resumenCol = (orgId: string) => `${orgPath(orgId)}/resumen_jornada`;
 const QR_TOKENS_COL = "qr_tokens"; // top-level: lookup O(1) por token UUID
@@ -295,8 +295,15 @@ export class AsistenciaRepository {
 
       const horasTotales =
         (salidaMs - entradaMs) / 3_600_000 - minutosColacion / 60;
-      horasOrdinarias = Math.min(horasTotales, HORAS_JORNADA_DIARIA);
-      horasExtra = Math.max(0, horasTotales - HORAS_JORNADA_DIARIA);
+      // Este repositorio legado no carga la distribución contractual del
+      // trabajador: usa la caída conservadora de seis días y la jornada legal
+      // vigente en la fecha, como los servicios actuales.
+      const umbralDiario = horasOrdinariasDesdeDistribucion(
+        undefined,
+        fechaISO,
+      );
+      horasOrdinarias = Math.min(horasTotales, umbralDiario);
+      horasExtra = Math.max(0, horasTotales - umbralDiario);
     }
 
     // Detectar anomalías
@@ -328,7 +335,9 @@ export class AsistenciaRepository {
       minutosColacion,
       estadoJornada: estado,
       anomalias,
-      ...(horasExtra > 0 ? { estadoHorasExtra: "pendiente", horasExtraAprobadas: 0 } : {}),
+      ...(horasExtra > 0
+        ? { estadoHorasExtra: "pendiente", horasExtraAprobadas: 0 }
+        : {}),
     };
 
     const id = `${trabajadorId}_${fechaISO}`;
@@ -387,14 +396,17 @@ export class AsistenciaRepository {
   }
 
   /** Obtiene los resúmenes de todo un mes para pre-cierre de nómina */
-  async getResumenesPorMes(orgId: string, mesISO: string): Promise<ResumenJornada[]> {
+  async getResumenesPorMes(
+    orgId: string,
+    mesISO: string,
+  ): Promise<ResumenJornada[]> {
     // mesISO tiene formato "YYYY-MM"
     const start = `${mesISO}-01`;
     const end = `${mesISO}-31`;
     const q = query(
       collection(db, resumenCol(orgId)),
       where("fecha", ">=", start),
-      where("fecha", "<=", end)
+      where("fecha", "<=", end),
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as ResumenJornada);
@@ -407,7 +419,7 @@ export class AsistenciaRepository {
     orgId: string,
     resumenId: string,
     estado: "aprobado" | "rechazado",
-    horasAprobadas: number = 0
+    horasAprobadas: number = 0,
   ): Promise<void> {
     const docRef = doc(db, resumenCol(orgId), resumenId);
     await updateDoc(docRef, {
@@ -505,12 +517,10 @@ export class AsistenciaRepository {
       Fecha: m.fechaISO,
       Hora:
         m.timestamp instanceof Timestamp
-          ? m.timestamp
-              .toDate()
-              .toLocaleTimeString("es-CL", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
+          ? m.timestamp.toDate().toLocaleTimeString("es-CL", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
           : "—",
       Tipo:
         m.tipo === "entrada"

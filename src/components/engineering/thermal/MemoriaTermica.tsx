@@ -2,7 +2,7 @@
 
 /**
  * MemoriaTermica — DDD v2
- * NCh 853 / Resolución Exenta MINVU N°1636/2019 / PDA
+ * Cálculo de referencia NCh 853; DS N°15/2024 pendiente de cotejo
  * Store: useThermalStore (Zustand)
  */
 
@@ -16,7 +16,6 @@ import {
   Trash2,
   ChevronUp,
   ChevronDown,
-  CheckCircle2,
   AlertTriangle,
   FileDown,
   RotateCcw,
@@ -28,6 +27,7 @@ import {
 } from "lucide-react";
 import { useThermalStore } from "@/hooks/useThermalStore";
 import { useThermalPersistence } from "@/hooks/useThermalPersistence";
+import { B2BPanel } from "@/components/b2b";
 import type {
   ZonaTermicaLetra,
   TipoElemento,
@@ -157,7 +157,10 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           marginBottom: 20,
         }}
       >
-        <Thermometer size={22} style={{ color: "var(--primary)", flexShrink: 0 }} />
+        <Thermometer
+          size={22}
+          style={{ color: "var(--primary)", flexShrink: 0 }}
+        />
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
             Memoria Térmica
@@ -165,10 +168,17 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           <p
             style={{ fontSize: 11, color: "var(--text-secondary)", margin: 0 }}
           >
-            NCh 853 · Res. Exenta MINVU N°1636/2019
+            NCh 853 · Referencia local · validar DS N°15/2024
           </p>
         </div>
-        <div style={{ marginLeft: "auto", display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+          }}
+        >
           {projectId && (
             <span
               style={{
@@ -231,9 +241,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           {projectId && (
             <button
               onClick={() =>
-                router.push(
-                  `/dashboard/proyectos/${projectId}/presupuesto/apu`,
-                )
+                router.push(`/dashboard/proyectos/${projectId}/presupuesto/apu`)
               }
               title="Ir al APU del proyecto para costear los materiales de la envolvente"
               style={{
@@ -253,29 +261,45 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         </div>
       </div>
 
-      {/* ── Advertencia de Fase Beta ── */}
-      <div
-        style={{
-          margin: "0 0 20px 0",
-          padding: "16px",
-          borderRadius: "12px",
-          backgroundColor: "rgba(245, 158, 11, 0.1)",
-          border: "1px solid rgba(245, 158, 11, 0.2)",
-          display: "flex",
-          alignItems: "flex-start",
-          gap: "12px",
-        }}
+      <B2BPanel
+        className="mb-5 flex items-start gap-3 p-4"
+        style={{ borderColor: "var(--status-warning)" }}
       >
-        <AlertTriangle size={18} style={{ color: "#f59e0b", flexShrink: 0, marginTop: "2px" }} />
+        <AlertTriangle
+          size={18}
+          style={{
+            color: "var(--status-warning)",
+            flexShrink: 0,
+            marginTop: 2,
+          }}
+        />
         <div>
-          <h4 style={{ fontSize: "13px", fontWeight: "bold", color: "#d97706", margin: "0 0 4px 0" }}>
-            Módulo en Fase Beta (DS15 / NCh 853)
+          <h4
+            style={{
+              fontSize: 13,
+              fontWeight: 700,
+              color: "var(--status-warning)",
+              margin: "0 0 4px",
+            }}
+          >
+            Comparación de referencia — verificar OGUC 4.1.10
           </h4>
-          <p style={{ fontSize: "12px", color: "rgba(217, 119, 6, 0.8)", margin: 0, lineHeight: 1.5 }}>
-            Los cálculos de transmitancia térmica y riesgo de condensación intersticial están en fase de calibración. Verifica los resultados manualmente antes de presentar expediente.
+          <p
+            style={{
+              fontSize: 11,
+              color: "var(--text-secondary)",
+              margin: 0,
+              lineHeight: 1.5,
+            }}
+          >
+            Los límites locales y la zonificación por comuna no están cotejados
+            con la tabla oficial vigente del DS N°15/2024. Las cifras son
+            comparativas y no acreditan cumplimiento. La tabla oficial
+            consultada presenta sus límites como imagen; confirmar antes de
+            emitir o presentar una memoria.
           </p>
         </div>
-      </div>
+      </B2BPanel>
 
       {/* ── Configuración zona ── */}
       <ConfigZona
@@ -298,34 +322,24 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             style={{
-              border: `1px solid ${resultado.isValid ? "#16a34a" : "#dc2626"}`,
+              border: "1px solid var(--status-warning)",
               borderRadius: 8,
               padding: "12px 16px",
               marginBottom: 16,
-              background: resultado.isValid
-                ? "rgba(22,163,74,0.07)"
-                : "rgba(220,38,38,0.07)",
+              background:
+                "color-mix(in srgb, var(--status-warning) 7%, var(--bg-surface))",
               display: "flex",
               alignItems: "center",
               gap: 10,
             }}
           >
-            {resultado.isValid ? (
-              <CheckCircle2
-                size={18}
-                style={{ color: "#16a34a", flexShrink: 0 }}
-              />
-            ) : (
-              <AlertTriangle
-                size={18}
-                style={{ color: "#dc2626", flexShrink: 0 }}
-              />
-            )}
+            <AlertTriangle
+              size={18}
+              style={{ color: "var(--status-warning)", flexShrink: 0 }}
+            />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 700 }}>
-                {resultado.isValid
-                  ? "CUMPLE Res. 1636"
-                  : "OBSERVACIONES TÉCNICAS"}
+                VERIFICAR — COMPARACIÓN NO NORMATIVA
                 <span
                   style={{
                     marginLeft: 8,
@@ -336,14 +350,18 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                 >
                   Zona {resultado.zonaTermica}
                   {resultado.isPDA ? " (PDA)" : ""} —{" "}
-                  {resultado.elementosResultados.filter((r) => r.cumple).length}
-                  /{resultado.elementosResultados.length} elementos OK
+                  {resultado.elementosResultados.length} elemento(s)
+                  comparado(s); sin dictamen de cumplimiento
                 </span>
               </div>
               {resultado.warnings.map((w, i) => (
                 <div
                   key={i}
-                  style={{ fontSize: 10, color: "#dc2626", marginTop: 2 }}
+                  style={{
+                    fontSize: 10,
+                    color: "var(--status-warning)",
+                    marginTop: 2,
+                  }}
                 >
                   • {w}
                 </div>
@@ -472,7 +490,7 @@ function ConfigZona({
             marginBottom: 4,
           }}
         >
-          ZONA TÉRMICA (Res. 1636)
+          ZONA TÉRMICA (REFERENCIA LOCAL A–I)
         </label>
         <select
           value={zonaTermica}
@@ -567,9 +585,7 @@ function ElementoCard({
 }: ElementoCardProps) {
   const Icon = TIPO_ICONS[el.tipo];
   const borderColor = resultado
-    ? resultado.cumple
-      ? "#16a34a"
-      : "#dc2626"
+    ? "var(--status-warning)"
     : "var(--border-default)";
 
   return (
@@ -616,7 +632,14 @@ function ElementoCard({
 
         {/* Métricas inline cuando hay resultado */}
         {resultado && resultado.uCalculadoWm2K > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 12,
+              alignItems: "center",
+            }}
+          >
             <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
               U ={" "}
               <strong style={{ fontFamily: "monospace" }}>
@@ -624,7 +647,8 @@ function ElementoCard({
               </strong>
               <span style={{ color: "var(--text-muted)" }}>
                 {" "}
-                / {resultado.uExigidoWm2K.toFixed(3)} W/m²K
+                / {resultado.uExigidoWm2K.toFixed(3)} W/m²K (límite de
+                referencia)
               </span>
             </span>
             <span
@@ -633,14 +657,12 @@ function ElementoCard({
                 fontWeight: 700,
                 padding: "2px 7px",
                 borderRadius: 4,
-                background: resultado.cumple
-                  ? "rgba(22,163,74,0.12)"
-                  : "rgba(220,38,38,0.12)",
-                color: resultado.cumple ? "#16a34a" : "#dc2626",
+                background:
+                  "color-mix(in srgb, var(--status-warning) 12%, transparent)",
+                color: "var(--status-warning)",
               }}
             >
-              {resultado.eficienciaPct.toFixed(0)}%
-              {resultado.cumple ? " ✓" : " ✗"}
+              {resultado.eficienciaPct.toFixed(0)}%{" · REFERENCIA"}
             </span>
           </div>
         )}
@@ -909,7 +931,12 @@ function CapasTable({
       </div>
       <div className="overflow-x-auto">
         <table
-          style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: 11 }}
+          style={{
+            width: "100%",
+            minWidth: 560,
+            borderCollapse: "collapse",
+            fontSize: 11,
+          }}
         >
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>
@@ -1102,7 +1129,10 @@ function CapasTable({
                   </td>
                   <td style={{ padding: "4px 6px" }}>
                     <div style={{ display: "flex", gap: 2 }}>
-                      <button onClick={() => onMove(c.id, "UP")} style={btnSmall}>
+                      <button
+                        onClick={() => onMove(c.id, "UP")}
+                        style={btnSmall}
+                      >
                         <ChevronUp size={10} />
                       </button>
                       <button
@@ -1175,7 +1205,12 @@ function SeccionesTable({
       </div>
       <div className="overflow-x-auto">
         <table
-          style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: 11 }}
+          style={{
+            width: "100%",
+            minWidth: 560,
+            borderCollapse: "collapse",
+            fontSize: 11,
+          }}
         >
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>
@@ -1481,11 +1516,16 @@ function TablaVidriazo({
         }}
       >
         <Sun size={14} style={{ color: "var(--accent)" }} />
-        Superficie Vidriada — Res. 1636
+        Superficie vidriada — referencias locales por orientación
       </div>
       <div className="overflow-x-auto">
         <table
-          style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: 11 }}
+          style={{
+            width: "100%",
+            minWidth: 560,
+            borderCollapse: "collapse",
+            fontSize: 11,
+          }}
         >
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>
@@ -1494,12 +1534,12 @@ function TablaVidriazo({
                 "A_muro (m²)",
                 "A_vent (m²)",
                 "% Real",
-                "% Máx",
-                "¿%OK?",
-                "U_prom",
-                "U_max",
-                "¿U_OK?",
+                "% ref.",
                 "Estado",
+                "U_prom",
+                "U ref.",
+                "Estado",
+                "Estado normativo",
               ].map((h) => (
                 <th
                   key={h}
@@ -1567,10 +1607,10 @@ function TablaVidriazo({
                     padding: "5px 7px",
                     textAlign: "right",
                     fontWeight: 700,
-                    color: v.cumplePorcentaje ? "#16a34a" : "#dc2626",
+                    color: "var(--status-warning)",
                   }}
                 >
-                  {v.cumplePorcentaje ? "SÍ" : "NO"}
+                  VERIFICAR
                 </td>
                 <td
                   style={{
@@ -1597,21 +1637,21 @@ function TablaVidriazo({
                     padding: "5px 7px",
                     textAlign: "right",
                     fontWeight: 700,
-                    color: v.cumpleU ? "#16a34a" : "#dc2626",
+                    color: "var(--status-warning)",
                   }}
                 >
-                  {v.cumpleU ? "SÍ" : "NO"}
+                  VERIFICAR
                 </td>
                 <td
                   style={{
                     padding: "5px 7px",
                     textAlign: "right",
                     fontWeight: 700,
-                    color: v.cumple ? "#16a34a" : "#dc2626",
+                    color: "var(--status-warning)",
                     fontSize: 10,
                   }}
                 >
-                  {v.cumple ? "CUMPLE" : "NO CUMPLE"}
+                  VERIFICAR
                 </td>
               </tr>
             ))}

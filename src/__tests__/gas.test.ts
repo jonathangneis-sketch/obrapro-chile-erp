@@ -9,6 +9,12 @@
 
 import { describe, it, expect } from "vitest";
 import { GasEngine, GAS_PROPERTIES, type GasSection } from "../lib/engines/gas";
+import {
+  auditGasNetwork,
+  calcEquivalentLength,
+} from "../lib/domain/gas/validators";
+import { dimensionarEquipoGLP, resumirEquipoGLP } from "../lib/gas/ds66";
+import { BOMService } from "../lib/services/bomService";
 
 // ── Fixture: tramo simple corto ─────────────────────────────────────────────
 const TRAMO_CORTO: GasSection = {
@@ -57,7 +63,10 @@ describe("GasEngine — Límites Normativos DS N°66", () => {
   // TEST 2: Tramo corto con GLP → ΔP < límite, red válida
   // ────────────────────────────────────────────────────────────────────────────
   it("Tramo corto GLP 5m/DN20/2m³h → ΔP acumulado < 150 Pa, red válida", () => {
-    const result = GasEngine.auditNetwork([TRAMO_CORTO], "GLP");
+    const result = GasEngine.auditNetwork([TRAMO_CORTO], "GLP", 15, {
+      method: "FACTOR",
+      factor: 0.2,
+    });
     expect(result.isValid).toBe(true);
     expect(result.totalPressureDropPa).toBeLessThan(
       GAS_PROPERTIES.GLP.maxLossPa,
@@ -69,7 +78,10 @@ describe("GasEngine — Límites Normativos DS N°66", () => {
   // TEST 3: Tramo largo / DN pequeño → ΔP supera límite → isValid = false
   // ────────────────────────────────────────────────────────────────────────────
   it("Tramo largo GLP 50m/DN12/3m³h → ΔP > 150 Pa → red inválida con warning DS N°66", () => {
-    const result = GasEngine.auditNetwork([TRAMO_LARGO], "GLP");
+    const result = GasEngine.auditNetwork([TRAMO_LARGO], "GLP", 15, {
+      method: "FACTOR",
+      factor: 0.2,
+    });
     // En redes de baja presión con diámetro pequeño y gran longitud la ΔP supera fácilmente 150 Pa
     if (!result.isValid) {
       expect(result.globalWarnings.length).toBeGreaterThan(0);
@@ -88,27 +100,103 @@ describe("GasEngine — Límites Normativos DS N°66", () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
-  // TEST 5: calcularBateriaCilindros GLP → mínimo 1 cilindro
+  // TEST 5: el cálculo de batería usa el motor completo DS 66 (arts. 62–66)
   // ────────────────────────────────────────────────────────────────────────────
-  it("Batería cilindros GLP — mínimo 1 cilindro (DS N°66 Anexo B)", () => {
-    const bat = GasEngine.calcularBateriaCilindros({
-      potenciaTotalKw: 5,
-      temperaturaDisenoCelsius: 15,
-      gasType: "GLP",
+  it("dimensiona el equipo GLP con los dos métodos DS 66 y mantiene la marca estimativa", () => {
+    const dimensionamiento = dimensionarEquipoGLP({
+      comuna: "El Bosque",
+      superficieM2: 68,
+      frecuencia: "intermitente",
+      capacidadKg: 45,
+      artefactos: [
+        { nombre: "Cocina", cantidad: 1 },
+        { nombre: "Calefón 13 (l/min)", cantidad: 1 },
+        { nombre: "Estufa Mural chica", cantidad: 1 },
+      ],
     });
-    expect(bat.cantidadCilindros45kg).toBeGreaterThanOrEqual(1);
-    expect(bat.caudalTotalM3h).toBeGreaterThan(0);
+    expect(dimensionamiento.equipo?.cilindrosTotales).toBe(4);
+    expect(dimensionamiento.contrastado).toBe(false);
   });
 
-  // ────────────────────────────────────────────────────────────────────────────
-  // TEST 6: GN no tiene batería de cilindros (retorna 0 cilindros)
-  // ────────────────────────────────────────────────────────────────────────────
-  it("Gas Natural → sin batería de cilindros (0 cilindros) (DS N°66 Anexo B)", () => {
-    const bat = GasEngine.calcularBateriaCilindros({
-      potenciaTotalKw: 10,
-      temperaturaDisenoCelsius: 15,
-      gasType: "GN",
+  it("las auditorías de red no estiman baterías sin superficie, consumo y capacidad declarados", () => {
+    const legacy = GasEngine.auditNetwork([TRAMO_CORTO], "GLP");
+    const ddd = auditGasNetwork([], "GLP", 5, "TABLA_IX", []);
+
+    expect(legacy).not.toHaveProperty("bateriaCilindros");
+    expect(ddd).not.toHaveProperty("bateriaResult");
+  });
+
+  it("requiere declarar el método de longitud equivalente en el motor legacy", () => {
+    const result = GasEngine.auditNetwork([TRAMO_CORTO], "GLP");
+    expect(result.isValid).toBe(false);
+    expect(result.sections[0].warnings.join(" ")).toContain(
+      "VERIFICAR_LONGITUD_EQUIVALENTE",
+    );
+  });
+
+  it("el BOM incorpora cilindros desde el resultado DS 66 y los marca como estimativos", () => {
+    const dimensionamiento = dimensionarEquipoGLP({
+      comuna: "El Bosque",
+      superficieM2: 68,
+      frecuencia: "intermitente",
+      capacidadKg: 45,
+      artefactos: [
+        { nombre: "Cocina", cantidad: 1 },
+        { nombre: "Calefón 13 (l/min)", cantidad: 1 },
+        { nombre: "Estufa Mural chica", cantidad: 1 },
+      ],
     });
-    expect(bat.cantidadCilindros45kg).toBe(0);
+    const resumen = resumirEquipoGLP(
+      { frecuencia: "intermitente", capacidadKg: 45 },
+      dimensionamiento,
+    );
+    const bom = BOMService.extractFromGasDDD([], "GLP", resumen);
+    const cilindros = bom.find((item) => item.code === "CIL-45");
+
+    expect(cilindros?.quantity).toBe(4);
+    expect(cilindros?.description).toMatch(/estimativo/i);
+  });
+
+  it("permite ingresar la longitud equivalente real y no sustituirla por el supuesto de +20 %", () => {
+    const longitudReal = calcEquivalentLength(
+      TRAMO_CORTO.fittings,
+      TRAMO_CORTO.diameterMm,
+      "LONGITUD_REAL",
+      TRAMO_CORTO.lengthPhysicalMeters,
+      3.25,
+    );
+    expect(longitudReal).toBe(3.25);
+    expect(
+      calcEquivalentLength(
+        TRAMO_CORTO.fittings,
+        TRAMO_CORTO.diameterMm,
+        "FACTOR_20PCT",
+        TRAMO_CORTO.lengthPhysicalMeters,
+      ),
+    ).toBe(1);
+  });
+
+  it("deja en verificar el tramo manual si no se ingresó su longitud equivalente", () => {
+    const resultado = auditGasNetwork(
+      [
+        {
+          id: "manual-1",
+          nombre: "Tramo manual",
+          longitudFisicaM: 5,
+          diametroInteriorMm: 13.84,
+          material: "Cobre Tipo L",
+          caudalM3h: 0.39,
+          fittings: { ...TRAMO_CORTO.fittings },
+        },
+      ],
+      "GLP",
+      15,
+      "LONGITUD_REAL",
+      [],
+    );
+    expect(resultado.tramoResults[0].isValid).toBe(false);
+    expect(resultado.tramoResults[0].warnings[0]).toContain(
+      "VERIFICAR_LONGITUD_EQUIVALENTE",
+    );
   });
 });

@@ -20,6 +20,7 @@
  * documento válido.
  */
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
+import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -133,6 +134,8 @@ export async function POST(
         fechaNacimiento: trabajador.fechaNacimiento,
         afp:             trabajador.afp,
         prevision:       trabajador.prevision,
+        // Art. 10 N°2 (Ley 21.327): correo de las partes. Personal primero.
+        correo:          correoDeTrabajador(trabajador) ?? undefined,
       },
       // Membrete completo con el logo que la empresa subió en su perfil.
       empresa: empresaDocumentoDesdeOrganizacion(org as unknown as Record<string, unknown>),

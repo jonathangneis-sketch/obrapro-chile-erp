@@ -22,7 +22,14 @@ import {
   type VigaResult,
   type PilarResult,
   type ZapataResult,
+  type ApoyoElemento,
 } from "@/lib/engines/structural";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import {
+  ESTUDIO_GEOTECNICO_VACIO,
+  resolverTensionAdmisibleInforme,
+  type EstudioGeotecnicoInput,
+} from "@/lib/domain/soil/estudioGeotecnico";
 
 // ── Datos de UI (solo etiquetas — la clasificación de suelo, R y las cotas
 // las calcula el motor, no se duplican constantes normativas aquí) ──────────
@@ -60,7 +67,8 @@ const CATEGORIAS: { value: string; label: string; importancia: number }[] = [
 ];
 
 type FormState = {
-  zona: ZonaSismica;
+  zona: ZonaSismica | "";
+  zonaConfirmada: boolean;
   vs30: string;
   sistema: SistemaEstructural;
   pisos: string;
@@ -69,7 +77,8 @@ type FormState = {
 };
 
 const DEFAULT_FORM: FormState = {
-  zona: "Z2",
+  zona: "",
+  zonaConfirmada: false,
   vs30: "",
   sistema: "hormigon_muros",
   pisos: "",
@@ -95,8 +104,15 @@ export default function EstructuralPage() {
       resultado: ResultadoNCh433;
     }>(sesion.organizationId, id, "estructural")
       .then((calc) => {
-        if (calc?.data?.input) setForm(calc.data.input);
-        if (calc?.data?.resultado) setResultado(calc.data.resultado);
+        if (calc?.data?.input) {
+          const inputCargado = { ...DEFAULT_FORM, ...calc.data.input };
+          setForm(inputCargado);
+          setResultado(
+            inputCargado.zonaConfirmada ? (calc.data.resultado ?? null) : null,
+          );
+        } else if (calc?.data?.resultado) {
+          setResultado(null);
+        }
         if (calc?.actualizadoEn) setUltimoGuardado(calc.actualizadoEn);
       })
       .catch(console.error)
@@ -107,6 +123,12 @@ export default function EstructuralPage() {
     setForm((prev) => ({ ...prev, ...patch }));
 
   const handleCalcular = useCallback(async () => {
+    if (!form.zona || !form.zonaConfirmada) {
+      toast.error(
+        "Selecciona y confirma la zona sísmica según el emplazamiento y la fuente oficial.",
+      );
+      return;
+    }
     const vs30_ms = Number(form.vs30);
     const pisos = Number(form.pisos);
     const peso_W_kN = Number(form.pesoW);
@@ -132,7 +154,7 @@ export default function EstructuralPage() {
       CATEGORIAS.find((c) => c.value === form.categoria) ?? CATEGORIAS[1];
     const input: InputNCh433 = {
       vs30_ms,
-      zona: form.zona,
+      zona: form.zona as ZonaSismica,
       sistema: form.sistema,
       pisos,
       peso_W_kN,
@@ -255,6 +277,18 @@ export default function EstructuralPage() {
           </div>
         </B2BPanel>
 
+        <B2BPanel className="p-4">
+          <p
+            className="text-[12px] leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            La zona sísmica no se asigna automáticamente por región o comuna en
+            esta herramienta. Confírmala para el emplazamiento con la cláusula
+            4.1 de NCh 433.Of.1996 Mod.2009 y su fuente oficial; sin esa
+            selección el motor no calcula.
+          </p>
+        </B2BPanel>
+
         {/* Formulario */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -273,10 +307,14 @@ export default function EstructuralPage() {
                 <select
                   value={form.zona}
                   onChange={(e) =>
-                    handleChange({ zona: e.target.value as ZonaSismica })
+                    handleChange({
+                      zona: e.target.value as FormState["zona"],
+                      zonaConfirmada: e.target.value !== "",
+                    })
                   }
                   className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
                 >
+                  <option value="">Selecciona la zona del emplazamiento</option>
                   {ZONAS.map((z) => (
                     <option key={z.value} value={z.value}>
                       {z.label}
@@ -401,7 +439,7 @@ export default function EstructuralPage() {
           </motion.div>
         )}
 
-        <PredimensionamientoPanel />
+        <PredimensionamientoPanel projectId={id || null} />
       </div>
     </div>
   );
@@ -414,7 +452,14 @@ export default function EstructuralPage() {
 // sísmico de arriba), así que no se persisten a Firestore — mismo criterio
 // que los cálculos rápidos de suelos/topografía.
 
-function PredimensionamientoPanel() {
+const APOYOS: ReadonlyArray<readonly [ApoyoElemento, string]> = [
+  ["simple", "Simplemente apoyado"],
+  ["extremo", "Tramo extremo continuo"],
+  ["interior", "Tramo interior continuo"],
+  ["voladizo", "Voladizo"],
+];
+
+function PredimensionamientoPanel({ projectId }: { projectId: string | null }) {
   const [tipo, setTipo] = useState<"losa" | "viga" | "pilar" | "zapata">(
     "losa",
   );
@@ -429,8 +474,10 @@ function PredimensionamientoPanel() {
         Predimensionamiento de Elementos
       </h2>
       <p className="text-xs text-[var(--text-muted)] mb-4">
-        Prediseño de referencia (NCh 430) — no reemplaza el cálculo estructural
-        definitivo con firma de Ingeniero Civil habilitado.
+        Prediseño de referencia con bases de ACI 318 (NCh 430 / DS 60) y cargas
+        mayoradas, con peso propio incluido — confronte con NCh 430 y el
+        análisis sísmico; no reemplaza el cálculo estructural definitivo con
+        firma de Ingeniero Civil habilitado.
       </p>
       <div className="flex gap-2 mb-5 flex-wrap">
         {(
@@ -458,7 +505,7 @@ function PredimensionamientoPanel() {
       {tipo === "losa" && <CalcLosa />}
       {tipo === "viga" && <CalcViga />}
       {tipo === "pilar" && <CalcPilar />}
-      {tipo === "zapata" && <CalcZapata />}
+      {tipo === "zapata" && <CalcZapata projectId={projectId} />}
     </motion.div>
   );
 }
@@ -466,10 +513,18 @@ function PredimensionamientoPanel() {
 function CalcLosa() {
   const [luce, setLuce] = useState("");
   const [w, setW] = useState("");
+  const [viva, setViva] = useState("");
+  const [apoyo, setApoyo] = useState<ApoyoElemento>("simple");
   const [r, setR] = useState<LosaResult | null>(null);
   const calcular = () => {
     if (!Number(luce) || !Number(w)) return;
-    setR(StructuralEngine.calcLosa(Number(luce), Number(w)));
+    setR(
+      StructuralEngine.calcLosa(Number(luce), Number(w), {
+        apoyo,
+        cargaVivaKNm2:
+          viva !== "" && Number(viva) >= 0 ? Number(viva) : undefined,
+      }),
+    );
   };
   return (
     <div className="flex flex-col gap-4">
@@ -484,15 +539,38 @@ function CalcLosa() {
             className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
         </Field>
-        <Field label="Sobrecarga w (kN/m²)">
+        <Field label="Carga de servicio w, sin peso propio (kN/m²)">
           <input
             type="number"
             min={0}
             value={w}
             onChange={(e) => setW(e.target.value)}
-            placeholder="ej. 3"
+            placeholder="ej. 5"
             className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
+        </Field>
+        <Field label="De la cual, sobrecarga de uso (kN/m²) — opcional">
+          <input
+            type="number"
+            min={0}
+            value={viva}
+            onChange={(e) => setViva(e.target.value)}
+            placeholder="si se omite: 30 %"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
+        </Field>
+        <Field label="Condición de apoyo">
+          <select
+            value={apoyo}
+            onChange={(e) => setApoyo(e.target.value as ApoyoElemento)}
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          >
+            {APOYOS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
         </Field>
       </div>
       <button
@@ -505,14 +583,40 @@ function CalcLosa() {
       {r && (
         <>
           <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
-            <Metric label="Espesor mín." value={`${r.espesorMinMm} mm`} />
             <Metric
-              label="Flecha máx."
-              value={`${r.flechaMaxMm.toFixed(1)} mm`}
-              sub={r.cumpleFlechaMin ? "cumple" : "no cumple"}
+              label="Espesor adoptado"
+              value={`${r.espesorMinMm} mm`}
+              sub={`tabla ACI: ${r.espesorTablaMm} mm`}
             />
-            <Metric label="Momento" value={`${r.momentoKNm} kN·m`} />
-            <Metric label="Cortante" value={`${r.cortanteKN} kN`} />
+            <Metric
+              label="Flecha (largo plazo)"
+              value={`${r.flechaCalculadaMm} mm`}
+              sub={`${r.cumpleFlechaMin ? "cumple" : "no cumple"} · máx. ${r.flechaMaxMm} mm`}
+            />
+            <Metric
+              label="Momento último Mu"
+              value={`${r.momentoKNm} kN·m/m`}
+              sub={
+                r.momentoNegativoKNm
+                  ? `negativo ${r.momentoNegativoKNm}`
+                  : undefined
+              }
+            />
+            <Metric
+              label="Cortante último Vu"
+              value={`${r.cortanteKN} kN/m`}
+              sub={`φVc ${r.phiVcKN} · ${r.cumpleCorte ? "cumple" : "no cumple"}`}
+            />
+            <Metric
+              label="Armadura (+)"
+              value={`${r.armaduraPositiva_cm2m} cm²/m`}
+            />
+            {r.armaduraNegativa_cm2m > 0 ? (
+              <Metric
+                label="Armadura (−)"
+                value={`${r.armaduraNegativa_cm2m} cm²/m`}
+              />
+            ) : null}
           </div>
           <ObservacionesList items={r.observaciones} />
         </>
@@ -524,10 +628,18 @@ function CalcLosa() {
 function CalcViga() {
   const [luce, setLuce] = useState("");
   const [w, setW] = useState("");
+  const [viva, setViva] = useState("");
+  const [apoyo, setApoyo] = useState<ApoyoElemento>("simple");
   const [r, setR] = useState<VigaResult | null>(null);
   const calcular = () => {
     if (!Number(luce) || !Number(w)) return;
-    setR(StructuralEngine.calcViga(Number(luce), Number(w)));
+    setR(
+      StructuralEngine.calcViga(Number(luce), Number(w), {
+        apoyo,
+        cargaVivaKNm:
+          viva !== "" && Number(viva) >= 0 ? Number(viva) : undefined,
+      }),
+    );
   };
   return (
     <div className="flex flex-col gap-4">
@@ -542,7 +654,7 @@ function CalcViga() {
             className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
         </Field>
-        <Field label="Carga distribuida w (kN/m)">
+        <Field label="Carga de servicio w, sin peso propio (kN/m)">
           <input
             type="number"
             min={0}
@@ -551,6 +663,29 @@ function CalcViga() {
             placeholder="ej. 15"
             className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
+        </Field>
+        <Field label="De la cual, sobrecarga de uso (kN/m) — opcional">
+          <input
+            type="number"
+            min={0}
+            value={viva}
+            onChange={(e) => setViva(e.target.value)}
+            placeholder="si se omite: 30 %"
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          />
+        </Field>
+        <Field label="Condición de apoyo">
+          <select
+            value={apoyo}
+            onChange={(e) => setApoyo(e.target.value as ApoyoElemento)}
+            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+          >
+            {APOYOS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
         </Field>
       </div>
       <button
@@ -563,13 +698,41 @@ function CalcViga() {
       {r && (
         <>
           <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
-            <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
-            <Metric label="Base recomendada" value={`${r.baseRecomMm} mm`} />
+            <Metric
+              label="Sección adoptada"
+              value={`${r.baseRecomMm} × ${r.alturaMinMm} mm`}
+              sub={`altura de tabla ACI: ${r.alturaTablaMm} mm`}
+            />
+            <Metric
+              label="Momento último Mu"
+              value={`${r.momentoKNm} kN·m`}
+              sub={
+                r.momentoNegativoKNm
+                  ? `negativo ${r.momentoNegativoKNm}`
+                  : undefined
+              }
+            />
             <Metric
               label="Armadura (+)"
               value={`${r.armaduraPositiva_cm2} cm²`}
             />
-            <Metric label="Armadura (-)" value={`${r.armaduraNeg_cm2} cm²`} />
+            {r.armaduraNeg_cm2 > 0 ? (
+              <Metric label="Armadura (−)" value={`${r.armaduraNeg_cm2} cm²`} />
+            ) : null}
+            <Metric
+              label="Cortante Vu"
+              value={`${r.cortanteKN} kN`}
+              sub={`φVc ${r.phiVcKN} · ${r.cumpleCorte ? "cumple" : "no cumple"}`}
+            />
+            <Metric
+              label="Estribos φ10"
+              value={`@ ${r.separacionEstribosMm} mm`}
+            />
+            <Metric
+              label="Flecha (largo plazo)"
+              value={`${r.flechaCalculadaMm} mm`}
+              sub={`${r.cumpleFlecha ? "cumple" : "no cumple"} · máx. ${r.flechaMaxMm} mm`}
+            />
           </div>
           <ObservacionesList items={r.observaciones} />
         </>
@@ -628,7 +791,7 @@ function CalcPilar() {
             className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
         </Field>
-        <Field label="Carga axial P (kN)">
+        <Field label="Carga axial de servicio P (kN)">
           <input
             type="number"
             min={0}
@@ -655,10 +818,15 @@ function CalcPilar() {
               sub={r.cumpleEsbeltez ? "cumple" : "no cumple"}
             />
             <Metric
-              label="P crítica Euler"
+              label="Carga crítica Pc"
               value={`${r.cargaCriticaEulerKN} kN`}
+              sub="rigidez efectiva 0,4·Ec·Ig/(1+βdns)"
             />
-            <Metric label="Acero mín." value={`${r.pAreaMinCm2} cm²`} />
+            <Metric
+              label="Acero requerido"
+              value={`${r.pAreaMinCm2} cm²`}
+              sub={`ρ = ${(r.cuantia * 100).toFixed(1)} % · ${r.cumpleResistencia ? "cumple" : "excede 6 %"}`}
+            />
           </div>
           <ObservacionesList items={r.observaciones} />
         </>
@@ -667,13 +835,23 @@ function CalcPilar() {
   );
 }
 
-function CalcZapata() {
+function CalcZapata({ projectId }: { projectId: string | null }) {
   const [p, setP] = useState("");
-  const [sigma, setSigma] = useState("");
   const [r, setR] = useState<ZapataResult | null>(null);
+  const { estado, cargando } = useEstadoHerramienta<EstudioGeotecnicoInput>(
+    projectId,
+    "mecanica-suelos",
+    ESTUDIO_GEOTECNICO_VACIO,
+  );
+  const sigmaAdm = resolverTensionAdmisibleInforme(estado);
+
+  useEffect(() => {
+    setR(null);
+  }, [sigmaAdm]);
+
   const calcular = () => {
-    if (!Number(p) || !Number(sigma)) return;
-    setR(StructuralEngine.calcZapata(Number(p), Number(sigma)));
+    if (!Number(p) || sigmaAdm === null) return;
+    setR(StructuralEngine.calcZapata(Number(p), sigmaAdm));
   };
   return (
     <div className="flex flex-col gap-4">
@@ -688,30 +866,70 @@ function CalcZapata() {
             className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
         </Field>
-        <Field label="Tensión admisible σ (kN/m²)">
-          <input
-            type="number"
-            min={0}
-            value={sigma}
-            onChange={(e) => setSigma(e.target.value)}
-            placeholder="150"
-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
-          />
-        </Field>
+        <div className="flex flex-col justify-center gap-1 border border-[var(--border-default)] bg-[var(--bg-base)] p-3">
+          <span
+            className="text-xs font-semibold"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Tensión admisible de estudio (kN/m²)
+          </span>
+          {sigmaAdm !== null ? (
+            <>
+              <strong
+                className="font-mono text-base"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {sigmaAdm}
+              </strong>
+              <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+                {estado.referenciaInforme} · {estado.fechaInforme} ·{" "}
+                {estado.profesionalResponsable}
+              </span>
+            </>
+          ) : (
+            <span
+              role="status"
+              className="text-xs"
+              style={{ color: "var(--status-warning)" }}
+            >
+              {cargando
+                ? "Cargando estudio…"
+                : "Verificar: registra el valor y su fuente en Mecánica de Suelos."}
+            </span>
+          )}
+        </div>
       </div>
       <button
         onClick={calcular}
+        disabled={sigmaAdm === null || cargando}
         type="button"
-        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90 disabled:opacity-50"
       >
         Calcular
       </button>
       {r && (
         <>
           <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
-            <Metric label="Área mín." value={`${r.areaMinM2} m²`} />
+            <Metric
+              label="Área mín."
+              value={`${r.areaMinM2} m²`}
+              sub={`presión ${r.presionSueloKNm2} kN/m²`}
+            />
             <Metric label="Lado" value={`${r.ladoMm} mm`} />
-            <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
+            <Metric
+              label="Altura total"
+              value={`${r.alturaMinMm} mm`}
+              sub={`d = ${r.dUtilMm} mm`}
+            />
+            <Metric
+              label="Armadura por dirección"
+              value={`${r.armaduraPorDireccion_cm2} cm²`}
+              sub={
+                r.cumpleCorte && r.cumplePunzonamiento
+                  ? "corte y punzonamiento cumplen"
+                  : "NO cumple corte/punzonamiento"
+              }
+            />
           </div>
           <ObservacionesList items={r.observaciones} />
         </>

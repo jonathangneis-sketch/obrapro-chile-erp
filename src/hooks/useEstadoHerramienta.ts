@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   estadoHerramientaService,
+  type EstadoHerramienta,
   HerramientaId,
 } from "@/lib/services/estadoHerramientaService";
 import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
@@ -32,6 +33,10 @@ export function useEstadoHerramienta<T>(
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
+  const [metadata, setMetadata] = useState<Pick<
+    EstadoHerramienta<unknown>,
+    "versionMotor" | "actualizadoEn" | "actualizadoPor"
+  > | null>(null);
 
   const listoParaGuardar = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,6 +60,11 @@ export function useEstadoHerramienta<T>(
             razon,
           );
           setVersion(guardado.version);
+          setMetadata({
+            versionMotor: guardado.versionMotor,
+            actualizadoEn: guardado.actualizadoEn,
+            actualizadoPor: guardado.actualizadoPor,
+          });
           isDirtyRef.current = false;
           localStorage.removeItem(
             `obrapro_backup_${proyectoId}_${herramienta}`,
@@ -73,6 +83,7 @@ export function useEstadoHerramienta<T>(
   useEffect(() => {
     let cancelado = false;
     listoParaGuardar.current = false;
+    setMetadata(null);
     if (!proyectoId) {
       setTimeout(() => setCargando(false), 0);
       return;
@@ -96,6 +107,11 @@ export function useEstadoHerramienta<T>(
           // Priorizamos backup local si existía
           setEstadoInterno(cargado.data);
           setVersion(cargado.version);
+          setMetadata({
+            versionMotor: cargado.versionMotor,
+            actualizadoEn: cargado.actualizadoEn,
+            actualizadoPor: cargado.actualizadoPor,
+          });
           pendingDataRef.current = cargado.data;
         }
       })
@@ -174,5 +190,5 @@ export function useEstadoHerramienta<T>(
     [proyectoId, herramienta],
   );
 
-  return { estado, setEstado, cargando, guardando, version };
+  return { estado, setEstado, cargando, guardando, version, metadata };
 }

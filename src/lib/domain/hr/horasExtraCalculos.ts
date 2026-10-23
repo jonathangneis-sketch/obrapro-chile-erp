@@ -27,11 +27,7 @@
  * Fuente: Código del Trabajo Arts. 30-32. Verificado 2026-08-21:
  * https://www.dt.gob.cl/portal/1628/w3-article-60769.html
  */
-import {
-  valorHoraOrdinaria,
-  JORNADA_SEMANAL_HORAS,
-  RECARGO_HORA_EXTRA,
-} from "./costoManoObra";
+import { valorHoraOrdinaria, RECARGO_HORA_EXTRA } from "./costoManoObra";
 
 /** Tope legal de horas extraordinarias por día (Art. 31 CT). */
 export const TOPE_HORAS_EXTRA_DIARIO = 2;
@@ -42,12 +38,10 @@ export interface InputHorasExtra {
   /** Horas extraordinarias efectivamente trabajadas en el periodo. */
   horasExtras: number;
   /**
-   * Jornada semanal ordinaria pactada. Por defecto la ordinaria vigente
-   * histórica (`JORNADA_SEMANAL_HORAS`) — usa
-   * `resolverJornadaSemanalMaxima(fecha)` de `previredIndicadores.ts` si el
-   * cálculo debe resolverse por la fecha real del periodo liquidado.
+   * Jornada semanal ordinaria pactada. Por defecto se resuelve según la fecha
+   * actual. Los cálculos históricos deben enviar la jornada pactada del período.
    */
-  jornadaSemanalHoras?: number;
+  jornadaSemanalHoras: number;
   /**
    * Días trabajados en el periodo, para estimar el tope legal acumulado del
    * mes (tope diario × días trabajados). Por defecto 30 (mes completo).
@@ -70,7 +64,10 @@ export interface ResultadoHorasExtra {
 }
 
 /** Horas extraordinarias sin trabajar / sin sueldo — resultado neutro reutilizable. */
-function resultadoCero(valorHoraOrd: number, topeHorasPeriodo: number): ResultadoHorasExtra {
+function resultadoCero(
+  valorHoraOrd: number,
+  topeHorasPeriodo: number,
+): ResultadoHorasExtra {
   return {
     valorHoraOrdinaria: valorHoraOrd,
     valorHoraExtra: valorHoraOrd * (1 + RECARGO_HORA_EXTRA),
@@ -85,14 +82,15 @@ function resultadoCero(valorHoraOrd: number, topeHorasPeriodo: number): Resultad
  * Calcula el monto legal de horas extraordinarias a partir de las horas
  * efectivamente trabajadas — nunca a partir de un monto ingresado a mano.
  */
-export function calcularHorasExtra(input: InputHorasExtra): ResultadoHorasExtra {
+export function calcularHorasExtra(
+  input: InputHorasExtra,
+): ResultadoHorasExtra {
   const sueldoBase = Math.max(0, input.sueldoBase || 0);
   const diasTrabajados =
-    input.diasTrabajados && input.diasTrabajados > 0 ? input.diasTrabajados : 30;
-  const jornada =
-    input.jornadaSemanalHoras && input.jornadaSemanalHoras > 0
-      ? input.jornadaSemanalHoras
-      : JORNADA_SEMANAL_HORAS;
+    input.diasTrabajados && input.diasTrabajados > 0
+      ? input.diasTrabajados
+      : 30;
+  const jornada = input.jornadaSemanalHoras;
 
   const horaOrdinaria = valorHoraOrdinaria(sueldoBase, jornada);
   const topeHorasPeriodo = TOPE_HORAS_EXTRA_DIARIO * diasTrabajados;

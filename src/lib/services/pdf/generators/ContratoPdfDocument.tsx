@@ -141,12 +141,14 @@ export function ContratoPdfDocument({
             { etiqueta: "Representado por", valor: empresa.representante ?? BLANCO, span: 2 },
             { etiqueta: "RUT representante", valor: empresa.rutRepresentante ?? BLANCO },
             { etiqueta: "Domicilio", valor: [empresa.direccion, empresa.comuna].filter(Boolean).join(", ") || BLANCO },
+            { etiqueta: "Correo electrónico", valor: empresa.email ?? BLANCO, span: 2 },
             { etiqueta: "Trabajador", valor: nombre, span: 2 },
             { etiqueta: "RUT", valor: trabajador.rut },
             { etiqueta: "Nacionalidad", valor: trabajador.nacionalidad ?? BLANCO },
             { etiqueta: "Fecha de nacimiento", valor: trabajador.fechaNacimiento ? fmtFechaDoc(trabajador.fechaNacimiento) : BLANCO },
             { etiqueta: "Estado civil", valor: trabajador.estadoCivil ?? BLANCO },
             { etiqueta: "Domicilio", valor: domicilioTrabajador || BLANCO, span: 2 },
+            { etiqueta: "Correo electrónico", valor: trabajador.correo ?? BLANCO, span: 2 },
           ]}
         />
       </Seccion>
@@ -167,7 +169,7 @@ export function ContratoPdfDocument({
                 contrato.jornadaTipo === "parcial" ? " (jornada parcial, Art. 40 bis CT)" : ""
               }, distribuidas en ${distribucion ?? BLANCO}, con el siguiente horario: ${contrato.horario || BLANCO}. Se otorgará un descanso de ${
                 contrato.colacionMinutos ?? BLANCO
-              } minutos para colación, que no se imputa a la jornada (Art. 34 CT). Las horas extraordinarias se pactarán por escrito y se pagarán con el recargo legal (Art. 32 CT).`}
+              } minutos para colación, que no se imputa a la jornada (Art. 34 CT). Las horas extraordinarias se pactarán por escrito y se pagarán con el recargo legal; las partes podrán acordar por escrito compensarlas con días adicionales de feriado (Art. 32 CT).`}
         </Clausula>
         <Clausula titulo={`${ord()}: Remuneración`}>El empleador pagará al trabajador la siguiente remuneración mensual:</Clausula>
         <View style={{ marginBottom: 6, marginLeft: 14 }} wrap={false}>
@@ -186,8 +188,10 @@ export function ContratoPdfDocument({
         </Parrafo>
         <Clausula titulo={`${ord()}: Forma y período de pago`}>
           La remuneración se pagará en forma {contrato.periodoPago ? PERIODO_PAGO_LABEL[contrato.periodoPago] : BLANCO}, mediante{" "}
-          {(contrato.formaPago || BLANCO).toLowerCase()}, a más tardar el último día hábil de cada período (Arts. 44 y 55 CT). De ella se
-          deducirán las cotizaciones previsionales, de salud, el seguro de cesantía y los impuestos que correspondan.
+          {(contrato.formaPago || BLANCO).toLowerCase()}, a más tardar el último día hábil de cada período (Arts. 44 y 55 CT). A solicitud del trabajador, el pago podrá
+          hacerse con cheque, vale vista o transferencia electrónica a su cuenta, sin costo para él (Art. 54 inc. 2° CT). De ella se
+          deducirán las cotizaciones previsionales, de salud, el seguro de cesantía, los impuestos y las demás deducciones que
+          permite el Art. 58 CT.
         </Clausula>
         <Clausula titulo={`${ord()}: Duración`}>
           {plazo} El trabajador ingresa a prestar servicios el {fmtFechaDoc(contrato.fechaInicio)}.
@@ -202,14 +206,16 @@ export function ContratoPdfDocument({
         ) : null}
         <Clausula titulo={`${ord()}: Ejemplares`}>
           El presente contrato se firma en dos ejemplares, quedando uno en poder de cada parte. El trabajador declara haber recibido
-          el suyo (Art. 9 CT).
+          el suyo (Art. 9 CT). El empleador mantendrá en el lugar de trabajo un ejemplar firmado y registrará el contrato en el
+          sitio electrónico de la Dirección del Trabajo dentro de los 15 días siguientes a su celebración (Art. 9 bis CT).
         </Clausula>
       </Seccion>
 
       {!firmado ? (
         <Aviso>
           Pendiente de firma. El empleador debe escriturar el contrato dentro de 15 días desde la incorporación del trabajador, o de 5
-          días si es por obra o faena o dura menos de 30 días (Art. 9 CT).
+          días si es por obra o faena o dura menos de 30 días (Art. 9 CT). Debe además registrarlo en el sitio electrónico de la
+          Dirección del Trabajo dentro de los 15 días siguientes a su celebración (Art. 9 bis CT).
         </Aviso>
       ) : null}
 

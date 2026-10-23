@@ -1,11 +1,9 @@
 import { BOMItemV1 } from "@/types/engineering";
 import { TableroAuditResult } from "../engines/electric";
 import { TramoAPResult, ArranqueResult } from "../engines/hydraulic";
-import { GasSection, GasType, GasAuditResult } from "../engines/gas";
-import type {
-  GasTramoDomainInput,
-  GasNetworkResult,
-} from "../domain/gas/types";
+import { GasSection, GasType } from "../engines/gas";
+import type { GasTramoDomainInput } from "../domain/gas/types";
+import type { ResumenEquipoGLP } from "@/lib/gas/ds66";
 
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import { PartidaAPU } from "@/lib/engines/apuEngine";
@@ -319,7 +317,6 @@ export class BOMService {
   public static extractFromGas(
     sections: GasSection[],
     gasType: GasType,
-    auditResult?: GasAuditResult,
   ): BOMItemV1[] {
     const bom: BOMItemV1[] = [];
 
@@ -372,31 +369,9 @@ export class BOMService {
       });
     });
 
-    // 3. Equipos y Batería GLP
-    if (gasType === "GLP" && auditResult?.bateriaCilindros) {
-      const qty = auditResult.bateriaCilindros.cantidadCilindros45kg;
-      bom.push({
-        category: "Gas",
-        code: "CIL-45",
-        unit: "UN",
-        quantity: qty,
-        description: `Cilindro GLP 45kg (Equipamiento)`,
-      });
-      bom.push({
-        category: "Gas",
-        code: "REG-GLP",
-        unit: "UN",
-        quantity: 1, // 1 regulador general
-        description: `Regulador GLP Primera Etapa para ${qty} cilindros`,
-      });
-      bom.push({
-        category: "Gas",
-        code: "COL-GLP",
-        unit: "UN",
-        quantity: 1, // 1 manifold
-        description: `Manifold/Colector para ${qty} cilindros GLP 45kg`,
-      });
-    } else if (gasType === "GN") {
+    // El motor legacy no tiene superficie, régimen de consumo ni tabla validada;
+    // por eso no estima cilindros desde una potencia o un caudal de red.
+    if (gasType === "GN") {
       bom.push({
         category: "Gas",
         code: "MED-GN",
@@ -416,7 +391,10 @@ export class BOMService {
   public static extractFromGasDDD(
     tramos: GasTramoDomainInput[],
     gasType: GasType,
-    networkResult?: GasNetworkResult | null,
+    equipoGLP?: Pick<
+      ResumenEquipoGLP,
+      "cilindrosTotales" | "capacidadKg" | "contrastado"
+    > | null,
   ): BOMItemV1[] {
     const bom: BOMItemV1[] = [];
 
@@ -474,29 +452,33 @@ export class BOMService {
       });
     });
 
-    // 3. Batería GLP (del nuevo motor DDD)
-    if (gasType === "GLP" && networkResult?.bateriaResult) {
-      const qty = networkResult.bateriaResult.cantidadMinimaPorRespaldo;
+    // 3. Equipo GLP: sólo desde el dimensionamiento DS 66 con sus datos completos.
+    const qty = equipoGLP?.cilindrosTotales;
+    if (gasType === "GLP" && qty && qty > 0) {
+      const capacidad = equipoGLP.capacidadKg;
+      const notaEstimativa = equipoGLP.contrastado
+        ? ""
+        : " (estimativo; contrastar Tablas XVI–XIX con el Diario Oficial)";
       bom.push({
         category: "Gas",
-        code: "CIL-45",
+        code: `CIL-${capacidad}`,
         unit: "UN",
         quantity: qty,
-        description: `Cilindro GLP 45kg — sistema batería doble`,
+        description: `Cilindro GLP ${capacidad} kg — equipo DS 66${notaEstimativa}`,
       });
       bom.push({
         category: "Gas",
         code: "REG-GLP",
         unit: "UN",
         quantity: 1,
-        description: `Regulador GLP 1ª etapa para ${qty} cilindros`,
+        description: `Regulador GLP 1ª etapa para ${qty} cilindros${notaEstimativa}`,
       });
       bom.push({
         category: "Gas",
         code: "COL-GLP",
         unit: "UN",
         quantity: 1,
-        description: `Colector/Manifold GLP ${qty} cilindros`,
+        description: `Colector/Manifold GLP ${qty} cilindros${notaEstimativa}`,
       });
     } else if (gasType === "GN") {
       bom.push({

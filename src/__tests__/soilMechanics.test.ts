@@ -46,21 +46,62 @@ describe("Motor Mecánica de Suelos — NCh 1508 / NCh 2369", () => {
     expect(res.qAdmKNm2).toBeCloseTo(res.qUltKNm2 / 3, 1); // FS=3.0
   });
 
-  it("calcSPT: correlaciones para arena", () => {
-    const res = SoilMechanicsEngine.calcSPT(20, "arena", 3, 18);
-    // sigma = 54. CN = sqrt(100/54) = 1.36. N_corr = 20 * 1.36 = 27.
-    // N_corr < 30 -> Arena media, phi = 33, qAdm = 150.
-    expect(res.phi_grados).toBeDefined();
-    expect(res.clasificacion).toContain("Arena");
-    expect(res.capacidadPortante_kNm2).toBeGreaterThan(0);
+  it("Youd et al. 2001, Ec. 8–9 y Tabla 2: normaliza N con factores declarados", () => {
+    const res = SoilMechanicsEngine.calcSPT({
+      N_medido: 20,
+      esfuerzoVerticalEfectivoKPa: 54,
+      relacionEnergiaPct: 60,
+      diametroPerforacionMm: 150,
+      largoBarrasM: 5,
+      muestreador: "estandar",
+    });
+    // CN = min(1,7, √(100/54)) = 1,3608; CE = 60/60 = 1;
+    // CB = 1,05; CR = 0,85; CS = 1. N1(60) = 20·1,3608·1·1,05·0,85·1 = 24,29.
+    expect(res.N1_60).toBe(24.29);
+    expect(res.factores).toEqual({
+      CN: 1.36,
+      CE: 1,
+      CB: 1.05,
+      CR: 0.85,
+      CS: 1,
+    });
+    expect("phi_grados" in res).toBe(false);
+    expect("qu_kPa" in res).toBe(false);
+    expect("capacidadPortante_kNm2" in res).toBe(false);
+    expect(res.estado).toBe("referencia_literatura");
   });
 
-  it("calcAsentamiento: método elástico simplificado", () => {
-    // q = 200 kPa, B = 2m, nu = 0.3, E = 50 MPa
-    const res = SoilMechanicsEngine.calcAsentamiento(200, 2, 0.3, 50, 0.5);
-    // E_kNm2 = 50000. deltaM = 200 * 2 * (1-0.09) / 50000 * 0.5 = 400 * 0.91 / 100000 = 0.00364 m = 3.64 mm
-    expect(res.deltasMm).toBeCloseTo(3.64, 1);
-    expect(res.cumple).toBe(true); // < 25mm
+  it("Schmertmann 1970: suma asentamiento por capas con Iz, Δz y Es; ejemplo resuelto a mano", () => {
+    const res = SoilMechanicsEngine.calcAsentamientoPorCapas({
+      presionNetaKPa: 100,
+      C1: 0.9,
+      C2: 1.2,
+      capas: [
+        { espesorM: 1, moduloElasticidadMPa: 10, Iz: 0.3 },
+        { espesorM: 3, moduloElasticidadMPa: 20, Iz: 0.25 },
+      ],
+    });
+    // s = C1·C2·q·Σ(Iz·Δz/Es) = 1,08·100·(0,3·1/10.000 + 0,25·3/20.000) m = 7,29 mm.
+    expect(res.asentamientoMm).toBe(7.29);
+    expect(res.aportesCapasMm).toEqual([3.24, 4.05]);
+    expect(res.estado).toBe("referencia_literatura");
+    expect("cumple" in res).toBe(false);
+  });
+
+  it("Youd et al. 2001, Tabla 2: deja verificar si el diámetro no tiene factor tabulado", () => {
+    const res = SoilMechanicsEngine.calcSPT({
+      N_medido: 20,
+      esfuerzoVerticalEfectivoKPa: 54,
+      relacionEnergiaPct: 60,
+      diametroPerforacionMm: 130,
+      largoBarrasM: 5,
+      muestreador: "estandar",
+    });
+    expect(res.N1_60).toBeNull();
+    expect(res.estado).toBe("verificar");
+    expect(res.observaciones.some((texto) => texto.includes("130 mm"))).toBe(
+      true,
+    );
   });
 
   it("calcPercolacion: evalúa el área de drenaje según tasa", () => {

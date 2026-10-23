@@ -113,23 +113,25 @@ verificar.
 ```
 
 **Variables disponibles en `globals.css`:**
-| Token | Uso |
-|---|---|
-| `--bg-base` | Fondo de página |
-| `--bg-surface` | Cards y paneles |
-| `--bg-elevated` | Elementos elevados |
-| `--text-primary` | Texto principal |
-| `--text-secondary` | Texto secundario |
-| `--text-muted` | Texto terciario |
-| `--border-default` | Borde estándar |
-| `--border-subtle` | Borde suave |
-| `--primary` | Naranja ObraPro #F97316: único acento. Solo marca de ítem activo, punto del logo y un subrayado por sección; no como relleno grande |
-| `--accent` | Gris pizarra (secundario neutro) |
-| `--ink` | Tinta #050505 para botones y bloques negros con texto blanco |
+
+| Token              | Uso                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `--bg-base`        | Fondo de página                                                                                                                     |
+| `--bg-surface`     | Cards y paneles                                                                                                                     |
+| `--bg-elevated`    | Elementos elevados                                                                                                                  |
+| `--text-primary`   | Texto principal                                                                                                                     |
+| `--text-secondary` | Texto secundario                                                                                                                    |
+| `--text-muted`     | Texto terciario                                                                                                                     |
+| `--border-default` | Borde estándar                                                                                                                      |
+| `--border-subtle`  | Borde suave                                                                                                                         |
+| `--primary`        | Naranja ObraPro #F97316: único acento. Solo marca de ítem activo, punto del logo y un subrayado por sección; no como relleno grande |
+| `--accent`         | Gris pizarra (secundario neutro)                                                                                                    |
+| `--ink`            | Tinta #050505 para botones y bloques negros con texto blanco                                                                        |
 
 ### 2. Componentes base — no reinventar
 
 Antes de crear un contenedor desde cero, revisar:
+
 - `src/components/b2b/` — `B2BButton`, `B2BKpi`, `B2BPanel`, `B2BBadge`, `B2BInput`, `B2BTable` (canónicos)
 - `src/components/kernel/BaseElements.tsx` — `StatusBadge` y tarjetas técnicas
 - `src/components/kernel/DashboardShell.tsx` — layout de página
@@ -157,17 +159,42 @@ Antes de crear un contenedor desde cero, revisar:
 
 Los engines en `src/lib/engines/` implementan normativa chilena oficial:
 
-| Motor | Normativa |
-|---|---|
-| `electric.ts` / `electricUnified.ts` | RIC (Reglamento de Instalaciones de Corriente) |
-| `sanitary.ts` | RIDAA (Reglamento de Instalaciones Domiciliarias de Agua) |
-| `thermal.ts` | OGUC (Ordenanza General de Urbanismo y Construcción) |
-| `gas.ts` | RIDAA + Norma SEC |
+| Motor                                   | Normativa                                                                                                                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `electric.ts` / `electricUnified.ts`    | RIC (Reglamento de Instalaciones de Corriente)                                                                                                                                                                                             |
+| `sanitary.ts`                           | RIDAA (Reglamento de Instalaciones Domiciliarias de Agua)                                                                                                                                                                                  |
+| `thermal.ts`                            | OGUC (Ordenanza General de Urbanismo y Construcción)                                                                                                                                                                                       |
+| `gas.ts`                                | RIDAA + Norma SEC                                                                                                                                                                                                                          |
 | `structural.ts`, `motor-nch433-2026.ts` | NCh433.Of1996 Mod.2009 (DS61/2011), NCh430, NCh1537. El sufijo "2026" en el nombre del archivo NO implementa la revisión NCh433:2026 del INN (aún sin oficializar por decreto MINVU a ago-2026) — ver advertencia en cabecera del archivo. |
-| `cubicacionEngine.ts` | NCh204:2020, NCh353:2018, Manual MOP Vol.3, OGUC Art.5.7.5 |
+| `cubicacionEngine.ts`                   | NCh204:2020, NCh353:2018, Manual MOP Vol.3, OGUC Art.5.7.5                                                                                                                                                                                 |
 
 **NUNCA modificar constantes normativas sin verificar contra la norma chilena vigente.**
 Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.
+
+### Estándar de diseño y trazabilidad
+
+- Los cálculos son funciones puras y deterministas: no leen fecha ni azar por dentro; una fecha relevante se recibe como parámetro.
+- Cada regla tiene una sola fuente. Si dos módulos necesitan el mismo cálculo o requisito, uno delega en el módulo dueño.
+- Las cifras legales que cambian con el tiempo se resuelven por fecha de vigencia, nunca con una constante sin vigencia.
+- Cada resultado conserva su unidad, redondeo declarado, fuente y numeral; la memoria muestra el paso a paso suficiente para reproducirlo.
+- Un dato faltante, una tabla no cotejada o un método fuera de alcance se etiqueta `verificar`; nunca se interpreta como cumplimiento.
+- Los tests incluyen ejemplos manuales trazables a una norma o referencia técnica y pruebas de invariantes (límites, monotonía, conservación y datos inválidos).
+- Cada estado guardado conserva la versión del motor que lo produjo (`versionMotor`); las migraciones no reescriben documentos legales emitidos.
+
+### Estado resumido de motores (corte 0.31.0)
+
+| Motor / dominio      | Estado que debe comunicarse                                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RIC N°02–19          | Hay verificadores y captura persistida por pliego; los bloques sin datos quedan `verificar`. Tablas degradadas y secciones sin el impreso oficial siguen pendientes. |
+| Gas / DS 66          | Renouard BP corregido y versionado; dimensionamiento de cilindros GLP es estimativo hasta cotejar las tablas del Diario Oficial del 19-07-2007.                      |
+| Agua / RIDAA         | Hazen-Williams corregido; longitudes equivalentes y selección comercial siguen simplificadas si no hay tabla oficial disponible en el repositorio.                   |
+| Térmico / CEV        | No afirmar cumplimiento OGUC por zona sin las tablas legibles; CEV se muestra como estimación de referencia.                                                         |
+| Suelos / fundaciones | SPT y asentamiento son referencias de cálculo; Schmertmann es literatura técnica y la tensión admisible proviene del informe geotécnico trazable.                    |
+| Estructural          | Predimensionamiento con zona sísmica elegida y confirmada por el profesional; los detalles ACI/NCh 430 no cubiertos por texto oficial permanecen `verificar`.        |
+| SSO                  | Fórmulas de tasas con referencia a SUSESO OD N°585; matriz IPER y cortes de clasificación son heurísticos del producto, no umbrales legales.                         |
+| Varillas             | Búsqueda de área/peso es geométrica; espaciamiento requiere cotejo de NCh 430/DS 60 y queda `verificar`.                                                             |
+
+El archivo `claude/auditoria-motores-ingenieria.md` no está presente en este repositorio; esta tabla resume lo que se pudo comprobar en el código y deja explícitos los vacíos de fuente.
 
 ---
 
@@ -176,6 +203,7 @@ Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.
 `src/proxy.ts` — **NO modificar**.
 
 Cookies de sesión reconocidas:
+
 1. `__session` — Firebase ID Token (la única que el middleware valida)
 2. `session_active` — Google OAuth
 3. `guest_session` — Firebase Anonymous Auth (demo/dev)

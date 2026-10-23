@@ -82,6 +82,7 @@ import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
 import { projectService } from "@/lib/services/projectService";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";
 
 let _sanUidCtr = 0;
 function uid(): string {
@@ -176,7 +177,7 @@ export default function MemoriaSanitaria({
     useState<SanitaryNetworkType>("AGUA_FRIA");
 
   // ── Persistencia — Firestore vía estadoHerramientaService ──────────────────
-  const { estado, setEstado, cargando, guardando, version } =
+  const { estado, setEstado, cargando, guardando, version, metadata } =
     useEstadoHerramienta<SanitarioProyectoEstado>(
       projectId ?? null,
       "sanitario-proyecto",
@@ -822,6 +823,12 @@ export default function MemoriaSanitaria({
 
   return (
     <div className="max-w-7xl mx-auto px-4 @3xl:px-10 py-8 space-y-8">
+      <AvisoMotorObsoleto
+        projectId={projectId ?? null}
+        herramienta="sanitario-proyecto"
+        metadata={metadata}
+        correccion="En 0.28.0 se corrigió Hazen-Williams con el diámetro interior real del tubo; los resultados anteriores podían mostrar presiones residuales favorables sin respaldo."
+      />
       {/* ── HEADER BRUTALISTA ─────────────────────────────────────────────── */}
       <div className="border-4 border-[var(--text-primary)] p-4 @xl:p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] box-shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
         <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">

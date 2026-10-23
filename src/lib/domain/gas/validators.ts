@@ -15,19 +15,13 @@ import {
   type GasType,
   type GasFittings,
 } from "@/lib/engines/gas";
-import {
-  TEMPERATURAS_COMUNA,
-  DIAMETROS_CANERIAS,
-  VAPORIZACION_GLP,
-} from "@/lib/data/gasData";
+import { TEMPERATURAS_COMUNA, DIAMETROS_CANERIAS } from "@/lib/data/gasData";
 import type {
   ArtefactoGas,
   GasTramoDomainInput,
   GasTramoResult,
   QMSResult,
-  BateriaResult,
   GasNetworkResult,
-  TipoInstalacionGLP,
   MetodoFittings,
   ArtefactoTipoAInput,
   ArtefactoTipoAResult,
@@ -85,16 +79,21 @@ export function getTempDiseno(comuna: string): number {
 /**
  * Calcula la longitud equivalente de los accesorios usando Tabla IX DS N°66.
  * L_eq = Σ (ratio_accesorio × D_interior_m × cantidad)
- * method FACTOR_20PCT usa flat L_fisico × 0.20 como simplificación.
+ * FACTOR_20PCT es una asunción de diseño (no una exigencia normativa):
+ * L_eq = 0,20 × L_física. LONGITUD_REAL usa el valor ingresado por tramo.
  */
 export function calcEquivalentLength(
   fittings: GasFittings,
   diameterInteriorMm: number,
   method: MetodoFittings = "TABLA_IX",
   longitudFisicaM = 0,
+  longitudEquivalenteRealM?: number,
 ): number {
   if (method === "FACTOR_20PCT") {
     return longitudFisicaM * 0.2;
+  }
+  if (method === "LONGITUD_REAL") {
+    return Math.max(0, longitudEquivalenteRealM ?? 0);
   }
   const dM = diameterInteriorMm / 1000;
   return (Object.keys(LEQD_TABLA_IX) as Array<keyof GasFittings>).reduce(
@@ -211,94 +210,6 @@ export function calculateQMS(
   };
 }
 
-// ── Batería de cilindros/estanques GLP ───────────────────────────────────────
-
-/**
- * Dimensiona la batería de cilindros o estanques GLP.
- * Usa tasas de vaporización de gasData.ts con interpolación lineal por temperatura.
- * DS N°66 Art. 63 (la razón de vaporización oficial es la Tabla XVIII; ver advertencia).
- */
-export function calcBateriaGLP(params: {
-  potenciaTotalKw: number;
-  temperaturaDisenoCelsius: number;
-  tipo: TipoInstalacionGLP;
-}): BateriaResult {
-  const PCI_GLP_MJ_KG = 46.3;
-  const props = GAS_PROPERTIES["GLP"];
-  const warnings: string[] = [];
-
-  const caudalTotalM3h = (params.potenciaTotalKw * 3.6) / props.pciMjM3;
-  const caudalMasicoKgh = (params.potenciaTotalKw * 3.6) / PCI_GLP_MJ_KG;
-
-  const tipoMap: Record<TipoInstalacionGLP, string> = {
-    CILINDROS_45KG: "Cilindro 45kg",
-    TANQUE_120KG: "Tanque 120kg",
-    TANQUE_500KG: "Tanque 500kg",
-    TANQUE_1000KG: "Tanque 1000kg",
-  };
-  const tipoLabel = tipoMap[params.tipo];
-  const vapEntry = VAPORIZACION_GLP.find((v) => v.tipo === tipoLabel);
-
-  let tasaKgh = 0;
-  if (vapEntry) {
-    const temps = Object.keys(vapEntry.rates)
-      .map(Number)
-      .sort((a, b) => a - b);
-    const t = params.temperaturaDisenoCelsius;
-    if (vapEntry.rates[t] !== undefined) {
-      tasaKgh = vapEntry.rates[t];
-    } else {
-      // Interpolación lineal
-      const tBajo = [...temps].reverse().find((x) => x <= t) ?? temps[0];
-      const tAlto = temps.find((x) => x > t) ?? temps[temps.length - 1];
-      if (tBajo === tAlto) {
-        tasaKgh = vapEntry.rates[tBajo];
-      } else {
-        const factor = (t - tBajo) / (tAlto - tBajo);
-        tasaKgh =
-          vapEntry.rates[tBajo] +
-          factor * (vapEntry.rates[tAlto] - vapEntry.rates[tBajo]);
-      }
-    }
-  }
-
-  if (tasaKgh <= 0) {
-    warnings.push(
-      "SIN_DATOS_VAPORIZACION: No se encontraron tasas para este tipo de instalación y temperatura.",
-    );
-    tasaKgh = 0.01;
-  }
-
-  const cantidadBase = Math.ceil(caudalMasicoKgh / tasaKgh);
-  const cantidadMinima = Math.max(cantidadBase, 1);
-  const cantidadRespaldo = cantidadMinima * 2; // DS N°66 63.3.5: se duplica por la reposición
-  warnings.push(
-    "VERIFICAR_VAPORIZACION: las tasas de vaporización de gasData no provienen de la Tabla XVIII del DS N°66 (imagen del Diario Oficial, sin texto); confirmar con ella y con el consumo diario de la Tabla XVII (63.3.4: se adopta la mayor cantidad).",
-  );
-  if (params.tipo === "CILINDROS_45KG" && cantidadRespaldo > 12) {
-    warnings.push(
-      `CILINDROS_EXCEDEN_MAXIMO DS N°66 62.2: ${cantidadRespaldo} cilindros con reposición > 12 por equipo. Usar tanque de GLP o dividir en equipos.`,
-    );
-  }
-
-  if (params.temperaturaDisenoCelsius < 5) {
-    warnings.push(
-      `TEMP_CRITICA: Temperatura de diseño (${params.temperaturaDisenoCelsius}°C) < 5°C. Verificar capacidad de vaporización y considerar vaporizador forzado — DS N°66 Anexo B.`,
-    );
-  }
-
-  return {
-    tipoInstalacion: params.tipo,
-    potenciaTotalKw: Number(params.potenciaTotalKw.toFixed(2)),
-    caudalTotalM3h: Number(caudalTotalM3h.toFixed(4)),
-    temperaturaDisenoCelsius: params.temperaturaDisenoCelsius,
-    tasaVaporizacionKgh: Number(tasaKgh.toFixed(3)),
-    cantidadUnidades: cantidadMinima,
-    cantidadMinimaPorRespaldo: cantidadRespaldo,
-    warnings,
-  };
-}
-
 // ── Auditoría red de gas (camino crítico correcto) ────────────────────────────
 
 /**
@@ -321,7 +232,6 @@ export function auditGasNetwork(
   temperaturaDisenoCelsius: number,
   metodo: MetodoFittings,
   artefactos: ArtefactoGas[],
-  tipoInstalacionGLP: TipoInstalacionGLP,
 ): GasNetworkResult {
   const props = GAS_PROPERTIES[gasType];
   const warnings: string[] = [];
@@ -344,7 +254,16 @@ export function auditGasNetwork(
         t.diametroInteriorMm,
         metodo,
         t.longitudFisicaM,
+        t.longitudEquivalenteRealM,
       );
+      if (
+        metodo === "LONGITUD_REAL" &&
+        t.longitudEquivalenteRealM === undefined
+      ) {
+        tw.push(
+          `VERIFICAR_LONGITUD_EQUIVALENTE: Ingresa la longitud equivalente real de accesorios para "${t.nombre}" (m).`,
+        );
+      }
       const Lef = t.longitudFisicaM + leqFittings;
       const dP = renouardBP(props.d, Lef, t.caudalM3h, t.diametroInteriorMm);
       deltaPAcumMbar += dP;
@@ -401,18 +320,6 @@ export function auditGasNetwork(
     );
   }
 
-  // ── Batería GLP ───────────────────────────────────────────────────────────
-  let bateriaResult: BateriaResult | null = null;
-  if (gasType === "GLP" && artefactos.length > 0) {
-    const potTotal = artefactos.reduce((s, a) => s + a.potenciaKw, 0);
-    bateriaResult = calcBateriaGLP({
-      potenciaTotalKw: potTotal,
-      temperaturaDisenoCelsius,
-      tipo: tipoInstalacionGLP,
-    });
-    bateriaResult.warnings.forEach((w) => warnings.push(w));
-  }
-
   return {
     gasType,
     metodoFittings: metodo,
@@ -426,7 +333,6 @@ export function auditGasNetwork(
     deltaPMaxPermitidoPa: props.maxLossPa,
     presionNominalMbar: props.nominalPressureMbar,
     tramoCriticoId,
-    bateriaResult,
     // Las advertencias VERIFICAR_* piden confirmar un dato; no invalidan el cálculo
     isValid:
       warnings.every((w) => w.startsWith("VERIFICAR_")) &&
