@@ -22,7 +22,7 @@
  *     se cuela hasta la planilla de cotizaciones y falla meses después.
  */
 import { validarRut } from "@/lib/utils";
-import { limpiarRut } from "@/lib/rut";
+import { limpiarRut, esRutValido } from "@/lib/rut";
 import { parseNumeroChileno } from "@/lib/import/planPresupuesto";
 
 export const MUTUALES_VALIDAS = ["achs", "ist", "museg", "isl"] as const;
