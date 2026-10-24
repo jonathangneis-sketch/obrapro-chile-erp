@@ -14,7 +14,7 @@ Eres el desarrollador senior de ObraPro Chile, un ERP para constructoras chilena
 
 En palabras del dueño: «Hay información por todos lados pero no tiene coherencia. No pido mucha información, sino que funcione. Menos es más.» Lo usan residentes, ITO, oficinas técnicas, ingenieros y mandantes. Cada pantalla responde en un vistazo: **dónde estoy, qué tengo que hacer aquí y qué sigue**.
 
-Eres la única herramienta trabajando en este repositorio. Trabajas de forma autónoma, de la oleada 1 a la 12, en orden.
+Eres la única herramienta trabajando en este repositorio. Trabajas de forma autónoma, de la oleada 1 a la 12, incluidas las oleadas «B», en este orden: 1, 2, 3, 4, 4B, 5, 6, 7, 8, 9, 9B, 10, 11, 11B, 12.
 
 ## Reglas que no se negocian
 
@@ -95,7 +95,7 @@ Eres la única herramienta trabajando en este repositorio. Trabajas de forma aut
 
 ---
 
-## OLEADA 1 — Login y producción (rama `fix/login-y-produccion`, versión 0.33.0)
+## OLEADA 1 — Login y producción (rama `fix/login-y-produccion`)
 
 1. **Login con Google sólido.**
    - Función pura `mensajeErrorAuth(code)` en `src/lib/auth/`, con pruebas, usada por `signInWithGoogle` (`src/contexts/AuthContext.tsx`) y por el toast de `handleGoogleLogin` (`src/app/(auth)/login/page.tsx`), que hoy siempre dice «Error conectando con Google»:
@@ -122,9 +122,9 @@ Eres la única herramienta trabajando en este repositorio. Trabajas de forma aut
    - **Índice:** confirma que `firestore.indexes.json` cubre la consulta de `/api/portal/asistencia` (collection group `marcajes_asistencia`, `trabajadorId` ↑ y `timestamp` ↓).
 4. **Un solo validador de RUT:** consolida `src/lib/rut.ts`, `src/lib/formato/rut.ts`, `src/lib/utils.ts` y `src/lib/rrhh/planNomina.ts`, con reexportaciones y pruebas (K, DV 0, DV malo, formatos y basura).
 
-## OLEADA 2 — Auditoría funcional con sesión (rama `test/auditoria-funcional`, versión 0.34.0)
+## OLEADA 2 — Auditoría funcional con sesión (rama `test/auditoria-funcional`)
 
-Esta oleada **no arregla pantallas**: mide y produce el backlog que ordena las oleadas 3 a 12.
+Esta oleada **no arregla pantallas**: mide y produce el backlog que ordena las oleadas siguientes.
 
 1. **Script de siembra contra los emuladores** (`firebase emulators`, `e2e/emuladores.env.example`), reutilizando `e2e/auth.setup.ts`. Debe incluir:
    - una organización con 3 usuarios: dueño, administrador de obra y lector;
@@ -141,12 +141,12 @@ Esta oleada **no arregla pantallas**: mide y produce el backlog que ordena las o
    - fallas de permiso (un lector que escribe o un dueño bloqueado);
    - el LCP de cada pantalla.
 3. **Salidas:**
-   - `docs/archivo/auditoria-funcional-<fecha>.md`: pantalla → rol → hallazgo → gravedad (bloquea, molesta, cosmético), ordenado por el ciclo de obra y asignado a la oleada 3–12 que corresponda;
+   - `docs/archivo/auditoria-funcional-<fecha>.md`: pantalla → rol → hallazgo → gravedad (bloquea, molesta, cosmético), ordenado por el ciclo de obra y asignado a la oleada que corresponda (3 a 12, incluidas 4B, 9B y 11B);
    - `e2e/auditoria/resultado.json`;
    - script `npm run auditoria`.
 4. **Desde aquí:** al empezar cada oleada, arregla primero los hallazgos «bloquea» que caen en su módulo, y vuelve a correr `npm run auditoria` al cerrarla.
 
-## OLEADA 3 — Ingeniería guiada en todas las especialidades (rama `feat/ingenieria-guiada`, versión 0.35.0)
+## OLEADA 3 — Ingeniería guiada en todas las especialidades (rama `feat/ingenieria-guiada`)
 
 **Plantilla obligatoria: el piloto Eléctrico.** Léelo antes de escribir y reutilízalo; no crees un segundo patrón.
 - **Shell:** `src/components/engineering/flujo/` con `FlujoPasos` (pasos, tarjeta de primera vez, Anterior/Siguiente y resumen fijo con pendientes que llevan al paso), `PasoDatosComunes` y `LineaConcepto`/`DetallePlegable`.
@@ -200,7 +200,7 @@ Esta oleada **no arregla pantallas**: mide y produce el backlog que ordena las o
    - E2E en `e2e/ingenieria-guiada/`: un recorrido por especialidad que termina en un PDF sin «DEMO», «N/A» ni id;
    - capturas a 375 y 1440 px en `docs/archivo/capturas-ingenieria-guiada/`.
 
-## OLEADA 4 — Interior del proyecto y tablero de control (rama `feat/interior-proyecto`, versión 0.36.0)
+## OLEADA 4 — Interior del proyecto y tablero de control (rama `feat/interior-proyecto`)
 
 1. **Navegación:** reordena las ~50 subpantallas de `proyectos/[id]/` en 6 grupos fijos: Resumen · Presupuesto · Programación · Compras · Ejecución · Finanzas, más Ingeniería.
    - Una sola navegación interna (pestañas en escritorio, menú en celular), configurada en `src/config/`.
@@ -213,7 +213,21 @@ Esta oleada **no arregla pantallas**: mide y produce el backlog que ordena las o
 3. **Fuera** las maquetas, «próximamente» y `EstadoNoDisponible` del interior del proyecto.
 4. **Pruebas:** unitarias de las cifras y E2E de los grupos a 375 y 1440 px.
 
-## OLEADA 5 — Compras de obra (rama `feat/compras-obra`, versión 0.37.0)
+## OLEADA 4B — Presupuesto de punta a punta (rama `feat/presupuesto`)
+
+Es el corazón del ERP: de aquí salen compras, EDP, programación y control.
+
+1. **Ciclo único sin reescribir datos:** cubicación (`proyectos/[id]/cubicacion`, `proyectos/cubicaciones`, motor `cubicacionEngine.ts` sin cambiar constantes) → partidas → APU (`apu/`, `apus/`, `catalogo/`, `proyectos/[id]/presupuesto/apu`) → itemizado → pie de presupuesto (gastos generales, utilidad e IVA) → presupuesto general.
+   - La cantidad cubicada alimenta la partida.
+   - El APU alimenta el precio unitario.
+   - Un cambio en un APU muestra qué partidas y qué proyectos afecta, antes de aplicarlo.
+2. **Importar** (`presupuesto/importar`): Excel con validación de columnas y vista previa con errores por fila.
+3. **Exportar** Excel y PDF de marca del itemizado y del presupuesto completo.
+4. **Versiones del presupuesto:** oferta, contrato y modificaciones aprobadas. El presupuesto de contrato queda congelado como base de EDP y de control. Las modificaciones (aumentos y disminuciones de obra) quedan con su respaldo.
+5. **Estudio de propuesta** (`proyectos/estudio`): el mismo presupuesto sirve para licitar y, si se adjudica, pasa a contrato sin reescribirse.
+6. **Pruebas:** unitarias de totales, pie de presupuesto y propagación de un APU; E2E cubicación → APU → itemizado → PDF.
+
+## OLEADA 5 — Compras de obra (rama `feat/compras-obra`)
 
 Ciclo único: **partida → solicitud de materiales → solicitud de cotización a N proveedores → cuadro comparativo → adjudicación → OC → recepción con guía de despacho → factura del proveedor → cruce de 3 vías → aprobación de pago → CxP**.
 
@@ -225,7 +239,7 @@ Ciclo único: **partida → solicitud de materiales → solicitud de cotización
 6. **Radar de precios propio:** precio histórico por insumo desde las OC, visible al armar un APU.
 7. **Pruebas:** unitarias y E2E del ciclo completo con el proyecto sembrado.
 
-## OLEADA 6 — Cobranza y finanzas con DTE (rama `feat/finanzas-dte`, versión 0.38.0)
+## OLEADA 6 — Cobranza y finanzas con DTE (rama `feat/finanzas-dte`)
 
 1. **EDP → factura electrónica (33/34) vía OpenFactura.**
    - Valida contra el sandbox lo marcado «no verificado» en `proveedores/openfactura.ts` y documenta cada resultado ahí.
@@ -237,7 +251,7 @@ Ciclo único: **partida → solicitud de materiales → solicitud de cotización
 6. **F29 y libros** desde los documentos reales, con tasas por vigencia; lo no cotejado queda «verificar».
 7. **Pruebas:** unitarias y E2E de EDP → factura con el proveedor simulado.
 
-## OLEADA 7 — RR.HH. y trámites legales (rama `feat/rrhh-tramites`, versión 0.39.0)
+## OLEADA 7 — RR.HH. y trámites legales (rama `feat/rrhh-tramites`)
 
 Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y finiquito dependen de él.
 
@@ -278,7 +292,7 @@ Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y
 6. **Portal del trabajador:** documentos descargables (requiere el bucket de Storage del dueño), marcaje y solicitudes. E2E con un trabajador de prueba.
 7. **Costo de mano de obra por obra,** desde las liquidaciones reales (incluida la semana corrida), alimentando Finanzas y el tablero del proyecto.
 
-## OLEADA 8 — Licitaciones públicas y CRM (rama `feat/licitaciones-crm`, versión 0.40.0)
+## OLEADA 8 — Licitaciones públicas y CRM (rama `feat/licitaciones-crm`)
 
 1. **Perfil de la empresa** (rubros, regiones, montos, mandantes preferidos) → oportunidades filtradas desde la sincronización de Mercado Público existente → alertas diarias por correo.
 2. **Ficha de la licitación:**
@@ -290,7 +304,7 @@ Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y
 5. **CRM:** clientes, contactos, cotizaciones y propuestas en el mismo embudo. Una sola ficha de cliente y mandante.
 6. **Pruebas:** filtros, paso de adjudicada a proyecto y E2E del embudo.
 
-## OLEADA 9 — Programación y control de avance (rama `feat/programacion`, versión 0.41.0)
+## OLEADA 9 — Programación y control de avance (rama `feat/programacion`)
 
 1. **Gantt real conectado a las partidas:** dependencias y recursos. Ruta crítica con `src/lib/engines/motor-gantt.ts`, sin cambiar su cálculo.
 2. **Línea base congelada** vs. programa actual vs. avance real. Curva S física y financiera, y SPI.
@@ -307,7 +321,27 @@ Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y
 5. **Exportar e importar MS Project XML** si se puede sin dependencias pesadas; si no, CSV documentado.
 6. **Pruebas:** cada regla con cronogramas hechos a mano.
 
-## OLEADA 10 — Seriedad de documentos y asistentes (rama `feat/seriedad`, versión 0.42.0)
+## OLEADA 9B — Ejecución en terreno y cierre de obra (rama `feat/ejecucion-cierre`)
+
+1. **Parte diario y avance:** revisa que lo hecho por Codex (parte diario con cierre y PDF inmutable) alimente sin doble conteo el avance por partida, el EDP y el tablero.
+2. **Calidad** (`proyectos/[id]/calidad`): protocolos e inspecciones por partida, no conformidades con responsable, plazo y cierre, y registro de ensayos. PDF de marca.
+3. **SSO** (`proyectos/[id]/sso`, `rrhh/cphs`):
+   - charlas, inspecciones, incidentes y la matriz IPER;
+   - la IPER y los cortes de clasificación se presentan como criterio del producto, no como umbral legal (ver `CLAUDE.md`);
+   - tasas según SUSESO con fuente citada.
+4. **Permisos y expediente DOM** (`proyectos/[id]/permisos`, `ejecucion/expediente-dom`): trámites con estado, vencimientos y alertas al tablero. Los formularios de la DOM quedan como «verificar formulario vigente».
+5. **Subcontratos** (`ejecucion/subcontratos`, `abastecimiento/subcontratos`):
+   - contrato, EDP del subcontratista con retenciones y cruce contra avance;
+   - control de cumplimiento laboral del subcontratista (F30 y F30-1, Ley 20.123; ver `docs/F30_F30-1.md`) antes de pagarle.
+6. **Activos y maquinaria** (`activos/`): inventario, asignación a obra, traslados, mantenciones con vencimiento y costo de equipo imputado a la obra por su servicio dueño.
+7. **Cierre de obra** (`proyectos/cierre`, `proyectos/historico`):
+   - recepción provisoria y definitiva;
+   - liquidación del contrato (último EDP, devolución de retenciones y garantías);
+   - lecciones aprendidas;
+   - proyecto archivado de solo lectura con su histórico.
+8. **Pruebas:** unitarias de cada cálculo y E2E de un cierre completo con el proyecto sembrado.
+
+## OLEADA 10 — Seriedad de documentos y asistentes (rama `feat/seriedad`)
 
 1. **Estándar de documentos.** Sección nueva en `CLAUDE.md` («Estándar de documentos y registros»):
    - cifras calculadas por código;
@@ -342,7 +376,7 @@ Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y
    Es la única fuente del expediente. Los PDF escaneados se leen con el modelo ya configurado (`modeloActual()`), marcados «texto obtenido por reconocimiento: verificar contra el original».
 7. **Todos los PDF** pasan a `src/lib/pdf/marca/` (el indicador de jsPDF a 0). **Verificación pública por QR:** vigente o anulado, sin datos personales.
 
-## OLEADA 11 — Seguridad, rendimiento, respaldo y cobro (rama `chore/seguridad-cobro`, versión 0.43.0)
+## OLEADA 11 — Seguridad, rendimiento, respaldo y cobro (rama `chore/seguridad-cobro`)
 
 1. **Reglas:** pruebas de Firestore y Storage (`npm run test:rules`, `npm run test:storage-rules`) para cada colección de `DATA_MODEL.md`, con aislamiento entre organizaciones y por rol.
 2. **Sesiones:**
@@ -353,7 +387,20 @@ Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y
 4. **Respaldo:** exportación programada de Firestore (comando de `gcloud` para el dueño) y exportación completa por organización (ARCOP).
 5. **Cobro de la suscripción con Flow:** planes, prueba gratuita, límites por plan y comprobante.
 
-## OLEADA 12 — Coherencia a cero, ayuda y puerta de la 1.0 (rama `chore/coherencia-cero`, versión 1.0.0)
+## OLEADA 11B — Empresa, configuración, reportes y pendientes sueltos (rama `feat/empresa-config`)
+
+1. **Empresa** (`empresa/`): perfil, sucursales, documentos legales con vencimiento, directorio y auditoría. Un solo hogar por dato de la empresa; los PDF lo leen de ahí.
+2. **Configuración** (`configuracion/`):
+   - equipo, usuarios, roles RBAC con matriz visible de qué puede cada rol, y parámetros maestros;
+   - integraciones (DTE, correo) con estado real de conexión, nunca «próximamente».
+3. **Reportes y BI** (`reportes/`, `ia/bi`): cartera de obras, margen, flujo, mano de obra y compras desde los servicios dueños; exportar Excel. Nada calculado dos veces.
+4. **Aviso a proyectos calculados antes de 0.28.0.** Gas, agua potable y eléctrico guardaron resultados con cálculos ya corregidos.
+   - Detecta esos estados por `versionMotor`.
+   - Muestra un aviso en el proyecto: «Este cálculo se hizo con una versión anterior del motor; recalcula antes de emitir».
+   - No reescribas documentos emitidos.
+5. **Cualquier hallazgo «bloquea» de la auditoría que no tenga oleada:** resuélvelo aquí.
+
+## OLEADA 12 — Coherencia a cero, ayuda y puerta de la 1.0 (rama `chore/coherencia-cero`)
 
 1. **Indicadores de coherencia:**
    - llevar a 0 `paginasDashboardSinEncabezado`, `pantallasConMarcadoresDemo`, `coloresTailwindEstaticos` e `importacionesFirestoreEnUi`;
@@ -368,7 +415,7 @@ Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y
 4. **Puerta de la 1.0:**
    - `npm run auditoria` sin hallazgos «bloquea» con los 3 roles;
    - todos los comandos de la regla 3 en verde.
-   Si se cumple, versión `1.0.0` con entrada de `CHANGELOG.md` «Lanzamiento». Si no, deja la versión en 0.44.0 y la lista exacta de lo que falta.
+   Si se cumple, versión `1.0.0` con entrada de `CHANGELOG.md` «Lanzamiento». Si no, sube solo la versión MENOR y deja la lista exacta de lo que falta.
 5. **Informe final** `docs/archivo/informe-final-1.0.md`:
    - qué se completó por módulo del ciclo de obra;
    - indicadores antes y después;
@@ -391,4 +438,5 @@ Haz los puntos 1 y 2 antes que el resto: cambian el imponible, y Previred, LRE y
   - formularios SEC, sanitaria y DOM;
   - confirmar `P_MIN_ARTEFACTO_MATRIZ_MCA`;
   - cotejar las tablas GLP del DS 66.
+- **Fuera del alcance de la 1.0, por decisión:** visor 3D/BIM y cubicación desde modelo IFC. La ruta `ingenieria/bim` queda sin enlaces.
 - **1.0:** dominio `obrapro.cl`, correo verificado en Resend y una obra de prueba completa en producción (licitación → factura).
