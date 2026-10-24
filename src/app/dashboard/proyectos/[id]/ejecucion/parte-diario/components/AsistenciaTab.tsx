@@ -14,6 +14,13 @@ const ESTADOS: {
   border: string;
 }[] = [
   {
+    id: "sin_registro",
+    label: "—",
+    color: "var(--text-muted)",
+    bg: "var(--bg-elevated)",
+    border: "var(--border-default)",
+  },
+  {
     id: "presente",
     label: "P",
     color: "#16A34A",
@@ -37,6 +44,7 @@ const ESTADOS: {
 ];
 
 const LABEL_FULL: Record<EstadoAsistencia, string> = {
+  sin_registro: "Sin registro",
   presente: "Presente",
   ausente: "Ausente",
   licencia: "Licencia",
@@ -50,6 +58,8 @@ export function AsistenciaTab() {
   const [expandido, setExpandido] = useState<string | null>(null);
 
   const totales = {
+    sin_registro: trabajadores.filter((t) => t.estado === "sin_registro")
+      .length,
     presente: trabajadores.filter((t) => t.estado === "presente").length,
     ausente: trabajadores.filter((t) => t.estado === "ausente").length,
     licencia: trabajadores.filter((t) => t.estado === "licencia").length,
@@ -65,8 +75,12 @@ export function AsistenciaTab() {
 
   return (
     <div className="space-y-3">
+      <p className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+        Este es un registro operativo y no reemplaza el registro de asistencia
+        exigido por la legislación laboral.
+      </p>
       {/* ── Resumen ── */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
         {ESTADOS.map((e) => (
           <div
             key={e.id}
@@ -350,7 +364,7 @@ export function AsistenciaTab() {
           paddingBottom: "8px",
         }}
       >
-        P = Presente · A = Ausente · L = Licencia médica
+        — = Sin registro · P = Presente · A = Ausente · L = Licencia médica
       </p>
     </div>
   );

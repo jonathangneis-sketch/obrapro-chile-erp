@@ -515,10 +515,9 @@ service cloud.firestore {
     //  de las pantallas del dashboard (incluido el Panel de Presupuesto/BIM,
     //  vía presupuestoMaestroService, y la página de Facturación).
     //
-    //  'partes_diarios' se agregó 03-07-2026: usada por useDashboardData.ts y
-    //  /api/copiloto con exactamente este patrón (where organizationId ==) y
-    //  ya tenía su índice compuesto en firestore.indexes.json, pero faltaba
-    //  en esta lista — el dashboard fallaba silenciosamente al leerla.
+    //  `partes_diarios` ya no vive en la colección raíz: su hogar canónico es
+    //  proyectos/{proyectoId}/partes_diarios/{fecha}. La consulta transversal
+    //  usa collectionGroup y cada documento lleva organizationId.
     //
     //  'alertas' se SACÓ de esta lista 03-07-2026: los documentos reales viven
     //  en alertas/{orgId}/items/{id} (ver alertasService.ts / useAlertas.ts)
@@ -544,7 +543,7 @@ service cloud.firestore {
     //  las 9 legal/DOM/ITO, las 3 de empresa, las 4 de activos y las 2 de
     //  configuración. El resto (proyectos, apus, asistencia_diaria,
     //  contratos_trabajo, finiquitos, memoria_tecnica, no_conformidades,
-    //  ordenes_compra, partes_diarios, presupuestos, presupuestos_historial,
+    //  ordenes_compra, presupuestos, presupuestos_historial,
     //  quality_checklists, rdis, resources, rrhh_tratos,
     //  sence_capacitaciones, subcontratos, trabajadores, vacaciones,
     //  audit_logs) queda con tenancy simple a propósito — son colecciones
@@ -589,7 +588,7 @@ service cloud.firestore {
         // el resto de documentos de RRHH (contratos_trabajo, finiquitos).
         'documentos_empresa',
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
-        'partes_diarios', 'presupuestos',
+        'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
         // Catálogo de recursos (mano de obra/materiales/equipos) para APU —
         // ver APURepository.ts. Tenancy simple, sin gap deliberado.
@@ -842,10 +841,22 @@ service cloud.firestore {
       allow read: if isMiembro(
         get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
       );
-      allow write: if !coleccion.matches('asistente_.*')
+      allow write: if coleccion != 'partes_diarios'
+        && !coleccion.matches('asistente_.*')
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
+    }
+
+    // Parte diario: lectura transversal por organizationId para collectionGroup;
+    // toda escritura pasa por API/Admin SDK para mantener el acumulado atómico.
+    match /{path=**}/partes_diarios/{fecha} {
+      allow read: if isMiembro(resource.data.organizationId)
+        && (!('proyectoId' in resource.data)
+          || (resource.data.proyectoId is string
+            && path == 'proyectos/' + resource.data.proyectoId
+            && resource.data.organizationId == get(/databases/$(database)/documents/proyectos/$(resource.data.proyectoId)).data.organizationId));
+      allow write: if false;
     }
 
     // ── tramites_dom — sin campo organizationId propio, se filtra por proyectoId ──

@@ -27,7 +27,11 @@ import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
 import { B2BPanel, B2BSectionTitle, B2BBadge } from "@/components/b2b";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
-import { formatCLP, formatCLPCompacto, formatPorcentaje } from "@/lib/utils/formatoMoneda";
+import {
+  formatCLP,
+  formatCLPCompacto,
+  formatPorcentaje,
+} from "@/lib/utils/formatoMoneda";
 import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   AlertTriangle,
@@ -60,15 +64,16 @@ import {
 const fmt = formatCLP;
 const fmtM = formatCLPCompacto;
 
-const ESTADO_PROYECTO: Record<FaseProyecto, { texto: string; color: string }> = {
-  ejecucion: { texto: "En ejecución", color: "bg-[var(--status-success)]" },
-  estudio: { texto: "En estudio", color: "bg-[var(--primary)]" },
-  pausado: { texto: "Detenido", color: "bg-[var(--status-warning)]" },
-  recepcion: { texto: "En recepción", color: "bg-[var(--status-info)]" },
-  finalizado: { texto: "Finalizado", color: "bg-[var(--border-strong)]" },
-  historico: { texto: "Histórico", color: "bg-[var(--border-strong)]" },
-  desconocida: { texto: "Sin estado", color: "bg-[var(--border-default)]" },
-};
+const ESTADO_PROYECTO: Record<FaseProyecto, { texto: string; color: string }> =
+  {
+    ejecucion: { texto: "En ejecución", color: "bg-[var(--status-success)]" },
+    estudio: { texto: "En estudio", color: "bg-[var(--primary)]" },
+    pausado: { texto: "Detenido", color: "bg-[var(--status-warning)]" },
+    recepcion: { texto: "En recepción", color: "bg-[var(--status-info)]" },
+    finalizado: { texto: "Finalizado", color: "bg-[var(--border-strong)]" },
+    historico: { texto: "Histórico", color: "bg-[var(--border-strong)]" },
+    desconocida: { texto: "Sin estado", color: "bg-[var(--border-default)]" },
+  };
 
 /** Saludo según la hora local (antes decía "Buenos días" a cualquier hora). */
 function saludo(): string {
@@ -100,7 +105,9 @@ function KPI({
     <div
       className={cn(
         "flex min-w-0 flex-col justify-between gap-4 border bg-[var(--bg-surface)] p-5",
-        alerta ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)]" : "border-[var(--border-default)]",
+        alerta
+          ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
+          : "border-[var(--border-default)]",
       )}
     >
       <div className="flex min-w-0 items-center gap-3">
@@ -169,7 +176,10 @@ function FilaAccion({
         <Icono
           size={16}
           strokeWidth={1.5}
-          className={cn("shrink-0", pendiente ? "text-[var(--primary)]" : "text-[var(--text-muted)]")}
+          className={cn(
+            "shrink-0",
+            pendiente ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
+          )}
         />
         <span className="min-w-0 break-words text-[13px] text-[var(--text-secondary)] group-hover:underline">
           {etiqueta}
@@ -230,6 +240,9 @@ export default function DashboardPage() {
     topProyectos,
     alertasPlazos,
     plazosDisponibles,
+    partesDiariosPendientes,
+    partesDiariosDisponibles,
+    primerPartePendiente,
     error: errorDatos,
     loading,
   } = useDashboardData();
@@ -317,7 +330,8 @@ export default function DashboardPage() {
         titulo="Centro de operaciones"
         descripcion={
           <>
-            {saludo()}, {nombreUsuario}. <span className="text-[var(--text-primary)]">{lineaOperativa}</span>
+            {saludo()}, {nombreUsuario}.{" "}
+            <span className="text-[var(--text-primary)]">{lineaOperativa}</span>
           </>
         }
         acciones={
@@ -330,18 +344,24 @@ export default function DashboardPage() {
         }
       />
 
-      {errorDatos && errorDatos !== "Sin organización asignada" && errorDatos !== "No autenticado" && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-5 py-3"
-        >
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[var(--status-error)]" />
-          <p className="min-w-0 break-words text-[12.5px] text-[var(--text-primary)]">
-            No se pudieron cargar los proyectos ({errorDatos}). Las cifras de cartera y avance
-            pueden estar incompletas; recarga la página para reintentar.
-          </p>
-        </div>
-      )}
+      {errorDatos &&
+        errorDatos !== "Sin organización asignada" &&
+        errorDatos !== "No autenticado" && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-5 py-3"
+          >
+            <AlertTriangle
+              size={16}
+              className="mt-0.5 shrink-0 text-[var(--status-error)]"
+            />
+            <p className="min-w-0 break-words text-[12.5px] text-[var(--text-primary)]">
+              No se pudieron cargar los proyectos ({errorDatos}). Las cifras de
+              cartera y avance pueden estar incompletas; recarga la página para
+              reintentar.
+            </p>
+          </div>
+        )}
 
       {/* ══ KPIs ══ */}
       <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4 @5xl:gap-6">
@@ -353,7 +373,11 @@ export default function DashboardPage() {
         />
         <KPI
           etiqueta="Avance global"
-          valor={avancePromedio === null ? "—" : formatPorcentaje(avancePromedio).replace("%", "")}
+          valor={
+            avancePromedio === null
+              ? "—"
+              : formatPorcentaje(avancePromedio).replace("%", "")
+          }
           unidad={avancePromedio === null ? undefined : "%"}
           nota={
             avancePromedio === null
@@ -486,7 +510,10 @@ export default function DashboardPage() {
 
         <B2BPanel
           marcas
-          className={cn("min-w-0", asistencia.disponible ? "@5xl:col-span-2" : "@5xl:col-span-3")}
+          className={cn(
+            "min-w-0",
+            asistencia.disponible ? "@5xl:col-span-2" : "@5xl:col-span-3",
+          )}
         >
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle
@@ -505,26 +532,27 @@ export default function DashboardPage() {
               <table className="w-full min-w-[560px] text-left">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)]">
-                    {["Proyecto", "Estado", "Avance", "Contratado"].map((h, i) => (
-                      <th
-                        key={h}
-                        className={cn(
-                          "whitespace-nowrap px-5 py-3 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]",
-                          i > 1 && "text-right",
-                        )}
-                      >
-                        {h}
-                      </th>
-                    ))}
+                    {["Proyecto", "Estado", "Avance", "Contratado"].map(
+                      (h, i) => (
+                        <th
+                          key={h}
+                          className={cn(
+                            "whitespace-nowrap px-5 py-3 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]",
+                            i > 1 && "text-right",
+                          )}
+                        >
+                          {h}
+                        </th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
                   {topProyectos.map((p) => {
-                    const estado =
-                      ESTADO_PROYECTO[p.fase] ?? {
-                        texto: p.fase,
-                        color: "bg-[var(--border-default)]",
-                      };
+                    const estado = ESTADO_PROYECTO[p.fase] ?? {
+                      texto: p.fase,
+                      color: "bg-[var(--border-default)]",
+                    };
                     return (
                       <tr
                         key={p.id}
@@ -540,14 +568,18 @@ export default function DashboardPage() {
                         </td>
                         <td className="px-5 py-3">
                           <span className="flex items-center gap-2 whitespace-nowrap text-[12px] text-[var(--text-secondary)]">
-                            <span className={cn("h-2 w-2 shrink-0", estado.color)} />
+                            <span
+                              className={cn("h-2 w-2 shrink-0", estado.color)}
+                            />
                             {estado.texto}
                           </span>
                         </td>
                         <td className="px-5 py-3">
                           <div className="flex items-center justify-end gap-3">
                             {p.avance === null ? (
-                              <span className="font-mono text-[12px] text-[var(--text-muted)]">—</span>
+                              <span className="font-mono text-[12px] text-[var(--text-muted)]">
+                                —
+                              </span>
                             ) : (
                               <>
                                 <div className="h-1.5 w-16 shrink-0 bg-[var(--border-subtle)] @5xl:w-24">
@@ -619,10 +651,16 @@ export default function DashboardPage() {
                 etiqueta: "Flujo del mes",
                 valor: `${flujoDelMes >= 0 ? "+" : "−"} ${fmtM(Math.abs(flujoDelMes))}`,
                 nota: "Ingresos menos gastos del mes",
-                clase: flujoDelMes >= 0 ? "text-[var(--text-primary)]" : "text-[var(--status-error)]",
+                clase:
+                  flujoDelMes >= 0
+                    ? "text-[var(--text-primary)]"
+                    : "text-[var(--status-error)]",
               },
             ].map((c) => (
-              <div key={c.etiqueta} className="min-w-0 border border-[var(--border-subtle)] p-4">
+              <div
+                key={c.etiqueta}
+                className="min-w-0 border border-[var(--border-subtle)] p-4"
+              >
                 <div className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
                   {c.etiqueta}
                 </div>
@@ -634,7 +672,9 @@ export default function DashboardPage() {
                 >
                   {c.valor}
                 </div>
-                <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">{c.nota}</div>
+                <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+                  {c.nota}
+                </div>
               </div>
             ))}
           </div>
@@ -662,6 +702,18 @@ export default function DashboardPage() {
                 href={
                   alertasPlazos[0]
                     ? `/dashboard/proyectos/${alertasPlazos[0].proyectoId}/permisos`
+                    : "/dashboard/proyectos"
+                }
+              />
+            )}
+            {partesDiariosDisponibles && (
+              <FilaAccion
+                icono={CalendarDays}
+                etiqueta="Reportes diarios sin cierre"
+                cantidad={partesDiariosPendientes}
+                href={
+                  primerPartePendiente
+                    ? `/dashboard/proyectos/${primerPartePendiente.proyectoId}/ejecucion/parte-diario?fecha=${primerPartePendiente.fecha}`
                     : "/dashboard/proyectos"
                 }
               />

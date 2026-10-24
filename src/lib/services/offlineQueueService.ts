@@ -2,7 +2,6 @@ import localforage from "localforage";
 import {
   collection,
   addDoc,
-  updateDoc,
   runTransaction,
   serverTimestamp,
   doc,
@@ -10,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { auth } from "@/lib/firebase";
+import { uploadParteDiarioFoto } from "@/lib/services/storageService";
 
 if (typeof window !== "undefined") {
   localforage.config({
@@ -24,10 +24,7 @@ const MAX_RETRIES = 3;
 // ── Tipos de accion ────────────────────────────────────────────────────────────
 
 export type QueuedActionType =
-  | "parte_diario"
-  | "avance_partida"
-  | "material_consumido"
-  | "nc_obra";
+  "parte_diario" | "avance_partida" | "material_consumido" | "nc_obra";
 
 export interface QueuedAction {
   id: string;
@@ -75,6 +72,12 @@ export interface NcObraPayload {
   fotoUrls?: string[];
   registradoPor: string;
   fecha: string;
+}
+
+interface ParteDiarioEnCola {
+  fecha: string;
+  data: Record<string, unknown>;
+  fotosPendientes?: { id: string; nombre: string; file: File }[];
 }
 
 // ── Helpers internos ──────────────────────────────────────────────────────────
@@ -169,6 +172,52 @@ async function syncAvancePartida(
   });
 }
 
+async function syncParteDiario(
+  action: QueuedAction,
+  organizationId: string,
+): Promise<void> {
+  const pendiente = action.payload as ParteDiarioEnCola;
+  const user = auth.currentUser;
+  if (!user) throw new Error("No autenticado para sincronizar el parte.");
+  const data = structuredClone(pendiente.data) as Record<string, unknown>;
+  const clima = (
+    data.clima && typeof data.clima === "object" ? data.clima : {}
+  ) as Record<string, unknown>;
+  const fotosExistentes = Array.isArray(clima.fotos) ? clima.fotos : [];
+  const fotosSubidas = await Promise.all(
+    (pendiente.fotosPendientes ?? []).map((foto) =>
+      uploadParteDiarioFoto(
+        organizationId,
+        action.projectId,
+        pendiente.fecha,
+        foto.id,
+        foto.file,
+      ).then((metadata) => metadata),
+    ),
+  );
+  data.clima = { ...clima, fotos: [...fotosExistentes, ...fotosSubidas] };
+  const token = await user.getIdToken();
+  const response = await fetch(
+    `/api/proyectos/${encodeURIComponent(action.projectId)}/partes-diarios/${encodeURIComponent(pendiente.fecha)}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    },
+  );
+  if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(
+      `RDO_API_RECHAZO: ${result?.error ?? "La API rechazó la sincronización del RDO."}`,
+    );
+  }
+}
+
 // ── API publica ───────────────────────────────────────────────────────────────
 
 export async function addToOfflineQueue(
@@ -223,6 +272,8 @@ export async function processOfflineQueue() {
 
       if (action.type === "avance_partida") {
         await syncAvancePartida(action, organizationId);
+      } else if (action.type === "parte_diario") {
+        await syncParteDiario(action, organizationId);
       } else {
         // Tipos append-only: no hay conflicto posible
         await addDoc(col, {
@@ -269,6 +320,14 @@ export async function smartSave(
           retries: 0,
         };
         await syncAvancePartida(tempAction, organizationId);
+      } else if (action.type === "parte_diario") {
+        const tempAction: QueuedAction = {
+          ...action,
+          id: crypto.randomUUID(),
+          timestamp: Date.now(),
+          retries: 0,
+        };
+        await syncParteDiario(tempAction, organizationId);
       } else {
         const col = resolveCollection(action.type, action.projectId);
         await addDoc(col, {
@@ -281,7 +340,14 @@ export async function smartSave(
       }
 
       return { status: "online", success: true };
-    } catch {
+    } catch (error) {
+      if (
+        action.type === "parte_diario" &&
+        error instanceof Error &&
+        error.message.startsWith("RDO_API_RECHAZO:")
+      ) {
+        throw new Error(error.message.slice("RDO_API_RECHAZO:".length).trim());
+      }
       await addToOfflineQueue(action);
       return { status: "queued", success: true };
     }

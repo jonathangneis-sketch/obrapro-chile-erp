@@ -26,7 +26,10 @@ vi.mock("firebase/firestore", () => ({
 }));
 
 import { getDocs } from "firebase/firestore";
-import { generarBorradorEDP, guardarBorradorEDP } from "@/lib/services/edpService";
+import {
+  generarBorradorEDP,
+  guardarBorradorEDP,
+} from "@/lib/services/edpService";
 
 function snapConDocs(docsData: Record<string, unknown>[]) {
   return {
@@ -44,7 +47,8 @@ describe("edpService — unificación EstadoPago/EstadoDePago", () => {
     // 1ª llamada: query del último EDP → ya existe uno con numeroEdp=5
     vi.mocked(getDocs)
       .mockResolvedValueOnce(snapConDocs([{ numeroEdp: 5 }]) as never)
-      // 2ª llamada: partidas del proyecto → sin avance nuevo
+      // 2ª llamada: partes cerrados; 3ª llamada: partidas del proyecto
+      .mockResolvedValueOnce(snapConDocs([]) as never)
       .mockResolvedValueOnce(snapConDocs([]) as never);
 
     const borrador = await generarBorradorEDP(
@@ -57,11 +61,14 @@ describe("edpService — unificación EstadoPago/EstadoDePago", () => {
 
     expect(borrador.numeroEdp).toBe(6);
     // No debe existir ningún rastro del campo legado en mayúscula.
-    expect(borrador as unknown as Record<string, unknown>).not.toHaveProperty("numeroEDP");
+    expect(borrador as unknown as Record<string, unknown>).not.toHaveProperty(
+      "numeroEDP",
+    );
   });
 
   it("arranca en 1 cuando no hay EDPs previos", async () => {
     vi.mocked(getDocs)
+      .mockResolvedValueOnce(snapConDocs([]) as never)
       .mockResolvedValueOnce(snapConDocs([]) as never)
       .mockResolvedValueOnce(snapConDocs([]) as never);
 
@@ -78,6 +85,7 @@ describe("edpService — unificación EstadoPago/EstadoDePago", () => {
 
   it("calcula IVA 19% y monto líquido de forma consistente con el resto del sistema", async () => {
     vi.mocked(getDocs)
+      .mockResolvedValueOnce(snapConDocs([]) as never)
       .mockResolvedValueOnce(snapConDocs([]) as never)
       .mockResolvedValueOnce(
         snapConDocs([
@@ -110,6 +118,40 @@ describe("edpService — unificación EstadoPago/EstadoDePago", () => {
     expect(borrador.lineas).toHaveLength(1);
   });
 
+  it("incluye solo RDO cerrados desde el corte anterior hasta el corte actual", async () => {
+    vi.mocked(getDocs)
+      .mockResolvedValueOnce(
+        snapConDocs([{ numeroEdp: 2, fechaCorte: "2026-07-31" }]) as never,
+      )
+      .mockResolvedValueOnce(
+        snapConDocs([
+          { fecha: "2026-08-01", numero: 11, estado: "cerrado" },
+          { fecha: "2026-08-03", numero: 12, estado: "borrador" },
+          { fecha: "2026-08-04", numero: 13, estado: "cerrado" },
+          { fecha: "2026-08-05", numero: 14, estado: "cerrado" },
+        ]) as never,
+      )
+      .mockResolvedValueOnce(snapConDocs([]) as never);
+
+    const borrador = await generarBorradorEDP(
+      "org-1",
+      "proyecto-1",
+      "2026-08-04",
+      10,
+      "user-1",
+    );
+
+    expect(borrador.respaldoPartesDiarios).toEqual({
+      desde: "2026-08-01",
+      hasta: "2026-08-04",
+      cantidad: 2,
+      referencias: [
+        { fecha: "2026-08-01", numero: 11 },
+        { fecha: "2026-08-04", numero: 13 },
+      ],
+    });
+  });
+
   it("guardarBorradorEDP persiste el documento con numeroEdp (campo único)", async () => {
     await guardarBorradorEDP({
       organizationId: "org-1",
@@ -134,7 +176,10 @@ describe("edpService — unificación EstadoPago/EstadoDePago", () => {
     });
 
     expect(batchSet).toHaveBeenCalledTimes(1);
-    const [, payload] = batchSet.mock.calls[0] as [unknown, Record<string, unknown>];
+    const [, payload] = batchSet.mock.calls[0] as [
+      unknown,
+      Record<string, unknown>,
+    ];
     expect(payload.numeroEdp).toBe(7);
     expect(payload).not.toHaveProperty("numeroEDP");
     expect(batchCommit).toHaveBeenCalledTimes(1);

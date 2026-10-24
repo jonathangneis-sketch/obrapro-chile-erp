@@ -11,7 +11,7 @@
  * El aislamiento multi-tenant lo da la ruta (`proyectos/{id}`) más la
  * comprobación `proyecto.organizationId === organizationId` al leer las fuentes.
  */
-import { adminDb } from "@/lib/firebaseAdmin";
+import { adminDb, adminStorage } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
 import { faseDeProyecto } from "@/lib/domain/proyectos/vistaProyecto";
@@ -36,7 +36,8 @@ import {
 
 type Datos = Record<string, unknown>;
 
-const num = (v: unknown, def = 0): number => (typeof v === "number" && Number.isFinite(v) ? v : def);
+const num = (v: unknown, def = 0): number =>
+  typeof v === "number" && Number.isFinite(v) ? v : def;
 const txt = (v: unknown, def = ""): string => (typeof v === "string" ? v : def);
 
 /** Firestore Admin rechaza `undefined`: se eliminan en profundidad. */
@@ -44,17 +45,26 @@ export function sinUndefined<T>(valor: T): T {
   if (Array.isArray(valor)) return valor.map(sinUndefined) as unknown as T;
   if (valor && typeof valor === "object" && !(valor instanceof Date)) {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(valor as Record<string, unknown>)) if (v !== undefined) out[k] = sinUndefined(v);
+    for (const [k, v] of Object.entries(valor as Record<string, unknown>))
+      if (v !== undefined) out[k] = sinUndefined(v);
     return out as T;
   }
   return valor;
 }
 
-const colReportes = (proyectoId: string) => adminDb().collection("proyectos").doc(proyectoId).collection(COLECCION_REPORTES);
+const colReportes = (proyectoId: string) =>
+  adminDb()
+    .collection("proyectos")
+    .doc(proyectoId)
+    .collection(COLECCION_REPORTES);
 
 function esAlreadyExists(err: unknown): boolean {
   const e = err as { code?: unknown; message?: unknown };
-  return e?.code === 6 || e?.code === "already-exists" || /ALREADY_EXISTS/i.test(String(e?.message ?? ""));
+  return (
+    e?.code === 6 ||
+    e?.code === "already-exists" ||
+    /ALREADY_EXISTS/i.test(String(e?.message ?? ""))
+  );
 }
 
 // ── Reportes y configuración ────────────────────────────────────────────────
@@ -78,7 +88,9 @@ export const reporteSemanalRepository: PuertoReportes = {
 
   async crear(doc) {
     try {
-      await colReportes(doc.proyectoId).doc(doc.clave).create(sinUndefined(doc));
+      await colReportes(doc.proyectoId)
+        .doc(doc.clave)
+        .create(sinUndefined(doc));
       return true;
     } catch (err) {
       if (esAlreadyExists(err)) return false;
@@ -90,7 +102,9 @@ export const reporteSemanalRepository: PuertoReportes = {
     const ref = colReportes(proyectoId).doc(clave);
     return adminDb().runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      const nuevo = construir(snap.exists ? (snap.data() as ReporteSemanalDoc) : null);
+      const nuevo = construir(
+        snap.exists ? (snap.data() as ReporteSemanalDoc) : null,
+      );
       tx.set(ref, sinUndefined(nuevo));
       return nuevo;
     });
@@ -100,7 +114,11 @@ export const reporteSemanalRepository: PuertoReportes = {
     const ref = colReportes(proyectoId).doc(clave);
     return adminDb().runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!snap.exists) throw new ErrorReporte("no_existe", "No existe el reporte de esa semana.");
+      if (!snap.exists)
+        throw new ErrorReporte(
+          "no_existe",
+          "No existe el reporte de esa semana.",
+        );
       const nuevo = fn(snap.data() as ReporteSemanalDoc);
       tx.set(ref, sinUndefined(nuevo));
       return nuevo;
@@ -120,10 +138,16 @@ export const reporteSemanalRepository: PuertoReportes = {
 // ── Fuentes ─────────────────────────────────────────────────────────────────
 
 function fechaIncidencia(d: Datos): string | null {
-  return fechaCalendarioDeGantt(d.fechaEmision ?? d.fecha ?? d.creadoEn ?? d.createdAt ?? d.fechaCreacion);
+  return fechaCalendarioDeGantt(
+    d.fechaEmision ?? d.fecha ?? d.creadoEn ?? d.createdAt ?? d.fechaCreacion,
+  );
 }
 
-async function leerRaiz(coleccion: string, organizationId: string, proyectoId: string): Promise<IncidenciaFuente[]> {
+async function leerRaiz(
+  coleccion: string,
+  organizationId: string,
+  proyectoId: string,
+): Promise<IncidenciaFuente[]> {
   const snap = await adminDb()
     .collection(coleccion)
     .where("organizationId", "==", organizationId)
@@ -136,8 +160,16 @@ async function leerRaiz(coleccion: string, organizationId: string, proyectoId: s
   });
 }
 
-async function leerSub(proyectoId: string, sub: string): Promise<IncidenciaFuente[]> {
-  const snap = await adminDb().collection("proyectos").doc(proyectoId).collection(sub).limit(1000).get();
+async function leerSub(
+  proyectoId: string,
+  sub: string,
+): Promise<IncidenciaFuente[]> {
+  const snap = await adminDb()
+    .collection("proyectos")
+    .doc(proyectoId)
+    .collection(sub)
+    .limit(1000)
+    .get();
   return snap.docs.map((d) => {
     const x = d.data() as Datos;
     return { estado: txt(x.estado), fecha: fechaIncidencia(x) };
@@ -146,11 +178,16 @@ async function leerSub(proyectoId: string, sub: string): Promise<IncidenciaFuent
 
 /** Un enlace web se conserva; una foto embebida (`data:`) o local (`blob:`) se reduce a un marcador: cuenta como foto, no como enlace. */
 export function acortarFoto(url: string): string {
-  return /^https?:\/\/\S+$/i.test(url) && url.length <= 2048 ? url : url.slice(0, 5);
+  return /^https?:\/\/\S+$/i.test(url) && url.length <= 2048
+    ? url
+    : url.slice(0, 5);
 }
 
 /** Ejecuta una lectura y devuelve `null` si falla (la fuente cae como "sin datos", no como 0). */
-async function intentar<T>(etiqueta: string, fn: () => Promise<T>): Promise<T | null> {
+async function intentar<T>(
+  etiqueta: string,
+  fn: () => Promise<T>,
+): Promise<T | null> {
   try {
     return await fn();
   } catch (err) {
@@ -160,33 +197,72 @@ async function intentar<T>(etiqueta: string, fn: () => Promise<T>): Promise<T | 
 }
 
 export const reporteSemanalFuentesRepository: PuertoFuentes = {
-  async leer({ organizationId, proyectoId, semana }): Promise<FuentesLeidas | null> {
+  async leer({
+    organizationId,
+    proyectoId,
+    semana,
+  }): Promise<FuentesLeidas | null> {
     const db = adminDb();
     const pRef = db.collection("proyectos").doc(proyectoId);
     const pSnap = await pRef.get();
-    if (!pSnap.exists || pSnap.data()?.organizationId !== organizationId) return null;
+    if (!pSnap.exists || pSnap.data()?.organizationId !== organizationId)
+      return null;
     const proyectoNombre = txt(pSnap.data()?.nombre, "Obra sin nombre");
 
-    // El parte diario guarda las fotos EMBEBIDAS (data URL, cientos de KB cada una):
-    // el avance de todos los partes se lee sin `clima` y las fotos solo de los días de la semana.
-    const [partidasSnap, progSnap, partesSnap, fotosSnap, tarjetasSnap, rdi, ncrRaiz, ncrSub, sso] = await Promise.all([
+    // El avance se consulta sin fotos; el reporte de la semana lee solo sus rutas.
+    const [
+      partidasSnap,
+      progSnap,
+      partesSnap,
+      fotosSnap,
+      tarjetasSnap,
+      rdi,
+      ncrRaiz,
+      ncrSub,
+      sso,
+    ] = await Promise.all([
       pRef.collection("presupuesto_partidas").get(),
-      intentar("programación", () => pRef.collection("herramientas").doc("programacion").get()),
-      pRef.collection("partes_diarios").select("fecha", "avance").orderBy("fecha", "desc").limit(1500).get(),
+      intentar("programación", () =>
+        pRef.collection("herramientas").doc("programacion").get(),
+      ),
+      pRef
+        .collection("partes_diarios")
+        .select("fecha", "avance")
+        .orderBy("fecha", "desc")
+        .limit(1500)
+        .get(),
       semana
         ? intentar("fotos de la semana", () =>
-            pRef.collection("partes_diarios").where("fecha", ">=", semana.inicio).where("fecha", "<=", semana.fin).select("fecha", "clima.fotosUrls").get(),
+            pRef
+              .collection("partes_diarios")
+              .where("fecha", ">=", semana.inicio)
+              .where("fecha", "<=", semana.fin)
+              .select(
+                "fecha",
+                "estado",
+                "paralizacion",
+                "clima.fotos",
+                "clima.fotosUrls",
+              )
+              .get(),
           )
         : Promise.resolve(null),
       intentar("plan semanal", () => pRef.collection("plan_semanal").get()),
       intentar("RDI", () => leerRaiz("rdis", organizationId, proyectoId)),
-      intentar("NCR", () => leerRaiz("no_conformidades", organizationId, proyectoId)),
+      intentar("NCR", () =>
+        leerRaiz("no_conformidades", organizationId, proyectoId),
+      ),
       intentar("NCR de obra", () => leerSub(proyectoId, "no_conformidades")),
       intentar("accidentes", async () => {
         const s = await pRef.collection("sso_accidentes").limit(1000).get();
         return s.docs.map((d) => {
           const x = d.data() as Datos;
-          return { fecha: fechaCalendarioDeGantt(x.fecha), tipo: txt(x.tipo), diasPerdidos: num(x.diasPerdidos), resuelto: x.resuelto === true };
+          return {
+            fecha: fechaCalendarioDeGantt(x.fecha),
+            tipo: txt(x.tipo),
+            diasPerdidos: num(x.diasPerdidos),
+            resuelto: x.resuelto === true,
+          };
         });
       }),
     ]);
@@ -202,14 +278,20 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
         precioUnitario: num(x.precioUnitario),
         subtotal: num(x.subtotal),
         avancePct: typeof x.avancePct === "number" ? x.avancePct : undefined,
-        cantidadEjecutada: typeof x.cantidadEjecutada === "number" ? x.cantidadEjecutada : undefined,
+        cantidadEjecutada:
+          typeof x.cantidadEjecutada === "number"
+            ? x.cantidadEjecutada
+            : undefined,
       };
     });
 
     // Carta Gantt (herramientas/programacion.data): tareas + curva S del motor CPM.
     let tareas: TareaGanttFuente[] | null = null;
     let curvaProgramada: PuntoProgramadoFuente[] = [];
-    const prog = progSnap && progSnap.exists ? ((progSnap.data() as Datos).data as Datos | undefined) : undefined;
+    const prog =
+      progSnap && progSnap.exists
+        ? ((progSnap.data() as Datos).data as Datos | undefined)
+        : undefined;
     if (prog) {
       if (Array.isArray(prog.tareas)) {
         tareas = (prog.tareas as Datos[]).map((t) => ({
@@ -223,33 +305,69 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
       }
       if (Array.isArray(prog.curvaS)) {
         curvaProgramada = (prog.curvaS as Datos[])
-          .map((p) => ({ fecha: fechaCalendarioDeGantt(p.fecha), avancePct: num(p.avancePct, Number.NaN) }))
-          .filter((p): p is PuntoProgramadoFuente => p.fecha !== null && Number.isFinite(p.avancePct));
+          .map((p) => ({
+            fecha: fechaCalendarioDeGantt(p.fecha),
+            avancePct: num(p.avancePct, Number.NaN),
+          }))
+          .filter(
+            (p): p is PuntoProgramadoFuente =>
+              p.fecha !== null && Number.isFinite(p.avancePct),
+          );
       }
     }
 
     const fotosPorFecha = new Map<string, string[]>();
     for (const d of fotosSnap?.docs ?? []) {
       const x = d.data() as Datos;
-      const fecha = fechaCalendarioDeGantt(x.fecha) ?? (/^\d{4}-\d{2}-\d{2}/.test(d.id) ? d.id.slice(0, 10) : null);
+      const fecha =
+        fechaCalendarioDeGantt(x.fecha) ??
+        (/^\d{4}-\d{2}-\d{2}/.test(d.id) ? d.id.slice(0, 10) : null);
       if (!fecha) continue;
       const clima = (x.clima ?? {}) as Datos;
-      fotosPorFecha.set(fecha, Array.isArray(clima.fotosUrls) ? (clima.fotosUrls as unknown[]).filter((u): u is string => typeof u === "string").map(acortarFoto) : []);
+      const fotosNuevas = Array.isArray(clima.fotos)
+        ? await Promise.all(
+            (clima.fotos as Datos[]).flatMap((foto) =>
+              typeof foto.ruta === "string"
+                ? [
+                    adminStorage()
+                      .file(foto.ruta)
+                      .getSignedUrl({
+                        action: "read",
+                        expires: Date.now() + 60 * 60_000,
+                      })
+                      .then(([url]: [string]) => url),
+                  ]
+                : [],
+            ),
+          )
+        : [];
+      const legado = Array.isArray(clima.fotosUrls)
+        ? (clima.fotosUrls as unknown[])
+            .filter((u): u is string => typeof u === "string")
+            .map(acortarFoto)
+        : [];
+      fotosPorFecha.set(fecha, fotosNuevas.length ? fotosNuevas : legado);
     }
 
     const partes: ParteDiarioFuente[] = [];
     for (const d of partesSnap.docs) {
       const x = d.data() as Datos;
-      const fecha = fechaCalendarioDeGantt(x.fecha) ?? (/^\d{4}-\d{2}-\d{2}/.test(d.id) ? d.id.slice(0, 10) : null);
+      const fecha =
+        fechaCalendarioDeGantt(x.fecha) ??
+        (/^\d{4}-\d{2}-\d{2}/.test(d.id) ? d.id.slice(0, 10) : null);
       if (!fecha) continue;
       partes.push({
         fecha,
-        avance: (Array.isArray(x.avance) ? (x.avance as Datos[]) : []).map((a) => ({
-          partidaId: txt(a.partidaId),
-          nombre: txt(a.nombre),
-          unidad: txt(a.unidad),
-          cantidadHoy: num(a.cantidadHoy),
-        })),
+        estado: txt(x.estado, "borrador"),
+        horasPerdidas: num(((x.paralizacion ?? {}) as Datos).horasPerdidas),
+        avance: (Array.isArray(x.avance) ? (x.avance as Datos[]) : []).map(
+          (a) => ({
+            partidaId: txt(a.partidaId),
+            nombre: txt(a.nombre),
+            unidad: txt(a.unidad),
+            cantidadHoy: num(a.cantidadHoy),
+          }),
+        ),
         fotosUrls: fotosPorFecha.get(fecha) ?? [],
       });
     }
@@ -257,11 +375,18 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
     const tarjetas: TarjetaLeanFuente[] | null = tarjetasSnap
       ? tarjetasSnap.docs.map((d) => {
           const x = d.data() as Datos;
-          return { id: d.id, estado: txt(x.estado), fin: fechaCalendarioDeGantt(x.fechaFinPropuesta) };
+          return {
+            id: d.id,
+            estado: txt(x.estado),
+            fin: fechaCalendarioDeGantt(x.fechaFinPropuesta),
+          };
         })
       : null;
 
-    const ncr = ncrRaiz === null && ncrSub === null ? null : [...(ncrRaiz ?? []), ...(ncrSub ?? [])];
+    const ncr =
+      ncrRaiz === null && ncrSub === null
+        ? null
+        : [...(ncrRaiz ?? []), ...(ncrSub ?? [])];
 
     return {
       proyectoNombre,
@@ -287,32 +412,59 @@ export interface ObraActiva {
  * Obras en ejecución de las organizaciones con plan IA vigente. Solo se miran
  * organizaciones con suscripción activa (sin suscripción el plan es `free`, sin IA).
  */
-export async function listarObrasActivasConIA(): Promise<{ organizationId: string; plan: string; obras: ObraActiva[] }[]> {
+export async function listarObrasActivasConIA(): Promise<
+  { organizationId: string; plan: string; obras: ObraActiva[] }[]
+> {
   const db = adminDb();
-  const subs = await db.collection("subscriptions").where("estado", "==", "active").get();
-  const out: { organizationId: string; plan: string; obras: ObraActiva[] }[] = [];
+  const subs = await db
+    .collection("subscriptions")
+    .where("estado", "==", "active")
+    .get();
+  const out: { organizationId: string; plan: string; obras: ObraActiva[] }[] =
+    [];
   for (const s of subs.docs) {
     const organizationId = s.id;
     const plan = await getActivePlan(organizationId); // aplica vencimiento y degradación a free
     if (!planLimits(plan).ia) continue;
-    const proys = await db.collection("proyectos").where("organizationId", "==", organizationId).get();
+    const proys = await db
+      .collection("proyectos")
+      .where("organizationId", "==", organizationId)
+      .get();
     const obras = proys.docs
-      .filter((p) => faseDeProyecto(p.data() as { estado?: unknown; fase?: unknown }) === "ejecucion")
-      .map((p) => ({ organizationId, proyectoId: p.id, nombre: txt(p.data().nombre, p.id) }));
+      .filter(
+        (p) =>
+          faseDeProyecto(p.data() as { estado?: unknown; fase?: unknown }) ===
+          "ejecucion",
+      )
+      .map((p) => ({
+        organizationId,
+        proyectoId: p.id,
+        nombre: txt(p.data().nombre, p.id),
+      }));
     if (obras.length > 0) out.push({ organizationId, plan, obras });
   }
   return out;
 }
 
 /** Nombre/razón social de la organización para correos y PDFs. */
-export async function leerNombreOrganizacion(organizationId: string): Promise<string> {
-  const snap = await adminDb().collection("organizaciones").doc(organizationId).get();
+export async function leerNombreOrganizacion(
+  organizationId: string,
+): Promise<string> {
+  const snap = await adminDb()
+    .collection("organizaciones")
+    .doc(organizationId)
+    .get();
   const d = (snap.data() ?? {}) as Datos;
   return txt(d.razonSocial) || txt(d.nombre) || "Tu organización";
 }
 
 /** Documento de la organización (membrete y logo del PDF). `null` si no existe. */
-export async function leerOrganizacion(organizationId: string): Promise<Record<string, unknown> | null> {
-  const snap = await adminDb().collection("organizaciones").doc(organizationId).get();
+export async function leerOrganizacion(
+  organizationId: string,
+): Promise<Record<string, unknown> | null> {
+  const snap = await adminDb()
+    .collection("organizaciones")
+    .doc(organizationId)
+    .get();
   return snap.exists ? ((snap.data() ?? {}) as Record<string, unknown>) : null;
 }

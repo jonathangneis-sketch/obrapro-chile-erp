@@ -34,6 +34,14 @@
       ]
     },
     {
+      "collectionGroup": "partes_diarios",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "fecha", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "marcajes_asistencia",
       "queryScope": "COLLECTION",
       "fields": [

@@ -7,6 +7,7 @@ import {
   orderBy,
   limit,
   serverTimestamp,
+  where,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Partida } from "@/types/core";
@@ -37,9 +38,42 @@ export async function generarBorradorEDP(
   const qUltimoEDP = query(edpRef, orderBy("numeroEdp", "desc"), limit(1));
   const snapUltimo = await getDocs(qUltimoEDP);
   let numeroEdp = 1;
+  let ultimoCorte: string | undefined;
   if (!snapUltimo.empty) {
     numeroEdp = (snapUltimo.docs[0].data().numeroEdp ?? 0) + 1;
+    const corte = snapUltimo.docs[0].data().fechaCorte;
+    if (typeof corte === "string") ultimoCorte = corte;
   }
+
+  // El EDP conserva el rastro de los partes cerrados que respaldan su avance.
+  // La consulta queda limitada al proyecto; los borradores nunca respaldan cobro.
+  const partesRef = collection(db, "proyectos", proyectoId, "partes_diarios");
+  const partesSnap = await getDocs(
+    query(partesRef, where("estado", "==", "cerrado")),
+  );
+  const referencias = partesSnap.docs
+    .map((d) => {
+      const data = d.data();
+      return {
+        fecha: typeof data.fecha === "string" ? data.fecha : d.id,
+        numero: data.numero,
+        estado: data.estado,
+      };
+    })
+    .filter(
+      (p): p is { fecha: string; numero: number; estado: string } =>
+        p.estado === "cerrado" &&
+        p.fecha <= fechaCorte &&
+        (!ultimoCorte || p.fecha > ultimoCorte) &&
+        Number.isInteger(p.numero),
+    )
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))
+    .map(({ fecha, numero }) => ({ fecha, numero }));
+  const desdeRespaldo = ultimoCorte
+    ? new Date(new Date(`${ultimoCorte}T00:00:00.000Z`).getTime() + 86_400_000)
+        .toISOString()
+        .slice(0, 10)
+    : (referencias[0]?.fecha ?? fechaCorte);
 
   // 2. Leer todas las Partidas del Proyecto
   const partidasRef = collection(
@@ -71,7 +105,9 @@ export async function generarBorradorEDP(
         partidaId: p.id,
         codigoPartida: p.codigo,
         descripcionPartida: p.descripcion,
-        unidad: (p.unidad as unknown as { codigo?: string })?.codigo || String(p.unidad),
+        unidad:
+          (p.unidad as unknown as { codigo?: string })?.codigo ||
+          String(p.unidad),
         precioUnitario: p.precioUnitario,
         cantidadTotal: p.cantidad,
         cantidadEjecutadaAnterior: cantidadFacturadaHist,
@@ -98,6 +134,12 @@ export async function generarBorradorEDP(
     fechaCorte,
     fechaEmision: new Date().toISOString(),
     lineas,
+    respaldoPartesDiarios: {
+      desde: desdeRespaldo,
+      hasta: fechaCorte,
+      cantidad: referencias.length,
+      referencias,
+    },
     montoTotalBruto,
     porcentajeAvanceAcumulado: 0,
     montoNetoCobrado: montoTotalBruto,
@@ -149,7 +191,13 @@ export async function aprobarEDP(
   const { runTransaction, increment } = await import("firebase/firestore");
 
   await runTransaction(db, async (transaction) => {
-    const edpDocRef = doc(db, "proyectos", proyectoId, "estados_de_pago", edpId);
+    const edpDocRef = doc(
+      db,
+      "proyectos",
+      proyectoId,
+      "estados_de_pago",
+      edpId,
+    );
     const edpSnap = await transaction.get(edpDocRef);
 
     if (!edpSnap.exists()) throw new Error("EDP no encontrado");

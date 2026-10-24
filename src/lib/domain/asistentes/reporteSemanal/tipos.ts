@@ -50,11 +50,19 @@ export interface PuntoProgramadoFuente {
 export interface ParteDiarioFuente {
   /** `yyyy-mm-dd` (id del documento). */
   fecha: string;
-  avance: { partidaId: string; nombre: string; unidad: string; cantidadHoy: number }[];
+  avance: {
+    partidaId: string;
+    nombre: string;
+    unidad: string;
+    cantidadHoy: number;
+  }[];
   fotosUrls: string[];
+  estado?: string;
+  horasPerdidas?: number;
 }
 
-export type EstadoTarjetaLeanFuente = "POR_HACER" | "EN_CURSO" | "BLOQUEADA" | "TERMINADA";
+export type EstadoTarjetaLeanFuente =
+  "POR_HACER" | "EN_CURSO" | "BLOQUEADA" | "TERMINADA";
 
 export interface TarjetaLeanFuente {
   id: string;
@@ -123,7 +131,12 @@ export interface Indicadores {
   spiSemanal: number | null;
   spiAcumulado: number | null;
   /** De dónde sale el avance real: define cuánto confiar en él. */
-  fuenteReal: "avancePct" | "cantidadEjecutada" | "mixta" | "partes_diarios" | "sin_datos";
+  fuenteReal:
+    | "avancePct"
+    | "cantidadEjecutada"
+    | "mixta"
+    | "partes_diarios"
+    | "sin_datos";
 }
 
 export interface PpcSemana {
@@ -212,5 +225,10 @@ export interface CifrasSemanales {
   fotos: FotosSemana;
   metrados: MetradoSemana[];
   incidencias: IncidenciasSemana;
-  partes: { diasConParte: number };
+  partes: {
+    diasConParte: number;
+    diasCerrados: number;
+    borradores: number;
+    horasPerdidas: number;
+  };
 }

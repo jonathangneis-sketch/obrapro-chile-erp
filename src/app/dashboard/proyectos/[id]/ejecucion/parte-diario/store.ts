@@ -1,7 +1,12 @@
 import { create } from "zustand";
+import {
+  OPERATIVO_VACIO,
+  type DatosOperativosRdo,
+} from "@/lib/domain/obra/parteDiario";
 
 // ── Tipos Base ─────────────────────────────────────────────────────────────
-export type EstadoAsistencia = "presente" | "ausente" | "licencia";
+export type EstadoAsistencia =
+  "sin_registro" | "presente" | "ausente" | "licencia";
 /**
  * View-model de asistencia del parte diario. NO es la entidad Trabajador
  * de dominio (@/types/rrhh) — se deriva de ella en page.tsx
@@ -40,6 +45,12 @@ export interface FotoReporte {
   preview: string;
   tamanio: number;
   file?: File;
+  path?: string;
+  ancho?: number | null;
+  alto?: number | null;
+  tomadaEn?: string;
+  ruta?: string;
+  leyenda?: string;
 }
 export interface NovedadItem {
   id: string;
@@ -56,6 +67,17 @@ interface ParteDiarioStore {
   // Hidratación desde Firestore
   hidratarTrabajadores: (trabajadores: TrabajadorParteDiario[]) => void;
   hidratarPartidas: (partidas: PartidaAvance[]) => void;
+  hidratarParte: (parte: {
+    trabajadores: TrabajadorParteDiario[];
+    partidas: PartidaAvance[];
+    clima: CondicionClima | null;
+    fotos: FotoReporte[];
+    novedades: NovedadItem[];
+    operativo?: DatosOperativosRdo;
+  }) => void;
+  operativo: DatosOperativosRdo;
+  hidratarOperativo: (datos?: DatosOperativosRdo) => void;
+  actualizarOperativo: (campo: keyof DatosOperativosRdo, valor: string) => void;
   setTrabajadores: (trabajadores: TrabajadorParteDiario[]) => void;
   setEstadoTrabajador: (id: string, estado: EstadoAsistencia) => void;
   marcarTodosPresente: () => void;
@@ -84,6 +106,15 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
   // Hidratación
   hidratarTrabajadores: (t) => set({ trabajadores: t }),
   hidratarPartidas: (p) => set({ partidas: p }),
+  hidratarParte: (parte) =>
+    set({
+      trabajadores: parte.trabajadores,
+      partidas: parte.partidas,
+      climaSeleccionado: parte.clima,
+      fotos: parte.fotos,
+      novedades: parte.novedades,
+      operativo: parte.operativo ?? OPERATIVO_VACIO,
+    }),
 
   // Asistencia
   setTrabajadores: (t) => set({ trabajadores: t }),
@@ -97,7 +128,7 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
     set((state) => ({
       trabajadores: state.trabajadores.map((t) => ({
         ...t,
-        estado: "presente",
+        estado: "sin_registro",
       })),
     })),
 
@@ -117,6 +148,10 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
   eliminarFoto: (id) =>
     set((state) => ({ fotos: state.fotos.filter((f) => f.id !== id) })),
   novedades: [],
+  operativo: OPERATIVO_VACIO,
+  hidratarOperativo: (datos) => set({ operativo: datos ?? OPERATIVO_VACIO }),
+  actualizarOperativo: (campo, valor) =>
+    set((state) => ({ operativo: { ...state.operativo, [campo]: valor } })),
   agregarNovedad: (novedad) =>
     set((state) => ({ novedades: [novedad, ...state.novedades] })),
   eliminarNovedad: (id) =>
@@ -130,5 +165,6 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
       climaSeleccionado: null,
       fotos: [],
       novedades: [],
+      operativo: OPERATIVO_VACIO,
     }),
 }));

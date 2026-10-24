@@ -14,7 +14,10 @@
 
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
+import {
+  checkRateLimitAsync,
+  rateLimitHeaders,
+} from "@/lib/security/rateLimit";
 import {
   sanitizeString,
   sanitizeFirestoreValue,
@@ -171,7 +174,12 @@ async function buildProjectContext(
     // Auth asociada quedaba sujeto a las Firestore Rules y probablemente
     // fallaba en silencio (auditoría ago-2026).
     const pSnap = await adminDb().collection("proyectos").doc(safeId).get();
-    if (pSnap.exists) {
+    if (!pSnap.exists || pSnap.data()?.organizationId !== safeOrg) {
+      throw new Error(
+        "Proyecto no encontrado para la organización autenticada.",
+      );
+    }
+    {
       const d = pSnap.data()!;
       proyecto = {
         nombre: String(d.nombre ?? ""),
@@ -219,9 +227,9 @@ async function buildProjectContext(
   const partes: ParteDiario[] = [];
   try {
     const partesSnap = await adminDb()
+      .collection("proyectos")
+      .doc(safeId)
       .collection("partes_diarios")
-      .where("organizationId", "==", safeOrg)
-      .where("proyectoId", "==", safeId)
       .orderBy("fecha", "desc")
       .limit(15)
       .get();

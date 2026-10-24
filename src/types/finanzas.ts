@@ -85,6 +85,13 @@ export interface EstadoDePago {
   // (unificado 4-ago-2026 desde el extinto tipo `EstadoPago`)
   lineas?: LineaEDP[];
   montoTotalBruto?: number; // Suma bruta de líneas, antes de retención/IVA
+  /** RDO cerrados incluidos como respaldo del avance del período. */
+  respaldoPartesDiarios?: {
+    desde: string;
+    hasta: string;
+    cantidad: number;
+    referencias: Array<{ fecha: string; numero: number }>;
+  };
 
   // Financiero
   porcentajeAvanceAcumulado: number;
@@ -106,11 +113,7 @@ export interface EstadoDePago {
 
   // Flujo de aprobación
   flujoEstado?:
-    | "borrador"
-    | "enviado"
-    | "aprobado_mandante"
-    | "facturado"
-    | "pagado";
+    "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "pagado";
 
   creadoPor: string;
   _ts?: unknown;
@@ -139,7 +142,8 @@ export interface EstadoDePago {
  *  aceptado / rechazado → respuesta del SII
  *  error     → el proveedor lo rechazó antes de emitirlo (sin folio)
  */
-export type EstadoDTEDocumento = "emitiendo" | "pendiente" | "aceptado" | "rechazado" | "error";
+export type EstadoDTEDocumento =
+  "emitiendo" | "pendiente" | "aceptado" | "rechazado" | "error";
 
 /** Campos que agrega la emisión electrónica a facturas (`finanzas_facturacion`) y notas (`finanzas_notas_dte`). Todos opcionales: ausentes en documentos manuales. */
 export interface CamposDTE {

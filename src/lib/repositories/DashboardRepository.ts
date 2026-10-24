@@ -1,5 +1,6 @@
 import {
   collection,
+  collectionGroup,
   query,
   where,
   getDocs,
@@ -7,7 +8,6 @@ import {
   limit,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { ProyectoResumen } from "@/hooks/useDashboardData";
 
 /** Forma mínima de un doc de `proyectos` tal como lo leen los widgets de
  * dashboard/programación — no es la entidad completa (ver ProjectRecord),
@@ -33,13 +33,15 @@ export class DashboardRepository {
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
+    return snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as T & { id: string },
+    );
   }
 
   static async getUltimosPartesDiarios(organizationId: string) {
     try {
       const q = query(
-        collection(db, "partes_diarios"),
+        collectionGroup(db, "partes_diarios"),
         where("organizationId", "==", organizationId),
         orderBy("fecha", "desc"),
         limit(200),
@@ -52,7 +54,7 @@ export class DashboardRepository {
         partesErr,
       );
       const fallbackQ = query(
-        collection(db, "partes_diarios"),
+        collectionGroup(db, "partes_diarios"),
         where("organizationId", "==", organizationId),
         limit(200),
       );
@@ -79,7 +81,9 @@ export class DashboardRepository {
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
+    return snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as T & { id: string },
+    );
   }
 
   static async getRdis<T = Record<string, unknown>>(
@@ -90,7 +94,9 @@ export class DashboardRepository {
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
+    return snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as T & { id: string },
+    );
   }
 
   static async getNoConformidades<T = Record<string, unknown>>(
@@ -101,6 +107,8 @@ export class DashboardRepository {
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
+    return snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as T & { id: string },
+    );
   }
 }

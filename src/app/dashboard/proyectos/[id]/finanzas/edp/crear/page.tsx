@@ -36,7 +36,9 @@ export default function AsistenteCrearEDP() {
   const router = useRouter();
   const { user, sesion } = useAuth();
 
-  const [borrador, setBorrador] = useState<Omit<EstadoDePago, "id"> | null>(null);
+  const [borrador, setBorrador] = useState<Omit<EstadoDePago, "id"> | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -80,7 +82,8 @@ export default function AsistenteCrearEDP() {
       router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`);
     } catch (err) {
       toast.error(
-        "Error al guardar: " + (err instanceof Error ? err.message : String(err)),
+        "Error al guardar: " +
+          (err instanceof Error ? err.message : String(err)),
       );
       setSaving(false);
     }
@@ -124,6 +127,16 @@ export default function AsistenteCrearEDP() {
             <CardDescription>
               El motor filtró automáticamente las partidas que tienen progreso
               pendiente de facturar.
+              {borrador?.respaldoPartesDiarios && (
+                <span className="mt-2 block">
+                  Respaldo RDO cerrado: {borrador.respaldoPartesDiarios.desde}{" "}
+                  al {borrador.respaldoPartesDiarios.hasta} ·{" "}
+                  {borrador.respaldoPartesDiarios.cantidad} parte(s)
+                  {borrador.respaldoPartesDiarios.referencias.length > 0
+                    ? ` · ${borrador.respaldoPartesDiarios.referencias.map((p) => "RDO-" + String(p.numero).padStart(5, "0") + " (" + p.fecha + ")").join(", ")}`
+                    : " · Sin partes cerrados registrados en el período"}
+                </span>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -212,7 +225,9 @@ export default function AsistenteCrearEDP() {
 
           <Card className="bg-[var(--bg-base)] text-[var(--text-primary)] border-[var(--border-default)]">
             <CardHeader>
-              <CardTitle className="text-[var(--text-primary)]">Resumen de Pago</CardTitle>
+              <CardTitle className="text-[var(--text-primary)]">
+                Resumen de Pago
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex flex-wrap justify-between gap-x-2 text-sm">
@@ -223,7 +238,9 @@ export default function AsistenteCrearEDP() {
               </div>
               <div className="flex flex-wrap justify-between gap-x-2 text-sm text-[var(--status-error)]">
                 <span>Retenciones ({porcentajeRetencion}%):</span>
-                <span>-{formatCurrency(borrador?.montoRetencionGarantia || 0)}</span>
+                <span>
+                  -{formatCurrency(borrador?.montoRetencionGarantia || 0)}
+                </span>
               </div>
               <div className="border-t border-[var(--border-default)] my-2 pt-2 flex flex-wrap justify-between gap-x-2 font-bold text-lg text-[var(--status-success)]">
                 <span>Neto a Pagar:</span>

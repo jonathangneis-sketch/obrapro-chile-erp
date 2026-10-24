@@ -7,12 +7,16 @@ import imageCompression from "browser-image-compression";
  * @param file Archivo original desde el input o cámara
  * @returns Blob con la imagen comprimida
  */
-export async function compressImageForUpload(file: File): Promise<Blob> {
+export async function compressImageForUpload(
+  file: File,
+  fileType?: string,
+): Promise<Blob> {
   const options = {
     maxSizeMB: 0.5, // Intenta mantener debajo de 500KB
     maxWidthOrHeight: 1920,
     useWebWorker: true,
     initialQuality: 0.8,
+    ...(fileType ? { fileType } : {}),
   };
 
   try {

@@ -22,6 +22,16 @@ perdió la trazabilidad.
 
 ---
 
+## En desarrollo — Reporte Diario de Obra
+
+El guardado reemplaza la escritura cliente con una transacción server-side que
+aplica deltas de avance sin duplicarlos. El RDO ya usa la subcolección de obra,
+con lectura transversal por organización, edición de borradores por fecha local
+de Chile y fotos JPEG con metadatos. No se han corregido acumulados de datos
+reales ni se ha desplegado ningún cambio de reglas. La dotación no cargada se
+mantiene como «Sin registro»; las Storage Rules bloquean sobrescritura y borrado
+de fotos o PDF archivados y tienen pruebas dedicadas con el emulador.
+
 ## [0.31.0] — 2026-10-23
 
 **Parte 0 · Documentos RRHH:** contrato y carta de aviso completan menciones de la Ley 21.327 (arts. 9 bis y 10 N°2 CT), compensación de horas extra con feriado (art. 32 inc. 4°), pago electrónico a solicitud (art. 54 inc. 2°) y deducciones permitidas (art. 58). La carta declara cotizaciones para las causales del art. 159 N°4–6; el finiquito incorpora reserva de derechos (art. 177 inc. 8°) y ejemplares.

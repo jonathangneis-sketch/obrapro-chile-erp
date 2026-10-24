@@ -48,7 +48,15 @@ function normalizarEstado(estado: string): string {
 }
 
 /** Estados que cuentan como "abierta" (sin cerrar) para RDI y NCR. */
-const ESTADOS_ABIERTOS = new Set(["abierta", "abierto", "pendiente", "en revision", "en proceso", "nueva", "nuevo"]);
+const ESTADOS_ABIERTOS = new Set([
+  "abierta",
+  "abierto",
+  "pendiente",
+  "en revision",
+  "en proceso",
+  "nueva",
+  "nuevo",
+]);
 
 export function estaAbierta(estado: string | undefined | null): boolean {
   return ESTADOS_ABIERTOS.has(normalizarEstado(estado ?? ""));
@@ -58,7 +66,8 @@ export function resumirIncidencias(
   items: IncidenciaFuente[] | null,
   semana: { inicio: string; fin: string },
 ): ResumenIncidencias {
-  if (items === null) return { disponible: false, abiertas: 0, nuevasSemana: 0 };
+  if (items === null)
+    return { disponible: false, abiertas: 0, nuevasSemana: 0 };
   return {
     disponible: true,
     abiertas: items.filter((i) => estaAbierta(i.estado)).length,
@@ -66,13 +75,25 @@ export function resumirIncidencias(
   };
 }
 
-function resumirSso(items: AccidenteFuente[] | null, semana: { inicio: string; fin: string }): IncidenciasSemana["sso"] {
-  if (items === null) return { disponible: false, accidentesSemana: 0, diasPerdidosSemana: 0, sinResolver: 0 };
+function resumirSso(
+  items: AccidenteFuente[] | null,
+  semana: { inicio: string; fin: string },
+): IncidenciasSemana["sso"] {
+  if (items === null)
+    return {
+      disponible: false,
+      accidentesSemana: 0,
+      diasPerdidosSemana: 0,
+      sinResolver: 0,
+    };
   const enSemana = items.filter((a) => fechaEnSemana(a.fecha, semana));
   return {
     disponible: true,
     accidentesSemana: enSemana.length,
-    diasPerdidosSemana: enSemana.reduce((s, a) => s + (Number.isFinite(a.diasPerdidos) ? a.diasPerdidos : 0), 0),
+    diasPerdidosSemana: enSemana.reduce(
+      (s, a) => s + (Number.isFinite(a.diasPerdidos) ? a.diasPerdidos : 0),
+      0,
+    ),
     sinResolver: items.filter((a) => !a.resuelto).length,
   };
 }
@@ -86,12 +107,17 @@ export function calcularPpcSemana(
   tarjetas: EntradaReporte["tarjetas"],
   semana: { inicio: string; fin: string },
 ): PpcSemana {
-  const planificadas = (tarjetas ?? []).filter((t) => fechaEnSemana(t.fin, semana));
+  const planificadas = (tarjetas ?? []).filter((t) =>
+    fechaEnSemana(t.fin, semana),
+  );
   const cumplidas = planificadas.filter((t) => t.estado === "TERMINADA").length;
   return {
     planificadas: planificadas.length,
     cumplidas,
-    ppc: planificadas.length === 0 ? null : Math.round((cumplidas / planificadas.length) * 100),
+    ppc:
+      planificadas.length === 0
+        ? null
+        : Math.round((cumplidas / planificadas.length) * 100),
   };
 }
 
@@ -105,7 +131,9 @@ function resumirFotos(partes: EntradaReporte["partes"]): FotosSemana {
   let total = 0;
   let diasConFotos = 0;
   for (const p of partes) {
-    const validas = p.fotosUrls.filter((u) => typeof u === "string" && u.trim() !== "");
+    const validas = p.fotosUrls.filter(
+      (u) => typeof u === "string" && u.trim() !== "",
+    );
     if (validas.length > 0) diasConFotos++;
     total += validas.length;
     for (const u of validas) if (esEnlaceFoto(u.trim())) enlaces.push(u.trim());
@@ -119,9 +147,15 @@ function resumirFotos(partes: EntradaReporte["partes"]): FotosSemana {
   };
 }
 
-function resumirMetrados(partes: EntradaReporte["partes"], partidas: EntradaReporte["partidas"]): MetradoSemana[] {
+function resumirMetrados(
+  partes: EntradaReporte["partes"],
+  partidas: EntradaReporte["partidas"],
+): MetradoSemana[] {
   const porId = new Map(partidas.map((p) => [p.id, p]));
-  const acum = new Map<string, { nombre: string; unidad: string; cantidad: number }>();
+  const acum = new Map<
+    string,
+    { nombre: string; unidad: string; cantidad: number }
+  >();
   for (const parte of partes) {
     for (const a of parte.avance) {
       if (!(a.cantidadHoy > 0) || !a.partidaId) continue;
@@ -145,12 +179,21 @@ function resumirMetrados(partes: EntradaReporte["partes"], partidas: EntradaRepo
           nombre: p?.descripcion?.trim() || v.nombre || partidaId,
           unidad: p?.unidad || v.unidad || "",
           cantidadSemana: redondear(v.cantidad, 2),
-          cantidadAcumulada: typeof p?.cantidadEjecutada === "number" ? redondear(p.cantidadEjecutada, 2) : null,
-          cantidadContrato: p && p.cantidad > 0 ? redondear(p.cantidad, 2) : null,
+          cantidadAcumulada:
+            typeof p?.cantidadEjecutada === "number"
+              ? redondear(p.cantidadEjecutada, 2)
+              : null,
+          cantidadContrato:
+            p && p.cantidad > 0 ? redondear(p.cantidad, 2) : null,
         } satisfies MetradoSemana,
       };
     })
-    .sort((a, b) => b.valor - a.valor || b.fila.cantidadSemana - a.fila.cantidadSemana || a.fila.nombre.localeCompare(b.fila.nombre, "es"))
+    .sort(
+      (a, b) =>
+        b.valor - a.valor ||
+        b.fila.cantidadSemana - a.fila.cantidadSemana ||
+        a.fila.nombre.localeCompare(b.fila.nombre, "es"),
+    )
     .slice(0, MAX_METRADOS)
     .map((x) => x.fila);
 }
@@ -160,54 +203,95 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
   const { semana } = e;
   const generadoLocal = fechaHoraChile(e.generadoEn).fecha;
   // Los datos son "al domingo" salvo que el reporte se genere a mitad de semana.
-  const generadoEnSemana = generadoLocal >= semana.inicio && generadoLocal < semana.fin;
+  const generadoEnSemana =
+    generadoLocal >= semana.inicio && generadoLocal < semana.fin;
   const fechaCorte = generadoEnSemana ? generadoLocal : semana.fin;
   // El avance actual del presupuesto solo describe la semana si se generó en ella o hasta el lunes siguiente.
-  const usarActual = generadoLocal >= semana.inicio && generadoLocal <= sumarDias(semana.fin, 1);
+  const usarActual =
+    generadoLocal >= semana.inicio && generadoLocal <= sumarDias(semana.fin, 1);
 
-  const partesHasta = e.partes.filter((p) => esFechaISO(p.fecha) && p.fecha <= semana.fin);
-  const partesSemana = partesHasta.filter((p) => fechaEnSemana(p.fecha, semana));
-  const conAvance = partesHasta.filter((p) => p.avance.some((a) => a.cantidadHoy > 0)).map((p) => p.fecha).sort();
+  const partesHasta = e.partes.filter(
+    (p) => esFechaISO(p.fecha) && p.fecha <= semana.fin,
+  );
+  const partesSemana = partesHasta.filter((p) =>
+    fechaEnSemana(p.fecha, semana),
+  );
+  const conAvance = partesHasta
+    .filter((p) => p.avance.some((a) => a.cantidadHoy > 0))
+    .map((p) => p.fecha)
+    .sort();
   const primeraConAvance = conAvance[0] ?? null;
 
   // ── Curva S y avance ───────────────────────────────────────────────────────
-  const sinGantt = e.curvaProgramada.filter((p) => esFechaISO(p.fecha)).length === 0;
+  const sinGantt =
+    e.curvaProgramada.filter((p) => esFechaISO(p.fecha)).length === 0;
   const domingoAnterior = sumarDias(semana.inicio, -1);
   const fechasHistoricas = [
     ...domingosEntre(
-      e.curvaProgramada.map((p) => p.fecha).filter(esFechaISO).sort()[0] ?? semana.fin,
+      e.curvaProgramada
+        .map((p) => p.fecha)
+        .filter(esFechaISO)
+        .sort()[0] ?? semana.fin,
       semana.fin,
     ),
     fechaCorte,
     domingoAnterior,
   ];
-  const realPorFecha = realAcumuladoDesdePartes(partesHasta, e.partidas, fechasHistoricas);
+  const realPorFecha = realAcumuladoDesdePartes(
+    partesHasta,
+    e.partidas,
+    fechasHistoricas,
+  );
   const actual = avanceRealActual(e.partidas);
   const sinPresupuesto = actual.pct === null;
 
-  const realAcumulado = usarActual && actual.pct !== null ? actual.pct : (realPorFecha.get(semana.fin) ?? null);
+  const realAcumulado =
+    usarActual && actual.pct !== null
+      ? actual.pct
+      : (realPorFecha.get(semana.fin) ?? null);
   const fuenteReal: Indicadores["fuenteReal"] =
-    usarActual && actual.pct !== null ? actual.fuente : realAcumulado !== null ? "partes_diarios" : "sin_datos";
+    usarActual && actual.pct !== null
+      ? actual.fuente
+      : realAcumulado !== null
+        ? "partes_diarios"
+        : "sin_datos";
 
   // Real al cierre de la semana anterior: el snapshot del reporte previo manda; si no, los partes.
-  let realAnterior: number | null = e.realCierreSemanaAnterior ?? realPorFecha.get(domingoAnterior) ?? null;
-  if (realAnterior === null && primeraConAvance !== null && primeraConAvance >= semana.inicio) realAnterior = 0;
+  let realAnterior: number | null =
+    e.realCierreSemanaAnterior ?? realPorFecha.get(domingoAnterior) ?? null;
+  if (
+    realAnterior === null &&
+    primeraConAvance !== null &&
+    primeraConAvance >= semana.inicio
+  )
+    realAnterior = 0;
 
   const programadoAcumulado = programadoEn(e.curvaProgramada, fechaCorte);
   const programadoAnterior = programadoEn(e.curvaProgramada, domingoAnterior);
   const programadoSemana =
-    programadoAcumulado !== null && programadoAnterior !== null ? redondear(Math.max(0, programadoAcumulado - programadoAnterior), 1) : null;
-  const realSemana = realAcumulado !== null && realAnterior !== null ? redondear(realAcumulado - realAnterior, 1) : null;
+    programadoAcumulado !== null && programadoAnterior !== null
+      ? redondear(Math.max(0, programadoAcumulado - programadoAnterior), 1)
+      : null;
+  const realSemana =
+    realAcumulado !== null && realAnterior !== null
+      ? redondear(realAcumulado - realAnterior, 1)
+      : null;
 
   const indicadores: Indicadores = {
-    programadoAcumulado: programadoAcumulado === null ? null : redondear(programadoAcumulado, 1),
+    programadoAcumulado:
+      programadoAcumulado === null ? null : redondear(programadoAcumulado, 1),
     realAcumulado,
     programadoSemana,
     realSemana,
     brechaAcumulado:
-      realAcumulado !== null && programadoAcumulado !== null ? redondear(realAcumulado - redondear(programadoAcumulado, 1), 1) : null,
+      realAcumulado !== null && programadoAcumulado !== null
+        ? redondear(realAcumulado - redondear(programadoAcumulado, 1), 1)
+        : null,
     spiSemanal: calcularSpi(realSemana, programadoSemana),
-    spiAcumulado: calcularSpi(realAcumulado, programadoAcumulado === null ? null : redondear(programadoAcumulado, 1)),
+    spiAcumulado: calcularSpi(
+      realAcumulado,
+      programadoAcumulado === null ? null : redondear(programadoAcumulado, 1),
+    ),
     fuenteReal,
   };
 
@@ -226,7 +310,11 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
 
   // ── Resto de cifras ────────────────────────────────────────────────────────
   const ppc = calcularPpcSemana(e.tarjetas, semana);
-  const partidasAtrasadas = calcularPartidasAtrasadas(e.tareas, e.partidas, fechaCorte);
+  const partidasAtrasadas = calcularPartidasAtrasadas(
+    e.tareas,
+    e.partidas,
+    fechaCorte,
+  );
   const fotos = resumirFotos(partesSemana);
   const metrados = resumirMetrados(partesSemana, e.partidas);
   const incidencias: IncidenciasSemana = {
@@ -244,8 +332,14 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
         : "La obra no tiene Carta Gantt cargada: no hay curva S programada ni SPI.",
     );
   }
-  if (sinPresupuesto) avisos.push("La obra no tiene presupuesto con partidas cargado: no se puede calcular el avance real.");
-  if (partesSemana.length === 0) avisos.push("No hay partes diarios registrados en la semana: no hay fotos ni metrados.");
+  if (sinPresupuesto)
+    avisos.push(
+      "La obra no tiene presupuesto con partidas cargado: no se puede calcular el avance real.",
+    );
+  if (partesSemana.length === 0)
+    avisos.push(
+      "No hay partes diarios registrados en la semana: no hay fotos ni metrados.",
+    );
   if (ppc.planificadas === 0) {
     avisos.push(
       e.tarjetas && e.tarjetas.length > 0
@@ -253,13 +347,27 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
         : "La obra no tiene tarjetas en el plan semanal: no hay PPC.",
     );
   }
-  if (!sinGantt && e.tareas === null) avisos.push("No se pudo leer el detalle de tareas del Gantt: no se listan partidas atrasadas.");
-  if (!incidencias.rdi.disponible || !incidencias.ncr.disponible || !incidencias.sso.disponible) {
-    avisos.push("Alguna fuente de incidencias (RDI, NCR o accidentes) no se pudo leer; se muestra como sin datos, no como cero.");
+  if (!sinGantt && e.tareas === null)
+    avisos.push(
+      "No se pudo leer el detalle de tareas del Gantt: no se listan partidas atrasadas.",
+    );
+  if (
+    !incidencias.rdi.disponible ||
+    !incidencias.ncr.disponible ||
+    !incidencias.sso.disponible
+  ) {
+    avisos.push(
+      "Alguna fuente de incidencias (RDI, NCR o accidentes) no se pudo leer; se muestra como sin datos, no como cero.",
+    );
   }
-  if (generadoEnSemana) avisos.push("Reporte generado antes del domingo: las cifras llegan hasta la fecha de corte indicada, no hasta el cierre de la semana.");
+  if (generadoEnSemana)
+    avisos.push(
+      "Reporte generado antes del domingo: las cifras llegan hasta la fecha de corte indicada, no hasta el cierre de la semana.",
+    );
   if (indicadores.fuenteReal === "cantidadEjecutada") {
-    avisos.push("El avance real se derivó de la cantidad ejecutada en los partes diarios porque el presupuesto no tiene el porcentaje de avance cargado.");
+    avisos.push(
+      "El avance real se derivó de la cantidad ejecutada en los partes diarios porque el presupuesto no tiene el porcentaje de avance cargado.",
+    );
   }
   const faltantes: FaltantesReporte = {
     sinGantt,
@@ -282,12 +390,23 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
     fotos,
     metrados,
     incidencias,
-    partes: { diasConParte: partesSemana.length },
+    partes: {
+      diasConParte: partesSemana.length,
+      diasCerrados: partesSemana.filter((p) => p.estado === "cerrado").length,
+      borradores: partesSemana.filter((p) => p.estado !== "cerrado").length,
+      horasPerdidas: partesSemana.reduce(
+        (total, p) =>
+          total + (Number.isFinite(p.horasPerdidas) ? p.horasPerdidas! : 0),
+        0,
+      ),
+    },
   };
 }
 
 /** Fecha hasta la que llegan los datos del snapshot (domingo o el día de generación a mitad de semana). */
 export function fechaCorteDe(c: CifrasSemanales): string {
   const local = fechaHoraChile(new Date(c.corte)).fecha;
-  return local >= c.semana.inicio && local < c.semana.fin ? local : c.semana.fin;
+  return local >= c.semana.inicio && local < c.semana.fin
+    ? local
+    : c.semana.fin;
 }

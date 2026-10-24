@@ -162,6 +162,34 @@ admin/Cloud Functions.
 
 Subcolecciones bajo `proyectos/{projectId}/...`:
 
+- `partes_diarios/{YYYY-MM-DD}` — Reporte Diario de Obra (RDO), un documento por
+  fecha local de Chile. La escritura se realiza por
+  `PUT /api/proyectos/{id}/partes-diarios/{fecha}` con transacción: sustituye el
+  borrador y aplica solo la diferencia entre `avance[].cantidadHoy` anterior y
+  nuevo a `presupuesto_partidas/{partidaId}.cantidadEjecutada`. Repetir el mismo
+  guardado no duplica avance; quitar o reducir una línea revierte la diferencia.
+  Estados `borrador → cerrado`; el cierre asigna número por proyecto, snapshot
+  de obra y empresa, responsable (`uid`, nombre, RUT, cargo), hora de servidor,
+  SHA-256 del contenido y del PDF. El cliente no puede cambiar ni borrar estos
+  documentos; cierre y correcciones pasan por API. Las correcciones se agregan
+  como documentos en `partes_diarios/{fecha}/anotaciones/{id}` con motivo, texto,
+  firma y fecha, sin reescribir el reporte cerrado. Cada borrador incluye
+  `organizationId`, `creadoEn/creadoPor` estables y `actualizadoEn/actualizadoPor`.
+  Los roles cliente leen por obra o mediante
+  `collectionGroup` filtrado por organización, pero no escriben directamente.
+  `clima.fotos` guarda solo ruta Storage (`ruta`), bytes, dimensiones, hora de
+  captura y leyenda; se comprimen como JPEG con lado máximo de 1920 px y calidad
+  inicial 0,8. Una subida que no alcance a asociarse a un borrador puede dejar
+  un objeto huérfano en `obras/{organizationId}/{proyectoId}/parte-diario/`.
+  La asistencia acepta `sin_registro`, `presente`, `ausente` y `licencia`;
+  trabajadores sin dato cargado conservan `sin_registro` y no se infieren como
+  presentes. Las fotos son de solo creación desde cliente; reemplazo y borrado
+  quedan bloqueados por Storage Rules. El PDF inmutable vive bajo esa ruta y
+  conserva hash y snapshot de la empresa;
+  debe identificarse por antigüedad y reconciliarse con rutas referenciadas antes
+  de cualquier borrado automatizado. El RDO es operativo y no sustituye al Libro
+  de Obras oficial.
+
 - `presupuesto_partidas` (con contadores `costoIncurrido*` alimentados
   atómicamente por asistencia — `writeBatch` + `increment`). Servicio
   canónico: `presupuestoMaestroService.ts` (+ `itemizadoService.ts` para el

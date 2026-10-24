@@ -17,6 +17,8 @@ export default defineConfig({
       // Necesita el emulador de Firestore: `npm run test:rules`
       // (vitest.rules.config.ts). Sacarlo de aquí NO lo exime de correrse.
       "src/__tests__/firestore.rules.test.ts",
+      // Necesita el emulador de Storage: `npm run test:storage-rules`.
+      "src/__tests__/storage.rules.test.ts",
     ],
     coverage: {
       provider: "v8",

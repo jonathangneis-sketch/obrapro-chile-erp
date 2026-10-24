@@ -111,7 +111,11 @@ const TIPO_NOVEDAD = {
 };
 
 // ── Componente ────────────────────────────────────────────────────────────────
-export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | null }) {
+export function ClimaTab({
+  coords,
+}: {
+  coords?: { lat: number; lng: number } | null;
+}) {
   const {
     climaSeleccionado,
     setClima,
@@ -136,7 +140,12 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
 
   const procesarArchivos = (archivos: FileList | null) => {
     if (!archivos) return;
-    Array.from(archivos).forEach((archivo) => {
+    const disponibles = Math.max(0, 30 - fotos.length);
+    const seleccionados = Array.from(archivos).slice(0, disponibles);
+    if (seleccionados.length < archivos.length) {
+      toast.error("El parte admite un máximo de 30 fotografías.");
+    }
+    seleccionados.forEach((archivo) => {
       if (!archivo.type.startsWith("image/")) return;
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -170,23 +179,44 @@ export function ClimaTab({ coords }: { coords?: { lat: number; lng: number } | n
     // Si no hay coordenadas reales, para la demo pasamos las de Santiago
     const lat = coords?.lat ?? -33.4489;
     const lng = coords?.lng ?? -70.6693;
-    
+
     toast.loading("Obteniendo clima actual (OpenWeather)...", { id: "clima" });
     try {
       const weatherData = await fetchWeather(lat, lng);
-      
+
       if (weatherData) {
         const cond = weatherData.condicion.toLowerCase();
         let mapped: CondicionClima = "despejado";
         if (cond.includes("tormenta")) mapped = "tormenta";
-        else if (cond.includes("nieve") || cond.includes("neblina") || cond.includes("niebla")) mapped = "neblina";
-        else if (cond.includes("fuerte") || cond.includes("intensa") || cond.includes("extrema") || cond.includes("moderada")) mapped = "lluvia_fuerte";
-        else if (cond.includes("lluvia") || cond.includes("llovizna") || cond.includes("chubascos")) mapped = "lluvia_leve";
-        else if (cond.includes("parcial") || cond.includes("dispersas")) mapped = "parcialmente_nublado";
-        else if (cond.includes("nublado") || cond.includes("nubes")) mapped = "nublado";
-        
+        else if (
+          cond.includes("nieve") ||
+          cond.includes("neblina") ||
+          cond.includes("niebla")
+        )
+          mapped = "neblina";
+        else if (
+          cond.includes("fuerte") ||
+          cond.includes("intensa") ||
+          cond.includes("extrema") ||
+          cond.includes("moderada")
+        )
+          mapped = "lluvia_fuerte";
+        else if (
+          cond.includes("lluvia") ||
+          cond.includes("llovizna") ||
+          cond.includes("chubascos")
+        )
+          mapped = "lluvia_leve";
+        else if (cond.includes("parcial") || cond.includes("dispersas"))
+          mapped = "parcialmente_nublado";
+        else if (cond.includes("nublado") || cond.includes("nubes"))
+          mapped = "nublado";
+
         setClima(mapped);
-        toast.success(`Clima actualizado: ${weatherData.temperatura}°C, ${weatherData.condicion}`, { id: "clima" });
+        toast.success(
+          `Clima actualizado: ${weatherData.temperatura}°C, ${weatherData.condicion}`,
+          { id: "clima" },
+        );
       } else {
         toast.dismiss("clima");
       }

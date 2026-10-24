@@ -73,6 +73,10 @@ export interface DashboardData {
   alertasPlazos: AlertaPlazo[];
   /** false si no se pudieron leer los trámites: el panel no debe afirmar "0 plazos". */
   plazosDisponibles: boolean;
+  /** Partes operativos aún no cerrados en las obras activas. */
+  partesDiariosPendientes: number;
+  partesDiariosDisponibles: boolean;
+  primerPartePendiente: { proyectoId: string; fecha: string } | null;
   loading: boolean;
   error: string | null;
 }
@@ -90,6 +94,9 @@ const INITIAL_STATE: DashboardData = {
   topProyectos: [],
   alertasPlazos: [],
   plazosDisponibles: false,
+  partesDiariosPendientes: 0,
+  partesDiariosDisponibles: false,
+  primerPartePendiente: null,
   loading: true,
   error: null,
 };
@@ -135,7 +142,9 @@ export function useDashboardData(): DashboardData {
         await DashboardRepository.getDashboardProyectos<DashboardProyectoDoc>(
           organizationId,
         );
-      const vistas = docs.map((d) => vistaProyecto(d as unknown as Record<string, unknown>));
+      const vistas = docs.map((d) =>
+        vistaProyecto(d as unknown as Record<string, unknown>),
+      );
 
       // UF del día solo si algún proyecto está pactado en UF.
       let valorUF = 0;
@@ -181,18 +190,49 @@ export function useDashboardData(): DashboardData {
         avancePonderadoSum += a * peso;
       }
       const avancePromedio =
-        pesoAvance > 0 ? Math.round((avancePonderadoSum / pesoAvance) * 10) / 10 : null;
+        pesoAvance > 0
+          ? Math.round((avancePonderadoSum / pesoAvance) * 10) / 10
+          : null;
 
       const topProyectos: ProyectoResumen[] = vigentes
         .map((v) => ({
           id: v.id,
           nombre: v.nombre,
           presupuesto: presupuestoEnCLP(v, valorUF),
-          avance: v.fase === "ejecucion" ? avanceDe(v.id, v.avanceDoc) : v.avanceDoc,
+          avance:
+            v.fase === "ejecucion" ? avanceDe(v.id, v.avanceDoc) : v.avanceDoc,
           fase: v.fase,
         }))
         .sort((a, b) => b.presupuesto - a.presupuesto)
         .slice(0, 5);
+
+      let partesDiariosPendientes = 0;
+      let partesDiariosDisponibles = true;
+      let primerPartePendiente: DashboardData["primerPartePendiente"] = null;
+      try {
+        const partes =
+          await DashboardRepository.getUltimosPartesDiarios(organizationId);
+        const idsActivos = new Set(enEjecucion.map((v) => v.id));
+        const pendientes = partes.filter(
+          (parte) =>
+            parte.estado !== "cerrado" &&
+            idsActivos.has(String(parte.proyectoId ?? "")),
+        );
+        partesDiariosPendientes = pendientes.length;
+        const primero = pendientes[0];
+        if (primero) {
+          primerPartePendiente = {
+            proyectoId: String(primero.proyectoId),
+            fecha: String(primero.fecha ?? ""),
+          };
+        }
+      } catch (err) {
+        console.warn(
+          "[useDashboardData] No se pudieron leer partes diarios:",
+          err,
+        );
+        partesDiariosDisponibles = false;
+      }
 
       // Plazos DOM: los trámites se leen por proyecto (las reglas resuelven el
       // tenant desde el proyecto padre, no hay campo organizationId propio).
@@ -221,7 +261,10 @@ export function useDashboardData(): DashboardData {
         }
         alertasPlazos.sort((a, b) => a.diasRestantes - b.diasRestantes);
       } catch (err) {
-        console.warn("[useDashboardData] No se pudieron leer los trámites DOM:", err);
+        console.warn(
+          "[useDashboardData] No se pudieron leer los trámites DOM:",
+          err,
+        );
         plazosDisponibles = false;
       }
 
@@ -233,6 +276,9 @@ export function useDashboardData(): DashboardData {
         topProyectos,
         alertasPlazos,
         plazosDisponibles,
+        partesDiariosPendientes,
+        partesDiariosDisponibles,
+        primerPartePendiente,
         loading: false,
         error: null,
       });

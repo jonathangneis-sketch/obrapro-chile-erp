@@ -7,6 +7,15 @@ import {
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import {
+  collectionGroup,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Requiere el emulador de Firestore + Java 21 corriendo localmente:
@@ -318,7 +327,10 @@ describe("ObraPro Firestore Security Rules", () => {
             .set({ organizationId: ORG_A, monto: 999 });
         });
         await assertFails(
-          ctxJefeTerrenoA().collection("finanzas_facturacion").doc("f-priv").get(),
+          ctxJefeTerrenoA()
+            .collection("finanzas_facturacion")
+            .doc("f-priv")
+            .get(),
         );
       });
 
@@ -331,51 +343,113 @@ describe("ObraPro Firestore Security Rules", () => {
             .set({ organizationId: ORG_A, sueldoLiquido: 1500000 });
         });
         await assertFails(
-          ctxJefeTerrenoA().collection("liquidaciones_sueldo").doc("l-priv").get(),
+          ctxJefeTerrenoA()
+            .collection("liquidaciones_sueldo")
+            .doc("l-priv")
+            .get(),
         );
       });
 
       it("RECHAZA a JEFE_TERRENO leer contratos, finiquitos y periodos cerrados (traen sueldos)", async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           const db = ctx.firestore();
-          await db.collection("contratos_trabajo").doc("c-priv").set({ organizationId: ORG_A, sueldoBase: 900000 });
-          await db.collection("finiquitos").doc("f-priv").set({ organizationId: ORG_A, total: 2000000 });
-          await db.collection("rrhh_periodos_cerrados").doc("p-priv").set({ organizationId: ORG_A });
+          await db
+            .collection("contratos_trabajo")
+            .doc("c-priv")
+            .set({ organizationId: ORG_A, sueldoBase: 900000 });
+          await db
+            .collection("finiquitos")
+            .doc("f-priv")
+            .set({ organizationId: ORG_A, total: 2000000 });
+          await db
+            .collection("rrhh_periodos_cerrados")
+            .doc("p-priv")
+            .set({ organizationId: ORG_A });
         });
-        await assertFails(ctxJefeTerrenoA().collection("contratos_trabajo").doc("c-priv").get());
-        await assertFails(ctxJefeTerrenoA().collection("finiquitos").doc("f-priv").get());
-        await assertFails(ctxJefeTerrenoA().collection("rrhh_periodos_cerrados").doc("p-priv").get());
+        await assertFails(
+          ctxJefeTerrenoA().collection("contratos_trabajo").doc("c-priv").get(),
+        );
+        await assertFails(
+          ctxJefeTerrenoA().collection("finiquitos").doc("f-priv").get(),
+        );
+        await assertFails(
+          ctxJefeTerrenoA()
+            .collection("rrhh_periodos_cerrados")
+            .doc("p-priv")
+            .get(),
+        );
       });
 
       it("PERMITE a RRHH consultar el cierre de un período que todavía no existe (período abierto)", async () => {
-        await assertSucceeds(ctxRrhhA().collection("rrhh_periodos_cerrados").doc(`${ORG_A}_2026-10`).get());
-        await assertFails(ctxJefeTerrenoA().collection("rrhh_periodos_cerrados").doc(`${ORG_A}_2026-10`).get());
+        await assertSucceeds(
+          ctxRrhhA()
+            .collection("rrhh_periodos_cerrados")
+            .doc(`${ORG_A}_2026-10`)
+            .get(),
+        );
+        await assertFails(
+          ctxJefeTerrenoA()
+            .collection("rrhh_periodos_cerrados")
+            .doc(`${ORG_A}_2026-10`)
+            .get(),
+        );
       });
 
       it("PERMITE a RRHH leer y listar contratos y finiquitos de su organización", async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           const db = ctx.firestore();
-          await db.collection("contratos_trabajo").doc("c-ok").set({ organizationId: ORG_A, sueldoBase: 900000 });
-          await db.collection("finiquitos").doc("f-ok").set({ organizationId: ORG_A, total: 2000000 });
+          await db
+            .collection("contratos_trabajo")
+            .doc("c-ok")
+            .set({ organizationId: ORG_A, sueldoBase: 900000 });
+          await db
+            .collection("finiquitos")
+            .doc("f-ok")
+            .set({ organizationId: ORG_A, total: 2000000 });
         });
-        await assertSucceeds(ctxRrhhA().collection("contratos_trabajo").doc("c-ok").get());
-        await assertSucceeds(ctxRrhhA().collection("finiquitos").where("organizationId", "==", ORG_A).get());
+        await assertSucceeds(
+          ctxRrhhA().collection("contratos_trabajo").doc("c-ok").get(),
+        );
+        await assertSucceeds(
+          ctxRrhhA()
+            .collection("finiquitos")
+            .where("organizationId", "==", ORG_A)
+            .get(),
+        );
       });
 
       it("licencias médicas (rrhh_ausencias): RRHH las lista y registra; JEFE_TERRENO no las ve", async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           await ctx.firestore().collection("rrhh_ausencias").doc("a-1").set({
-            organizationId: ORG_A, trabajadorId: "t1", tipo: "licencia_medica", estado: "registrada",
+            organizationId: ORG_A,
+            trabajadorId: "t1",
+            tipo: "licencia_medica",
+            estado: "registrada",
           });
         });
-        await assertSucceeds(ctxRrhhA().collection("rrhh_ausencias").where("organizationId", "==", ORG_A).get());
+        await assertSucceeds(
+          ctxRrhhA()
+            .collection("rrhh_ausencias")
+            .where("organizationId", "==", ORG_A)
+            .get(),
+        );
         await assertSucceeds(
           ctxRrhhA().collection("rrhh_ausencias").add({
-            organizationId: ORG_A, trabajadorId: "t1", tipo: "permiso_matrimonio", estado: "registrada",
+            organizationId: ORG_A,
+            trabajadorId: "t1",
+            tipo: "permiso_matrimonio",
+            estado: "registrada",
           }),
         );
-        await assertFails(ctxJefeTerrenoA().collection("rrhh_ausencias").doc("a-1").get());
-        await assertFails(ctxJefeTerrenoA().collection("rrhh_ausencias").where("organizationId", "==", ORG_A).get());
+        await assertFails(
+          ctxJefeTerrenoA().collection("rrhh_ausencias").doc("a-1").get(),
+        );
+        await assertFails(
+          ctxJefeTerrenoA()
+            .collection("rrhh_ausencias")
+            .where("organizationId", "==", ORG_A)
+            .get(),
+        );
       });
 
       it("PERMITE a CONTADOR leer finanzas_facturacion y liquidaciones_sueldo", async () => {
@@ -540,7 +614,10 @@ describe("ObraPro Firestore Security Rules", () => {
             .set({ organizationId: ORG_A, nombre: "Config Usuario" });
         });
         await assertFails(
-          ctxGerenteProyectoA().collection("configuracion_usuarios").doc("u1").get(),
+          ctxGerenteProyectoA()
+            .collection("configuracion_usuarios")
+            .doc("u1")
+            .get(),
         );
         await assertSucceeds(
           ctxEditorA().collection("configuracion_usuarios").doc("u1").get(), // editor = rolAplicacion ADMIN (fixture base)
@@ -559,27 +636,60 @@ describe("ObraPro Firestore Security Rules", () => {
           ctxJefeTerrenoA().collection("activos_maquinaria").doc("m1").get(),
         );
         await assertFails(
-          ctxGerenteProyectoA().collection("activos_maquinaria").doc("m1").get(),
+          ctxGerenteProyectoA()
+            .collection("activos_maquinaria")
+            .doc("m1")
+            .get(),
         );
       });
 
       it("un OWNER (rolAplicacion SUPER_ADMIN por fallback) sigue teniendo acceso a las 5 categorías", async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
-          await ctx.firestore().collection("crm_clientes").doc("c2").set({ organizationId: ORG_A });
-          await ctx.firestore().collection("legal_contratos").doc("lc2").set({ organizationId: ORG_A });
-          await ctx.firestore().collection("empresa_objetivos").doc("o2").set({ organizationId: ORG_A });
-          await ctx.firestore().collection("activos_maquinaria").doc("m2").set({ organizationId: ORG_A });
-          await ctx.firestore().collection("configuracion_usuarios").doc("u2").set({ organizationId: ORG_A });
+          await ctx
+            .firestore()
+            .collection("crm_clientes")
+            .doc("c2")
+            .set({ organizationId: ORG_A });
+          await ctx
+            .firestore()
+            .collection("legal_contratos")
+            .doc("lc2")
+            .set({ organizationId: ORG_A });
+          await ctx
+            .firestore()
+            .collection("empresa_objetivos")
+            .doc("o2")
+            .set({ organizationId: ORG_A });
+          await ctx
+            .firestore()
+            .collection("activos_maquinaria")
+            .doc("m2")
+            .set({ organizationId: ORG_A });
+          await ctx
+            .firestore()
+            .collection("configuracion_usuarios")
+            .doc("u2")
+            .set({ organizationId: ORG_A });
         });
-        await assertSucceeds(ctxOwnerA().collection("crm_clientes").doc("c2").get());
-        await assertSucceeds(ctxOwnerA().collection("legal_contratos").doc("lc2").get());
-        await assertSucceeds(ctxOwnerA().collection("empresa_objetivos").doc("o2").get());
-        await assertSucceeds(ctxOwnerA().collection("activos_maquinaria").doc("m2").get());
-        await assertSucceeds(ctxOwnerA().collection("configuracion_usuarios").doc("u2").get());
+        await assertSucceeds(
+          ctxOwnerA().collection("crm_clientes").doc("c2").get(),
+        );
+        await assertSucceeds(
+          ctxOwnerA().collection("legal_contratos").doc("lc2").get(),
+        );
+        await assertSucceeds(
+          ctxOwnerA().collection("empresa_objetivos").doc("o2").get(),
+        );
+        await assertSucceeds(
+          ctxOwnerA().collection("activos_maquinaria").doc("m2").get(),
+        );
+        await assertSucceeds(
+          ctxOwnerA().collection("configuracion_usuarios").doc("u2").get(),
+        );
       });
     });
 
-    it("permite leer partes_diarios de la propia organización (bug corregido 03-07-2026)", async () => {
+    it("permite leer partes legados de la propia organización, pero rechaza escribir en la raíz", async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await ctx
           .firestore()
@@ -589,6 +699,11 @@ describe("ObraPro Firestore Security Rules", () => {
       });
       await assertSucceeds(
         ctxOwnerA().collection("partes_diarios").doc("pd1").get(),
+      );
+      await assertFails(
+        setDoc(doc(ctxOwnerA(), "partes_diarios/pd2"), {
+          organizationId: ORG_A,
+        }),
       );
     });
 
@@ -644,6 +759,63 @@ describe("ObraPro Firestore Security Rules", () => {
       );
     });
 
+    it("permite collectionGroup de partes propios y rechaza escrituras cliente", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await db
+          .collection("proyectos")
+          .doc("rdo-a")
+          .set({ organizationId: ORG_A });
+        await db
+          .collection("proyectos")
+          .doc("rdo-a")
+          .collection("partes_diarios")
+          .doc("2026-10-22")
+          .set({
+            organizationId: ORG_A,
+            proyectoId: "rdo-a",
+            fecha: "2026-10-22",
+          });
+        await db
+          .collection("proyectos")
+          .doc("rdo-b")
+          .set({ organizationId: ORG_B });
+        await db
+          .collection("proyectos")
+          .doc("rdo-b")
+          .collection("partes_diarios")
+          .doc("2026-10-22")
+          .set({
+            organizationId: ORG_B,
+            proyectoId: "rdo-b",
+            fecha: "2026-10-22",
+          });
+      });
+
+      const propios = await assertSucceeds(
+        getDocs(
+          query(
+            collectionGroup(ctxOwnerA(), "partes_diarios"),
+            where("organizationId", "==", ORG_A),
+          ),
+        ),
+      );
+      expect(propios.docs.map((doc) => doc.data().proyectoId)).toEqual([
+        "rdo-a",
+      ]);
+      await assertFails(
+        setDoc(doc(ctxOwnerA(), "proyectos/rdo-a/partes_diarios/2026-10-23"), {
+          organizationId: ORG_A,
+        }),
+      );
+      await assertFails(
+        updateDoc(
+          doc(ctxEditorA(), "proyectos/rdo-a/partes_diarios/2026-10-22"),
+          { fecha: "2026-10-21" },
+        ),
+      );
+    });
+
     it("RECHAZA leer partidas de un proyecto de otra organización", async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await ctx
@@ -683,8 +855,11 @@ describe("ObraPro Firestore Security Rules", () => {
           .set({ citas: [{ verificada: true }] });
       });
     }
-    const ref = (ctx: ReturnType<typeof ctxOwnerA>, id = "pa", col = "asistente_contratos") =>
-      ctx.collection("proyectos").doc(id).collection(col).doc("r1");
+    const ref = (
+      ctx: ReturnType<typeof ctxOwnerA>,
+      id = "pa",
+      col = "asistente_contratos",
+    ) => ctx.collection("proyectos").doc(id).collection(col).doc("r1");
 
     it("PERMITE leer a cualquier miembro de la organización dueña del proyecto", async () => {
       await seedProyecto();
@@ -694,10 +869,16 @@ describe("ObraPro Firestore Security Rules", () => {
 
     it("RECHAZA que owner o editor escriban desde el cliente (no pueden marcar citas como verificadas)", async () => {
       await seedProyecto();
-      await assertFails(ref(ctxOwnerA()).update({ "citas": [{ verificada: true, cita: "inventada" }] }));
+      await assertFails(
+        ref(ctxOwnerA()).update({
+          citas: [{ verificada: true, cita: "inventada" }],
+        }),
+      );
       await assertFails(ref(ctxEditorA()).set({ citas: [] }));
       await assertFails(ref(ctxOwnerA()).delete());
-      await assertFails(ref(ctxOwnerA(), "pa", "asistente_reuniones").set({ acta: "x" }));
+      await assertFails(
+        ref(ctxOwnerA(), "pa", "asistente_reuniones").set({ acta: "x" }),
+      );
     });
 
     it("RECHAZA leer a otra organización", async () => {
@@ -707,7 +888,9 @@ describe("ObraPro Firestore Security Rules", () => {
 
     it("las demás subcolecciones del proyecto siguen escribibles por owner/editor", async () => {
       await seedProyecto();
-      await assertSucceeds(ref(ctxEditorA(), "pa", "presupuesto_partidas").set({ codigo: "1.1" }));
+      await assertSucceeds(
+        ref(ctxEditorA(), "pa", "presupuesto_partidas").set({ codigo: "1.1" }),
+      );
     });
   });
 
@@ -750,12 +933,27 @@ describe("ObraPro Firestore Security Rules", () => {
   describe("Modelos paralelos: organizaciones/*/proyectos anidado, empresas/, obras/, alertas/", () => {
     it("PERMITE consultar (list) una subcolección de la organización que cae en el catch-all (proveedores)", async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        await ctx.firestore().collection("organizaciones").doc(ORG_A).collection("proveedores").doc("p1").set({ razonSocial: "Áridos SpA", estado: "activo" });
+        await ctx
+          .firestore()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("proveedores")
+          .doc("p1")
+          .set({ razonSocial: "Áridos SpA", estado: "activo" });
       });
-      const ref = ctxLectorA().collection("organizaciones").doc(ORG_A).collection("proveedores");
+      const ref = ctxLectorA()
+        .collection("organizaciones")
+        .doc(ORG_A)
+        .collection("proveedores");
       await assertSucceeds(ref.get());
       await assertSucceeds(ref.where("estado", "==", "activo").get());
-      await assertFails(ctxOutsider().collection("organizaciones").doc(ORG_A).collection("proveedores").get());
+      await assertFails(
+        ctxOutsider()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("proveedores")
+          .get(),
+      );
     });
 
     it("permite a owner/editor leer/escribir programacion_tareas anidado; RECHAZA a lector escribir", async () => {
@@ -1104,7 +1302,11 @@ describe("ObraPro Firestore Security Rules", () => {
           .doc(orgId)
           .collection("uso_ia")
           .doc("2026-10")
-          .set({ mes: "2026-10", consultas: 42, porAsistente: { lookahead: 42 } });
+          .set({
+            mes: "2026-10",
+            consultas: 42,
+            porAsistente: { lookahead: 42 },
+          });
       });
     }
 
@@ -1141,23 +1343,37 @@ describe("ObraPro Firestore Security Rules", () => {
 
     it("RECHAZA que el cliente escriba el contador, incluso owner/SUPER_ADMIN (no se puede reiniciar la cuota)", async () => {
       await seedUso();
-      await assertFails(usoRef(ctxOwnerA()).set({ mes: "2026-10", consultas: 0 }));
+      await assertFails(
+        usoRef(ctxOwnerA()).set({ mes: "2026-10", consultas: 0 }),
+      );
       await assertFails(usoRef(ctxOwnerA()).update({ consultas: 0 }));
       await assertFails(usoRef(ctxOwnerA()).delete());
-      await assertFails(usoRef(ctxEditorA()).set({ mes: "2026-10", consultas: 0 }));
+      await assertFails(
+        usoRef(ctxEditorA()).set({ mes: "2026-10", consultas: 0 }),
+      );
     });
 
     it("RECHAZA crear el documento del mes desde el cliente (no hay doc previo)", async () => {
-      await assertFails(usoRef(ctxOwnerA()).set({ mes: "2026-10", consultas: 0 }));
+      await assertFails(
+        usoRef(ctxOwnerA()).set({ mes: "2026-10", consultas: 0 }),
+      );
     });
 
     it("RECHAZA listar la colección a un miembro sin rol admin", async () => {
       await seedUso();
       await assertFails(
-        ctxLectorA().collection("organizaciones").doc(ORG_A).collection("uso_ia").get(),
+        ctxLectorA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("uso_ia")
+          .get(),
       );
       await assertSucceeds(
-        ctxOwnerA().collection("organizaciones").doc(ORG_A).collection("uso_ia").get(),
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("uso_ia")
+          .get(),
       );
     });
   });
@@ -1234,11 +1450,13 @@ describe("ObraPro Firestore Security Rules", () => {
 
     it("PERMITE leer y actualizar obra_forecast a un editor con rol de GERENTE_PROYECTO", async () => {
       // Necesitamos un contexto con GERENTE_PROYECTO
-      const ctxGerente = testEnv.authenticatedContext("user-gerente", {
-        organizationId: ORG_A,
-        role: "editor",
-        rolAplicacion: "GERENTE_PROYECTO",
-      }).firestore();
+      const ctxGerente = testEnv
+        .authenticatedContext("user-gerente", {
+          organizationId: ORG_A,
+          role: "editor",
+          rolAplicacion: "GERENTE_PROYECTO",
+        })
+        .firestore();
 
       await assertSucceeds(
         ctxGerente

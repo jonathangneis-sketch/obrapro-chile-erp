@@ -15,29 +15,76 @@ export async function uploadParteDiarioFoto(
   fecha: string,
   fotoId: string,
   file: File,
-): Promise<string> {
+): Promise<{
+  ruta: string;
+  bytes: number;
+  ancho: number;
+  alto: number;
+  tomadaEn: string;
+  leyenda: string;
+}> {
   if (!empresaId || !proyectoId || !fecha || !fotoId) {
     throw new Error("Faltan parámetros requeridos para la subida de foto");
   }
 
   // 1. Comprimir imagen
-  const compressedBlob = await compressImageForUpload(file);
+  const compressedBlob = await compressImageForUpload(file, "image/jpeg");
+  if (compressedBlob.type !== "image/jpeg") {
+    throw new Error(
+      "No se pudo comprimir la foto como JPEG; vuelve a seleccionarla.",
+    );
+  }
 
   // 2. Construir la ruta respetando storage.rules
   // obras/{empresaId}/{proyectoId}/parte-diario/{YYYY-MM-DD}/{fotoId}.jpg
-  const extension = file.name.split(".").pop() || "jpg";
-  const fileName = `${fotoId}.${extension}`;
+  const fileName = `${fotoId}.jpg`;
   const filePath = `obras/${empresaId}/${proyectoId}/parte-diario/${fecha}/${fileName}`;
 
   const storageRef = ref(storage, filePath);
 
   // 3. Subir archivo comprimido
-  const snapshot = await uploadBytes(storageRef, compressedBlob);
+  const dimensiones = await new Promise<{ ancho: number; alto: number }>(
+    (resolve, reject) => {
+      const image = new Image();
+      const objectUrl = URL.createObjectURL(compressedBlob);
+      image.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve({ ancho: image.naturalWidth, alto: image.naturalHeight });
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(
+          new Error("No se pudieron leer las dimensiones de la fotografía."),
+        );
+      };
+      image.src = objectUrl;
+    },
+  );
+  await uploadBytes(storageRef, compressedBlob, {
+    contentType: "image/jpeg",
+    customMetadata: {
+      originalName: file.name.slice(0, 120),
+      takenAt: new Date(file.lastModified).toISOString(),
+      width: String(dimensiones.ancho),
+      height: String(dimensiones.alto),
+    },
+  });
 
   // 4. Obtener URL de descarga
-  const downloadUrl = await getDownloadURL(snapshot.ref);
+  return {
+    ruta: filePath,
+    bytes: compressedBlob.size,
+    ...dimensiones,
+    tomadaEn: new Date(file.lastModified).toISOString(),
+    leyenda: file.name,
+  };
+}
 
-  return downloadUrl;
+export async function resolverFotoParteDiario(ruta: string): Promise<string> {
+  if (!ruta.startsWith("obras/") || ruta.includes("..")) {
+    throw new Error("Ruta de fotografía inválida.");
+  }
+  return getDownloadURL(ref(storage, ruta));
 }
 
 /**
@@ -61,7 +108,9 @@ export async function uploadLegalDoc(
   file: File,
 ): Promise<string> {
   if (!organizationId || !tipo || !docId || !file) {
-    throw new Error("Faltan parámetros requeridos para la subida de documento legal");
+    throw new Error(
+      "Faltan parámetros requeridos para la subida de documento legal",
+    );
   }
 
   // Extensión del archivo original (conservar para apertura correcta)
@@ -138,9 +187,15 @@ export async function uploadDocumentoEmpresa(
   file: File,
 ): Promise<string> {
   if (!organizationId || !tipo || !file) {
-    throw new Error("Faltan parámetros requeridos para la subida del documento de empresa");
+    throw new Error(
+      "Faltan parámetros requeridos para la subida del documento de empresa",
+    );
   }
-  if (!TIPOS_DOCUMENTO_EMPRESA.includes(file.type as (typeof TIPOS_DOCUMENTO_EMPRESA)[number])) {
+  if (
+    !TIPOS_DOCUMENTO_EMPRESA.includes(
+      file.type as (typeof TIPOS_DOCUMENTO_EMPRESA)[number],
+    )
+  ) {
     throw new Error("Solo se aceptan documentos PDF, JPG o PNG.");
   }
   if (file.size > MAX_BYTES_DOCUMENTO_EMPRESA) {
@@ -174,7 +229,9 @@ export async function uploadObservacionFoto(
   file: File,
 ): Promise<string> {
   if (!organizationId || !proyectoId || !observacionId || !file) {
-    throw new Error("Faltan parámetros requeridos para la subida de la foto de la observación");
+    throw new Error(
+      "Faltan parámetros requeridos para la subida de la foto de la observación",
+    );
   }
 
   const compressedBlob = await compressImageForUpload(file);
@@ -201,7 +258,11 @@ export async function uploadOfertaDocumento(
       "Faltan parámetros requeridos para la subida del documento de la oferta",
     );
   }
-  if (!TIPOS_DOCUMENTO_OFERTA.includes(file.type as (typeof TIPOS_DOCUMENTO_OFERTA)[number])) {
+  if (
+    !TIPOS_DOCUMENTO_OFERTA.includes(
+      file.type as (typeof TIPOS_DOCUMENTO_OFERTA)[number],
+    )
+  ) {
     throw new Error("Solo se aceptan documentos PDF, JPG o PNG.");
   }
   if (file.size > MAX_BYTES_DOCUMENTO_OFERTA) {

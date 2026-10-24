@@ -82,8 +82,11 @@ service firebase.storage {
     // {empresaId} aquí ES el organizationId real (mismo valor, igual que en firestore.rules).
     match /obras/{empresaId}/{proyectoId}/parte-diario/{date}/{fileName} {
       allow read: if isMiembro(empresaId);
-      allow create: if isMiembro(empresaId) && isValidImage();
-      allow update, delete: if isMiembro(empresaId);
+      allow create: if resource == null && isMiembro(empresaId) && isValidImage();
+      // Los PDF definitivos los escribe el Admin SDK al cerrar el parte. Un
+      // cliente miembro solo puede crear fotos; no puede reemplazar ni borrar
+      // evidencia archivada ni imágenes ya vinculadas a un parte.
+      allow update, delete: if false;
     }
 
     // CDE (Control Documental de Entrega) — proyectos/{proyectoId}/cde/{folderId}/{archivo}
