@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { comparar, medir } from "./coherencia.mjs";
+
+describe("medir coherencia del código", () => {
+  it("detecta indicadores visuales y exceso de tamaño por archivo", () => {
+    const result = medir([{
+      path: "src/app/dashboard/demo/page.tsx",
+      text: `${"\n".repeat(801)}<div>DEMO</div><div className="bg-blue-500 rounded-lg shadow-[0_2px_4px_black] transition-all" style={{ color: "#fff" }} />`,
+    }]);
+    expect(result.coloresHexEnTsx).toBe(1);
+    expect(result.coloresTailwindEstaticos).toBe(1);
+    expect(result.clasesRounded).toBe(1);
+    expect(result.sombrasArbitrarias).toBe(1);
+    expect(result.transitionAll).toBe(1);
+    expect(result.tsxSobre800Lineas).toBe(1);
+    expect(result.tsxSobre400Lineas).toBe(1);
+    expect(result.pantallasConMarcadoresDemo).toBe(1);
+  });
+
+  it("detecta problemas de formato y capas", () => {
+    const result = medir([{
+      path: "src/components/Resumen.tsx",
+      text: `import { collection } from "firebase/firestore";\nimport jsPDF from "jspdf";\nconst fecha = new Date().toLocaleDateString();\nconst n = Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });\nconst x: any = {}; // eslint-disable-line`,
+    }]);
+    expect(result.importacionesFirestoreEnUi).toBe(1);
+    expect(result.archivosImportanJsPdf).toBe(1);
+    expect(result.importacionesJsPdfFueraCapaPdf).toBe(1);
+    expect(result.fechasConToLocaleDateString).toBe(1);
+    expect(result.formatosPesosNoCanonicos).toBe(1);
+    expect(result.anyExplicitos).toBe(1);
+    expect(result.eslintDisable).toBe(1);
+  });
+
+  it("omite carpetas de pruebas y tokens al medir", () => {
+    const result = medir([
+      { path: "src/lib/__tests__/fixture.tsx", text: "#fff rounded-lg" },
+      { path: "src/lib/tokens/colors.tsx", text: "#fff rounded-lg" },
+      { path: "src/lib/Real.tsx", text: "import { Document } from '@react-pdf/renderer';" },
+    ]);
+    expect(result.coloresHexEnTsx).toBe(0);
+    expect(result.clasesRounded).toBe(0);
+    expect(result.archivosImportanReactPdf).toBe(1);
+  });
+
+  it("solo acepta reducciones y no permite borrar indicadores del baseline", () => {
+    expect(comparar({ hex: 10, rounded: 20 }, { hex: 9, rounded: 20 })).toEqual({
+      aumentos: [],
+      indicadoresOmitidos: [],
+    });
+    expect(comparar({ hex: 10, rounded: 20 }, { hex: 11 })).toEqual({
+      aumentos: ["hex"],
+      indicadoresOmitidos: ["rounded"],
+    });
+  });
+});

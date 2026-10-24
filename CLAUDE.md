@@ -155,6 +155,13 @@ Antes de crear un contenedor desde cero, revisar:
 
 ---
 
+## Coherencia del código — guardia automática
+
+- `npm run coherencia` mide las incoherencias registradas en `coherencia.base.json`.
+- Cada indicador solo puede bajar. `npm run coherencia -- --actualizar` escribe un baseline nuevo únicamente cuando ningún indicador aumenta; nunca uses una actualización para aceptar una regresión.
+- El guardia corre en pre-commit, CI y antes del build. Si falla, corrige el origen y conserva el umbral.
+- El test de medición vive en `scripts/coherencia.test.mjs`; las exclusiones de tests, código generado y tokens se mantienen explícitas en el script.
+
 ## Motores de cálculo — reglas críticas
 
 Los engines en `src/lib/engines/` implementan normativa chilena oficial:

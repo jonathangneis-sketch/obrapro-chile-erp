@@ -1,0 +1,21 @@
+{
+  "coloresHexEnTsx": 1153,
+  "coloresTailwindEstaticos": 169,
+  "clasesRounded": 1576,
+  "sombrasArbitrarias": 102,
+  "transitionAll": 258,
+  "paginasDashboardSinEncabezado": 0,
+  "tsxSobre800Lineas": 37,
+  "tsxSobre400Lineas": 113,
+  "archivosImportanJsPdf": 14,
+  "archivosImportanReactPdf": 26,
+  "importacionesJsPdfFueraCapaPdf": 3,
+  "anyExplicitos": 235,
+  "eslintDisable": 58,
+  "formatosPesosNoCanonicos": 249,
+  "fechasConToLocaleDateString": 50,
+  "pantallasConMarcadoresDemo": 0,
+  "textoProveedorIaEnUi": 2,
+  "marcadoresDeProduccion": 202,
+  "importacionesFirestoreEnUi": 13
+}

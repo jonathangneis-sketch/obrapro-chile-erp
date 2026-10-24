@@ -23,6 +23,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Coherence regression guard
+        run: npm run coherencia
+
       # ── Calidad de código ────────────────────────────────────────────────────
       - name: Type check (tsc --noEmit)
         run: npx tsc --noEmit
@@ -56,6 +59,9 @@ jobs:
 
       - name: Firestore Security Rules tests
         run: npm run test:rules
+
+      - name: Storage Security Rules tests
+        run: npm run test:storage-rules
 
       # ── Build de producción ──────────────────────────────────────────────────
       # Las variables NEXT_PUBLIC_* son necesarias para que Next.js no falle

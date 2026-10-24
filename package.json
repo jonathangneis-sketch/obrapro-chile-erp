@@ -12,6 +12,8 @@
     "emuladores": "firebase emulators:start --only auth,firestore,storage --project demo-obrapro",
     "correo:prueba": "npx --yes tsx scripts/correo-prueba.ts",
     "test": "vitest run",
+    "coherencia": "node scripts/coherencia.mjs",
+    "prebuild": "npm run coherencia",
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run -c vitest.rules.config.ts\"",
     "test:storage-rules": "firebase emulators:exec --only storage \"vitest run -c vitest.storage.rules.config.ts\"",
