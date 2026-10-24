@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,12 +17,7 @@ import Link from "next/link";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 
 function diasHasta(fechaISO: string): number {
   // Sin fecha válida se trata como "muy lejana": no dispara alerta ni cuenta como vencida.
@@ -78,7 +74,13 @@ function KpiTile({ label, value, color, icon }: KpiTileProps) {
   );
 }
 
-function SectionTitle({ dot, children }: { dot: string; children: React.ReactNode }) {
+function SectionTitle({
+  dot,
+  children,
+}: {
+  dot: string;
+  children: React.ReactNode;
+}) {
   return (
     <div
       className="flex items-center gap-2 pb-2"
@@ -224,7 +226,9 @@ export function FinanzasAlertsPanel() {
 
         {/* Lista de alertas */}
         <div className="flex flex-col gap-3">
-          <SectionTitle dot="var(--status-warning)">Vencimientos próximos</SectionTitle>
+          <SectionTitle dot="var(--status-warning)">
+            Vencimientos próximos
+          </SectionTitle>
 
           {loading && (
             <div
@@ -260,7 +264,10 @@ export function FinanzasAlertsPanel() {
                     "color-mix(in srgb, var(--status-success) 12%, var(--bg-surface))",
                 }}
               >
-                <TrendingUp size={18} style={{ color: "var(--status-success)" }} />
+                <TrendingUp
+                  size={18}
+                  style={{ color: "var(--status-success)" }}
+                />
               </div>
               <p
                 className="text-[12px] font-semibold"
@@ -277,7 +284,9 @@ export function FinanzasAlertsPanel() {
               const vencida = a.dias < 0;
               const color = colorPlazo(a.dias);
               const tipoColor =
-                a.tipo === "cobro" ? "var(--status-success)" : "var(--status-error)";
+                a.tipo === "cobro"
+                  ? "var(--status-success)"
+                  : "var(--status-error)";
               return (
                 <Link
                   key={a.id}
@@ -366,7 +375,10 @@ export function FinanzasAlertsPanel() {
                   >
                     {item.label}
                   </p>
-                  <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                  <p
+                    className="text-[10px]"
+                    style={{ color: "var(--text-muted)" }}
+                  >
                     {item.desc}
                   </p>
                 </div>

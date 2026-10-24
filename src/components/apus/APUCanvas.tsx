@@ -1,4 +1,8 @@
 "use client";
+import {
+  formatCLP as formatCLPCanonical,
+  formatCLPConDecimales as formatCLPExacto,
+} from "@/lib/formato";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
@@ -7,7 +11,15 @@ import {
   ResourceCategory,
   ResourceSnapshot,
 } from "@/types/apu";
-import { Save, Plus, Trash2, CheckCircle2, AlertCircle, Send, Loader2 } from "lucide-react";
+import {
+  Save,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  Send,
+  Loader2,
+} from "lucide-react";
 import ResourcePickerModal from "./ResourcePickerModal";
 import ProjectPickerModal from "./ProjectPickerModal";
 import { toast } from "sonner";
@@ -55,9 +67,9 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
 
       const response = await fetch(`/api/apus/${currentApu.id}`, {
         method: "PUT",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${idToken}`
+          Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify(currentApu),
       });
@@ -67,7 +79,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       }
 
       const updatedApu = await response.json();
-      
+
       setApu((prev) => ({
         ...prev,
         costoDirecto: updatedApu.costoDirecto,
@@ -91,10 +103,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
         codigo: apu.codigo,
         descripcion: apu.descripcion,
         unidad: apu.unidad,
-        cantidad: 1, 
+        cantidad: 1,
         materiales: apu.detalles
-          .filter(d => d.recurso.categoria === "MATERIAL")
-          .map(d => ({
+          .filter((d) => d.recurso.categoria === "MATERIAL")
+          .map((d) => ({
             id: d.id,
             descripcion: d.recurso.descripcion,
             unidad: d.recurso.unidad,
@@ -102,16 +114,20 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             consumo: d.rendimiento * d.factorAjuste,
           })),
         manoObra: apu.detalles
-          .filter(d => d.recurso.categoria === "MANO_OBRA")
-          .map(d => ({
+          .filter((d) => d.recurso.categoria === "MANO_OBRA")
+          .map((d) => ({
             id: d.id,
             cargo: d.recurso.descripcion,
             sueldoDiarioCLP: d.recurso.precioSnapshot,
             rendimientoHD: d.rendimiento * d.factorAjuste,
           })),
         herramientas: apu.detalles
-          .filter(d => d.recurso.categoria === "EQUIPO" || d.recurso.categoria === "SUBCONTRATO")
-          .map(d => ({
+          .filter(
+            (d) =>
+              d.recurso.categoria === "EQUIPO" ||
+              d.recurso.categoria === "SUBCONTRATO",
+          )
+          .map((d) => ({
             id: d.id,
             descripcion: d.recurso.descripcion,
             precioHerramienta: d.recurso.precioSnapshot,
@@ -119,8 +135,14 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           })),
       };
 
-      const res = await enviarAPUAPresupuesto(proyectoId, detallado, apu.leyesSocialesPct);
-      toast.success(`APU enviado al presupuesto de "${nombre}" (${res.codigoAsignado})`);
+      const res = await enviarAPUAPresupuesto(
+        proyectoId,
+        detallado,
+        apu.leyesSocialesPct,
+      );
+      toast.success(
+        `APU enviado al presupuesto de "${nombre}" (${res.codigoAsignado})`,
+      );
     } catch (err) {
       console.error(err);
       toast.error("Error al enviar el APU al presupuesto.");
@@ -147,10 +169,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     const factorLeyes =
       snapshot.categoria === "MANO_OBRA" ? 1 + apu.leyesSocialesPct : 1;
     newDetail.subtotal = Number(
-      (newDetail.rendimiento *
+      (
+        newDetail.rendimiento *
         newDetail.factorAjuste *
         snapshot.precioSnapshot *
-        factorLeyes).toFixed(2)
+        factorLeyes
+      ).toFixed(2),
     );
 
     setApu((prev) => ({
@@ -176,17 +200,21 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               ? 1 + prev.leyesSocialesPct
               : 1;
           updated.subtotal = Number(
-            (updated.rendimiento *
+            (
+              updated.rendimiento *
               updated.factorAjuste *
               updated.recurso.precioSnapshot *
-              factorLeyes).toFixed(2)
+              factorLeyes
+            ).toFixed(2),
           );
           return updated;
         }
         return d;
       });
 
-      const newTotal = Number(newDetails.reduce((sum, d) => sum + d.subtotal, 0).toFixed(2));
+      const newTotal = Number(
+        newDetails.reduce((sum, d) => sum + d.subtotal, 0).toFixed(2),
+      );
 
       return {
         ...prev,
@@ -199,7 +227,9 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   const handleDeleteDetail = (detailId: string) => {
     setApu((prev) => {
       const newDetails = prev.detalles.filter((d) => d.id !== detailId);
-      const newTotal = Number(newDetails.reduce((sum, d) => sum + d.subtotal, 0).toFixed(2));
+      const newTotal = Number(
+        newDetails.reduce((sum, d) => sum + d.subtotal, 0).toFixed(2),
+      );
       return { ...prev, detalles: newDetails, costoDirecto: newTotal };
     });
   };
@@ -229,7 +259,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             {title}
           </h3>
           <span className="font-mono font-bold text-[14px] text-[var(--text-primary)] relative z-10 bg-[var(--bg-base)] px-3 py-1 rounded-lg border border-[var(--border-subtle)] shadow-sm">
-            ${categorySubtotal.toLocaleString()}
+            {formatCLPCanonical(categorySubtotal)}
           </span>
         </div>
         <div
@@ -249,9 +279,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left">
-                <thead
-                  className="bg-[var(--bg-base)] text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]"
-                >
+                <thead className="bg-[var(--bg-base)] text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
                   <tr>
                     <th className="px-6 py-4 w-1/3">Recurso (Snapshot)</th>
                     <th className="px-6 py-4 text-center">Unidad</th>
@@ -268,15 +296,20 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                       key={detail.id}
                       style={{ borderBottom: "1px solid var(--border-subtle)" }}
                       onMouseEnter={(e) =>
-                        (e.currentTarget.style.background = "var(--bg-elevated)")
+                        (e.currentTarget.style.background =
+                          "var(--bg-elevated)")
                       }
                       onMouseLeave={(e) =>
                         (e.currentTarget.style.background = "transparent")
                       }
                     >
                       <td className="px-6 py-4">
-                        <p className="font-bold text-[13px] text-[var(--text-primary)] mb-1">{detail.recurso.descripcion}</p>
-                        <p className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-base)] inline-block px-1.5 py-0.5 rounded">{detail.recurso.codigo}</p>
+                        <p className="font-bold text-[13px] text-[var(--text-primary)] mb-1">
+                          {detail.recurso.descripcion}
+                        </p>
+                        <p className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-base)] inline-block px-1.5 py-0.5 rounded">
+                          {detail.recurso.codigo}
+                        </p>
                       </td>
                       <td className="px-6 py-4 text-center">
                         <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
@@ -317,10 +350,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                         />
                       </td>
                       <td className="px-6 py-4 text-right text-[13px] font-medium text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
-                        ${detail.recurso.precioSnapshot.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatCLPExacto(detail.recurso.precioSnapshot)}
                       </td>
                       <td className="px-6 py-4 text-right text-[14px] font-black tracking-tight text-[var(--text-primary)] whitespace-nowrap tabular-nums">
-                        ${detail.subtotal.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatCLPExacto(detail.subtotal)}
                       </td>
                       <td className="px-4 py-2 text-center">
                         <button
@@ -360,7 +393,9 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             <input
               type="text"
               value={apu.descripcion}
-              onChange={(e) => handleUpdateHeader("descripcion", e.target.value)}
+              onChange={(e) =>
+                handleUpdateHeader("descripcion", e.target.value)
+              }
               className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner"
             />
           </div>
@@ -376,7 +411,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2" title="Para Carta Gantt">
+            <label
+              className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
+              title="Para Carta Gantt"
+            >
               Rendimiento (Cant/Día)
             </label>
             <input
@@ -384,12 +422,17 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="0.01"
               value={apu.rendimientoDiario}
-              onChange={(e) => handleUpdateHeader("rendimientoDiario", Number(e.target.value))}
+              onChange={(e) =>
+                handleUpdateHeader("rendimientoDiario", Number(e.target.value))
+              }
               className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-right"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2" title="Aplica sobre MO">
+            <label
+              className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
+              title="Aplica sobre MO"
+            >
               Leyes Sociales (%)
             </label>
             <input
@@ -397,7 +440,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="1"
               value={Math.round(apu.leyesSocialesPct * 100)}
-              onChange={(e) => handleUpdateHeader("leyesSocialesPct", Number(e.target.value) / 100)}
+              onChange={(e) =>
+                handleUpdateHeader(
+                  "leyesSocialesPct",
+                  Number(e.target.value) / 100,
+                )
+              }
               className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-right"
             />
           </div>
@@ -417,24 +465,36 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               disabled={isSendingToBudget}
               className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
             >
-              {isSendingToBudget ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {isSendingToBudget ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
               Enviar al Presupuesto Maestro
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-[var(--bg-elevated)] px-4 py-2 rounded-full border border-[var(--border-subtle)] shadow-inner">
             <div className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 @md:min-w-[150px] justify-end text-[var(--text-muted)]">
-              {savingState === "SAVING" && <span className="animate-pulse text-[var(--primary)]">Guardando...</span>}
+              {savingState === "SAVING" && (
+                <span className="animate-pulse text-[var(--primary)]">
+                  Guardando...
+                </span>
+              )}
               {savingState === "SAVED" && (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)]" />
-                  <span className="text-[var(--status-success)]">Guardado {lastSavedTime}</span>
+                  <span className="text-[var(--status-success)]">
+                    Guardado {lastSavedTime}
+                  </span>
                 </>
               )}
               {savingState === "ERROR" && (
                 <>
                   <AlertCircle className="w-3.5 h-3.5 text-[var(--status-error)]" />
-                  <span className="text-[var(--status-error)]">Error al guardar</span>
+                  <span className="text-[var(--status-error)]">
+                    Error al guardar
+                  </span>
                 </>
               )}
             </div>
@@ -470,7 +530,11 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             Resumen de Costo Directo
           </p>
           <p className="text-[12px] font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-3 py-1 rounded-full border border-[var(--border-subtle)]">
-            Leyes Sociales: <span className="text-[var(--text-primary)]">{Math.round(apu.leyesSocialesPct * 100)}%</span> s/Mano de Obra
+            Leyes Sociales:{" "}
+            <span className="text-[var(--text-primary)]">
+              {Math.round(apu.leyesSocialesPct * 100)}%
+            </span>{" "}
+            s/Mano de Obra
           </p>
         </div>
         <div className="text-right flex flex-wrap items-center justify-end gap-x-6 gap-y-1 min-w-0">
@@ -478,7 +542,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             Total Partida
           </p>
           <p className="text-3xl @md:text-4xl font-black font-mono tracking-tighter text-[var(--status-success)] drop-shadow-sm break-all">
-            ${apu.costoDirecto.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {formatCLPCanonical(apu.costoDirecto)}
           </p>
         </div>
       </div>

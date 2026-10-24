@@ -161,6 +161,9 @@ Antes de crear un contenedor desde cero, revisar:
 - Cada indicador solo puede bajar. `npm run coherencia -- --actualizar` escribe un baseline nuevo únicamente cuando ningún indicador aumenta; nunca uses una actualización para aceptar una regresión.
 - El guardia corre en pre-commit, CI y antes del build. Si falla, corrige el origen y conserva el umbral.
 - El test de medición vive en `scripts/coherencia.test.mjs`; las exclusiones de tests, código generado y tokens se mantienen explícitas en el script.
+- Las pantallas nuevas usan `EncabezadoPagina`, componentes `src/components/b2b` y variables CSS; dinero, fechas, RUT, teléfonos y unidades salen de `src/lib/formato/`.
+- Los documentos PDF usan `@react-pdf/renderer` y las piezas de `src/lib/pdf/marca/`; no se agregan generadores jsPDF nuevos. Portada, membrete, pie, numeración, títulos protegidos, tablas y datos faltantes siguen ese sistema.
+- El vocabulario de producto es chileno (EDP, cubicación, ITO, mandante, obra, RDI/consulta, OGUC y NCh). Un dato ausente se muestra como «Sin registro» y ninguna interfaz presenta funciones de muestra como disponibles.
 
 ## Motores de cálculo — reglas críticas
 

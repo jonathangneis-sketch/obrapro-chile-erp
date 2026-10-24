@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 /**
  * ResumenDisponibleObra — Presupuesto · Comprometido · Gastado · Disponible
@@ -105,7 +106,11 @@ const ESTADOS_QUE_COMPROMETEN = [
 ];
 
 /** Valor neto de un ítem: cantidad × precio × (1 − descuento). Sin IVA. */
-function valorNeto(cantidad: number, precioUnitario: number, descuento = 0): number {
+function valorNeto(
+  cantidad: number,
+  precioUnitario: number,
+  descuento = 0,
+): number {
   return cantidad * precioUnitario * (1 - descuento / 100);
 }
 
@@ -171,7 +176,11 @@ export function calcularResumenCostos(
       for (const item of oc.items ?? []) {
         const recibido = item.cantidadRecibidaAcumulada ?? 0;
         const pendiente = Math.max(0, item.cantidad - recibido);
-        const compromiso = valorNeto(pendiente, item.precioUnitario, item.descuento);
+        const compromiso = valorNeto(
+          pendiente,
+          item.precioUnitario,
+          item.descuento,
+        );
 
         if (item.partidaId) {
           comprometidoImputado += compromiso;
@@ -199,7 +208,9 @@ export function calcularResumenCostos(
   const comprometidoTotal = comprometidoImputado + comprometidoSinImputar;
   const disponible = presupuestado - comprometidoTotal - gastado;
   const consumidoPct =
-    presupuestado > 0 ? ((comprometidoTotal + gastado) / presupuestado) * 100 : 0;
+    presupuestado > 0
+      ? ((comprometidoTotal + gastado) / presupuestado) * 100
+      : 0;
 
   return {
     presupuestado,
@@ -214,11 +225,7 @@ export function calcularResumenCostos(
 }
 
 function formatCLP(n: number): string {
-  return new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+  return formatCLPCanonical(n);
 }
 
 interface Props {
@@ -408,7 +415,8 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
             {sobregirado ? (
               <>
                 <strong style={{ color: "var(--text-primary)" }}>
-                  Costo directo sobregirado en {formatCLP(Math.abs(r.disponible))}
+                  Costo directo sobregirado en{" "}
+                  {formatCLP(Math.abs(r.disponible))}
                 </strong>{" "}
                 — lo comprometido y gastado supera lo presupuestado. Revisar
                 órdenes de compra aprobadas antes de emitir nuevas.

@@ -1,19 +1,20 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { 
-  Building2, 
-  User, 
-  Mail, 
-  Phone, 
-  Calculator, 
+import {
+  Building2,
+  User,
+  Mail,
+  Phone,
+  Calculator,
   FileText,
   Plus,
   Trash2,
   FileCheck2,
-  Send
+  Send,
 } from "lucide-react";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import { ItemCotizado } from "@/lib/domain/crm/models";
@@ -40,16 +41,27 @@ export function PropuestaForm() {
   const [utilidad, setUtilidad] = useState(10); // %
 
   // --- CÁLCULOS EN VIVO ---
-  const costoDirecto = useMemo(() => items.reduce((acc, item) => acc + item.subtotal, 0), [items]);
-  const montoGG = useMemo(() => costoDirecto * (gastosGenerales / 100), [costoDirecto, gastosGenerales]);
-  const montoUtilidad = useMemo(() => costoDirecto * (utilidad / 100), [costoDirecto, utilidad]);
+  const costoDirecto = useMemo(
+    () => items.reduce((acc, item) => acc + item.subtotal, 0),
+    [items],
+  );
+  const montoGG = useMemo(
+    () => costoDirecto * (gastosGenerales / 100),
+    [costoDirecto, gastosGenerales],
+  );
+  const montoUtilidad = useMemo(
+    () => costoDirecto * (utilidad / 100),
+    [costoDirecto, utilidad],
+  );
   const neto = costoDirecto + montoGG + montoUtilidad;
   const impuestos = neto * 0.19; // IVA 19%
   const precioVenta = neto + impuestos;
 
   // --- HANDLERS ---
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const agregarItem = () => {
@@ -73,23 +85,32 @@ export function PropuestaForm() {
       prev.map((it) => {
         if (it.id !== id) return it;
         const nuevo = { ...it, ...cambios };
-        return { ...nuevo, subtotal: Math.round(nuevo.cantidad * nuevo.precioUnitario) };
+        return {
+          ...nuevo,
+          subtotal: Math.round(nuevo.cantidad * nuevo.precioUnitario),
+        };
       }),
     );
   };
 
-  const quitarItem = (id: string) => setItems((prev) => prev.filter((it) => it.id !== id));
+  const quitarItem = (id: string) =>
+    setItems((prev) => prev.filter((it) => it.id !== id));
 
   const handleSave = async (estado: "EN_PREPARACION" | "ENVIADA") => {
     if (!formData.nombreCliente || !formData.email) {
       toast.error("Nombre del cliente y correo son obligatorios.");
       return;
     }
-    if (items.length === 0 || items.some((it) => !it.descripcion.trim() || it.cantidad <= 0)) {
-      toast.error("Agrega al menos una partida con descripción y cantidad mayor a cero.");
+    if (
+      items.length === 0 ||
+      items.some((it) => !it.descripcion.trim() || it.cantidad <= 0)
+    ) {
+      toast.error(
+        "Agrega al menos una partida con descripción y cantidad mayor a cero.",
+      );
       return;
     }
-    
+
     setSaving(true);
     try {
       await CRMRepository.createPropuesta({
@@ -98,7 +119,7 @@ export function PropuestaForm() {
           rut: formData.rutCliente,
           contacto: formData.contacto,
           email: formData.email,
-          telefono: formData.telefono
+          telefono: formData.telefono,
         },
         descripcion: formData.descripcion,
         archivos: [],
@@ -109,9 +130,15 @@ export function PropuestaForm() {
         impuestos: 19,
         precioVenta,
         estado,
-        ...(estado === "ENVIADA" ? { fechaEnvio: new Date().toISOString().slice(0, 10) } : {}),
+        ...(estado === "ENVIADA"
+          ? { fechaEnvio: new Date().toISOString().slice(0, 10) }
+          : {}),
       });
-      toast.success(estado === "ENVIADA" ? "Propuesta registrada como enviada" : "Propuesta guardada en borrador");
+      toast.success(
+        estado === "ENVIADA"
+          ? "Propuesta registrada como enviada"
+          : "Propuesta guardada en borrador",
+      );
       router.push("/dashboard/crm");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Error al guardar");
@@ -121,43 +148,90 @@ export function PropuestaForm() {
   };
 
   const formatearMonto = (monto: number) => {
-    return new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(monto);
+    return formatCLPCanonical(monto);
   };
 
   return (
     <div className="grid grid-cols-1 @6xl:grid-cols-12 gap-6 @6xl:gap-8">
       {/* COLUMNA IZQUIERDA: Captura y APU */}
       <div className="min-w-0 @6xl:col-span-8 space-y-6">
-        
         {/* BLOQUE 1: Cliente y Requerimiento */}
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm">
           <h3 className="text-sm font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <User size={16} className="text-[var(--primary)]" />
             Datos del Cliente y Solicitud
           </h3>
-          
+
           <div className="grid grid-cols-1 @xl:grid-cols-2 gap-5 mb-6">
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Razón Social / Nombre</label>
-              <input type="text" name="nombreCliente" value={formData.nombreCliente} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: Inmobiliaria Aconcagua" required />
+              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+                Razón Social / Nombre
+              </label>
+              <input
+                type="text"
+                name="nombreCliente"
+                value={formData.nombreCliente}
+                onChange={handleInputChange}
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                placeholder="Ej: Inmobiliaria Aconcagua"
+                required
+              />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">RUT</label>
-              <input type="text" name="rutCliente" value={formData.rutCliente} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: 76.123.456-7" />
+              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+                RUT
+              </label>
+              <input
+                type="text"
+                name="rutCliente"
+                value={formData.rutCliente}
+                onChange={handleInputChange}
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                placeholder="Ej: 76.123.456-7"
+              />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Nombre Contacto</label>
-              <input type="text" name="contacto" value={formData.contacto} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="Ej: Juan Pérez" />
+              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+                Nombre Contacto
+              </label>
+              <input
+                type="text"
+                name="contacto"
+                value={formData.contacto}
+                onChange={handleInputChange}
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                placeholder="Ej: Juan Pérez"
+              />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Email</label>
-              <input type="email" name="email" value={formData.email} onChange={handleInputChange} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm" placeholder="juan@empresa.com" required />
+              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+                Email
+              </label>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                placeholder="juan@empresa.com"
+                required
+              />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Descripción del Requerimiento</label>
-            <textarea name="descripcion" value={formData.descripcion} onChange={handleInputChange} rows={3} className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm resize-none" placeholder="Describe lo que el cliente necesita. Ej: Construcción de un galpón metálico de 300m2 con piso de hormigón." required />
+            <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              Descripción del Requerimiento
+            </label>
+            <textarea
+              name="descripcion"
+              value={formData.descripcion}
+              onChange={handleInputChange}
+              rows={3}
+              className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm resize-none"
+              placeholder="Describe lo que el cliente necesita. Ej: Construcción de un galpón metálico de 300m2 con piso de hormigón."
+              required
+            />
           </div>
         </div>
 
@@ -180,8 +254,14 @@ export function PropuestaForm() {
 
           {items.length === 0 ? (
             <div className="text-center py-12 bg-[var(--bg-elevated)] rounded-xl border border-dashed border-[var(--border-subtle)]">
-              <Calculator size={32} className="mx-auto text-[var(--text-muted)] mb-3" />
-              <p className="text-sm text-[var(--text-muted)]">Aún no hay partidas. Agrega la primera para armar el costo directo.</p>
+              <Calculator
+                size={32}
+                className="mx-auto text-[var(--text-muted)] mb-3"
+              />
+              <p className="text-sm text-[var(--text-muted)]">
+                Aún no hay partidas. Agrega la primera para armar el costo
+                directo.
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -201,23 +281,84 @@ export function PropuestaForm() {
                   {items.map((item) => (
                     <tr key={item.id}>
                       <td className="py-2 pr-2">
-                        <input value={item.codigo} onChange={(e) => actualizarItem(item.id, { codigo: e.target.value })} aria-label="Código" className="w-16 font-mono text-xs rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                        <input
+                          value={item.codigo}
+                          onChange={(e) =>
+                            actualizarItem(item.id, { codigo: e.target.value })
+                          }
+                          aria-label="Código"
+                          className="w-16 font-mono text-xs rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                        />
                       </td>
                       <td className="py-2 pr-2">
-                        <input value={item.descripcion} onChange={(e) => actualizarItem(item.id, { descripcion: e.target.value })} aria-label="Descripción" placeholder="Descripción de la partida" className="w-full min-w-[200px] rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                        <input
+                          value={item.descripcion}
+                          onChange={(e) =>
+                            actualizarItem(item.id, {
+                              descripcion: e.target.value,
+                            })
+                          }
+                          aria-label="Descripción"
+                          placeholder="Descripción de la partida"
+                          className="w-full min-w-[200px] rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                        />
                       </td>
                       <td className="py-2 pr-2 text-center">
-                        <input value={item.unidad} onChange={(e) => actualizarItem(item.id, { unidad: e.target.value })} aria-label="Unidad" className="w-14 text-center rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                        <input
+                          value={item.unidad}
+                          onChange={(e) =>
+                            actualizarItem(item.id, { unidad: e.target.value })
+                          }
+                          aria-label="Unidad"
+                          className="w-14 text-center rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                        />
                       </td>
                       <td className="py-2 pr-2 text-right">
-                        <input type="number" min={0} step="any" value={item.cantidad} onChange={(e) => actualizarItem(item.id, { cantidad: Math.max(0, Number(e.target.value) || 0) })} aria-label="Cantidad" className="w-20 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                        <input
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={item.cantidad}
+                          onChange={(e) =>
+                            actualizarItem(item.id, {
+                              cantidad: Math.max(
+                                0,
+                                Number(e.target.value) || 0,
+                              ),
+                            })
+                          }
+                          aria-label="Cantidad"
+                          className="w-20 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                        />
                       </td>
                       <td className="py-2 pr-2 text-right">
-                        <input type="number" min={0} step="any" value={item.precioUnitario} onChange={(e) => actualizarItem(item.id, { precioUnitario: Math.max(0, Number(e.target.value) || 0) })} aria-label="Precio unitario" className="w-28 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                        <input
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={item.precioUnitario}
+                          onChange={(e) =>
+                            actualizarItem(item.id, {
+                              precioUnitario: Math.max(
+                                0,
+                                Number(e.target.value) || 0,
+                              ),
+                            })
+                          }
+                          aria-label="Precio unitario"
+                          className="w-28 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                        />
                       </td>
-                      <td className="py-2 text-right font-bold whitespace-nowrap tabular-nums">{formatearMonto(item.subtotal)}</td>
+                      <td className="py-2 text-right font-bold whitespace-nowrap tabular-nums">
+                        {formatearMonto(item.subtotal)}
+                      </td>
                       <td className="py-2 pl-2 text-right">
-                        <button type="button" onClick={() => quitarItem(item.id)} aria-label="Quitar partida" className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)] transition-colors">
+                        <button
+                          type="button"
+                          onClick={() => quitarItem(item.id)}
+                          aria-label="Quitar partida"
+                          className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)] transition-colors"
+                        >
                           <Trash2 size={14} />
                         </button>
                       </td>
@@ -232,35 +373,56 @@ export function PropuestaForm() {
 
       {/* COLUMNA DERECHA: Cotizador y Acciones */}
       <div className="min-w-0 @6xl:col-span-4 space-y-6">
-        
         {/* BLOQUE 3: Cotizador Financiero */}
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm @6xl:sticky @6xl:top-24">
           <h3 className="text-sm font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <FileText size={16} className="text-[var(--status-success)]" />
             Resumen Comercial
           </h3>
-          
+
           <div className="space-y-5 mb-8">
             <div className="flex justify-between gap-3 text-sm">
-              <span className="text-[var(--text-muted)]">Costo Directo Total</span>
-              <span className="font-medium">{formatearMonto(costoDirecto)}</span>
+              <span className="text-[var(--text-muted)]">
+                Costo Directo Total
+              </span>
+              <span className="font-medium">
+                {formatearMonto(costoDirecto)}
+              </span>
             </div>
 
             {/* Sliders GG y Utilidad */}
             <div className="space-y-3">
               <div className="flex justify-between gap-3 text-sm">
-                <span className="text-[var(--text-muted)] flex items-center gap-2">Gastos Generales ({gastosGenerales}%)</span>
+                <span className="text-[var(--text-muted)] flex items-center gap-2">
+                  Gastos Generales ({gastosGenerales}%)
+                </span>
                 <span>{formatearMonto(montoGG)}</span>
               </div>
-              <input type="range" min="5" max="30" value={gastosGenerales} onChange={(e) => setGastosGenerales(Number(e.target.value))} className="w-full accent-[var(--status-success)]" />
+              <input
+                type="range"
+                min="5"
+                max="30"
+                value={gastosGenerales}
+                onChange={(e) => setGastosGenerales(Number(e.target.value))}
+                className="w-full accent-[var(--status-success)]"
+              />
             </div>
 
             <div className="space-y-3">
               <div className="flex justify-between gap-3 text-sm">
-                <span className="text-[var(--text-muted)] flex items-center gap-2">Utilidad ({utilidad}%)</span>
+                <span className="text-[var(--text-muted)] flex items-center gap-2">
+                  Utilidad ({utilidad}%)
+                </span>
                 <span>{formatearMonto(montoUtilidad)}</span>
               </div>
-              <input type="range" min="5" max="30" value={utilidad} onChange={(e) => setUtilidad(Number(e.target.value))} className="w-full accent-[var(--status-success)]" />
+              <input
+                type="range"
+                min="5"
+                max="30"
+                value={utilidad}
+                onChange={(e) => setUtilidad(Number(e.target.value))}
+                className="w-full accent-[var(--status-success)]"
+              />
             </div>
 
             <div className="flex justify-between gap-3 text-sm pt-4 border-t border-[var(--border-subtle)]">
@@ -274,29 +436,36 @@ export function PropuestaForm() {
           </div>
 
           <div className="bg-[var(--bg-elevated)] rounded-xl p-4 mb-8 border border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
-            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Precio Venta</span>
-            <span className="min-w-0 break-words text-2xl font-black tabular-nums text-[var(--status-success)]">{formatearMonto(precioVenta)}</span>
+            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              Precio Venta
+            </span>
+            <span className="min-w-0 break-words text-2xl font-black tabular-nums text-[var(--status-success)]">
+              {formatearMonto(precioVenta)}
+            </span>
           </div>
 
           <div className="space-y-3">
-            <button 
+            <button
               onClick={() => handleSave("EN_PREPARACION")}
               disabled={saving}
               className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold text-xs px-4 py-3 rounded-xl transition-all flex justify-center items-center gap-2"
             >
               <FileCheck2 size={16} /> GUARDAR BORRADOR
             </button>
-            <button 
+            <button
               onClick={() => handleSave("ENVIADA")}
               disabled={saving || items.length === 0}
               className="w-full bg-[var(--text-primary)] text-[var(--bg-surface)] hover:brightness-110 font-bold text-xs px-4 py-3 rounded-xl transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {saving ? <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" /> : <Send size={16} />}
+              {saving ? (
+                <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" />
+              ) : (
+                <Send size={16} />
+              )}
               GENERAR PDF Y ENVIAR
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

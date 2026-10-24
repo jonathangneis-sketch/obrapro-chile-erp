@@ -13,12 +13,7 @@
  */
 
 type FechaEntrada =
-  | string
-  | number
-  | Date
-  | { toDate: () => Date }
-  | null
-  | undefined;
+  string | number | Date | { toDate: () => Date } | null | undefined;
 
 const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -28,7 +23,14 @@ export function aFechaLocal(value: FechaEntrada): Date | null {
   if (typeof value === "string") {
     const m = SOLO_FECHA.exec(value.trim());
     if (m) {
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+      const d = new Date(
+        Number(m[1]),
+        Number(m[2]) - 1,
+        Number(m[3]),
+        12,
+        0,
+        0,
+      );
       return isNaN(d.getTime()) ? null : d;
     }
     const d = new Date(value);
@@ -46,10 +48,19 @@ export function aFechaLocal(value: FechaEntrada): Date | null {
   return null;
 }
 
-/** "13-08-2026", o `vacio` ("—") si no hay fecha válida. */
-export function formatFechaCL(value: FechaEntrada, vacio = "—"): string {
+/** Fecha calendario chilena `dd-mm-aaaa`; datos ausentes se declaran explícitamente. */
+export function formatFechaCL(
+  value: FechaEntrada,
+  vacio = "Sin registro",
+): string {
   const d = aFechaLocal(value);
-  return d ? d.toLocaleDateString("es-CL") : vacio;
+  if (!d) return vacio;
+  return new Intl.DateTimeFormat("es-CL", {
+    timeZone: "America/Santiago",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(d);
 }
 
 function inicioDelDia(d: Date): Date {
@@ -60,7 +71,10 @@ function inicioDelDia(d: Date): Date {
  * Días de calendario entre hoy y `value`: positivo = faltan, 0 = hoy,
  * negativo = pasó. `null` si la fecha no es válida.
  */
-export function diasHastaFecha(value: FechaEntrada, hoy: Date = new Date()): number | null {
+export function diasHastaFecha(
+  value: FechaEntrada,
+  hoy: Date = new Date(),
+): number | null {
   const f = aFechaLocal(value);
   if (!f) return null;
   const ms = inicioDelDia(f).getTime() - inicioDelDia(hoy).getTime();
@@ -72,7 +86,10 @@ export function diasHastaFecha(value: FechaEntrada, hoy: Date = new Date()): num
  * desde mañana. Comparar `new Date("2026-09-30") < new Date()` lo marcaba
  * vencido desde la medianoche UTC del mismo día de vencimiento.
  */
-export function esFechaVencida(value: FechaEntrada, hoy: Date = new Date()): boolean {
+export function esFechaVencida(
+  value: FechaEntrada,
+  hoy: Date = new Date(),
+): boolean {
   const dias = diasHastaFecha(value, hoy);
   return dias !== null && dias < 0;
 }
@@ -89,8 +106,16 @@ export function fechaISOLocal(d: Date = new Date()): string {
 }
 
 /** Fecha local `YYYY-MM-DD` desplazada `dias` días desde `desde` (hoy por defecto). */
-export function fechaISOLocalMasDias(dias: number, desde: Date = new Date()): string {
-  const d = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate() + dias, 12);
+export function fechaISOLocalMasDias(
+  dias: number,
+  desde: Date = new Date(),
+): string {
+  const d = new Date(
+    desde.getFullYear(),
+    desde.getMonth(),
+    desde.getDate() + dias,
+    12,
+  );
   return fechaISOLocal(d);
 }
 

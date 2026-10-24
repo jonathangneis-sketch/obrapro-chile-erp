@@ -1,4 +1,8 @@
 "use client";
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -331,17 +335,12 @@ const emptyForm = (): FormData => ({
   discapacidad: false,
 });
 
-const formatCLP = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const formatCLP = (n: number) => formatCLPCanonical(n);
 
 function TrabajadorCard({ t }: { t: Trabajador }) {
   const est = ESTADO_STYLES[t.estado] ?? ESTADO_STYLES.finiquitado;
   const fechaStr =
-    t.fechaIngreso?.toDate?.()?.toLocaleDateString("es-CL") ??
+    formatFechaConOpciones(t.fechaIngreso?.toDate?.()) ??
     String(t.fechaIngreso ?? "");
   return (
     <motion.div
@@ -504,7 +503,9 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
         estado: "activo",
         // ── Art. 10 Código del Trabajo — opcionales, solo si se cargaron.
         ...(form.fechaNacimiento && {
-          fechaNacimiento: Timestamp.fromDate(new Date(`${form.fechaNacimiento}T12:00:00`)),
+          fechaNacimiento: Timestamp.fromDate(
+            new Date(`${form.fechaNacimiento}T12:00:00`),
+          ),
         }),
         ...(form.estadoCivil && { estadoCivil: form.estadoCivil }),
         ...(form.numeroCuenta.trim() && {
@@ -801,7 +802,9 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                         (Instituto de Seguridad Laboral) es el organismo
                         ESTATAL, sin relación con la CChC — esa es la Mutual
                         de Seguridad, ya agregada arriba como opción propia. */}
-                    <option value="isl">ISL (Instituto de Seguridad Laboral)</option>
+                    <option value="isl">
+                      ISL (Instituto de Seguridad Laboral)
+                    </option>
                   </select>
                 </div>
                 <div>
@@ -838,7 +841,10 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     type="date"
                     value={form.fechaNacimiento}
                     onChange={(e) =>
-                      setForm((f) => ({ ...f, fechaNacimiento: e.target.value }))
+                      setForm((f) => ({
+                        ...f,
+                        fechaNacimiento: e.target.value,
+                      }))
                     }
                     style={sty.input}
                   />
@@ -858,7 +864,9 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     <option value="">Sin especificar</option>
                     <option value="soltero">Soltero/a</option>
                     <option value="casado">Casado/a</option>
-                    <option value="conviviente_civil">Conviviente Civil (AUC)</option>
+                    <option value="conviviente_civil">
+                      Conviviente Civil (AUC)
+                    </option>
                     <option value="divorciado">Divorciado/a</option>
                     <option value="viudo">Viudo/a</option>
                   </select>
@@ -901,7 +909,10 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   <input
                     value={form.contactoTelefono}
                     onChange={(e) =>
-                      setForm((f) => ({ ...f, contactoTelefono: e.target.value }))
+                      setForm((f) => ({
+                        ...f,
+                        contactoTelefono: e.target.value,
+                      }))
                     }
                     placeholder="+56 9 1234 5678"
                     style={sty.input}
@@ -914,7 +925,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     onChange={(e) =>
                       setForm((f) => ({
                         ...f,
-                        asignacionTramo: e.target.value as FormData["asignacionTramo"],
+                        asignacionTramo: e.target
+                          .value as FormData["asignacionTramo"],
                       }))
                     }
                     style={sty.input}
@@ -936,7 +948,10 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, numeroCargas: e.target.value }))
                     }
-                    style={{ ...sty.input, opacity: form.asignacionTramo ? 1 : 0.5 }}
+                    style={{
+                      ...sty.input,
+                      opacity: form.asignacionTramo ? 1 : 0.5,
+                    }}
                   />
                 </div>
                 <div style={{ gridColumn: "1 / -1" }}>
@@ -957,7 +972,10 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                       type="checkbox"
                       checked={form.discapacidad}
                       onChange={(e) =>
-                        setForm((f) => ({ ...f, discapacidad: e.target.checked }))
+                        setForm((f) => ({
+                          ...f,
+                          discapacidad: e.target.checked,
+                        }))
                       }
                     />
                     Trabajador con discapacidad (Ley 21.015)

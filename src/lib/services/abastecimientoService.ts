@@ -2,6 +2,7 @@
  * ObraPro Chile — Servicio: Abastecimiento (stateless, puro)
  */
 
+import { formatMoneda } from "@/lib/formato";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import type {
   ItemOC,
@@ -104,20 +105,7 @@ export function formatearMonto(
   monto: number,
   moneda: MonedaOC = "CLP",
 ): string {
-  if (moneda === "CLP") {
-    return new Intl.NumberFormat("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    }).format(monto);
-  }
-  if (moneda === "UF") {
-    return `UF ${new Intl.NumberFormat("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(monto)}`;
-  }
-  return new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "USD",
-  }).format(monto);
+  return formatMoneda(monto, moneda);
 }
 
 // ── Triggers de Cascada (Zero Double-Entry) ───────────────────────────────────

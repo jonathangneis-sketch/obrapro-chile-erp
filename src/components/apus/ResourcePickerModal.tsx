@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { useState, useEffect } from "react";
 import { Resource, ResourceCategory, ResourceSnapshot } from "@/types/apu";
@@ -195,7 +196,7 @@ export default function ResourcePickerModal({
                     >
                       <span>{r.categoria.replace("_", " ")}</span>
                       <span>Unidad: {r.unidad}</span>
-                      <span>${r.precioBase.toLocaleString()}</span>
+                      <span>{formatCLPCanonical(r.precioBase)}</span>
                     </div>
                   </div>
                   <button

@@ -1,0 +1,64 @@
+import React from "react";
+import { cn } from "@/lib/utils";
+
+export interface B2BFieldProps extends React.HTMLAttributes<HTMLDivElement> {
+  id: string;
+  label: string;
+  help?: string;
+  error?: string;
+  required?: boolean;
+  children: React.ReactNode;
+}
+
+/** Campo canónico: etiqueta, control asociado, ayuda y error accesibles. */
+export function B2BField({
+  id,
+  label,
+  help,
+  error,
+  required,
+  children,
+  className,
+  ...props
+}: B2BFieldProps) {
+  const describedBy =
+    [help ? `${id}-help` : null, error ? `${id}-error` : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  return (
+    <div className={cn("grid gap-1.5", className)} {...props}>
+      <label
+        htmlFor={id}
+        className="text-xs font-semibold text-[var(--text-primary)]"
+      >
+        {label}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      {React.isValidElement<{
+        id?: string;
+        "aria-describedby"?: string;
+        "aria-invalid"?: boolean;
+      }>(children)
+        ? React.cloneElement(children, {
+            id,
+            "aria-describedby": describedBy,
+            "aria-invalid": error ? true : undefined,
+          })
+        : children}
+      {help ? (
+        <p id={`${id}-help`} className="text-xs text-[var(--text-muted)]">
+          {help}
+        </p>
+      ) : null}
+      {error ? (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-xs text-[var(--status-error)]"
+        >
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

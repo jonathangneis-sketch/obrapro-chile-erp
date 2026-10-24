@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP } from "@/lib/formato";
 
 import React, { useState, useEffect } from "react";
 import { Search, X, Package, Database, ChevronRight } from "lucide-react";
@@ -14,7 +15,7 @@ interface RecursoPickerProps {
 }
 
 function fmt(n: number): string {
-  return "$ " + n.toLocaleString("es-CL", { maximumFractionDigits: 0 });
+  return formatCLP(n);
 }
 
 export default function RecursoPicker({

@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 /**
  * RRHH — ASISTENCIA GLOBAL (Centro de control premium)
@@ -251,7 +252,10 @@ export default function TabReporteGlobal() {
           proyectos.map((p) => ({
             id: p.id,
             nombre: p.nombre,
-            rutObra: typeof (p as { rutObra?: unknown }).rutObra === "string" ? (p as { rutObra?: string }).rutObra : undefined,
+            rutObra:
+              typeof (p as { rutObra?: unknown }).rutObra === "string"
+                ? (p as { rutObra?: string }).rutObra
+                : undefined,
           })),
         ),
       )
@@ -486,7 +490,14 @@ export default function TabReporteGlobal() {
           marginBottom: 36,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 16,
+            minWidth: 0,
+          }}
+        >
           <div
             style={{
               width: 48,
@@ -716,7 +727,7 @@ export default function TabReporteGlobal() {
                   }}
                 >
                   Marcajes del{" "}
-                  {new Date(fecha + "T12:00:00").toLocaleDateString("es-CL", {
+                  {formatFechaConOpciones(new Date(fecha + "T12:00:00"), {
                     weekday: "long",
                     day: "numeric",
                     month: "long",
@@ -764,7 +775,13 @@ export default function TabReporteGlobal() {
               ) : (
                 <div style={{ overflowX: "auto" }}>
                   <div className="overflow-x-auto">
-                    <table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse" }}>
+                    <table
+                      style={{
+                        width: "100%",
+                        minWidth: 860,
+                        borderCollapse: "collapse",
+                      }}
+                    >
                       <thead>
                         <tr
                           style={{
@@ -934,7 +951,9 @@ export default function TabReporteGlobal() {
                                       ? "rgba(16,185,129,0.1)"
                                       : "rgba(239,68,68,0.1)",
                                   color:
-                                    m.estado === "valido" ? "#10b981" : "#ef4444",
+                                    m.estado === "valido"
+                                      ? "#10b981"
+                                      : "#ef4444",
                                   fontSize: 9.5,
                                   fontWeight: 800,
                                   textTransform: "uppercase" as const,
@@ -1259,7 +1278,12 @@ export default function TabReporteGlobal() {
                         alt="QR de asistencia"
                         width={240}
                         height={240}
-                        style={{ display: "block", borderRadius: 8, maxWidth: "100%", height: "auto" }}
+                        style={{
+                          display: "block",
+                          borderRadius: 8,
+                          maxWidth: "100%",
+                          height: "auto",
+                        }}
                       />
                     </div>
                     <div
@@ -1529,7 +1553,10 @@ export default function TabReporteGlobal() {
                           }}
                         >
                           {seleccionados.has(t.id) && (
-                            <CheckCircle2 size={12} color="var(--text-inverse)" />
+                            <CheckCircle2
+                              size={12}
+                              color="var(--text-inverse)"
+                            />
                           )}
                         </div>
                         <div style={{ minWidth: 0 }}>
@@ -1813,8 +1840,9 @@ export default function TabReporteGlobal() {
                         marginBottom: 20,
                       }}
                     >
-                      Filtrando por RUT de obra {rutObra} — incluye {proyectoIds?.length ?? 0}{" "}
-                      proyecto(s) interno(s) que comparten ese RUT.
+                      Filtrando por RUT de obra {rutObra} — incluye{" "}
+                      {proyectoIds?.length ?? 0} proyecto(s) interno(s) que
+                      comparten ese RUT.
                     </p>
                   );
                 })()}
@@ -1896,9 +1924,7 @@ export default function TabReporteGlobal() {
                   ) : (
                     <>
                       <Download size={15} /> Descargar CSV —{" "}
-                      {new Date(fecha + "T12:00:00").toLocaleDateString(
-                        "es-CL",
-                      )}
+                      {formatFechaConOpciones(new Date(fecha + "T12:00:00"))}
                     </>
                   )}
                 </button>

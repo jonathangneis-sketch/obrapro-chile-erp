@@ -1,3 +1,4 @@
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { adminDb } from "../lib/firebaseAdmin";
 
 /**
@@ -94,11 +95,7 @@ interface GastoPendiente {
 }
 
 function fmt(n: number): string {
-  return new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+  return formatCLPCanonical(n);
 }
 
 /** "76.123.456-K" → "76123456k". Sin esto el cruce falla por formato. */
@@ -150,7 +147,7 @@ async function construirCacheRutProveedores(
 async function run() {
   const db = adminDb();
   console.log(`Proyecto Firebase: ${process.env.FIREBASE_PROJECT_ID}`);
-  
+
   console.log(
     APPLY
       ? "\n⚠️  MODO APLICAR — se escribirá `ocId` en los gastos con match único.\n"
@@ -201,7 +198,9 @@ async function run() {
   }
 
   console.log(`OC facturables cargadas:            ${ocsCrudas.length}`);
-  console.log(`  · sin RUT de proveedor resoluble: ${ocsSinRut} (no cruzables)`);
+  console.log(
+    `  · sin RUT de proveedor resoluble: ${ocsSinRut} (no cruzables)`,
+  );
 
   // ── 2. Gastos ───────────────────────────────────────────────────────────────
   const proyectosSnap = await adminDb().collection("proyectos").get();
@@ -348,11 +347,19 @@ async function run() {
   console.log("=".repeat(64));
   console.log(`Gastos revisados:                   ${gastosTotales}`);
   console.log(`Ya tenían ocId (intactos):          ${yaVinculados}`);
-  console.log(`Sin RUT de proveedor (no cruzable): ${sinRut}  ${fmt(montoSinRut)}`);
+  console.log(
+    `Sin RUT de proveedor (no cruzable): ${sinRut}  ${fmt(montoSinRut)}`,
+  );
   console.log("");
-  console.log(`✅ Match único (se vincula):        ${nUnicos}  ${fmt(montoUnicos)}`);
-  console.log(`⚠️  Match ambiguo (NO se toca):      ${nAmbiguos}  ${fmt(montoAmbiguos)}`);
-  console.log(`○  Sin match (gasto sin OC real):   ${nSinMatch}  ${fmt(montoSinMatch)}`);
+  console.log(
+    `✅ Match único (se vincula):        ${nUnicos}  ${fmt(montoUnicos)}`,
+  );
+  console.log(
+    `⚠️  Match ambiguo (NO se toca):      ${nAmbiguos}  ${fmt(montoAmbiguos)}`,
+  );
+  console.log(
+    `○  Sin match (gasto sin OC real):   ${nSinMatch}  ${fmt(montoSinMatch)}`,
+  );
   console.log("");
   console.log(
     `Impacto en el incurrido: dejará de contarse dos veces ${fmt(montoUnicos)}.`,

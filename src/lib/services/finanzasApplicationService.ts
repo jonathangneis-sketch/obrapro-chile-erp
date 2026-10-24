@@ -1,13 +1,23 @@
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import type {
   FacturaFinanzas,
   FacturaInput,
   CuentaPorCobrar,
 } from "@/lib/repositories/FinanzasRepository";
-import type { NotaDTE, NotaDTEInput, Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
+import type {
+  NotaDTE,
+  NotaDTEInput,
+  Gasto,
+  EstadoDePago,
+  LibroResumen,
+} from "@/types/finanzas";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
-import { buildLibroCompras, buildLibroVentas } from "@/lib/domain/finanzas/libroComprasVentas";
+import {
+  buildLibroCompras,
+  buildLibroVentas,
+} from "@/lib/domain/finanzas/libroComprasVentas";
 import {
   validarThreeWayMatch,
   validarThreeWayMatchBatch,
@@ -32,10 +42,7 @@ export type FacturaRef = Pick<
 >;
 
 /** Datos mínimos de una CxC para validar su inmutabilidad. */
-export type CuentaPorCobrarRef = Pick<
-  CuentaPorCobrar,
-  "id" | "estadoCobranza"
->;
+export type CuentaPorCobrarRef = Pick<CuentaPorCobrar, "id" | "estadoCobranza">;
 
 /** Resultado de una operación en lote, con el detalle de lo que falló. */
 export interface ResultadoLote {
@@ -146,7 +153,8 @@ export class FinanzasApplicationService {
     ocId: string,
     facturaRealId: string,
   ): Promise<number> {
-    const recibidas = await FinanzasRepository.getFacturasRecibidas(organizationId);
+    const recibidas =
+      await FinanzasRepository.getFacturasRecibidas(organizationId);
     const provisorias = recibidas.filter(
       (f) =>
         f.ocId === ocId &&
@@ -225,8 +233,7 @@ export class FinanzasApplicationService {
       } catch (error) {
         resultado.fallidas.push({
           id: factura.id,
-          motivo:
-            error instanceof Error ? error.message : "Error desconocido",
+          motivo: error instanceof Error ? error.message : "Error desconocido",
         });
       }
     }
@@ -314,7 +321,9 @@ export class FinanzasApplicationService {
       throw new Error("La nota debe tener un folio (obligatorio SII).");
     }
     if (!data.glosa || data.glosa.trim() === "") {
-      throw new Error("La glosa es obligatoria (exigida por el SII para auditoría).");
+      throw new Error(
+        "La glosa es obligatoria (exigida por el SII para auditoría).",
+      );
     }
     if (!(data.montoTotal > 0)) {
       throw new Error(
@@ -322,9 +331,14 @@ export class FinanzasApplicationService {
       );
     }
     if (!data.facturaReferenciaId) {
-      throw new Error("La nota debe referenciar una factura existente (obligatorio SII).");
+      throw new Error(
+        "La nota debe referenciar una factura existente (obligatorio SII).",
+      );
     }
-    if (!data.facturaReferenciaFolio || String(data.facturaReferenciaFolio).trim() === "") {
+    if (
+      !data.facturaReferenciaFolio ||
+      String(data.facturaReferenciaFolio).trim() === ""
+    ) {
       throw new Error("El folio de la factura referenciada es obligatorio.");
     }
     if (!data.facturaReferenciaFecha) {
@@ -388,9 +402,9 @@ export class FinanzasApplicationService {
 
       if (data.montoTotal > montoVigente) {
         throw new Error(
-          `El monto de la nota de crédito ($${data.montoTotal.toLocaleString("es-CL")}) ` +
+          `El monto de la nota de crédito (${formatCLPCanonical(data.montoTotal)}) ` +
             `excede el monto vigente de la factura ${facturaOriginal.numeroFactura} ` +
-            `($${montoVigente.toLocaleString("es-CL")}). No se puede acreditar más ` +
+            `(${formatCLPCanonical(montoVigente)}). No se puede acreditar más ` +
             `de lo que queda por cobrar/pagar.`,
         );
       }
@@ -433,7 +447,11 @@ export class FinanzasApplicationService {
     organizationId: string,
     facturaId: string,
     montoOriginal: number,
-  ): Promise<{ montoVigente: number; notasCredito: number; notasDebito: number }> {
+  ): Promise<{
+    montoVigente: number;
+    notasCredito: number;
+    notasDebito: number;
+  }> {
     const notas = await FinanzasRepository.getNotasPorFactura(
       organizationId,
       facturaId,
@@ -497,8 +515,8 @@ export class FinanzasApplicationService {
       FinanzasRepository.getNotasDTE(organizationId),
     ]);
     // Filtrar solo facturas emitidas (ventas, no compras)
-    const facturasEmitidas = facturas.filter(
-      (f) => f.tipo.toLowerCase().startsWith("emitida"),
+    const facturasEmitidas = facturas.filter((f) =>
+      f.tipo.toLowerCase().startsWith("emitida"),
     );
     return buildLibroVentas(periodo, edps, facturasEmitidas, notasDTE);
   }

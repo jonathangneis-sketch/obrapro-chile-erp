@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -28,12 +29,7 @@ import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import type { OrdenCompra, EstadoOC } from "@/types/abastecimiento";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 
 const CATEGORIAS: { value: CategoriaGasto; label: string }[] = [
   { value: "materiales", label: "Materiales" },
@@ -405,7 +401,11 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
               gap: 8,
             }}
           >
-            <TrendingUp size={20} color="var(--primary)" style={{ flexShrink: 0 }} />{" "}
+            <TrendingUp
+              size={20}
+              color="var(--primary)"
+              style={{ flexShrink: 0 }}
+            />{" "}
             <span style={{ minWidth: 0 }}>Control de Gastos (IVA Crédito)</span>
           </h2>
           <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
@@ -488,7 +488,14 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             gap: 10,
           }}
         >
-          <div style={{ position: "relative", flex: "1 1 200px", minWidth: 0, maxWidth: 320 }}>
+          <div
+            style={{
+              position: "relative",
+              flex: "1 1 200px",
+              minWidth: 0,
+              maxWidth: 320,
+            }}
+          >
             <Search
               size={13}
               color="var(--text-muted)"
@@ -537,7 +544,11 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
           <div className="overflow-x-auto">
             <table
               className="min-w-[860px]"
-              style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: 12,
+              }}
             >
               <thead>
                 <tr style={{ background: "var(--bg-elevated)" }}>
@@ -672,7 +683,11 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           {g.razonSocial}
                         </div>
                         <div
-                          style={{ fontSize: 9.5, color: "var(--text-muted)", whiteSpace: "nowrap" }}
+                          style={{
+                            fontSize: 9.5,
+                            color: "var(--text-muted)",
+                            whiteSpace: "nowrap",
+                          }}
                         >
                           {g.rutProveedor}
                         </div>

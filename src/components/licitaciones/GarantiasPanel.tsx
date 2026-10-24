@@ -1,9 +1,22 @@
 "use client";
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
+
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ShieldCheck, Copy, AlertTriangle, CheckCircle,
-  Clock, Plus, FileText, Banknote, Shield, ArrowRight,
+  ShieldCheck,
+  Copy,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  Plus,
+  FileText,
+  Banknote,
+  Shield,
+  ArrowRight,
 } from "lucide-react";
 import {
   useLicitacionesStore,
@@ -18,19 +31,36 @@ interface GarantiasPanelProps {
   etapa: string;
 }
 
-const fmtM = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmtM = (n: number) => formatCLPCanonical(n);
 
-const ESTADOS_LABEL: Record<GarantiaLicitacion["estado"], { label: string; color: string }> = {
-  pendiente: { label: "Pendiente", color: "text-[var(--text-muted)] bg-[var(--bg-base)]" },
-  emitida: { label: "Emitida", color: "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]" },
-  presentada: { label: "Presentada", color: "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)]" },
-  liberada: { label: "Liberada", color: "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]" },
-  ejecutada: { label: "Ejecutada", color: "text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]" },
+const ESTADOS_LABEL: Record<
+  GarantiaLicitacion["estado"],
+  { label: string; color: string }
+> = {
+  pendiente: {
+    label: "Pendiente",
+    color: "text-[var(--text-muted)] bg-[var(--bg-base)]",
+  },
+  emitida: {
+    label: "Emitida",
+    color:
+      "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]",
+  },
+  presentada: {
+    label: "Presentada",
+    color:
+      "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)]",
+  },
+  liberada: {
+    label: "Liberada",
+    color:
+      "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]",
+  },
+  ejecutada: {
+    label: "Ejecutada",
+    color:
+      "text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]",
+  },
 };
 
 function GarantiaCard({
@@ -50,7 +80,7 @@ function GarantiaCard({
   return (
     <div className="bg-[var(--text-primary)] rounded-2xl p-5 space-y-4 relative overflow-hidden border border-[var(--border-strong)]">
       <div className="absolute top-0 right-0 w-32 h-32 bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)] rounded-full blur-3xl" />
-      
+
       <div className="flex items-start justify-between relative z-10">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -65,7 +95,9 @@ function GarantiaCard({
             {fmtM(garantia.monto)}
           </p>
         </div>
-        <span className={`text-[10px] font-black px-2.5 py-1 rounded-full ${est.color}`}>
+        <span
+          className={`text-[10px] font-black px-2.5 py-1 rounded-full ${est.color}`}
+        >
           {est.label}
         </span>
       </div>
@@ -75,7 +107,9 @@ function GarantiaCard({
         <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1.5">
           Glosa Exacta (Copiable)
         </p>
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed pr-8">{garantia.glosa}</p>
+        <p className="text-xs text-[var(--text-muted)] leading-relaxed pr-8">
+          {garantia.glosa}
+        </p>
         <button
           onClick={onCopiar}
           className="absolute right-3 top-3 p-1.5 bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--bg-surface)_20%,transparent)] rounded-lg transition-colors"
@@ -95,25 +129,39 @@ function GarantiaCard({
       {/* Metadatos */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
         {[
-          { label: "Instrumento", value: garantia.instrumento || "Por definir" },
+          {
+            label: "Instrumento",
+            value: garantia.instrumento || "Por definir",
+          },
           { label: "Banco/Aseg.", value: garantia.banco || "—" },
           {
             label: "Vencimiento",
             value: garantia.vencimiento
-              ? new Date(garantia.vencimiento).toLocaleDateString("es-CL")
+              ? formatFechaConOpciones(new Date(garantia.vencimiento))
               : "—",
           },
         ].map((f) => (
           <div key={f.label} className="min-w-0">
-            <p className="text-[9.5px] text-[var(--text-secondary)] uppercase font-bold mb-0.5">{f.label}</p>
-            <p className="break-words text-xs font-bold text-[var(--text-muted)]">{f.value}</p>
+            <p className="text-[9.5px] text-[var(--text-secondary)] uppercase font-bold mb-0.5">
+              {f.label}
+            </p>
+            <p className="break-words text-xs font-bold text-[var(--text-muted)]">
+              {f.value}
+            </p>
           </div>
         ))}
       </div>
 
       {/* Cambiar estado */}
       <div className="flex gap-2 flex-wrap">
-        {(["pendiente", "emitida", "presentada", "liberada"] as GarantiaLicitacion["estado"][])
+        {(
+          [
+            "pendiente",
+            "emitida",
+            "presentada",
+            "liberada",
+          ] as GarantiaLicitacion["estado"][]
+        )
           .filter((s) => s !== garantia.estado)
           .map((s) => (
             <button
@@ -141,7 +189,10 @@ export default function GarantiasPanel({
   const [pctParticipacion, setPctParticipacion] = useState(5);
   const [copiado, setCopiado] = useState<string | null>(null);
 
-  const montoParticipacion = calcularGarantiaParticipacion(monto, pctParticipacion);
+  const montoParticipacion = calcularGarantiaParticipacion(
+    monto,
+    pctParticipacion,
+  );
   const montoFiel = calcularGarantiaFielCumplimiento(monto);
   const totalInmovilizado = garantias
     .filter((g) => ["emitida", "presentada"].includes(g.estado))
@@ -172,7 +223,10 @@ export default function GarantiasPanel({
       {/* Resumen de capital inmovilizado */}
       {totalInmovilizado > 0 && (
         <div className="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-xl p-4 flex items-center gap-4">
-          <Banknote size={20} className="text-[var(--status-warning)] shrink-0" />
+          <Banknote
+            size={20}
+            className="text-[var(--status-warning)] shrink-0"
+          />
           <div className="min-w-0">
             <p className="text-xs font-black text-[var(--status-warning)] uppercase">
               Capital Inmovilizado Activo
@@ -187,16 +241,22 @@ export default function GarantiasPanel({
       {/* Calculadora */}
       <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 space-y-4">
         <h4 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
-          <ShieldCheck size={14} className="text-[var(--status-warning)]" /> Calculadora de Garantías
+          <ShieldCheck size={14} className="text-[var(--status-warning)]" />{" "}
+          Calculadora de Garantías
         </h4>
 
         <div>
           <label className="text-xs font-bold text-[var(--text-secondary)] uppercase mb-2 flex justify-between">
             <span>% Boleta de Seriedad</span>
-            <span className="text-[var(--status-warning)] font-black">{pctParticipacion}%</span>
+            <span className="text-[var(--status-warning)] font-black">
+              {pctParticipacion}%
+            </span>
           </label>
           <input
-            type="range" min={1} max={10} step={1}
+            type="range"
+            min={1}
+            max={10}
+            step={1}
             value={pctParticipacion}
             onChange={(e) => setPctParticipacion(Number(e.target.value))}
             className="w-full accent-[var(--status-warning)] cursor-pointer"
@@ -237,11 +297,15 @@ export default function GarantiasPanel({
 
         {/* Nota normativa */}
         <div className="flex items-start gap-2 text-[10px] text-[var(--text-muted)] bg-[var(--bg-base)] p-3 rounded-lg">
-          <FileText size={12} className="shrink-0 mt-0.5 text-[var(--text-muted)]" />
+          <FileText
+            size={12}
+            className="shrink-0 mt-0.5 text-[var(--text-muted)]"
+          />
           <p>
             DS 250 art. 68: Garantía de participación hasta cierre + 60 días.
             Fiel cumplimiento: mínimo hasta recepción definitiva de la obra.
-            Instrumentos válidos: Boleta bancaria, Póliza de seguro, Depósito a plazo endosado.
+            Instrumentos válidos: Boleta bancaria, Póliza de seguro, Depósito a
+            plazo endosado.
           </p>
         </div>
       </div>
@@ -268,7 +332,9 @@ export default function GarantiasPanel({
       {garantias.length === 0 && (
         <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-xl p-8 text-center">
           <Shield size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
-          <p className="text-sm font-bold text-[var(--text-muted)]">Sin garantías registradas</p>
+          <p className="text-sm font-bold text-[var(--text-muted)]">
+            Sin garantías registradas
+          </p>
           <p className="text-xs text-[var(--text-muted)] mt-1">
             Usa la calculadora para crear la boleta de seriedad
           </p>

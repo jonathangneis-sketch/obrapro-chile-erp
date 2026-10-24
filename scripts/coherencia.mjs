@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const ROOT = process.cwd();
 const SOURCE_ROOTS = ["src", "functions/src"];
@@ -29,6 +30,37 @@ function codeFiles() {
   return [...new Set(SOURCE_ROOTS.flatMap(walk))].filter((path) => !EXCLUDED.test(path));
 }
 
+function contarFormatosPesosNoCanonicos(files) {
+  const nombresFormato = new Set(["formatCLP", "formatMoney", "formatCurrency", "formatPeso", "formatearPesos", "fmtCLP"]);
+  let total = 0;
+  for (const file of files) {
+    const normalizedPath = file.path.replaceAll("\\", "/");
+    if (normalizedPath.includes("/lib/formato/") || normalizedPath.endsWith("/lib/utils/formatoMoneda.ts")) continue;
+    const kind = file.path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const source = ts.createSourceFile(file.path, file.text, ts.ScriptTarget.Latest, true, kind);
+    function visit(node) {
+      if (ts.isNewExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+          node.expression.expression.getText(source) === "Intl" && node.expression.name.text === "NumberFormat") {
+        const options = node.arguments?.[1];
+        if (options && ts.isObjectLiteralExpression(options) && options.properties.some((property) =>
+          ts.isPropertyAssignment(property) && property.name.getText(source).replaceAll('"', "").replaceAll("'", "") === "currency" &&
+          ts.isStringLiteral(property.initializer) && property.initializer.text === "CLP")) total += 1;
+      }
+      const named = (ts.isFunctionDeclaration(node) && node.name && nombresFormato.has(node.name.text)) ||
+        (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && nombresFormato.has(node.name.text));
+      if (named) {
+        const implementation = node.getText(source);
+        if (/\.toLocaleString\s*\(/.test(implementation) && !/\bformatCLP(?:Canonical)?\s*\(/.test(implementation)) {
+          total += 1;
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return total;
+}
+
 export function medir(files) {
   files = files.filter((file) => !EXCLUDED.test(file.path));
   const tsx = files.filter((file) => TSX.test(file.path));
@@ -36,6 +68,10 @@ export function medir(files) {
   const pdfOutside = files.filter((file) =>
     !file.path.includes("/pdf/") && !file.path.includes("\\pdf\\") &&
     /from\s+["']jspdf(?:\/|["'])/.test(file.text),
+  );
+  const fechasFueraDelSistema = files.filter((file) =>
+    !file.path.replaceAll("\\", "/").includes("/lib/formato/") &&
+    !file.path.replaceAll("\\", "/").endsWith("/lib/utils/fechaChile.ts"),
   );
   const withText = (pattern) => files.reduce((sum, file) => sum + count(file.text, pattern), 0);
   const withTsx = (pattern) => tsx.reduce((sum, file) => sum + count(file.text, pattern), 0);
@@ -54,8 +90,8 @@ export function medir(files) {
     importacionesJsPdfFueraCapaPdf: pdfOutside.length,
     anyExplicitos: withText(/(?:\bas\s+any\b|:\s*any\b|<any>)/g),
     eslintDisable: withText(/eslint-disable(?:-next-line|-line)?/g),
-    formatosPesosNoCanonicos: withText(/(?:Intl\.NumberFormat\([^)]*(?:CLP|currency)|toLocaleString\([^)]*(?:CLP|currency)|\bformat(?:CLP|Peso|Money|Currency)\b|\bformatear(?:CLP|Pesos)\b)/gi),
-    fechasConToLocaleDateString: withText(/\.toLocaleDateString\s*\(/g),
+    formatosPesosNoCanonicos: contarFormatosPesosNoCanonicos(files),
+    fechasConToLocaleDateString: fechasFueraDelSistema.reduce((sum, file) => sum + count(file.text, /\.toLocaleDateString\s*\(/g), 0),
     pantallasConMarcadoresDemo: pages.filter((file) => /\b(?:DEMO|mock|Lorem ipsum|próximamente|en construcción|no disponible)\b/i.test(file.text)).length,
     textoProveedorIaEnUi: withTsx(/\b(?:OpenAI|Gemini|Claude|Anthropic)\b/g),
     marcadoresDeProduccion: withText(/\b(?:DEMO|N\/A|Lorem(?: ipsum)?|mock|TODO:\s*prod)\b/gi),

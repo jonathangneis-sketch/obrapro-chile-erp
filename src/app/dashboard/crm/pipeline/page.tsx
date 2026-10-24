@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { toast } from "sonner";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -33,13 +34,21 @@ const ETAPAS: EtapaPipeline[] = [
 
 const ETAPA_META: Record<
   EtapaPipeline,
-  { label: string; color: string; bgClass: string; borderClass: string; textClass: string; badgeBg: string }
+  {
+    label: string;
+    color: string;
+    bgClass: string;
+    borderClass: string;
+    textClass: string;
+    badgeBg: string;
+  }
 > = {
   lead: {
     label: "Lead Inicial",
     color: "var(--status-info)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)]",
-    borderClass: "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
+    borderClass:
+      "border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]",
     textClass: "text-[var(--status-info)]",
     badgeBg: "color-mix(in srgb, var(--status-info) 10%, transparent)",
   },
@@ -47,7 +56,8 @@ const ETAPA_META: Record<
     label: "Contacto",
     color: "var(--accent)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]",
-    borderClass: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+    borderClass:
+      "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
     textClass: "text-[var(--status-warning)]",
     badgeBg: "color-mix(in srgb, var(--accent) 10%, transparent)",
   },
@@ -55,7 +65,8 @@ const ETAPA_META: Record<
     label: "Presupuesto Enviado",
     color: "var(--status-warning)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)]",
-    borderClass: "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
+    borderClass:
+      "border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]",
     textClass: "text-[var(--status-warning)]",
     badgeBg: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
   },
@@ -71,17 +82,19 @@ const ETAPA_META: Record<
     label: "Contrato Firmado",
     color: "var(--status-success)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)]",
-    borderClass: "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
+    borderClass:
+      "border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]",
     textClass: "text-[var(--status-success)]",
     badgeBg: "color-mix(in srgb, var(--status-success) 10%, transparent)",
   },
-  perdido: { 
-    label: "Perdido", 
-    color: "var(--status-error)", 
+  perdido: {
+    label: "Perdido",
+    color: "var(--status-error)",
     bgClass: "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]",
-    borderClass: "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
+    borderClass:
+      "border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]",
     textClass: "text-[var(--status-error)]",
-    badgeBg: "color-mix(in srgb, var(--status-error) 10%, transparent)" 
+    badgeBg: "color-mix(in srgb, var(--status-error) 10%, transparent)",
   },
 };
 
@@ -107,15 +120,12 @@ const emptyForm = (): FormState => ({
   fechaEstimadaCierre: "",
 });
 
-const inputClasses = "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
-const labelClasses = "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
+const inputClasses =
+  "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+const labelClasses =
+  "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
-const formatCLP = (val: number) =>
-  val.toLocaleString("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  });
+const formatCLP = (val: number) => formatCLPCanonical(val);
 
 export default function CRMPipelinePage() {
   const { user, sesion } = useAuth();
@@ -164,7 +174,9 @@ export default function CRMPipelinePage() {
     if (!sesion?.organizationId) return;
     const rut = formatearRut(formData.rutCliente);
     if (!validarRut(rut)) {
-      toast.error("El RUT del cliente no es válido. Revisa el dígito verificador.");
+      toast.error(
+        "El RUT del cliente no es válido. Revisa el dígito verificador.",
+      );
       return;
     }
     const monto = Number(formData.montoEstimadoNeto);
@@ -257,8 +269,13 @@ export default function CRMPipelinePage() {
     return (
       <div className="flex items-center justify-center min-h-[50dvh] py-24 px-4 bg-transparent">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" aria-hidden />
-          <p className="text-[14px] text-[var(--text-muted)] font-medium">Cargando pipeline...</p>
+          <div
+            className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"
+            aria-hidden
+          />
+          <p className="text-[14px] text-[var(--text-muted)] font-medium">
+            Cargando pipeline...
+          </p>
         </div>
       </div>
     );
@@ -273,15 +290,15 @@ export default function CRMPipelinePage() {
         titulo="Pipeline comercial"
         descripcion="Gestión de prospectos y licitaciones con Drag & Drop."
         acciones={
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => setShowForm(true)}
-          className="flex shrink-0 items-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
-        >
-          <Plus size={16} aria-hidden />
-          Nueva Oportunidad
-        </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => setShowForm(true)}
+            className="flex shrink-0 items-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
+          >
+            <Plus size={16} aria-hidden />
+            Nueva Oportunidad
+          </motion.button>
         }
       />
 
@@ -295,7 +312,7 @@ export default function CRMPipelinePage() {
             className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-5 @xl:p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mb-10 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
-            
+
             <button
               onClick={() => {
                 setShowForm(false);
@@ -314,7 +331,9 @@ export default function CRMPipelinePage() {
             <form onSubmit={handleSave}>
               <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4 @xl:gap-6 mb-8">
                 <div className="@xl:col-span-2 @4xl:col-span-3">
-                  <label className={labelClasses}>Nombre del Proyecto / Licitación</label>
+                  <label className={labelClasses}>
+                    Nombre del Proyecto / Licitación
+                  </label>
                   <input
                     type="text"
                     name="nombreProyecto"
@@ -350,9 +369,15 @@ export default function CRMPipelinePage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Monto Estimado Neto (CLP)</label>
+                  <label className={labelClasses}>
+                    Monto Estimado Neto (CLP)
+                  </label>
                   <div className="relative">
-                    <DollarSign size={16} aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <DollarSign
+                      size={16}
+                      aria-hidden
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                    />
                     <input
                       type="number"
                       name="montoEstimadoNeto"
@@ -430,7 +455,9 @@ export default function CRMPipelinePage() {
                   type="submit"
                   disabled={saving}
                   className={`px-8 py-3 rounded-full font-bold text-[13px] text-[var(--bg-surface)] bg-[var(--primary)] shadow-lg shadow-[var(--primary)]/20 transition-all ${
-                    saving ? "opacity-70 cursor-not-allowed" : "hover:-translate-y-0.5"
+                    saving
+                      ? "opacity-70 cursor-not-allowed"
+                      : "hover:-translate-y-0.5"
                   }`}
                 >
                   {saving ? "Guardando..." : "Guardar Oportunidad"}
@@ -459,15 +486,23 @@ export default function CRMPipelinePage() {
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, etapa)}
               className={`shrink-0 w-[85%] @md:w-72 @7xl:w-80 snap-start rounded-none p-4 flex flex-col gap-4 border transition-all duration-200 ${
-                isOver ? `${meta.bgClass} ${meta.borderClass}` : "bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm"
+                isOver
+                  ? `${meta.bgClass} ${meta.borderClass}`
+                  : "bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm"
               }`}
             >
               {/* Column header */}
               <div className="pb-3 flex flex-col gap-2 border-b border-[var(--border-subtle)]">
                 <div className="flex justify-between items-center gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className={`w-2 h-2 shrink-0 rounded-full`} style={{ backgroundColor: meta.color }} aria-hidden />
-                    <h3 className={`text-[12px] font-black uppercase tracking-widest ${meta.textClass}`}>
+                    <div
+                      className={`w-2 h-2 shrink-0 rounded-full`}
+                      style={{ backgroundColor: meta.color }}
+                      aria-hidden
+                    />
+                    <h3
+                      className={`text-[12px] font-black uppercase tracking-widest ${meta.textClass}`}
+                    >
                       {meta.label}
                     </h3>
                   </div>
@@ -517,13 +552,23 @@ export default function CRMPipelinePage() {
                       <div className="flex flex-col gap-2.5">
                         <div className="flex items-center gap-2.5 min-w-0 text-[12px] text-[var(--text-secondary)] font-medium">
                           <div className="w-6 h-6 shrink-0 rounded-lg bg-[var(--primary)]/10 flex items-center justify-center">
-                            <Building size={12} aria-hidden className="text-[var(--primary)]" />
+                            <Building
+                              size={12}
+                              aria-hidden
+                              className="text-[var(--primary)]"
+                            />
                           </div>
-                          <span className="truncate">{item.clienteRazonSocial}</span>
+                          <span className="truncate">
+                            {item.clienteRazonSocial}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2.5 min-w-0 text-[12px] text-[var(--text-secondary)] font-medium">
                           <div className="w-6 h-6 shrink-0 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] flex items-center justify-center">
-                            <DollarSign size={12} aria-hidden className="text-[var(--status-success)]" />
+                            <DollarSign
+                              size={12}
+                              aria-hidden
+                              className="text-[var(--status-success)]"
+                            />
                           </div>
                           <strong className="min-w-0 break-all text-[var(--text-primary)] font-mono tracking-tight tabular-nums">
                             {formatCLP(item.montoEstimadoNeto)}
@@ -535,13 +580,19 @@ export default function CRMPipelinePage() {
                             {formatFechaCL(item.fechaEstimadaCierre)}
                           </div>
                           <div className="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-md bg-[var(--accent)]/10 text-[var(--accent)]">
-                            <Target size={11} aria-hidden /> {item.probabilidadExito}%
+                            <Target size={11} aria-hidden />{" "}
+                            {item.probabilidadExito}%
                           </div>
                         </div>
                         <select
                           aria-label={`Etapa de ${item.nombreProyecto}`}
                           value={item.etapaActual}
-                          onChange={(ev) => void moverOportunidad(item.id, ev.target.value as EtapaPipeline)}
+                          onChange={(ev) =>
+                            void moverOportunidad(
+                              item.id,
+                              ev.target.value as EtapaPipeline,
+                            )
+                          }
                           className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1.5 text-[11px] text-[var(--text-secondary)]"
                         >
                           {ETAPAS.map((et) => (
@@ -555,7 +606,8 @@ export default function CRMPipelinePage() {
                             href={`/dashboard/crm/propuestas?oportunidadId=${item.id}&cliente=${encodeURIComponent(item.clienteRazonSocial)}&proyecto=${encodeURIComponent(item.nombreProyecto)}&monto=${item.montoEstimadoNeto}`}
                             className="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[var(--primary)] hover:underline py-1.5"
                           >
-                            <FileSpreadsheet size={12} aria-hidden /> Generar Propuesta
+                            <FileSpreadsheet size={12} aria-hidden /> Generar
+                            Propuesta
                           </Link>
                         )}
                       </div>
@@ -565,7 +617,11 @@ export default function CRMPipelinePage() {
 
                 {colItems.length === 0 && (
                   <div className="flex flex-col items-center justify-center h-24 border-2 border-dashed border-[var(--border-subtle)] rounded-2xl gap-2 bg-[var(--bg-base)]/50 opacity-50">
-                    <TrendingUp size={18} aria-hidden className="text-[var(--text-muted)]" />
+                    <TrendingUp
+                      size={18}
+                      aria-hidden
+                      className="text-[var(--text-muted)]"
+                    />
                     <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
                       Soltar aquí
                     </span>

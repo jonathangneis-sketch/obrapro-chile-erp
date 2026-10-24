@@ -1,4 +1,5 @@
-import React from 'react';
+import { formatFechaConOpciones } from "@/lib/formato";
+import React from "react";
 
 interface CountdownProps {
   fechaCierre: Date;
@@ -7,7 +8,11 @@ interface CountdownProps {
 export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
   // Fecha ausente o corrupta: antes mostraba "Faltan NaN días".
   if (!(fechaCierre instanceof Date) || Number.isNaN(fechaCierre.getTime())) {
-    return <span className="text-[var(--text-muted)] px-2 py-1 text-xs">Sin fecha de cierre</span>;
+    return (
+      <span className="text-[var(--text-muted)] px-2 py-1 text-xs">
+        Sin fecha de cierre
+      </span>
+    );
   }
   const ahora = new Date();
   const diferenciaMs = fechaCierre.getTime() - ahora.getTime();
@@ -15,7 +20,11 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
   const diasRestantes = Math.floor(horasRestantes / 24);
 
   if (diferenciaMs <= 0) {
-    return <span className="bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 rounded text-xs">Cerrada</span>;
+    return (
+      <span className="bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 rounded text-xs">
+        Cerrada
+      </span>
+    );
   }
 
   // Zona de Muerte: Menos de 72 horas
@@ -27,7 +36,7 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
           ⚠️ Faltan {horasRestantes} hrs
         </span>
         <span className="text-[10px] text-[var(--status-error)] font-semibold leading-tight">
-          Sugerencia: {fechaSugerida.toLocaleDateString('es-CL')} (Evita caídas MP)
+          Sugerencia: {formatFechaConOpciones(fechaSugerida)} (Evita caídas MP)
         </span>
       </div>
     );

@@ -1,3 +1,5 @@
+import { formatCLP, formatFechaConOpciones } from "@/lib/formato";
+
 /**
  * OBRAPRO CHILE — Identidad visual de los documentos PDF
  *
@@ -35,7 +37,11 @@ export const COLOR_DOC = {
 /** Igual que COLOR_DOC pero en RGB, para jsPDF. */
 export function rgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16),
+  ];
 }
 
 export const FUENTE = {
@@ -45,15 +51,23 @@ export const FUENTE = {
 } as const;
 
 const MESES = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
 ];
 
 /** "$1.207.709" — pesos chilenos sin decimales. Negativos con signo menos. */
 export function fmtCLP(n: number | null | undefined): string {
-  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  const abs = Math.round(Math.abs(n)).toLocaleString("es-CL");
-  return `${n < 0 ? "-" : ""}$${abs}`;
+  return formatCLP(n);
 }
 
 /** "2026-10" → "Octubre 2026". */
@@ -61,7 +75,9 @@ export function periodoEnPalabras(periodo: string | undefined): string {
   const m = /^(\d{4})-(\d{2})$/.exec(periodo || "");
   if (!m) return periodo || "—";
   const mes = MESES[Number(m[2]) - 1];
-  return mes ? `${mes[0].toUpperCase()}${mes.slice(1)} ${m[1]}` : periodo || "—";
+  return mes
+    ? `${mes[0].toUpperCase()}${mes.slice(1)} ${m[1]}`
+    : periodo || "—";
 }
 
 /**
@@ -70,22 +86,18 @@ export function periodoEnPalabras(periodo: string | undefined): string {
  * de zona horaria); el resto se muestra en hora de Chile.
  */
 export function fmtFechaDoc(valor: unknown): string {
-  if (!valor) return "—";
+  if (!valor) return "Sin registro";
   if (typeof valor === "string") {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
-    return m ? `${m[3]}-${m[2]}-${m[1]}` : valor;
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
   }
   const ts = valor as { toDate?: () => Date };
-  const d = typeof ts.toDate === "function" ? ts.toDate() : valor instanceof Date ? valor : null;
-  if (!d || Number.isNaN(d.getTime())) return "—";
-  const p = new Intl.DateTimeFormat("es-CL", {
-    timeZone: "America/Santiago",
+  const fecha = typeof ts.toDate === "function" ? ts.toDate() : valor;
+  return formatFechaConOpciones(fecha as Date | string | number, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
-  }).formatToParts(d);
-  const v = (t: string) => p.find((x) => x.type === t)?.value ?? "";
-  return `${v("day")}-${v("month")}-${v("year")}`;
+  });
 }
 
 /** "8 de octubre de 2026" — para textos corridos (cartas, certificados). */
@@ -98,11 +110,62 @@ export function fechaLarga(valor: unknown): string {
 
 // ─── Montos en palabras ─────────────────────────────────────────────────────
 
-const UNIDADES = ["", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve",
-  "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve",
-  "veinte", "veintiún", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
-const DECENAS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
-const CENTENAS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+const UNIDADES = [
+  "",
+  "un",
+  "dos",
+  "tres",
+  "cuatro",
+  "cinco",
+  "seis",
+  "siete",
+  "ocho",
+  "nueve",
+  "diez",
+  "once",
+  "doce",
+  "trece",
+  "catorce",
+  "quince",
+  "dieciséis",
+  "diecisiete",
+  "dieciocho",
+  "diecinueve",
+  "veinte",
+  "veintiún",
+  "veintidós",
+  "veintitrés",
+  "veinticuatro",
+  "veinticinco",
+  "veintiséis",
+  "veintisiete",
+  "veintiocho",
+  "veintinueve",
+];
+const DECENAS = [
+  "",
+  "",
+  "",
+  "treinta",
+  "cuarenta",
+  "cincuenta",
+  "sesenta",
+  "setenta",
+  "ochenta",
+  "noventa",
+];
+const CENTENAS = [
+  "",
+  "ciento",
+  "doscientos",
+  "trescientos",
+  "cuatrocientos",
+  "quinientos",
+  "seiscientos",
+  "setecientos",
+  "ochocientos",
+  "novecientos",
+];
 
 function menorDeMil(n: number): string {
   if (n === 0) return "";
@@ -130,7 +193,10 @@ export function montoEnPalabras(monto: number): string {
   const miles = Math.floor((n % 1_000_000) / 1000);
   const resto = n % 1000;
   const partes: string[] = [];
-  if (millones) partes.push(millones === 1 ? "un millón" : `${menorDeMil(millones)} millones`);
+  if (millones)
+    partes.push(
+      millones === 1 ? "un millón" : `${menorDeMil(millones)} millones`,
+    );
   if (miles) partes.push(miles === 1 ? "mil" : `${menorDeMil(miles)} mil`);
   if (resto) partes.push(menorDeMil(resto));
   // "un millón de pesos" / "dos millones de pesos" cuando no hay miles ni unidades.

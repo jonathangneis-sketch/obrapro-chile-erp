@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -32,7 +33,12 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
-import { esFechaVencida, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } from "@/lib/utils/fechaChile";
+import {
+  esFechaVencida,
+  fechaISOLocal,
+  fechaISOLocalMasDias,
+  formatFechaCL,
+} from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 /**
@@ -44,11 +50,15 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 // ── Estilos del design system (Tailwind) ──────────────────────────────────────
 
-const inputClasses = "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
-const labelClasses = "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
+const inputClasses =
+  "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+const labelClasses =
+  "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
-const btnPrimary = "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
-const btnGhost = "flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]";
+const btnPrimary =
+  "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
+const btnGhost =
+  "flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]";
 
 // ── Componente principal ──────────────────────────────────────────────────────
 
@@ -62,10 +72,17 @@ export default function FacturacionPage() {
   const [saving, setSaving] = useState(false);
   const [emitirDteAutomatico, setEmitirDteAutomatico] = useState(false);
   const [dteDisponible, setDteDisponible] = useState(false);
-  const [dteAmbiente, setDteAmbiente] = useState<"sandbox" | "produccion" | undefined>();
+  const [dteAmbiente, setDteAmbiente] = useState<
+    "sandbox" | "produccion" | undefined
+  >();
   const [dteAfecta, setDteAfecta] = useState(true);
   const [dteDescripcion, setDteDescripcion] = useState("");
-  const [receptor, setReceptor] = useState({ giro: "", direccion: "", comuna: "", email: "" });
+  const [receptor, setReceptor] = useState({
+    giro: "",
+    direccion: "",
+    comuna: "",
+    email: "",
+  });
   const [dteOcupado, setDteOcupado] = useState<string | null>(null);
   // Clave de idempotencia de ESTA emisión: se conserva si el resultado fue incierto
   // (timeout) para que el reintento no emita un segundo documento.
@@ -86,7 +103,9 @@ export default function FacturacionPage() {
 
   const cargarFacturas = useCallback(async () => {
     if (!sesion?.organizationId) return;
-    const docs = await finanzasApplicationService.listarFacturas(sesion.organizationId);
+    const docs = await finanzasApplicationService.listarFacturas(
+      sesion.organizationId,
+    );
     docs.sort(
       (a, b) =>
         new Date(a.fechaVencimiento).getTime() -
@@ -133,7 +152,11 @@ export default function FacturacionPage() {
 
   // OC a las que se puede asociar una factura de compra (3-way match).
   useEffect(() => {
-    if (!showForm || formData.tipo !== "Recibida (Compra)" || !sesion?.organizationId) {
+    if (
+      !showForm ||
+      formData.tipo !== "Recibida (Compra)" ||
+      !sesion?.organizationId
+    ) {
       return;
     }
     let cancelado = false;
@@ -142,7 +165,12 @@ export default function FacturacionPage() {
         if (cancelado) return;
         setOcsDisponibles(
           ocs.filter((o) =>
-            ["APROBADA", "ENVIADA", "RECEPCIONADA_PARCIAL", "RECEPCIONADA"].includes(o.estado),
+            [
+              "APROBADA",
+              "ENVIADA",
+              "RECEPCIONADA_PARCIAL",
+              "RECEPCIONADA",
+            ].includes(o.estado),
           ),
         );
       })
@@ -187,8 +215,14 @@ export default function FacturacionPage() {
     if (!validarRUT(rutReceptor)) {
       throw new Error("El RUT del cliente (receptor) no es válido.");
     }
-    if (!receptor.giro.trim() || !receptor.direccion.trim() || !receptor.comuna.trim()) {
-      throw new Error("Completa giro, dirección y comuna del cliente: el SII los exige en la factura.");
+    if (
+      !receptor.giro.trim() ||
+      !receptor.direccion.trim() ||
+      !receptor.comuna.trim()
+    ) {
+      throw new Error(
+        "Completa giro, dirección y comuna del cliente: el SII los exige en la factura.",
+      );
     }
     const token = await user?.getIdToken();
     if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
@@ -233,7 +267,8 @@ export default function FacturacionPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emitirDte = emitirDteAutomatico && formData.tipo === "Emitida (Venta)";
+    const emitirDte =
+      emitirDteAutomatico && formData.tipo === "Emitida (Venta)";
     if (
       !sesion?.organizationId ||
       (!emitirDte && !formData.numeroFactura) ||
@@ -256,7 +291,8 @@ export default function FacturacionPage() {
           tipo: formData.tipo!,
           monto: formData.monto ?? 0,
           fechaEmision: formData.fechaEmision ?? fechaISOLocal(),
-          fechaVencimiento: formData.fechaVencimiento ?? fechaISOLocalMasDias(30),
+          fechaVencimiento:
+            formData.fechaVencimiento ?? fechaISOLocalMasDias(30),
           estado: (formData.estado as FacturaFinanzas["estado"]) ?? "Pendiente",
           ...(formData.tipo === "Recibida (Compra)" && ocId
             ? {
@@ -291,11 +327,20 @@ export default function FacturacionPage() {
     try {
       const token = await user?.getIdToken();
       if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
-      const r = await emitirDTE(token, { documento: "factura", facturaId: factura.id });
+      const r = await emitirDTE(token, {
+        documento: "factura",
+        facturaId: factura.id,
+      });
       await cargarFacturas();
-      toast.success(`DTE ${r.folio} emitido (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}).`);
+      toast.success(
+        `DTE ${r.folio} emitido (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}).`,
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo reintentar la emisión.");
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "No se pudo reintentar la emisión.",
+      );
       await cargarFacturas().catch(() => undefined);
     } finally {
       setDteOcupado(null);
@@ -308,10 +353,16 @@ export default function FacturacionPage() {
       const token = await user?.getIdToken();
       if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
       const r = await consultarEstadoDTEApi(token, "factura", factura.id);
-      setItems((prev) => prev.map((it) => (it.id === factura.id ? { ...it, estadoDTE: r.estado } : it)));
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === factura.id ? { ...it, estadoDTE: r.estado } : it,
+        ),
+      );
       toast.success(`Estado del DTE: ${ETIQUETA_ESTADO_DTE[r.estado]}.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo consultar el estado.");
+      toast.error(
+        err instanceof Error ? err.message : "No se pudo consultar el estado.",
+      );
     } finally {
       setDteOcupado(null);
     }
@@ -323,7 +374,9 @@ export default function FacturacionPage() {
       if (!token || !factura.urlPdfDTE) throw new Error("PDF no disponible.");
       await abrirPdfDTE(token, factura.urlPdfDTE);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo abrir el PDF.");
+      toast.error(
+        err instanceof Error ? err.message : "No se pudo abrir el PDF.",
+      );
     }
   };
 
@@ -358,19 +411,19 @@ export default function FacturacionPage() {
       it.entidad.toLowerCase().includes(search.toLowerCase()),
   );
 
-  const formatCLP = (val: number) =>
-    val.toLocaleString("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    });
+  const formatCLP = (val: number) => formatCLPCanonical(val);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24 px-4 bg-transparent">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" aria-hidden />
-          <p className="text-[14px] text-[var(--text-muted)] font-medium">Cargando DTEs y facturación...</p>
+          <div
+            className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"
+            aria-hidden
+          />
+          <p className="text-[14px] text-[var(--text-muted)] font-medium">
+            Cargando DTEs y facturación...
+          </p>
         </div>
       </div>
     );
@@ -406,7 +459,11 @@ export default function FacturacionPage() {
       />
 
       <div className="relative w-full @md:w-[320px]">
-        <Search size={16} aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <Search
+          size={16}
+          aria-hidden
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+        />
         <input
           type="text"
           placeholder="Buscar folio o entidad..."
@@ -427,7 +484,7 @@ export default function FacturacionPage() {
             className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-5 @md:p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
-            
+
             <button
               onClick={() => setShowForm(false)}
               aria-label="Cerrar formulario"
@@ -447,12 +504,27 @@ export default function FacturacionPage() {
                   <input
                     type="text"
                     name="numeroFactura"
-                    value={emitirDteAutomatico && formData.tipo === "Emitida (Venta)" ? "" : formData.numeroFactura}
+                    value={
+                      emitirDteAutomatico && formData.tipo === "Emitida (Venta)"
+                        ? ""
+                        : formData.numeroFactura
+                    }
                     onChange={handleChange}
                     className={inputClasses}
-                    placeholder={emitirDteAutomatico && formData.tipo === "Emitida (Venta)" ? "Lo asigna el proveedor" : undefined}
-                    disabled={emitirDteAutomatico && formData.tipo === "Emitida (Venta)"}
-                    required={!(emitirDteAutomatico && formData.tipo === "Emitida (Venta)")}
+                    placeholder={
+                      emitirDteAutomatico && formData.tipo === "Emitida (Venta)"
+                        ? "Lo asigna el proveedor"
+                        : undefined
+                    }
+                    disabled={
+                      emitirDteAutomatico && formData.tipo === "Emitida (Venta)"
+                    }
+                    required={
+                      !(
+                        emitirDteAutomatico &&
+                        formData.tipo === "Emitida (Venta)"
+                      )
+                    }
                   />
                 </div>
                 <div className="@xl:col-span-2">
@@ -475,8 +547,12 @@ export default function FacturacionPage() {
                     className={inputClasses}
                     required
                   >
-                    <option value="Emitida (Venta)">Emitida (Venta / Por Cobrar)</option>
-                    <option value="Recibida (Compra)">Recibida (Compra / Por Pagar)</option>
+                    <option value="Emitida (Venta)">
+                      Emitida (Venta / Por Cobrar)
+                    </option>
+                    <option value="Recibida (Compra)">
+                      Recibida (Compra / Por Pagar)
+                    </option>
                   </select>
                 </div>
               </div>
@@ -533,13 +609,17 @@ export default function FacturacionPage() {
 
               {formData.tipo === "Recibida (Compra)" && (
                 <div className="mb-8 max-w-xl">
-                  <label className={labelClasses}>Orden de Compra asociada (opcional)</label>
+                  <label className={labelClasses}>
+                    Orden de Compra asociada (opcional)
+                  </label>
                   <select
                     value={ocId}
                     onChange={(e) => setOcId(e.target.value)}
                     className={inputClasses}
                   >
-                    <option value="">Sin OC (servicio, subcontrato, flete…)</option>
+                    <option value="">
+                      Sin OC (servicio, subcontrato, flete…)
+                    </option>
                     {ocsDisponibles.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.numero} · {o.proveedorNombre} · {formatCLP(o.total)}
@@ -547,8 +627,9 @@ export default function FacturacionPage() {
                     ))}
                   </select>
                   <p className="mt-2 text-[11px] text-[var(--text-muted)]">
-                    Al asociarla se valida la factura contra lo pedido y lo recibido en bodega, y
-                    reemplaza la cuenta por pagar provisoria generada por la recepción.
+                    Al asociarla se valida la factura contra lo pedido y lo
+                    recibido en bodega, y reemplaza la cuenta por pagar
+                    provisoria generada por la recepción.
                   </p>
                 </div>
               )}
@@ -557,7 +638,9 @@ export default function FacturacionPage() {
                 <div className="mb-8">
                   <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
                     <div>
-                      <label className={labelClasses}>RUT del cliente (receptor)</label>
+                      <label className={labelClasses}>
+                        RUT del cliente (receptor)
+                      </label>
                       <input
                         type="text"
                         value={rutReceptor}
@@ -572,7 +655,9 @@ export default function FacturacionPage() {
                       <input
                         type="text"
                         value={receptor.giro}
-                        onChange={(e) => setReceptor((r) => ({ ...r, giro: e.target.value }))}
+                        onChange={(e) =>
+                          setReceptor((r) => ({ ...r, giro: e.target.value }))
+                        }
                         className={inputClasses}
                         required
                       />
@@ -582,7 +667,12 @@ export default function FacturacionPage() {
                       <input
                         type="text"
                         value={receptor.direccion}
-                        onChange={(e) => setReceptor((r) => ({ ...r, direccion: e.target.value }))}
+                        onChange={(e) =>
+                          setReceptor((r) => ({
+                            ...r,
+                            direccion: e.target.value,
+                          }))
+                        }
                         className={inputClasses}
                         required
                       />
@@ -592,7 +682,9 @@ export default function FacturacionPage() {
                       <input
                         type="text"
                         value={receptor.comuna}
-                        onChange={(e) => setReceptor((r) => ({ ...r, comuna: e.target.value }))}
+                        onChange={(e) =>
+                          setReceptor((r) => ({ ...r, comuna: e.target.value }))
+                        }
                         className={inputClasses}
                         required
                       />
@@ -601,15 +693,23 @@ export default function FacturacionPage() {
                       <label className={labelClasses}>Tipo de documento</label>
                       <select
                         value={dteAfecta ? "afecta" : "exenta"}
-                        onChange={(e) => setDteAfecta(e.target.value === "afecta")}
+                        onChange={(e) =>
+                          setDteAfecta(e.target.value === "afecta")
+                        }
                         className={inputClasses}
                       >
-                        <option value="afecta">Factura afecta (33) — monto total incluye IVA 19%</option>
-                        <option value="exenta">Factura exenta (34) — sin IVA</option>
+                        <option value="afecta">
+                          Factura afecta (33) — monto total incluye IVA 19%
+                        </option>
+                        <option value="exenta">
+                          Factura exenta (34) — sin IVA
+                        </option>
                       </select>
                     </div>
                     <div className="@xl:col-span-2">
-                      <label className={labelClasses}>Descripción (línea del DTE)</label>
+                      <label className={labelClasses}>
+                        Descripción (línea del DTE)
+                      </label>
                       <input
                         type="text"
                         value={dteDescripcion}
@@ -620,18 +720,24 @@ export default function FacturacionPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelClasses}>Correo del cliente (opcional)</label>
+                      <label className={labelClasses}>
+                        Correo del cliente (opcional)
+                      </label>
                       <input
                         type="email"
                         value={receptor.email}
-                        onChange={(e) => setReceptor((r) => ({ ...r, email: e.target.value }))}
+                        onChange={(e) =>
+                          setReceptor((r) => ({ ...r, email: e.target.value }))
+                        }
                         className={inputClasses}
                       />
                     </div>
                   </div>
                   <p className="mt-3 text-[11px] text-[var(--text-muted)] max-w-3xl">
-                    Se valida el dígito verificador. El emisor sale del perfil de la empresa y el folio lo asigna tu
-                    proveedor. La fecha de emisión del DTE es la de HOY (el SII no admite fechas anteriores).
+                    Se valida el dígito verificador. El emisor sale del perfil
+                    de la empresa y el folio lo asigna tu proveedor. La fecha de
+                    emisión del DTE es la de HOY (el SII no admite fechas
+                    anteriores).
                     {dteAfecta
                       ? " El total ingresado incluye IVA; si el redondeo del IVA lo exige, el total del DTE puede diferir en $1."
                       : ""}
@@ -643,7 +749,9 @@ export default function FacturacionPage() {
                 {formData.tipo === "Emitida (Venta)" ? (
                   <label
                     className={`flex items-center gap-3 p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] transition-colors ${
-                      dteDisponible ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]" : "opacity-70 cursor-not-allowed"
+                      dteDisponible
+                        ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]"
+                        : "opacity-70 cursor-not-allowed"
                     }`}
                   >
                     <div className="relative flex items-center shrink-0">
@@ -653,12 +761,17 @@ export default function FacturacionPage() {
                         disabled={!dteDisponible}
                         onChange={(e) => {
                           setEmitirDteAutomatico(e.target.checked);
-                          if (e.target.checked && !claveDteRef.current) claveDteRef.current = crypto.randomUUID();
+                          if (e.target.checked && !claveDteRef.current)
+                            claveDteRef.current = crypto.randomUUID();
                         }}
                         className="peer sr-only"
                       />
                       <div className="w-5 h-5 rounded-none border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-all">
-                        <Check size={14} className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300" aria-hidden />
+                        <Check
+                          size={14}
+                          className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300"
+                          aria-hidden
+                        />
                       </div>
                     </div>
                     <div className="flex flex-col min-w-0">
@@ -672,30 +785,36 @@ export default function FacturacionPage() {
                       </span>
                     </div>
                   </label>
-                ) : <div />}
+                ) : (
+                  <div />
+                )}
 
                 <div className="flex flex-wrap justify-end gap-4">
                   <button
                     type="button"
-                  onClick={() => setShowForm(false)}
-                  className={btnGhost}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className={btnPrimary}
-                >
-                  {saving ? (
-                    emitirDteAutomatico ? "Emitiendo DTE..." : "Registrando..."
-                  ) : (
-                    <>
-                      <Check size={16} aria-hidden /> Guardar Factura
-                    </>
-                  )}
-                </button>
-              </div>
+                    onClick={() => setShowForm(false)}
+                    className={btnGhost}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className={btnPrimary}
+                  >
+                    {saving ? (
+                      emitirDteAutomatico ? (
+                        "Emitiendo DTE..."
+                      ) : (
+                        "Registrando..."
+                      )
+                    ) : (
+                      <>
+                        <Check size={16} aria-hidden /> Guardar Factura
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </form>
           </motion.div>
@@ -705,7 +824,11 @@ export default function FacturacionPage() {
       {/* Listado */}
       {items.length === 0 && !showForm ? (
         <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none">
-          <FileText size={40} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" aria-hidden />
+          <FileText
+            size={40}
+            className="mx-auto mb-4 text-[var(--text-muted)] opacity-50"
+            aria-hidden
+          />
           <p className="text-[14px] font-medium text-[var(--text-muted)] uppercase tracking-wider m-0">
             No hay facturas en el sistema contable.
           </p>
@@ -752,8 +875,11 @@ export default function FacturacionPage() {
                         `}
                       >
                         <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
-                          {item.estadoDTE === "emitiendo" || item.estadoDTE === "error" ? (
-                            <span className="text-[var(--text-muted)]">Sin folio</span>
+                          {item.estadoDTE === "emitiendo" ||
+                          item.estadoDTE === "error" ? (
+                            <span className="text-[var(--text-muted)]">
+                              Sin folio
+                            </span>
                           ) : (
                             <>F-{item.numeroFactura}</>
                           )}
@@ -764,19 +890,23 @@ export default function FacturacionPage() {
                         <td className="px-6 py-4">
                           {item.tipo.includes("Emitida") ? (
                             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-success)]">
-                              <ArrowUpRight size={14} aria-hidden /> Emitida (Por Cobrar)
+                              <ArrowUpRight size={14} aria-hidden /> Emitida
+                              (Por Cobrar)
                             </span>
                           ) : (
                             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-error)]">
-                              <ArrowDownLeft size={14} aria-hidden /> Recibida (Por Pagar)
+                              <ArrowDownLeft size={14} aria-hidden /> Recibida
+                              (Por Pagar)
                             </span>
                           )}
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`
+                          <span
+                            className={`
                             flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[12px] font-medium
                             ${vencida ? "text-[var(--status-error)] font-bold" : "text-[var(--text-secondary)]"}
-                          `}>
+                          `}
+                          >
                             {vencida && <AlertCircle size={14} aria-hidden />}
                             {formatFechaCL(item.fechaVencimiento)}
                           </span>
@@ -802,13 +932,17 @@ export default function FacturacionPage() {
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                                   item.estadoDTE === "aceptado"
                                     ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]"
-                                    : item.estadoDTE === "rechazado" || item.estadoDTE === "error"
+                                    : item.estadoDTE === "rechazado" ||
+                                        item.estadoDTE === "error"
                                       ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]"
                                       : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]"
                                 }`}
                               >
-                                DTE {item.tipoDTE ?? ""} · {ETIQUETA_ESTADO_DTE[item.estadoDTE]}
-                                {item.ambienteDTE === "sandbox" ? " · PRUEBA" : ""}
+                                DTE {item.tipoDTE ?? ""} ·{" "}
+                                {ETIQUETA_ESTADO_DTE[item.estadoDTE]}
+                                {item.ambienteDTE === "sandbox"
+                                  ? " · PRUEBA"
+                                  : ""}
                               </span>
                               {item.urlPdfDTE && item.folioDTE && (
                                 <button
@@ -826,17 +960,20 @@ export default function FacturacionPage() {
                                   onClick={() => void actualizarEstadoDte(item)}
                                   className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] font-bold hover:underline disabled:opacity-50"
                                 >
-                                  <RefreshCw size={11} aria-hidden /> Actualizar estado
+                                  <RefreshCw size={11} aria-hidden /> Actualizar
+                                  estado
                                 </button>
                               )}
-                              {(item.estadoDTE === "emitiendo" || item.estadoDTE === "error") && (
+                              {(item.estadoDTE === "emitiendo" ||
+                                item.estadoDTE === "error") && (
                                 <button
                                   type="button"
                                   disabled={dteOcupado === item.id}
                                   onClick={() => void reintentarEmision(item)}
                                   className="flex items-center gap-1 text-[11px] text-[var(--status-warning)] font-bold hover:underline disabled:opacity-50"
                                 >
-                                  <RefreshCw size={11} aria-hidden /> Reintentar emisión
+                                  <RefreshCw size={11} aria-hidden /> Reintentar
+                                  emisión
                                 </button>
                               )}
                             </div>
@@ -866,7 +1003,9 @@ export default function FacturacionPage() {
                                 onClick={() => updateEstado(item, "Pagada")}
                                 className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
                               >
-                                {item.tipo.toLowerCase().startsWith("emitida") ? "Cobrada" : "Pagada"}
+                                {item.tipo.toLowerCase().startsWith("emitida")
+                                  ? "Cobrada"
+                                  : "Pagada"}
                               </button>
                               <button
                                 onClick={() => {

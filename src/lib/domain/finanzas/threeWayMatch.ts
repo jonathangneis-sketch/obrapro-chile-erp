@@ -19,6 +19,7 @@
  * expone y la UI puede mostrar antes de que alguien apruebe el pago.
  */
 
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import type { OrdenCompra, ItemOC } from "@/types/abastecimiento";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 
@@ -86,11 +87,14 @@ export function validarThreeWayMatch(
     return {
       valido: true,
       severidadMaxima: "ok",
-      issues: [{
-        dimension: "existencia",
-        severity: "ok",
-        mensaje: "Factura sin OC asociada (servicio/subcontrato). No aplica 3-way match.",
-      }],
+      issues: [
+        {
+          dimension: "existencia",
+          severity: "ok",
+          mensaje:
+            "Factura sin OC asociada (servicio/subcontrato). No aplica 3-way match.",
+        },
+      ],
       montoFactura: factura.monto,
     };
   }
@@ -110,7 +114,12 @@ export function validarThreeWayMatch(
   }
 
   // Estado de la OC: solo RECEPCIONADA, RECEPCIONADA_PARCIAL o ENVIADA son válidos
-  const estadosValidos = ["RECEPCIONADA", "RECEPCIONADA_PARCIAL", "ENVIADA", "APROBADA"];
+  const estadosValidos = [
+    "RECEPCIONADA",
+    "RECEPCIONADA_PARCIAL",
+    "ENVIADA",
+    "APROBADA",
+  ];
   if (!estadosValidos.includes(oc.estado)) {
     issues.push({
       dimension: "existencia",
@@ -139,7 +148,8 @@ export function validarThreeWayMatch(
 
   for (const item of oc.items) {
     const recibido = item.cantidadRecibidaAcumulada ?? 0;
-    const precioEfectivo = item.precioUnitario * (1 - (item.descuento || 0) / 100);
+    const precioEfectivo =
+      item.precioUnitario * (1 - (item.descuento || 0) / 100);
 
     montoRecibido += recibido * precioEfectivo;
 
@@ -175,8 +185,8 @@ export function validarThreeWayMatch(
       dimension: "monto",
       severity: "error",
       mensaje:
-        `El monto de la factura ($${montoFactura.toLocaleString("es-CL")}) ` +
-        `excede el total de la OC ${oc.numero} ($${montoOC.toLocaleString("es-CL")}) ` +
+        `El monto de la factura (${formatCLPCanonical(montoFactura)}) ` +
+        `excede el total de la OC ${oc.numero} (${formatCLPCanonical(montoOC)}) ` +
         `en un ${(pctDiffVsOC * 100).toFixed(1)}%.`,
       esperado: montoOC,
       real: montoFactura,
@@ -187,8 +197,8 @@ export function validarThreeWayMatch(
       dimension: "monto",
       severity: "warning",
       mensaje:
-        `El monto de la factura ($${montoFactura.toLocaleString("es-CL")}) ` +
-        `difiere del total de la OC ${oc.numero} ($${montoOC.toLocaleString("es-CL")}) ` +
+        `El monto de la factura (${formatCLPCanonical(montoFactura)}) ` +
+        `difiere del total de la OC ${oc.numero} (${formatCLPCanonical(montoOC)}) ` +
         `en un ${(pctDiffVsOC * 100).toFixed(1)}%. Puede ser recepción parcial.`,
       esperado: montoOC,
       real: montoFactura,
@@ -200,15 +210,19 @@ export function validarThreeWayMatch(
     // Agregar IVA al monto recibido (los precios unitarios de la OC son netos)
     const montoRecibidoConIVA = Math.round(montoRecibido * 1.19);
     const diffVsRecibido = Math.abs(montoFactura - montoRecibidoConIVA);
-    const pctDiffVsRecibido = montoRecibidoConIVA > 0 ? diffVsRecibido / montoRecibidoConIVA : 0;
+    const pctDiffVsRecibido =
+      montoRecibidoConIVA > 0 ? diffVsRecibido / montoRecibidoConIVA : 0;
 
-    if (montoFactura > montoRecibidoConIVA && pctDiffVsRecibido > TOLERANCIA_MONTO_PCT) {
+    if (
+      montoFactura > montoRecibidoConIVA &&
+      pctDiffVsRecibido > TOLERANCIA_MONTO_PCT
+    ) {
       issues.push({
         dimension: "monto",
         severity: "error",
         mensaje:
-          `El monto de la factura ($${montoFactura.toLocaleString("es-CL")}) excede ` +
-          `lo efectivamente recibido ($${montoRecibidoConIVA.toLocaleString("es-CL")} con IVA) ` +
+          `El monto de la factura (${formatCLPCanonical(montoFactura)}) excede ` +
+          `lo efectivamente recibido (${formatCLPCanonical(montoRecibidoConIVA)} con IVA) ` +
           `en un ${(pctDiffVsRecibido * 100).toFixed(1)}%.`,
         esperado: montoRecibidoConIVA,
         real: montoFactura,
@@ -221,7 +235,7 @@ export function validarThreeWayMatch(
     issues.push({
       dimension: "monto",
       severity: "ok",
-      mensaje: `3-way match OK — Factura ($${montoFactura.toLocaleString("es-CL")}) coincide con OC ${oc.numero}.`,
+      mensaje: `3-way match OK — Factura (${formatCLPCanonical(montoFactura)}) coincide con OC ${oc.numero}.`,
     });
   }
 
@@ -251,7 +265,7 @@ export function validarThreeWayMatchBatch(
 ): Map<string, ThreeWayMatchResult> {
   const resultados = new Map<string, ThreeWayMatchResult>();
   for (const factura of facturas) {
-    const oc = factura.ocId ? ocs.get(factura.ocId) ?? null : null;
+    const oc = factura.ocId ? (ocs.get(factura.ocId) ?? null) : null;
     resultados.set(factura.id, validarThreeWayMatch(factura, oc));
   }
   return resultados;

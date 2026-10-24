@@ -2,39 +2,39 @@ export const DS = {
   colors: {
     // Marca ObraPro: tinta y papel; el naranja es el único acento.
     // (Antes "Blueprint Blue" #2D6BE4: el azul ya no es parte de la identidad.)
-    primary: "#050505", // Tinta
-    primaryLight: "#27272A", // Tinta suave (hover)
-    accent: "#F97316", // ObraPro Orange
-    accentLight: "#FFF1EA", // Naranja muy suave para fondos
+    primary: "var(--text-primary)",
+    primaryLight: "var(--bg-elevated)",
+    accent: "var(--primary)",
+    accentLight: "var(--primary-muted)",
 
     // Status
-    success: "#16a34a",
-    successBg: "#f0fdf4",
-    successBorder: "#bbf7d0",
-    warning: "#d97706",
-    warningBg: "#fffbeb",
-    warningBorder: "#fde68a",
-    danger: "#dc2626",
-    dangerBg: "#fef2f2",
-    dangerBorder: "#fecaca",
+    success: "var(--status-success)",
+    successBg: "color-mix(in srgb, var(--status-success) 8%, transparent)",
+    successBorder: "color-mix(in srgb, var(--status-success) 45%, transparent)",
+    warning: "var(--status-warning)",
+    warningBg: "color-mix(in srgb, var(--status-warning) 8%, transparent)",
+    warningBorder: "color-mix(in srgb, var(--status-warning) 45%, transparent)",
+    danger: "var(--status-error)",
+    dangerBg: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+    dangerBorder: "color-mix(in srgb, var(--status-error) 45%, transparent)",
     // Informativo: gris neutro (no azul).
-    info: "#475569",
-    infoBg: "#f4f4f5",
-    infoBorder: "#d4d4d8",
+    info: "var(--status-info)",
+    infoBg: "var(--bg-elevated)",
+    infoBorder: "var(--border-default)",
 
     // Neutrals (low-stress palette)
-    surface: "#ffffff",
-    surfaceAlt: "#fafafa",
-    surfaceMuted: "#f4f4f0",
-    border: "#e4e4e7",
-    borderLight: "#f4f4f5",
-    borderStrong: "#cbd5e1",
+    surface: "var(--bg-surface)",
+    surfaceAlt: "var(--bg-elevated)",
+    surfaceMuted: "var(--bg-base)",
+    border: "var(--border-default)",
+    borderLight: "var(--border-subtle)",
+    borderStrong: "var(--border-strong)",
 
     // Typography
-    text: "#050505",
-    textSecondary: "#374151",
-    textMuted: "#6b7280",
-    textFaint: "#9ca3af",
+    text: "var(--text-primary)",
+    textSecondary: "var(--text-secondary)",
+    textMuted: "var(--text-muted)",
+    textFaint: "var(--text-muted)",
   },
   fonts: {
     heading: "'Inter', 'Outfit', sans-serif",
@@ -42,47 +42,47 @@ export const DS = {
     mono: "'JetBrains Mono', 'Fira Code', 'Courier New', monospace",
   },
   radius: {
-    sm: "6px",
-    md: "10px",
-    lg: "14px",
-    xl: "20px",
+    sm: "0px",
+    md: "0px",
+    lg: "0px",
+    xl: "0px",
   },
   shadow: {
-    sm: "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
-    md: "0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)",
-    lg: "0 8px 24px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.04)",
+    sm: "none",
+    md: "none",
+    lg: "none",
   },
   // Especialidades: se distinguen por rótulo e ícono, NO por color de marca.
   // La forma de los datos se conserva (PlanillaTecnica y TablaResultados la
   // leen); los cuatro valores son iguales: tinta sobre papel y grises.
   specialty: {
     electrico: {
-      bg: "#fafafa",
-      border: "#d4d4d8",
-      text: "#27272a",
-      icon: "#52525b",
-      header: "#050505",
+      bg: "var(--bg-elevated)",
+      border: "var(--border-default)",
+      text: "var(--text-primary)",
+      icon: "var(--text-secondary)",
+      header: "var(--text-primary)",
     },
     sanitario: {
-      bg: "#fafafa",
-      border: "#d4d4d8",
-      text: "#27272a",
-      icon: "#52525b",
-      header: "#050505",
+      bg: "var(--bg-elevated)",
+      border: "var(--border-default)",
+      text: "var(--text-primary)",
+      icon: "var(--text-secondary)",
+      header: "var(--text-primary)",
     },
     gas: {
-      bg: "#fafafa",
-      border: "#d4d4d8",
-      text: "#27272a",
-      icon: "#52525b",
-      header: "#050505",
+      bg: "var(--bg-elevated)",
+      border: "var(--border-default)",
+      text: "var(--text-primary)",
+      icon: "var(--text-secondary)",
+      header: "var(--text-primary)",
     },
     termico: {
-      bg: "#fafafa",
-      border: "#d4d4d8",
-      text: "#27272a",
-      icon: "#52525b",
-      header: "#050505",
+      bg: "var(--bg-elevated)",
+      border: "var(--border-default)",
+      text: "var(--text-primary)",
+      icon: "var(--text-secondary)",
+      header: "var(--text-primary)",
     },
   },
 } as const;

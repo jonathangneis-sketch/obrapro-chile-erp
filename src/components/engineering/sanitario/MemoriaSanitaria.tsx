@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 import React, {
   useState,
@@ -764,7 +765,7 @@ export default function MemoriaSanitaria({
         lng: "-70.6483",
         address: "Av. Principal 1234, Santiago",
       },
-      date: new Date().toLocaleDateString("es-CL"),
+      date: formatFechaConOpciones(new Date()),
       bomData: bomMaterials,
       method: "EQUIVALENT_LENGTH",
       redAPResult,

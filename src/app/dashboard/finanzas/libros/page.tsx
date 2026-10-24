@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
@@ -14,8 +15,7 @@ import { libroToCsv } from "@/lib/domain/finanzas/libroCsv";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 const mesActual = () => fechaISOLocal().slice(0, 7);
 
 const ETIQUETA: Record<string, string> = {
@@ -45,7 +45,9 @@ function LibrosModule() {
     }
     try {
       const repo = new FinanzasRepository();
-      const proyectos = await new ProjectRepository().listByOrganization(organizationId);
+      const proyectos = await new ProjectRepository().listByOrganization(
+        organizationId,
+      );
       const [g, e] = await Promise.all([
         Promise.all(proyectos.map((p) => repo.listGastos(p.id))),
         Promise.all(proyectos.map((p) => repo.listEstadosDePago(p.id))),
@@ -54,7 +56,9 @@ function LibrosModule() {
       setEdps(e.flat());
     } catch (err) {
       console.error("Error cargando fuentes de los libros:", err);
-      toast.error("No se pudieron cargar los gastos y estados de pago de los proyectos.");
+      toast.error(
+        "No se pudieron cargar los gastos y estados de pago de los proyectos.",
+      );
     }
   }, [organizationId, authLoading, isAnonymous]);
 
@@ -67,8 +71,16 @@ function LibrosModule() {
     let cancelado = false;
     setLoading(true);
     Promise.all([
-      finanzasApplicationService.generarLibroCompras(organizationId, periodo, gastos),
-      finanzasApplicationService.generarLibroVentas(organizationId, periodo, edps),
+      finanzasApplicationService.generarLibroCompras(
+        organizationId,
+        periodo,
+        gastos,
+      ),
+      finanzasApplicationService.generarLibroVentas(
+        organizationId,
+        periodo,
+        edps,
+      ),
     ])
       .then(([c, v]) => {
         if (cancelado) return;
@@ -77,7 +89,8 @@ function LibrosModule() {
       })
       .catch((err) => {
         console.error("Error generando libros:", err);
-        if (!cancelado) toast.error("No se pudieron generar los libros del periodo.");
+        if (!cancelado)
+          toast.error("No se pudieron generar los libros del periodo.");
       })
       .finally(() => {
         if (!cancelado) setLoading(false);
@@ -96,7 +109,9 @@ function LibrosModule() {
 
   const exportar = () => {
     if (!libro) return;
-    const blob = new Blob([libroToCsv(libro)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([libroToCsv(libro)], {
+      type: "text/csv;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -116,43 +131,65 @@ function LibrosModule() {
         descripcion="Registro mensual de documentos tributarios, calculado desde tus facturas, gastos de proyecto, estados de pago y notas de crédito/débito (Art. 59 DL 825)."
         className="!mb-0"
         acciones={
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className="block mb-1 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
-              Periodo
-            </label>
-            <input
-              type="month"
-              value={periodo}
-              onChange={(e) => e.target.value && setPeriodo(e.target.value)}
-              className="px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
-            />
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block mb-1 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
+                Periodo
+              </label>
+              <input
+                type="month"
+                value={periodo}
+                onChange={(e) => e.target.value && setPeriodo(e.target.value)}
+                className="px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              />
+            </div>
+            <button
+              onClick={exportar}
+              disabled={!libro || libro.cantidadDocumentos === 0}
+              className="flex items-center gap-2 px-4 py-2 border border-[var(--text-primary)] text-[12px] font-mono font-bold uppercase hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-40 disabled:pointer-events-none"
+            >
+              <Download size={14} /> CSV
+            </button>
           </div>
-          <button
-            onClick={exportar}
-            disabled={!libro || libro.cantidadDocumentos === 0}
-            className="flex items-center gap-2 px-4 py-2 border border-[var(--text-primary)] text-[12px] font-mono font-bold uppercase hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-40 disabled:pointer-events-none"
-          >
-            <Download size={14} /> CSV
-          </button>
-        </div>
         }
       />
 
       {/* Resumen IVA del periodo */}
       <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
         {[
-          { label: "IVA débito (ventas)", v: libroVentas?.totalIva, tok: "--status-error" },
-          { label: "IVA crédito (compras)", v: libroCompras?.totalIva, tok: "--status-success" },
           {
-            label: posicionIva !== null && posicionIva < 0 ? "Remanente a favor" : "IVA a pagar",
+            label: "IVA débito (ventas)",
+            v: libroVentas?.totalIva,
+            tok: "--status-error",
+          },
+          {
+            label: "IVA crédito (compras)",
+            v: libroCompras?.totalIva,
+            tok: "--status-success",
+          },
+          {
+            label:
+              posicionIva !== null && posicionIva < 0
+                ? "Remanente a favor"
+                : "IVA a pagar",
             v: posicionIva === null ? undefined : Math.abs(posicionIva),
-            tok: posicionIva !== null && posicionIva < 0 ? "--status-success" : "--status-warning",
+            tok:
+              posicionIva !== null && posicionIva < 0
+                ? "--status-success"
+                : "--status-warning",
           },
         ].map((k) => (
-          <div key={k.label} className="p-5 min-w-0 bg-[var(--bg-surface)] border border-[var(--border-default)]">
-            <p className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">{k.label}</p>
-            <p className="text-2xl font-mono font-black mt-2 whitespace-nowrap tabular-nums truncate" style={{ color: `var(${k.tok})` }}>
+          <div
+            key={k.label}
+            className="p-5 min-w-0 bg-[var(--bg-surface)] border border-[var(--border-default)]"
+          >
+            <p className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
+              {k.label}
+            </p>
+            <p
+              className="text-2xl font-mono font-black mt-2 whitespace-nowrap tabular-nums truncate"
+              style={{ color: `var(${k.tok})` }}
+            >
               {loading || k.v === undefined ? "--" : fmt(k.v)}
             </p>
           </div>
@@ -171,7 +208,10 @@ function LibrosModule() {
                 : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
-            Libro de {t} {(t === "compras" ? libroCompras : libroVentas) ? `(${(t === "compras" ? libroCompras : libroVentas)!.cantidadDocumentos})` : ""}
+            Libro de {t}{" "}
+            {(t === "compras" ? libroCompras : libroVentas)
+              ? `(${(t === "compras" ? libroCompras : libroVentas)!.cantidadDocumentos})`
+              : ""}
           </button>
         ))}
       </div>
@@ -185,7 +225,15 @@ function LibrosModule() {
         <table className="w-full text-left min-w-[860px]">
           <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)]">
             <tr>
-              {["Tipo", "Folio", "Fecha", "Contraparte", "Neto", "IVA", "Total"].map((h, i) => (
+              {[
+                "Tipo",
+                "Folio",
+                "Fecha",
+                "Contraparte",
+                "Neto",
+                "IVA",
+                "Total",
+              ].map((h, i) => (
                 <th
                   key={h}
                   className={`px-4 py-3 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${i >= 4 ? "text-right" : ""}`}
@@ -198,40 +246,82 @@ function LibrosModule() {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-[var(--text-muted)]">
-                  <Loader2 size={18} className="animate-spin inline-block mr-2" /> Generando libro...
+                <td
+                  colSpan={7}
+                  className="px-4 py-10 text-center text-[var(--text-muted)]"
+                >
+                  <Loader2
+                    size={18}
+                    className="animate-spin inline-block mr-2"
+                  />{" "}
+                  Generando libro...
                 </td>
               </tr>
             )}
-            {!loading && libro?.lineas.map((l) => {
-              const s = l.esAnulacion ? -1 : 1;
-              return (
-                <tr key={`${l.tipoDocumento}-${l.documentoId}`} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]">
-                  <td className="px-4 py-3 text-[12px] font-mono font-bold whitespace-nowrap">
-                    <span style={l.esAnulacion ? { color: "var(--status-error)" } : undefined}>{ETIQUETA[l.tipoDocumento] ?? l.tipoDocumento}</span>
-                  </td>
-                  <td className="px-4 py-3 text-[12px] font-mono whitespace-nowrap">{l.folio}</td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">{formatFechaCL(l.fechaEmision)}</td>
-                  <td className="px-4 py-3 text-[12px]">
-                    {l.razonSocial}
-                    {l.rutContraparte && <span className="block text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">{l.rutContraparte}</span>}
-                  </td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-right whitespace-nowrap tabular-nums">{fmt(l.montoNeto * s)}</td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-right whitespace-nowrap tabular-nums">{fmt(l.montoIva * s)}</td>
-                  <td className="px-4 py-3 text-[12px] font-mono font-bold text-right whitespace-nowrap tabular-nums">{fmt(l.montoTotal * s)}</td>
-                </tr>
-              );
-            })}
+            {!loading &&
+              libro?.lineas.map((l) => {
+                const s = l.esAnulacion ? -1 : 1;
+                return (
+                  <tr
+                    key={`${l.tipoDocumento}-${l.documentoId}`}
+                    className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]"
+                  >
+                    <td className="px-4 py-3 text-[12px] font-mono font-bold whitespace-nowrap">
+                      <span
+                        style={
+                          l.esAnulacion
+                            ? { color: "var(--status-error)" }
+                            : undefined
+                        }
+                      >
+                        {ETIQUETA[l.tipoDocumento] ?? l.tipoDocumento}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-[12px] font-mono whitespace-nowrap">
+                      {l.folio}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+                      {formatFechaCL(l.fechaEmision)}
+                    </td>
+                    <td className="px-4 py-3 text-[12px]">
+                      {l.razonSocial}
+                      {l.rutContraparte && (
+                        <span className="block text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                          {l.rutContraparte}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] font-mono text-right whitespace-nowrap tabular-nums">
+                      {fmt(l.montoNeto * s)}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] font-mono text-right whitespace-nowrap tabular-nums">
+                      {fmt(l.montoIva * s)}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] font-mono font-bold text-right whitespace-nowrap tabular-nums">
+                      {fmt(l.montoTotal * s)}
+                    </td>
+                  </tr>
+                );
+              })}
           </tbody>
           {!loading && libro && libro.cantidadDocumentos > 0 && (
             <tfoot className="bg-[var(--bg-elevated)] border-t-2 border-[var(--text-primary)]">
               <tr>
-                <td colSpan={4} className="px-4 py-3 text-[11px] font-mono font-black uppercase tracking-widest">
+                <td
+                  colSpan={4}
+                  className="px-4 py-3 text-[11px] font-mono font-black uppercase tracking-widest"
+                >
                   Total · {libro.cantidadDocumentos} documentos
                 </td>
-                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">{fmt(libro.totalNeto)}</td>
-                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">{fmt(libro.totalIva)}</td>
-                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">{fmt(libro.totalGeneral)}</td>
+                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">
+                  {fmt(libro.totalNeto)}
+                </td>
+                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">
+                  {fmt(libro.totalIva)}
+                </td>
+                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">
+                  {fmt(libro.totalGeneral)}
+                </td>
               </tr>
             </tfoot>
           )}
@@ -246,10 +336,12 @@ function LibrosModule() {
       <div className="flex gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[12px] text-[var(--text-secondary)]">
         <Info size={16} className="shrink-0 mt-0.5 text-[var(--status-info)]" />
         <p className="min-w-0">
-          Las facturas registradas a nivel de organización guardan solo el monto total, por lo que su neto e IVA se
-          derivan asumiendo afectas a 19%. Las facturas exentas, las cuentas por pagar provisorias de recepción de
-          bodega y las obligaciones de nómina (sueldos, Previred) no se incluyen. Este libro es un apoyo de gestión:
-          la declaración oficial se hace con los registros del SII.
+          Las facturas registradas a nivel de organización guardan solo el monto
+          total, por lo que su neto e IVA se derivan asumiendo afectas a 19%.
+          Las facturas exentas, las cuentas por pagar provisorias de recepción
+          de bodega y las obligaciones de nómina (sueldos, Previred) no se
+          incluyen. Este libro es un apoyo de gestión: la declaración oficial se
+          hace con los registros del SII.
         </p>
       </div>
     </div>

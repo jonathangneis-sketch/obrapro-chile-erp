@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useState } from "react";
@@ -49,12 +50,7 @@ const COLOR_PLAN: Record<Plan, string> = {
   enterprise: "bg-[var(--bg-base)] text-[var(--text-primary)]",
 };
 
-const clp = (v: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(v);
+const clp = (v: number) => formatCLPCanonical(v);
 
 /** Traduce las respuestas del wizard a un plan real del catálogo. */
 function getPlanKey(
@@ -190,7 +186,9 @@ export default function OnboardingPage() {
         } catch {
           // cae al aviso de abajo
         }
-        toast.error("Tu espacio quedó creado, pero no se pudo abrir el pago. Puedes pagar desde Suscripción.");
+        toast.error(
+          "Tu espacio quedó creado, pero no se pudo abrir el pago. Puedes pagar desde Suscripción.",
+        );
         window.location.href = "/dashboard/billing";
         return;
       }

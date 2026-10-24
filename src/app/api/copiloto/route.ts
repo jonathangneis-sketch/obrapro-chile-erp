@@ -12,6 +12,10 @@
  * Obtener gratis: https://aistudio.google.com/apikey
  */
 
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import {
@@ -329,13 +333,13 @@ async function buildProjectContext(
   });
 
   // ── Armar contexto para Gemini ──
-  const today = new Date().toLocaleDateString("es-CL", {
+  const today = formatFechaConOpciones(new Date(), {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
   });
-  const clpFmt = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
+  const clpFmt = (n: number) => `${formatCLPCanonical(Math.round(n))}`;
   const pctFmt = (n: number) => `${n.toFixed(1)}%`;
 
   const variacionCosto =

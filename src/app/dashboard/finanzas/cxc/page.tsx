@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
@@ -8,13 +9,22 @@ import { motion } from "framer-motion";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
-import { ArrowUpRight, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  Search,
+  Wallet,
+  Clock3,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
 import { calcularResumenCobranza } from "@/lib/domain/finanzas/vencimientoCobranza";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
-import { ajustesPorFactura, montoVigente } from "@/lib/domain/finanzas/notasAjuste";
+import {
+  ajustesPorFactura,
+  montoVigente,
+} from "@/lib/domain/finanzas/notasAjuste";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
-
 
 // Fila normalizada — une facturas emitidas manuales (finanzas_facturacion)
 // y EDPs de proyecto aprobados por el mandante (cuentas_por_cobrar, via
@@ -40,10 +50,10 @@ interface FilaCxC {
   numeroFactura?: string;
 }
 
-const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 
 function CxcModule() {
-  const { sesion, loading: authLoading , isAnonymous } = useAuth();
+  const { sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [facturas, setFacturas] = useState<FilaCxC[]>([]);
   const [cuentas, setCuentas] = useState<FilaCxC[]>([]);
@@ -69,7 +79,11 @@ function CxcModule() {
         const emitidas = docs
           // Una factura anulada ya salió del circuito tributario: no es
           // dinero por cobrar. Antes figuraba "Pendiente" e inflaba el total.
-          .filter((f) => f.tipo.toLowerCase().includes("emitida") && f.estado !== "Anulada")
+          .filter(
+            (f) =>
+              f.tipo.toLowerCase().includes("emitida") &&
+              f.estado !== "Anulada",
+          )
           .map((f): FilaCxC => ({
             id: f.id,
             origen: "Factura",
@@ -91,21 +105,24 @@ function CxcModule() {
         if (!cancelado) setLoading(false);
       });
 
-    const unsub = FinanzasRepository.subscribeCuentasPorCobrar(organizationId, (docs) => {
-      const filas = docs.map((d): FilaCxC => {
-        const data = d.data() as Omit<CuentaPorCobrar, "id">;
-        return {
-          id: d.id,
-          origen: "EDP Proyecto",
-          referencia: data.numeroEdp ? `EDP N°${data.numeroEdp}` : "EDP",
-          entidad: data.nombreCorto ?? "Proyecto sin nombre",
-          monto: data.montoTotal ?? data.montoNeto ?? data.monto ?? 0,
-          fecha: data.fechaEmisionCxC ?? "",
-          cobrado: data.estadoCobranza === "cobrado",
-        };
-      });
-      setCuentas(filas);
-    });
+    const unsub = FinanzasRepository.subscribeCuentasPorCobrar(
+      organizationId,
+      (docs) => {
+        const filas = docs.map((d): FilaCxC => {
+          const data = d.data() as Omit<CuentaPorCobrar, "id">;
+          return {
+            id: d.id,
+            origen: "EDP Proyecto",
+            referencia: data.numeroEdp ? `EDP N°${data.numeroEdp}` : "EDP",
+            entidad: data.nombreCorto ?? "Proyecto sin nombre",
+            monto: data.montoTotal ?? data.montoNeto ?? data.monto ?? 0,
+            fecha: data.fechaEmisionCxC ?? "",
+            cobrado: data.estadoCobranza === "cobrado",
+          };
+        });
+        setCuentas(filas);
+      },
+    );
 
     return () => {
       cancelado = true;
@@ -125,7 +142,9 @@ function CxcModule() {
         });
         setFacturas((prev) =>
           prev.map((f) =>
-            f.id === fila.id ? { ...f, cobrado: true, estadoFactura: "Pagada" as const } : f,
+            f.id === fila.id
+              ? { ...f, cobrado: true, estadoFactura: "Pagada" as const }
+              : f,
           ),
         );
       } else {
@@ -148,14 +167,19 @@ function CxcModule() {
 
   const todas = useMemo(() => {
     const combinadas = [...facturas, ...cuentas];
-    combinadas.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+    combinadas.sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
+    );
     return combinadas;
   }, [facturas, cuentas]);
 
   const filtered = todas.filter((f) => {
     if (!search) return true;
     const q = search.toLowerCase();
-    return f.entidad.toLowerCase().includes(q) || f.referencia.toLowerCase().includes(q);
+    return (
+      f.entidad.toLowerCase().includes(q) ||
+      f.referencia.toLowerCase().includes(q)
+    );
   });
 
   const kpis = useMemo(() => {
@@ -222,9 +246,17 @@ function CxcModule() {
           nota={
             loading ? undefined : kpis.vencidas > 0 ? (
               <>
-                {kpis.vencidas} {kpis.vencidas === 1 ? "documento" : "documentos"}
+                {kpis.vencidas}{" "}
+                {kpis.vencidas === 1 ? "documento" : "documentos"}
                 {kpis.diasMoraMaximo > 0 && (
-                  <> · hasta <b className="text-[var(--status-error)]">{kpis.diasMoraMaximo} días</b> de mora</>
+                  <>
+                    {" "}
+                    · hasta{" "}
+                    <b className="text-[var(--status-error)]">
+                      {kpis.diasMoraMaximo} días
+                    </b>{" "}
+                    de mora
+                  </>
                 )}
               </>
             ) : (
@@ -235,7 +267,11 @@ function CxcModule() {
       </div>
 
       <div className="relative w-full @md:w-96">
-        <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <Search
+          size={16}
+          aria-hidden
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+        />
         <input
           type="text"
           placeholder="Buscar por entidad o referencia…"
@@ -255,8 +291,19 @@ function CxcModule() {
           <table className="w-full text-left min-w-[880px]">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
-                {["Origen", "Referencia", "Cliente / Proyecto", "Fecha", "Monto", "Estado", ""].map((h) => (
-                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
+                {[
+                  "Origen",
+                  "Referencia",
+                  "Cliente / Proyecto",
+                  "Fecha",
+                  "Monto",
+                  "Estado",
+                  "",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap"
+                  >
                     {h}
                   </th>
                 ))}
@@ -265,50 +312,81 @@ function CxcModule() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-[var(--text-muted)]">
-                    <Loader2 size={18} className="animate-spin inline-block mr-2" aria-hidden />
+                  <td
+                    colSpan={7}
+                    className="px-6 py-10 text-center text-[var(--text-muted)]"
+                  >
+                    <Loader2
+                      size={18}
+                      className="animate-spin inline-block mr-2"
+                      aria-hidden
+                    />
                     Cargando cuentas por cobrar...
                   </td>
                 </tr>
               )}
-              {!loading && filtered.map((f) => (
-                <tr key={`${f.origen}-${f.id}`} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                  <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
-                      f.origen === "EDP Proyecto" ? "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)]" : "bg-[var(--primary)]/10 text-[var(--primary)]"
-                    }`}>
-                      {f.origen}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">{f.referencia}</td>
-                  <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.entidad}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
-                    {formatFechaCL(f.fecha)}
-                  </td>
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono whitespace-nowrap tabular-nums">{fmt(f.monto)}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
-                      f.cobrado
-                        ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
-                        : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
-                    }`}>
-                      {f.cobrado ? "Cobrado" : "Pendiente"}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    {!f.cobrado && (
-                      <button
-                        onClick={() => marcarCobrado(f)}
-                        disabled={marcando === f.id}
-                        className="flex items-center gap-1.5 ml-auto whitespace-nowrap px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
+              {!loading &&
+                filtered.map((f) => (
+                  <tr
+                    key={`${f.origen}-${f.id}`}
+                    className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors"
+                  >
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
+                          f.origen === "EDP Proyecto"
+                            ? "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)]"
+                            : "bg-[var(--primary)]/10 text-[var(--primary)]"
+                        }`}
                       >
-                        {marcando === f.id ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <CheckCircle2 size={12} aria-hidden />}
-                        Marcar Cobrado
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                        {f.origen}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
+                      {f.referencia}
+                    </td>
+                    <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                      {f.entidad}
+                    </td>
+                    <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
+                      {formatFechaCL(f.fecha)}
+                    </td>
+                    <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono whitespace-nowrap tabular-nums">
+                      {fmt(f.monto)}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
+                          f.cobrado
+                            ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
+                            : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
+                        }`}
+                      >
+                        {f.cobrado ? "Cobrado" : "Pendiente"}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      {!f.cobrado && (
+                        <button
+                          onClick={() => marcarCobrado(f)}
+                          disabled={marcando === f.id}
+                          className="flex items-center gap-1.5 ml-auto whitespace-nowrap px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
+                        >
+                          {marcando === f.id ? (
+                            <Loader2
+                              size={12}
+                              className="animate-spin"
+                              aria-hidden
+                            />
+                          ) : (
+                            <CheckCircle2 size={12} aria-hidden />
+                          )}
+                          Marcar Cobrado
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (

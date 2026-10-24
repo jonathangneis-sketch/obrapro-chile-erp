@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 import React, {
   useState,
@@ -630,7 +631,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             lng: "-70.6483",
             address: "Av. Principal 1234, Santiago",
           },
-          date: new Date().toLocaleDateString("es-CL"),
+          date: formatFechaConOpciones(new Date()),
           bomData: bomMaterials,
           isometricDataUri: isoUri,
           networkResult: resultado,
@@ -673,7 +674,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         ubicacion: `${comuna}, Chile`,
         propietario: "Propietario del Proyecto",
         proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
-        fecha: new Date().toLocaleDateString("es-CL"),
+        fecha: formatFechaConOpciones(new Date()),
         revision: "Rev. 1",
       },
       especialidad: "gas",

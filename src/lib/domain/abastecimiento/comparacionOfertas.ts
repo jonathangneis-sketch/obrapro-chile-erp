@@ -30,6 +30,7 @@
  * escrita cuando eso pasa.
  */
 
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import type {
   OfertaProveedor,
   CriterioAdjudicacion,
@@ -129,7 +130,11 @@ const AMORTIGUADOR_PLAZO_DIAS = 7;
  * produce una brecha grande. El puntaje deja de depender de quiénes más
  * cotizaron y pasa a depender de cuánto peores son de verdad.
  */
-function puntajePorRazon(valor: number, mejor: number, amortiguador = 0): number {
+function puntajePorRazon(
+  valor: number,
+  mejor: number,
+  amortiguador = 0,
+): number {
   const v = valor + amortiguador;
   const m = mejor + amortiguador;
   if (v <= 0 || m <= 0) return 100;
@@ -142,7 +147,7 @@ function redondear(n: number, decimales = 1): number {
 }
 
 function formatearCLP(n: number): string {
-  return "$" + Math.round(n).toLocaleString("es-CL");
+  return "" + formatCLPCanonical(Math.round(n));
 }
 
 /**
@@ -187,7 +192,9 @@ export function compararOfertas(
   }
 
   const totales = validas.map((o) => o.total);
-  const plazos = validas.map((o) => Math.max(0, Number(o.plazoEntregaDias) || 0));
+  const plazos = validas.map((o) =>
+    Math.max(0, Number(o.plazoEntregaDias) || 0),
+  );
   const minPrecio = Math.min(...totales);
   const maxPrecio = Math.max(...totales);
   const minPlazo = Math.min(...plazos);
@@ -205,7 +212,11 @@ export function compararOfertas(
     const noDisponibles = o.items.filter((i) => i.noDisponible).length;
 
     const puntajePrecio = puntajePorRazon(o.total, minPrecio);
-    const puntajePlazo = puntajePorRazon(plazo, minPlazo, AMORTIGUADOR_PLAZO_DIAS);
+    const puntajePlazo = puntajePorRazon(
+      plazo,
+      minPlazo,
+      AMORTIGUADOR_PLAZO_DIAS,
+    );
     const puntajeEvaluacion = (Math.min(5, Math.max(0, evaluacion)) / 5) * 100;
 
     const puntajeTotal =
@@ -238,7 +249,9 @@ export function compararOfertas(
     recomendada,
     criterio,
     dispersionPrecio: Math.round(maxPrecio - minPrecio),
-    ahorroVsMasCara: recomendada ? Math.round(maxPrecio - recomendada.total) : 0,
+    ahorroVsMasCara: recomendada
+      ? Math.round(maxPrecio - recomendada.total)
+      : 0,
     justificacion: construirJustificacion(
       recomendada,
       ranking,
@@ -256,12 +269,17 @@ function ordenarPorCriterio(
   switch (criterio) {
     case "menor_precio":
       // Desempate por plazo: a igual precio, gana quien entrega antes.
-      return copia.sort((a, b) => a.total - b.total || a.plazoEntregaDias - b.plazoEntregaDias);
+      return copia.sort(
+        (a, b) => a.total - b.total || a.plazoEntregaDias - b.plazoEntregaDias,
+      );
     case "mejor_plazo":
-      return copia.sort((a, b) => a.plazoEntregaDias - b.plazoEntregaDias || a.total - b.total);
+      return copia.sort(
+        (a, b) => a.plazoEntregaDias - b.plazoEntregaDias || a.total - b.total,
+      );
     case "mejor_evaluacion":
       return copia.sort(
-        (a, b) => b.evaluacionProveedor - a.evaluacionProveedor || a.total - b.total,
+        (a, b) =>
+          b.evaluacionProveedor - a.evaluacionProveedor || a.total - b.total,
       );
     case "ponderado":
     case "manual":
@@ -269,7 +287,9 @@ function ordenarPorCriterio(
       // "manual" también se ordena por puntaje: la decisión humana puede
       // apartarse del ranking, pero el ranking se sigue mostrando como
       // contraste — es justamente lo que hace visible el apartarse.
-      return copia.sort((a, b) => b.puntajeTotal - a.puntajeTotal || a.total - b.total);
+      return copia.sort(
+        (a, b) => b.puntajeTotal - a.puntajeTotal || a.total - b.total,
+      );
   }
 }
 
@@ -308,12 +328,18 @@ function construirJustificacion(
   }
 
   if (recomendada.diasExtraVsMinimo === 0) {
-    partes.push(`entrega en el menor plazo (${recomendada.plazoEntregaDias} días)`);
+    partes.push(
+      `entrega en el menor plazo (${recomendada.plazoEntregaDias} días)`,
+    );
   } else {
-    partes.push(`entrega ${recomendada.diasExtraVsMinimo} días después que el más rápido`);
+    partes.push(
+      `entrega ${recomendada.diasExtraVsMinimo} días después que el más rápido`,
+    );
   }
 
-  partes.push(`evaluación histórica ${recomendada.evaluacionProveedor.toFixed(1)}/5`);
+  partes.push(
+    `evaluación histórica ${recomendada.evaluacionProveedor.toFixed(1)}/5`,
+  );
 
   const criterioTxt =
     criterio === "ponderado"

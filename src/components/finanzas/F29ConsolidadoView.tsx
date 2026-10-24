@@ -1,4 +1,8 @@
 "use client";
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
 
 import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
@@ -179,12 +183,7 @@ const sty = {
   pdfHead: { display: "none" },
 };
 
-const formatCLP = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const formatCLP = (n: number) => formatCLPCanonical(n);
 
 export function F29ConsolidadoView({ projectId }: { projectId: string }) {
   const [gastos, setGastos] = useState<Gasto[]>([]);
@@ -278,7 +277,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
             marginTop: "0.125rem",
           }}
         >
-          Documento generado el {new Date().toLocaleDateString("es-CL")}
+          Documento generado el {formatFechaConOpciones(new Date())}
         </p>
       </div>
 
@@ -305,7 +304,10 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" style={{ gap: "1.5rem" }}>
+      <div
+        className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+        style={{ gap: "1.5rem" }}
+      >
         {/* Col izquierda: Parámetros */}
         <div style={{ ...sty.leftCol, minWidth: 0 }}>
           <Card>
@@ -400,26 +402,35 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
               style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
             >
               {/* Débito / Crédito */}
-              <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-1 @6xl:grid-cols-2" style={{ gap: "1rem" }}>
+              <div
+                className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-1 @6xl:grid-cols-2"
+                style={{ gap: "1rem" }}
+              >
                 <div style={sty.debitBox}>
                   <div style={{ ...sty.boxHead, color: "var(--status-error)" }}>
                     <TrendingUp size={16} />
                     Ventas (IVA Débito)
                   </div>
                   <div style={sty.boxBody}>
-                    <div style={{ ...sty.bigNum, color: "var(--status-error)" }}>
+                    <div
+                      style={{ ...sty.bigNum, color: "var(--status-error)" }}
+                    >
                       {formatCLP(resumen.totalIvaDebito)}
                     </div>
                     <div style={sty.numLabel}>IVA a favor del Fisco</div>
                   </div>
                 </div>
                 <div style={sty.creditBox}>
-                  <div style={{ ...sty.boxHead, color: "var(--status-success)" }}>
+                  <div
+                    style={{ ...sty.boxHead, color: "var(--status-success)" }}
+                  >
                     <TrendingDown size={16} />
                     Compras (IVA Crédito)
                   </div>
                   <div style={sty.boxBody}>
-                    <div style={{ ...sty.bigNum, color: "var(--status-success)" }}>
+                    <div
+                      style={{ ...sty.bigNum, color: "var(--status-success)" }}
+                    >
                       {formatCLP(resumen.totalIvaCredito)}
                     </div>
                     <div style={sty.numLabel}>IVA a favor de la Empresa</div>
@@ -482,8 +493,10 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                         style={{
                           fontFamily: "var(--font-mono, monospace)",
                           color: "var(--status-success)",
-                          background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
-                          border: "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
+                          background:
+                            "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                          border:
+                            "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
                           borderRadius: "0.25rem",
                           padding: "0.1rem 0.5rem",
                           fontWeight: 700,

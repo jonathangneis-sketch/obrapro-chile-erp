@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -263,12 +264,7 @@ const emptyForm = (): FormData => ({
   vencimientoF30: "",
 });
 
-const formatCLP = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const formatCLP = (n: number) => formatCLPCanonical(n);
 
 export function SubcontratosView({ projectId }: { projectId: string }) {
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
@@ -285,7 +281,10 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
     if (!sesion?.organizationId) return;
     setLoading(true);
     try {
-      const data = await repo.listSubcontratos(projectId, sesion.organizationId);
+      const data = await repo.listSubcontratos(
+        projectId,
+        sesion.organizationId,
+      );
       setSubcontratos(data);
     } catch (error: unknown) {
       console.error(error);
@@ -444,7 +443,9 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       >
                         {s.razonSocial}
                       </h3>
-                      <span style={{ ...sty.mono, wordBreak: "break-all" }}>{s.id}</span>
+                      <span style={{ ...sty.mono, wordBreak: "break-all" }}>
+                        {s.id}
+                      </span>
                     </div>
                     <span style={sty.tag}>
                       {s.especialidad.replace("_", " ")}

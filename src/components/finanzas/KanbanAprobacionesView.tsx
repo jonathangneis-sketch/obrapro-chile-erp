@@ -1,5 +1,8 @@
 "use client";
-
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,7 +28,11 @@ import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 const COLUMNAS: { id: EstadoAprobacion; title: string; accent: string }[] = [
   { id: "recibido", title: "Recibido", accent: "var(--text-muted)" },
   { id: "vb_terreno", title: "V°B° Terreno", accent: "var(--primary)" },
-  { id: "vb_prevencion", title: "V°B° Prevención", accent: "var(--status-warning)" },
+  {
+    id: "vb_prevencion",
+    title: "V°B° Prevención",
+    accent: "var(--status-warning)",
+  },
   { id: "vb_finanzas", title: "V°B° Finanzas", accent: "var(--status-info)" },
   { id: "pagado", title: "Pagado", accent: "var(--status-success)" },
 ];
@@ -177,7 +184,8 @@ const sty = {
     fontWeight: 700,
     cursor: "not-allowed",
     border: "none",
-    background: "color-mix(in srgb, var(--status-error) 12%, var(--bg-surface))",
+    background:
+      "color-mix(in srgb, var(--status-error) 12%, var(--bg-surface))",
     color: "var(--status-error)",
   },
   primaryBtn: {
@@ -244,8 +252,10 @@ const sty = {
     boxSizing: "border-box" as const,
   },
   alertBox: {
-    background: "color-mix(in srgb, var(--status-warning) 12%, var(--bg-surface))",
-    border: "1px solid color-mix(in srgb, var(--status-warning) 45%, transparent)",
+    background:
+      "color-mix(in srgb, var(--status-warning) 12%, var(--bg-surface))",
+    border:
+      "1px solid color-mix(in srgb, var(--status-warning) 45%, transparent)",
     borderRadius: "0.5rem",
     padding: "0.75rem 1rem",
     display: "flex",
@@ -260,12 +270,7 @@ interface NuevaAprobacionForm {
   descripcion: string;
 }
 
-const formatCLP = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const formatCLP = (n: number) => formatCLPCanonical(n);
 
 export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
   const [aprobaciones, setAprobaciones] = useState<AprobacionPago[]>([]);
@@ -352,7 +357,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       await loadData();
     } catch (error) {
       console.error(error);
-      const msg = error instanceof Error ? error.message : "Inténtalo de nuevo.";
+      const msg =
+        error instanceof Error ? error.message : "Inténtalo de nuevo.";
       toast.error("No se pudo registrar el estado de pago. " + msg);
     } finally {
       setSaving(false);
@@ -398,7 +404,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       if (errMsg?.includes("ComplianceError")) {
         setBlockAlert(errMsg);
       } else {
-        const msg = "Error en backend: " + (errMsg || "No se pudo actualizar el estado");
+        const msg =
+          "Error en backend: " + (errMsg || "No se pudo actualizar el estado");
         setBlockAlert(msg);
         toast.error(msg);
       }
@@ -456,7 +463,14 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
               size={18}
               style={{ color: "var(--status-warning)", flexShrink: 0 }}
             />
-            <div style={{ flex: 1, minWidth: 0, fontSize: "0.8rem", color: "var(--text-primary)" }}>
+            <div
+              style={{
+                flex: 1,
+                minWidth: 0,
+                fontSize: "0.8rem",
+                color: "var(--text-primary)",
+              }}
+            >
               <strong>Bloqueo de Compliance —</strong> {blockAlert}
             </div>
             <button
@@ -480,7 +494,11 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
         {COLUMNAS.map((col) => {
           const cards = aprobaciones.filter((a) => a.estadoActual === col.id);
           return (
-            <div key={col.id} className="w-[85%] @md:w-[300px] snap-start" style={sty.col}>
+            <div
+              key={col.id}
+              className="w-[85%] @md:w-[300px] snap-start"
+              style={sty.col}
+            >
               <div
                 style={{ ...sty.colHead, borderTop: `3px solid ${col.accent}` }}
               >
@@ -534,7 +552,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                               <span
                                 style={{
                                   ...sty.tag,
-                                  background: "color-mix(in srgb, var(--status-error) 12%, var(--bg-surface))",
+                                  background:
+                                    "color-mix(in srgb, var(--status-error) 12%, var(--bg-surface))",
                                   color: "var(--status-error)",
                                 }}
                               >
@@ -602,25 +621,25 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                             {card.firmaTerreno && (
                               <div style={sty.sigLine}>
                                 <FileSignature size={10} /> V°B° Terreno:{" "}
-                                {new Date(
-                                  card.firmaTerreno.fecha,
-                                ).toLocaleDateString("es-CL")}
+                                {formatFechaConOpciones(
+                                  new Date(card.firmaTerreno.fecha),
+                                )}
                               </div>
                             )}
                             {card.firmaPrevencion && (
                               <div style={sty.sigLine}>
                                 <FileSignature size={10} /> V°B° Prev.:{" "}
-                                {new Date(
-                                  card.firmaPrevencion.fecha,
-                                ).toLocaleDateString("es-CL")}
+                                {formatFechaConOpciones(
+                                  new Date(card.firmaPrevencion.fecha),
+                                )}
                               </div>
                             )}
                             {card.firmaFinanzas && (
                               <div style={sty.sigLine}>
                                 <FileSignature size={10} /> V°B° Finanzas:{" "}
-                                {new Date(
-                                  card.firmaFinanzas.fecha,
-                                ).toLocaleDateString("es-CL")}
+                                {formatFechaConOpciones(
+                                  new Date(card.firmaFinanzas.fecha),
+                                )}
                               </div>
                             )}
                           </div>
@@ -666,7 +685,9 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
               style={sty.modalBox}
             >
               <div style={sty.modalTitle}>
-                <span style={{ minWidth: 0 }}>Ingresar Factura / EDP Subcontrato</span>
+                <span style={{ minWidth: 0 }}>
+                  Ingresar Factura / EDP Subcontrato
+                </span>
                 <button
                   onClick={() => setShowModal(false)}
                   className="h-9 w-9 shrink-0 flex items-center justify-center"
@@ -683,7 +704,10 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
 
               {subcList.length === 0 ? (
                 <div style={{ ...sty.alertBox, background: "var(--bg-base)" }}>
-                  <AlertTriangle size={16} style={{ color: "var(--status-warning)" }} />
+                  <AlertTriangle
+                    size={16}
+                    style={{ color: "var(--status-warning)" }}
+                  />
                   <p
                     style={{
                       fontSize: "0.8rem",

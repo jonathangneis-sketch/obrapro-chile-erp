@@ -1,3 +1,4 @@
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { adminDb } from "../lib/firebaseAdmin";
 
 /**
@@ -38,11 +39,7 @@ function esModeloPanelMaestro(data: FirebaseFirestore.DocumentData): boolean {
 }
 
 function fmt(n: number): string {
-  return new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+  return formatCLPCanonical(n);
 }
 
 async function run() {
@@ -77,7 +74,10 @@ async function run() {
 
     // ── Colección `edps`: mezcla Panel Maestro + EstadoDePago legacy ─────────
     const legacySnap = await adminDb()
-      .collection("proyectos").doc(pid).collection("edps").get();
+      .collection("proyectos")
+      .doc(pid)
+      .collection("edps")
+      .get();
 
     legacySnap.forEach((doc) => {
       const data = doc.data();
@@ -87,12 +87,25 @@ async function run() {
         estadosPanel[estado] = (estadosPanel[estado] ?? 0) + 1;
       } else {
         totalLegacyEnEdps++;
-        const estado = String(data.flujoEstado ?? data.estadoPago ?? "sin estado");
+        const estado = String(
+          data.flujoEstado ?? data.estadoPago ?? "sin estado",
+        );
         estadosLegacy[estado] = (estadosLegacy[estado] ?? 0) + 1;
-        const monto = Number(data.montoNetoCobrado ?? data.montoTotalCobrado ?? 0);
+        const monto = Number(
+          data.montoNetoCobrado ?? data.montoTotalCobrado ?? 0,
+        );
         montoLegacy += monto;
-        candidatosMigrar.push({ proyectoId: pid, edpId: doc.id, estado, monto });
-        if (estado === "aprobado_mandante" || estado === "facturado" || estado === "pagado") {
+        candidatosMigrar.push({
+          proyectoId: pid,
+          edpId: doc.id,
+          estado,
+          monto,
+        });
+        if (
+          estado === "aprobado_mandante" ||
+          estado === "facturado" ||
+          estado === "pagado"
+        ) {
           edpsAprobados.add(doc.id);
         }
       }
@@ -100,7 +113,10 @@ async function run() {
 
     // ── Colección canónica `estados_de_pago` ────────────────────────────────
     const canonicaSnap = await adminDb()
-      .collection("proyectos").doc(pid).collection("estados_de_pago").get();
+      .collection("proyectos")
+      .doc(pid)
+      .collection("estados_de_pago")
+      .get();
 
     totalCanonica += canonicaSnap.size;
     canonicaSnap.forEach((doc) => {
@@ -108,7 +124,11 @@ async function run() {
       const estado = String(data.flujoEstado ?? "sin flujoEstado");
       estadosCanonica[estado] = (estadosCanonica[estado] ?? 0) + 1;
       montoCanonica += Number(data.montoNetoCobrado ?? 0);
-      if (estado === "aprobado_mandante" || estado === "facturado" || estado === "pagado") {
+      if (
+        estado === "aprobado_mandante" ||
+        estado === "facturado" ||
+        estado === "pagado"
+      ) {
         edpsAprobados.add(doc.id);
       }
     });
@@ -136,12 +156,18 @@ async function run() {
 
   // ── Reporte ────────────────────────────────────────────────────────────────
   console.log("=".repeat(66));
-  console.log("COLECCIÓN `edps` (obsoleta para EstadoDePago, viva para el Panel)");
+  console.log(
+    "COLECCIÓN `edps` (obsoleta para EstadoDePago, viva para el Panel)",
+  );
   console.log("=".repeat(66));
-  console.log(`\n[Panel Maestro] ${totalPanel} documentos — NO MIGRAR, se quedan aquí`);
+  console.log(
+    `\n[Panel Maestro] ${totalPanel} documentos — NO MIGRAR, se quedan aquí`,
+  );
   if (totalPanel > 0) console.table(estadosPanel);
 
-  console.log(`\n[EstadoDePago legacy] ${totalLegacyEnEdps} documentos — candidatos a migrar`);
+  console.log(
+    `\n[EstadoDePago legacy] ${totalLegacyEnEdps} documentos — candidatos a migrar`,
+  );
   console.log(`Monto involucrado: ${fmt(montoLegacy)}`);
   if (totalLegacyEnEdps > 0) console.table(estadosLegacy);
 
@@ -155,41 +181,59 @@ async function run() {
   console.log("CUENTAS POR COBRAR");
   console.log("=".repeat(66));
   console.log(`${cxcSnap.size} documentos — Monto: ${fmt(montoCxc)}`);
-  console.log(`  con edpId: ${cxcPorEdp.size} · sin edpId (otros ingresos): ${cxcSinEdp}`);
+  console.log(
+    `  con edpId: ${cxcPorEdp.size} · sin edpId (otros ingresos): ${cxcSinEdp}`,
+  );
 
   console.log("\n" + "=".repeat(66));
   console.log("VEREDICTO");
   console.log("=".repeat(66));
 
-  console.log(`\nEDP en estado aprobado/facturado/pagado: ${edpsAprobados.size}`);
+  console.log(
+    `\nEDP en estado aprobado/facturado/pagado: ${edpsAprobados.size}`,
+  );
   if (edpsAprobados.size === 0) {
     console.log("  → CONFIRMA LA HIPÓTESIS: la aprobación nunca funcionó.");
-    console.log("    Un backfill filtrando por 'aprobado_mandante' NO encontraría nada.");
+    console.log(
+      "    Un backfill filtrando por 'aprobado_mandante' NO encontraría nada.",
+    );
   } else {
-    console.log(`  → Hay ${edpsAprobados.size} EDP aprobados. La hipótesis NO se cumple:`);
+    console.log(
+      `  → Hay ${edpsAprobados.size} EDP aprobados. La hipótesis NO se cumple:`,
+    );
     console.log("    revisar cómo llegaron a ese estado antes de migrar.");
   }
 
   console.log(`\nEDP aprobados SIN su CxC: ${aprobadosSinCxc.length}`);
   if (aprobadosSinCxc.length > 0) {
-    console.log("  → Deuda por cobrar que el sistema no ve. Estos SÍ requieren backfill:");
+    console.log(
+      "  → Deuda por cobrar que el sistema no ve. Estos SÍ requieren backfill:",
+    );
     aprobadosSinCxc.slice(0, 20).forEach((id) => console.log(`    - ${id}`));
     if (aprobadosSinCxc.length > 20) {
       console.log(`    ... y ${aprobadosSinCxc.length - 20} más`);
     }
   }
 
-  console.log(`\nCxC DUPLICADAS (mismo edpId más de una vez): ${cxcDuplicadas.length}`);
+  console.log(
+    `\nCxC DUPLICADAS (mismo edpId más de una vez): ${cxcDuplicadas.length}`,
+  );
   if (cxcDuplicadas.length > 0) {
-    console.log("  → ⚠️ Cobranza emitida más de una vez. Revisar ANTES de cualquier backfill,");
-    console.log("    porque `addCuentaPorCobrar` usa addDoc y no es idempotente:");
-    cxcDuplicadas.slice(0, 20).forEach(([id, n]) =>
-      console.log(`    - edpId ${id}: ${n} CxC`),
+    console.log(
+      "  → ⚠️ Cobranza emitida más de una vez. Revisar ANTES de cualquier backfill,",
     );
+    console.log(
+      "    porque `addCuentaPorCobrar` usa addDoc y no es idempotente:",
+    );
+    cxcDuplicadas
+      .slice(0, 20)
+      .forEach(([id, n]) => console.log(`    - edpId ${id}: ${n} CxC`));
   }
 
   if (totalLegacyEnEdps > 0) {
-    console.log(`\nDetalle de candidatos a migrar (primeros 20 de ${candidatosMigrar.length}):`);
+    console.log(
+      `\nDetalle de candidatos a migrar (primeros 20 de ${candidatosMigrar.length}):`,
+    );
     console.table(
       candidatosMigrar.slice(0, 20).map((c) => ({
         proyecto: c.proyectoId,

@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 /**
  * Kit visual del Portal del Trabajador — identidad ObraPro.
@@ -22,10 +23,20 @@
 import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, Info, Loader2, RefreshCw, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
+  Info,
+  Loader2,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+const cx = (...c: (string | false | null | undefined)[]) =>
+  c.filter(Boolean).join(" ");
 
 /* ───────────────────────── Página ───────────────────────── */
 
@@ -66,10 +77,14 @@ export function PortalPagina({
               {titulo}
             </h1>
             {descripcion && (
-              <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-[var(--pt-text-soft)]">{descripcion}</p>
+              <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-[var(--pt-text-soft)]">
+                {descripcion}
+              </p>
             )}
           </div>
-          {acciones && <div className="flex shrink-0 flex-wrap gap-2">{acciones}</div>}
+          {acciones && (
+            <div className="flex shrink-0 flex-wrap gap-2">{acciones}</div>
+          )}
         </div>
       </header>
       <motion.div
@@ -139,9 +154,20 @@ export function Tarjeta({
 }
 
 /** Lista de filas dentro de un mismo borde (menús, datos, historial). */
-export function Lista({ children, className }: { children: React.ReactNode; className?: string }) {
+export function Lista({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cx("divide-y divide-[var(--pt-border-subtle)] border border-[var(--pt-border)] bg-[var(--pt-surface)]", className)}>
+    <div
+      className={cx(
+        "divide-y divide-[var(--pt-border-subtle)] border border-[var(--pt-border)] bg-[var(--pt-surface)]",
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -174,30 +200,51 @@ export function FilaEnlace({
         <span
           className={cx(
             "flex h-10 w-10 shrink-0 items-center justify-center border",
-            peligro ? "border-[var(--pt-danger-border)] text-[var(--pt-danger)]" : "border-[var(--pt-border)] text-[var(--pt-text)]",
+            peligro
+              ? "border-[var(--pt-danger-border)] text-[var(--pt-danger)]"
+              : "border-[var(--pt-border)] text-[var(--pt-text)]",
           )}
         >
           <Icono size={19} strokeWidth={1.75} aria-hidden />
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className={cx("block text-[15px] font-semibold leading-snug", peligro ? "text-[var(--pt-danger)]" : "text-[var(--pt-text)]")}>
+        <span
+          className={cx(
+            "block text-[15px] font-semibold leading-snug",
+            peligro ? "text-[var(--pt-danger)]" : "text-[var(--pt-text)]",
+          )}
+        >
           {titulo}
         </span>
-        {detalle && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--pt-text-muted)]">{detalle}</span>}
+        {detalle && (
+          <span className="mt-0.5 block text-[13px] leading-snug text-[var(--pt-text-muted)]">
+            {detalle}
+          </span>
+        )}
       </span>
       {typeof marcador === "number" && marcador > 0 && (
         <span className="flex h-6 min-w-6 items-center justify-center bg-[var(--pt-accent)] px-1.5 font-mono text-[12px] font-bold text-[var(--pt-text)]">
           {marcador > 99 ? "99+" : marcador}
         </span>
       )}
-      <ChevronRight size={18} className="shrink-0 text-[var(--pt-text-muted)]" aria-hidden />
+      <ChevronRight
+        size={18}
+        className="shrink-0 text-[var(--pt-text-muted)]"
+        aria-hidden
+      />
     </>
   );
-  const clase = "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--pt-elevated)] active:bg-[var(--pt-elevated)]";
+  const clase =
+    "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--pt-elevated)] active:bg-[var(--pt-elevated)]";
   if (href) {
     return externo ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={clase}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={clase}
+      >
         {contenido}
       </a>
     ) : (
@@ -232,7 +279,9 @@ export function FilaDato({
       <dd
         className={cx(
           "min-w-0 break-words text-right text-[15px]",
-          sinValor ? "text-[var(--pt-text-muted)]" : "font-medium text-[var(--pt-text)]",
+          sinValor
+            ? "text-[var(--pt-text-muted)]"
+            : "font-medium text-[var(--pt-text)]",
           mono && !sinValor && "font-mono",
         )}
       >
@@ -257,12 +306,22 @@ export function Cifra({
 }) {
   return (
     <div className="min-w-0">
-      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--pt-text-muted)]">{etiqueta}</p>
+      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--pt-text-muted)]">
+        {etiqueta}
+      </p>
       <p className="mt-1 flex items-baseline gap-1.5 font-mono text-[28px] font-bold leading-none tracking-[-0.02em] text-[var(--pt-text)] pt-num">
         {valor}
-        {unidad && <span className="font-sans text-[14px] font-medium tracking-normal text-[var(--pt-text-soft)]">{unidad}</span>}
+        {unidad && (
+          <span className="font-sans text-[14px] font-medium tracking-normal text-[var(--pt-text-soft)]">
+            {unidad}
+          </span>
+        )}
       </p>
-      {detalle && <p className="mt-1.5 text-[13px] text-[var(--pt-text-muted)]">{detalle}</p>}
+      {detalle && (
+        <p className="mt-1.5 text-[13px] text-[var(--pt-text-muted)]">
+          {detalle}
+        </p>
+      )}
     </div>
   );
 }
@@ -270,14 +329,34 @@ export function Cifra({
 export type TonoEstado = "ok" | "pendiente" | "alerta" | "neutro";
 
 const ESTADO: Record<TonoEstado, { clase: string; icono: LucideIcon }> = {
-  ok: { clase: "border-[var(--pt-ok-border)] text-[var(--pt-ok)]", icono: CheckCircle2 },
-  pendiente: { clase: "border-[var(--pt-warn-border)] text-[var(--pt-warn)]", icono: AlertTriangle },
-  alerta: { clase: "border-[var(--pt-danger-border)] text-[var(--pt-danger)]", icono: XCircle },
-  neutro: { clase: "border-[var(--pt-border)] text-[var(--pt-text-soft)]", icono: Info },
+  ok: {
+    clase: "border-[var(--pt-ok-border)] text-[var(--pt-ok)]",
+    icono: CheckCircle2,
+  },
+  pendiente: {
+    clase: "border-[var(--pt-warn-border)] text-[var(--pt-warn)]",
+    icono: AlertTriangle,
+  },
+  alerta: {
+    clase: "border-[var(--pt-danger-border)] text-[var(--pt-danger)]",
+    icono: XCircle,
+  },
+  neutro: {
+    clase: "border-[var(--pt-border)] text-[var(--pt-text-soft)]",
+    icono: Info,
+  },
 };
 
 /** Etiqueta de estado real (firmada, pendiente, rechazada…). Ícono + texto: no depende solo del color. */
-export function Estado({ tono, children, sinIcono = false }: { tono: TonoEstado; children: React.ReactNode; sinIcono?: boolean }) {
+export function Estado({
+  tono,
+  children,
+  sinIcono = false,
+}: {
+  tono: TonoEstado;
+  children: React.ReactNode;
+  sinIcono?: boolean;
+}) {
   const { clase, icono: Icono } = ESTADO[tono];
   return (
     <span
@@ -305,21 +384,57 @@ export function Aviso({
   accion?: React.ReactNode;
 }) {
   const estilos = {
-    info: { borde: "border-l-[var(--pt-ink)]", color: "text-[var(--pt-text)]", icono: Info },
-    ok: { borde: "border-l-[var(--pt-ok)]", color: "text-[var(--pt-ok)]", icono: CheckCircle2 },
-    alerta: { borde: "border-l-[var(--pt-warn)]", color: "text-[var(--pt-warn)]", icono: AlertTriangle },
-    peligro: { borde: "border-l-[var(--pt-danger)]", color: "text-[var(--pt-danger)]", icono: XCircle },
+    info: {
+      borde: "border-l-[var(--pt-ink)]",
+      color: "text-[var(--pt-text)]",
+      icono: Info,
+    },
+    ok: {
+      borde: "border-l-[var(--pt-ok)]",
+      color: "text-[var(--pt-ok)]",
+      icono: CheckCircle2,
+    },
+    alerta: {
+      borde: "border-l-[var(--pt-warn)]",
+      color: "text-[var(--pt-warn)]",
+      icono: AlertTriangle,
+    },
+    peligro: {
+      borde: "border-l-[var(--pt-danger)]",
+      color: "text-[var(--pt-danger)]",
+      icono: XCircle,
+    },
   }[tono];
   const Icono = estilos.icono;
   return (
     <div
       role={tono === "peligro" || tono === "alerta" ? "alert" : undefined}
-      className={cx("flex gap-3 border border-[var(--pt-border)] border-l-[3px] bg-[var(--pt-surface)] p-4", estilos.borde)}
+      className={cx(
+        "flex gap-3 border border-[var(--pt-border)] border-l-[3px] bg-[var(--pt-surface)] p-4",
+        estilos.borde,
+      )}
     >
-      <Icono size={19} className={cx("mt-0.5 shrink-0", estilos.color)} aria-hidden />
+      <Icono
+        size={19}
+        className={cx("mt-0.5 shrink-0", estilos.color)}
+        aria-hidden
+      />
       <div className="min-w-0 flex-1">
-        {titulo && <p className="text-[15px] font-semibold leading-snug text-[var(--pt-text)]">{titulo}</p>}
-        {children && <div className={cx("text-[14px] leading-relaxed text-[var(--pt-text-soft)]", titulo && "mt-1")}>{children}</div>}
+        {titulo && (
+          <p className="text-[15px] font-semibold leading-snug text-[var(--pt-text)]">
+            {titulo}
+          </p>
+        )}
+        {children && (
+          <div
+            className={cx(
+              "text-[14px] leading-relaxed text-[var(--pt-text-soft)]",
+              titulo && "mt-1",
+            )}
+          >
+            {children}
+          </div>
+        )}
         {accion && <div className="mt-3">{accion}</div>}
       </div>
     </div>
@@ -331,10 +446,14 @@ export function Aviso({
 type VarianteBoton = "primario" | "secundario" | "peligro" | "texto";
 
 const BOTON: Record<VarianteBoton, string> = {
-  primario: "border border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-text-inverse)] hover:bg-[var(--pt-ink-hover)]",
-  secundario: "border border-[var(--pt-ink)] bg-[var(--pt-surface)] text-[var(--pt-text)] hover:bg-[var(--pt-elevated)]",
-  peligro: "border border-[var(--pt-danger)] bg-[var(--pt-surface)] text-[var(--pt-danger)] hover:bg-[var(--pt-danger-soft)]",
-  texto: "border border-transparent bg-transparent text-[var(--pt-text)] underline-offset-4 hover:underline",
+  primario:
+    "border border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-text-inverse)] hover:bg-[var(--pt-ink-hover)]",
+  secundario:
+    "border border-[var(--pt-ink)] bg-[var(--pt-surface)] text-[var(--pt-text)] hover:bg-[var(--pt-elevated)]",
+  peligro:
+    "border border-[var(--pt-danger)] bg-[var(--pt-surface)] text-[var(--pt-danger)] hover:bg-[var(--pt-danger-soft)]",
+  texto:
+    "border border-transparent bg-transparent text-[var(--pt-text)] underline-offset-4 hover:underline",
 };
 
 const BASE_BOTON =
@@ -361,10 +480,19 @@ export function Boton({
       type={type}
       disabled={disabled || cargando}
       aria-busy={cargando || undefined}
-      className={cx(BASE_BOTON, BOTON[variante], completo && "w-full", className)}
+      className={cx(
+        BASE_BOTON,
+        BOTON[variante],
+        completo && "w-full",
+        className,
+      )}
       {...resto}
     >
-      {cargando ? <Loader2 size={18} className="animate-spin" aria-hidden /> : Icono ? <Icono size={18} aria-hidden /> : null}
+      {cargando ? (
+        <Loader2 size={18} className="animate-spin" aria-hidden />
+      ) : Icono ? (
+        <Icono size={18} aria-hidden />
+      ) : null}
       {children}
     </button>
   );
@@ -387,7 +515,12 @@ export function BotonEnlace({
   children: React.ReactNode;
   className?: string;
 }) {
-  const clase = cx(BASE_BOTON, BOTON[variante], completo && "w-full", className);
+  const clase = cx(
+    BASE_BOTON,
+    BOTON[variante],
+    completo && "w-full",
+    className,
+  );
   const contenido = (
     <>
       {Icono && <Icono size={18} aria-hidden />}
@@ -411,7 +544,11 @@ export function BotonIcono({
   etiqueta,
   girando = false,
   ...resto
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { icono: LucideIcon; etiqueta: string; girando?: boolean }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  icono: LucideIcon;
+  etiqueta: string;
+  girando?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -420,13 +557,31 @@ export function BotonIcono({
       className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-elevated)] disabled:opacity-45"
       {...resto}
     >
-      <Icono size={19} className={girando ? "animate-spin" : undefined} aria-hidden />
+      <Icono
+        size={19}
+        className={girando ? "animate-spin" : undefined}
+        aria-hidden
+      />
     </button>
   );
 }
 
-export function BotonActualizar({ onClick, cargando }: { onClick: () => void; cargando: boolean }) {
-  return <BotonIcono icono={RefreshCw} etiqueta="Actualizar" onClick={onClick} disabled={cargando} girando={cargando} />;
+export function BotonActualizar({
+  onClick,
+  cargando,
+}: {
+  onClick: () => void;
+  cargando: boolean;
+}) {
+  return (
+    <BotonIcono
+      icono={RefreshCw}
+      etiqueta="Actualizar"
+      onClick={onClick}
+      disabled={cargando}
+      girando={cargando}
+    />
+  );
 }
 
 /* ───────────────────────── Estados de carga ───────────────────────── */
@@ -444,20 +599,45 @@ export function Vacio({
 }) {
   return (
     <div className="flex flex-col items-center border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface)] px-5 py-8 text-center">
-      {Icono && <Icono size={28} strokeWidth={1.5} className="mb-3 text-[var(--pt-text-muted)]" aria-hidden />}
-      <p className="text-[15px] font-semibold text-[var(--pt-text)]">{titulo}</p>
-      {texto && <p className="mt-1 max-w-sm text-[14px] leading-relaxed text-[var(--pt-text-muted)]">{texto}</p>}
+      {Icono && (
+        <Icono
+          size={28}
+          strokeWidth={1.5}
+          className="mb-3 text-[var(--pt-text-muted)]"
+          aria-hidden
+        />
+      )}
+      <p className="text-[15px] font-semibold text-[var(--pt-text)]">
+        {titulo}
+      </p>
+      {texto && (
+        <p className="mt-1 max-w-sm text-[14px] leading-relaxed text-[var(--pt-text-muted)]">
+          {texto}
+        </p>
+      )}
       {accion && <div className="mt-4">{accion}</div>}
     </div>
   );
 }
 
-export function ErrorCarga({ mensaje, onReintentar }: { mensaje: string; onReintentar?: () => void }) {
+export function ErrorCarga({
+  mensaje,
+  onReintentar,
+}: {
+  mensaje: string;
+  onReintentar?: () => void;
+}) {
   return (
     <Aviso
       tono="peligro"
       titulo="No pudimos cargar esta información"
-      accion={onReintentar ? <Boton variante="secundario" icono={RefreshCw} onClick={onReintentar}>Reintentar</Boton> : undefined}
+      accion={
+        onReintentar ? (
+          <Boton variante="secundario" icono={RefreshCw} onClick={onReintentar}>
+            Reintentar
+          </Boton>
+        ) : undefined
+      }
     >
       {mensaje}
     </Aviso>
@@ -465,11 +645,21 @@ export function ErrorCarga({ mensaje, onReintentar }: { mensaje: string; onReint
 }
 
 /** Esqueleto que reserva el espacio del contenido mientras carga. */
-export function Esqueleto({ filas = 3, alto = 72 }: { filas?: number; alto?: number }) {
+export function Esqueleto({
+  filas = 3,
+  alto = 72,
+}: {
+  filas?: number;
+  alto?: number;
+}) {
   return (
     <div className="flex flex-col gap-3" aria-busy="true" aria-label="Cargando">
       {Array.from({ length: filas }).map((_, i) => (
-        <div key={i} className="pt-skeleton border border-[var(--pt-border-subtle)]" style={{ height: alto }} />
+        <div
+          key={i}
+          className="pt-skeleton border border-[var(--pt-border-subtle)]"
+          style={{ height: alto }}
+        />
       ))}
     </div>
   );
@@ -478,8 +668,16 @@ export function Esqueleto({ filas = 3, alto = 72 }: { filas?: number; alto?: num
 /** Pantalla completa de carga (sesión). */
 export function CargandoPagina() {
   return (
-    <div className="flex min-h-[50vh] flex-1 items-center justify-center" aria-busy="true" aria-label="Cargando">
-      <Loader2 size={28} className="animate-spin text-[var(--pt-text-muted)]" aria-hidden />
+    <div
+      className="flex min-h-[50vh] flex-1 items-center justify-center"
+      aria-busy="true"
+      aria-label="Cargando"
+    >
+      <Loader2
+        size={28}
+        className="animate-spin text-[var(--pt-text-muted)]"
+        aria-hidden
+      />
     </div>
   );
 }
@@ -487,5 +685,5 @@ export function CargandoPagina() {
 /** Monto en pesos chilenos: $1.030.200 */
 export function pesos(n: number | null | undefined): string {
   if (typeof n !== "number" || !Number.isFinite(n)) return "—";
-  return `$${Math.round(n).toLocaleString("es-CL")}`;
+  return `${formatCLPCanonical(Math.round(n))}`;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useState, useTransition, useEffect, useMemo } from "react";
@@ -347,7 +348,7 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
           </span>
         </div>
         <p className="text-[10px] text-[var(--text-muted)] font-mono">
-          {new Date(op.fechaCierre).toLocaleDateString("es-CL", {
+          {formatFechaConOpciones(new Date(op.fechaCierre), {
             day: "2-digit",
             month: "short",
           })}
@@ -676,15 +677,15 @@ export default function LicitacionesEstudiosPage() {
           </button>
         }
       >
-          {urgentes > 0 && (
-            <div className="flex items-center gap-2 mt-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-lg w-fit max-w-full">
-              <AlertOctagon size={13} className="shrink-0 animate-pulse" />
-              <span className="text-xs font-bold tracking-tight">
-                {urgentes} licitación{urgentes > 1 ? "es" : ""} crítica
-                {urgentes > 1 ? "s" : ""} (cierre ≤ 3 días)
-              </span>
-            </div>
-          )}
+        {urgentes > 0 && (
+          <div className="flex items-center gap-2 mt-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-lg w-fit max-w-full">
+            <AlertOctagon size={13} className="shrink-0 animate-pulse" />
+            <span className="text-xs font-bold tracking-tight">
+              {urgentes} licitación{urgentes > 1 ? "es" : ""} crítica
+              {urgentes > 1 ? "s" : ""} (cierre ≤ 3 días)
+            </span>
+          </div>
+        )}
       </EncabezadoPagina>
 
       {/* ── KPIs ── */}
@@ -1144,12 +1145,13 @@ export default function LicitacionesEstudiosPage() {
                                         fechaCierre={new Date(op.fechaCierre)}
                                       />
                                       <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
-                                        {new Date(
-                                          op.fechaCierre,
-                                        ).toLocaleDateString("es-CL", {
-                                          day: "2-digit",
-                                          month: "short",
-                                        })}
+                                        {formatFechaConOpciones(
+                                          new Date(op.fechaCierre),
+                                          {
+                                            day: "2-digit",
+                                            month: "short",
+                                          },
+                                        )}
                                       </p>
                                     </div>
 

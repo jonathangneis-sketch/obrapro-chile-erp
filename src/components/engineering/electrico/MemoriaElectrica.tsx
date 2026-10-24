@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 /**
  * MemoriaElectrica — Herramienta real de cálculo eléctrico (RIC SEC).
@@ -280,7 +281,7 @@ export default function MemoriaElectrica({
           lng: String(lng),
           address: activeProject.direccion || "Dirección no especificada",
         },
-        date: new Date().toLocaleDateString("es-CL"),
+        date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
         sptData: {
           tipo: "Malla o Electrodo (según terreno)",
@@ -308,7 +309,7 @@ export default function MemoriaElectrica({
           const alimGen = new AlimentadorMemoGenerator();
           const alimDoc = alimGen.generate({
             projectName: activeProject.nombre,
-            date: new Date().toLocaleDateString("es-CL"),
+            date: formatFechaConOpciones(new Date()),
             input: alimEstado.data,
             result: alimResult,
           });
@@ -336,7 +337,7 @@ export default function MemoriaElectrica({
           const tierraDoc = tierraGen.generate({
             projectName: activeProject.nombre,
             clientName: activeProject.cliente || "Cliente sin registrar",
-            date: new Date().toLocaleDateString("es-CL"),
+            date: formatFechaConOpciones(new Date()),
             input: tierraEstado.data,
             result: tierraResult,
           });
@@ -398,7 +399,7 @@ export default function MemoriaElectrica({
           lng: String(lng || "0"),
           address: activeProject.direccion || "Dirección no especificada",
         },
-        date: new Date().toLocaleDateString("es-CL"),
+        date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
         sptData: {
           tipo: "Malla o Electrodo (según terreno)",

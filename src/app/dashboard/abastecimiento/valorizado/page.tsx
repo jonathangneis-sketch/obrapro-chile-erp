@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 /**
  * Inventario Valorizado — cuánto vale, en pesos, el material que hay hoy en bodega.
@@ -50,7 +51,7 @@ const fmtCLP = formatCLP;
 
 /** Costo unitario: sí admite decimales (el motor redondea a 2). */
 function fmtCosto(n: number): string {
-  return `$${n.toLocaleString("es-CL", { maximumFractionDigits: 2 })}`;
+  return `${formatCLPCanonical(n)}`;
 }
 
 const TH_BASE: React.CSSProperties = {
@@ -103,7 +104,9 @@ export default function InventarioValorizadoPage() {
   // escribir en un buscador no es un total, es un subtotal disfrazado.
   const lineasFiltradas = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    const base = [...inventario.lineas].sort((a, b) => b.valorTotal - a.valorTotal);
+    const base = [...inventario.lineas].sort(
+      (a, b) => b.valorTotal - a.valorTotal,
+    );
     if (!q) return base;
     return base.filter(
       (l) =>
@@ -114,7 +117,10 @@ export default function InventarioValorizadoPage() {
 
   const valorMaxCategoria = useMemo(
     () =>
-      inventario.valorPorCategoria.reduce((max, c) => Math.max(max, c.valor), 0),
+      inventario.valorPorCategoria.reduce(
+        (max, c) => Math.max(max, c.valor),
+        0,
+      ),
     [inventario.valorPorCategoria],
   );
 
@@ -161,7 +167,9 @@ export default function InventarioValorizadoPage() {
       "",
     ];
     const csv = [encabezados, ...filas, totales]
-      .map((fila) => fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"))
+      .map((fila) =>
+        fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"),
+      )
       .join("\r\n");
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -183,7 +191,10 @@ export default function InventarioValorizadoPage() {
         gap: "32px",
       }}
     >
-      <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
+      <BackLink
+        href="/dashboard/abastecimiento"
+        label="Volver a Abastecimiento"
+      />
 
       <EncabezadoPagina
         className="mb-0!"
@@ -253,7 +264,8 @@ export default function InventarioValorizadoPage() {
             padding: "16px 18px",
             borderRadius: "14px",
             background: "color-mix(in srgb, var(--primary) 8%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--primary) 28%, transparent)",
+            border:
+              "1px solid color-mix(in srgb, var(--primary) 28%, transparent)",
           }}
         >
           <AlertTriangle
@@ -282,13 +294,14 @@ export default function InventarioValorizadoPage() {
               }}
             >
               {inventario.itemsConCostoEstimado} de {inventario.lineas.length}{" "}
-              ítems se valorizan con el <strong>precio de la última compra</strong>{" "}
-              y no con su costo promedio ponderado real, porque todavía no tienen
-              un PPM calculado. El precio de la última compra puede diferir mucho
-              de lo que efectivamente costó el material que hay en bodega (una
-              compra de urgencia pequeña infla todo el stock a ese precio), así
-              que el valor total mostrado no debe usarse como cifra contable
-              firmable. Las líneas afectadas están marcadas con un asterisco (*).
+              ítems se valorizan con el{" "}
+              <strong>precio de la última compra</strong> y no con su costo
+              promedio ponderado real, porque todavía no tienen un PPM
+              calculado. El precio de la última compra puede diferir mucho de lo
+              que efectivamente costó el material que hay en bodega (una compra
+              de urgencia pequeña infla todo el stock a ese precio), así que el
+              valor total mostrado no debe usarse como cifra contable firmable.
+              Las líneas afectadas están marcadas con un asterisco (*).
             </p>
           </div>
         </div>
@@ -302,7 +315,9 @@ export default function InventarioValorizadoPage() {
         variant="navy"
       >
         <div style={{ padding: "16px" }}>
-          {sinProyecto || loading || inventario.valorPorCategoria.length === 0 ? (
+          {sinProyecto ||
+          loading ||
+          inventario.valorPorCategoria.length === 0 ? (
             <p
               style={{
                 margin: 0,
@@ -319,12 +334,16 @@ export default function InventarioValorizadoPage() {
                   : "Bodega sin ítems: no hay nada que valorizar todavía."}
             </p>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            <div
+              style={{ display: "flex", flexDirection: "column", gap: "14px" }}
+            >
               {inventario.valorPorCategoria.map((c) => {
                 // Proporción respecto de la categoría mayor (no del total):
                 // hace legible la comparación cuando una categoría domina.
                 const ancho =
-                  valorMaxCategoria > 0 ? (c.valor / valorMaxCategoria) * 100 : 0;
+                  valorMaxCategoria > 0
+                    ? (c.valor / valorMaxCategoria) * 100
+                    : 0;
                 const share =
                   inventario.valorTotal > 0
                     ? (c.valor / inventario.valorTotal) * 100
@@ -426,7 +445,11 @@ export default function InventarioValorizadoPage() {
             </InputGroup>
           </div>
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-            <Layers size={12} aria-hidden style={{ display: "inline", marginRight: 6 }} />
+            <Layers
+              size={12}
+              aria-hidden
+              style={{ display: "inline", marginRight: 6 }}
+            />
             {lineasFiltradas.length} de {inventario.lineas.length} ítems
           </span>
         </div>
@@ -434,7 +457,12 @@ export default function InventarioValorizadoPage() {
         <div style={{ overflowX: "auto" }}>
           <div className="overflow-x-auto">
             <table
-              style={{ width: "100%", minWidth: 860, borderCollapse: "collapse", textAlign: "left" }}
+              style={{
+                width: "100%",
+                minWidth: 860,
+                borderCollapse: "collapse",
+                textAlign: "left",
+              }}
             >
               <thead>
                 <tr
@@ -457,7 +485,9 @@ export default function InventarioValorizadoPage() {
                       style={{
                         ...TH_BASE,
                         textAlign:
-                          h === "Stock" || h === "Costo Unitario" || h === "Valor Total"
+                          h === "Stock" ||
+                          h === "Costo Unitario" ||
+                          h === "Valor Total"
                             ? "right"
                             : "left",
                       }}
@@ -532,7 +562,9 @@ export default function InventarioValorizadoPage() {
                           fontFamily: "monospace",
                           fontWeight: 700,
                           textAlign: "right",
-                          color: l.bajoMinimo ? "var(--accent)" : "var(--text-primary)",
+                          color: l.bajoMinimo
+                            ? "var(--accent)"
+                            : "var(--text-primary)",
                           whiteSpace: "nowrap",
                           fontVariantNumeric: "tabular-nums",
                         }}
@@ -579,12 +611,24 @@ export default function InventarioValorizadoPage() {
                         {fmtCLP(l.valorTotal)}
                       </td>
                       <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "6px",
+                            flexWrap: "wrap",
+                          }}
+                        >
                           {l.bajoMinimo && (
-                            <StatusBadge status="Bajo Mínimo" variant="orange" />
+                            <StatusBadge
+                              status="Bajo Mínimo"
+                              variant="orange"
+                            />
                           )}
                           {l.costoEstimado && (
-                            <StatusBadge status="Costo Estimado" variant="red" />
+                            <StatusBadge
+                              status="Costo Estimado"
+                              variant="red"
+                            />
                           )}
                           {!l.bajoMinimo && !l.costoEstimado && (
                             <StatusBadge status="Costo Real" variant="green" />

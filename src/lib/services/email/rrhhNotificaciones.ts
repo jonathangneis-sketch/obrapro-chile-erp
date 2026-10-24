@@ -12,6 +12,7 @@
  * Si RESEND_API_KEY no está configurada, loguea el aviso y retorna ok: false
  * sin lanzar excepción — el flujo de RRHH continúa aunque el correo falle.
  */
+import { formatFechaConOpciones } from "@/lib/formato";
 import { enviarEmail } from "./enviarEmail";
 
 interface NotificacionLiquidacionParams {
@@ -300,7 +301,7 @@ function htmlVencimientosEmpleador({
         <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Alertas de Vencimientos RRHH</span>
       </td></tr>
       <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Resumen diario · ${new Date().toLocaleDateString("es-CL")}</p>
+        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Resumen diario · ${formatFechaConOpciones(new Date())}</p>
         <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;">Alertas pendientes en ${empresaNombre}</h1>
         <p style="margin:0 0 24px;font-size:14px;color:#4B5563;line-height:1.6;">
           Se detectaron <strong>${alertas.length} alerta${alertas.length === 1 ? "" : "s"}</strong> que requieren atención hoy.

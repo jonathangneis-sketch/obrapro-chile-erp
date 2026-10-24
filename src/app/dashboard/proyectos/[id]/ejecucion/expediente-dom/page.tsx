@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 import Link from "next/link";
 import { use, useEffect, useState, useCallback } from "react";
@@ -278,9 +279,9 @@ export default function ExpedienteDOMPage({
               </div>
               <span className="text-[var(--status-error)] text-2xl font-mono tabular-nums font-bold">
                 {expediente.fechaVencimientoLegal
-                  ? new Date(
-                      expediente.fechaVencimientoLegal,
-                    ).toLocaleDateString()
+                  ? formatFechaConOpciones(
+                      new Date(expediente.fechaVencimientoLegal),
+                    )
                   : "N/A"}
               </span>
               <span className="text-[var(--text-muted)] text-xs">

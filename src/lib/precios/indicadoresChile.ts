@@ -64,14 +64,17 @@ async function fetchIndicador(codigo: string): Promise<number> {
       throw new Error(`Valor inesperado para ${codigo}`);
     return valor;
   } catch (error) {
-    console.warn(`[Indicadores] Falló mindicador.cl para ${codigo}, usando fallback referencial.`, error);
+    console.warn(
+      `[Indicadores] Falló mindicador.cl para ${codigo}, usando fallback referencial.`,
+      error,
+    );
     // Valores referenciales de Agosto 2026 para que el ERP no se bloquee por caída de API externa
     const fallbacks: Record<string, number> = {
-      "uf": 37900,
-      "utm": 66000,
-      "dolar": 940,
-      "euro": 1050,
-      "ipc": 0.4
+      uf: 37900,
+      utm: 66000,
+      dolar: 940,
+      euro: 1050,
+      ipc: 0.4,
     };
     return fallbacks[codigo] || 0;
   }
@@ -115,6 +118,4 @@ export function utmAPesos(utm: number, valorUTM: number): number {
 }
 
 /** Formatea un número como pesos chilenos: $ 1.234.567 */
-export function formatCLP(valor: number): string {
-  return `$ ${valor.toLocaleString("es-CL")}`;
-}
+export { formatCLP } from "@/lib/formato";

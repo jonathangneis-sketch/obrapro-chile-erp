@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP } from "@/lib/formato";
 
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import {
@@ -34,7 +35,7 @@ import { doc, setDoc, getDoc } from "firebase/firestore";
 import { toast } from "sonner";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-const clp = (n: number) => `$ ${Math.round(n).toLocaleString("es-CL")}`;
+const clp = (n: number) => formatCLP(n);
 
 // ── Sub-componente: Input % ───────────────────────────────────────────────────
 function InputPct({
@@ -69,7 +70,9 @@ function InputPct({
         />
         <span className="text-xs font-mono text-[var(--text-muted)]">%</span>
       </div>
-      {hint && <p className="text-[10px] text-[var(--text-muted)] font-mono">{hint}</p>}
+      {hint && (
+        <p className="text-[10px] text-[var(--text-muted)] font-mono">{hint}</p>
+      )}
     </div>
   );
 }
@@ -138,7 +141,8 @@ export default function PiePresupuestoPage() {
   const { proyecto, proyectoId } = useProyectoActivo();
 
   // Config editable (cargada desde Firestore o defaults)
-  const [config, setConfig] = useState<ConfiguracionPiePresupuesto>(CONFIG_PIE_DEFAULT);
+  const [config, setConfig] =
+    useState<ConfiguracionPiePresupuesto>(CONFIG_PIE_DEFAULT);
   const [configLoaded, setConfigLoaded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -163,7 +167,9 @@ export default function PiePresupuestoPage() {
           setConfig(snap.data() as ConfiguracionPiePresupuesto);
         }
       })
-      .catch(() => {/* usa defaults */})
+      .catch(() => {
+        /* usa defaults */
+      })
       .finally(() => setConfigLoaded(true));
   }, [proyectoId]);
 
@@ -176,7 +182,7 @@ export default function PiePresupuestoPage() {
       (data) => {
         setPartidas(data);
         setCargandoPartidas(false);
-      }
+      },
     );
     return () => unsub();
   }, [proyectoId]);
@@ -186,7 +192,9 @@ export default function PiePresupuestoPage() {
     if (modoCD === "auto") {
       return partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0);
     }
-    const n = Number(String(costoDirectoManual).replace(/\./g, "").replace(",", "."));
+    const n = Number(
+      String(costoDirectoManual).replace(/\./g, "").replace(",", "."),
+    );
     return Number.isFinite(n) && n >= 0 ? n : 0;
   }, [modoCD, partidas, costoDirectoManual]);
 
@@ -211,10 +219,11 @@ export default function PiePresupuestoPage() {
     if (!proyectoId) return;
     setIsSaving(true);
     try {
-      await setDoc(
-        doc(db, `proyectos/${proyectoId}/config/pie_presupuesto`),
-        { ...config, proyectoId, version: (config.version ?? 0) + 1 }
-      );
+      await setDoc(doc(db, `proyectos/${proyectoId}/config/pie_presupuesto`), {
+        ...config,
+        proyectoId,
+        version: (config.version ?? 0) + 1,
+      });
       toast.success("Configuración guardada");
     } catch {
       toast.error("Error al guardar configuración");
@@ -229,11 +238,11 @@ export default function PiePresupuestoPage() {
       setConfig((prev) => ({
         ...prev,
         detalleGG: prev.detalleGG.map((l) =>
-          l.id === id ? { ...l, [campo]: valor } : l
+          l.id === id ? { ...l, [campo]: valor } : l,
         ),
       }));
     },
-    []
+    [],
   );
 
   const eliminarLineaGG = useCallback((id: string) => {
@@ -302,7 +311,6 @@ export default function PiePresupuestoPage() {
       <div className="font-mono grid grid-cols-12 gap-6">
         {/* ── COLUMNA IZQUIERDA ── */}
         <div className="col-span-12 @4xl:col-span-4 min-w-0 flex flex-col gap-4">
-
           {/* Selector de fuente del CD */}
           <div className="border-2 border-[var(--text-primary)] p-4">
             <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">
@@ -342,9 +350,13 @@ export default function PiePresupuestoPage() {
                   </p>
                 ) : partidas.length === 0 ? (
                   <div className="flex items-start gap-2 p-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]">
-                    <AlertTriangle size={12} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
+                    <AlertTriangle
+                      size={12}
+                      className="text-[var(--status-warning)] shrink-0 mt-0.5"
+                    />
                     <p className="text-[10px] text-[var(--status-warning)]">
-                      No hay partidas en el itemizado. Agrega partidas APU o usa modo manual.
+                      No hay partidas en el itemizado. Agrega partidas APU o usa
+                      modo manual.
                     </p>
                   </div>
                 ) : (
@@ -364,7 +376,9 @@ export default function PiePresupuestoPage() {
                   Ingresa el Costo Directo manualmente
                 </p>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[var(--text-muted)]">$</span>
+                  <span className="text-xs font-bold text-[var(--text-muted)]">
+                    $
+                  </span>
                   <input
                     type="text"
                     value={costoDirectoManual}
@@ -393,13 +407,17 @@ export default function PiePresupuestoPage() {
                 <InputPct
                   label="Gastos Generales"
                   value={config.gastosGeneralesPct}
-                  onChange={(v) => setConfig((c) => ({ ...c, gastosGeneralesPct: v }))}
+                  onChange={(v) =>
+                    setConfig((c) => ({ ...c, gastosGeneralesPct: v }))
+                  }
                   hint="Rango típico: 8–18%"
                 />
                 <InputPct
                   label="Imprevistos"
                   value={config.imprevistosPct}
-                  onChange={(v) => setConfig((c) => ({ ...c, imprevistosPct: v }))}
+                  onChange={(v) =>
+                    setConfig((c) => ({ ...c, imprevistosPct: v }))
+                  }
                   hint="NCh 1156: 2–5%"
                 />
                 <InputPct
@@ -421,15 +439,21 @@ export default function PiePresupuestoPage() {
                 <InputPct
                   label="Factor Leyes Sociales (MO)"
                   value={config.leyesSocialesPct}
-                  onChange={(v) => setConfig((c) => ({ ...c, leyesSocialesPct: v }))}
+                  onChange={(v) =>
+                    setConfig((c) => ({ ...c, leyesSocialesPct: v }))
+                  }
                   min={40}
                   max={85}
                   hint="CChC 2024: 60–85% sobre jornal bruto"
                 />
                 <div className="flex items-start gap-2 mt-3 p-2 border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]">
-                  <Info size={12} className="text-[var(--status-warning)] mt-0.5 shrink-0" />
+                  <Info
+                    size={12}
+                    className="text-[var(--status-warning)] mt-0.5 shrink-0"
+                  />
                   <p className="text-[10px] text-[var(--status-warning)]">
-                    Incluye AFP, salud, cesantía, Ley 16.744, feriados, gratificación y costos no productivos.
+                    Incluye AFP, salud, cesantía, Ley 16.744, feriados,
+                    gratificación y costos no productivos.
                   </p>
                 </div>
               </div>
@@ -444,27 +468,68 @@ export default function PiePresupuestoPage() {
               </h2>
               <div className="space-y-1.5">
                 {[
-                  { label: "Costo Directo", value: resultado.costoDirecto, dim: false },
-                  { label: `+ G.G. (${config.gastosGeneralesPct}%)`, value: resultado.montoGastosGenerales, dim: true },
-                  { label: `+ Imprevistos (${config.imprevistosPct}%)`, value: resultado.montoImprevistos, dim: true },
-                  { label: `+ Utilidad (${config.utilidadPct}%)`, value: resultado.montoUtilidad, dim: true },
+                  {
+                    label: "Costo Directo",
+                    value: resultado.costoDirecto,
+                    dim: false,
+                  },
+                  {
+                    label: `+ G.G. (${config.gastosGeneralesPct}%)`,
+                    value: resultado.montoGastosGenerales,
+                    dim: true,
+                  },
+                  {
+                    label: `+ Imprevistos (${config.imprevistosPct}%)`,
+                    value: resultado.montoImprevistos,
+                    dim: true,
+                  },
+                  {
+                    label: `+ Utilidad (${config.utilidadPct}%)`,
+                    value: resultado.montoUtilidad,
+                    dim: true,
+                  },
                 ].map(({ label, value, dim }) => (
-                  <div key={label} className="flex justify-between gap-2 text-xs">
-                    <span className={dim ? "text-[var(--text-muted)]" : "text-[var(--bg-surface)]"}>{label}</span>
-                    <span className={`whitespace-nowrap tabular-nums ${dim ? "text-[var(--text-muted)]" : "font-bold"}`}>{clp(value)}</span>
+                  <div
+                    key={label}
+                    className="flex justify-between gap-2 text-xs"
+                  >
+                    <span
+                      className={
+                        dim
+                          ? "text-[var(--text-muted)]"
+                          : "text-[var(--bg-surface)]"
+                      }
+                    >
+                      {label}
+                    </span>
+                    <span
+                      className={`whitespace-nowrap tabular-nums ${dim ? "text-[var(--text-muted)]" : "font-bold"}`}
+                    >
+                      {clp(value)}
+                    </span>
                   </div>
                 ))}
                 <div className="flex justify-between text-xs border-t border-[var(--border-strong)] pt-1.5">
-                  <span className="text-[var(--text-muted)]">Subtotal Neto</span>
-                  <span className="font-bold">{clp(resultado.subtotalNeto)}</span>
+                  <span className="text-[var(--text-muted)]">
+                    Subtotal Neto
+                  </span>
+                  <span className="font-bold">
+                    {clp(resultado.subtotalNeto)}
+                  </span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-[var(--text-muted)]">+ IVA {config.ivaPct}%</span>
+                  <span className="text-[var(--text-muted)]">
+                    + IVA {config.ivaPct}%
+                  </span>
                   <span>{clp(resultado.montoIva)}</span>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-2 text-sm border-t-2 border-[var(--status-warning)] pt-2 mt-1">
-                  <span className="font-bold uppercase tracking-wider text-[var(--status-warning)]">TOTAL</span>
-                  <span className="font-bold text-[var(--status-warning)] text-base whitespace-nowrap tabular-nums">{clp(resultado.totalPresupuesto)}</span>
+                  <span className="font-bold uppercase tracking-wider text-[var(--status-warning)]">
+                    TOTAL
+                  </span>
+                  <span className="font-bold text-[var(--status-warning)] text-base whitespace-nowrap tabular-nums">
+                    {clp(resultado.totalPresupuesto)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -473,7 +538,6 @@ export default function PiePresupuestoPage() {
 
         {/* ── COLUMNA DERECHA ── */}
         <div className="col-span-12 @4xl:col-span-8 min-w-0 flex flex-col gap-6">
-
           {/* Tabla cierre NCh 1156 */}
           <div className="border-2 border-[var(--text-primary)]">
             <div className="border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--text-primary)]">
@@ -482,43 +546,46 @@ export default function PiePresupuestoPage() {
               </h2>
             </div>
             <div className="w-full overflow-x-auto">
-            <table className="w-full min-w-[440px]">
-              <thead>
-                <tr className="border-b-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
-                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-left">
-                    Concepto
-                  </th>
-                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-center w-20">
-                    %
-                  </th>
-                  <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-right w-40">
-                    Monto (CLP)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {resultado ? (
-                  resultado.tabla.map((fila, i) => (
-                    <FilaCierre
-                      key={i}
-                      concepto={fila.concepto}
-                      pctLabel={fila.pct}
-                      monto={fila.monto}
-                      esTotal={fila.esTotal}
-                      esSubtotal={fila.esSubtotal}
-                    />
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
-                      {cargandoPartidas
-                        ? "Cargando datos del proyecto…"
-                        : "Ingresa el Costo Directo para calcular"}
-                    </td>
+              <table className="w-full min-w-[440px]">
+                <thead>
+                  <tr className="border-b-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
+                    <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-left">
+                      Concepto
+                    </th>
+                    <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-center w-20">
+                      %
+                    </th>
+                    <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-right w-40">
+                      Monto (CLP)
+                    </th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {resultado ? (
+                    resultado.tabla.map((fila, i) => (
+                      <FilaCierre
+                        key={i}
+                        concepto={fila.concepto}
+                        pctLabel={fila.pct}
+                        monto={fila.monto}
+                        esTotal={fila.esTotal}
+                        esSubtotal={fila.esSubtotal}
+                      />
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="px-4 py-8 text-center text-xs text-[var(--text-muted)]"
+                      >
+                        {cargandoPartidas
+                          ? "Cargando datos del proyecto…"
+                          : "Ingresa el Costo Directo para calcular"}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -552,7 +619,8 @@ export default function PiePresupuestoPage() {
                     LineaGastoGeneral[],
                   ][]
                 ).map(([cat, lineas]) => {
-                  const subtotal = PiePresupuestoEngine.subtotalCategoria(lineas);
+                  const subtotal =
+                    PiePresupuestoEngine.subtotalCategoria(lineas);
                   return (
                     <div
                       key={cat}
@@ -591,7 +659,7 @@ export default function PiePresupuestoPage() {
                                 editarLineaGG(
                                   linea.id,
                                   "descripcion",
-                                  e.target.value
+                                  e.target.value,
                                 )
                               }
                               className="w-full text-xs bg-transparent border-none outline-none focus:bg-[var(--bg-surface)] focus:border-b focus:border-[var(--status-warning)] py-0.5 truncate"
@@ -614,13 +682,15 @@ export default function PiePresupuestoPage() {
                                 editarLineaGG(
                                   linea.id,
                                   "pctSobreCD",
-                                  Number(e.target.value)
+                                  Number(e.target.value),
                                 )
                               }
                               className="w-14 text-[10px] font-mono text-right border border-[var(--border-default)] px-1 py-0.5 focus:outline-none focus:border-[var(--status-warning)]"
                               disabled={!linea.editable}
                             />
-                            <span className="text-[10px] text-[var(--text-muted)]">%</span>
+                            <span className="text-[10px] text-[var(--text-muted)]">
+                              %
+                            </span>
                           </div>
                           <span className="text-xs font-mono font-bold w-24 @md:w-28 text-right text-[var(--text-secondary)] shrink-0 whitespace-nowrap tabular-nums">
                             {clp(linea.monto ?? 0)}
@@ -647,13 +717,14 @@ export default function PiePresupuestoPage() {
                       {Math.abs(
                         resultado.detalleGG.reduce(
                           (s, l) => s + (l.monto ?? 0),
-                          0
-                        ) - resultado.montoGastosGenerales
+                          0,
+                        ) - resultado.montoGastosGenerales,
                       ) > 100 && (
                         <div className="flex items-center gap-1 text-[var(--status-warning)]">
                           <AlertTriangle size={11} />
                           <span className="text-[9.5px]">
-                            El detalle no cuadra con el {config.gastosGeneralesPct}% GG
+                            El detalle no cuadra con el{" "}
+                            {config.gastosGeneralesPct}% GG
                           </span>
                         </div>
                       )}
@@ -664,8 +735,8 @@ export default function PiePresupuestoPage() {
                         {clp(
                           resultado.detalleGG.reduce(
                             (s, l) => s + (l.monto ?? 0),
-                            0
-                          )
+                            0,
+                          ),
                         )}
                       </span>
                       <span className="text-xs font-mono font-bold text-[var(--text-primary)]">
@@ -681,7 +752,10 @@ export default function PiePresupuestoPage() {
 
           {/* Nota legal */}
           <div className="border border-[var(--border-subtle)] px-4 py-3 flex gap-3 bg-[var(--bg-elevated)]">
-            <Info size={14} className="text-[var(--text-muted)] mt-0.5 shrink-0" />
+            <Info
+              size={14}
+              className="text-[var(--text-muted)] mt-0.5 shrink-0"
+            />
             <p className="font-sans text-[10px] text-[var(--text-muted)] leading-relaxed">
               <strong>NCh 1156 / CChC 2024:</strong> El Costo Directo incluye
               materiales + mano de obra (con leyes sociales) + maquinaria. Los

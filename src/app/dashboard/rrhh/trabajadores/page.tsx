@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -65,7 +66,7 @@ const formatFecha = (v: any): string => {
     else ms = new Date(v).getTime();
 
     if (!ms || isNaN(ms)) return "—";
-    return new Date(ms).toLocaleDateString("es-CL");
+    return formatFechaConOpciones(new Date(ms));
   } catch {
     return "—";
   }

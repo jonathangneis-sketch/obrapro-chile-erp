@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -74,12 +75,7 @@ const FLUJO_NEXT: Record<FlujoEdp, FlujoEdp | null> = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 
 const inputSt: React.CSSProperties = {
   width: "100%",
@@ -141,7 +137,10 @@ function EdpTimeline({ edp }: { edp: EdpConFlujo }) {
                   transition: "all 0.2s",
                 }}
               >
-                <Icon size={13} color={done ? "var(--text-inverse)" : "var(--text-muted)"} />
+                <Icon
+                  size={13}
+                  color={done ? "var(--text-inverse)" : "var(--text-muted)"}
+                />
               </div>
               <span
                 style={{
@@ -475,45 +474,45 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        {/* El asistente arma el borrador desde el avance físico medido de cada
+          {/* El asistente arma el borrador desde el avance físico medido de cada
             partida. Existía en /finanzas/edp/crear pero ninguna pantalla lo
             enlazaba: solo se podía crear un EDP a mano. */}
-        <Link
-          href={`/dashboard/proyectos/${projectId}/finanzas/edp/crear`}
-          className="inline-flex min-h-11 items-center gap-2 px-4 text-[13px] font-bold whitespace-nowrap"
-          style={{
-            border: "1px solid var(--border-default)",
-            borderRadius: 8,
-            color: "var(--text-primary)",
-            background: "var(--bg-surface)",
-          }}
-        >
-          <TrendingUp size={15} aria-hidden="true" />
-          Generar desde avance
-        </Link>
-        <button
-          onClick={() => {
-            setShowModal(true);
-            setForm(emptyForm);
-          }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            background: "var(--primary)",
-            color: "var(--text-inverse)",
-            border: "none",
-            borderRadius: 8,
-            padding: "9px 16px",
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Plus size={15} />
-          Nuevo EDP
-        </button>
+          <Link
+            href={`/dashboard/proyectos/${projectId}/finanzas/edp/crear`}
+            className="inline-flex min-h-11 items-center gap-2 px-4 text-[13px] font-bold whitespace-nowrap"
+            style={{
+              border: "1px solid var(--border-default)",
+              borderRadius: 8,
+              color: "var(--text-primary)",
+              background: "var(--bg-surface)",
+            }}
+          >
+            <TrendingUp size={15} aria-hidden="true" />
+            Generar desde avance
+          </Link>
+          <button
+            onClick={() => {
+              setShowModal(true);
+              setForm(emptyForm);
+            }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+              background: "var(--primary)",
+              color: "var(--text-inverse)",
+              border: "none",
+              borderRadius: 8,
+              padding: "9px 16px",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Plus size={15} />
+            Nuevo EDP
+          </button>
         </div>
       </motion.div>
 
@@ -601,7 +600,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   }}
                 >
                   <div
-                    style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      minWidth: 0,
+                    }}
                   >
                     <span
                       style={{
@@ -631,7 +635,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     </span>
                   </div>
                   <div
-                    style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      flexShrink: 0,
+                    }}
                   >
                     <span
                       style={{
@@ -686,7 +695,14 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     alignItems: "center",
                   }}
                 >
-                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap", minWidth: 0 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 20,
+                      flexWrap: "wrap",
+                      minWidth: 0,
+                    }}
+                  >
                     {[
                       {
                         label: "Neto",

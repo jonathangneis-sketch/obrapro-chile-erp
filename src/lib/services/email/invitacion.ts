@@ -9,6 +9,7 @@
  *  3. Si falla el envío de email, NO rompe la respuesta (el invId y token igual se devuelven).
  */
 
+import { formatFechaConOpciones } from "@/lib/formato";
 interface InvitacionEmailParams {
   destinatario: string; // email del invitado
   organizacionNombre: string;
@@ -32,7 +33,7 @@ function buildHtml({
   link,
   expiresAt,
 }: InvitacionEmailParams): string {
-  const fechaExp = new Date(expiresAt).toLocaleDateString("es-CL", {
+  const fechaExp = formatFechaConOpciones(new Date(expiresAt), {
     day: "numeric",
     month: "long",
     year: "numeric",

@@ -15,8 +15,7 @@ export const fmtNum = (v: any, d = 2) =>
     minimumFractionDigits: 0,
     maximumFractionDigits: d,
   });
-export const fmtCLP = (v: any) =>
-  "$" + Math.round(Number(v) || 0).toLocaleString("es-CL");
+export const fmtCLP = (v: number | null | undefined) => formatCLPCanonical(v);
 export const pct = (v: number) => 1 + v / 100;
 
 export const nBarras = (span: number, sep: number) => ceilE(span / sep) + 1;
@@ -351,7 +350,6 @@ function areaCalc(o: any) {
     },
   };
 }
-
 export const CALCULADORAS: any[] = [
   {
     id: "excavacion",
@@ -1090,3 +1088,4 @@ export function compute(id: string, raw: any) {
     errores: {},
   };
 }
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";

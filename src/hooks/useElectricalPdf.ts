@@ -15,6 +15,7 @@
  */
 
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -136,7 +137,7 @@ export function useElectricalPdf({
       },
       auditResult: rawAudit,
       bomData,
-      date: new Date().toLocaleDateString("es-CL"),
+      date: formatFechaConOpciones(new Date()),
       dom: {
         rolAvaluo: projectInfo.rolAvaluo,
         arquitecto: projectInfo.arquitecto,
@@ -176,7 +177,7 @@ export function useElectricalPdf({
         empresa,
         tipo: "SEC · Pliegos técnicos RIC",
         titulo: "Planilla de instalaciones eléctricas",
-        subtitulo: `Monofásico 220 V · ${new Date().toLocaleDateString("es-CL")}`,
+        subtitulo: `Monofásico 220 V · ${formatFechaConOpciones(new Date())}`,
       });
 
       // ── Datos de la instalación ─────────────────────────────────────────

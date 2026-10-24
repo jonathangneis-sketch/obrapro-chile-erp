@@ -1,3 +1,4 @@
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { adminDb } from "../lib/firebaseAdmin";
 
 /**
@@ -50,11 +51,7 @@ function esModeloPanelMaestro(data: FirebaseFirestore.DocumentData): boolean {
 }
 
 function fmt(n: number): string {
-  return new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+  return formatCLPCanonical(n);
 }
 
 async function run() {
@@ -88,7 +85,10 @@ async function run() {
     const orgIdProyecto = proyecto.data().organizationId as string | undefined;
 
     const legacySnap = await adminDb()
-      .collection("proyectos").doc(pid).collection("edps").get();
+      .collection("proyectos")
+      .doc(pid)
+      .collection("edps")
+      .get();
 
     for (const docSnap of legacySnap.docs) {
       const data = docSnap.data();
@@ -105,8 +105,10 @@ async function run() {
       }
 
       const destinoRef = adminDb()
-        .collection("proyectos").doc(pid)
-        .collection("estados_de_pago").doc(docSnap.id);
+        .collection("proyectos")
+        .doc(pid)
+        .collection("estados_de_pago")
+        .doc(docSnap.id);
 
       const yaExiste = (await destinoRef.get()).exists;
       if (yaExiste) {
@@ -117,7 +119,8 @@ async function run() {
 
       const estado = String(data.flujoEstado ?? "sin estado");
       const monto = Number(data.montoNetoCobrado ?? 0);
-      const organizationId = (data.organizationId as string | undefined) ?? orgIdProyecto;
+      const organizationId =
+        (data.organizationId as string | undefined) ?? orgIdProyecto;
 
       if (!organizationId) {
         // Sin tenant no se puede migrar: la CxC quedaría huérfana y visible
@@ -158,7 +161,9 @@ async function run() {
         continue;
       }
 
-      console.log(`     · CxC a crear: ${fmt(monto)}` + (APPLY ? "" : " (simulado)"));
+      console.log(
+        `     · CxC a crear: ${fmt(monto)}` + (APPLY ? "" : " (simulado)"),
+      );
       cxcCreadas++;
 
       if (APPLY) {
@@ -196,7 +201,9 @@ async function run() {
   console.log(APPLY ? "RESULTADO" : "SIMULACIÓN — nada de esto se escribió");
   console.log("=".repeat(60));
   console.log(`Panel Maestro intactos (correcto):  ${panelIntactos}`);
-  console.log(`EDP migrados:                       ${migrados}  ${fmt(montoMigrado)}`);
+  console.log(
+    `EDP migrados:                       ${migrados}  ${fmt(montoMigrado)}`,
+  );
   console.log(`Ya estaban en destino:              ${yaEnDestino}`);
   console.log(`CxC creadas:                        ${cxcCreadas}`);
   console.log(`CxC omitidas (ya existían):         ${cxcOmitidas}`);
@@ -207,7 +214,9 @@ async function run() {
   }
 
   if (!APPLY) {
-    console.log("\nPara aplicar:  npx tsx src/scripts/migrar-edps.ts --apply\n");
+    console.log(
+      "\nPara aplicar:  npx tsx src/scripts/migrar-edps.ts --apply\n",
+    );
   }
 }
 

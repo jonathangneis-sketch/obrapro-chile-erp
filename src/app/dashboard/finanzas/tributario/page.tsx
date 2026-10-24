@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -12,14 +13,19 @@ import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
-import { Receipt, Loader2, Calculator, TrendingUp, TrendingDown } from "lucide-react";
+import {
+  Receipt,
+  Loader2,
+  Calculator,
+  TrendingUp,
+  TrendingDown,
+} from "lucide-react";
 
-
-const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 const mesActual = () => fechaISOLocal().slice(0, 7);
 
 function TributarioModule() {
-  const { sesion, loading: authLoading , isAnonymous } = useAuth();
+  const { sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [loading, setLoading] = useState(true);
@@ -41,7 +47,9 @@ function TributarioModule() {
     setLoading(true);
     try {
       const finRepo = new FinanzasRepository();
-      const proyectos = await new ProjectRepository().listByOrganization(organizationId);
+      const proyectos = await new ProjectRepository().listByOrganization(
+        organizationId,
+      );
       setProyectosCount(proyectos.length);
 
       const [gastosPorProyecto, edpsPorProyecto] = await Promise.all([
@@ -53,7 +61,9 @@ function TributarioModule() {
       setEdps(edpsPorProyecto.flat());
     } catch (error) {
       console.error("Error cargando datos tributarios:", error);
-      toast.error("No se pudieron cargar los gastos y estados de pago de los proyectos.");
+      toast.error(
+        "No se pudieron cargar los gastos y estados de pago de los proyectos.",
+      );
     } finally {
       setLoading(false);
     }
@@ -67,13 +77,18 @@ function TributarioModule() {
     e.preventDefault();
     const tasa = Number(tasaPPM);
     if (!tasa || tasa <= 0) {
-      toast.error("Ingresa la tasa PPM vigente de tu empresa (varía según ventas de los últimos 12 meses).");
+      toast.error(
+        "Ingresa la tasa PPM vigente de tu empresa (varía según ventas de los últimos 12 meses).",
+      );
       return;
     }
     if (!organizationId) return;
     setCalculando(true);
     try {
-      const params = { tasaPPM: tasa, remanenteMesAnterior: Number(remanente) || 0 };
+      const params = {
+        tasaPPM: tasa,
+        remanenteMesAnterior: Number(remanente) || 0,
+      };
       // Base: retenciones de honorarios (solo existen en los gastos de proyecto).
       const base = F29Calculator.calcular(mesCorte, gastos, edps, params);
       // IVA y ventas netas salen de los MISMOS libros que muestra "Libros de
@@ -82,13 +97,22 @@ function TributarioModule() {
       // miraba gastos y EDPs de proyecto, así que IVA y PPM no coincidían con
       // los libros y omitían toda factura registrada en Facturación.
       const [libroCompras, libroVentas] = await Promise.all([
-        finanzasApplicationService.generarLibroCompras(organizationId, mesCorte, gastos),
-        finanzasApplicationService.generarLibroVentas(organizationId, mesCorte, edps),
+        finanzasApplicationService.generarLibroCompras(
+          organizationId,
+          mesCorte,
+          gastos,
+        ),
+        finanzasApplicationService.generarLibroVentas(
+          organizationId,
+          mesCorte,
+          edps,
+        ),
       ]);
       const totalIvaDebito = libroVentas.totalIva;
       const totalIvaCredito = libroCompras.totalIva;
       const totalPPM = libroVentas.totalNeto * (tasa / 100);
-      const ivaAPagar = totalIvaDebito - totalIvaCredito - params.remanenteMesAnterior;
+      const ivaAPagar =
+        totalIvaDebito - totalIvaCredito - params.remanenteMesAnterior;
       setResumen({
         ...base,
         totalIvaDebito,
@@ -100,7 +124,9 @@ function TributarioModule() {
       });
     } catch (error) {
       console.error("Error calculando F29:", error);
-      toast.error("No se pudo calcular el F29. Revisa tu conexión e inténtalo de nuevo.");
+      toast.error(
+        "No se pudo calcular el F29. Revisa tu conexión e inténtalo de nuevo.",
+      );
     } finally {
       setCalculando(false);
     }
@@ -114,16 +140,25 @@ function TributarioModule() {
             <Calculator size={20} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-bold text-[var(--text-primary)]">Calcular F29</h2>
+            <h2 className="text-[15px] font-bold text-[var(--text-primary)]">
+              Calcular F29
+            </h2>
             <p className="text-[12px] text-[var(--text-secondary)]">
-              {loading ? "Cargando datos de proyectos…" : `Consolidado de ${proyectosCount} proyecto(s) — ${gastos.length} gastos, ${edps.length} estados de pago, más facturas y notas de la organización`}
+              {loading
+                ? "Cargando datos de proyectos…"
+                : `Consolidado de ${proyectosCount} proyecto(s) — ${gastos.length} gastos, ${edps.length} estados de pago, más facturas y notas de la organización`}
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleCalcular} className="grid grid-cols-1 @3xl:grid-cols-3 gap-5">
+        <form
+          onSubmit={handleCalcular}
+          className="grid grid-cols-1 @3xl:grid-cols-3 gap-5"
+        >
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Mes de Corte</label>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Mes de Corte
+            </label>
             <input
               type="month"
               value={mesCorte}
@@ -132,7 +167,9 @@ function TributarioModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tasa PPM (%)</label>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Tasa PPM (%)
+            </label>
             <input
               type="number"
               step="0.01"
@@ -144,7 +181,9 @@ function TributarioModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Remanente Mes Anterior</label>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Remanente Mes Anterior
+            </label>
             <input
               type="number"
               value={remanente}
@@ -158,7 +197,11 @@ function TributarioModule() {
               disabled={loading || calculando}
               className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
             >
-              {loading || calculando ? <Loader2 size={16} className="animate-spin" /> : <Calculator size={16} />}
+              {loading || calculando ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Calculator size={16} />
+              )}
               Calcular F29
             </button>
           </div>
@@ -173,40 +216,71 @@ function TributarioModule() {
         >
           <div className="px-6 py-4 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center gap-2">
             <Receipt size={16} className="text-[var(--primary)]" />
-            <h3 className="text-[13px] font-bold text-[var(--text-primary)] min-w-0 break-words">F29 — Período {resumen.mesCorte}</h3>
+            <h3 className="text-[13px] font-bold text-[var(--text-primary)] min-w-0 break-words">
+              F29 — Período {resumen.mesCorte}
+            </h3>
           </div>
           <div className="p-4 @md:p-6 grid grid-cols-1 @4xl:grid-cols-2 gap-6">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-2">
-                  <TrendingUp size={14} className="text-[var(--status-success)]" /> IVA Débito (Ventas)
+                  <TrendingUp
+                    size={14}
+                    className="text-[var(--status-success)]"
+                  />{" "}
+                  IVA Débito (Ventas)
                 </span>
-                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">{fmt(resumen.totalIvaDebito)}</span>
+                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                  {fmt(resumen.totalIvaDebito)}
+                </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-2">
-                  <TrendingDown size={14} className="text-[var(--status-error)]" /> IVA Crédito (Compras)
+                  <TrendingDown
+                    size={14}
+                    className="text-[var(--status-error)]"
+                  />{" "}
+                  IVA Crédito (Compras)
                 </span>
-                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">{fmt(resumen.totalIvaCredito)}</span>
+                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                  {fmt(resumen.totalIvaCredito)}
+                </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-subtle)]">
-                <span className="text-[12px] font-bold text-[var(--text-secondary)]">PPM ({resumen.tasaPPM}%)</span>
-                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">{fmt(resumen.totalPPM)}</span>
+                <span className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  PPM ({resumen.tasaPPM}%)
+                </span>
+                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                  {fmt(resumen.totalPPM)}
+                </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-subtle)]">
-                <span className="text-[12px] font-bold text-[var(--text-secondary)]">Retención Boletas Honorarios</span>
-                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">{fmt(resumen.totalRetencionesHonorarios)}</span>
+                <span className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  Retención Boletas Honorarios
+                </span>
+                <span className="text-[14px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                  {fmt(resumen.totalRetencionesHonorarios)}
+                </span>
               </div>
             </div>
             <div className="flex flex-col justify-center items-center min-w-0 bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 @md:p-6">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2 text-center">
-                {resumen.ivaAPagar < 0 ? "Remanente Próximo Mes" : "Impuesto Total a Pagar"}
+                {resumen.ivaAPagar < 0
+                  ? "Remanente Próximo Mes"
+                  : "Impuesto Total a Pagar"}
               </p>
-              <p className={`text-2xl @md:text-4xl font-black font-sora tracking-tight whitespace-nowrap tabular-nums max-w-full truncate ${resumen.ivaAPagar < 0 ? "text-[var(--status-success)]" : "text-[var(--primary)]"}`}>
-                {fmt(resumen.ivaAPagar < 0 ? Math.abs(resumen.ivaAPagar) : resumen.impuestoTotalDeterminado)}
+              <p
+                className={`text-2xl @md:text-4xl font-black font-sora tracking-tight whitespace-nowrap tabular-nums max-w-full truncate ${resumen.ivaAPagar < 0 ? "text-[var(--status-success)]" : "text-[var(--primary)]"}`}
+              >
+                {fmt(
+                  resumen.ivaAPagar < 0
+                    ? Math.abs(resumen.ivaAPagar)
+                    : resumen.impuestoTotalDeterminado,
+                )}
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mt-2 text-center">
-                Posición IVA: {fmt(resumen.ivaAPagar)} {resumen.ivaAPagar < 0 ? "(a favor)" : "(a pagar)"}
+                Posición IVA: {fmt(resumen.ivaAPagar)}{" "}
+                {resumen.ivaAPagar < 0 ? "(a favor)" : "(a pagar)"}
               </p>
             </div>
           </div>

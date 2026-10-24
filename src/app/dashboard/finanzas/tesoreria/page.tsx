@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -39,12 +40,7 @@ import { parsearMontosCartola } from "@/lib/domain/finanzas/cartolaCsv";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────────────────────
 
-const formatCLP = (val: number): string =>
-  val.toLocaleString("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  });
+const formatCLP = (val: number): string => formatCLPCanonical(val);
 
 const formatMillones = (val: number): string => {
   if (Math.abs(val) >= 1_000_000) return `$${(val / 1_000_000).toFixed(1)}M`;
@@ -401,7 +397,8 @@ function ModalConciliacion({
                             fontWeight: 700,
                             color: "var(--status-success)",
                             marginTop: "4px",
-                            background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                            background:
+                              "color-mix(in srgb, var(--status-success) 10%, transparent)",
                             padding: "2px 6px",
                             borderRadius: "4px",
                           }}
@@ -535,7 +532,8 @@ function TesoreriaModule() {
             (f) =>
               !facturasUsadas.has(f.id) &&
               f.monto === montoAbs &&
-              ((monto > 0 && isEmitida(f.tipo)) || (monto < 0 && isRecibida(f.tipo))),
+              ((monto > 0 && isEmitida(f.tipo)) ||
+                (monto < 0 && isRecibida(f.tipo))),
           );
           if (match) {
             encontrado = { factura: match, montoBanco: monto };
@@ -688,7 +686,10 @@ function TesoreriaModule() {
   // ── Loading skeleton ──────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="p-4 @md:p-6 @3xl:p-8 max-w-[1400px] mx-auto w-full" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      <div
+        className="p-4 @md:p-6 @3xl:p-8 max-w-[1400px] mx-auto w-full"
+        style={{ display: "flex", flexDirection: "column", gap: "20px" }}
+      >
         <div
           style={{
             height: "32px",
@@ -701,7 +702,8 @@ function TesoreriaModule() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
             gap: "16px",
           }}
         >
@@ -730,7 +732,10 @@ function TesoreriaModule() {
   }
 
   return (
-    <div className="p-4 @md:p-6 @3xl:p-8 max-w-[1400px] mx-auto w-full" style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+    <div
+      className="p-4 @md:p-6 @3xl:p-8 max-w-[1400px] mx-auto w-full"
+      style={{ display: "flex", flexDirection: "column", gap: "28px" }}
+    >
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
@@ -743,38 +748,39 @@ function TesoreriaModule() {
           descripcion="Saldo disponible, conciliación bancaria y registro de movimientos de caja en tiempo real."
           className="!mb-0"
           acciones={
-          <label
-            className="justify-center whitespace-nowrap"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "10px 20px",
-              background: "var(--primary)",
-              color: "var(--text-inverse)",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: procesandoCSV ? "not-allowed" : "pointer",
-              opacity: procesandoCSV ? 0.7 : 1,
-              transition: "opacity 0.2s",
-            }}
-          >
-            <UploadCloud size={18} />
-            {procesandoCSV ? "Analizando..." : "Conciliar (CSV)"}
-            <input
-              type="file"
-              accept=".csv"
-              style={{ display: "none" }}
-              disabled={procesandoCSV}
-              onChange={handleImportarCartola}
-            />
-          </label>
+            <label
+              className="justify-center whitespace-nowrap"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 20px",
+                background: "var(--primary)",
+                color: "var(--text-inverse)",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: procesandoCSV ? "not-allowed" : "pointer",
+                opacity: procesandoCSV ? 0.7 : 1,
+                transition: "opacity 0.2s",
+              }}
+            >
+              <UploadCloud size={18} />
+              {procesandoCSV ? "Analizando..." : "Conciliar (CSV)"}
+              <input
+                type="file"
+                accept=".csv"
+                style={{ display: "none" }}
+                disabled={procesandoCSV}
+                onChange={handleImportarCartola}
+              />
+            </label>
           }
         >
           <p className="mt-2 max-w-2xl text-[11px] text-[var(--text-muted)]">
-            Conciliar (CSV): sube la cartola con los montos en formato chileno (1.234.567). Los
-            abonos se cruzan con facturas emitidas y los cargos —con signo negativo— con
-            facturas recibidas, por monto exacto. Nada se marca sin tu confirmación.
+            Conciliar (CSV): sube la cartola con los montos en formato chileno
+            (1.234.567). Los abonos se cruzan con facturas emitidas y los cargos
+            —con signo negativo— con facturas recibidas, por monto exacto. Nada
+            se marca sin tu confirmación.
           </p>
         </EncabezadoPagina>
       </motion.div>
@@ -783,7 +789,8 @@ function TesoreriaModule() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
           gap: "16px",
         }}
       >
@@ -997,29 +1004,37 @@ function TesoreriaModule() {
         ) : (
           <div style={{ overflowX: "auto" }}>
             <div className="overflow-x-auto">
-              <table className="min-w-[680px]" style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table
+                className="min-w-[680px]"
+                style={{ width: "100%", borderCollapse: "collapse" }}
+              >
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
-                    {["Fecha", "Entidad", "Tipo", "Folio", "Estado", "Monto"].map(
-                      (h) => (
-                        <th
-                          key={h}
-                          style={{
-                            padding: "10px 16px",
-                            textAlign: h === "Monto" ? "right" : "left",
-                            fontSize: "9.5px",
-                            fontWeight: 800,
-                            color: "var(--text-muted)",
-                            textTransform: "uppercase",
-                            letterSpacing: "0.08em",
-                            whiteSpace: "nowrap",
-                            borderBottom: "1px solid var(--border-subtle)",
-                          }}
-                        >
-                          {h}
-                        </th>
-                      ),
-                    )}
+                    {[
+                      "Fecha",
+                      "Entidad",
+                      "Tipo",
+                      "Folio",
+                      "Estado",
+                      "Monto",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        style={{
+                          padding: "10px 16px",
+                          textAlign: h === "Monto" ? "right" : "left",
+                          fontSize: "9.5px",
+                          fontWeight: 800,
+                          color: "var(--text-muted)",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
+                          whiteSpace: "nowrap",
+                          borderBottom: "1px solid var(--border-subtle)",
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>

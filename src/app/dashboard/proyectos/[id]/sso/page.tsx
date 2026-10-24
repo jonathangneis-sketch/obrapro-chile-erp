@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 /**
  * MÓDULO SSO — Seguridad, Salud Ocupacional y Prevención de Riesgos
@@ -257,15 +258,21 @@ export default function SSOPage() {
     setShowFormAcc(false);
   }, [newAcc, setAccidentes]);
 
-  const resolverAccidente = useCallback((id: string) => {
-    setAccidentes((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, resuelto: true } : a)),
-    );
-  }, [setAccidentes]);
+  const resolverAccidente = useCallback(
+    (id: string) => {
+      setAccidentes((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, resuelto: true } : a)),
+      );
+    },
+    [setAccidentes],
+  );
 
-  const eliminarAccidente = useCallback((id: string) => {
-    setAccidentes((prev) => prev.filter((a) => a.id !== id));
-  }, [setAccidentes]);
+  const eliminarAccidente = useCallback(
+    (id: string) => {
+      setAccidentes((prev) => prev.filter((a) => a.id !== id));
+    },
+    [setAccidentes],
+  );
 
   const agregarIPER = useCallback(() => {
     if (!newIPER.tarea.trim()) return;
@@ -293,9 +300,12 @@ export default function SSOPage() {
     [setIperItems],
   );
 
-  const eliminarIPER = useCallback((id: string) => {
-    setIperItems((prev) => prev.filter((i) => i.id !== id));
-  }, [setIperItems]);
+  const eliminarIPER = useCallback(
+    (id: string) => {
+      setIperItems((prev) => prev.filter((i) => i.id !== id));
+    },
+    [setIperItems],
+  );
 
   // ── Colores IF ──────────────────────────────────────────────────────────────
   const colorIF: Record<ResultadoSUSESO["clasificacionIF"], string> = {
@@ -813,7 +823,7 @@ export default function SSOPage() {
                       }}
                     >
                       Proyecto: {proyectoId} · Fecha:{" "}
-                      {new Date().toLocaleDateString("es-CL")}
+                      {formatFechaConOpciones(new Date())}
                     </div>
                   </div>
 

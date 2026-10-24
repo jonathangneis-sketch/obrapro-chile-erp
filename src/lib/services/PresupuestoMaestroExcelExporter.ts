@@ -17,44 +17,51 @@
  * - Formato moneda CLP (#.##0 sin decimales) y % sin decimales.
  */
 
+import { formatFechaConOpciones } from "@/lib/formato";
 type ExcelJSModule = typeof import("exceljs");
-import type {
-  Partida,
-  EDP,
-} from "@/lib/services/presupuestoMaestroService";
+import type { Partida, EDP } from "@/lib/services/presupuestoMaestroService";
 import type { ConfiguracionEconomica } from "@/lib/domain/economia";
 
 // ─── Paleta ObraPro (Blueprint) ─────────────────────────────────────────────
 const C = {
-  dark:   "FF1F1C18",
+  dark: "FF1F1C18",
   orange: "FFFF6B35",
-  cream:  "FFF4ECDA",
-  beige:  "FFEEE2C6",
-  ink:    "FF2B2318",
-  muted:  "FF5C5138",
-  green:  "FF2D6A4F",
-  red:    "FFA53410",
-  blue:   "FF1D4ED8",
-  white:  "FFFFFFFF",
-  bdr:    "FF2B2318",
+  cream: "FFF4ECDA",
+  beige: "FFEEE2C6",
+  ink: "FF2B2318",
+  muted: "FF5C5138",
+  green: "FF2D6A4F",
+  red: "FFA53410",
+  blue: "FF1D4ED8",
+  white: "FFFFFFFF",
+  bdr: "FF2B2318",
 } as const;
 
-type Workbook   = InstanceType<ExcelJSModule["Workbook"]>;
-type Worksheet  = ReturnType<Workbook["addWorksheet"]>;
-type Cell       = ReturnType<Worksheet["getCell"]>;
-type Row        = ReturnType<Worksheet["getRow"]>;
-type Border     = { style: "thin" | "medium" | "thick"; color: { argb: string } };
+type Workbook = InstanceType<ExcelJSModule["Workbook"]>;
+type Worksheet = ReturnType<Workbook["addWorksheet"]>;
+type Cell = ReturnType<Worksheet["getCell"]>;
+type Row = ReturnType<Worksheet["getRow"]>;
+type Border = { style: "thin" | "medium" | "thick"; color: { argb: string } };
 
 // ─── Style helpers ──────────────────────────────────────────────────────────
 
-const bdr = (style: Border["style"] = "thin"): Border =>
-  ({ style, color: { argb: C.bdr } });
+const bdr = (style: Border["style"] = "thin"): Border => ({
+  style,
+  color: { argb: C.bdr },
+});
 
-const allBdr = (s: Border["style"] = "thin") =>
-  ({ top: bdr(s), left: bdr(s), bottom: bdr(s), right: bdr(s) });
+const allBdr = (s: Border["style"] = "thin") => ({
+  top: bdr(s),
+  left: bdr(s),
+  bottom: bdr(s),
+  right: bdr(s),
+});
 
-const solidFill = (argb: string) =>
-  ({ type: "pattern" as const, pattern: "solid" as const, fgColor: { argb } });
+const solidFill = (argb: string) => ({
+  type: "pattern" as const,
+  pattern: "solid" as const,
+  fgColor: { argb },
+});
 
 function cell(
   c: Cell,
@@ -92,19 +99,34 @@ function sectionBanner(ws: Worksheet, label: string, cols: number) {
   ws.mergeCells(row.number, 1, row.number, cols);
   const c = row.getCell(1);
   c.value = label.toUpperCase();
-  c.font = { name: "Courier New", bold: true, size: 11, color: { argb: C.orange } };
+  c.font = {
+    name: "Courier New",
+    bold: true,
+    size: 11,
+    color: { argb: C.orange },
+  };
   c.fill = solidFill(C.dark);
   c.border = allBdr("medium");
   c.alignment = { horizontal: "left", indent: 1, vertical: "middle" };
   row.height = 22;
 }
 
-function titleRows(ws: Worksheet, title: string, subtitle: string, cols: number) {
+function titleRows(
+  ws: Worksheet,
+  title: string,
+  subtitle: string,
+  cols: number,
+) {
   const r1 = ws.addRow([]);
   ws.mergeCells(r1.number, 1, r1.number, cols);
   const c1 = r1.getCell(1);
   c1.value = "OBRA PRO";
-  c1.font = { name: "Courier New", bold: true, size: 16, color: { argb: C.orange } };
+  c1.font = {
+    name: "Courier New",
+    bold: true,
+    size: 16,
+    color: { argb: C.orange },
+  };
   c1.fill = solidFill(C.dark);
   c1.alignment = { horizontal: "center", vertical: "middle" };
   r1.height = 34;
@@ -113,7 +135,12 @@ function titleRows(ws: Worksheet, title: string, subtitle: string, cols: number)
   ws.mergeCells(r2.number, 1, r2.number, cols);
   const c2 = r2.getCell(1);
   c2.value = title.toUpperCase();
-  c2.font = { name: "Courier New", bold: true, size: 11, color: { argb: C.cream } };
+  c2.font = {
+    name: "Courier New",
+    bold: true,
+    size: 11,
+    color: { argb: C.cream },
+  };
   c2.fill = solidFill(C.dark);
   c2.alignment = { horizontal: "center" };
   r2.height = 20;
@@ -122,7 +149,12 @@ function titleRows(ws: Worksheet, title: string, subtitle: string, cols: number)
   ws.mergeCells(r3.number, 1, r3.number, cols);
   const c3 = r3.getCell(1);
   c3.value = subtitle;
-  c3.font = { name: "Courier New", size: 9, italic: true, color: { argb: C.muted } };
+  c3.font = {
+    name: "Courier New",
+    size: 9,
+    italic: true,
+    color: { argb: C.muted },
+  };
   c3.fill = solidFill(C.beige);
   c3.alignment = { horizontal: "center" };
   r3.height = 14;
@@ -135,7 +167,12 @@ function hdrRow(ws: Worksheet, labels: string[]) {
   labels.forEach((l, i) => {
     const c = row.getCell(i + 1);
     c.value = l.toUpperCase();
-    c.font = { name: "Courier New", bold: true, size: 9, color: { argb: C.muted } };
+    c.font = {
+      name: "Courier New",
+      bold: true,
+      size: 9,
+      color: { argb: C.muted },
+    };
     c.fill = solidFill(C.beige);
     c.border = allBdr();
     c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
@@ -158,7 +195,12 @@ function totalLine(
   ws.mergeCells(row.number, 1, row.number, cols - 1);
   const lc = row.getCell(1);
   lc.value = label.toUpperCase();
-  lc.font = { name: "Courier New", bold: accent, size: accent ? 12 : 10, color: { argb: accent ? C.cream : C.ink } };
+  lc.font = {
+    name: "Courier New",
+    bold: accent,
+    size: accent ? 12 : 10,
+    color: { argb: accent ? C.cream : C.ink },
+  };
   lc.fill = solidFill(accent ? C.dark : C.beige);
   lc.border = allBdr(accent ? "medium" : "thin");
   lc.alignment = { horizontal: "left", indent: 2, vertical: "middle" };
@@ -166,7 +208,12 @@ function totalLine(
   const vc = row.getCell(cols);
   vc.value = value;
   vc.numFmt = "#.##0";
-  vc.font = { name: "Courier New", bold: true, size: accent ? 14 : 10, color: { argb: accent ? C.orange : C.ink } };
+  vc.font = {
+    name: "Courier New",
+    bold: true,
+    size: accent ? 14 : 10,
+    color: { argb: accent ? C.orange : C.ink },
+  };
   vc.fill = solidFill(accent ? C.dark : C.beige);
   vc.border = allBdr(accent ? "medium" : "thin");
   vc.alignment = { horizontal: "right", vertical: "middle" };
@@ -180,12 +227,14 @@ function buildPresupuesto(
   config: ConfiguracionEconomica | null,
   proyectoNombre: string,
 ) {
-  const ws = wb.addWorksheet("Presupuesto", { properties: { tabColor: { argb: "FF1F1C18" } } });
+  const ws = wb.addWorksheet("Presupuesto", {
+    properties: { tabColor: { argb: "FF1F1C18" } },
+  });
   const COLS = 6;
   ws.columns = [
     { width: 14 }, // Código
     { width: 44 }, // Descripción
-    { width: 8  }, // Und
+    { width: 8 }, // Und
     { width: 14 }, // Cantidad
     { width: 18 }, // P.Unit
     { width: 22 }, // Total
@@ -194,10 +243,17 @@ function buildPresupuesto(
   titleRows(
     ws,
     `Presupuesto de Obra — NCh 1156`,
-    `Proyecto: ${proyectoNombre}  ·  Generado: ${new Date().toLocaleDateString("es-CL")}`,
+    `Proyecto: ${proyectoNombre}  ·  Generado: ${formatFechaConOpciones(new Date())}`,
     COLS,
   );
-  hdrRow(ws, ["Código", "Descripción", "Und", "Cantidad", "P. Unit $", "Total $"]);
+  hdrRow(ws, [
+    "Código",
+    "Descripción",
+    "Und",
+    "Cantidad",
+    "P. Unit $",
+    "Total $",
+  ]);
 
   // Agrupar por prefijo de código (capítulo)
   const capitulos = new Map<string, Partida[]>();
@@ -215,7 +271,12 @@ function buildPresupuesto(
     ws.mergeCells(capRow.number, 1, capRow.number, COLS);
     const cc = capRow.getCell(1);
     cc.value = `Capítulo ${cap}`;
-    cc.font = { name: "Courier New", bold: true, size: 11, color: { argb: C.cream } };
+    cc.font = {
+      name: "Courier New",
+      bold: true,
+      size: 11,
+      color: { argb: C.cream },
+    };
     cc.fill = solidFill(C.dark);
     cc.border = allBdr("medium");
     cc.alignment = { horizontal: "left", indent: 1, vertical: "middle" };
@@ -225,12 +286,19 @@ function buildPresupuesto(
       const total = p.cantidad * p.precioUnitario;
       costoDirecto += total;
       const row = ws.addRow([]);
-      cell(row.getCell(1), p.codigo,       { indent: 1 });
-      cell(row.getCell(2), p.descripcion,  { bold: true });
-      cell(row.getCell(3), p.unidad,       { align: "center" });
-      cell(row.getCell(4), p.cantidad,     { align: "right", numFmt: "#.##0.00" });
-      cell(row.getCell(5), p.precioUnitario, { align: "right", numFmt: "#.##0" });
-      cell(row.getCell(6), total,          { align: "right", numFmt: "#.##0", bold: true });
+      cell(row.getCell(1), p.codigo, { indent: 1 });
+      cell(row.getCell(2), p.descripcion, { bold: true });
+      cell(row.getCell(3), p.unidad, { align: "center" });
+      cell(row.getCell(4), p.cantidad, { align: "right", numFmt: "#.##0.00" });
+      cell(row.getCell(5), p.precioUnitario, {
+        align: "right",
+        numFmt: "#.##0",
+      });
+      cell(row.getCell(6), total, {
+        align: "right",
+        numFmt: "#.##0",
+        bold: true,
+      });
       row.height = 16;
     });
   });
@@ -239,25 +307,25 @@ function buildPresupuesto(
   sectionBanner(ws, "Resumen Económico", COLS);
   spacer(ws);
 
-  const ggPct   = config?.gastosGenerales?.pct  ?? 12;
-  const utilPct = config?.utilidad?.pct         ?? 8;
-  const impPct  = config?.imprevistos?.pct      ?? 3;
-  const ivaPct  = config?.ivaPct                ?? 19;
+  const ggPct = config?.gastosGenerales?.pct ?? 12;
+  const utilPct = config?.utilidad?.pct ?? 8;
+  const impPct = config?.imprevistos?.pct ?? 3;
+  const ivaPct = config?.ivaPct ?? 19;
 
-  const gg     = costoDirecto * (ggPct   / 100);
-  const util   = costoDirecto * (utilPct / 100);
-  const imp    = costoDirecto * (impPct  / 100);
-  const neto   = costoDirecto + gg + util + imp;
-  const iva    = neto * (ivaPct / 100);
-  const total  = neto + iva;
+  const gg = costoDirecto * (ggPct / 100);
+  const util = costoDirecto * (utilPct / 100);
+  const imp = costoDirecto * (impPct / 100);
+  const neto = costoDirecto + gg + util + imp;
+  const iva = neto * (ivaPct / 100);
+  const total = neto + iva;
 
-  totalLine(ws, "Costo Directo",              costoDirecto, COLS);
-  totalLine(ws, `Gastos Generales (${ggPct}%)`,   gg,       COLS);
-  totalLine(ws, `Utilidad (${utilPct}%)`,          util,     COLS);
-  totalLine(ws, `Imprevistos (${impPct}%)`,        imp,      COLS);
-  totalLine(ws, "Total Neto",                 neto,         COLS, false);
-  totalLine(ws, `IVA (${ivaPct}%)`,               iva,      COLS);
-  totalLine(ws, "TOTAL PRESUPUESTO",          total,        COLS, true);
+  totalLine(ws, "Costo Directo", costoDirecto, COLS);
+  totalLine(ws, `Gastos Generales (${ggPct}%)`, gg, COLS);
+  totalLine(ws, `Utilidad (${utilPct}%)`, util, COLS);
+  totalLine(ws, `Imprevistos (${impPct}%)`, imp, COLS);
+  totalLine(ws, "Total Neto", neto, COLS, false);
+  totalLine(ws, `IVA (${ivaPct}%)`, iva, COLS);
+  totalLine(ws, "TOTAL PRESUPUESTO", total, COLS, true);
 
   spacer(ws);
   spacer(ws);
@@ -268,18 +336,29 @@ function buildPresupuesto(
   sigRow.getCell(1).value = "Responsable Técnico";
   sigRow.getCell(4).value = "V° B° Mandante";
   [1, 4].forEach((ci) => {
-    sigRow.getCell(ci).font = { name: "Courier New", size: 9, color: { argb: C.muted } };
+    sigRow.getCell(ci).font = {
+      name: "Courier New",
+      size: 9,
+      color: { argb: C.muted },
+    };
     sigRow.getCell(ci).alignment = { horizontal: "center" };
     sigRow.getCell(ci).border = { bottom: bdr("medium") };
   });
 }
 
 // ─── HOJA 2: ESTADOS DE PAGO ─────────────────────────────────────────────────
-function buildEdp(wb: Workbook, edps: EDP[], partidas: Partida[], proyectoNombre: string) {
-  const ws = wb.addWorksheet("Est.Pago", { properties: { tabColor: { argb: "FF2D6A4F" } } });
+function buildEdp(
+  wb: Workbook,
+  edps: EDP[],
+  partidas: Partida[],
+  proyectoNombre: string,
+) {
+  const ws = wb.addWorksheet("Est.Pago", {
+    properties: { tabColor: { argb: "FF2D6A4F" } },
+  });
   const COLS = 8;
   ws.columns = [
-    { width: 6  }, // N°
+    { width: 6 }, // N°
     { width: 12 }, // Fecha
     { width: 12 }, // Estado
     { width: 16 }, // Monto Neto
@@ -289,8 +368,22 @@ function buildEdp(wb: Workbook, edps: EDP[], partidas: Partida[], proyectoNombre
     { width: 12 }, // Observaciones
   ];
 
-  titleRows(ws, "Historial de Estados de Pago", `Proyecto: ${proyectoNombre}`, COLS);
-  hdrRow(ws, ["N°", "Fecha", "Estado", "Monto Neto $", "IVA $", "Total Bruto $", "% Avance", "Obs."]);
+  titleRows(
+    ws,
+    "Historial de Estados de Pago",
+    `Proyecto: ${proyectoNombre}`,
+    COLS,
+  );
+  hdrRow(ws, [
+    "N°",
+    "Fecha",
+    "Estado",
+    "Monto Neto $",
+    "IVA $",
+    "Total Bruto $",
+    "% Avance",
+    "Obs.",
+  ]);
 
   let totalFacturado = 0;
 
@@ -299,57 +392,110 @@ function buildEdp(wb: Workbook, edps: EDP[], partidas: Partida[], proyectoNombre
     const isPaid = e.estado === "pagado" || e.estado === "aprobado";
     const fillArgb = isPaid ? undefined : C.beige;
 
-    cell(row.getCell(1), e.numero,      { align: "center", bold: true });
-    cell(row.getCell(2), e.fecha,       { align: "center", fill: fillArgb });
+    cell(row.getCell(1), e.numero, { align: "center", bold: true });
+    cell(row.getCell(2), e.fecha, { align: "center", fill: fillArgb });
     cell(row.getCell(3), e.estado.toUpperCase(), {
       align: "center",
-      argb: e.estado === "pagado"   ? C.green
-          : e.estado === "aprobado" ? C.blue
-          : e.estado === "enviado"  ? "FFCA8A04"
-          : C.muted,
+      argb:
+        e.estado === "pagado"
+          ? C.green
+          : e.estado === "aprobado"
+            ? C.blue
+            : e.estado === "enviado"
+              ? "FFCA8A04"
+              : C.muted,
       bold: isPaid,
       fill: fillArgb,
     });
-    cell(row.getCell(4), e.montoNeto,  { align: "right", numFmt: "#.##0", fill: fillArgb });
-    cell(row.getCell(5), e.iva,        { align: "right", numFmt: "#.##0", fill: fillArgb });
-    cell(row.getCell(6), e.montoTotal, { align: "right", numFmt: "#.##0", bold: isPaid, fill: fillArgb });
-    cell(row.getCell(7), (e.partidas?.reduce((s, p) => s + (p.avancePct ?? 0), 0) / Math.max(1, e.partidas?.length ?? 1)) / 100, {
+    cell(row.getCell(4), e.montoNeto, {
       align: "right",
-      numFmt: "0%",
+      numFmt: "#.##0",
       fill: fillArgb,
     });
-    cell(row.getCell(8), e.observaciones?.slice(0, 40) ?? "", { fill: fillArgb });
+    cell(row.getCell(5), e.iva, {
+      align: "right",
+      numFmt: "#.##0",
+      fill: fillArgb,
+    });
+    cell(row.getCell(6), e.montoTotal, {
+      align: "right",
+      numFmt: "#.##0",
+      bold: isPaid,
+      fill: fillArgb,
+    });
+    cell(
+      row.getCell(7),
+      e.partidas?.reduce((s, p) => s + (p.avancePct ?? 0), 0) /
+        Math.max(1, e.partidas?.length ?? 1) /
+        100,
+      {
+        align: "right",
+        numFmt: "0%",
+        fill: fillArgb,
+      },
+    );
+    cell(row.getCell(8), e.observaciones?.slice(0, 40) ?? "", {
+      fill: fillArgb,
+    });
     row.height = 16;
 
     if (isPaid) totalFacturado += e.montoTotal;
   });
 
   spacer(ws);
-  totalLine(ws, "Total Cobrado (aprobado + pagado)", totalFacturado, COLS, true);
+  totalLine(
+    ws,
+    "Total Cobrado (aprobado + pagado)",
+    totalFacturado,
+    COLS,
+    true,
+  );
 
   // Detalle de partidas por EDP si tiene el dato
   edps.forEach((e) => {
     if (!e.partidas?.length) return;
     spacer(ws);
     sectionBanner(ws, `EDP N° ${e.numero} — Detalle de Partidas`, COLS);
-    hdrRow(ws, ["#", "Partida", "Und", "Contratado", "% Ant.", "% Periodo", "% Acum.", "$ EDP"]);
+    hdrRow(ws, [
+      "#",
+      "Partida",
+      "Und",
+      "Contratado",
+      "% Ant.",
+      "% Periodo",
+      "% Acum.",
+      "$ EDP",
+    ]);
 
     e.partidas.forEach((ep, idx) => {
       const partidaBase = partidas.find((p) => p.id === ep.partidaId);
       const row = ws.addRow([]);
-      cell(row.getCell(1), idx + 1,           { align: "center" });
-      cell(row.getCell(2), ep.descripcion,     { bold: true });
+      cell(row.getCell(1), idx + 1, { align: "center" });
+      cell(row.getCell(2), ep.descripcion, { bold: true });
       cell(row.getCell(3), partidaBase?.unidad ?? "", { align: "center" });
-      cell(row.getCell(4), ep.cantidadContrato, { align: "right", numFmt: "#.##0.00" });
-      cell(row.getCell(5), ep.avanceAnteriorPct / 100, { align: "right", numFmt: "0%" });
+      cell(row.getCell(4), ep.cantidadContrato, {
+        align: "right",
+        numFmt: "#.##0.00",
+      });
+      cell(row.getCell(5), ep.avanceAnteriorPct / 100, {
+        align: "right",
+        numFmt: "0%",
+      });
       cell(row.getCell(6), (ep.avancePct - ep.avanceAnteriorPct) / 100, {
         align: "right",
         numFmt: "0%",
         bold: true,
         argb: C.orange,
       });
-      cell(row.getCell(7), ep.avancePct / 100, { align: "right", numFmt: "0%" });
-      cell(row.getCell(8), ep.montoEDP, { align: "right", numFmt: "#.##0", bold: true });
+      cell(row.getCell(7), ep.avancePct / 100, {
+        align: "right",
+        numFmt: "0%",
+      });
+      cell(row.getCell(8), ep.montoEDP, {
+        align: "right",
+        numFmt: "#.##0",
+        bold: true,
+      });
       row.height = 16;
     });
   });
@@ -361,12 +507,14 @@ function buildControlCostos(
   partidas: Partida[],
   proyectoNombre: string,
 ) {
-  const ws = wb.addWorksheet("Control Costos", { properties: { tabColor: { argb: "FFA53410" } } });
+  const ws = wb.addWorksheet("Control Costos", {
+    properties: { tabColor: { argb: "FFA53410" } },
+  });
   const COLS = 8;
   ws.columns = [
     { width: 12 }, // Código
     { width: 38 }, // Partida
-    { width: 8  }, // Und
+    { width: 8 }, // Und
     { width: 14 }, // Cant.
     { width: 18 }, // Presupuestado $
     { width: 18 }, // Incurrido $
@@ -374,37 +522,53 @@ function buildControlCostos(
     { width: 14 }, // Desviación %
   ];
 
-  titleRows(ws, "Control de Costos — Presupuestado vs Incurrido", `Proyecto: ${proyectoNombre}`, COLS);
-  hdrRow(ws, ["Código", "Partida", "Und", "Cantidad", "Presupuestado $", "Incurrido $", "Comprometido $", "Desv. %"]);
+  titleRows(
+    ws,
+    "Control de Costos — Presupuestado vs Incurrido",
+    `Proyecto: ${proyectoNombre}`,
+    COLS,
+  );
+  hdrRow(ws, [
+    "Código",
+    "Partida",
+    "Und",
+    "Cantidad",
+    "Presupuestado $",
+    "Incurrido $",
+    "Comprometido $",
+    "Desv. %",
+  ]);
 
-  let totPres = 0, totInc = 0, totComp = 0;
+  let totPres = 0,
+    totInc = 0,
+    totComp = 0;
 
   partidas.forEach((p) => {
-    const pres  = p.cantidad * p.precioUnitario;
-    const inc   = p.costoIncurridoTotal ?? 0;
-    const comp  = p.costoComprometido ?? 0;
+    const pres = p.cantidad * p.precioUnitario;
+    const inc = p.costoIncurridoTotal ?? 0;
+    const comp = p.costoComprometido ?? 0;
     const desvPct = pres > 0 ? (inc - pres) / pres : 0;
-    const warn  = inc > pres;
+    const warn = inc > pres;
 
-    totPres  += pres;
-    totInc   += inc;
-    totComp  += comp;
+    totPres += pres;
+    totInc += inc;
+    totComp += comp;
 
     const row = ws.addRow([]);
-    cell(row.getCell(1), p.codigo,        { indent: 1 });
-    cell(row.getCell(2), p.descripcion,   { bold: true });
-    cell(row.getCell(3), p.unidad,        { align: "center" });
-    cell(row.getCell(4), p.cantidad,      { align: "right", numFmt: "#.##0.00" });
-    cell(row.getCell(5), pres,            { align: "right", numFmt: "#.##0" });
-    cell(row.getCell(6), inc,             {
+    cell(row.getCell(1), p.codigo, { indent: 1 });
+    cell(row.getCell(2), p.descripcion, { bold: true });
+    cell(row.getCell(3), p.unidad, { align: "center" });
+    cell(row.getCell(4), p.cantidad, { align: "right", numFmt: "#.##0.00" });
+    cell(row.getCell(5), pres, { align: "right", numFmt: "#.##0" });
+    cell(row.getCell(6), inc, {
       align: "right",
       numFmt: "#.##0",
       argb: warn ? C.red : C.green,
       bold: warn,
       fill: warn ? "FFFCE8E6" : undefined,
     });
-    cell(row.getCell(7), comp,            { align: "right", numFmt: "#.##0" });
-    cell(row.getCell(8), desvPct,         {
+    cell(row.getCell(7), comp, { align: "right", numFmt: "#.##0" });
+    cell(row.getCell(8), desvPct, {
       align: "right",
       numFmt: "+0%;-0%;0%",
       argb: warn ? C.red : C.green,
@@ -418,9 +582,9 @@ function buildControlCostos(
 
   [
     ["Total Presupuestado", totPres],
-    ["Total Incurrido",     totInc],
-    ["Total Comprometido",  totComp],
-    ["Desviación Neta",     totInc - totPres],
+    ["Total Incurrido", totInc],
+    ["Total Comprometido", totComp],
+    ["Desviación Neta", totInc - totPres],
   ].forEach(([l, v], i) => {
     totalLine(ws, l as string, v as number, COLS, i === 3);
   });
@@ -428,10 +592,10 @@ function buildControlCostos(
 
 // ─── PUNTO DE ENTRADA PÚBLICO ─────────────────────────────────────────────────
 export interface ExportOptions {
-  proyectoId:    string;
+  proyectoId: string;
   proyectoNombre?: string;
-  partidas:      Partida[];
-  edps:          EDP[];
+  partidas: Partida[];
+  edps: EDP[];
   configEconomica: ConfiguracionEconomica | null;
 }
 
@@ -439,30 +603,32 @@ export interface ExportOptions {
  * Genera el .xlsx y lo descarga en el navegador.
  * Se llama desde PanelPresupuestoMaestro con los datos en vivo del panel.
  */
-export async function exportarPresupuestoMaestroExcel(opts: ExportOptions): Promise<void> {
+export async function exportarPresupuestoMaestroExcel(
+  opts: ExportOptions,
+): Promise<void> {
   const ExcelJS = (await import("exceljs")) as unknown as ExcelJSModule;
   const wb: Workbook = new ExcelJS.Workbook();
 
   const nombre = opts.proyectoNombre ?? "Proyecto";
 
-  wb.creator  = "OBRA PRO";
-  wb.created  = new Date();
+  wb.creator = "OBRA PRO";
+  wb.created = new Date();
   wb.modified = new Date();
-  wb.title    = `Presupuesto — ${nombre}`;
+  wb.title = `Presupuesto — ${nombre}`;
 
   buildPresupuesto(wb, opts.partidas, opts.configEconomica, nombre);
   buildEdp(wb, opts.edps, opts.partidas, nombre);
   buildControlCostos(wb, opts.partidas, nombre);
 
   const buffer = await wb.xlsx.writeBuffer();
-  const blob   = new Blob([buffer], {
+  const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
 
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
   const date = new Date().toISOString().slice(0, 10);
-  a.href     = url;
+  a.href = url;
   a.download = `ObraPro_${nombre.replace(/\s+/g, "_").slice(0, 30)}_${date}.xlsx`;
   document.body.appendChild(a);
   a.click();

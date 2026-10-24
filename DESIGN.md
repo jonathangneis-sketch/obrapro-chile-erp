@@ -1,36 +1,26 @@
-# ObraPro — Design System & Brand Identity
+# Sistema visual de ObraPro Chile
 
-Este documento es la **única fuente de verdad** para el estilo visual y el sistema de diseño de ObraPro. Todos los agentes y desarrolladores deben seguir estas reglas para mantener la calidad de nivel agencia (Agency-Tier).
+Este documento describe el sistema visual activo. Sus valores viven en `src/app/globals.css`; los componentes canónicos viven en `src/components/b2b`, `src/components/ui` y `src/components/kernel`. `CLAUDE.md` contiene las reglas de uso.
 
-## 1. Identidad Central: "Dark Tech / Industrial"
-ObraPro no es un software contable aburrido. Es una plataforma de "Ingeniería de Precisión".
-El estilo visual debe transmitir:
-- Solidez (como el acero y el concreto).
-- Precisión tecnológica (como un plano arquitectónico o una terminal de comandos).
-- Gama alta (OLED dark mode).
+## Identidad
 
-## 2. Paleta de Colores (Tema: `obrapro-industrial`)
+Interfaz técnica para operación de obras: papel, tinta, grises y un único acento de marca naranja. El tema claro `obrapro-canvas` es el predeterminado; `graphite` es el único tema oscuro. Los colores de estado solo representan estados reales.
 
-No uses colores genéricos de Tailwind (`blue-500`, `gray-100`). Usa siempre variables semánticas.
+## Tokens
 
-- **Fondo Base (`--bg-base`):** OLED Black o un Grafito extremadamente oscuro (`#050505`).
-- **Superficies (`--bg-surface`):** Gris acero oscuro para las tarjetas (`#111111` a `#171717`).
-- **Acento Primario (`--primary`):** Gris Metálico / Acero (`#3f3f46` o `#52525b`), usado para bordes y estados inactivos.
-- **Acento Secundario (`--accent`):** *Safety Orange* (`#FF4500` o `#FF6B00`) o *Electric Cyan* (`#00E5FF`). Este es el color de "peligro/atención" en las obras, y debe usarse esporádicamente para botones principales o halos de luz.
+- Fondos: `--bg-base`, `--bg-surface`, `--bg-elevated`, `--bg-overlay`.
+- Texto: `--text-primary`, `--text-secondary`, `--text-muted`, `--text-inverse`.
+- Bordes: `--border-subtle`, `--border-default`, `--border-strong`, `--border-focus`.
+- Marca: `--primary` (naranja ObraPro), `--accent` (gris pizarra), `--ink` (tinta).
+- Estado: `--status-success`, `--status-warning`, `--status-error`, `--status-info`.
+- Tipografía: Sora para títulos, Inter para lectura y JetBrains Mono para cifras y datos técnicos.
+- Radios: cero en los tokens de interfaz; `--radius-full` queda reservado para avatares y puntos de estado. La separación se resuelve con bordes y contraste de superficie.
+- Sombras: ninguna; los diálogos usan un borde de contorno.
 
-## 3. Tipografía
-Menos texto, más contraste.
-- **Títulos:** Masivos, peso `bold` o `black`, interlineado apretado (`leading-none` o `leading-tight`). Letra: `Sora` o la tipografía *display* configurada.
-- **Cuerpo / UI:** Extremadamente legible, gris medio (nunca blanco puro), peso `medium`. Letra: `Inter`.
-- **Datos Técnicos:** Siempre usar `font-mono` para números, dinero, metros cuadrados y fechas.
+## Componentes
 
-## 4. UI y Coreografía
-- **Double-Bezel:** Las tarjetas y botones deben sentirse como hardware pulido. Usa un borde exterior tenue y un resplandor interior sutil (`box-shadow: inset 0 1px ...`).
-- **Motion:** Las animaciones deben tener físicas reales. En `framer-motion`, usar siempre `ease: [0.32, 0.72, 0, 1]`. Entradas rápidas, salidas pesadas.
-- **Glows:** Usa destellos radiales (`radial-gradient`) muy difuminados en el fondo (con opacidades del 10%) para romper el negro total.
+Antes de crear una variante local, revisa `src/components/b2b/index.ts`, `EncabezadoPagina`, `StatusBadge` y los componentes Shadcn. La página `/dashboard/sistema` muestra el catálogo interno vigente. Evita duplicar encabezados, botones, paneles, tablas, etiquetas e indicadores.
 
-## 5. Anti-Patrones (NO HACER ESTO)
-- ❌ No uses texto genérico "Lorem Ipsum".
-- ❌ No uses modo claro por defecto a menos que se solicite específicamente.
-- ❌ No satures de colores arcoíris. El 90% de la pantalla debe ser negro/gris; solo el 10% lleva color.
-- ❌ No uses iconos de stock baratos. Si usas `lucide-react`, usa `strokeWidth={1.5}` para que se vean refinados.
+## Documentos PDF
+
+Los PDF usan la misma paleta de tinta, papel y naranja, con texto legible al imprimir en escala de grises. Los estilos compartidos y reglas de paginación viven en `src/lib/pdf`. Las tablas deben dividirse entre filas y ningún título de sección debe quedar solo al pie de página.

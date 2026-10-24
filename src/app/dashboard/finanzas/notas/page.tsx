@@ -1,9 +1,18 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileMinus2, Plus, X, Loader2, Info, RefreshCw, FileText } from "lucide-react";
+import {
+  FileMinus2,
+  Plus,
+  X,
+  Loader2,
+  Info,
+  RefreshCw,
+  FileText,
+} from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,8 +36,7 @@ import {
   type ErrorDTEApi,
 } from "@/lib/services/sii/dteCliente";
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 const hoyISO = () => fechaISOLocal();
 
 const MOTIVOS_NC: { v: MotivoNotaCredito; l: string }[] = [
@@ -45,7 +53,8 @@ const MOTIVOS_ND: { v: MotivoNotaDebito; l: string }[] = [
 
 const input =
   "w-full min-w-0 px-3 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]";
-const label = "block mb-1.5 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]";
+const label =
+  "block mb-1.5 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]";
 
 function NotasModule() {
   const { user, sesion, loading: authLoading, isAnonymous } = useAuth();
@@ -119,7 +128,10 @@ function NotasModule() {
     };
   }, [authLoading, organizationId, isAnonymous, user]);
 
-  const factura = useMemo(() => facturas.find((f) => f.id === facturaId), [facturas, facturaId]);
+  const factura = useMemo(
+    () => facturas.find((f) => f.id === facturaId),
+    [facturas, facturaId],
+  );
 
   // Monto vigente de la factura (original − NC + ND), que limita cuánto se puede acreditar.
   useEffect(() => {
@@ -143,12 +155,15 @@ function NotasModule() {
     ? null
     : !factura.tipo.startsWith("Emitida")
       ? "Las notas sobre facturas de compra las emite tu proveedor."
-      : !factura.folioDTE || (factura.estadoDTE !== "pendiente" && factura.estadoDTE !== "aceptado")
+      : !factura.folioDTE ||
+          (factura.estadoDTE !== "pendiente" &&
+            factura.estadoDTE !== "aceptado")
         ? "La factura de origen no fue emitida electrónicamente desde ObraPro."
         : factura.tipoDTE === 34
           ? "Notas electrónicas sobre facturas exentas: aún no disponible."
           : null;
-  const puedeElectronica = dteDisponible && !!factura && motivoNoElectronica === null;
+  const puedeElectronica =
+    dteDisponible && !!factura && motivoNoElectronica === null;
   const emitiendo = emitirElectronica && puedeElectronica;
 
   const iva = Math.round(neto * IVA_TASA);
@@ -161,7 +176,11 @@ function NotasModule() {
 
   // Una anulación total acredita el monto vigente completo: se precarga el neto.
   useEffect(() => {
-    if (tipo === "nota_credito" && motivo === "anulacion_total" && vigente !== null) {
+    if (
+      tipo === "nota_credito" &&
+      motivo === "anulacion_total" &&
+      vigente !== null
+    ) {
       setNeto(Math.round(vigente / (1 + IVA_TASA)));
     }
   }, [tipo, motivo, vigente]);
@@ -190,7 +209,9 @@ function NotasModule() {
           tipo,
           motivo: motivo as MotivoNotaCredito | MotivoNotaDebito,
           // Con emisión electrónica el folio lo asigna el proveedor: se registra uno provisorio y se reemplaza.
-          folio: emitiendo ? `PEND-${Date.now().toString(36).toUpperCase()}` : folio,
+          folio: emitiendo
+            ? `PEND-${Date.now().toString(36).toUpperCase()}`
+            : folio,
           fechaEmision: fecha,
           facturaReferenciaId: factura.id,
           facturaReferenciaFolio: factura.numeroFactura,
@@ -210,12 +231,16 @@ function NotasModule() {
       setShowForm(false);
       reset();
       if (!emitiendo) {
-        toast.success(`${tipo === "nota_credito" ? "Nota de crédito" : "Nota de débito"} ${creada.folio} registrada.`);
+        toast.success(
+          `${tipo === "nota_credito" ? "Nota de crédito" : "Nota de débito"} ${creada.folio} registrada.`,
+        );
       } else {
         await emitirNotaCreada(creada);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo registrar la nota.");
+      toast.error(
+        err instanceof Error ? err.message : "No se pudo registrar la nota.",
+      );
     } finally {
       setSaving(false);
     }
@@ -228,14 +253,22 @@ function NotasModule() {
       const token = await user?.getIdToken();
       if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
       const r = await emitirDTE(token, { documento: "nota", notaId: nota.id });
-      toast.success(`Nota electrónica ${r.folio} emitida (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}).`);
+      toast.success(
+        `Nota electrónica ${r.folio} emitida (estado: ${ETIQUETA_ESTADO_DTE[r.estado]}).`,
+      );
     } catch (err) {
       const e = err as ErrorDTEApi;
       if (e.resultadoIncierto) {
-        toast.error(`${e.message} La nota quedó registrada como "Emitiendo": usa "Reintentar emisión".`);
+        toast.error(
+          `${e.message} La nota quedó registrada como "Emitiendo": usa "Reintentar emisión".`,
+        );
       } else {
-        await finanzasApplicationService.anularNotaDTE(nota.id).catch(() => undefined);
-        toast.error(`${e.message} La nota se anuló (no se emitió ningún documento).`);
+        await finanzasApplicationService
+          .anularNotaDTE(nota.id)
+          .catch(() => undefined);
+        toast.error(
+          `${e.message} La nota se anuló (no se emitió ningún documento).`,
+        );
       }
     } finally {
       setDteOcupado(null);
@@ -249,10 +282,14 @@ function NotasModule() {
       const token = await user?.getIdToken();
       if (!token) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
       const r = await consultarEstadoDTEApi(token, "nota", n.id);
-      setNotas((prev) => prev.map((x) => (x.id === n.id ? { ...x, estadoDTE: r.estado } : x)));
+      setNotas((prev) =>
+        prev.map((x) => (x.id === n.id ? { ...x, estadoDTE: r.estado } : x)),
+      );
       toast.success(`Estado del DTE: ${ETIQUETA_ESTADO_DTE[r.estado]}.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo consultar el estado.");
+      toast.error(
+        err instanceof Error ? err.message : "No se pudo consultar el estado.",
+      );
     } finally {
       setDteOcupado(null);
     }
@@ -264,7 +301,9 @@ function NotasModule() {
       if (!token || !n.urlPdfDTE) throw new Error("PDF no disponible.");
       await abrirPdfDTE(token, n.urlPdfDTE);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo abrir el PDF.");
+      toast.error(
+        err instanceof Error ? err.message : "No se pudo abrir el PDF.",
+      );
     }
   };
 
@@ -280,10 +319,14 @@ function NotasModule() {
     }
     try {
       await finanzasApplicationService.anularNotaDTE(n.id);
-      setNotas((prev) => prev.map((x) => (x.id === n.id ? { ...x, estado: "anulada" } : x)));
+      setNotas((prev) =>
+        prev.map((x) => (x.id === n.id ? { ...x, estado: "anulada" } : x)),
+      );
       toast.success(`Nota ${n.folio} anulada.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo anular la nota.");
+      toast.error(
+        err instanceof Error ? err.message : "No se pudo anular la nota.",
+      );
     }
   };
 
@@ -300,12 +343,13 @@ function NotasModule() {
         descripcion="Correcciones a facturas ya emitidas o recibidas. Cada nota referencia su factura de origen, ajusta el monto vigente y se refleja en el libro correspondiente."
         className="!mb-0"
         acciones={
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 self-start shrink-0 whitespace-nowrap px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
-        >
-          {showForm ? <X size={14} /> : <Plus size={14} />} {showForm ? "Cerrar" : "Nueva nota"}
-        </button>
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="flex items-center gap-2 self-start shrink-0 whitespace-nowrap px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
+          >
+            {showForm ? <X size={14} /> : <Plus size={14} />}{" "}
+            {showForm ? "Cerrar" : "Nueva nota"}
+          </button>
         }
       />
 
@@ -321,32 +365,51 @@ function NotasModule() {
             <div className="p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
               <div>
                 <label className={label}>Tipo</label>
-                <select className={input} value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoNotaDTE)}>
+                <select
+                  className={input}
+                  value={tipo}
+                  onChange={(e) => cambiarTipo(e.target.value as TipoNotaDTE)}
+                >
                   <option value="nota_credito">Nota de crédito (DTE 61)</option>
                   <option value="nota_debito">Nota de débito (DTE 56)</option>
                 </select>
               </div>
               <div className="@xl:col-span-2">
                 <label className={label}>Factura de origen</label>
-                <select className={input} value={facturaId} onChange={(e) => setFacturaId(e.target.value)} required>
+                <select
+                  className={input}
+                  value={facturaId}
+                  onChange={(e) => setFacturaId(e.target.value)}
+                  required
+                >
                   <option value="">Selecciona la factura que corriges…</option>
                   {facturas.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.tipo.startsWith("Emitida") ? "Venta" : "Compra"} · F-{f.numeroFactura} · {f.entidad} · {fmt(f.monto)}
+                      {f.tipo.startsWith("Emitida") ? "Venta" : "Compra"} · F-
+                      {f.numeroFactura} · {f.entidad} · {fmt(f.monto)}
                     </option>
                   ))}
                 </select>
                 {factura && vigente !== null && (
                   <p className="mt-1.5 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                    Monto vigente (original ± notas): <strong className="text-[var(--text-primary)]">{fmt(vigente)}</strong>
+                    Monto vigente (original ± notas):{" "}
+                    <strong className="text-[var(--text-primary)]">
+                      {fmt(vigente)}
+                    </strong>
                   </p>
                 )}
               </div>
               <div>
                 <label className={label}>Motivo</label>
-                <select className={input} value={motivo} onChange={(e) => setMotivo(e.target.value)}>
+                <select
+                  className={input}
+                  value={motivo}
+                  onChange={(e) => setMotivo(e.target.value)}
+                >
                   {motivos.map((m) => (
-                    <option key={m.v} value={m.v}>{m.l}</option>
+                    <option key={m.v} value={m.v}>
+                      {m.l}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -363,41 +426,74 @@ function NotasModule() {
               </div>
               <div>
                 <label className={label}>Fecha de emisión</label>
-                <input type="date" className={input} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+                <input
+                  type="date"
+                  className={input}
+                  value={fecha}
+                  onChange={(e) => setFecha(e.target.value)}
+                  required
+                />
               </div>
               <div>
                 <label className={label}>Monto neto (CLP)</label>
-                <input type="number" min={1} className={input} value={neto} onChange={(e) => setNeto(Number(e.target.value))} required />
+                <input
+                  type="number"
+                  min={1}
+                  className={input}
+                  value={neto}
+                  onChange={(e) => setNeto(Number(e.target.value))}
+                  required
+                />
               </div>
               <div className="flex flex-col justify-end text-[12px] font-mono text-[var(--text-secondary)]">
-                <span className="whitespace-nowrap tabular-nums">IVA 19%: {fmt(iva)}</span>
-                <span className="font-black text-[var(--text-primary)] whitespace-nowrap tabular-nums">Total: {fmt(total)}</span>
+                <span className="whitespace-nowrap tabular-nums">
+                  IVA 19%: {fmt(iva)}
+                </span>
+                <span className="font-black text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                  Total: {fmt(total)}
+                </span>
               </div>
               <div>
                 <label className={label}>RUT contraparte (opcional)</label>
-                <input className={input} value={rut} onChange={(e) => setRut(e.target.value)} placeholder="12.345.678-5" />
+                <input
+                  className={input}
+                  value={rut}
+                  onChange={(e) => setRut(e.target.value)}
+                  placeholder="12.345.678-5"
+                />
               </div>
               {dteDisponible && (
                 <div className="@xl:col-span-2 @4xl:col-span-3">
-                  <label className={`flex items-center gap-2 text-[12px] ${puedeElectronica ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}>
+                  <label
+                    className={`flex items-center gap-2 text-[12px] ${puedeElectronica ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}
+                  >
                     <input
                       type="checkbox"
                       checked={emitiendo}
                       disabled={!puedeElectronica}
                       onChange={(e) => setEmitirElectronica(e.target.checked)}
                     />
-                    <span className="font-bold">Emitir nota electrónica al SII (proveedor certificado)</span>
+                    <span className="font-bold">
+                      Emitir nota electrónica al SII (proveedor certificado)
+                    </span>
                   </label>
                   <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                     {!factura
                       ? "Selecciona la factura de origen."
-                      : motivoNoElectronica ?? "El folio lo asigna el proveedor; la fecha de emisión será la de hoy."}
+                      : (motivoNoElectronica ??
+                        "El folio lo asigna el proveedor; la fecha de emisión será la de hoy.")}
                   </p>
                 </div>
               )}
               <div className="@xl:col-span-2 @4xl:col-span-3">
                 <label className={label}>Glosa (obligatoria)</label>
-                <input className={input} value={glosa} onChange={(e) => setGlosa(e.target.value)} placeholder="Ej: Devolución de 20 sacos por error de despacho" required />
+                <input
+                  className={input}
+                  value={glosa}
+                  onChange={(e) => setGlosa(e.target.value)}
+                  placeholder="Ej: Devolución de 20 sacos por error de despacho"
+                  required
+                />
               </div>
             </div>
             <div className="px-4 @md:px-6 py-4 border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
@@ -406,7 +502,8 @@ function NotasModule() {
                 disabled={saving || !facturaId}
                 className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider disabled:opacity-50"
               >
-                {saving && <Loader2 size={14} className="animate-spin" />} {emitiendo ? "Registrar y emitir nota" : "Registrar nota"}
+                {saving && <Loader2 size={14} className="animate-spin" />}{" "}
+                {emitiendo ? "Registrar y emitir nota" : "Registrar nota"}
               </button>
             </div>
           </motion.form>
@@ -417,8 +514,20 @@ function NotasModule() {
         <table className="w-full text-left min-w-[860px]">
           <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)]">
             <tr>
-              {["Nota", "Fecha", "Factura origen", "Libro", "Motivo", "Total", "Estado", ""].map((h, i) => (
-                <th key={h + i} className={`px-4 py-3 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${h === "Total" ? "text-right" : ""}`}>
+              {[
+                "Nota",
+                "Fecha",
+                "Factura origen",
+                "Libro",
+                "Motivo",
+                "Total",
+                "Estado",
+                "",
+              ].map((h, i) => (
+                <th
+                  key={h + i}
+                  className={`px-4 py-3 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${h === "Total" ? "text-right" : ""}`}
+                >
                   {h}
                 </th>
               ))}
@@ -427,77 +536,134 @@ function NotasModule() {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-[var(--text-muted)]">
-                  <Loader2 size={18} className="animate-spin inline-block mr-2" /> Cargando notas...
+                <td
+                  colSpan={8}
+                  className="px-4 py-10 text-center text-[var(--text-muted)]"
+                >
+                  <Loader2
+                    size={18}
+                    className="animate-spin inline-block mr-2"
+                  />{" "}
+                  Cargando notas...
                 </td>
               </tr>
             )}
-            {!loading && notas.map((n) => {
-              const nc = n.tipo === "nota_credito";
-              const anulada = n.estado === "anulada";
-              return (
-                <tr key={n.id} className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] ${anulada ? "opacity-50" : ""}`}>
-                  <td className="px-4 py-3 text-[12px] font-mono font-bold">
-                    <span style={{ color: nc ? "var(--status-error)" : "var(--status-warning)" }}>{nc ? "NC" : "ND"}</span>{" "}
-                    {n.estadoDTE === "emitiendo" || n.estadoDTE === "error" ? "Sin folio" : n.folio}
-                    {n.estadoDTE && (
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 font-sans">
-                        <span
-                          title={n.dteError ?? undefined}
-                          className="text-[10px] font-black uppercase tracking-wider"
-                          style={{
-                            color:
-                              n.estadoDTE === "aceptado"
-                                ? "var(--status-success)"
-                                : n.estadoDTE === "rechazado" || n.estadoDTE === "error"
-                                  ? "var(--status-error)"
-                                  : "var(--status-warning)",
-                          }}
-                        >
-                          DTE {n.tipoDTE ?? ""} · {ETIQUETA_ESTADO_DTE[n.estadoDTE]}
-                          {n.ambienteDTE === "sandbox" ? " · PRUEBA" : ""}
+            {!loading &&
+              notas.map((n) => {
+                const nc = n.tipo === "nota_credito";
+                const anulada = n.estado === "anulada";
+                return (
+                  <tr
+                    key={n.id}
+                    className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] ${anulada ? "opacity-50" : ""}`}
+                  >
+                    <td className="px-4 py-3 text-[12px] font-mono font-bold">
+                      <span
+                        style={{
+                          color: nc
+                            ? "var(--status-error)"
+                            : "var(--status-warning)",
+                        }}
+                      >
+                        {nc ? "NC" : "ND"}
+                      </span>{" "}
+                      {n.estadoDTE === "emitiendo" || n.estadoDTE === "error"
+                        ? "Sin folio"
+                        : n.folio}
+                      {n.estadoDTE && (
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 font-sans">
+                          <span
+                            title={n.dteError ?? undefined}
+                            className="text-[10px] font-black uppercase tracking-wider"
+                            style={{
+                              color:
+                                n.estadoDTE === "aceptado"
+                                  ? "var(--status-success)"
+                                  : n.estadoDTE === "rechazado" ||
+                                      n.estadoDTE === "error"
+                                    ? "var(--status-error)"
+                                    : "var(--status-warning)",
+                            }}
+                          >
+                            DTE {n.tipoDTE ?? ""} ·{" "}
+                            {ETIQUETA_ESTADO_DTE[n.estadoDTE]}
+                            {n.ambienteDTE === "sandbox" ? " · PRUEBA" : ""}
+                          </span>
+                          {n.urlPdfDTE && n.folioDTE && (
+                            <button
+                              type="button"
+                              onClick={() => void verPdf(n)}
+                              className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-info)] hover:underline"
+                            >
+                              <FileText size={11} /> PDF
+                            </button>
+                          )}
+                          {n.estadoDTE === "pendiente" && (
+                            <button
+                              type="button"
+                              disabled={dteOcupado === n.id}
+                              onClick={() => void actualizarEstado(n)}
+                              className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)] hover:underline disabled:opacity-50"
+                            >
+                              <RefreshCw size={10} /> Actualizar estado
+                            </button>
+                          )}
+                          {(n.estadoDTE === "emitiendo" ||
+                            n.estadoDTE === "error") &&
+                            !anulada && (
+                              <button
+                                type="button"
+                                disabled={dteOcupado === n.id}
+                                onClick={() => void emitirNotaCreada(n)}
+                                className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-warning)] hover:underline disabled:opacity-50"
+                              >
+                                <RefreshCw size={10} /> Reintentar emisión
+                              </button>
+                            )}
                         </span>
-                        {n.urlPdfDTE && n.folioDTE && (
-                          <button type="button" onClick={() => void verPdf(n)} className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-info)] hover:underline">
-                            <FileText size={11} /> PDF
-                          </button>
-                        )}
-                        {n.estadoDTE === "pendiente" && (
-                          <button type="button" disabled={dteOcupado === n.id} onClick={() => void actualizarEstado(n)} className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)] hover:underline disabled:opacity-50">
-                            <RefreshCw size={10} /> Actualizar estado
-                          </button>
-                        )}
-                        {(n.estadoDTE === "emitiendo" || n.estadoDTE === "error") && !anulada && (
-                          <button type="button" disabled={dteOcupado === n.id} onClick={() => void emitirNotaCreada(n)} className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-warning)] hover:underline disabled:opacity-50">
-                            <RefreshCw size={10} /> Reintentar emisión
-                          </button>
-                        )}
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+                      {formatFechaCL(n.fechaEmision)}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] whitespace-nowrap">
+                      F-{n.facturaReferenciaFolio}
+                      <span className="block text-[10px] text-[var(--text-muted)]">
+                        {n.razonSocial}
                       </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">{formatFechaCL(n.fechaEmision)}</td>
-                  <td className="px-4 py-3 text-[12px] whitespace-nowrap">
-                    F-{n.facturaReferenciaFolio}
-                    <span className="block text-[10px] text-[var(--text-muted)]">{n.razonSocial}</span>
-                  </td>
-                  <td className="px-4 py-3 text-[11px] font-mono uppercase">{n.ambito}</td>
-                  <td className="px-4 py-3 text-[12px] text-[var(--text-secondary)]">{n.motivo.replace(/_/g, " ")}</td>
-                  <td className="px-4 py-3 text-[12px] font-mono font-bold text-right whitespace-nowrap tabular-nums">{nc ? "−" : "+"}{fmt(n.montoTotal)}</td>
-                  <td className="px-4 py-3 text-[10px] font-mono font-black uppercase">{n.estado}</td>
-                  <td className="px-4 py-3 text-right">
-                    {!anulada && (
-                      <button onClick={() => anular(n)} className="text-[11px] font-bold text-[var(--status-error)] hover:underline">
-                        Anular
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+                    </td>
+                    <td className="px-4 py-3 text-[11px] font-mono uppercase">
+                      {n.ambito}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] text-[var(--text-secondary)]">
+                      {n.motivo.replace(/_/g, " ")}
+                    </td>
+                    <td className="px-4 py-3 text-[12px] font-mono font-bold text-right whitespace-nowrap tabular-nums">
+                      {nc ? "−" : "+"}
+                      {fmt(n.montoTotal)}
+                    </td>
+                    <td className="px-4 py-3 text-[10px] font-mono font-black uppercase">
+                      {n.estado}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {!anulada && (
+                        <button
+                          onClick={() => anular(n)}
+                          className="text-[11px] font-bold text-[var(--status-error)] hover:underline"
+                        >
+                          Anular
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
           </tbody>
         </table>
         {!loading && notas.length === 0 && (
-          <div className="p-10 text-center text-[13px] text-[var(--text-muted)]">Aún no hay notas registradas.</div>
+          <div className="p-10 text-center text-[13px] text-[var(--text-muted)]">
+            Aún no hay notas registradas.
+          </div>
         )}
       </div>
 

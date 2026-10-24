@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 /**
  * MemoriaTermica — DDD v2
@@ -115,7 +116,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
       clientName: "Mandante",
       profesional: "Profesional ObraPro",
       location: { address: comuna },
-      date: new Date().toLocaleDateString("es-CL"),
+      date: formatFechaConOpciones(new Date()),
       resultado,
       projectId,
     });

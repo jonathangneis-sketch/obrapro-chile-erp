@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,9 +9,20 @@ import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import type { Trabajador } from "@/types/rrhh";
 import type { Subcontrato } from "@/types/subcontratos";
 import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
-import { BarChart3, TrendingUp, Users, AlertTriangle, FileWarning, Clock } from "lucide-react";
+import {
+  BarChart3,
+  TrendingUp,
+  Users,
+  AlertTriangle,
+  FileWarning,
+  Clock,
+} from "lucide-react";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
-import { diasHastaFecha, esFechaVencida, formatFechaCL } from "@/lib/utils/fechaChile";
+import {
+  diasHastaFecha,
+  esFechaVencida,
+  formatFechaCL,
+} from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 
@@ -28,16 +40,19 @@ interface ProyectoDashboard {
 }
 
 const formatCLP = (amount: number) => {
-  return new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(amount || 0);
+  return formatCLPCanonical(amount);
 };
 
 /** Estados en que el proyecto ya cerró: no generan alerta de cierre. */
-const ESTADOS_CERRADOS = ["terminado", "finalizado", "historico", "histórico", "cerrado"];
-const esCerrado = (estado?: string) => ESTADOS_CERRADOS.includes((estado || "").toLowerCase());
+const ESTADOS_CERRADOS = [
+  "terminado",
+  "finalizado",
+  "historico",
+  "histórico",
+  "cerrado",
+];
+const esCerrado = (estado?: string) =>
+  ESTADOS_CERRADOS.includes((estado || "").toLowerCase());
 
 /**
  * Un subcontrato está al día si tiene F30 y F30-1 Y el F30 no está vencido por
@@ -47,7 +62,8 @@ const esCerrado = (estado?: string) => ESTADOS_CERRADOS.includes((estado || "").
 const f30AlDia = (s: Subcontrato) =>
   !!s.tieneF30AlDia && !!s.tieneF30_1AlDia && !esFechaVencida(s.vencimientoF30);
 
-const clampAvance = (n: number) => Math.min(100, Math.max(0, Number.isFinite(n) ? Math.round(n) : 0));
+const clampAvance = (n: number) =>
+  Math.min(100, Math.max(0, Number.isFinite(n) ? Math.round(n) : 0));
 
 export default function DashboardReportesPage() {
   const { sesion, loading: authLoading, isAnonymous } = useAuth();
@@ -85,14 +101,18 @@ export default function DashboardReportesPage() {
       try {
         const [pRes, tRes, sRes] = await Promise.allSettled([
           new ProjectRepository().listByOrganization(orgId),
-          puedeVerRRHH ? RRHHDocumentosRepository.listTrabajadores(orgId) : Promise.resolve([] as Trabajador[]),
+          puedeVerRRHH
+            ? RRHHDocumentosRepository.listTrabajadores(orgId)
+            : Promise.resolve([] as Trabajador[]),
           new SubcontratoRepository().listByOrganizationFlat(orgId),
         ]);
         if (cancelado) return;
 
         if (pRes.status === "rejected") {
           console.error("Dashboard: proyectos", pRes.reason);
-          setErrorCarga("No se pudieron cargar los proyectos de la organización.");
+          setErrorCarga(
+            "No se pudieron cargar los proyectos de la organización.",
+          );
           return;
         }
         setProyectos(pRes.value as unknown as ProyectoDashboard[]);
@@ -122,7 +142,9 @@ export default function DashboardReportesPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-[50dvh] py-24 bg-[var(--bg-base)] flex justify-center items-center px-6">
-        <p className="text-[var(--text-muted)] animate-pulse font-medium">Cargando métricas corporativas...</p>
+        <p className="text-[var(--text-muted)] animate-pulse font-medium">
+          Cargando métricas corporativas...
+        </p>
       </div>
     );
   }
@@ -142,7 +164,12 @@ export default function DashboardReportesPage() {
   if (errorCarga) {
     return (
       <div className="min-h-[50dvh] py-24 bg-[var(--bg-base)] flex flex-col gap-4 justify-center items-center px-6">
-        <p role="alert" className="text-[var(--status-error)] font-medium text-center max-w-md">{errorCarga}</p>
+        <p
+          role="alert"
+          className="text-[var(--status-error)] font-medium text-center max-w-md"
+        >
+          {errorCarga}
+        </p>
         <button
           type="button"
           onClick={() => setReintento((n) => n + 1)}
@@ -154,9 +181,16 @@ export default function DashboardReportesPage() {
     );
   }
 
-  const activosProyectos = proyectos.filter((p) => (p.estado || "").toLowerCase() === "activo");
-  const presuTotal = activosProyectos.reduce((acc, p) => acc + (Number(p.presupuestoTotal || p.presupuesto) || 0), 0);
-  const trabActivos = trabajadores.filter((t) => (t.estado || "").toLowerCase() === "activo").length;
+  const activosProyectos = proyectos.filter(
+    (p) => (p.estado || "").toLowerCase() === "activo",
+  );
+  const presuTotal = activosProyectos.reduce(
+    (acc, p) => acc + (Number(p.presupuestoTotal || p.presupuesto) || 0),
+    0,
+  );
+  const trabActivos = trabajadores.filter(
+    (t) => (t.estado || "").toLowerCase() === "activo",
+  ).length;
   const subVigentes = subcontratos.filter(f30AlDia).length;
 
   const alertSubcontratos = subcontratos.filter((s) => !f30AlDia(s));
@@ -169,16 +203,18 @@ export default function DashboardReportesPage() {
 
   const getProyBadgeColor = (estado: string) => {
     const e = (estado || "").toLowerCase();
-    if (e === "activo") return "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]";
-    if (e === "pausado") return "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]";
-    if (esCerrado(estado)) return "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]";
+    if (e === "activo")
+      return "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]";
+    if (e === "pausado")
+      return "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]";
+    if (esCerrado(estado))
+      return "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]";
     return "text-[var(--text-secondary)] bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]";
   };
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] pb-24 pt-8 @3xl:pt-12">
       <div className="max-w-[1400px] mx-auto px-4 @md:px-6 @4xl:px-12 flex flex-col gap-8">
-
         <EncabezadoPagina
           seccion="Reportes"
           icono={BarChart3}
@@ -188,9 +224,13 @@ export default function DashboardReportesPage() {
         />
 
         {fuentesFallidas.length > 0 && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-[13px] font-medium">
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-[13px] font-medium"
+          >
             <span className="min-w-0">
-              No se pudieron cargar: {fuentesFallidas.join(", ")}. Las cifras de esas secciones pueden estar incompletas.
+              No se pudieron cargar: {fuentesFallidas.join(", ")}. Las cifras de
+              esas secciones pueden estar incompletas.
             </span>
             <button
               type="button"
@@ -204,58 +244,118 @@ export default function DashboardReportesPage() {
 
         {/* KPIs */}
         <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @5xl:grid-cols-4">
-          <B2BKpi className="min-w-0" etiqueta="Proyectos activos" icono={BarChart3} valor={activosProyectos.length} />
-          <B2BKpi className="min-w-0" etiqueta="Ppto. comprometido" icono={TrendingUp} valor={formatCLP(presuTotal)} />
-          <B2BKpi className="min-w-0" etiqueta="Trabajadores activos" icono={Users} valor={puedeVerRRHH ? trabActivos : "—"} />
-          <B2BKpi className="min-w-0" etiqueta="Subcontratos vigentes" icono={FileWarning} valor={subVigentes} />
+          <B2BKpi
+            className="min-w-0"
+            etiqueta="Proyectos activos"
+            icono={BarChart3}
+            valor={activosProyectos.length}
+          />
+          <B2BKpi
+            className="min-w-0"
+            etiqueta="Ppto. comprometido"
+            icono={TrendingUp}
+            valor={formatCLP(presuTotal)}
+          />
+          <B2BKpi
+            className="min-w-0"
+            etiqueta="Trabajadores activos"
+            icono={Users}
+            valor={puedeVerRRHH ? trabActivos : "—"}
+          />
+          <B2BKpi
+            className="min-w-0"
+            etiqueta="Subcontratos vigentes"
+            icono={FileWarning}
+            valor={subVigentes}
+          />
         </div>
 
         {/* Data Tables Bento */}
         <BentoGrid className="grid-cols-1 @5xl:grid-cols-3">
-          
           {/* Proyectos Table */}
           <BentoGridItem className="@5xl:col-span-3 min-w-0">
             <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col">
               <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Estado de Proyectos</h2>
+                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                    Estado de Proyectos
+                  </h2>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[760px]">
                     <thead>
                       <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">Nombre</th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">Tipo</th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">Cliente</th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">Presupuesto</th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)] min-w-[150px]">Avance %</th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">Estado</th>
+                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                          Nombre
+                        </th>
+                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                          Tipo
+                        </th>
+                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                          Cliente
+                        </th>
+                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                          Presupuesto
+                        </th>
+                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)] min-w-[150px]">
+                          Avance %
+                        </th>
+                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                          Estado
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {proyectos.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="p-8 text-center text-[var(--text-muted)] font-medium text-sm">No hay proyectos registrados</td>
+                          <td
+                            colSpan={6}
+                            className="p-8 text-center text-[var(--text-muted)] font-medium text-sm"
+                          >
+                            No hay proyectos registrados
+                          </td>
                         </tr>
                       ) : (
                         proyectos.map((p) => {
-                          const avance = clampAvance(Number(p.avance || p.avanceFisico || 0));
+                          const avance = clampAvance(
+                            Number(p.avance || p.avanceFisico || 0),
+                          );
                           return (
-                            <tr key={p.id} className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors">
-                              <td className="max-w-[280px] break-words p-4 text-[13px] font-bold text-[var(--text-primary)]">{p.nombre}</td>
-                              <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">{p.tipo || "N/A"}</td>
-                              <td className="max-w-[220px] break-words p-4 text-[13px] font-medium text-[var(--text-primary)]">{p.cliente || "N/A"}</td>
-                              <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">{formatCLP(p.presupuestoTotal || p.presupuesto || 0)}</td>
+                            <tr
+                              key={p.id}
+                              className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors"
+                            >
+                              <td className="max-w-[280px] break-words p-4 text-[13px] font-bold text-[var(--text-primary)]">
+                                {p.nombre}
+                              </td>
+                              <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">
+                                {p.tipo || "N/A"}
+                              </td>
+                              <td className="max-w-[220px] break-words p-4 text-[13px] font-medium text-[var(--text-primary)]">
+                                {p.cliente || "N/A"}
+                              </td>
+                              <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                                {formatCLP(
+                                  p.presupuestoTotal || p.presupuesto || 0,
+                                )}
+                              </td>
                               <td className="p-4">
                                 <div className="flex items-center gap-3">
                                   <div className="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
-                                    <div className="h-full bg-[var(--status-info)] rounded-full" style={{ width: `${avance}%` }} />
+                                    <div
+                                      className="h-full bg-[var(--status-info)] rounded-full"
+                                      style={{ width: `${avance}%` }}
+                                    />
                                   </div>
-                                  <span className="text-[12px] font-bold text-[var(--text-secondary)] min-w-[30px] text-right tabular-nums">{avance}%</span>
+                                  <span className="text-[12px] font-bold text-[var(--text-secondary)] min-w-[30px] text-right tabular-nums">
+                                    {avance}%
+                                  </span>
                                 </div>
                               </td>
                               <td className="p-4">
-                                <span className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap ${getProyBadgeColor(p.estado || "")}`}>
+                                <span
+                                  className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap ${getProyBadgeColor(p.estado || "")}`}
+                                >
                                   {p.estado || "Desconocido"}
                                 </span>
                               </td>
@@ -275,37 +375,66 @@ export default function DashboardReportesPage() {
             <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col h-full">
               <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Fuerza Laboral (Top 10)</h2>
+                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                    Fuerza Laboral (Top 10)
+                  </h2>
                 </div>
                 <div className="overflow-x-auto flex-1">
                   <table className="w-full text-left border-collapse min-w-[480px]">
                     <thead>
                       <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Nombre</th>
-                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cargo</th>
-                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider text-right whitespace-nowrap">Sueldo Base</th>
+                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                          Nombre
+                        </th>
+                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                          Cargo
+                        </th>
+                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider text-right whitespace-nowrap">
+                          Sueldo Base
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {!puedeVerRRHH ? (
                         <tr>
-                          <td colSpan={3} className="p-8 text-center text-[var(--text-muted)] font-medium text-sm">
-                            Los datos de personal y remuneraciones solo están disponibles para quienes tienen acceso al módulo de RRHH.
+                          <td
+                            colSpan={3}
+                            className="p-8 text-center text-[var(--text-muted)] font-medium text-sm"
+                          >
+                            Los datos de personal y remuneraciones solo están
+                            disponibles para quienes tienen acceso al módulo de
+                            RRHH.
                           </td>
                         </tr>
                       ) : trabajadores.length === 0 ? (
                         <tr>
-                          <td colSpan={3} className="p-8 text-center text-[var(--text-muted)] font-medium text-sm">No hay trabajadores</td>
+                          <td
+                            colSpan={3}
+                            className="p-8 text-center text-[var(--text-muted)] font-medium text-sm"
+                          >
+                            No hay trabajadores
+                          </td>
                         </tr>
                       ) : (
                         trabajadores.slice(0, 10).map((t) => (
-                          <tr key={t.id} className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors">
+                          <tr
+                            key={t.id}
+                            className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors"
+                          >
                             <td className="p-4">
-                              <div className="break-words text-[13px] font-bold text-[var(--text-primary)]">{`${t.nombres} ${t.apellidos}`.trim()}</div>
-                              <div className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">{t.rut || "N/A"}</div>
+                              <div className="break-words text-[13px] font-bold text-[var(--text-primary)]">
+                                {`${t.nombres} ${t.apellidos}`.trim()}
+                              </div>
+                              <div className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">
+                                {t.rut || "N/A"}
+                              </div>
                             </td>
-                            <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">{t.cargoId || "N/A"}</td>
-                            <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">{formatCLP(t.sueldoBase)}</td>
+                            <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">
+                              {t.cargoId || "N/A"}
+                            </td>
+                            <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">
+                              {formatCLP(t.sueldoBase)}
+                            </td>
                           </tr>
                         ))
                       )}
@@ -321,38 +450,74 @@ export default function DashboardReportesPage() {
             <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col h-full">
               <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-4 @md:p-6 border-b border-[var(--border-subtle)] flex items-center gap-3">
-                  <AlertTriangle size={20} aria-hidden className="text-[var(--status-warning)] shrink-0" />
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Alertas Activas</h2>
+                  <AlertTriangle
+                    size={20}
+                    aria-hidden
+                    className="text-[var(--status-warning)] shrink-0"
+                  />
+                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                    Alertas Activas
+                  </h2>
                 </div>
                 <div className="p-4 flex flex-col gap-3 flex-1 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
-                  {alertSubcontratos.length === 0 && alertProyectos.length === 0 ? (
+                  {alertSubcontratos.length === 0 &&
+                  alertProyectos.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl">
-                      <Clock size={24} className="mb-2 opacity-50" aria-hidden />
+                      <Clock
+                        size={24}
+                        className="mb-2 opacity-50"
+                        aria-hidden
+                      />
                       <p className="text-sm font-bold">Todo en orden</p>
-                      <p className="text-xs mt-1 opacity-70">No hay alertas financieras u operativas pendientes.</p>
+                      <p className="text-xs mt-1 opacity-70">
+                        No hay alertas financieras u operativas pendientes.
+                      </p>
                     </div>
                   ) : (
                     <>
                       {alertSubcontratos.map((s) => (
-                        <div key={s.id} className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
-                          <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-error)]" aria-hidden />
-                          <p className="text-[12px] font-black uppercase text-[var(--status-error)] mb-1">Subcontrato Riesgoso</p>
+                        <div
+                          key={s.id}
+                          className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group"
+                        >
+                          <div
+                            className="absolute top-0 left-0 w-1 h-full bg-[var(--status-error)]"
+                            aria-hidden
+                          />
+                          <p className="text-[12px] font-black uppercase text-[var(--status-error)] mb-1">
+                            Subcontrato Riesgoso
+                          </p>
                           <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
-                            <span className="font-bold">{s.razonSocial}</span> tiene F30/F30-1 vencido
-                            {s.vencimientoF30 ? ` (F30 al ${formatFechaCL(s.vencimientoF30)})` : ""}. Riesgo de Responsabilidad Solidaria (Ley 20.123).
+                            <span className="font-bold">{s.razonSocial}</span>{" "}
+                            tiene F30/F30-1 vencido
+                            {s.vencimientoF30
+                              ? ` (F30 al ${formatFechaCL(s.vencimientoF30)})`
+                              : ""}
+                            . Riesgo de Responsabilidad Solidaria (Ley 20.123).
                           </p>
                         </div>
                       ))}
 
                       {alertProyectos.map((p) => (
-                        <div key={p.id} className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
-                          <div className="absolute top-0 left-0 w-1 h-full bg-[var(--status-warning)]" aria-hidden />
+                        <div
+                          key={p.id}
+                          className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group"
+                        >
+                          <div
+                            className="absolute top-0 left-0 w-1 h-full bg-[var(--status-warning)]"
+                            aria-hidden
+                          />
                           <p className="text-[12px] font-black uppercase text-[var(--status-warning)] mb-1">
-                            {esFechaVencida(p.fechaTermino) ? "Plazo Vencido" : "Cierre Próximo"}
+                            {esFechaVencida(p.fechaTermino)
+                              ? "Plazo Vencido"
+                              : "Cierre Próximo"}
                           </p>
                           <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
                             <span className="font-bold">{p.nombre}</span>{" "}
-                            {esFechaVencida(p.fechaTermino) ? "debió finalizar el" : "finaliza el"} {formatFechaCL(p.fechaTermino)}.
+                            {esFechaVencida(p.fechaTermino)
+                              ? "debió finalizar el"
+                              : "finaliza el"}{" "}
+                            {formatFechaCL(p.fechaTermino)}.
                           </p>
                         </div>
                       ))}
@@ -362,7 +527,6 @@ export default function DashboardReportesPage() {
               </div>
             </div>
           </BentoGridItem>
-
         </BentoGrid>
       </div>
     </div>

@@ -66,6 +66,9 @@
      (auditoría de diseño 22-sep-2026; lo vigila sistemaDiseno.test.ts). */
   --radius-3xl: 0px;
   --radius-4xl: 0px;
+  /* Solo avatares y puntos de estado deben usar rounded-full. */
+  --radius-full: 9999px;
+  --radius-premium: 0px;
 
   /* ── Sombras: ninguna. La separación entre capas la hacen los bordes ── */
   --shadow-2xs:  none;
@@ -87,6 +90,10 @@
   --drop-shadow-xl:  0 0 #0000;
   --drop-shadow-2xl: 0 0 #0000;
   --drop-shadow:     0 0 #0000;
+  --shadow-premium: none;
+  --shadow-card: none;
+  --shadow-lifted: none;
+  --shadow-modal: 0 0 0 1px var(--border-strong);
 
   /* ── Duraciones ─────────────────────────────────────────────── */
   --duration-fast:   100ms;

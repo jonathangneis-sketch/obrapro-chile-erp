@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { toast } from "sonner";
 
 import React, { useEffect, useState, useMemo } from "react";
@@ -27,7 +28,11 @@ import {
   FileText,
 } from "lucide-react";
 import Link from "next/link";
-import { aInicioDeDia, diasHastaFecha, formatFechaCL } from "@/lib/utils/fechaChile";
+import {
+  aInicioDeDia,
+  diasHastaFecha,
+  formatFechaCL,
+} from "@/lib/utils/fechaChile";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -35,12 +40,7 @@ import { aInicioDeDia, diasHastaFecha, formatFechaCL } from "@/lib/utils/fechaCh
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const formatCLP = (val: number): string =>
-  val.toLocaleString("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  });
+const formatCLP = (val: number): string => formatCLPCanonical(val);
 
 const formatMillones = (val: number): string => {
   if (Math.abs(val) >= 1_000_000) return `$${(val / 1_000_000).toFixed(1)}M`;
@@ -163,7 +163,10 @@ function FlujoCajaModule() {
         // Última liquidación de cada trabajador. `listLiquidaciones` NO viene
         // ordenada (solo where+limit), así que se elige por periodo más reciente;
         // antes se tomaba la primera que llegara, que podía ser de meses atrás.
-        const liquidacionesPorTrabajador = new Map<string, (typeof liquidaciones)[number]>();
+        const liquidacionesPorTrabajador = new Map<
+          string,
+          (typeof liquidaciones)[number]
+        >();
         for (const liq of liquidaciones) {
           const previa = liquidacionesPorTrabajador.get(liq.trabajadorId);
           if (!previa || (liq.periodo ?? "") > (previa.periodo ?? "")) {
@@ -173,7 +176,7 @@ function FlujoCajaModule() {
 
         trabajadores.forEach((t) => {
           const ultimaLiq = liquidacionesPorTrabajador.get(t.id);
-          
+
           let imponible = 0;
           let noImponible = 0;
 
@@ -205,7 +208,10 @@ function FlujoCajaModule() {
         // sumaría dos veces el mismo egreso.
         const periodosConNominaReal = new Set(
           docs
-            .filter((f) => f.origen === "nomina" && f.estado === "Pendiente" && f.periodo)
+            .filter(
+              (f) =>
+                f.origen === "nomina" && f.estado === "Pendiente" && f.periodo,
+            )
             .map((f) => f.periodo as string),
         );
         if (totalNomina > 0) {
@@ -381,14 +387,19 @@ function FlujoCajaModule() {
           descripcion="Proyección global de ingresos y egresos, incluida la nómina de RRHH proyectada."
           className="!mb-0"
         >
-        {sinSueldoCount > 0 && (
-          <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-3">
-            <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0" />
-            <p className="text-xs font-semibold text-[var(--status-warning)] m-0 min-w-0">
-              {sinSueldoCount} trabajador{sinSueldoCount === 1 ? "" : "es"} sin sueldo registrado — la proyección de nómina no {sinSueldoCount === 1 ? "lo" : "los"} incluye.
-            </p>
-          </div>
-        )}
+          {sinSueldoCount > 0 && (
+            <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-3">
+              <AlertTriangle
+                size={16}
+                className="text-[var(--status-warning)] shrink-0"
+              />
+              <p className="text-xs font-semibold text-[var(--status-warning)] m-0 min-w-0">
+                {sinSueldoCount} trabajador{sinSueldoCount === 1 ? "" : "es"}{" "}
+                sin sueldo registrado — la proyección de nómina no{" "}
+                {sinSueldoCount === 1 ? "lo" : "los"} incluye.
+              </p>
+            </div>
+          )}
         </EncabezadoPagina>
       </motion.div>
 
@@ -425,7 +436,8 @@ function FlujoCajaModule() {
                 width: "34px",
                 height: "34px",
                 borderRadius: "8px",
-                background: "color-mix(in srgb, var(--status-success) 12%, transparent)",
+                background:
+                  "color-mix(in srgb, var(--status-success) 12%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -504,7 +516,8 @@ function FlujoCajaModule() {
                 width: "34px",
                 height: "34px",
                 borderRadius: "8px",
-                background: "color-mix(in srgb, var(--status-error) 12%, transparent)",
+                background:
+                  "color-mix(in srgb, var(--status-error) 12%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -624,7 +637,11 @@ function FlujoCajaModule() {
         ) : (
           <div style={{ overflowX: "auto" }}>
             <div className="overflow-x-auto">
-              <table data-tabla="matriz" className="min-w-[640px]" style={{ width: "100%", borderCollapse: "collapse" }}>
+              <table
+                data-tabla="matriz"
+                className="min-w-[640px]"
+                style={{ width: "100%", borderCollapse: "collapse" }}
+              >
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
@@ -659,19 +676,19 @@ function FlujoCajaModule() {
                     const vencida = f.dias < 0;
                     const urgente = f.dias >= 0 && f.dias < 7;
                     const esIngreso = isEmitida(f.tipo);
-  
+
                     const rowBackground = vencida
                       ? "color-mix(in srgb, var(--status-error) 5%, transparent)"
                       : urgente
                         ? "color-mix(in srgb, var(--status-warning) 5%, transparent)"
                         : "transparent";
-  
+
                     const rowBorder = vencida
                       ? "1px solid color-mix(in srgb, var(--status-error) 15%, transparent)"
                       : urgente
                         ? "1px solid color-mix(in srgb, var(--status-warning) 15%, transparent)"
                         : "1px solid var(--border-subtle)";
-  
+
                     return (
                       <tr
                         key={f.id}
@@ -938,7 +955,10 @@ function FlujoCajaModule() {
 
 export default function FlujoCajaPage() {
   return (
-    <div className="px-4 py-6 @md:px-8" style={{ maxWidth: "1280px", margin: "0 auto" }}>
+    <div
+      className="px-4 py-6 @md:px-8"
+      style={{ maxWidth: "1280px", margin: "0 auto" }}
+    >
       <FlujoCajaModule />
     </div>
   );

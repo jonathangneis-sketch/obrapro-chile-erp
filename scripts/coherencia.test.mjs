@@ -20,7 +20,7 @@ describe("medir coherencia del código", () => {
   it("detecta problemas de formato y capas", () => {
     const result = medir([{
       path: "src/components/Resumen.tsx",
-      text: `import { collection } from "firebase/firestore";\nimport jsPDF from "jspdf";\nconst fecha = new Date().toLocaleDateString();\nconst n = Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });\nconst x: any = {}; // eslint-disable-line`,
+      text: `import { collection } from "firebase/firestore";\nimport jsPDF from "jspdf";\nconst fecha = new Date().toLocaleDateString();\nconst n = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" });\nconst x: any = {}; // eslint-disable-line`,
     }]);
     expect(result.importacionesFirestoreEnUi).toBe(1);
     expect(result.archivosImportanJsPdf).toBe(1);

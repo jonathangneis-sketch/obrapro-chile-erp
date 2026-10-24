@@ -1,3 +1,7 @@
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
 import pdfMake from "pdfmake";
 import { Timestamp } from "firebase/firestore";
 import { Trabajador, ContratoTrabajo, SeguridadTrabajador } from "@/types/rrhh";
@@ -59,7 +63,7 @@ export class PdfGeneratorService {
         ? "exenta de jornada ordinaria"
         : contrato.jornadaHorasSemanales !== undefined
           ? `${contrato.jornadaHorasSemanales} horas semanales`
-          : `no registrada en este contrato; el máximo legal para la fecha de inicio (${fechaInicio.toLocaleDateString("es-CL")}) es ${jornadaMaximaLegal} horas semanales`;
+          : `no registrada en este contrato; el máximo legal para la fecha de inicio (${formatFechaConOpciones(fechaInicio)}) es ${jornadaMaximaLegal} horas semanales`;
 
     const documentDefinition = {
       content: [
@@ -105,8 +109,8 @@ export class PdfGeneratorService {
         },
         {
           text:
-            "TERCERO: La remuneración base es de $" +
-            `${contrato.sueldoBase.toLocaleString("es-CL")} mensuales.`,
+            "TERCERO: La remuneración base es de " +
+            `${formatCLPCanonical(contrato.sueldoBase)} mensuales.`,
           margin: [0, 10, 0, 10],
         },
         // Firma
@@ -326,18 +330,16 @@ export class PdfGeneratorService {
         },
         {
           text:
-            "Feriado proporcional: $" +
-            feriadoProporcional.toLocaleString("es-CL"),
+            "Feriado proporcional: " + formatCLPCanonical(feriadoProporcional),
           margin: [10, 5, 0, 0],
         },
         {
-          text: "Indemnización: $" + indemnizacion.toLocaleString("es-CL"),
+          text: "Indemnización: " + formatCLPCanonical(indemnizacion),
           margin: [10, 5, 0, 0],
         },
         {
           text:
-            "TOTAL: $" +
-            (feriadoProporcional + indemnizacion).toLocaleString("es-CL"),
+            "TOTAL: " + formatCLPCanonical(feriadoProporcional + indemnizacion),
           style: "subheader",
           margin: [10, 10, 0, 0],
         },
@@ -429,7 +431,7 @@ export class PdfGeneratorService {
               [
                 "Fecha:",
                 acta.fechaReunion instanceof Timestamp
-                  ? acta.fechaReunion.toDate().toLocaleDateString()
+                  ? formatFechaConOpciones(acta.fechaReunion.toDate())
                   : "N/A",
               ],
               ["Tipo de Reunión:", acta.tipo.toUpperCase()],
@@ -464,7 +466,7 @@ export class PdfGeneratorService {
                 miembros.find((m) => m.id === a.responsableId)?.nombre ||
                   a.responsableId,
                 a.fechaPlazo instanceof Timestamp
-                  ? a.fechaPlazo.toDate().toLocaleDateString()
+                  ? formatFechaConOpciones(a.fechaPlazo.toDate())
                   : "N/A",
               ]),
             ],

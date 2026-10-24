@@ -1,4 +1,6 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+
 import { toast } from "sonner";
 
 import { useState, useEffect, useCallback } from "react";
@@ -48,17 +50,17 @@ export default function APUsListPage() {
       const idToken = await user.getIdToken();
       const response = await fetch("/api/apus", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${idToken}`
+          Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({}),
       });
-      
+
       if (!response.ok) {
         throw new Error("Error en el servidor");
       }
-      
+
       const newApu = await response.json();
       router.push(`/dashboard/apus/${newApu.id}`);
     } catch (error) {
@@ -68,7 +70,10 @@ export default function APUsListPage() {
   };
 
   // KPIs
-  const totalCostoDirecto = apus.reduce((acc, a) => acc + (a.costoDirecto || 0), 0);
+  const totalCostoDirecto = apus.reduce(
+    (acc, a) => acc + (a.costoDirecto || 0),
+    0,
+  );
   const totalPartidas = apus.length;
   const avgCosto = totalPartidas > 0 ? totalCostoDirecto / totalPartidas : 0;
 
@@ -92,23 +97,45 @@ export default function APUsListPage() {
 
         {/* KPIs Bento Grid */}
         <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6">
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group"
+          >
             <div className="absolute inset-0 bg-gradient-to-br from-[var(--primary)]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">Total Partidas Maestras</p>
+            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
+              Total Partidas Maestras
+            </p>
             <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter break-all">
               {loading ? "..." : totalPartidas}
             </p>
           </motion.div>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group"
+          >
             <div className="absolute inset-0 bg-gradient-to-br from-[color-mix(in_srgb,var(--status-success)_5%,transparent)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">Costo Directo Promedio</p>
+            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
+              Costo Directo Promedio
+            </p>
             <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter break-all">
-              {loading ? "..." : `$${avgCosto.toLocaleString("es-CL", { maximumFractionDigits: 0 })}`}
+              {loading ? "..." : `${formatCLPCanonical(avgCosto)}`}
             </p>
           </motion.div>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group flex flex-col justify-center @xl:col-span-2 @4xl:col-span-1">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group flex flex-col justify-center @xl:col-span-2 @4xl:col-span-1"
+          >
             <div className="relative w-full">
-              <Search aria-hidden className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <Search
+                aria-hidden
+                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              />
               <input
                 type="text"
                 placeholder="Buscar por código o descripción..."
@@ -122,30 +149,53 @@ export default function APUsListPage() {
 
         {/* Table card */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
           className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-sm overflow-hidden"
         >
           {loading ? (
             <div className="flex flex-col items-center justify-center p-20 text-[var(--text-muted)] animate-pulse">
               <div className="w-10 h-10 border-4 border-[var(--primary)]/20 border-t-[var(--primary)] rounded-full animate-spin mb-4" />
-              <p className="text-[13px] font-bold uppercase tracking-widest">Cargando Catálogo...</p>
+              <p className="text-[13px] font-bold uppercase tracking-widest">
+                Cargando Catálogo...
+              </p>
             </div>
           ) : filteredApus.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-20 text-[var(--text-muted)]">
-              <GitMerge size={48} strokeWidth={1} className="mb-4 opacity-30" aria-hidden />
-              <p className="text-[15px] font-bold text-[var(--text-primary)] mb-2">No hay partidas maestras</p>
-              <p className="text-[13px] text-[var(--text-secondary)]">Crea una Nueva Partida para iniciar la construcción.</p>
+              <GitMerge
+                size={48}
+                strokeWidth={1}
+                className="mb-4 opacity-30"
+                aria-hidden
+              />
+              <p className="text-[15px] font-bold text-[var(--text-primary)] mb-2">
+                No hay partidas maestras
+              </p>
+              <p className="text-[13px] text-[var(--text-secondary)]">
+                Crea una Nueva Partida para iniciar la construcción.
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full min-w-[720px] text-left border-collapse">
                 <thead>
                   <tr className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)]">
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">Código</th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">Descripción</th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-center whitespace-nowrap">Unidad</th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Rend. Diario</th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Costo Directo</th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">
+                      Código
+                    </th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
+                      Descripción
+                    </th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-center whitespace-nowrap">
+                      Unidad
+                    </th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">
+                      Rend. Diario
+                    </th>
+                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">
+                      Costo Directo
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -161,7 +211,9 @@ export default function APUsListPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 break-words">
-                        <p className="text-[13px] font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">{apu.descripcion}</p>
+                        <p className="text-[13px] font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
+                          {apu.descripcion}
+                        </p>
                       </td>
                       <td className="px-6 py-4 text-center">
                         <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
@@ -175,7 +227,7 @@ export default function APUsListPage() {
                       </td>
                       <td className="px-6 py-4 text-right whitespace-nowrap tabular-nums font-mono">
                         <span className="text-[14px] font-black tracking-tight text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
-                          ${(apu.costoDirecto || 0).toLocaleString("es-CL")}
+                          {formatCLPCanonical(apu.costoDirecto || 0)}
                         </span>
                       </td>
                     </tr>

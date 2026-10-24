@@ -1,4 +1,8 @@
 import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
+import {
   Document,
   Packer,
   Paragraph,
@@ -390,12 +394,7 @@ export async function exportarContratoDOCX(trabajador: {
   contrato: string;
   fechaIngreso?: string;
 }) {
-  const formatCLP = (val: number) =>
-    new Intl.NumberFormat("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    }).format(val);
+  const formatCLP = (val: number) => formatCLPCanonical(val);
 
   const doc = new Document({
     creator: "ObraPro Chile",
@@ -426,7 +425,7 @@ export async function exportarContratoDOCX(trabajador: {
                 size: 22,
               }),
               new TextRun({
-                text: new Date().toLocaleDateString("es-CL"),
+                text: formatFechaConOpciones(new Date()),
                 bold: true,
                 size: 22,
               }),

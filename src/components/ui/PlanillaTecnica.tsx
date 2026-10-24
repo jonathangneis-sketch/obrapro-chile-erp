@@ -1,3 +1,4 @@
+import { formatFechaConOpciones } from "@/lib/formato";
 import React from "react";
 import { DS, Especialidad } from "@/lib/design-system";
 import {
@@ -56,7 +57,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
   especialidad,
   normativa,
   proyectista = "ObraPro Chile",
-  fecha = new Date().toLocaleDateString("es-CL"),
+  fecha = formatFechaConOpciones(new Date()),
   proyecto,
   children,
 }) => {
@@ -77,7 +78,13 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
       }}
     >
       {/* ── CABECERA PREMIUM ── */}
-      <div style={{ background: meta.gradient, padding: "clamp(16px, 4cqi, 28px) clamp(16px, 5cqi, 36px) clamp(16px, 3.5cqi, 24px)" }}>
+      <div
+        style={{
+          background: meta.gradient,
+          padding:
+            "clamp(16px, 4cqi, 28px) clamp(16px, 5cqi, 36px) clamp(16px, 3.5cqi, 24px)",
+        }}
+      >
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           {/* Logo / Ícono especialidad */}
           <div className="flex min-w-0 items-center gap-4">
@@ -265,7 +272,15 @@ const MetaItem = ({
   label: string;
   value: string;
 }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flexWrap: "wrap" }}>
+  <div
+    style={{
+      display: "flex",
+      alignItems: "center",
+      gap: 6,
+      minWidth: 0,
+      flexWrap: "wrap",
+    }}
+  >
     <span style={{ color: "rgba(255,255,255,0.5)" }}>{icon}</span>
     <span
       style={{
@@ -279,7 +294,13 @@ const MetaItem = ({
       {label}:
     </span>
     <span
-      style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.9)", minWidth: 0, overflowWrap: "anywhere" }}
+      style={{
+        fontSize: 10,
+        fontWeight: 700,
+        color: "rgba(255,255,255,0.9)",
+        minWidth: 0,
+        overflowWrap: "anywhere",
+      }}
     >
       {value}
     </span>

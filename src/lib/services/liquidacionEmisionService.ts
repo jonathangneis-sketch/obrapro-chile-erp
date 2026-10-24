@@ -10,6 +10,7 @@
  * lógica transaccional ni hablar con Firestore. La ruta se limita a autenticar,
  * validar el input y traducir el resultado a HTTP.
  */
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import {
   generarYSubirLiquidacionPdf,
   descargarPdfLiquidacion,
@@ -93,12 +94,7 @@ export interface EmitirLiquidacionResultado {
   };
 }
 
-const fmtCLP = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(Math.round(n));
+const fmtCLP = (n: number) => formatCLPCanonical(Math.round(n));
 
 /**
  * Dirección de contacto del trabajador, en orden de preferencia.

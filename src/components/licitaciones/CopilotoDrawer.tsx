@@ -1,14 +1,43 @@
 "use client";
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
 
 import React, { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  X, Map, Clock, Users, UploadCloud, Copy, ArrowRight,
-  Banknote, Zap, ShieldAlert, BookOpen, CheckCircle,
-  CheckSquare, ShieldCheck, Calculator, AlertTriangle,
-  ClipboardList, CreditCard, MessageSquare, BarChart2,
-  TrendingUp, FileText, Target, Info, Plus, ChevronRight,
-  AlertOctagon, Star, Loader2, XCircle, RefreshCw,
+  X,
+  Map,
+  Clock,
+  Users,
+  UploadCloud,
+  Copy,
+  ArrowRight,
+  Banknote,
+  Zap,
+  ShieldAlert,
+  BookOpen,
+  CheckCircle,
+  CheckSquare,
+  ShieldCheck,
+  Calculator,
+  AlertTriangle,
+  ClipboardList,
+  CreditCard,
+  MessageSquare,
+  BarChart2,
+  TrendingUp,
+  FileText,
+  Target,
+  Info,
+  Plus,
+  ChevronRight,
+  AlertOctagon,
+  Star,
+  Loader2,
+  XCircle,
+  RefreshCw,
 } from "lucide-react";
 import {
   Oportunidad,
@@ -46,12 +75,7 @@ const ETAPAS_DROPDOWN: EtapaLicitacion[] = [
   "Perdidas",
 ];
 
-const fmtM = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmtM = (n: number) => formatCLPCanonical(n);
 
 function diasHasta(fechaISO: string): number {
   const hoy = new Date();
@@ -123,7 +147,9 @@ function TabAuditor({ op }: { op: Oportunidad }) {
         basesExtraidas: true,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al analizar el PDF.");
+      setError(
+        err instanceof Error ? err.message : "Error al analizar el PDF.",
+      );
     } finally {
       setAnalizando(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -142,7 +168,9 @@ function TabAuditor({ op }: { op: Oportunidad }) {
             <Zap size={20} />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[var(--bg-surface)] font-black text-base">Análisis IA de Bases</h3>
+            <h3 className="text-[var(--bg-surface)] font-black text-base">
+              Análisis IA de Bases
+            </h3>
             <p className="text-[color-mix(in_srgb,var(--primary)_60%,transparent)] text-[11px] font-mono">
               {tieneAnalisis
                 ? `Generado ${new Date(op.analisisIA!.generadoEn).toLocaleString("es-CL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`
@@ -174,7 +202,8 @@ function TabAuditor({ op }: { op: Oportunidad }) {
           >
             {analizando ? (
               <>
-                <Loader2 size={14} className="animate-spin" /> Analizando bases con IA…
+                <Loader2 size={14} className="animate-spin" /> Analizando bases
+                con IA…
               </>
             ) : tieneAnalisis ? (
               <>
@@ -182,7 +211,8 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               </>
             ) : (
               <>
-                <UploadCloud size={14} /> Subir PDF de bases (descargado de mercadopublico.cl)
+                <UploadCloud size={14} /> Subir PDF de bases (descargado de
+                mercadopublico.cl)
               </>
             )}
           </button>
@@ -200,10 +230,13 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               <BookOpen size={11} /> Resumen Ejecutivo
             </h4>
             {op.resumenIA ? (
-              <p className="text-sm text-[var(--text-muted)] leading-relaxed">{op.resumenIA}</p>
+              <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                {op.resumenIA}
+              </p>
             ) : (
               <p className="text-xs text-[var(--text-muted)] italic">
-                Sube el PDF de bases para generar un resumen real de esta licitación.
+                Sube el PDF de bases para generar un resumen real de esta
+                licitación.
               </p>
             )}
           </div>
@@ -223,21 +256,32 @@ function TabAuditor({ op }: { op: Oportunidad }) {
                           h.cumple === true
                             ? "text-[var(--status-success)]"
                             : h.cumple === false
-                            ? "text-[var(--status-error)]"
-                            : "text-[var(--status-warning)]"
+                              ? "text-[var(--status-error)]"
+                              : "text-[var(--status-warning)]"
                         }`}
                       >
-                        {h.cumple === true ? "●" : h.cumple === false ? "✕" : "?"}
+                        {h.cumple === true
+                          ? "●"
+                          : h.cumple === false
+                            ? "✕"
+                            : "?"}
                       </span>
                       <span>
                         {h.item}
-                        {h.nota && <span className="text-[var(--text-muted)]"> — {h.nota}</span>}
+                        {h.nota && (
+                          <span className="text-[var(--text-muted)]">
+                            {" "}
+                            — {h.nota}
+                          </span>
+                        )}
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-[var(--text-muted)] italic">Sin bases analizadas aún.</p>
+                <p className="text-xs text-[var(--text-muted)] italic">
+                  Sin bases analizadas aún.
+                </p>
               )}
             </div>
             <div className="min-w-0 bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4">
@@ -248,12 +292,17 @@ function TabAuditor({ op }: { op: Oportunidad }) {
                 <ul className="text-xs text-[var(--text-muted)] space-y-2">
                   {op.redFlags.map((f, i) => (
                     <li key={i} className="flex gap-2">
-                      <span className="text-[var(--status-error)] mt-0.5 shrink-0">⚠</span> {f}
+                      <span className="text-[var(--status-error)] mt-0.5 shrink-0">
+                        ⚠
+                      </span>{" "}
+                      {f}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-[var(--text-muted)] italic">Sin bases analizadas aún.</p>
+                <p className="text-xs text-[var(--text-muted)] italic">
+                  Sin bases analizadas aún.
+                </p>
               )}
             </div>
           </div>
@@ -266,8 +315,13 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               </h4>
               <div className="space-y-2">
                 {op.criteriosEvaluacion.map((c) => (
-                  <div key={c.id} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 break-words text-xs text-[var(--text-muted)]">{c.nombre}</span>
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-3"
+                  >
+                    <span className="min-w-0 break-words text-xs text-[var(--text-muted)]">
+                      {c.nombre}
+                    </span>
                     <div className="flex shrink-0 items-center gap-2">
                       <div className="w-20 h-1.5 bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-full overflow-hidden">
                         <div
@@ -304,14 +358,17 @@ function TabAuditor({ op }: { op: Oportunidad }) {
       {/* Base tipo */}
       {op.baseTipoObligatoria && (
         <div className="flex items-start gap-3 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-xl p-4">
-          <Info size={16} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
+          <Info
+            size={16}
+            className="text-[var(--status-warning)] shrink-0 mt-0.5"
+          />
           <div>
             <p className="text-xs font-black text-[var(--status-warning)]">
               Base Tipo Obligatoria (Dictamen CGR E370752)
             </p>
             <p className="text-[11px] text-[var(--status-warning)] mt-1">
-              Este rubro tiene Base Tipo de ChileCompra. La estructura de tu propuesta
-              técnica debe espejear exactamente el formato oficial.
+              Este rubro tiene Base Tipo de ChileCompra. La estructura de tu
+              propuesta técnica debe espejear exactamente el formato oficial.
             </p>
           </div>
         </div>
@@ -327,10 +384,10 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               op.tipo === "LP"
                 ? "≥20d hábiles"
                 : op.tipo === "LR"
-                ? "≥30d hábiles"
-                : op.tipo === "LE"
-                ? "≥10 días"
-                : "≥5 días corridos",
+                  ? "≥30d hábiles"
+                  : op.tipo === "LE"
+                    ? "≥10 días"
+                    : "≥5 días corridos",
           },
           {
             label: "Plazo Mín. Legal",
@@ -338,32 +395,39 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               op.tipo === "LP"
                 ? "20 días hábiles"
                 : op.tipo === "LR"
-                ? "30 días hábiles"
-                : op.tipo === "LE"
-                ? "10 días"
-                : "5 días corridos",
+                  ? "30 días hábiles"
+                  : op.tipo === "LE"
+                    ? "10 días"
+                    : "5 días corridos",
             badge: "DS 250",
           },
           {
             label: "Días Restantes",
-            value: diasHasta(op.fechaCierre) < 0
-              ? "Cerrada"
-              : `${diasHasta(op.fechaCierre)} días`,
+            value:
+              diasHasta(op.fechaCierre) < 0
+                ? "Cerrada"
+                : `${diasHasta(op.fechaCierre)} días`,
             badge:
               diasHasta(op.fechaCierre) <= 1
                 ? "🔴 Urgente"
                 : diasHasta(op.fechaCierre) <= 3
-                ? "🟡 Pronto"
-                : "🟢 OK",
+                  ? "🟡 Pronto"
+                  : "🟢 OK",
           },
         ].map((f) => (
           <div
             key={f.label}
             className="min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 text-center"
           >
-            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase mb-1">{f.label}</p>
-            <p className="break-words text-base font-black text-[var(--text-primary)]">{f.value}</p>
-            <p className="text-[10px] text-[var(--text-muted)] mt-1">{f.badge}</p>
+            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase mb-1">
+              {f.label}
+            </p>
+            <p className="break-words text-base font-black text-[var(--text-primary)]">
+              {f.value}
+            </p>
+            <p className="text-[10px] text-[var(--text-muted)] mt-1">
+              {f.badge}
+            </p>
           </div>
         ))}
       </div>
@@ -446,7 +510,9 @@ function TabChecklist({ op }: { op: Oportunidad }) {
           <p className="text-xs font-black text-[var(--text-muted)] uppercase">
             Completitud Documental
           </p>
-          <p className={`text-sm font-black ${pct >= 80 ? "text-[var(--status-success)]" : pct >= 50 ? "text-[var(--status-warning)]" : "text-[var(--status-error)]"}`}>
+          <p
+            className={`text-sm font-black ${pct >= 80 ? "text-[var(--status-success)]" : pct >= 50 ? "text-[var(--status-warning)]" : "text-[var(--status-error)]"}`}
+          >
             {pct}%
           </p>
         </div>
@@ -461,14 +527,17 @@ function TabChecklist({ op }: { op: Oportunidad }) {
           {checked.size} de {total} documentos confirmados
         </p>
         <p className="text-[10px] text-[var(--text-muted)] mt-2 italic">
-          Checklist genérico de referencia (no específico de estas bases). Para el checklist
-          real generado desde el PDF de bases, sube el documento en la pestaña &quot;Auditor IA&quot;.
+          Checklist genérico de referencia (no específico de estas bases). Para
+          el checklist real generado desde el PDF de bases, sube el documento en
+          la pestaña &quot;Auditor IA&quot;.
         </p>
       </div>
 
       {secciones.map((sec) => (
         <div key={sec.titulo}>
-          <h3 className={`text-[10px] font-black uppercase tracking-widest mb-2 px-1 ${colorMap[sec.color]}`}>
+          <h3
+            className={`text-[10px] font-black uppercase tracking-widest mb-2 px-1 ${colorMap[sec.color]}`}
+          >
             {sec.titulo}
           </h3>
           <div className="space-y-2">
@@ -524,7 +593,7 @@ export default function CopilotoDrawer({
 
   const handleCopiaGlosa = () => {
     navigator.clipboard.writeText(
-      `Para garantizar la seriedad de la oferta de la Licitación Pública N° ${oportunidad.id}`
+      `Para garantizar la seriedad de la oferta de la Licitación Pública N° ${oportunidad.id}`,
     );
   };
 
@@ -532,7 +601,12 @@ export default function CopilotoDrawer({
     updateEtapa(oportunidad.id, e.target.value as EtapaLicitacion);
   };
 
-  const TABS: { id: TabId; icon: React.ElementType; label: string; badge?: string }[] = [
+  const TABS: {
+    id: TabId;
+    icon: React.ElementType;
+    label: string;
+    badge?: string;
+  }[] = [
     { id: "auditor", icon: Zap, label: "Auditor IA" },
     { id: "criterios", icon: BarChart2, label: "Criterios" },
     { id: "checklist", icon: CheckSquare, label: "Admisibilidad" },
@@ -540,14 +614,36 @@ export default function CopilotoDrawer({
     { id: "tareas", icon: ClipboardList, label: "Tareas" },
     { id: "estudio", icon: Calculator, label: "Simulador" },
     ...(oportunidad.etapaLocal === "Adjudicadas"
-      ? [{ id: "pago" as TabId, icon: CreditCard, label: "Pago 30d", badge: "LEY" }]
+      ? [
+          {
+            id: "pago" as TabId,
+            icon: CreditCard,
+            label: "Pago 30d",
+            badge: "LEY",
+          },
+        ]
       : []),
   ];
 
   const defaultCriterios = oportunidad.criteriosEvaluacion || [
-    { id: "precio", nombre: "Precio", ponderacion: 50, formula: "precio_minimo" as const },
-    { id: "experiencia", nombre: "Experiencia", ponderacion: 30, formula: "mayor_es_mejor" as const },
-    { id: "plazo", nombre: "Plazo", ponderacion: 20, formula: "menor_es_mejor" as const },
+    {
+      id: "precio",
+      nombre: "Precio",
+      ponderacion: 50,
+      formula: "precio_minimo" as const,
+    },
+    {
+      id: "experiencia",
+      nombre: "Experiencia",
+      ponderacion: 30,
+      formula: "mayor_es_mejor" as const,
+    },
+    {
+      id: "plazo",
+      nombre: "Plazo",
+      ponderacion: 20,
+      formula: "menor_es_mejor" as const,
+    },
   ];
 
   return (
@@ -581,7 +677,11 @@ export default function CopilotoDrawer({
                       {oportunidad.id}
                     </span>
                     <span className="min-w-0 break-words text-[11px] font-bold text-[var(--text-muted)] flex items-center gap-1">
-                      <Map size={12} className="shrink-0 text-[var(--primary)]" /> {oportunidad.organismo}
+                      <Map
+                        size={12}
+                        className="shrink-0 text-[var(--primary)]"
+                      />{" "}
+                      {oportunidad.organismo}
                     </span>
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                       {oportunidad.tipo}
@@ -623,7 +723,9 @@ export default function CopilotoDrawer({
                             style={{ width: `${oportunidad.matchScore}%` }}
                           />
                         </div>
-                        <span className={`text-sm font-black ${oportunidad.matchScore >= 90 ? "text-[var(--status-success)]" : "text-[var(--primary)]"}`}>
+                        <span
+                          className={`text-sm font-black ${oportunidad.matchScore >= 90 ? "text-[var(--status-success)]" : "text-[var(--primary)]"}`}
+                        >
                           {oportunidad.matchScore}%
                         </span>
                       </div>
@@ -634,7 +736,9 @@ export default function CopilotoDrawer({
                         Cierre
                       </p>
                       <p className="text-sm font-black font-mono text-[var(--text-primary)]">
-                        {new Date(oportunidad.fechaCierre).toLocaleDateString("es-CL")}
+                        {formatFechaConOpciones(
+                          new Date(oportunidad.fechaCierre),
+                        )}
                       </p>
                     </div>
                   </div>
@@ -666,27 +770,37 @@ export default function CopilotoDrawer({
               </div>
 
               {/* Barra de progreso de tareas */}
-              {oportunidad.tareas && oportunidad.tareas.length > 0 && (() => {
-                const total = oportunidad.tareas!.length;
-                const done = oportunidad.tareas!.filter((t) => t.completada).length;
-                const pct = Math.round((done / total) * 100);
-                return (
-                  <div className="mt-4 flex items-center gap-3">
-                    <p className="text-[10px] font-black text-[var(--text-muted)] uppercase shrink-0">
-                      Tareas {done}/{total}
-                    </p>
-                    <div className="flex-1 h-1.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          pct >= 80 ? "bg-[var(--status-success)]" : pct >= 50 ? "bg-[var(--status-info)]" : "bg-[var(--status-warning)]"
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
+              {oportunidad.tareas &&
+                oportunidad.tareas.length > 0 &&
+                (() => {
+                  const total = oportunidad.tareas!.length;
+                  const done = oportunidad.tareas!.filter(
+                    (t) => t.completada,
+                  ).length;
+                  const pct = Math.round((done / total) * 100);
+                  return (
+                    <div className="mt-4 flex items-center gap-3">
+                      <p className="text-[10px] font-black text-[var(--text-muted)] uppercase shrink-0">
+                        Tareas {done}/{total}
+                      </p>
+                      <div className="flex-1 h-1.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            pct >= 80
+                              ? "bg-[var(--status-success)]"
+                              : pct >= 50
+                                ? "bg-[var(--status-info)]"
+                                : "bg-[var(--status-warning)]"
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <p className="text-[10px] font-black text-[var(--text-muted)] shrink-0">
+                        {pct}%
+                      </p>
                     </div>
-                    <p className="text-[10px] font-black text-[var(--text-muted)] shrink-0">{pct}%</p>
-                  </div>
-                );
-              })()}
+                  );
+                })()}
 
               {/* Botón cerrar */}
               <button
@@ -731,10 +845,15 @@ export default function CopilotoDrawer({
                     <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="p-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] rounded-xl border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
-                          <BarChart2 size={18} className="text-[var(--status-info)]" />
+                          <BarChart2
+                            size={18}
+                            className="text-[var(--status-info)]"
+                          />
                         </div>
                         <div>
-                          <h3 className="font-black text-[var(--text-primary)]">Criterios de Evaluación</h3>
+                          <h3 className="font-black text-[var(--text-primary)]">
+                            Criterios de Evaluación
+                          </h3>
                           <p className="text-xs text-[var(--text-muted)]">
                             La suma debe ser 100% — DS 250 art. 38
                           </p>
@@ -748,13 +867,15 @@ export default function CopilotoDrawer({
                         >
                           <div className="flex items-start justify-between gap-3 mb-3">
                             <div className="min-w-0">
-                              <p className="break-words font-black text-[var(--text-primary)]">{c.nombre}</p>
+                              <p className="break-words font-black text-[var(--text-primary)]">
+                                {c.nombre}
+                              </p>
                               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                                 {c.formula === "precio_minimo"
                                   ? "Puntaje = (Precio mínimo / Tu precio) × 100"
                                   : c.formula === "mayor_es_mejor"
-                                  ? "Mayor valor → Mayor puntaje"
-                                  : "Menor valor → Mayor puntaje"}
+                                    ? "Mayor valor → Mayor puntaje"
+                                    : "Menor valor → Mayor puntaje"}
                               </p>
                             </div>
                             <span className="shrink-0 text-2xl font-black text-[var(--text-primary)] font-mono">
@@ -767,8 +888,8 @@ export default function CopilotoDrawer({
                                 c.formula === "precio_minimo"
                                   ? "bg-[var(--status-warning)]"
                                   : c.formula === "mayor_es_mejor"
-                                  ? "bg-[var(--status-success)]"
-                                  : "bg-[var(--status-info)]"
+                                    ? "bg-[var(--status-success)]"
+                                    : "bg-[var(--status-info)]"
                               }`}
                               style={{ width: `${c.ponderacion}%` }}
                             />
@@ -792,7 +913,9 @@ export default function CopilotoDrawer({
                     </div>
                   )}
 
-                  {activeTab === "checklist" && <TabChecklist op={oportunidad} />}
+                  {activeTab === "checklist" && (
+                    <TabChecklist op={oportunidad} />
+                  )}
 
                   {activeTab === "garantias" && (
                     <div className="animate-in fade-in slide-in-from-bottom-4">
@@ -824,7 +947,8 @@ export default function CopilotoDrawer({
                         }
                         rangoHistoricoMax={
                           oportunidad.historicoOrganismo?.[0]?.montoAdjudicado
-                            ? oportunidad.historicoOrganismo[0].montoAdjudicado * 1.12
+                            ? oportunidad.historicoOrganismo[0]
+                                .montoAdjudicado * 1.12
                             : undefined
                         }
                       />
@@ -844,11 +968,11 @@ export default function CopilotoDrawer({
 
               {/* COLUMNA DERECHA — PANEL DE CONTROL */}
               <div className="w-full lg:w-[340px] shrink-0 bg-[var(--bg-elevated)] p-4 sm:p-6 lg:overflow-y-auto custom-scrollbar flex flex-col gap-6">
-
                 {/* Timeline de fechas */}
                 <div>
                   <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-5 flex items-center gap-2">
-                    <Clock size={15} className="text-[var(--status-info)]" /> Fechas Críticas
+                    <Clock size={15} className="text-[var(--status-info)]" />{" "}
+                    Fechas Críticas
                   </h3>
                   <div className="space-y-3 relative before:absolute before:inset-0 before:ml-2 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-[var(--border-default)] before:to-transparent">
                     {[
@@ -863,7 +987,7 @@ export default function CopilotoDrawer({
                         date: oportunidad.fechaPublicacion
                           ? new Date(
                               new Date(oportunidad.fechaPublicacion).getTime() +
-                                6 * 24 * 60 * 60 * 1000
+                                6 * 24 * 60 * 60 * 1000,
                             ).toISOString()
                           : undefined,
                         color: "bg-[var(--status-info)]",
@@ -876,8 +1000,8 @@ export default function CopilotoDrawer({
                           diasAlCierre <= 1
                             ? "bg-[var(--status-error)] animate-pulse"
                             : diasAlCierre <= 3
-                            ? "bg-[var(--status-warning)]"
-                            : "bg-[color-mix(in_srgb,var(--status-error)_40%,transparent)]",
+                              ? "bg-[var(--status-warning)]"
+                              : "bg-[color-mix(in_srgb,var(--status-error)_40%,transparent)]",
                         done: diasAlCierre < 0,
                         urgent: diasAlCierre >= 0 && diasAlCierre <= 3,
                       },
@@ -910,7 +1034,9 @@ export default function CopilotoDrawer({
                                 : "bg-[var(--bg-surface)] border-[var(--border-subtle)] "
                             }`}
                           >
-                            <p className={`text-xs font-bold ${hito.urgent ? "text-[var(--status-error)] " : "text-[var(--text-secondary)] "}`}>
+                            <p
+                              className={`text-xs font-bold ${hito.urgent ? "text-[var(--status-error)] " : "text-[var(--text-secondary)] "}`}
+                            >
                               {hito.label}
                             </p>
                             <p className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">
@@ -932,13 +1058,33 @@ export default function CopilotoDrawer({
                 {/* Equipo */}
                 <div>
                   <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <Users size={15} className="text-[var(--primary)]" /> Equipo Asignado
+                    <Users size={15} className="text-[var(--primary)]" /> Equipo
+                    Asignado
                   </h3>
                   <div className="space-y-3">
                     {[
-                      { initials: "JE", nombre: oportunidad.responsableTecnico || "Sin asignar", rol: "Jefe de Estudio / Técnico", color: "bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]" },
-                      { initials: "EC", nombre: oportunidad.responsableEconomico || "Sin asignar", rol: "Estudio Económico (APU)", color: "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)]" },
-                      { initials: "LA", nombre: oportunidad.responsableLegal || "Sin asignar", rol: "Legal / Administrativo", color: "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)]" },
+                      {
+                        initials: "JE",
+                        nombre: oportunidad.responsableTecnico || "Sin asignar",
+                        rol: "Jefe de Estudio / Técnico",
+                        color:
+                          "bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]",
+                      },
+                      {
+                        initials: "EC",
+                        nombre:
+                          oportunidad.responsableEconomico || "Sin asignar",
+                        rol: "Estudio Económico (APU)",
+                        color:
+                          "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)]",
+                      },
+                      {
+                        initials: "LA",
+                        nombre: oportunidad.responsableLegal || "Sin asignar",
+                        rol: "Legal / Administrativo",
+                        color:
+                          "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)]",
+                      },
                     ].map((m) => (
                       <div key={m.rol} className="flex items-center gap-3">
                         <div
@@ -950,7 +1096,9 @@ export default function CopilotoDrawer({
                           <p className="break-words text-xs font-bold text-[var(--text-primary)]">
                             {m.nombre}
                           </p>
-                          <p className="text-[10px] text-[var(--text-muted)]">{m.rol}</p>
+                          <p className="text-[10px] text-[var(--text-muted)]">
+                            {m.rol}
+                          </p>
                         </div>
                       </div>
                     ))}
@@ -960,10 +1108,17 @@ export default function CopilotoDrawer({
                 {/* Upload zona */}
                 <div>
                   <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <UploadCloud size={15} className="text-[var(--text-muted)]" /> Adjuntos Privados
+                    <UploadCloud
+                      size={15}
+                      className="text-[var(--text-muted)]"
+                    />{" "}
+                    Adjuntos Privados
                   </h3>
                   <div className="border-2 border-dashed border-[var(--border-default)] rounded-xl p-6 flex flex-col items-center text-center hover:bg-[color-mix(in_srgb,var(--bg-base)_50%,transparent)] transition-colors cursor-pointer">
-                    <UploadCloud size={22} className="text-[var(--text-muted)] mb-2" />
+                    <UploadCloud
+                      size={22}
+                      className="text-[var(--text-muted)] mb-2"
+                    />
                     <p className="text-xs font-bold text-[var(--text-secondary)]">
                       Arrastra Planos o AutoCAD
                     </p>
@@ -976,7 +1131,8 @@ export default function CopilotoDrawer({
                 {/* Notas internas */}
                 <div>
                   <h3 className="font-black text-[var(--text-primary)] text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <FileText size={15} className="text-[var(--text-muted)]" /> Notas Internas
+                    <FileText size={15} className="text-[var(--text-muted)]" />{" "}
+                    Notas Internas
                   </h3>
                   <textarea
                     placeholder="Observaciones del equipo de estudios..."

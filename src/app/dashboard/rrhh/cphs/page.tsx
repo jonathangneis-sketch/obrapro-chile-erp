@@ -1,4 +1,5 @@
 "use client";
+import { formatFechaConOpciones } from "@/lib/formato";
 
 import React, { useEffect, useState } from "react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -43,8 +44,11 @@ export default function CPHSDashboard() {
 
   const calculateDaysRemaining = (fechaCurso?: Timestamp) => {
     if (!fechaCurso) return 0;
-    const diasDesdeCurso = Math.ceil((new Date().getTime() - fechaCurso.toDate().getTime()) / (1000 * 60 * 60 * 24));
-    return (365 * 2) - diasDesdeCurso; // 2 años
+    const diasDesdeCurso = Math.ceil(
+      (new Date().getTime() - fechaCurso.toDate().getTime()) /
+        (1000 * 60 * 60 * 24),
+    );
+    return 365 * 2 - diasDesdeCurso; // 2 años
   };
 
   return (
@@ -63,21 +67,38 @@ export default function CPHSDashboard() {
       ) : comites.length === 0 ? (
         <div className="text-center py-12 bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)]">
           <Users size={48} className="text-[var(--text-muted)] mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-[var(--text-secondary)]">No hay comités registrados</h3>
-          <p className="text-sm text-[var(--text-muted)]">Las empresas con más de 25 trabajadores en una faena deben constituir un CPHS (DS N°54).</p>
+          <h3 className="text-lg font-bold text-[var(--text-secondary)]">
+            No hay comités registrados
+          </h3>
+          <p className="text-sm text-[var(--text-muted)]">
+            Las empresas con más de 25 trabajadores en una faena deben
+            constituir un CPHS (DS N°54).
+          </p>
         </div>
       ) : (
         <div className="space-y-6">
-          {comites.map(cphs => (
-            <div key={cphs.id} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm">
+          {comites.map((cphs) => (
+            <div
+              key={cphs.id}
+              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 shrink-0 bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-xl flex items-center justify-center">
                     <Users className="text-[var(--status-info)]" size={20} />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold text-[var(--text-primary)] break-all">CPHS Proyecto {cphs.proyectoId}</h2>
-                    <p className="text-xs text-[var(--text-muted)]">Constituido el {cphs.fechaConstitucion?.toDate ? cphs.fechaConstitucion.toDate().toLocaleDateString("es-CL") : 'N/A'}</p>
+                    <h2 className="text-lg font-bold text-[var(--text-primary)] break-all">
+                      CPHS Proyecto {cphs.proyectoId}
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Constituido el{" "}
+                      {cphs.fechaConstitucion?.toDate
+                        ? formatFechaConOpciones(
+                            cphs.fechaConstitucion.toDate(),
+                          )
+                        : "N/A"}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -93,28 +114,47 @@ export default function CPHSDashboard() {
                     Miembros y Cursos 16h
                   </h3>
                   <div className="space-y-3">
-                    {cphs.miembros.map(miembro => {
-                      const diasRestantes = calculateDaysRemaining(miembro.cursoPrevencion?.fechaCurso);
+                    {cphs.miembros.map((miembro) => {
+                      const diasRestantes = calculateDaysRemaining(
+                        miembro.cursoPrevencion?.fechaCurso,
+                      );
                       let semaforo = "bg-[var(--status-success)]";
-                      if (!miembro.cursoPrevencion?.realizado) semaforo = "bg-[var(--status-error)]";
-                      else if (diasRestantes <= 30) semaforo = "bg-[var(--status-warning)]";
+                      if (!miembro.cursoPrevencion?.realizado)
+                        semaforo = "bg-[var(--status-error)]";
+                      else if (diasRestantes <= 30)
+                        semaforo = "bg-[var(--status-warning)]";
 
                       return (
-                        <div key={miembro.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                        <div
+                          key={miembro.id}
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+                        >
                           <div className="min-w-0 break-words">
-                            <p className="text-sm font-bold text-[var(--text-primary)]">{miembro.nombre}</p>
-                            <p className="text-xs text-[var(--text-muted)] uppercase">{miembro.rol} - {miembro.tipo}</p>
+                            <p className="text-sm font-bold text-[var(--text-primary)]">
+                              {miembro.nombre}
+                            </p>
+                            <p className="text-xs text-[var(--text-muted)] uppercase">
+                              {miembro.rol} - {miembro.tipo}
+                            </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <div className="text-right">
-                              <p className="text-[10px] text-[var(--text-muted)]">Curso 16h</p>
+                              <p className="text-[10px] text-[var(--text-muted)]">
+                                Curso 16h
+                              </p>
                               {miembro.cursoPrevencion?.realizado ? (
-                                <p className="text-xs font-bold text-[var(--text-secondary)]">{diasRestantes} días</p>
+                                <p className="text-xs font-bold text-[var(--text-secondary)]">
+                                  {diasRestantes} días
+                                </p>
                               ) : (
-                                <p className="text-xs font-bold text-[var(--status-error)]">FALTANTE</p>
+                                <p className="text-xs font-bold text-[var(--status-error)]">
+                                  FALTANTE
+                                </p>
                               )}
                             </div>
-                            <div className={`w-2 h-2 rounded-full ${semaforo}`} />
+                            <div
+                              className={`w-2 h-2 rounded-full ${semaforo}`}
+                            />
                           </div>
                         </div>
                       );
@@ -125,14 +165,26 @@ export default function CPHSDashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-sm font-bold text-[var(--text-secondary)] flex items-center gap-2">
-                      <FileText size={16} className="text-[var(--text-muted)]" />
+                      <FileText
+                        size={16}
+                        className="text-[var(--text-muted)]"
+                      />
                       Actas Mensuales
                     </h3>
                   </div>
                   <div className="bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-subtle)] p-8 text-center flex flex-col items-center justify-center h-[calc(100%-2rem)]">
-                    <AlertTriangle size={32} className="text-[var(--status-warning)] mb-2" />
-                    <p className="text-sm font-bold text-[var(--text-secondary)]">Acta de {new Date().toLocaleString('es-CL', { month: 'long' })} pendiente</p>
-                    <p className="text-xs text-[var(--text-muted)] mb-4">El documento debe ser firmado y enviado a la mutual.</p>
+                    <AlertTriangle
+                      size={32}
+                      className="text-[var(--status-warning)] mb-2"
+                    />
+                    <p className="text-sm font-bold text-[var(--text-secondary)]">
+                      Acta de{" "}
+                      {new Date().toLocaleString("es-CL", { month: "long" })}{" "}
+                      pendiente
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)] mb-4">
+                      El documento debe ser firmado y enviado a la mutual.
+                    </p>
                     {/* Sin onClick y sin historial que mostrar: no hay colección de
                         actas. Se declara en vez de fingir un enlace. */}
                     <span className="text-xs font-bold text-[var(--text-muted)]">

@@ -22,7 +22,10 @@ export const ROLES_VALIDOS: readonly RolObrasPro[] = [
 ];
 
 export function esRolValido(valor: unknown): valor is RolObrasPro {
-  return typeof valor === "string" && (ROLES_VALIDOS as readonly string[]).includes(valor);
+  return (
+    typeof valor === "string" &&
+    (ROLES_VALIDOS as readonly string[]).includes(valor)
+  );
 }
 
 export const PERMISSIONS: Record<string, RolObrasPro[]> = {
@@ -85,6 +88,7 @@ export const ALIAS_MODULO_RUTA: Readonly<Record<string, string>> = {
   apus: "proyectos",
   presupuestos: "proyectos",
   construccion: "control_obra",
+  sistema: "configuracion",
 };
 
 /**

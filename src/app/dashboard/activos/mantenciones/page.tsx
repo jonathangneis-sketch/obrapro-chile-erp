@@ -1,11 +1,16 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { toast } from "sonner";
-import { diasHastaFecha, fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
+import {
+  diasHastaFecha,
+  fechaISOLocal,
+  formatFechaCL,
+} from "@/lib/utils/fechaChile";
 import {
   Plus,
   Wrench,
@@ -35,14 +40,7 @@ const estadoCfg: Record<
 };
 
 const fmt = (d: string) => formatFechaCL(d);
-const fmtCLP = (n: number) =>
-  n
-    ? new Intl.NumberFormat("es-CL", {
-        style: "currency",
-        currency: "CLP",
-        maximumFractionDigits: 0,
-      }).format(n)
-    : "—";
+const fmtCLP = (n: number) => (n ? formatCLPCanonical(n) : "—");
 
 const st = {
   input: {
@@ -114,7 +112,11 @@ function diasHasta(fecha: string): number {
  * Programada cuya fecha ya pasó está vencida, aunque en Firestore diga Programada.
  */
 function estadoEfectivo(m: Mantencion): EstadoMantencion {
-  if (m.estado === "Programada" && m.fechaProgramada && diasHasta(m.fechaProgramada) < 0) {
+  if (
+    m.estado === "Programada" &&
+    m.fechaProgramada &&
+    diasHasta(m.fechaProgramada) < 0
+  ) {
     return "Vencida";
   }
   return m.estado;
@@ -141,7 +143,6 @@ export default function MantencionesPage() {
     user?.isAnonymous || (user?.uid?.startsWith("demo-") ?? false);
 
   const fetchData = useCallback(async () => {
-     
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
       return;
@@ -209,7 +210,11 @@ export default function MantencionesPage() {
       setForm(emptyForm());
       void fetchData();
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? `Error al guardar: ${err.message}` : "Error al guardar.");
+      toast.error(
+        err instanceof Error && err.message
+          ? `Error al guardar: ${err.message}`
+          : "Error al guardar.",
+      );
     } finally {
       setSaving(false);
     }
@@ -223,7 +228,10 @@ export default function MantencionesPage() {
           item.costoEstimado ? String(item.costoEstimado) : "",
         );
         if (entrada === null) return;
-        const costoReal = entrada.trim() === "" ? item.costoReal : Number(entrada.replace(/\./g, "").replace(",", "."));
+        const costoReal =
+          entrada.trim() === ""
+            ? item.costoReal
+            : Number(entrada.replace(/\./g, "").replace(",", "."));
         if (!Number.isFinite(costoReal) || costoReal < 0) {
           toast.error("El costo real debe ser un número mayor o igual a 0.");
           return;
@@ -235,10 +243,16 @@ export default function MantencionesPage() {
       } else {
         await mantencionRepository.actualizarEstado(item.id, estado);
       }
-      toast.success(estado === "Completada" ? "Mantención completada." : "Mantención en curso.");
+      toast.success(
+        estado === "Completada"
+          ? "Mantención completada."
+          : "Mantención en curso.",
+      );
       void fetchData();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo actualizar la mantención.");
+      toast.error(
+        e instanceof Error ? e.message : "No se pudo actualizar la mantención.",
+      );
     }
   };
 
@@ -282,7 +296,10 @@ export default function MantencionesPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8" style={{ background: "transparent" }}>
+    <div
+      className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8"
+      style={{ background: "transparent" }}
+    >
       <EncabezadoPagina
         seccion="Activos y maquinaria"
         icono={Wrench}
@@ -432,7 +449,10 @@ export default function MantencionesPage() {
                 border: "1px solid var(--border-default)",
                 background:
                   filtroEstado === e ? "var(--primary)" : "var(--bg-surface)",
-                color: filtroEstado === e ? "var(--text-inverse)" : "var(--text-secondary)",
+                color:
+                  filtroEstado === e
+                    ? "var(--text-inverse)"
+                    : "var(--text-secondary)",
               }}
             >
               {e}
@@ -485,7 +505,13 @@ export default function MantencionesPage() {
           }}
         >
           <div className="overflow-x-auto">
-            <table style={{ width: "100%", minWidth: 960, borderCollapse: "collapse" }}>
+            <table
+              style={{
+                width: "100%",
+                minWidth: 960,
+                borderCollapse: "collapse",
+              }}
+            >
               <thead>
                 <tr style={{ background: "var(--bg-elevated)" }}>
                   {[
@@ -549,7 +575,11 @@ export default function MantencionesPage() {
                             gap: 7,
                           }}
                         >
-                          <Truck size={13} color="var(--text-muted)" aria-hidden />
+                          <Truck
+                            size={13}
+                            color="var(--text-muted)"
+                            aria-hidden
+                          />
                           <div>
                             <div
                               style={{
@@ -666,20 +696,30 @@ export default function MantencionesPage() {
                               ? "HOY"
                               : `${dias}d`}
                       </td>
-                      <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
+                      <td
+                        style={{ padding: "10px 13px", whiteSpace: "nowrap" }}
+                      >
                         {item.estado !== "Completada" && (
                           <div style={{ display: "flex", gap: 6 }}>
                             {item.estado === "Programada" && (
                               <button
-                                onClick={() => void cambiarEstado(item, "En Curso")}
+                                onClick={() =>
+                                  void cambiarEstado(item, "En Curso")
+                                }
                                 style={accionBtnSt}
                               >
                                 Iniciar
                               </button>
                             )}
                             <button
-                              onClick={() => void cambiarEstado(item, "Completada")}
-                              style={{ ...accionBtnSt, color: "var(--status-success)", borderColor: "var(--status-success)" }}
+                              onClick={() =>
+                                void cambiarEstado(item, "Completada")
+                              }
+                              style={{
+                                ...accionBtnSt,
+                                color: "var(--status-success)",
+                                borderColor: "var(--status-success)",
+                              }}
                             >
                               Completar
                             </button>

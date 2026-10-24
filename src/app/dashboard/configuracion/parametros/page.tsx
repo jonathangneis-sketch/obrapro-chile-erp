@@ -1,4 +1,8 @@
 "use client";
+import {
+  formatCLP as formatCLPCanonical,
+  formatPorcentaje,
+} from "@/lib/formato";
 
 /**
  * Parámetros Globales (Chile) — panel de SOLO LECTURA.
@@ -41,9 +45,8 @@ import {
 } from "@/lib/domain/hr/previredIndicadores";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
-const pct = (n: number, dec = 2) =>
-  `${(n * 100).toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec })} %`;
-const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
+const pct = (n: number, dec = 2) => formatPorcentaje(n * 100, dec);
+const clp = (n: number) => `${formatCLPCanonical(Math.round(n))}`;
 
 interface Fila {
   etiqueta: string;
@@ -64,7 +67,9 @@ function Tarjeta({
     <section className="border border-[var(--border-default)] bg-[var(--bg-surface)] rounded-xl p-5 @md:p-8">
       <div className="flex items-center gap-2 mb-6">
         {icono}
-        <h2 className="text-base font-semibold text-[var(--text-primary)] m-0">{titulo}</h2>
+        <h2 className="text-base font-semibold text-[var(--text-primary)] m-0">
+          {titulo}
+        </h2>
       </div>
       <dl className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-5">
         {filas.map((f) => (
@@ -75,7 +80,11 @@ function Tarjeta({
             <dd className="m-0 break-words px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm font-bold text-[var(--text-primary)]">
               {f.valor}
             </dd>
-            {f.nota && <p className="text-[11px] text-[var(--text-muted)] mt-1">{f.nota}</p>}
+            {f.nota && (
+              <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                {f.nota}
+              </p>
+            )}
           </div>
         ))}
       </dl>
@@ -84,14 +93,21 @@ function Tarjeta({
 }
 
 export default function ParametrosPage() {
-  const [indicadorHoy, setIndicadorHoy] = useState<IndicadorDiarioChile | null>(null);
+  const [indicadorHoy, setIndicadorHoy] = useState<IndicadorDiarioChile | null>(
+    null,
+  );
   const [cargandoIndicador, setCargandoIndicador] = useState(true);
 
   useEffect(() => {
     indicadoresEconomicosService
       .getHoy()
       .then(setIndicadorHoy)
-      .catch((e) => console.warn("[Parametros] No se pudo obtener el indicador del día:", e))
+      .catch((e) =>
+        console.warn(
+          "[Parametros] No se pudo obtener el indicador del día:",
+          e,
+        ),
+      )
       .finally(() => setCargandoIndicador(false));
   }, []);
 
@@ -164,19 +180,26 @@ export default function ParametrosPage() {
           role="note"
           className="flex items-start gap-3 p-4 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-lg text-[13px] text-[var(--text-primary)] leading-relaxed"
         >
-          <Info size={16} className="text-[var(--status-info)] shrink-0 mt-0.5" aria-hidden />
+          <Info
+            size={16}
+            className="text-[var(--status-info)] shrink-0 mt-0.5"
+            aria-hidden
+          />
           <p className="m-0">
-            Estos parámetros son normativos y no se editan desde esta pantalla: los fija el sistema
-            tras verificarlos contra la fuente oficial (Previred, Dirección del Trabajo, SII), para
-            que todas las liquidaciones de tu organización usen las mismas cifras. Si detectas un
-            valor desactualizado, avísanos.
+            Estos parámetros son normativos y no se editan desde esta pantalla:
+            los fija el sistema tras verificarlos contra la fuente oficial
+            (Previred, Dirección del Trabajo, SII), para que todas las
+            liquidaciones de tu organización usen las mismas cifras. Si detectas
+            un valor desactualizado, avísanos.
           </p>
         </div>
 
-        <div
-          className="flex items-center gap-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3.5 py-2.5 text-xs text-[var(--text-secondary)]"
-        >
-          <RefreshCw size={14} className="text-[var(--text-muted)] shrink-0" aria-hidden />
+        <div className="flex items-center gap-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+          <RefreshCw
+            size={14}
+            className="text-[var(--text-muted)] shrink-0"
+            aria-hidden
+          />
           {cargandoIndicador
             ? "Actualizando UF y UTM..."
             : indicadorHoy
@@ -186,21 +209,36 @@ export default function ParametrosPage() {
 
         <Tarjeta
           titulo="Indicadores Económicos"
-          icono={<Calculator size={20} className="text-[var(--primary)]" aria-hidden />}
+          icono={
+            <Calculator
+              size={20}
+              className="text-[var(--primary)]"
+              aria-hidden
+            />
+          }
           filas={economicos}
         />
 
         <Tarjeta
           titulo="Tasas Legales (RRHH)"
-          icono={<Settings2 size={20} className="text-[var(--status-error)]" aria-hidden />}
+          icono={
+            <Settings2
+              size={20}
+              className="text-[var(--status-error)]"
+              aria-hidden
+            />
+          }
           filas={tasas}
         />
 
         {reformaVencida && (
-          <p role="alert" className="text-[12px] text-[var(--status-warning)] font-medium">
-            Las tasas de la reforma previsional se verificaron por última vez para el periodo{" "}
-            {REFORMA_VERIFICADA_HASTA_PERIODO}. Confirma que sigan vigentes antes de cerrar
-            liquidaciones de este mes.
+          <p
+            role="alert"
+            className="text-[12px] text-[var(--status-warning)] font-medium"
+          >
+            Las tasas de la reforma previsional se verificaron por última vez
+            para el periodo {REFORMA_VERIFICADA_HASTA_PERIODO}. Confirma que
+            sigan vigentes antes de cerrar liquidaciones de este mes.
           </p>
         )}
       </div>

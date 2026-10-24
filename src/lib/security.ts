@@ -73,15 +73,8 @@ export function validateRUT(rut: string): boolean {
   return dvCalc === dv;
 }
 
-/**
- * Formatea un RUT chileno con puntos y guión.
- */
-export function formatRUT(rut: string): string {
-  const clean = rut.replace(/\./g, "").replace(/-/g, "").toUpperCase();
-  if (clean.length < 2) return rut;
-  const body = clean.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${body}-${clean.slice(-1)}`;
-}
+/** @deprecated Importa desde `@/lib/formato`; se conserva este alias por compatibilidad. */
+export { formatRUT } from "./formato/rut";
 
 /**
  * Valida que un email tenga formato válido.

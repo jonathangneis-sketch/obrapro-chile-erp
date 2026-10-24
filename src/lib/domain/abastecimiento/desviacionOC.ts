@@ -17,6 +17,7 @@
  * de cambio confiable en la OC) y se informan con `omitida`.
  */
 
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 export interface ItemParaDesviacion {
   partidaId?: string | null;
   /** Total NETO de la línea (cantidad × precio − descuento). */
@@ -54,11 +55,7 @@ export interface ResultadoDesviacion {
 }
 
 function fmtCLP(n: number): string {
-  return new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(Math.round(n));
+  return formatCLPCanonical(Math.round(n));
 }
 
 export function evaluarDesviacionOC(

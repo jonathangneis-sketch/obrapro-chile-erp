@@ -1,4 +1,8 @@
 "use client";
+import {
+  formatFechaConOpciones,
+  formatCLP as formatCLPCanonical,
+} from "@/lib/formato";
 
 import React, { useState } from "react";
 import { useGanttSimulator } from "@/hooks/useGanttSimulator";
@@ -47,25 +51,30 @@ export default function GanttView({ projectId }: { projectId: string }) {
     try {
       const partidas = await presupuestoMaestroService.listPartidas(projectId);
       if (!partidas || partidas.length === 0) {
-        toast.error("El presupuesto está vacío. Importa desde cubicaciones primero.");
+        toast.error(
+          "El presupuesto está vacío. Importa desde cubicaciones primero.",
+        );
         return;
       }
-      
+
       const nuevasTareas: NodoGantt[] = partidas.map((partida, idx) => ({
         tareaId: partida.codigo || partida.id,
         partidaId: partida.id,
         duracionDias: Math.max(1, Math.round(partida.cantidad / 10)),
-        predecesoras: idx > 0 ? [partidas[idx - 1].codigo || partidas[idx - 1].id] : [],
+        predecesoras:
+          idx > 0 ? [partidas[idx - 1].codigo || partidas[idx - 1].id] : [],
         recursos: [],
         avanceReal: partida.avancePct || 0,
         holgura: 0,
       }));
-      
+
       await guardarTareas(
         nuevasTareas,
         `Importación desde Presupuesto (${nuevasTareas.length} partidas)`,
       );
-      toast.success(`${nuevasTareas.length} partidas importadas al Gantt desde Presupuesto Maestro.`);
+      toast.success(
+        `${nuevasTareas.length} partidas importadas al Gantt desde Presupuesto Maestro.`,
+      );
     } catch {
       toast.error("Error al importar desde Presupuesto Maestro.");
     } finally {
@@ -89,7 +98,9 @@ export default function GanttView({ projectId }: { projectId: string }) {
     const data = displayTareas.map((t) => ({
       id: t.tareaId,
       text: t.partidaId || "Tarea",
-      start_date: t.inicioEstimado ? new Date(t.inicioEstimado).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      start_date: t.inicioEstimado
+        ? new Date(t.inicioEstimado).toISOString().split("T")[0]
+        : new Date().toISOString().split("T")[0],
       duration: t.duracionDias,
       progress: (t.avanceReal || 0) / 100,
     }));
@@ -102,7 +113,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
             id: `${pred}-${t.tareaId}-${idx}`,
             source: pred,
             target: t.tareaId,
-            type: "0" // finish-to-start
+            type: "0", // finish-to-start
           });
         });
       }
@@ -111,47 +122,57 @@ export default function GanttView({ projectId }: { projectId: string }) {
     return { data, links };
   }, [displayTareas]);
 
-  const handleGanttDataUpdate = (action: string, entityType: string, id: string, item: any) => {
-    let nuevasTareas = [...tareasActivas];
-    
+  const handleGanttDataUpdate = (
+    action: string,
+    entityType: string,
+    id: string,
+    item: any,
+  ) => {
+    const nuevasTareas = [...tareasActivas];
+
     if (entityType === "task") {
-      const idx = nuevasTareas.findIndex(t => t.tareaId === id);
+      const idx = nuevasTareas.findIndex((t) => t.tareaId === id);
       if (idx >= 0) {
         if (action === "update") {
           nuevasTareas[idx] = {
             ...nuevasTareas[idx],
             duracionDias: item.duration,
             avanceReal: Math.round((item.progress || 0) * 100),
-            inicioEstimado: new Date(item.start_date)
+            inicioEstimado: new Date(item.start_date),
           };
         }
       }
     } else if (entityType === "link") {
       if (action === "create" || action === "update") {
-        const targetIdx = nuevasTareas.findIndex(t => t.tareaId === item.target);
+        const targetIdx = nuevasTareas.findIndex(
+          (t) => t.tareaId === item.target,
+        );
         if (targetIdx >= 0) {
           const preds = nuevasTareas[targetIdx].predecesoras || [];
           if (!preds.includes(item.source)) {
             nuevasTareas[targetIdx] = {
               ...nuevasTareas[targetIdx],
-              predecesoras: [...preds, item.source]
+              predecesoras: [...preds, item.source],
             };
           }
         }
       } else if (action === "delete") {
-        const targetIdx = nuevasTareas.findIndex(t => t.tareaId === item.target);
+        const targetIdx = nuevasTareas.findIndex(
+          (t) => t.tareaId === item.target,
+        );
         if (targetIdx >= 0) {
           nuevasTareas[targetIdx] = {
             ...nuevasTareas[targetIdx],
-            predecesoras: (nuevasTareas[targetIdx].predecesoras || []).filter(p => p !== item.source)
+            predecesoras: (nuevasTareas[targetIdx].predecesoras || []).filter(
+              (p) => p !== item.source,
+            ),
           };
         }
       }
     }
-    
+
     scheduleGuardarTareas(nuevasTareas, "Actualización manual desde Gantt");
   };
-
 
   const handleGuardarRealidad = async () => {
     try {
@@ -182,7 +203,10 @@ export default function GanttView({ projectId }: { projectId: string }) {
             className="text-2xl @xl:text-3xl font-bold tracking-tight flex items-center gap-3 break-words"
             style={{ color: "var(--text-primary)" }}
           >
-            <Calendar className="w-8 h-8 shrink-0" style={{ color: "var(--accent)" }} />
+            <Calendar
+              className="w-8 h-8 shrink-0"
+              style={{ color: "var(--accent)" }}
+            />
             Programación de Obra
           </h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
@@ -206,7 +230,9 @@ export default function GanttView({ projectId }: { projectId: string }) {
               }}
             >
               <Download size={16} />
-              <span>{importing ? "Importando..." : "Importar Presupuesto"}</span>
+              <span>
+                {importing ? "Importando..." : "Importar Presupuesto"}
+              </span>
             </button>
             <button
               onClick={activarSimulacion}
@@ -262,25 +288,24 @@ export default function GanttView({ projectId }: { projectId: string }) {
       {/* Workspace Gantt */}
       <div className="flex-1 w-full bg-[var(--bg-surface)] relative">
         {loading ? (
-          <div className="flex items-center justify-center h-full min-h-[50dvh] text-[var(--text-muted)] font-mono">Cargando Gantt...</div>
+          <div className="flex items-center justify-center h-full min-h-[50dvh] text-[var(--text-muted)] font-mono">
+            Cargando Gantt...
+          </div>
         ) : displayTareas.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full min-h-[50dvh] gap-4 px-4 py-12 text-center">
-             <ListTodo size={48} className="text-[var(--text-muted)]" />
-             <p className="text-lg font-bold">Sin tareas programadas</p>
-             <button
-               onClick={handleImportarItemizado}
-               disabled={importing}
-               className="flex items-center gap-2 px-6 py-3 rounded bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold"
-             >
-               <Download size={18} />
-               {importing ? "Importando..." : "Importar Presupuesto Maestro"}
-             </button>
+            <ListTodo size={48} className="text-[var(--text-muted)]" />
+            <p className="text-lg font-bold">Sin tareas programadas</p>
+            <button
+              onClick={handleImportarItemizado}
+              disabled={importing}
+              className="flex items-center gap-2 px-6 py-3 rounded bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold"
+            >
+              <Download size={18} />
+              {importing ? "Importando..." : "Importar Presupuesto Maestro"}
+            </button>
           </div>
         ) : (
-          <GanttChart 
-            tasks={ganttData} 
-            onDataUpdated={handleGanttDataUpdate}
-          />
+          <GanttChart tasks={ganttData} onDataUpdated={handleGanttDataUpdate} />
         )}
       </div>
 
@@ -338,8 +363,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
                 className="text-2xl font-black tabular-nums font-mono flex flex-wrap items-center gap-2 break-all"
                 style={{ color: "var(--status-error)" }}
               >
-                +${impactoEstimado.impactoCostoTotal.toLocaleString("es-CL")}{" "}
-                CLP
+                +{formatCLPCanonical(impactoEstimado.impactoCostoTotal)} CLP
                 <ArrowRight size={20} className="rotate-45" />
               </div>
             </div>
@@ -350,7 +374,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
             >
               El motor CPM re-calculó todas las dependencias. La tensión
               cronológica desplazará la fecha de término real de la obra a{" "}
-              {impactoEstimado.nuevaFechaTermino.toLocaleDateString()}.
+              {formatFechaConOpciones(impactoEstimado.nuevaFechaTermino)}.
             </div>
           </div>
         </div>

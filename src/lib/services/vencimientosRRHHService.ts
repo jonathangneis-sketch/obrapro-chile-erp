@@ -1,3 +1,4 @@
+import { formatFechaConOpciones } from "@/lib/formato";
 import type { Trabajador } from "@/types/rrhh";
 import { toDate, nombreCompleto } from "@/lib/shared/trabajador";
 import { saldoFeriado } from "@/lib/domain/hr/feriadoLegal";
@@ -131,7 +132,15 @@ export function alertasDeTrabajador(
     const dias = diasEntre(hoy, fecha);
     const nivel = clasificar(dias);
     if (!nivel) return;
-    alertas.push({ ...base, tipo, detalle, fechaVencimiento: iso(fecha), diasRestantes: dias, nivel, accionSugerida });
+    alertas.push({
+      ...base,
+      tipo,
+      detalle,
+      fechaVencimiento: iso(fecha),
+      diasRestantes: dias,
+      nivel,
+      accionSugerida,
+    });
   };
 
   // 1. Contrato a plazo fijo por vencer (Art. 159 N4 CT).
@@ -139,7 +148,9 @@ export function alertasDeTrabajador(
     conFecha(
       toDate(t.fechaTermino),
       "contrato_plazo_fijo",
-      t.tipoContrato === "plazo_fijo" ? "Contrato a plazo fijo" : "Contrato por faena",
+      t.tipoContrato === "plazo_fijo"
+        ? "Contrato a plazo fijo"
+        : "Contrato por faena",
       "Renovar, finiquitar o notificar el termino antes del vencimiento",
     );
 
@@ -152,7 +163,8 @@ export function alertasDeTrabajador(
         fechaVencimiento: null,
         diasRestantes: null,
         nivel: "critico",
-        accionSugerida: "Convertir a contrato indefinido (Art. 159 N4 CT). Una tercera renovacion hace indefinido el contrato de pleno derecho.",
+        accionSugerida:
+          "Convertir a contrato indefinido (Art. 159 N4 CT). Una tercera renovacion hace indefinido el contrato de pleno derecho.",
       });
     }
   }
@@ -175,7 +187,8 @@ export function alertasDeTrabajador(
         t.tipoContrato === "plazo_fijo" && fechaTermino
           ? diasEntre(fechaIngreso, fechaTermino) < 30
           : false;
-      const diasLegales = t.tipoContrato === "por_faena" || duracionCorta ? 5 : 15;
+      const diasLegales =
+        t.tipoContrato === "por_faena" || duracionCorta ? 5 : 15;
 
       const plazo = new Date(fechaIngreso);
       plazo.setDate(plazo.getDate() + diasLegales);
@@ -212,23 +225,49 @@ export function alertasDeTrabajador(
     const f = toDate(ex.fecha);
     if (!f) continue;
     const previo = ultimoPorTipo.get(ex.tipo);
-    if (!previo || f > previo.fecha) ultimoPorTipo.set(ex.tipo, { fecha: f, tipo: ex.tipo });
+    if (!previo || f > previo.fecha)
+      ultimoPorTipo.set(ex.tipo, { fecha: f, tipo: ex.tipo });
   }
   for (const { fecha, tipo } of ultimoPorTipo.values()) {
     const vence = new Date(fecha);
     vence.setFullYear(vence.getFullYear() + 1);
-    conFecha(vence, "examen_medico", `Examen ocupacional: ${tipo}`, "Agendar nuevo examen con la mutual");
+    conFecha(
+      vence,
+      "examen_medico",
+      `Examen ocupacional: ${tipo}`,
+      "Agendar nuevo examen con la mutual",
+    );
   }
 
   // 5. ODI pendiente (Art. 21 DS N40).
-  const tieneODI = t.seguridad?.tieneODI ?? (t as unknown as Record<string, unknown>).tieneODI ?? false;
+  const tieneODI =
+    t.seguridad?.tieneODI ??
+    (t as unknown as Record<string, unknown>).tieneODI ??
+    false;
   if (!tieneODI) {
-    alertas.push({ ...base, tipo: "odi_pendiente", detalle: "Obligacion de Informar (ODI) sin registrar", fechaVencimiento: null, diasRestantes: null, nivel: "vencido", accionSugerida: "Realizar y firmar la ODI (Art. 21 DS N40)" });
+    alertas.push({
+      ...base,
+      tipo: "odi_pendiente",
+      detalle: "Obligacion de Informar (ODI) sin registrar",
+      fechaVencimiento: null,
+      diasRestantes: null,
+      nivel: "vencido",
+      accionSugerida: "Realizar y firmar la ODI (Art. 21 DS N40)",
+    });
   }
 
   // 6. EPP pendiente (DS 594).
   if (!(t.seguridad?.eppEntregado ?? false)) {
-    alertas.push({ ...base, tipo: "epp_pendiente", detalle: "Entrega de EPP sin registrar", fechaVencimiento: null, diasRestantes: null, nivel: "vencido", accionSugerida: "Registrar la entrega de elementos de proteccion personal" });
+    alertas.push({
+      ...base,
+      tipo: "epp_pendiente",
+      detalle: "Entrega de EPP sin registrar",
+      fechaVencimiento: null,
+      diasRestantes: null,
+      nivel: "vencido",
+      accionSugerida:
+        "Registrar la entrega de elementos de proteccion personal",
+    });
   }
 
   // 7. Cotizaciones mes anterior (Art. 19 Ley 17.322).
@@ -238,7 +277,10 @@ export function alertasDeTrabajador(
   const diaHoy = hoy.getDate();
   if (diaHoy >= 10 && diaHoy < 13) {
     const mesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-    const nombreMes = mesAnterior.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+    const nombreMes = formatFechaConOpciones(mesAnterior, {
+      month: "long",
+      year: "numeric",
+    });
     const venceCotiz = new Date(hoy.getFullYear(), hoy.getMonth(), 13);
     alertas.push({
       ...base,
@@ -247,7 +289,8 @@ export function alertasDeTrabajador(
       fechaVencimiento: iso(venceCotiz),
       diasRestantes: 13 - diaHoy,
       nivel: diaHoy >= 12 ? "critico" : "urgente",
-      accionSugerida: "Pagar cotizaciones en Previred antes del dia 13 (Art. 19 Ley 17.322). Mora devenga interes penal.",
+      accionSugerida:
+        "Pagar cotizaciones en Previred antes del dia 13 (Art. 19 Ley 17.322). Mora devenga interes penal.",
     });
   }
 
@@ -258,7 +301,12 @@ export function alertasDeTrabajador(
   {
     const fechaIngreso = toDate(t.fechaIngreso);
     if (fechaIngreso) {
-      const saldo = saldoFeriado({ fechaIngreso, fechaCorte: hoy, diasUsados: diasFeriadoUsados, aniosTrabajoPrevios: t.aniosTrabajoPrevios });
+      const saldo = saldoFeriado({
+        fechaIngreso,
+        fechaCorte: hoy,
+        diasUsados: diasFeriadoUsados,
+        aniosTrabajoPrevios: t.aniosTrabajoPrevios,
+      });
       if (saldo.excedeTopeLegal) {
         alertas.push({
           ...base,
@@ -267,7 +315,8 @@ export function alertasDeTrabajador(
           fechaVencimiento: null,
           diasRestantes: null,
           nivel: "urgente",
-          accionSugerida: saldo.advertencia ?? "Agendar el feriado acumulado (Art. 70 CT).",
+          accionSugerida:
+            saldo.advertencia ?? "Agendar el feriado acumulado (Art. 70 CT).",
         });
       }
     }

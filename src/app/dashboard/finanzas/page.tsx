@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -23,12 +24,7 @@ import { esFechaVencida } from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(n);
+const fmt = (n: number) => formatCLPCanonical(n);
 
 interface ResumenHub {
   pendientesCobro: number;
@@ -116,7 +112,8 @@ export default function FinanzasHubPage() {
               background: "var(--bg-elevated)",
             }}
           >
-            No se pudo cargar el resumen de facturación. Recarga la página o revisa tu conexión.
+            No se pudo cargar el resumen de facturación. Recarga la página o
+            revisa tu conexión.
           </p>
         )}
         <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
@@ -155,9 +152,24 @@ export default function FinanzasHubPage() {
               icon={<DollarSign size={22} />}
               themeColor="blue"
               links={[
-                { label: "Facturación", href: "/dashboard/finanzas/facturacion", icon: <FileText size={18} />, badge: "Registro y DTE" },
-                { label: "Cuentas por Cobrar", href: "/dashboard/finanzas/cxc", icon: <DollarSign size={18} />, badge: "Gestión" },
-                { label: "Notas de Crédito / Débito", href: "/dashboard/finanzas/notas", icon: <FileMinus2 size={18} />, badge: "DTE 61 · 56" },
+                {
+                  label: "Facturación",
+                  href: "/dashboard/finanzas/facturacion",
+                  icon: <FileText size={18} />,
+                  badge: "Registro y DTE",
+                },
+                {
+                  label: "Cuentas por Cobrar",
+                  href: "/dashboard/finanzas/cxc",
+                  icon: <DollarSign size={18} />,
+                  badge: "Gestión",
+                },
+                {
+                  label: "Notas de Crédito / Débito",
+                  href: "/dashboard/finanzas/notas",
+                  icon: <FileMinus2 size={18} />,
+                  badge: "DTE 61 · 56",
+                },
               ]}
             />
 
@@ -166,9 +178,24 @@ export default function FinanzasHubPage() {
               icon={<CreditCard size={22} />}
               themeColor="orange"
               links={[
-                { label: "Cuentas por Pagar", href: "/dashboard/finanzas/cxp", icon: <CreditCard size={18} />, badge: "Ley 21.131" },
-                { label: "Tributario / F29", href: "/dashboard/finanzas/tributario", icon: <Building2 size={18} />, badge: "DL 825 · IVA" },
-                { label: "Libros de Compras y Ventas", href: "/dashboard/finanzas/libros", icon: <BookOpen size={18} />, badge: "SII" },
+                {
+                  label: "Cuentas por Pagar",
+                  href: "/dashboard/finanzas/cxp",
+                  icon: <CreditCard size={18} />,
+                  badge: "Ley 21.131",
+                },
+                {
+                  label: "Tributario / F29",
+                  href: "/dashboard/finanzas/tributario",
+                  icon: <Building2 size={18} />,
+                  badge: "DL 825 · IVA",
+                },
+                {
+                  label: "Libros de Compras y Ventas",
+                  href: "/dashboard/finanzas/libros",
+                  icon: <BookOpen size={18} />,
+                  badge: "SII",
+                },
               ]}
             />
 
@@ -177,8 +204,18 @@ export default function FinanzasHubPage() {
               icon={<PieChart size={22} />}
               themeColor="green"
               links={[
-                { label: "Presupuestos", href: "/dashboard/finanzas/presupuestos", icon: <PieChart size={18} />, badge: "Control" },
-                { label: "Flujo de Caja", href: "/dashboard/finanzas/flujo-caja", icon: <LineChart size={18} />, badge: "Proyección" },
+                {
+                  label: "Presupuestos",
+                  href: "/dashboard/finanzas/presupuestos",
+                  icon: <PieChart size={18} />,
+                  badge: "Control",
+                },
+                {
+                  label: "Flujo de Caja",
+                  href: "/dashboard/finanzas/flujo-caja",
+                  icon: <LineChart size={18} />,
+                  badge: "Proyección",
+                },
               ]}
             />
 
@@ -187,7 +224,12 @@ export default function FinanzasHubPage() {
               icon={<Wallet size={22} />}
               themeColor="gray"
               links={[
-                { label: "Tesorería", href: "/dashboard/finanzas/tesoreria", icon: <Wallet size={18} />, badge: "Conciliación" },
+                {
+                  label: "Tesorería",
+                  href: "/dashboard/finanzas/tesoreria",
+                  icon: <Wallet size={18} />,
+                  badge: "Conciliación",
+                },
               ]}
             />
           </div>

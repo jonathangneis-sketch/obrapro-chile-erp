@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP } from "@/lib/formato";
 
 /**
  * CatalogoPicker — ObraPro Chile
@@ -24,7 +25,10 @@ import {
   seedToPartidaAPU,
   apuRealToAPUDetallado,
 } from "@/lib/services/catalogoBridge";
-import { getCapitulosDisponiblesAction, buscarAPUSeedAction } from "@/app/actions/catalogoActions";
+import {
+  getCapitulosDisponiblesAction,
+  buscarAPUSeedAction,
+} from "@/app/actions/catalogoActions";
 import type { APUSeed } from "@/lib/data/catalogo-maestro-seed";
 import type { APUDetallado, PartidaAPU } from "@/lib/engines/apuEngine";
 import type { APU } from "@/types/apu";
@@ -33,7 +37,7 @@ import { useAuth } from "@/contexts/AuthContext";
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function fmt(n: number): string {
-  return "$ " + n.toLocaleString("es-CL", { maximumFractionDigits: 0 });
+  return formatCLP(n);
 }
 
 const CAPITULO_COLORES: Record<string, string> = {
@@ -125,7 +129,7 @@ export default function CatalogoPicker({
 
   // Capítulos distintos presentes en el catálogo (para chips de filtro)
   const [capitulos, setCapitulos] = useState<string[]>(["Todos"]);
-  
+
   useEffect(() => {
     getCapitulosDisponiblesAction().then(setCapitulos).catch(console.error);
   }, []);
@@ -166,7 +170,7 @@ export default function CatalogoPicker({
   }
 
   function fmtReal(n: number): string {
-    return "$ " + n.toLocaleString("es-CL", { maximumFractionDigits: 0 });
+    return formatCLP(n);
   }
 
   // Eliminado total estático para evitar bundling.

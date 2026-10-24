@@ -1,4 +1,5 @@
 "use client";
+import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -90,10 +91,7 @@ export default function AsistenteCrearEDP() {
   };
 
   const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat("es-CL", {
-      style: "currency",
-      currency: "CLP",
-    }).format(val);
+    return formatCLPCanonical(val);
   };
 
   if (loading && !borrador) {
