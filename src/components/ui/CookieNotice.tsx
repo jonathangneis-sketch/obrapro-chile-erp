@@ -54,6 +54,7 @@ export function CookieNotice() {
   return (
     <div
       role="status"
+      data-bloquea-recorrido=""
       style={{
         position: "fixed",
         bottom: "1rem",

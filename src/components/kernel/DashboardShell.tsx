@@ -15,6 +15,7 @@ import {
   getQueueLength,
 } from "@/lib/services/offlineQueueService";
 import { RouteGuard } from "./RouteGuard";
+import RecorridoIntro from "./RecorridoIntro";
 
 /** Lee una cookie del lado del cliente */
 function getClientCookie(name: string): string | undefined {
@@ -331,6 +332,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       >
         <RouteGuard>{children}</RouteGuard>
       </div>
+      <RecorridoIntro />
     </React.Fragment>
   );
 }

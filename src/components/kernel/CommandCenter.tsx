@@ -268,6 +268,7 @@ export default function CommandCenter() {
         <button
           type="button"
           onClick={abrirBusqueda}
+          data-recorrido="buscador"
           className="group hidden h-10 w-full max-w-md flex-1 items-center justify-between gap-3 border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-[var(--text-muted)] transition-colors hover:border-[var(--text-muted)] lg:flex"
         >
           <span className="flex min-w-0 items-center gap-2">
@@ -316,6 +317,7 @@ export default function CommandCenter() {
           <button
             type="button"
             onClick={alternarAvisos}
+            data-recorrido="avisos"
             aria-label={
               unreadCount > 0 ? `Avisos, ${unreadCount} sin leer` : "Avisos"
             }

@@ -31,6 +31,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { sidebarConfig } from "@/config/sidebarConfig";
 import SidebarToggle from "@/components/kernel/SidebarToggle";
 import ThemeSelector from "@/components/kernel/ThemeSelector";
+import { BotonRecorridoIntro } from "@/components/kernel/RecorridoIntro";
 import { cn } from "@/lib/utils";
 import {
   FolderOpen,
@@ -498,6 +499,7 @@ export default function Sidebar() {
         {/* ── Navegación Principal: Centro de Operaciones + Secciones Corporativas ── */}
         <nav
           aria-label="Secciones corporativas"
+          data-recorrido="menu"
           className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-2.5 space-y-2"
         >
           {/* Master Item: Centro de Operaciones (Dashboard Ejecutivo Global) */}
@@ -664,6 +666,7 @@ export default function Sidebar() {
                 "hover:bg-[var(--bg-subtle)] hover:border-[var(--border-subtle)] focus-visible:bg-[var(--bg-subtle)]",
               )}
               aria-label={`Menú de ${nombreUsuario}`}
+              data-recorrido="cuenta"
             >
               {/* Avatar sobrio ejecutivo de alta gama */}
               <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-slate-800 text-slate-100 border border-slate-700/60 flex items-center justify-center shrink-0 font-mono text-[11px] font-bold shadow-xs">
@@ -733,6 +736,7 @@ export default function Sidebar() {
                   <Building2 size={14} />
                   <span>Organización</span>
                 </Link>
+                <BotonRecorridoIntro onAbrir={() => setUserDropdownAbierto(false)} />
               </div>
             </PopoverContent>
           </Popover>
@@ -777,6 +781,7 @@ export default function Sidebar() {
       {/* ── Barra inferior móvil ── */}
       <nav
         aria-label="Accesos móviles principales"
+        data-recorrido="menu-movil"
         className="fixed inset-x-0 bottom-0 z-[60] flex items-stretch border-t border-[var(--border-default)] bg-[var(--bg-surface)] lg:hidden"
         style={{
           height: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom))",
