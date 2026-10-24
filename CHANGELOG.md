@@ -34,6 +34,24 @@ comparar con `/`. El baseline se recalibró a los valores reales (47 y 32), junt
 `tsxSobre800Lineas` 42 y `tsxSobre400Lineas` 120, que crecieron con el reformateo de la
 Fase 1 de coherencia. Son deuda declarada que solo puede bajar.
 
+## En desarrollo — Ingeniería guiada (piloto Eléctrico)
+
+El módulo Eléctrico pasa de pestañas por norma a un flujo por pasos: Tipo → Datos →
+Circuitos → Cálculo → Revisión → Documentos, con barra de resumen fija y pendientes que
+llevan al paso donde se resuelven. Los datos comunes del proyecto (propietario, dirección,
+rol, destino, superficie, profesionales) se ingresan una sola vez y alimentan los PDF.
+
+- Un estado por especialidad (`herramientas/flujo-electrico`) y datos comunes
+  (`herramientas/datos-proyecto-ing`), ambos por `estadoHerramientaService`.
+- Límites por clase de licencia SEC en una sola constante (`licenciaSEC.ts`), todos con
+  `verificado: false`: la pantalla dice «verificar con la SEC» y no bloquea en silencio.
+- El cuadro de cargas parte vacío (antes traía 3 circuitos y datos de ejemplo) y las filas
+  vacías ya no cuentan como 1 W.
+- La Verificación RIC se siembra con los datos reales del proyecto; lo no declarado queda
+  «verificar» o «no cumple», nunca «cumple» por un valor de referencia.
+- Los PDF eléctricos dejan de imprimir «N/A», «XXXXXX» y nombres de instalador de relleno:
+  muestran «Sin registro».
+
 ## En desarrollo — Reporte Diario de Obra
 
 El guardado reemplaza la escritura cliente con una transacción server-side que

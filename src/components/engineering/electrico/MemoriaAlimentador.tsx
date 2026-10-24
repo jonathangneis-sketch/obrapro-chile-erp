@@ -12,14 +12,18 @@ import {
   ShieldAlert,
   FileText,
 } from "lucide-react";
+import { evaluarLicencia } from "@/lib/ingenieria/licenciaSEC";
 import { AlimentadorMemoGenerator } from "@/lib/services/pdf/generators/AlimentadorMemoGenerator";
 
 export default function MemoriaAlimentador({
   projectId,
   licencia = "D",
+  embebido = false,
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
+  /** En el flujo guiado: sin encabezado propio ni botón de PDF (los documentos salen del último paso). */
+  embebido?: boolean;
 }) {
   const { input, result, handleUpdate } = useAlimentadorState(projectId);
 
@@ -27,9 +31,8 @@ export default function MemoriaAlimentador({
     Number.isFinite(val) ? val.toFixed(2) : "0.00";
 
   const totalPowerKW = input.potenciaTotalW / 1000;
-  const maxKwPorLicencia = { D: 10, C: 100, B: 500, A: Infinity };
-  const limiteKw = maxKwPorLicencia[licencia];
-  const isOverLicense = totalPowerKW > limiteKw;
+  const evaluacionLicencia = evaluarLicencia(licencia, totalPowerKW);
+  const isOverLicense = evaluacionLicencia.estado === "excede";
 
   const handleExportPDF = async () => {
     const generator = new AlimentadorMemoGenerator();
@@ -42,68 +45,78 @@ export default function MemoriaAlimentador({
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 @3xl:px-10 py-8 flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-3 h-3 bg-[var(--status-info)]" />
-            <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-              RIC N°03 / Eléctrica
-            </span>
-          </div>
-          <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
-            Diseño de Alimentadores
-          </h1>
-          <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
-            VALIDACIÓN DE SECCIÓN, CORRIENTE DE DISEÑO Y CAÍDA DE TENSIÓN (REGLA
-            DE ORO).
-          </p>
-        </div>
-
-        {/* Status Box */}
-        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
-          <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
-            {result.cumpleVDrop && result.warnings.length === 0 ? (
-              <CheckCircle2
-                size={32}
-                className="text-[var(--status-success)] shrink-0"
-              />
-            ) : (
-              <ShieldAlert
-                size={32}
-                className="text-[var(--status-warning)] shrink-0"
-              />
-            )}
-            <div className="flex-1">
-              <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
-                Alimentador Principal
+    <div
+      className={
+        embebido
+          ? "w-full flex flex-col gap-6"
+          : "w-full max-w-7xl mx-auto px-4 @3xl:px-10 py-8 flex flex-col gap-6"
+      }
+    >
+      {!embebido && (
+        <>
+          {/* Header */}
+          <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-3 h-3 bg-[var(--status-info)]" />
+                <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  RIC N°03 / Eléctrica
+                </span>
               </div>
-              <div
-                className={`font-mono text-sm font-black uppercase mt-1 ${result.cumpleVDrop && result.warnings.length === 0 ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
-              >
-                {result.cumpleVDrop && result.warnings.length === 0
-                  ? "CUMPLE NORMATIVA"
-                  : "OBSERVACIONES"}
+              <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
+                Diseño de Alimentadores
+              </h1>
+              <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
+                VALIDACIÓN DE SECCIÓN, CORRIENTE DE DISEÑO Y CAÍDA DE TENSIÓN
+                (REGLA DE ORO).
+              </p>
+            </div>
+
+            {/* Status Box */}
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
+              <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
+                {result.cumpleVDrop && result.warnings.length === 0 ? (
+                  <CheckCircle2
+                    size={32}
+                    className="text-[var(--status-success)] shrink-0"
+                  />
+                ) : (
+                  <ShieldAlert
+                    size={32}
+                    className="text-[var(--status-warning)] shrink-0"
+                  />
+                )}
+                <div className="flex-1">
+                  <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
+                    Alimentador Principal
+                  </div>
+                  <div
+                    className={`font-mono text-sm font-black uppercase mt-1 ${result.cumpleVDrop && result.warnings.length === 0 ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
+                  >
+                    {result.cumpleVDrop && result.warnings.length === 0
+                      ? "CUMPLE NORMATIVA"
+                      : "OBSERVACIONES"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 md:min-w-[200px] justify-center">
+                <button
+                  onClick={handleExportPDF}
+                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors border-2 border-transparent"
+                >
+                  Memoria PDF
+                </button>
+                {isOverLicense && (
+                  <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full">
+                    {evaluacionLicencia.mensaje}
+                  </span>
+                )}
               </div>
             </div>
           </div>
-
-          <div className="flex flex-col gap-3 md:min-w-[200px] justify-center">
-            <button
-              onClick={handleExportPDF}
-              className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors border-2 border-transparent"
-            >
-              Memoria PDF
-            </button>
-            {isOverLicense && (
-              <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full">
-                ¡EXCEDE LICENCIA {licencia} ({limiteKw}kW)!
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+        </>
+      )}
 
       <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-6">
         {/* Panel de Inputs */}

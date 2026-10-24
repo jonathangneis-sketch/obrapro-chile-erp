@@ -16,9 +16,12 @@ import { GroundingMemoGenerator } from "@/lib/services/pdf/generators/GroundingM
 export default function MemoriaPuestaTierra({
   projectId,
   licencia = "D",
+  embebido = false,
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
+  /** En el flujo guiado: sin encabezado propio ni botón de PDF (los documentos salen del último paso). */
+  embebido?: boolean;
 }) {
   const { input, result, handleUpdate } = useGroundingState(projectId);
 
@@ -37,63 +40,73 @@ export default function MemoriaPuestaTierra({
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 @3xl:px-10 py-8 flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-3 h-3 bg-[var(--primary)]" />
-            <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-              RIC N°06 / Eléctrica
-            </span>
-          </div>
-          <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
-            Malla de Puesta a Tierra
-          </h1>
-          <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
-            FÓRMULA DE LAURENT — DISEÑO DE SISTEMAS DE PUESTA A TIERRA (PTS /
-            PTP).
-          </p>
-        </div>
-
-        {/* Status Box */}
-        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
-          <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
-            {result.resistenciaOhm > 0 ? (
-              <CheckCircle2
-                size={32}
-                className="text-[var(--status-success)] shrink-0"
-              />
-            ) : (
-              <Calculator
-                size={32}
-                className="text-[var(--status-warning)] shrink-0"
-              />
-            )}
-            <div className="flex-1">
-              <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
-                Resistencia Calculada
+    <div
+      className={
+        embebido
+          ? "w-full flex flex-col gap-6"
+          : "w-full max-w-7xl mx-auto px-4 @3xl:px-10 py-8 flex flex-col gap-6"
+      }
+    >
+      {!embebido && (
+        <>
+          {/* Header */}
+          <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-3 h-3 bg-[var(--primary)]" />
+                <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  RIC N°06 / Eléctrica
+                </span>
               </div>
-              <div
-                className={`font-mono text-sm font-black uppercase mt-1 ${result.resistenciaOhm > 0 ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
-              >
-                {result.resistenciaOhm > 0
-                  ? `${formatNumber(result.resistenciaOhm)} Ω`
-                  : "INCOMPLETO"}
+              <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
+                Malla de Puesta a Tierra
+              </h1>
+              <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
+                FÓRMULA DE LAURENT — DISEÑO DE SISTEMAS DE PUESTA A TIERRA (PTS
+                / PTP).
+              </p>
+            </div>
+
+            {/* Status Box */}
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
+              <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
+                {result.resistenciaOhm > 0 ? (
+                  <CheckCircle2
+                    size={32}
+                    className="text-[var(--status-success)] shrink-0"
+                  />
+                ) : (
+                  <Calculator
+                    size={32}
+                    className="text-[var(--status-warning)] shrink-0"
+                  />
+                )}
+                <div className="flex-1">
+                  <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
+                    Resistencia Calculada
+                  </div>
+                  <div
+                    className={`font-mono text-sm font-black uppercase mt-1 ${result.resistenciaOhm > 0 ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
+                  >
+                    {result.resistenciaOhm > 0
+                      ? `${formatNumber(result.resistenciaOhm)} Ω`
+                      : "INCOMPLETO"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 md:min-w-[200px] justify-center">
+                <button
+                  onClick={handleExportPDF}
+                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors border-2 border-transparent"
+                >
+                  Memoria PDF
+                </button>
               </div>
             </div>
           </div>
-
-          <div className="flex flex-col gap-3 md:min-w-[200px] justify-center">
-            <button
-              onClick={handleExportPDF}
-              className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors border-2 border-transparent"
-            >
-              Memoria PDF
-            </button>
-          </div>
-        </div>
-      </div>
+        </>
+      )}
 
       <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
         {/* Panel de Inputs */}

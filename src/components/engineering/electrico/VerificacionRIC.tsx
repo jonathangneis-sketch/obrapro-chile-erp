@@ -7,15 +7,21 @@
  * proyectista, no resultados del motor de cálculo.
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { B2BBadge, B2BKpi, B2BPanel, B2BSectionTitle } from "@/components/b2b";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import {
   construirEstadoInicial,
+  esProyectoDeReferencia,
   normalizarEstado,
   INICIAL,
   type VerificacionRICEstado,
 } from "@/lib/electrico/estadoVerificacionRIC";
+import {
+  actualizarDesdeCuadroDeCargas,
+  sembrarProyectoRIC,
+  type DatosRealesRIC,
+} from "@/lib/electrico/semillaVerificacion";
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import PliegosRICDeclaraciones from "@/components/engineering/electrico/PliegosRICDeclaraciones";
@@ -115,11 +121,23 @@ function num(v: string, def = 0): number {
 export { construirEstadoInicial, normalizarEstado, INICIAL };
 export type { VerificacionRICEstado };
 
-export default function VerificacionRIC({ projectId }: { projectId?: string }) {
+export default function VerificacionRIC({
+  projectId,
+  semilla,
+}: {
+  projectId?: string;
+  /**
+   * Datos reales del proyecto (flujo guiado). Si vienen, la verificación se
+   * siembra con ellos en vez del proyecto de referencia y ofrece actualizarse
+   * desde el cuadro de cargas.
+   */
+  semilla?: DatosRealesRIC;
+}) {
   const {
     estado: estadoCrudo,
     setEstado,
     guardando,
+    cargando,
   } = useEstadoHerramienta<VerificacionRICEstado>(
     projectId ?? null,
     "verificacion-ric",
@@ -133,6 +151,42 @@ export default function VerificacionRIC({ projectId }: { projectId?: string }) {
 
   const p = estado.proyecto;
   const soloIncumplen = estado.soloIncumplen;
+
+  // Siembra única: solo si nadie ha tocado el proyecto de referencia.
+  const semillaClave = semilla ? JSON.stringify(semilla) : "";
+  const datosSemilla = useMemo(
+    () => (semillaClave ? (JSON.parse(semillaClave) as DatosRealesRIC) : null),
+    [semillaClave],
+  );
+  useEffect(() => {
+    if (!datosSemilla || cargando || estado.sembrado) return;
+    setEstado((prev) => {
+      const actual = normalizarEstado(prev);
+      return esProyectoDeReferencia(actual.proyecto)
+        ? {
+            ...actual,
+            sembrado: true,
+            proyecto: sembrarProyectoRIC(actual.proyecto, datosSemilla),
+          }
+        : { ...actual, sembrado: true };
+    }, "Verificación sembrada con los datos del proyecto");
+  }, [cargando, estado.sembrado, datosSemilla, setEstado]);
+
+  const cuadroCambio =
+    !!semilla &&
+    estado.sembrado === true &&
+    JSON.stringify(estado.proyecto.circuitos) !==
+      JSON.stringify(semilla.circuitos);
+  const actualizarDesdeCuadro = () => {
+    if (!semilla) return;
+    setEstado((prev) => {
+      const actual = normalizarEstado(prev);
+      return {
+        ...actual,
+        proyecto: actualizarDesdeCuadroDeCargas(actual.proyecto, semilla),
+      };
+    }, "Verificación actualizada desde el cuadro de cargas");
+  };
 
   // `setP` y `setSoloIncumplen` mantienen la firma de un setter de React para
   // no tocar el resto del componente: solo cambia de `useState` al setter del
@@ -177,6 +231,11 @@ export default function VerificacionRIC({ projectId }: { projectId?: string }) {
           titulo="Verificación contra los pliegos RIC"
         />
         <div className="flex items-center gap-2">
+          {cuadroCambio && (
+            <B2BButton variant="outline" onClick={actualizarDesdeCuadro}>
+              Actualizar desde el cuadro de cargas
+            </B2BButton>
+          )}
           {!projectId && (
             <span className="font-mono text-[10px] text-[var(--text-muted)]">
               Sin proyecto: los datos no se guardan

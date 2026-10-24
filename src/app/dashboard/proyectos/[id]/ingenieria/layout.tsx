@@ -15,18 +15,17 @@ export default function EspecialidadesLayout({
   const id = params?.id as string;
 
   // Mostrar el botón de volver si NO estamos en el hub principal
-  // Y NO estamos en electrico (electrico gestiona su propio boton en el grid)
-  const isSubPage = pathname && !pathname.endsWith("/ingenieria");
-  const isElectrico = pathname && pathname.includes("/electrico");
-
-  const showBackButton = isSubPage && !isElectrico;
+  const showBackButton = pathname && !pathname.endsWith("/ingenieria");
 
   return (
     <ProjectGuard>
       <div className="flex flex-col min-h-full">
         {showBackButton && (
           <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">
-            <BackLink href={`/dashboard/proyectos/${id}/ingenieria`} label="Volver a Ingeniería" />
+            <BackLink
+              href={`/dashboard/proyectos/${id}/ingenieria`}
+              label="Volver a Ingeniería"
+            />
           </div>
         )}
         <div className="flex-1">{children}</div>

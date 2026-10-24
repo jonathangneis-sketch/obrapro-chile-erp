@@ -220,6 +220,14 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   esa misma tensión desde este documento y no mantiene un campo duplicado. Los
   resultados SPT y de asentamiento son de referencia y no generan por sí solos
   capacidad admisible ni declaración de cumplimiento.
+- `herramientas/datos-proyecto-ing` — datos comunes de ingeniería, ingresados una sola
+  vez: propietario, dirección, comuna, región, rol, destino, superficie, pisos y
+  profesionales. Se precargan desde la ficha del proyecto sin pisar lo que el usuario
+  escribió. Todas las especialidades y sus PDF leen de aquí.
+- `herramientas/flujo-electrico` (y, a medida que migren, `flujo-gas`,
+  `flujo-sanitario`, `flujo-termico`, `flujo-estructural`) — estado del flujo guiado:
+  paso actual, pasos visitados, plantilla elegida, clase de licencia, distribuidora y
+  tipo de empalme. `verificacion-ric` suma `sembrado` (se sembró con el cuadro de cargas).
 - `herramientas/{herramienta}` conserva `versionMotor` (nombre y versión
   semántica del motor que guardó el estado) junto con `actualizadoEn` y
   `actualizadoPor`. Los avisos descartados por especialidad se registran en

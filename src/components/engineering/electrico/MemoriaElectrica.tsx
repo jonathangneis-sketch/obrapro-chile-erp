@@ -40,6 +40,11 @@ import {
   type CircuitCalculated,
 } from "@/hooks/useElectricalState";
 import { useProject } from "@/contexts/ProjectContext";
+import { evaluarLicencia } from "@/lib/ingenieria/licenciaSEC";
+import {
+  payloadMemoriaElectrica,
+  type DatosProyectoIng,
+} from "@/lib/ingenieria/datosProyecto";
 import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";
 import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 import { AlimentadorMemoGenerator } from "@/lib/services/pdf/generators/AlimentadorMemoGenerator";
@@ -141,12 +146,49 @@ const inputStyle: React.CSSProperties = {
   transition: "all 0.2s",
 };
 
+type EstadoElectrico = ReturnType<typeof useElectricalState>;
+
+/**
+ * Qué parte de la herramienta se muestra. `completo` es la vista histórica;
+ * las demás las usa el flujo guiado (`FlujoElectrico`), que reparte la misma
+ * herramienta en pasos para no mostrar todo junto.
+ */
+export type VistaMemoriaElectrica =
+  "completo" | "circuitos" | "auditoria" | "documentos";
+
 export default function MemoriaElectrica({
   projectId,
   licencia = "D",
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
+}) {
+  const electrico = useElectricalState(projectId);
+  return (
+    <MemoriaElectricaVista
+      projectId={projectId}
+      licencia={licencia}
+      electrico={electrico}
+    />
+  );
+}
+
+export function MemoriaElectricaVista({
+  projectId,
+  licencia = "D",
+  electrico,
+  vista = "completo",
+  datosProyecto,
+  bloqueoDocumentos = null,
+}: {
+  projectId?: string;
+  licencia?: "A" | "B" | "C" | "D";
+  electrico: EstadoElectrico;
+  vista?: VistaMemoriaElectrica;
+  /** Datos comunes del paso «Datos»; si vienen, mandan sobre la ficha de la obra. */
+  datosProyecto?: DatosProyectoIng;
+  /** Motivo por el que no se pueden generar documentos todavía (p. ej. datos comunes incompletos). */
+  bloqueoDocumentos?: string | null;
 }) {
   const { activeProject } = useProject();
   const {
@@ -158,7 +200,7 @@ export default function MemoriaElectrica({
     handleAddRow,
     handleUpdateRow,
     handleRemoveRow,
-  } = useElectricalState(projectId);
+  } = electrico;
 
   /**
    * Hallazgos de la verificacion contra los pliegos RIC (Parte D).
@@ -204,11 +246,22 @@ export default function MemoriaElectrica({
 
   const overall = summary.overallStatus;
 
-  // Validación de Licencia según potencia (RIC SEC N°01)
+  // Licencia: límite único en lib/ingenieria/licenciaSEC (sin cotejar con la SEC).
   const totalPowerKW = summary.totalInstalledW / 1000;
-  const maxKwPorLicencia = { D: 10, C: 100, B: 500, A: Infinity };
-  const limiteKw = maxKwPorLicencia[licencia];
-  const isOverLicense = totalPowerKW > limiteKw;
+  const evaluacionLicencia = evaluarLicencia(licencia, totalPowerKW);
+  const isOverLicense = evaluacionLicencia.estado === "excede";
+
+  const ver = {
+    cabecera: vista === "completo",
+    compacto: vista === "circuitos" || vista === "documentos",
+    acciones: vista === "documentos",
+    kpis: vista === "completo" || vista === "circuitos",
+    evaluacion: vista === "completo" || vista === "auditoria",
+    datosRic: vista === "completo" || vista === "documentos",
+    tabla: vista === "completo" || vista === "circuitos",
+    infracciones: vista === "completo" || vista === "circuitos",
+    expediente: vista === "completo" || vista === "documentos",
+  };
 
   // RIC 18 y RIC 06 Obligatorios
   const [lat, setLat] = React.useState<number>(0);
@@ -279,8 +332,12 @@ export default function MemoriaElectrica({
         location: {
           lat: String(lat),
           lng: String(lng),
-          address: activeProject.direccion || "Dirección no especificada",
+          address:
+            datosProyecto?.direccion ||
+            activeProject.direccion ||
+            "Dirección no especificada",
         },
+        ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
         sptData: {
@@ -397,8 +454,12 @@ export default function MemoriaElectrica({
         location: {
           lat: String(lat || "0"),
           lng: String(lng || "0"),
-          address: activeProject.direccion || "Dirección no especificada",
+          address:
+            datosProyecto?.direccion ||
+            activeProject.direccion ||
+            "Dirección no especificada",
         },
+        ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
         sptData: {
@@ -424,852 +485,980 @@ export default function MemoriaElectrica({
         metadata={metadataMotor}
         correccion="En 0.28.0 se corrigió la tensión usada para circuitos monofásicos en tableros trifásicos: los estados anteriores podían calcularlos a 380 V en vez de 220 V."
       />
-      {/* Header */}
-      <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-3 h-3 bg-[var(--primary)]" />
-            <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-              Ingeniería / Eléctrica
-            </span>
-          </div>
-          <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
-            Cuadro de Cargas y Empalme
-          </h1>
-          <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
-            CÁLCULO DE CONDUCTORES, PROTECCIONES Y CAÍDA DE TENSIÓN SEGÚN
-            PLIEGOS RIC SEC N°01 AL N°19.
-          </p>
-        </div>
+      {ver.cabecera && (
+        <>
+          {/* Header */}
+          <div className="flex flex-col @5xl:flex-row @5xl:items-start justify-between gap-8 border-b-2 border-[var(--text-primary)] pb-8">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-3 h-3 bg-[var(--primary)]" />
+                <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  Ingeniería / Eléctrica
+                </span>
+              </div>
+              <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
+                Cuadro de Cargas y Empalme
+              </h1>
+              <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
+                CÁLCULO DE CONDUCTORES, PROTECCIONES Y CAÍDA DE TENSIÓN SEGÚN
+                PLIEGOS RIC SEC N°01 AL N°19.
+              </p>
+            </div>
 
-        {/* Status Box */}
-        <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
-          <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
+            {/* Status Box */}
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
+              <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
+                {overall === ComplianceStatus.OK ? (
+                  <CheckCircle2
+                    size={32}
+                    className="text-[var(--status-success)] shrink-0"
+                  />
+                ) : (
+                  <ShieldAlert
+                    size={32}
+                    className="text-[var(--status-warning)] shrink-0"
+                  />
+                )}
+                <div className="flex-1">
+                  <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
+                    Sistema {summary.systemType} · {summary.systemVoltage}V
+                  </div>
+                  <div
+                    className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
+                  >
+                    {STATUS_LABEL[overall]}
+                    {summary.activeAlerts > 0 &&
+                      ` · ${summary.activeAlerts} alerta(s)`}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 md:min-w-[200px]">
+                <button
+                  onClick={handleExportPDF}
+                  disabled={
+                    overall === ComplianceStatus.CRITICAL ||
+                    overall === ComplianceStatus.INCOMPLETE
+                  }
+                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#111827] w-full"
+                >
+                  Generar Memoria (PDF)
+                </button>
+                <button
+                  onClick={handleSyncBOM}
+                  disabled={
+                    syncingBOM ||
+                    overall === ComplianceStatus.CRITICAL ||
+                    overall === ComplianceStatus.INCOMPLETE
+                  }
+                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#F97316] w-full"
+                >
+                  {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
+                </button>
+                {isOverLicense && (
+                  <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full border-2 border-[var(--status-error)]">
+                    {evaluacionLicencia.mensaje}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {ver.compacto && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center gap-3">
             {overall === ComplianceStatus.OK ? (
               <CheckCircle2
-                size={32}
-                className="text-[var(--status-success)] shrink-0"
+                size={22}
+                className="shrink-0 text-[var(--status-success)]"
               />
             ) : (
               <ShieldAlert
-                size={32}
-                className="text-[var(--status-warning)] shrink-0"
+                size={22}
+                className="shrink-0 text-[var(--status-warning)]"
               />
             )}
-            <div className="flex-1">
-              <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
-                Sistema {summary.systemType} · {summary.systemVoltage}V
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Sistema {summary.systemType} · {summary.systemVoltage} V
               </div>
-              <div
-                className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
-              >
+              <div className="font-mono text-xs font-bold uppercase text-[var(--text-primary)]">
                 {STATUS_LABEL[overall]}
                 {summary.activeAlerts > 0 &&
                   ` · ${summary.activeAlerts} alerta(s)`}
               </div>
             </div>
           </div>
-
-          <div className="flex flex-col gap-3 md:min-w-[200px]">
-            <button
-              onClick={handleExportPDF}
-              disabled={
-                overall === ComplianceStatus.CRITICAL ||
-                overall === ComplianceStatus.INCOMPLETE
-              }
-              className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#111827] w-full"
-            >
-              Generar Memoria (PDF)
-            </button>
-            <button
-              onClick={handleSyncBOM}
-              disabled={
-                syncingBOM ||
-                overall === ComplianceStatus.CRITICAL ||
-                overall === ComplianceStatus.INCOMPLETE
-              }
-              className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#F97316] w-full"
-            >
-              {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
-            </button>
-            {isOverLicense && (
-              <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full border-2 border-[var(--status-error)]">
-                ¡EXCEDE LICENCIA {licencia} ({limiteKw}kW)!
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* KPIs */}
-      <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-4">
-        <KpiCard
-          label="Potencia Instalada"
-          value={fmt(summary.totalInstalledW)}
-          unit="W"
-          icon={Zap}
-          accent="#3b82f6"
-        />
-        <KpiCard
-          label="Demanda Máxima"
-          value={fmt(summary.maxDemandW)}
-          unit="W"
-          icon={Gauge}
-          accent="#a855f7"
-        />
-        <KpiCard
-          label="Corriente Total"
-          value={fmt(summary.totalCurrentA, 1)}
-          unit="A"
-          icon={Zap}
-          accent="#f59e0b"
-        />
-        <KpiCard
-          label="Circuitos Conformes"
-          value={`${rawAudit.complianceSummary.compliantCircuits}/${rawAudit.complianceSummary.totalCircuits}`}
-          icon={CheckCircle2}
-          accent="#10b981"
-        />
-      </div>
-
-      {/* Evaluación Normativa RIC Global */}
-      {rawAudit.complianceSummary.ricRules &&
-        rawAudit.complianceSummary.ricRules.length > 0 && (
-          <section className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)]">
-              <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
-                Evaluación Normativa (Auditoría RIC)
-              </h2>
-            </div>
-            <div className="p-4 @xl:p-6 grid grid-cols-1 gap-4">
-              {rawAudit.complianceSummary.ricRules.map((rule: any) => {
-                if (rule.estado === "conforme") return null;
-
-                const isError = rule.estado === "no_conforme";
-                return (
-                  <div
-                    key={rule.id}
-                    className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[4px_4px_0_0_#111827]`}
-                  >
-                    <div
-                      className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
-                    >
-                      {isError ? "✗" : "!"}
-                    </div>
-                    <div className="min-w-0 flex-1 break-words">
-                      <div className="text-[var(--text-primary)] font-medium mb-1">
-                        {rule.res.msg}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="font-mono text-[10px] bg-[var(--border-subtle)] text-[var(--text-secondary)] px-2 py-1 rounded">
-                          {rule.ref}
-                        </span>
-                        <span className="font-mono text-[9.5px] uppercase tracking-widest text-[var(--text-muted)] border border-[var(--border-default)] px-2 py-1 rounded">
-                          {rule.ambito}
-                        </span>
-                      </div>
-                      {rule.res.det && (
-                        <div className="mt-2 text-sm text-[var(--text-muted)] font-mono">
-                          {rule.res.det}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-      {/* Inputs Obligatorios RIC 18 y RIC 06 */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#111827]">
-        <div>
-          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
-            Latitud WGS84 (Art 6.3.5)
-          </label>
-          <input
-            type="number"
-            value={lat}
-            onChange={(e) => setLat(parseFloat(e.target.value) || 0)}
-            className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
-            placeholder="-33.4489"
-          />
-        </div>
-        <div>
-          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
-            Longitud WGS84 (Art 6.3.5)
-          </label>
-          <input
-            type="number"
-            value={lng}
-            onChange={(e) => setLng(parseFloat(e.target.value) || 0)}
-            className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
-            placeholder="-70.6693"
-          />
-        </div>
-        <div>
-          <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
-            Medición Puesta Tierra (RIC 06)
-          </label>
-          <div className="flex items-center border-2 border-[var(--text-primary)] focus-within:border-[var(--primary)]">
-            <input
-              type="number"
-              value={puestaTierraOhms}
-              onChange={(e) =>
-                setPuestaTierraOhms(parseFloat(e.target.value) || 0)
-              }
-              className="w-full p-2 font-mono text-sm outline-none border-none rounded-none"
-              placeholder="15.5"
-            />
-            <span className="px-3 py-2 font-mono font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] border-l-2 border-[var(--text-primary)]">
-              Ω
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Unified Excel-like Table */}
-      <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
-          <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
-            Cuadro de Cargas Interactivo (RIC 04 / 18)
-          </h2>
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <div className="overflow-x-auto">
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                minWidth: "1200px",
-              }}
-            >
-              <thead>
-                <tr
-                  style={{
-                    borderBottom: "2px solid #111827",
-                    background: "#f3f4f6",
-                  }}
-                >
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      borderRight: "2px solid #111827",
-                    }}
-                    colSpan={6}
-                  >
-                    DATOS DEL CIRCUITO (ENTRADA)
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      background: "#111827",
-                      color: "#F97316",
-                    }}
-                    colSpan={6}
-                  >
-                    CÁLCULO AUTOMÁTICO (SALIDA)
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      borderLeft: "2px solid #111827",
-                    }}
-                  ></th>
-                </tr>
-                <tr style={{ borderBottom: "2px solid #111827" }}>
-                  <th style={{ ...TH, verticalAlign: "middle" }} rowSpan={2}>
-                    CTO N° / Tipo
-                  </th>
-                  <th style={{ ...TH, verticalAlign: "middle" }} rowSpan={2}>
-                    Ubicación
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      verticalAlign: "middle",
-                    }}
-                    rowSpan={2}
-                  >
-                    DETALLE (PORT/ENCH/OTR)
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      verticalAlign: "middle",
-                    }}
-                    rowSpan={2}
-                  >
-                    POTENCIA W
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      verticalAlign: "middle",
-                    }}
-                    rowSpan={2}
-                  >
-                    LARGO (m)
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      verticalAlign: "middle",
-                      borderRight: "2px solid #111827",
-                    }}
-                    rowSpan={2}
-                  >
-                    FASE
-                  </th>
-
-                  {/* Salidas */}
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      borderBottom: "2px solid #111827",
-                      background: "#f3f4f6",
-                    }}
-                    colSpan={2}
-                  >
-                    PROTECCIONES
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      borderBottom: "2px solid #111827",
-                      background: "#f3f4f6",
-                    }}
-                    colSpan={2}
-                  >
-                    CANALIZACIÓN
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "right",
-                      verticalAlign: "middle",
-                      background: "#f3f4f6",
-                    }}
-                    rowSpan={2}
-                  >
-                    ΔV (%)
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      verticalAlign: "middle",
-                      background: "#f3f4f6",
-                    }}
-                    rowSpan={2}
-                  >
-                    ESTADO
-                  </th>
-
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      verticalAlign: "middle",
-                      borderLeft: "2px solid #111827",
-                    }}
-                    rowSpan={2}
-                  ></th>
-                </tr>
-                <tr style={{ borderBottom: "2px solid #111827" }}>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      background: "#f3f4f6",
-                    }}
-                  >
-                    DIF.
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      background: "#f3f4f6",
-                    }}
-                  >
-                    DISY.
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      background: "#f3f4f6",
-                    }}
-                  >
-                    COND. mm²
-                  </th>
-                  <th
-                    style={{
-                      ...TH,
-                      textAlign: "center",
-                      background: "#f3f4f6",
-                    }}
-                  >
-                    DUCTO Ø
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={13}
-                      style={{
-                        ...CELL,
-                        textAlign: "center",
-                        padding: "32px",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      Sin circuitos. Agrega el primero para calcular el cuadro
-                      de cargas.
-                    </td>
-                  </tr>
-                )}
-                {rows.map((r) => {
-                  const c = calcById.get(r.id);
-                  const st =
-                    c?.validation.status ?? ComplianceStatus.INCOMPLETE;
-                  const dv = c?.voltageDrop?.dropPct ?? 0;
-                  const dvExceeds = c?.voltageDrop?.exceeds ?? false;
-
-                  return (
-                    <React.Fragment key={r.id}>
-                      <tr
-                        style={{
-                          borderBottom: c?.validation.alerts.length
-                            ? "none"
-                            : "1px solid var(--border-subtle)",
-                        }}
-                      >
-                        <td style={{ ...CELL, width: 140 }}>
-                          <div className="text-xs font-mono font-bold text-[var(--text-muted)] mb-1">
-                            CTO {r.id.slice(-4).toUpperCase()}
-                          </div>
-                          <select
-                            value={r.type}
-                            onChange={(e) =>
-                              handleUpdateRow(r.id, "type", e.target.value)
-                            }
-                            style={{
-                              ...inputStyle,
-                              marginBottom: 4,
-                              fontWeight: "bold",
-                            }}
-                          >
-                            {Object.values(CircuitType).map((t) => (
-                              <option key={t} value={t}>
-                                {t}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td style={{ ...CELL, width: 140, padding: 0 }}>
-                          <input
-                            type="text"
-                            value={r.ubicacion || ""}
-                            onChange={(e) =>
-                              handleUpdateRow(r.id, "ubicacion", e.target.value)
-                            }
-                            style={{
-                              ...inputStyle,
-                              fontSize: "11px",
-                              padding: "8px 10px",
-                            }}
-                            placeholder="Ubicación"
-                            className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
-                          />
-                        </td>
-                        <td style={{ ...CELL, width: 200 }}>
-                          {r.type === CircuitType.Iluminacion ||
-                          r.type === CircuitType.EnchufesNormales ? (
-                            <div className="grid grid-cols-3 gap-1 px-1">
-                              <input
-                                type="number"
-                                value={r.centrosPort || ""}
-                                onChange={(e) =>
-                                  handleUpdateRow(
-                                    r.id,
-                                    "centrosPort",
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  ...inputStyle,
-                                  textAlign: "center",
-                                  fontSize: "10px",
-                                }}
-                                placeholder="PORT"
-                                title="Portalámparas"
-                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
-                              />
-                              <input
-                                type="number"
-                                value={r.centrosEnch || ""}
-                                onChange={(e) =>
-                                  handleUpdateRow(
-                                    r.id,
-                                    "centrosEnch",
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  ...inputStyle,
-                                  textAlign: "center",
-                                  fontSize: "10px",
-                                }}
-                                placeholder="ENCH"
-                                title="Enchufes"
-                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
-                              />
-                              <input
-                                type="number"
-                                value={r.centrosOtros || ""}
-                                onChange={(e) =>
-                                  handleUpdateRow(
-                                    r.id,
-                                    "centrosOtros",
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  ...inputStyle,
-                                  textAlign: "center",
-                                  fontSize: "10px",
-                                }}
-                                placeholder="OTR"
-                                title="Otros centros"
-                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
-                              />
-                            </div>
-                          ) : r.type === CircuitType.Fuerza ? (
-                            <div className="grid grid-cols-2 gap-1">
-                              <input
-                                type="number"
-                                value={r.motorHp || ""}
-                                onChange={(e) =>
-                                  handleUpdateRow(
-                                    r.id,
-                                    "motorHp",
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  ...inputStyle,
-                                  textAlign: "center",
-                                  fontSize: "10px",
-                                }}
-                                placeholder="HP"
-                              />
-                              <select
-                                value={r.partida || "Directa"}
-                                onChange={(e) =>
-                                  handleUpdateRow(
-                                    r.id,
-                                    "partida",
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  ...inputStyle,
-                                  fontSize: "10px",
-                                  padding: "0 4px",
-                                }}
-                              >
-                                <option value="Directa">Dir.</option>
-                                <option value="Indirecta">Indir.</option>
-                              </select>
-                            </div>
-                          ) : (
-                            <input
-                              type="number"
-                              value={r.quantity}
-                              onChange={(e) =>
-                                handleUpdateRow(
-                                  r.id,
-                                  "quantity",
-                                  e.target.value,
-                                )
-                              }
-                              style={{ ...inputStyle, textAlign: "center" }}
-                              placeholder="CANT."
-                              className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
-                            />
-                          )}
-                        </td>
-                        <td style={{ ...CELL, width: 100 }}>
-                          <input
-                            type="number"
-                            value={r.powerW}
-                            onChange={(e) =>
-                              handleUpdateRow(r.id, "powerW", e.target.value)
-                            }
-                            style={{
-                              ...inputStyle,
-                              textAlign: "center",
-                              fontWeight: "bold",
-                            }}
-                            placeholder="1200"
-                            className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
-                          />
-                        </td>
-                        <td style={{ ...CELL, width: 80 }}>
-                          <input
-                            type="number"
-                            value={r.lengthM}
-                            onChange={(e) =>
-                              handleUpdateRow(r.id, "lengthM", e.target.value)
-                            }
-                            style={{ ...inputStyle, textAlign: "center" }}
-                            placeholder="15"
-                            className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
-                          />
-                        </td>
-                        <td
-                          style={{
-                            ...CELL,
-                            width: 90,
-                            borderRight: "2px solid #e5e7eb",
-                          }}
-                        >
-                          <select
-                            value={r.phases}
-                            onChange={(e) =>
-                              handleUpdateRow(r.id, "phases", e.target.value)
-                            }
-                            style={inputStyle}
-                          >
-                            <option value={1}>1~ (220V)</option>
-                            <option value={3}>3~ (380V)</option>
-                          </select>
-                        </td>
-
-                        {/* OUTPUTS */}
-                        {c ? (
-                          <>
-                            <td
-                              style={{
-                                ...CELL,
-                                textAlign: "center",
-                                background: "#fff7ed",
-                              }}
-                            >
-                              {c.spec.diferencialLabel || "N/A"}
-                            </td>
-                            <td
-                              style={{
-                                ...CELL,
-                                textAlign: "center",
-                                background: "#fff7ed",
-                              }}
-                            >
-                              <span className="font-bold text-[var(--text-primary)]">
-                                {c.spec.breakerLabel}
-                              </span>
-                            </td>
-                            <td
-                              style={{
-                                ...CELL,
-                                textAlign: "center",
-                                background: "#fff7ed",
-                              }}
-                            >
-                              <span style={{ fontWeight: 700 }}>
-                                {fmt(c.spec.sectionMm2, 1)}
-                              </span>
-                              <span className="text-[10px] text-[var(--text-muted)] ml-1">
-                                mm² {c.spec.conductorTipo}
-                              </span>
-                            </td>
-                            <td
-                              style={{
-                                ...CELL,
-                                textAlign: "center",
-                                background: "#fff7ed",
-                              }}
-                            >
-                              {c.spec.canalizacionId?.toUpperCase() || "PVC"}
-                            </td>
-                            <td
-                              style={{
-                                ...CELL,
-                                textAlign: "right",
-                                background: "#fff7ed",
-                                color: dvExceeds
-                                  ? "#ef4444"
-                                  : "var(--text-secondary)",
-                                fontWeight: dvExceeds ? 700 : 400,
-                              }}
-                            >
-                              {fmt(dv, 2)}
-                            </td>
-                            <td
-                              style={{
-                                ...CELL,
-                                textAlign: "center",
-                                background: "#fff7ed",
-                              }}
-                            >
-                              <span
-                                className="inline-block text-[10px] font-bold px-2 py-1 rounded-md"
-                                style={{
-                                  background: `${STATUS_COLOR[st]}1a`,
-                                  color: STATUS_COLOR[st],
-                                }}
-                              >
-                                {STATUS_LABEL[st]}
-                              </span>
-                            </td>
-                          </>
-                        ) : (
-                          <td
-                            colSpan={6}
-                            style={{
-                              ...CELL,
-                              textAlign: "center",
-                              background: "#fff7ed",
-                              color: "#9ca3af",
-                            }}
-                          >
-                            Incompleto
-                          </td>
-                        )}
-
-                        <td
-                          style={{
-                            ...CELL,
-                            width: 44,
-                            textAlign: "center",
-                            borderLeft: "2px solid #e5e7eb",
-                          }}
-                        >
-                          <button
-                            onClick={() => handleRemoveRow(r.id)}
-                            aria-label="Eliminar circuito"
-                            style={{
-                              color: "#ef4444",
-                              background: "none",
-                              border: "none",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                      {c && c.validation.alerts.length > 0 && (
-                        <tr style={{ borderBottom: "2px solid #111827" }}>
-                          <td
-                            colSpan={6}
-                            style={{ borderRight: "2px solid #111827" }}
-                          ></td>
-                          <td
-                            colSpan={7}
-                            style={{
-                              padding: "8px 12px",
-                              background: "#fef2f2",
-                              borderLeft: "2px solid #111827",
-                            }}
-                          >
-                            {c.validation.alerts.map((a, i) => (
-                              <div
-                                key={i}
-                                className="flex items-start gap-1.5 text-[11px]"
-                                style={{ color: STATUS_COLOR[st] }}
-                              >
-                                <AlertTriangle
-                                  size={12}
-                                  style={{ marginTop: 2, flexShrink: 0 }}
-                                />
-                                <span className="font-mono">
-                                  {typeof a === "string" ? a : a}
-                                </span>
-                              </div>
-                            ))}
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-                {/* Botón de agregar circuito al final de la tabla */}
-                <tr>
-                  <td colSpan={13} style={{ padding: "0" }}>
-                    <button
-                      onClick={handleAddRow}
-                      className="w-full flex items-center justify-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest bg-[var(--bg-base)] text-[var(--text-secondary)] py-4 hover:bg-[var(--primary)] hover:text-[var(--bg-surface)] transition-colors border-t-2 border-[var(--text-primary)]"
-                    >
-                      <Plus size={16} /> Agregar nuevo circuito
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* Resumen de cumplimiento normativo */}
-      {rawAudit.complianceSummary.infractions.length > 0 && (
-        <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#ef4444]">
-          <div className="flex items-center gap-3 mb-4">
-            <ShieldAlert
-              size={20}
-              className="text-[var(--status-error)] shrink-0"
-            />
-            <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--status-error)]">
-              Infracciones normativas detectadas (
-              {rawAudit.complianceSummary.infractions.length})
-            </h2>
-          </div>
-          <ul className="space-y-3">
-            {rawAudit.complianceSummary.infractions.map((inf, i) => (
-              <li
-                key={i}
-                className="flex flex-wrap items-start gap-2 font-mono text-[12px] text-[var(--status-error)] border-b border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] pb-2"
+          {ver.acciones && (
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button
+                onClick={handleExportPDF}
+                disabled={
+                  overall === ComplianceStatus.CRITICAL ||
+                  overall === ComplianceStatus.INCOMPLETE ||
+                  !!bloqueoDocumentos
+                }
+                className="border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] disabled:opacity-40"
               >
-                <span className="font-bold">{inf.circuitName}:</span>
-                <span className="min-w-0 break-words">{inf.infraction}</span>
-                <span className="ml-auto font-mono text-[10px] font-bold px-2 py-0.5 border-2 border-[var(--status-error)] text-[var(--bg-surface)] bg-[var(--status-error)]">
-                  {inf.ref}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+                Generar memoria (PDF)
+              </button>
+              <button
+                onClick={handleSyncBOM}
+                disabled={
+                  syncingBOM ||
+                  overall === ComplianceStatus.CRITICAL ||
+                  overall === ComplianceStatus.INCOMPLETE ||
+                  !!bloqueoDocumentos
+                }
+                className="border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] disabled:opacity-40"
+              >
+                {syncingBOM ? "Sincronizando…" : "Enviar BOM a APU"}
+              </button>
+            </div>
+          )}
+          {isOverLicense && (
+            <p className="w-full text-xs text-[var(--status-warning)]">
+              {evaluacionLicencia.mensaje}
+            </p>
+          )}
+          {bloqueoDocumentos && ver.acciones && (
+            <p className="w-full text-xs text-[var(--status-warning)]">
+              {bloqueoDocumentos}
+            </p>
+          )}
+          {(overall === ComplianceStatus.CRITICAL ||
+            overall === ComplianceStatus.INCOMPLETE) &&
+            ver.acciones && (
+              <p className="w-full text-xs text-[var(--text-secondary)]">
+                Para generar la memoria, deja todos los circuitos completos y
+                sin incumplimientos en el paso «Circuitos».
+              </p>
+            )}
+        </div>
       )}
 
-      <p
-        className="text-[11px] text-center"
-        style={{ color: "var(--text-muted)", marginBottom: "2rem" }}
-      >
-        Cálculo automático según Pliegos RIC SEC vigentes. Los cambios se
-        guardan en el proyecto a medida que editas.
-      </p>
+      {ver.kpis && (
+        <>
+          {/* KPIs */}
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-4">
+            <KpiCard
+              label="Potencia Instalada"
+              value={fmt(summary.totalInstalledW)}
+              unit="W"
+              icon={Zap}
+              accent="#3b82f6"
+            />
+            <KpiCard
+              label="Demanda Máxima"
+              value={fmt(summary.maxDemandW)}
+              unit="W"
+              icon={Gauge}
+              accent="#a855f7"
+            />
+            <KpiCard
+              label="Corriente Total"
+              value={fmt(summary.totalCurrentA, 1)}
+              unit="A"
+              icon={Zap}
+              accent="#f59e0b"
+            />
+            <KpiCard
+              label="Circuitos Conformes"
+              value={`${rawAudit.complianceSummary.compliantCircuits}/${rawAudit.complianceSummary.totalCircuits}`}
+              icon={CheckCircle2}
+              accent="#10b981"
+            />
+          </div>
+        </>
+      )}
 
-      {/* SEC IMAGE UPLOADER */}
-      <SecImageUploader
-        onCompile={handleCompileZIP}
-        disabled={
-          overall === ComplianceStatus.CRITICAL ||
-          overall === ComplianceStatus.INCOMPLETE
-        }
-      />
+      {ver.evaluacion && (
+        <>
+          {/* Evaluación Normativa RIC Global */}
+          {rawAudit.complianceSummary.ricRules &&
+            rawAudit.complianceSummary.ricRules.length > 0 && (
+              <section className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
+                <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)]">
+                  <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
+                    Evaluación Normativa (Auditoría RIC)
+                  </h2>
+                </div>
+                <div className="p-4 @xl:p-6 grid grid-cols-1 gap-4">
+                  {rawAudit.complianceSummary.ricRules.map((rule: any) => {
+                    if (rule.estado === "conforme") return null;
+
+                    const isError = rule.estado === "no_conforme";
+                    return (
+                      <div
+                        key={rule.id}
+                        className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[4px_4px_0_0_#111827]`}
+                      >
+                        <div
+                          className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
+                        >
+                          {isError ? "✗" : "!"}
+                        </div>
+                        <div className="min-w-0 flex-1 break-words">
+                          <div className="text-[var(--text-primary)] font-medium mb-1">
+                            {rule.res.msg}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 mt-2">
+                            <span className="font-mono text-[10px] bg-[var(--border-subtle)] text-[var(--text-secondary)] px-2 py-1 rounded">
+                              {rule.ref}
+                            </span>
+                            <span className="font-mono text-[9.5px] uppercase tracking-widest text-[var(--text-muted)] border border-[var(--border-default)] px-2 py-1 rounded">
+                              {rule.ambito}
+                            </span>
+                          </div>
+                          {rule.res.det && (
+                            <div className="mt-2 text-sm text-[var(--text-muted)] font-mono">
+                              {rule.res.det}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+        </>
+      )}
+
+      {ver.datosRic && (
+        <>
+          {/* Inputs Obligatorios RIC 18 y RIC 06 */}
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#111827]">
+            <div>
+              <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+                Latitud WGS84 (Art 6.3.5)
+              </label>
+              <input
+                type="number"
+                value={lat}
+                onChange={(e) => setLat(parseFloat(e.target.value) || 0)}
+                className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
+                placeholder="-33.4489"
+              />
+            </div>
+            <div>
+              <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+                Longitud WGS84 (Art 6.3.5)
+              </label>
+              <input
+                type="number"
+                value={lng}
+                onChange={(e) => setLng(parseFloat(e.target.value) || 0)}
+                className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
+                placeholder="-70.6693"
+              />
+            </div>
+            <div>
+              <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+                Medición Puesta Tierra (RIC 06)
+              </label>
+              <div className="flex items-center border-2 border-[var(--text-primary)] focus-within:border-[var(--primary)]">
+                <input
+                  type="number"
+                  value={puestaTierraOhms}
+                  onChange={(e) =>
+                    setPuestaTierraOhms(parseFloat(e.target.value) || 0)
+                  }
+                  className="w-full p-2 font-mono text-sm outline-none border-none rounded-none"
+                  placeholder="15.5"
+                />
+                <span className="px-3 py-2 font-mono font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] border-l-2 border-[var(--text-primary)]">
+                  Ω
+                </span>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+
+      {ver.tabla && (
+        <>
+          {/* Unified Excel-like Table */}
+          <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
+              <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
+                Cuadro de Cargas Interactivo (RIC 04 / 18)
+              </h2>
+            </div>
+            <div style={{ overflowX: "auto" }}>
+              <div className="overflow-x-auto">
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    minWidth: "1200px",
+                  }}
+                >
+                  <thead>
+                    <tr
+                      style={{
+                        borderBottom: "2px solid #111827",
+                        background: "#f3f4f6",
+                      }}
+                    >
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          borderRight: "2px solid #111827",
+                        }}
+                        colSpan={6}
+                      >
+                        DATOS DEL CIRCUITO (ENTRADA)
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          background: "#111827",
+                          color: "#F97316",
+                        }}
+                        colSpan={6}
+                      >
+                        CÁLCULO AUTOMÁTICO (SALIDA)
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          borderLeft: "2px solid #111827",
+                        }}
+                      ></th>
+                    </tr>
+                    <tr style={{ borderBottom: "2px solid #111827" }}>
+                      <th
+                        style={{ ...TH, verticalAlign: "middle" }}
+                        rowSpan={2}
+                      >
+                        CTO N° / Tipo
+                      </th>
+                      <th
+                        style={{ ...TH, verticalAlign: "middle" }}
+                        rowSpan={2}
+                      >
+                        Ubicación
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          verticalAlign: "middle",
+                        }}
+                        rowSpan={2}
+                      >
+                        DETALLE (PORT/ENCH/OTR)
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          verticalAlign: "middle",
+                        }}
+                        rowSpan={2}
+                      >
+                        POTENCIA W
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          verticalAlign: "middle",
+                        }}
+                        rowSpan={2}
+                      >
+                        LARGO (m)
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          verticalAlign: "middle",
+                          borderRight: "2px solid #111827",
+                        }}
+                        rowSpan={2}
+                      >
+                        FASE
+                      </th>
+
+                      {/* Salidas */}
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          borderBottom: "2px solid #111827",
+                          background: "#f3f4f6",
+                        }}
+                        colSpan={2}
+                      >
+                        PROTECCIONES
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          borderBottom: "2px solid #111827",
+                          background: "#f3f4f6",
+                        }}
+                        colSpan={2}
+                      >
+                        CANALIZACIÓN
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "right",
+                          verticalAlign: "middle",
+                          background: "#f3f4f6",
+                        }}
+                        rowSpan={2}
+                      >
+                        ΔV (%)
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          verticalAlign: "middle",
+                          background: "#f3f4f6",
+                        }}
+                        rowSpan={2}
+                      >
+                        ESTADO
+                      </th>
+
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          verticalAlign: "middle",
+                          borderLeft: "2px solid #111827",
+                        }}
+                        rowSpan={2}
+                      ></th>
+                    </tr>
+                    <tr style={{ borderBottom: "2px solid #111827" }}>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          background: "#f3f4f6",
+                        }}
+                      >
+                        DIF.
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          background: "#f3f4f6",
+                        }}
+                      >
+                        DISY.
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          background: "#f3f4f6",
+                        }}
+                      >
+                        COND. mm²
+                      </th>
+                      <th
+                        style={{
+                          ...TH,
+                          textAlign: "center",
+                          background: "#f3f4f6",
+                        }}
+                      >
+                        DUCTO Ø
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={13}
+                          style={{
+                            ...CELL,
+                            textAlign: "center",
+                            padding: "32px",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          Sin circuitos. Agrega el primero para calcular el
+                          cuadro de cargas.
+                        </td>
+                      </tr>
+                    )}
+                    {rows.map((r) => {
+                      const c = calcById.get(r.id);
+                      const st =
+                        c?.validation.status ?? ComplianceStatus.INCOMPLETE;
+                      const dv = c?.voltageDrop?.dropPct ?? 0;
+                      const dvExceeds = c?.voltageDrop?.exceeds ?? false;
+
+                      return (
+                        <React.Fragment key={r.id}>
+                          <tr
+                            style={{
+                              borderBottom: c?.validation.alerts.length
+                                ? "none"
+                                : "1px solid var(--border-subtle)",
+                            }}
+                          >
+                            <td style={{ ...CELL, width: 140 }}>
+                              <div className="text-xs font-mono font-bold text-[var(--text-muted)] mb-1">
+                                CTO {r.id.slice(-4).toUpperCase()}
+                              </div>
+                              <select
+                                value={r.type}
+                                onChange={(e) =>
+                                  handleUpdateRow(r.id, "type", e.target.value)
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  marginBottom: 4,
+                                  fontWeight: "bold",
+                                }}
+                              >
+                                {Object.values(CircuitType).map((t) => (
+                                  <option key={t} value={t}>
+                                    {t}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td style={{ ...CELL, width: 140, padding: 0 }}>
+                              <input
+                                type="text"
+                                value={r.ubicacion || ""}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "ubicacion",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  fontSize: "11px",
+                                  padding: "8px 10px",
+                                }}
+                                placeholder="Ubicación"
+                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
+                              />
+                            </td>
+                            <td style={{ ...CELL, width: 200 }}>
+                              {r.type === CircuitType.Iluminacion ||
+                              r.type === CircuitType.EnchufesNormales ? (
+                                <div className="grid grid-cols-3 gap-1 px-1">
+                                  <input
+                                    type="number"
+                                    value={r.centrosPort || ""}
+                                    onChange={(e) =>
+                                      handleUpdateRow(
+                                        r.id,
+                                        "centrosPort",
+                                        e.target.value,
+                                      )
+                                    }
+                                    style={{
+                                      ...inputStyle,
+                                      textAlign: "center",
+                                      fontSize: "10px",
+                                    }}
+                                    placeholder="PORT"
+                                    title="Portalámparas"
+                                    className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
+                                  />
+                                  <input
+                                    type="number"
+                                    value={r.centrosEnch || ""}
+                                    onChange={(e) =>
+                                      handleUpdateRow(
+                                        r.id,
+                                        "centrosEnch",
+                                        e.target.value,
+                                      )
+                                    }
+                                    style={{
+                                      ...inputStyle,
+                                      textAlign: "center",
+                                      fontSize: "10px",
+                                    }}
+                                    placeholder="ENCH"
+                                    title="Enchufes"
+                                    className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
+                                  />
+                                  <input
+                                    type="number"
+                                    value={r.centrosOtros || ""}
+                                    onChange={(e) =>
+                                      handleUpdateRow(
+                                        r.id,
+                                        "centrosOtros",
+                                        e.target.value,
+                                      )
+                                    }
+                                    style={{
+                                      ...inputStyle,
+                                      textAlign: "center",
+                                      fontSize: "10px",
+                                    }}
+                                    placeholder="OTR"
+                                    title="Otros centros"
+                                    className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
+                                  />
+                                </div>
+                              ) : r.type === CircuitType.Fuerza ? (
+                                <div className="grid grid-cols-2 gap-1">
+                                  <input
+                                    type="number"
+                                    value={r.motorHp || ""}
+                                    onChange={(e) =>
+                                      handleUpdateRow(
+                                        r.id,
+                                        "motorHp",
+                                        e.target.value,
+                                      )
+                                    }
+                                    style={{
+                                      ...inputStyle,
+                                      textAlign: "center",
+                                      fontSize: "10px",
+                                    }}
+                                    placeholder="HP"
+                                  />
+                                  <select
+                                    value={r.partida || "Directa"}
+                                    onChange={(e) =>
+                                      handleUpdateRow(
+                                        r.id,
+                                        "partida",
+                                        e.target.value,
+                                      )
+                                    }
+                                    style={{
+                                      ...inputStyle,
+                                      fontSize: "10px",
+                                      padding: "0 4px",
+                                    }}
+                                  >
+                                    <option value="Directa">Dir.</option>
+                                    <option value="Indirecta">Indir.</option>
+                                  </select>
+                                </div>
+                              ) : (
+                                <input
+                                  type="number"
+                                  value={r.quantity}
+                                  onChange={(e) =>
+                                    handleUpdateRow(
+                                      r.id,
+                                      "quantity",
+                                      e.target.value,
+                                    )
+                                  }
+                                  style={{ ...inputStyle, textAlign: "center" }}
+                                  placeholder="CANT."
+                                  className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
+                                />
+                              )}
+                            </td>
+                            <td style={{ ...CELL, width: 100 }}>
+                              <input
+                                type="number"
+                                value={r.powerW}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "powerW",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  textAlign: "center",
+                                  fontWeight: "bold",
+                                }}
+                                placeholder="1200"
+                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
+                              />
+                            </td>
+                            <td style={{ ...CELL, width: 80 }}>
+                              <input
+                                type="number"
+                                value={r.lengthM}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "lengthM",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{ ...inputStyle, textAlign: "center" }}
+                                placeholder="15"
+                                className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
+                              />
+                            </td>
+                            <td
+                              style={{
+                                ...CELL,
+                                width: 90,
+                                borderRight: "2px solid #e5e7eb",
+                              }}
+                            >
+                              <select
+                                value={r.phases}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "phases",
+                                    e.target.value,
+                                  )
+                                }
+                                style={inputStyle}
+                              >
+                                <option value={1}>1~ (220V)</option>
+                                <option value={3}>3~ (380V)</option>
+                              </select>
+                            </td>
+
+                            {/* OUTPUTS */}
+                            {c ? (
+                              <>
+                                <td
+                                  style={{
+                                    ...CELL,
+                                    textAlign: "center",
+                                    background: "#fff7ed",
+                                  }}
+                                >
+                                  {c.spec.diferencialLabel || "N/A"}
+                                </td>
+                                <td
+                                  style={{
+                                    ...CELL,
+                                    textAlign: "center",
+                                    background: "#fff7ed",
+                                  }}
+                                >
+                                  <span className="font-bold text-[var(--text-primary)]">
+                                    {c.spec.breakerLabel}
+                                  </span>
+                                </td>
+                                <td
+                                  style={{
+                                    ...CELL,
+                                    textAlign: "center",
+                                    background: "#fff7ed",
+                                  }}
+                                >
+                                  <span style={{ fontWeight: 700 }}>
+                                    {fmt(c.spec.sectionMm2, 1)}
+                                  </span>
+                                  <span className="text-[10px] text-[var(--text-muted)] ml-1">
+                                    mm² {c.spec.conductorTipo}
+                                  </span>
+                                </td>
+                                <td
+                                  style={{
+                                    ...CELL,
+                                    textAlign: "center",
+                                    background: "#fff7ed",
+                                  }}
+                                >
+                                  {c.spec.canalizacionId?.toUpperCase() ||
+                                    "PVC"}
+                                </td>
+                                <td
+                                  style={{
+                                    ...CELL,
+                                    textAlign: "right",
+                                    background: "#fff7ed",
+                                    color: dvExceeds
+                                      ? "#ef4444"
+                                      : "var(--text-secondary)",
+                                    fontWeight: dvExceeds ? 700 : 400,
+                                  }}
+                                >
+                                  {fmt(dv, 2)}
+                                </td>
+                                <td
+                                  style={{
+                                    ...CELL,
+                                    textAlign: "center",
+                                    background: "#fff7ed",
+                                  }}
+                                >
+                                  <span
+                                    className="inline-block text-[10px] font-bold px-2 py-1 rounded-md"
+                                    style={{
+                                      background: `${STATUS_COLOR[st]}1a`,
+                                      color: STATUS_COLOR[st],
+                                    }}
+                                  >
+                                    {STATUS_LABEL[st]}
+                                  </span>
+                                </td>
+                              </>
+                            ) : (
+                              <td
+                                colSpan={6}
+                                style={{
+                                  ...CELL,
+                                  textAlign: "center",
+                                  background: "#fff7ed",
+                                  color: "#9ca3af",
+                                }}
+                              >
+                                Incompleto
+                              </td>
+                            )}
+
+                            <td
+                              style={{
+                                ...CELL,
+                                width: 44,
+                                textAlign: "center",
+                                borderLeft: "2px solid #e5e7eb",
+                              }}
+                            >
+                              <button
+                                onClick={() => handleRemoveRow(r.id)}
+                                aria-label="Eliminar circuito"
+                                style={{
+                                  color: "#ef4444",
+                                  background: "none",
+                                  border: "none",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </td>
+                          </tr>
+                          {c && c.validation.alerts.length > 0 && (
+                            <tr style={{ borderBottom: "2px solid #111827" }}>
+                              <td
+                                colSpan={6}
+                                style={{ borderRight: "2px solid #111827" }}
+                              ></td>
+                              <td
+                                colSpan={7}
+                                style={{
+                                  padding: "8px 12px",
+                                  background: "#fef2f2",
+                                  borderLeft: "2px solid #111827",
+                                }}
+                              >
+                                {c.validation.alerts.map((a, i) => (
+                                  <div
+                                    key={i}
+                                    className="flex items-start gap-1.5 text-[11px]"
+                                    style={{ color: STATUS_COLOR[st] }}
+                                  >
+                                    <AlertTriangle
+                                      size={12}
+                                      style={{ marginTop: 2, flexShrink: 0 }}
+                                    />
+                                    <span className="font-mono">
+                                      {typeof a === "string" ? a : a}
+                                    </span>
+                                  </div>
+                                ))}
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                    {/* Botón de agregar circuito al final de la tabla */}
+                    <tr>
+                      <td colSpan={13} style={{ padding: "0" }}>
+                        <button
+                          onClick={handleAddRow}
+                          className="w-full flex items-center justify-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest bg-[var(--bg-base)] text-[var(--text-secondary)] py-4 hover:bg-[var(--primary)] hover:text-[var(--bg-surface)] transition-colors border-t-2 border-[var(--text-primary)]"
+                        >
+                          <Plus size={16} /> Agregar nuevo circuito
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+
+      {ver.infracciones && (
+        <>
+          {/* Resumen de cumplimiento normativo */}
+          {rawAudit.complianceSummary.infractions.length > 0 && (
+            <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#ef4444]">
+              <div className="flex items-center gap-3 mb-4">
+                <ShieldAlert
+                  size={20}
+                  className="text-[var(--status-error)] shrink-0"
+                />
+                <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--status-error)]">
+                  Infracciones normativas detectadas (
+                  {rawAudit.complianceSummary.infractions.length})
+                </h2>
+              </div>
+              <ul className="space-y-3">
+                {rawAudit.complianceSummary.infractions.map((inf, i) => (
+                  <li
+                    key={i}
+                    className="flex flex-wrap items-start gap-2 font-mono text-[12px] text-[var(--status-error)] border-b border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] pb-2"
+                  >
+                    <span className="font-bold">{inf.circuitName}:</span>
+                    <span className="min-w-0 break-words">
+                      {inf.infraction}
+                    </span>
+                    <span className="ml-auto font-mono text-[10px] font-bold px-2 py-0.5 border-2 border-[var(--status-error)] text-[var(--bg-surface)] bg-[var(--status-error)]">
+                      {inf.ref}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+
+      {ver.expediente && (
+        <>
+          <p
+            className="text-[11px] text-center"
+            style={{ color: "var(--text-muted)", marginBottom: "2rem" }}
+          >
+            Cálculo automático según Pliegos RIC SEC vigentes. Los cambios se
+            guardan en el proyecto a medida que editas.
+          </p>
+
+          {/* SEC IMAGE UPLOADER */}
+          <SecImageUploader
+            onCompile={handleCompileZIP}
+            disabled={
+              overall === ComplianceStatus.CRITICAL ||
+              overall === ComplianceStatus.INCOMPLETE ||
+              !!bloqueoDocumentos
+            }
+          />
+        </>
+      )}
+
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
     </div>
   );

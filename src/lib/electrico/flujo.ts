@@ -1,0 +1,265 @@
+/**
+ * Flujo guiado de Ingeniería Eléctrica: pasos, plantillas y pendientes.
+ *
+ * Lógica pura. No contiene constantes normativas: las reglas de cálculo viven
+ * en `src/lib/engines/electric.ts` y los pliegos en `src/lib/electrico/pliegos/`.
+ * Las plantillas solo proponen una lista de circuitos de partida vacía (sin
+ * potencias ni largos inventados); el usuario los completa.
+ */
+
+import {
+  estadoFlujoInicial,
+  normalizarEstadoFlujo,
+  type DefinicionPaso,
+  type EstadoFlujo,
+  type Pendiente,
+} from "@/lib/ingenieria/flujo/flujo";
+import {
+  normalizarClaseLicencia,
+  evaluarLicencia,
+  type ClaseLicencia,
+} from "@/lib/ingenieria/licenciaSEC";
+import {
+  pendientesDatosProyecto,
+  type CampoDato,
+  type DatosProyectoIng,
+} from "@/lib/ingenieria/datosProyecto";
+
+export const PASOS_ELECTRICO: readonly DefinicionPaso[] = [
+  {
+    id: "tipo",
+    titulo: "Tipo",
+    descripcion: "Qué instalación es y con qué licencia se firma.",
+  },
+  {
+    id: "datos",
+    titulo: "Datos",
+    descripcion: "Propietario, predio, profesional y empalme.",
+  },
+  {
+    id: "circuitos",
+    titulo: "Circuitos",
+    descripcion: "Cuadro de cargas del tablero.",
+  },
+  {
+    id: "calculo",
+    titulo: "Cálculo",
+    descripcion: "Alimentador, protecciones y puesta a tierra.",
+  },
+  {
+    id: "revision",
+    titulo: "Revisión",
+    descripcion: "Verificación contra los pliegos RIC.",
+  },
+  {
+    id: "documentos",
+    titulo: "Documentos",
+    descripcion: "Memoria, cuadro de cargas y expediente.",
+  },
+];
+
+/** Datos comunes que debe tener la memoria eléctrica antes de generarse. */
+export const DATOS_REQUERIDOS_ELECTRICO: readonly CampoDato[] = [
+  "propietario",
+  "direccion",
+  "comuna",
+  "superficieM2",
+  "profesional",
+];
+
+export type TipoCircuitoPlantilla =
+  "iluminacion" | "enchufes" | "especial" | "climatizacion";
+
+export interface PlantillaElectrica {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Circuitos de partida; vacíos de potencia y largo. */
+  circuitos: { tipo: TipoCircuitoPlantilla; ubicacion: string }[];
+  /** En vivienda el cortocircuito queda en «avanzado»; en local comercial se muestra. */
+  cortocircuitoVisible: boolean;
+}
+
+export const PLANTILLAS_ELECTRICAS: readonly PlantillaElectrica[] = [
+  {
+    id: "vivienda-nueva",
+    nombre: "Vivienda unifamiliar nueva",
+    descripcion:
+      "Tablero único con alumbrado, enchufes y un circuito especial.",
+    circuitos: [
+      { tipo: "iluminacion", ubicacion: "Alumbrado" },
+      { tipo: "enchufes", ubicacion: "Enchufes" },
+      { tipo: "especial", ubicacion: "Cocina / calefón" },
+    ],
+    cortocircuitoVisible: false,
+  },
+  {
+    id: "ampliacion-vivienda",
+    nombre: "Ampliación de vivienda",
+    descripcion: "Circuitos nuevos que se suman a un tablero existente.",
+    circuitos: [
+      { tipo: "iluminacion", ubicacion: "Alumbrado ampliación" },
+      { tipo: "enchufes", ubicacion: "Enchufes ampliación" },
+    ],
+    cortocircuitoVisible: false,
+  },
+  {
+    id: "local-comercial",
+    nombre: "Local comercial pequeño",
+    descripcion: "Alumbrado, enchufes y climatización.",
+    circuitos: [
+      { tipo: "iluminacion", ubicacion: "Alumbrado" },
+      { tipo: "enchufes", ubicacion: "Enchufes" },
+      { tipo: "climatizacion", ubicacion: "Climatización" },
+    ],
+    cortocircuitoVisible: true,
+  },
+];
+
+export function plantillaPorId(
+  id: string | null | undefined,
+): PlantillaElectrica | null {
+  return PLANTILLAS_ELECTRICAS.find((p) => p.id === id) ?? null;
+}
+
+export interface EstadoFlujoElectrico {
+  flujo: EstadoFlujo;
+  licencia: ClaseLicencia;
+  distribuidora: string;
+  tipoEmpalme: "" | "monofasico" | "trifasico";
+}
+
+export function estadoElectricoInicial(): EstadoFlujoElectrico {
+  return {
+    flujo: estadoFlujoInicial(PASOS_ELECTRICO),
+    licencia: "D",
+    distribuidora: "",
+    tipoEmpalme: "",
+  };
+}
+
+/** Lee un estado guardado (de cualquier versión) sin confiar en su forma. */
+export function normalizarEstadoElectrico(raw: unknown): EstadoFlujoElectrico {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const empalme = r.tipoEmpalme;
+  return {
+    flujo: normalizarEstadoFlujo(r.flujo, PASOS_ELECTRICO),
+    licencia: normalizarClaseLicencia(r.licencia),
+    distribuidora: typeof r.distribuidora === "string" ? r.distribuidora : "",
+    tipoEmpalme:
+      empalme === "monofasico" || empalme === "trifasico" ? empalme : "",
+  };
+}
+
+export type EstadoGlobalCircuitos =
+  "ok" | "revisar" | "no-cumple" | "incompleto";
+
+export interface ResumenElectrico {
+  circuitos: number;
+  potenciaInstaladaKw: number;
+  demandaMaximaKw: number;
+  estadoGlobal: EstadoGlobalCircuitos;
+  alertasActivas: number;
+  /** Circuitos con cantidad, potencia o largo sin declarar. */
+  incompletos: number;
+  /** Circuitos que incumplen (regla de oro, caída de tensión). */
+  criticos: number;
+}
+
+export interface HallazgosResumen {
+  incumplen: number;
+  verificar: number;
+}
+
+/** Todos los pendientes de la especialidad, cada uno con el paso que lo resuelve. */
+export function pendientesElectrico(entrada: {
+  estado: EstadoFlujoElectrico;
+  datos: DatosProyectoIng;
+  resumen: ResumenElectrico;
+  hallazgos: HallazgosResumen | null;
+}): Pendiente[] {
+  const { estado, datos, resumen, hallazgos } = entrada;
+  const pendientes: Pendiente[] = [];
+
+  if (!estado.flujo.plantilla) {
+    pendientes.push({
+      texto: "Elige el tipo de instalación",
+      pasoId: "tipo",
+      tipo: "falta",
+    });
+  }
+
+  pendientes.push(
+    ...pendientesDatosProyecto(datos, DATOS_REQUERIDOS_ELECTRICO, "datos"),
+  );
+  if (!estado.tipoEmpalme) {
+    pendientes.push({
+      texto: "Falta el tipo de empalme",
+      pasoId: "datos",
+      tipo: "falta",
+    });
+  }
+  if (!estado.distribuidora.trim()) {
+    pendientes.push({
+      texto: "Falta la distribuidora",
+      pasoId: "datos",
+      tipo: "falta",
+    });
+  }
+
+  if (resumen.circuitos === 0) {
+    pendientes.push({
+      texto: "Agrega al menos un circuito",
+      pasoId: "circuitos",
+      tipo: "falta",
+    });
+  } else {
+    if (resumen.incompletos > 0) {
+      pendientes.push({
+        texto: `${resumen.incompletos} circuito(s) con datos incompletos`,
+        pasoId: "circuitos",
+        tipo: "falta",
+      });
+    }
+    if (resumen.criticos > 0) {
+      pendientes.push({
+        texto: `${resumen.criticos} circuito(s) no cumplen`,
+        pasoId: "circuitos",
+        tipo: "problema",
+      });
+    }
+  }
+
+  const licencia = evaluarLicencia(
+    estado.licencia,
+    resumen.potenciaInstaladaKw,
+  );
+  if (licencia.estado === "excede") {
+    pendientes.push({
+      texto: "La potencia excede la clase de licencia",
+      pasoId: "tipo",
+      tipo: "problema",
+    });
+  }
+
+  if (hallazgos) {
+    if (hallazgos.incumplen > 0) {
+      pendientes.push({
+        texto: `${hallazgos.incumplen} exigencia(s) de los pliegos no se cumplen`,
+        pasoId: "revision",
+        tipo: "problema",
+      });
+    }
+    if (hallazgos.verificar > 0) {
+      pendientes.push({
+        texto: `${hallazgos.verificar} exigencia(s) quedan por verificar`,
+        pasoId: "revision",
+        tipo: "falta",
+      });
+    }
+  }
+  return pendientes;
+}

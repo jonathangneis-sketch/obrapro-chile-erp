@@ -341,32 +341,18 @@ export function createEmptyRow(
   };
 }
 
-const DEFAULT_ROWS: CircuitRow[] = [
-  {
-    ...createEmptyRow(CircuitType.Iluminacion),
-    quantity: "4",
-    powerW: "60",
-    lengthM: "15",
-  },
-  {
-    ...createEmptyRow(CircuitType.EnchufesNormales),
-    quantity: "6",
-    powerW: "200",
-    lengthM: "20",
-  },
-  {
-    ...createEmptyRow(CircuitType.Empalme),
-    quantity: "1",
-    powerW: "4000",
-    lengthM: "15",
-  },
-];
+/**
+ * Un proyecto nuevo parte sin circuitos: antes traía tres circuitos de ejemplo
+ * que aparecían en la memoria de un proyecto real. Las plantillas del flujo
+ * guiado proponen los circuitos de partida (vacíos de potencia y largo).
+ */
+const DEFAULT_ROWS: CircuitRow[] = [];
 
 const DEFAULT_PROJECT_INFO: ProjectInfo = {
-  nombre: "EDIFICIO DE AUDITORÍA ALPHA",
-  propietario: "SOPORTE INDUSTRIAL SA",
-  profesional: "ING. JONATHAN VALDÉS",
-  ubicacion: "METROPOLITANA / SANTIAGO",
+  nombre: "",
+  propietario: "",
+  profesional: "",
+  ubicacion: "",
 };
 
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
@@ -471,8 +457,16 @@ export function useElectricalState(externalProjectId?: string) {
       id: "main-tablero",
       name: "Tablero Principal",
       phases: (hasTrifasico ? 3 : 1) as 1 | 3,
+      // Una fila sin cantidad, potencia o largo no se calcula: antes entraba al
+      // motor como -1 × -1 = 1 W y sumaba potencia que nadie declaró.
       circuits: rows
-        .filter((r) => r.type !== CircuitType.Empalme)
+        .filter(
+          (r) =>
+            r.type !== CircuitType.Empalme &&
+            parseInputSafe(r.quantity) >= 1 &&
+            parseInputSafe(r.powerW) > 0 &&
+            parseInputSafe(r.lengthM) >= 0,
+        )
         .map((r) => ({
           id: r.id,
           name: r.ubicacion || `C-${r.id.slice(-4).toUpperCase()}`,

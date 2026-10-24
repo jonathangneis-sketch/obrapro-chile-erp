@@ -61,7 +61,14 @@ export type HerramientaId =
   | "verificacion-ric"
   | "cortocircuito-ric"
   | "verificacion-ridaa"
-  | "verificacion-ds66";
+  | "verificacion-ds66"
+  // Ingeniería guiada por pasos: un estado por especialidad y uno común.
+  | "datos-proyecto-ing"
+  | "flujo-electrico"
+  | "flujo-gas"
+  | "flujo-sanitario"
+  | "flujo-termico"
+  | "flujo-estructural";
 
 export interface EstadoHerramienta<T> {
   data: T;

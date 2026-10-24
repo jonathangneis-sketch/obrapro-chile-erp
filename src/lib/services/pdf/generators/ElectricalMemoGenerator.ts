@@ -227,12 +227,12 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     this.doc.text("EMPLAZAMIENTO Y UBICACIÓN", 25, startY + 85);
     this.doc.setFont("courier", "normal");
     this.doc.text(
-      `Dirección: ${data.emplazamiento?.calle || data.location.address || "N/A"}`,
+      `Dirección: ${data.emplazamiento?.calle || data.location.address || "Sin registro"}`,
       25,
       startY + 97,
     );
     this.doc.text(
-      `Comuna: ${data.emplazamiento?.comuna || "N/A"} | Región: ${data.emplazamiento?.region || "N/A"}`,
+      `Comuna: ${data.emplazamiento?.comuna || "Sin registro"} | Región: ${data.emplazamiento?.region || "Sin registro"}`,
       25,
       startY + 103,
     );
@@ -246,13 +246,17 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     this.doc.text("DATOS DEL PROPIETARIO", 25, startY + 122);
     this.doc.setFont("helvetica", "normal");
     this.doc.text(
-      `Nombre / Razón Social: ${data.propietario?.nombre || "N/A"}`,
+      `Nombre / Razón Social: ${data.propietario?.nombre || "Sin registro"}`,
       25,
       startY + 129,
     );
-    this.doc.text(`RUT: ${data.propietario?.rut || "N/A"}`, 25, startY + 135);
     this.doc.text(
-      `Contacto: ${data.propietario?.email || "N/A"} | Teléfono: ${data.propietario?.telefono || "N/A"}`,
+      `RUT: ${data.propietario?.rut || "Sin registro"}`,
+      25,
+      startY + 135,
+    );
+    this.doc.text(
+      `Contacto: ${data.propietario?.email || "Sin registro"} | Teléfono: ${data.propietario?.telefono || "Sin registro"}`,
       25,
       startY + 141,
     );
@@ -261,13 +265,17 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     this.doc.text("INSTALADOR ELÉCTRICO AUTORIZADO", 25, startY + 154);
     this.doc.setFont("helvetica", "normal");
     this.doc.text(
-      `Nombre: ${data.profesional?.nombre || "N/A"}`,
+      `Nombre: ${data.profesional?.nombre || "Sin registro"}`,
       25,
       startY + 161,
     );
-    this.doc.text(`RUT: ${data.profesional?.rut || "N/A"}`, 25, startY + 167);
     this.doc.text(
-      `Clase y N° Licencia SEC: ${data.profesional?.reg || "N/A"}`,
+      `RUT: ${data.profesional?.rut || "Sin registro"}`,
+      25,
+      startY + 167,
+    );
+    this.doc.text(
+      `Clase y N° Licencia SEC: ${data.profesional?.reg || "Sin registro"}`,
       25,
       startY + 173,
     );
@@ -1186,10 +1194,10 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
     const firma = `El instalador autorizado que suscribe declara que el diseño, los cálculos matemáticos y las especificaciones técnicas presentadas en esta memoria explicativa se ajustan estrictamente a las exigencias normativas vigentes en el territorio nacional.
 
 ______________________________________________
-${data.profesional?.nombre?.toUpperCase() || "NOMBRE DEL INSTALADOR"}
+${data.profesional?.nombre?.toUpperCase() || "Sin registro"}
 Instalador Eléctrico Autorizado SEC
-Licencia Clase y N°: ${data.profesional?.reg || "XXXXXX"}
-RUT: ${data.profesional?.rut || "XX.XXX.XXX-X"}`;
+Licencia Clase y N°: ${data.profesional?.reg || "Sin registro"}
+RUT: ${data.profesional?.rut || "Sin registro"}`;
 
     this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);

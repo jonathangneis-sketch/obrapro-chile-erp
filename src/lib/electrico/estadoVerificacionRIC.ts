@@ -66,6 +66,12 @@ export interface VerificacionRICEstado {
   proyecto: ProyectoRIC;
   /** Filtro de la tabla: mostrar solo las exigencias que no se cumplen. */
   soloIncumplen: boolean;
+  /**
+   * `true` cuando el estado ya se sembró con los datos reales del proyecto (o
+   * el usuario lo editó). Un estado sin esta marca y sin editar aún muestra el
+   * proyecto de referencia.
+   */
+  sembrado?: boolean;
 }
 
 /** Estado de partida de la pestaña. */
@@ -96,5 +102,37 @@ export function normalizarEstado(bruto: unknown): VerificacionRICEstado {
     proyecto: { ...base.proyecto, ...proyecto },
     soloIncumplen:
       typeof dato.soloIncumplen === "boolean" ? dato.soloIncumplen : false,
+    sembrado: dato.sembrado === true,
   };
+}
+
+/** ¿El proyecto sigue siendo el de referencia, sin que nadie lo haya tocado? */
+export function esProyectoDeReferencia(proyecto: ProyectoRIC): boolean {
+  return igualProfundo(proyecto, INICIAL);
+}
+
+/** Igualdad estructural que ignora el orden de las claves (Firestore las reordena). */
+function igualProfundo(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (
+    typeof a !== "object" ||
+    typeof b !== "object" ||
+    a === null ||
+    b === null
+  )
+    return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a as object).filter(
+    (k) => (a as Record<string, unknown>)[k] !== undefined,
+  );
+  const kb = Object.keys(b as object).filter(
+    (k) => (b as Record<string, unknown>)[k] !== undefined,
+  );
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) =>
+    igualProfundo(
+      (a as Record<string, unknown>)[k],
+      (b as Record<string, unknown>)[k],
+    ),
+  );
 }
