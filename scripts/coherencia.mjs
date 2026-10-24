@@ -64,7 +64,7 @@ function contarFormatosPesosNoCanonicos(files) {
 export function medir(files) {
   files = files.filter((file) => !EXCLUDED.test(file.path));
   const tsx = files.filter((file) => TSX.test(file.path));
-  const pages = tsx.filter((file) => PAGE.test(file.path) && file.path.includes("src/app/dashboard"));
+  const pages = tsx.filter((file) => PAGE.test(file.path) && file.path.replaceAll("\\", "/").includes("src/app/dashboard"));
   const pdfOutside = files.filter((file) =>
     !file.path.includes("/pdf/") && !file.path.includes("\\pdf\\") &&
     /from\s+["']jspdf(?:\/|["'])/.test(file.text),

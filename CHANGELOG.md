@@ -22,6 +22,18 @@ perdió la trazabilidad.
 
 ---
 
+## En desarrollo — Recorrido de introducción y guardia de coherencia
+
+Recorrido de introducción en la primera visita al panel (7 pasos, repetible desde
+el menú de la cuenta, `data-recorrido` como contrato de anclas, nunca arranca solo
+en navegadores automatizados). Se guarda en `usuarios/{uid}.preferences.recorridoIntro`.
+
+El guardia `npm run coherencia` ahora normaliza rutas de Windows: antes
+`paginasDashboardSinEncabezado` y `pantallasConMarcadoresDemo` medían 0 en Windows por
+comparar con `/`. El baseline se recalibró a los valores reales (47 y 32), junto con
+`tsxSobre800Lineas` 42 y `tsxSobre400Lineas` 120, que crecieron con el reformateo de la
+Fase 1 de coherencia. Son deuda declarada que solo puede bajar.
+
 ## En desarrollo — Reporte Diario de Obra
 
 El guardado reemplaza la escritura cliente con una transacción server-side que

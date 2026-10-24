@@ -17,6 +17,13 @@ describe("medir coherencia del código", () => {
     expect(result.pantallasConMarcadoresDemo).toBe(1);
   });
 
+  it("reconoce páginas del dashboard con rutas de Windows y de Unix", () => {
+    const texto = "<div>sin encabezado</div>";
+    for (const path of ["src\\app\\dashboard\\demo\\page.tsx", "src/app/dashboard/demo/page.tsx"]) {
+      expect(medir([{ path, text: texto }]).paginasDashboardSinEncabezado).toBe(1);
+    }
+  });
+
   it("detecta problemas de formato y capas", () => {
     const result = medir([{
       path: "src/components/Resumen.tsx",
