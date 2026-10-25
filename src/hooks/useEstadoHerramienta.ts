@@ -85,10 +85,13 @@ export function useEstadoHerramienta<T>(
     listoParaGuardar.current = false;
     setMetadata(null);
     if (!proyectoId) {
-      setTimeout(() => setCargando(false), 0);
+      setCargando(false);
       return;
     }
-    setTimeout(() => setCargando(true), 0);
+    // Se marca «cargando» en el mismo tick: antes se hacía dentro de un
+    // setTimeout(0) que podía ejecutarse DESPUÉS de que la carga terminara y
+    // dejaba la pantalla en «cargando» para siempre.
+    setCargando(true);
 
     // Revisar paracaídas de emergencia primero
     const backupKey = `obrapro_backup_${proyectoId}_${herramienta}`;
@@ -113,6 +116,13 @@ export function useEstadoHerramienta<T>(
             actualizadoPor: cargado.actualizadoPor,
           });
           pendingDataRef.current = cargado.data;
+        }
+      })
+      .catch((error) => {
+        // Sin esto, un fallo de carga dejaba `cargando` en true para siempre:
+        // la promesa rechazada nunca llegaba a `.finally`.
+        if (!cancelado) {
+          console.error("Error al cargar el estado de la herramienta:", error);
         }
       })
       .finally(() => {
