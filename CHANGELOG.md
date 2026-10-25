@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.4] - 2026-10-25
+
+- **Next 16.0.0-canary.18 → 16.4.3 (estable).** Vercel rechaza desplegar
+  versiones con vulnerabilidades conocidas. La actualización no cambia código de
+  producto; solo se ajusta la prueba del WAF al módulo `middleware`.
+  Build, `tsc` y las 4062 pruebas pasan.
+
 ## [0.34.3] - 2026-10-25
 
 Arregla el empaquetado en Vercel.
