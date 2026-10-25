@@ -25,11 +25,11 @@ import { VERSION_RECORRIDO } from "@/lib/recorrido/pasos";
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 function servicioFalso(inicial: EstadoRecorrido | null = null) {
-  const guardar = vi.fn<[string, EstadoRecorrido], Promise<void>>(
+  const guardar = vi.fn<(a: string, b: EstadoRecorrido) => Promise<void>>(
     async () => {},
   );
   const servicio: RecorridoService = {
-    cargar: vi.fn<[string], Promise<EstadoRecorrido | null>>(
+    cargar: vi.fn<(a: string) => Promise<EstadoRecorrido | null>>(
       async () => inicial,
     ),
     guardar,

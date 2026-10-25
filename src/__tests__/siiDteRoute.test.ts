@@ -118,7 +118,7 @@ const respuestaOK = () =>
 /** Facturas (no sus subcolecciones de archivos) en la BD simulada. */
 const facturasEnDb = () => [...h.docs.entries()].filter(([k]) => /^finanzas_facturacion\/[^/]+$/.test(k));
 
-let fetchMock: Mock<unknown[], Promise<Response>>;
+let fetchMock: Mock<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>;
 let consola: string[];
 
 function configurarProveedor() {

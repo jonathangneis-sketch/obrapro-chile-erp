@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { signInvoiceXmlAdvanced } from '../signInvoice.advanced';
 import forge from 'node-forge';
 import { SignedXml } from 'xml-crypto';

@@ -22,6 +22,26 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.2] - 2026-10-25
+
+Deja el proyecto instalable y desplegable desde cero.
+
+- **Dependencias declaradas.** 47 paquetes se importaban en el código pero no
+  estaban en `package.json`: solo existían por *hoisting* del lockfile
+  (`recharts`, `jose`, `resend`, `stripe`, `exceljs`, `docx`, `jszip`,
+  `handsontable`, `xml-crypto`, `zod`-adyacentes, tipografías, etc.). Un
+  `npm install` limpio los podaba y el build fallaba con «Module not found».
+  Ahora se declaran con las versiones exactas del lockfile original.
+- **`.npmrc` con `legacy-peer-deps`.** Existe un conflicto real de peers:
+  `@langchain/community → @browserbasehq/stagehand` exige `dotenv@16` y
+  `zod@3`, mientras la app usa `dotenv@17` y `zod@4`. Sin esto, el `npm install`
+  de Vercel falla con `ERESOLVE`.
+- **Tipos de pruebas.** `@types/jest` llegaba por hoisting; se reemplaza por
+  importaciones explícitas desde `vitest` y se actualizan las firmas de
+  `vi.fn`/`Mock` al API de Vitest 3.
+- **Timeout de pruebas de firma.** La generación de RSA 2048 y P12 en memoria
+  supera los 5 s por defecto bajo carga paralela; se fija en 20 s.
+
 ## [0.34.1] - 2026-10-25
 
 Arreglos que dejan el proyecto compilando y con la suite de pruebas en verde.
