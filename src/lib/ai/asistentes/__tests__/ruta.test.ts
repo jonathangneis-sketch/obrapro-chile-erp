@@ -115,7 +115,7 @@ const json = async (r: Response) => ({
 
 let mem: ReturnType<typeof repoMemoria>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-let handler: ReturnType<typeof vi.fn<any[], any>>;
+let handler: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.clearAllMocks();
