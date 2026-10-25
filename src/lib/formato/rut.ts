@@ -1,3 +1,5 @@
+export { esRutValido, limpiarRut, formatearRut, calcularDv } from "@/lib/rut";
+
 /** RUT chileno con puntos y guion, preservando entradas incompletas sin inventar dígitos. */
 export function formatRUT(
   rut: string | null | undefined,

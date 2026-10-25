@@ -125,13 +125,13 @@ export default function PrivacidadPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-              3bis. Terceros que procesan información (subencargados)
+              3bis. Terceros que procesan información (subencargados). Encargados de tratamiento actuales: Google LLC (Gemini) para asistencia con IA.
             </h2>
             <p>
               Para las funciones de análisis inteligente de documentos (por
               ejemplo, la revisión automática de bases de licitación), ObraPro
-              envía el contenido del documento a Anthropic PBC, proveedor del
-              modelo de lenguaje utilizado, para su procesamiento. Anthropic
+              envía el contenido del documento a Google Gemini PBC, proveedor del
+              modelo de lenguaje utilizado, para su procesamiento. Google Gemini
               actúa como subencargado del tratamiento bajo instrucciones de
               ObraPro y, conforme a sus términos de servicio para uso vía API,
               no utiliza el contenido enviado para entrenar sus modelos. Esta

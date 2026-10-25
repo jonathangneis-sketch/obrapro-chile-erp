@@ -36,6 +36,7 @@ import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import { modeloActual } from "@/lib/ai/asistentes/gemini";
 
 const COPILOTO_RATE_LIMIT = { windowMs: 60 * 60_000, max: 60 }; // 60 req/hora
+export const maxDuration = 60;
 
 // ── Tipos de datos del proyecto ───────────────────────────────────────────────
 
@@ -515,7 +516,7 @@ async function* streamGemini(
 
 // ── Route Handler ─────────────────────────────────────────────────────────────
 
-export const maxDuration = 30; // Vercel streaming timeout
+
 
 export async function POST(req: NextRequest) {
   // 🔐 Verificación criptográfica JWT (Google JWKS) — no cookie-presence check
@@ -622,21 +623,47 @@ export async function POST(req: NextRequest) {
       }
 
       try {
-        for await (const chunk of streamGemini(context, finalMessage, apiKey)) {
+        const abortController = new AbortController();
+        const timeoutId = setTimeout(() => {
+          abortController.abort(new Error("Tiempo de espera agotado"));
+        }, 50000);
+
+        try {
+          for await (const chunk of streamGemini(context, finalMessage, apiKey)) {
+            if (abortController.signal.aborted) {
+              throw abortController.signal.reason || new Error("Tiempo de espera agotado");
+            }
+            controller.enqueue(
+              encoder.encode(
+                `data: ${JSON.stringify({ type: "text", text: chunk })}\n\n`,
+              ),
+            );
+          }
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      } catch (err: any) {
+        if (err?.name === "QuotaExceededError" || err?.code === "quota_exceeded") {
           controller.enqueue(
             encoder.encode(
-              `data: ${JSON.stringify({ type: "text", text: chunk })}\n\n`,
+              `data: ${JSON.stringify({ type: "error", error: "Cuota consumida. Intenta más tarde.", code: "quota_exceeded" })}\n\n`,
+            ),
+          );
+        } else if (err?.message?.includes("Tiempo de espera agotado") || err?.name === "AbortError") {
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ type: "error", error: "La solicitud tardó demasiado. Intenta con una pregunta más breve." })}\n\n`,
+            ),
+          );
+        } else {
+          const msg =
+            err instanceof Error ? err.message : "Error al conectar con Gemini";
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ type: "error", error: msg })}\n\n`,
             ),
           );
         }
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Error al conectar con Gemini";
-        controller.enqueue(
-          encoder.encode(
-            `data: ${JSON.stringify({ type: "error", error: msg })}\n\n`,
-          ),
-        );
       }
 
       controller.enqueue(encoder.encode("data: [DONE]\n\n"));

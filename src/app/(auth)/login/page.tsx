@@ -275,8 +275,25 @@ export default function LoginPage({
     try {
       setLoading(true);
       await signInWithGoogle();
-    } catch {
-      toast.error("Error conectando con Google.");
+    } catch (err: unknown) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? (err as { code?: string }).code
+          : undefined;
+      const message =
+        (typeof err === "object" && err !== null && "message" in err
+          ? (err as { message?: string }).message
+          : undefined) || "";
+      // Si viene con código, lo mapeamos; si no, dejamos el mensaje genérico
+      if (code === "auth/popup-closed-by-user") {
+        // silencio según regla
+      } else if (code) {
+        const { mensajeErrorAuth } = await import("@/lib/auth/mensajeErrorAuth");
+        const m = mensajeErrorAuth(code);
+        if (m) toast.error(m);
+      } else {
+        toast.error("Error al iniciar sesión con Google. Intenta nuevamente.");
+      }
     } finally {
       setLoading(false);
     }

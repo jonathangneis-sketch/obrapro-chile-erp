@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { esRutValido, formatearRut as formatearRutCanonico } from "@/lib/rut";
+import { esRutValido as esRutValidoCanonico, formatearRut as formatearRutCanonico } from "@/lib/rut";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -11,7 +11,7 @@ export function cn(...inputs: ClassValue[]) {
  * delega en el validador único para que no existan dos reglas de RUT distintas.
  */
 export function validarRut(rut: string): boolean {
-  return esRutValido(rut);
+  return esRutValidoCanonico(rut);
 }
 
 /**

@@ -13,6 +13,8 @@ import {
   User,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInAnonymously,
   signOut as firebaseSignOut,
   signInWithEmailAndPassword,
@@ -188,6 +190,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn("[AuthContext] Firebase auth timeout — desbloqueando UI.");
       setLoading(false);
     }, 5000);
+
+    // Procesar resultado de redirección si viene de signInWithRedirect
+    getRedirectResult(auth)
+      .then((result)=>{if(result?.user){return result.user.getIdToken(true);}})
+      .catch(()=>{});
 
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       clearTimeout(timeout);
@@ -404,27 +411,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = async () => {
     setError(null);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      if (cred.user) {
-        // Fuerza el refresco del token para inyectar claims (como organizationId) actualizados
-        await cred.user.getIdToken(true);
+      try {
+        const cred = await signInWithPopup(auth, googleProvider);
+        if (cred.user) {
+          // Fuerza el refresco del token para inyectar claims (como organizationId) actualizados
+          await cred.user.getIdToken(true);
+        }
+        return;
+      } catch (err: unknown) {
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? (err as { code: string }).code
+            : undefined;
+        // Para estos códigos, reintentar con redirect
+        if (
+          code === "auth/popup-blocked" ||
+          code === "auth/cancelled-popup-request" ||
+          code === "auth/web-storage-unsupported"
+        ) {
+          const { signInWithRedirect } = await import("firebase/auth");
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
+        if (code === "auth/popup-closed-by-user") {
+          return;
+        }
+        throw err;
       }
     } catch (err: unknown) {
       const message =
         err instanceof Error
           ? err.message
           : "Error al iniciar sesión con Google";
-      if (
-        typeof err === "object" &&
-        err !== null &&
-        "code" in err &&
-        (err as { code: string }).code === "auth/popup-closed-by-user"
-      ) {
-        return;
-      }
       console.error("[AuthContext] Error en Google Sign-In:", err);
       setError("No se pudo iniciar sesión con Google. Intenta nuevamente.");
-      throw new Error(message);
+      throw err;
     }
   };
 
