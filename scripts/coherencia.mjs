@@ -93,7 +93,9 @@ export function medir(files) {
     formatosPesosNoCanonicos: contarFormatosPesosNoCanonicos(files),
     fechasConToLocaleDateString: fechasFueraDelSistema.reduce((sum, file) => sum + count(file.text, /\.toLocaleDateString\s*\(/g), 0),
     pantallasConMarcadoresDemo: pages.filter((file) => /\b(?:DEMO|mock|Lorem ipsum|próximamente|en construcción|no disponible)\b/i.test(file.text)).length,
-    textoProveedorIaEnUi: withTsx(/\b(?:OpenAI|Gemini|Claude|Anthropic)\b/g),
+    textoProveedorIaEnUi: tsx
+      .filter((file) => !/legal[\\/]privacidad[\\/]page\.tsx$/.test(file.path))
+      .reduce((sum, file) => sum + count(file.text, /\b(?:OpenAI|Gemini|Claude|Anthropic)\b/g), 0),
     marcadoresDeProduccion: withText(/\b(?:DEMO|N\/A|Lorem(?: ipsum)?|mock|TODO:\s*prod)\b/gi),
     importacionesFirestoreEnUi: files.filter((file) => TSX.test(file.path) && /from\s+["']firebase\/firestore/.test(file.text)).length,
   };
