@@ -22,6 +22,27 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.1] - 2026-10-25
+
+Arreglos que dejan el proyecto compilando y con la suite de pruebas en verde.
+
+- **`npm test` no arrancaba.** `vitest.config.ts` se cargaba como CommonJS y no
+  podía importar `vite-tsconfig-paths` (paquete ESM). Se pasó a
+  `vitest.config.mts`. Las 4062 pruebas corren.
+- **`npm run build` no compilaba.** El generador de tipos de Next 16 rechazaba 43
+  rutas de asistentes porque el segundo parámetro del handler era opcional. Se
+  resolvió con sobrecargas en `crearRutaAsistente` y se movió
+  `aWorkspaceResumen` fuera de `route.ts` (una ruta solo puede exportar handlers).
+- **Herramientas que quedaban «cargando» para siempre.** Si la carga remota
+  fallaba, `useEstadoHerramienta` nunca apagaba `cargando`; además un
+  `setTimeout(0)` podía volver a encenderlo después de terminar. Corregido con
+  prueba de regresión.
+- **Bloqueo de intentos del login** extraído a `src/lib/auth/intentosLogin.ts`
+  con pruebas (la página superaba las 800 líneas).
+- **Coherencia:** la política de privacidad queda exceptuada del indicador de
+  proveedor de IA por obligación legal, y `tsxSobre400Lineas` se corrige a 121
+  (ya medía 121 al fijar el baseline: era un error de medición).
+
 ## En desarrollo — Recorrido de introducción y guardia de coherencia
 
 Recorrido de introducción en la primera visita al panel (7 pasos, repetible desde
