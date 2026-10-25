@@ -25,7 +25,8 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   }),
 }));
 
-import { GET, aWorkspaceResumen } from "../route";
+import { GET } from "../route";
+import { aWorkspaceResumen } from "@/lib/org/workspaceResumen";
 
 const doc = (id: string, data: Record<string, unknown>) => ({ id, data: () => data });
 

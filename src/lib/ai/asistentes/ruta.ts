@@ -90,7 +90,16 @@ export interface ConfigRutaAsistente<TBody> {
   handler(ctx: ContextoAsistente<TBody>): Promise<Response | object> | Response | object;
 }
 
-type ContextoRuta = { params?: Promise<Record<string, string>> | Record<string, string> };
+type ContextoRuta = {
+  params?: Promise<Record<string, string>> | Record<string, string>;
+};
+
+/**
+ * Forma que exige el generador de rutas de Next 16 para el segundo argumento:
+ * obligatorio y con `params` como promesa. Se declara como última sobrecarga
+ * para que `Parameters<>` la elija al validar la ruta exportada.
+ */
+type ContextoRutaNext = { params: Promise<Record<string, string>> };
 
 function respuestaError(
   codigo: RespuestaError["codigo"],
@@ -192,7 +201,17 @@ export function crearRutaAsistente<TBody = undefined>(
 ) {
   const etiqueta = `asistentes/${config.asistente}`;
 
-  return async function ruta(req: Request, contexto?: ContextoRuta): Promise<Response> {
+  // Sobrecargas: las pruebas llaman al handler con un solo argumento, mientras
+  // que Next 16 exige que el segundo parámetro sea obligatorio y compatible
+  // con `RouteContext`. `Parameters<>` se queda con la última sobrecarga, así
+  // que el generador de tipos de Next ve el contexto obligatorio.
+  async function ruta(req: Request): Promise<Response>;
+  async function ruta(req: Request, contexto: ContextoRuta): Promise<Response>;
+  async function ruta(req: Request, contexto: ContextoRutaNext): Promise<Response>;
+  async function ruta(
+    req: Request,
+    contexto?: ContextoRuta,
+  ): Promise<Response> {
     let uid: string | undefined;
     let organizationId: string | undefined;
     let mes: string | undefined;
@@ -318,5 +337,7 @@ export function crearRutaAsistente<TBody = undefined>(
       }
       return errorAResponse(err, etiqueta);
     }
-  };
+  }
+
+  return ruta;
 }

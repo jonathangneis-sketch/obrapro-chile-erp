@@ -25,34 +25,13 @@ import {
   LARGO_MINIMO_CLAVE_PANEL,
   validarClavePanel,
 } from "@/lib/auth/clavePanel";
-
-// ── Rate Limiting Local ─────────────────────────────────────────────────
-const LOGIN_LOCKOUT_KEY = "obrapro_login_attempts";
-const MAX_INTENTOS = 5;
-const LOCKOUT_MS = 60_000;
-
-function leerEstadoIntentos(): { intentos: number; bloqueadoHasta: number } {
-  if (typeof window === "undefined") return { intentos: 0, bloqueadoHasta: 0 };
-  try {
-    const raw = window.localStorage.getItem(LOGIN_LOCKOUT_KEY);
-    if (!raw) return { intentos: 0, bloqueadoHasta: 0 };
-    const parsed = JSON.parse(raw);
-    return {
-      intentos: Number(parsed.intentos) || 0,
-      bloqueadoHasta: Number(parsed.bloqueadoHasta) || 0,
-    };
-  } catch {
-    return { intentos: 0, bloqueadoHasta: 0 };
-  }
-}
-
-function guardarEstadoIntentos(estado: {
-  intentos: number;
-  bloqueadoHasta: number;
-}) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(LOGIN_LOCKOUT_KEY, JSON.stringify(estado));
-}
+import {
+  MAX_INTENTOS,
+  guardarEstadoIntentos,
+  leerEstadoIntentos,
+  registrarIntentoFallido,
+  segundosRestantes,
+} from "@/lib/auth/intentosLogin";
 
 const PASSWORD_MIN_LENGTH = LARGO_MINIMO_CLAVE_PANEL;
 
@@ -106,11 +85,10 @@ export default function LoginPage({
   }, [user, sesion, loading, authLoading, router]);
 
   useEffect(() => {
-    const { intentos, bloqueadoHasta } = leerEstadoIntentos();
-    if (bloqueadoHasta > Date.now()) {
-      const rest = Math.ceil((bloqueadoHasta - Date.now()) / 1000);
-      setSegundosBloqueo(rest);
-    } else if (intentos >= MAX_INTENTOS) {
+    const estado = leerEstadoIntentos();
+    if (estado.bloqueadoHasta > Date.now()) {
+      setSegundosBloqueo(segundosRestantes(estado));
+    } else if (estado.intentos >= MAX_INTENTOS) {
       guardarEstadoIntentos({ intentos: 0, bloqueadoHasta: 0 });
     }
   }, []);
@@ -147,17 +125,13 @@ export default function LoginPage({
       toast.success("¡Bienvenido de vuelta!");
       window.location.href = "/dashboard";
     } catch (err: unknown) {
-      const { intentos } = leerEstadoIntentos();
-      const nuevosIntentos = intentos + 1;
-      if (nuevosIntentos >= MAX_INTENTOS) {
-        const bloqueadoHasta = Date.now() + LOCKOUT_MS;
-        guardarEstadoIntentos({ intentos: nuevosIntentos, bloqueadoHasta });
-        setSegundosBloqueo(Math.ceil(LOCKOUT_MS / 1000));
-        toast.error(
-          `Demasiados intentos. Espera ${Math.ceil(LOCKOUT_MS / 1000)}s.`,
-        );
+      const estado = registrarIntentoFallido(leerEstadoIntentos());
+      guardarEstadoIntentos(estado);
+      if (estado.bloqueadoHasta > 0) {
+        const espera = segundosRestantes(estado);
+        setSegundosBloqueo(espera);
+        toast.error(`Demasiados intentos. Espera ${espera}s.`);
       } else {
-        guardarEstadoIntentos({ intentos: nuevosIntentos, bloqueadoHasta: 0 });
         toast.error(
           (err instanceof Error ? err.message : null) ||
             "Correo o contraseña incorrectos.",

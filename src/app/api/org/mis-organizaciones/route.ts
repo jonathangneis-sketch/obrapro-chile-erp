@@ -16,40 +16,15 @@ import { FieldPath } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
+import {
+  aWorkspaceResumen,
+  type WorkspaceResumen,
+} from "@/lib/org/workspaceResumen";
 
 export const runtime = "nodejs";
 
 const LIMITE = { maxRequests: 30, windowMs: 60_000 };
 const MAX_ORGS = 50;
-
-export interface WorkspaceResumen {
-  id: string;
-  nombre: string;
-  tipo: "personal" | "empresa";
-  rut?: string;
-  rol: string;
-}
-
-/** Normaliza un documento de `organizaciones` a lo que muestra el selector. */
-export function aWorkspaceResumen(
-  id: string,
-  data: Record<string, unknown>,
-  uid: string,
-): WorkspaceResumen {
-  const tipoCrudo = (data.tipo ?? data.tipoCuenta) as string | undefined;
-  const members = (data.members ?? {}) as Record<string, string>;
-  const nombre =
-    (typeof data.nombre === "string" && data.nombre.trim()) ||
-    (typeof data.razonSocial === "string" && data.razonSocial.trim()) ||
-    "Organización sin nombre";
-  return {
-    id,
-    nombre,
-    tipo: tipoCrudo === "empresa" ? "empresa" : "personal",
-    ...(typeof data.rut === "string" && data.rut ? { rut: data.rut } : {}),
-    rol: members[uid] ?? "lector",
-  };
-}
 
 export async function GET(request: NextRequest) {
   const limite = await checkRateLimit(
