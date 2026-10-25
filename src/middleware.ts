@@ -9,6 +9,10 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 //  ObraPro Chile — Proxy (Middleware Next 16+)
 //  Rate Limiting + Bot Detection + Security Headers + JWT Auth
+//
+//  El archivo se llama `middleware.ts` (no `proxy.ts`) por compatibilidad con
+//  el empaquetador de Vercel, que todavía no reconoce la convención `proxy`.
+//  Next 16 acepta ambas pero prohíbe tenerlas juntas; la lógica es la misma.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ─── Rate Limiting ───────────────────────────────────────────────────────────
@@ -80,7 +84,7 @@ const PATH_TRAVERSAL = /(?:\.{2}[\/\\]|%2e%2e[\/\\]|\.{2}%2f|\.{2}%5c)/i;
 const SQLI_XSS_PROBE =
   /(?:union(?:\s+all)?\s+select|information_schema|waitfor\s+delay|sleep\s*\(\d+\)|benchmark\s*\(|<script[\s>]|javascript\s*:)/i;
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   _maybeCleanupLocal();
   const { pathname } = request.nextUrl;
   const ip = getClientIP(request);
