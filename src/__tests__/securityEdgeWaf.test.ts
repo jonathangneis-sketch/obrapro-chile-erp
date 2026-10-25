@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { proxy } from "@/proxy";
+import { middleware as proxy } from "@/middleware";
 
 // Mock de verifySession
 vi.mock("@/lib/auth/verifySession", () => ({
@@ -22,7 +22,7 @@ function createMockRequest(url: string, headers: Record<string, string> = {}) {
   });
 }
 
-describe("Security Edge WAF (proxy.ts)", () => {
+describe("Security Edge WAF (middleware.ts)", () => {
   it("bloquea escáneres maliciosos conocidos por User-Agent", async () => {
     const scanners = [
       "sqlmap/1.5#stable",
