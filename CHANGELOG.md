@@ -22,6 +22,17 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.3] - 2026-10-25
+
+Arregla el empaquetado en Vercel.
+
+- **El deploy fallaba con `ENOENT .next/server/proxy.js`.** El build compilaba,
+  pero el empaquetador de Vercel todavía no reconoce la convención `proxy.ts` de
+  Next 16: busca el fuente `middleware.*` para asociar la función y no encuentra
+  la salida. Se renombra `src/proxy.ts` a `src/middleware.ts` (Next 16 acepta
+  ambas y prohíbe tenerlas juntas) y la función pasa a llamarse `middleware`.
+  La lógica de rate limiting, WAF y sesión es idéntica.
+
 ## [0.34.2] - 2026-10-25
 
 Deja el proyecto instalable y desplegable desde cero.
