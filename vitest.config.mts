@@ -5,6 +5,11 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    // Las pruebas de firma generan pares RSA de 2048 bits y certificados P12 en
+    // memoria. Con la suite completa en paralelo superan los 5 s por defecto y
+    // fallaban de forma intermitente por timeout, no por un error real.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
     // Se parte de configDefaults.exclude: definir `exclude` REEMPLAZA los
     // defaults de Vitest en vez de sumarse a ellos.
     exclude: [
