@@ -22,6 +22,16 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.6] - 2026-10-25
+
+- **El build limpio de Vercel fallaba al tipar jsPDF.** `@types/jspdf@1.x`
+  —obsoleto: jsPDF 3 trae sus propios tipos— se fusionaba con la declaración
+  del paquete y hacía que `new jsPDF()` se tipara como el namespace del módulo
+  (`Argument of type 'import("jspdf")' is not assignable...`). En local pasaba
+  por la caché incremental de TypeScript; en Vercel, que compila desde cero,
+  rompía el type check y abortaba el deploy. Se elimina la dependencia
+  obsoleta y se verificó con `npm ci` + build limpio.
+
 ## [0.34.5] - 2026-10-25
 
 Ingreso con Google en producción.
