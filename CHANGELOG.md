@@ -22,6 +22,24 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.5] - 2026-10-25
+
+Ingreso con Google en producción.
+
+- **Firebase Auth no autorizaba el dominio de producción.** Solo estaban
+  `localhost` y los dominios de Firebase, así que el SDK devolvía
+  `auth/unauthorized-domain` antes de llegar a Google. Se agregaron
+  `obrapro-chile.vercel.app` y los alias del proyecto a `authorizedDomains`
+  (PATCH 200 verificado).
+- **Cuentas que ya tienen contraseña.** Si el correo de Google pertenece a una
+  cuenta con contraseña, Firebase responde
+  `auth/account-exists-with-different-credential`. Ahora el formulario precarga
+  ese correo y, al ingresar la contraseña, vincula Google automáticamente a la
+  misma cuenta (`src/lib/auth/google.ts`). Solo vincula si el correo coincide;
+  si la vinculación falla, el ingreso igual se completa.
+- Mensajes de error más precisos (`src/lib/auth/mensajeErrorAuth.ts`) y pruebas
+  de los helpers nuevos.
+
 ## [0.34.4] - 2026-10-25
 
 - **Next 16.0.0-canary.18 → 16.4.3 (estable).** Vercel rechaza desplegar

@@ -32,6 +32,7 @@ import {
   registrarIntentoFallido,
   segundosRestantes,
 } from "@/lib/auth/intentosLogin";
+import { interpretarErrorGoogle } from "@/lib/auth/errorGoogle";
 
 const PASSWORD_MIN_LENGTH = LARGO_MINIMO_CLAVE_PANEL;
 
@@ -120,9 +121,19 @@ export default function LoginPage({
 
     try {
       setLoading(true);
-      await signInWithEmail(email, password);
+      const resultado = await signInWithEmail(email, password);
       guardarEstadoIntentos({ intentos: 0, bloqueadoHasta: 0 });
-      toast.success("¡Bienvenido de vuelta!");
+      if (resultado.googleVinculado) {
+        toast.success(
+          "Listo: tu cuenta de Google quedó vinculada. La próxima vez entra directo con Google.",
+        );
+      } else if (resultado.googlePendiente) {
+        toast.warning(
+          "Entraste, pero no se pudo vincular Google. Vuelve a intentarlo desde aquí.",
+        );
+      } else {
+        toast.success("¡Bienvenido de vuelta!");
+      }
       window.location.href = "/dashboard";
     } catch (err: unknown) {
       const estado = registrarIntentoFallido(leerEstadoIntentos());
@@ -250,24 +261,14 @@ export default function LoginPage({
       setLoading(true);
       await signInWithGoogle();
     } catch (err: unknown) {
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? (err as { code?: string }).code
-          : undefined;
-      const message =
-        (typeof err === "object" && err !== null && "message" in err
-          ? (err as { message?: string }).message
-          : undefined) || "";
-      // Si viene con código, lo mapeamos; si no, dejamos el mensaje genérico
-      if (code === "auth/popup-closed-by-user") {
-        // silencio según regla
-      } else if (code) {
-        const { mensajeErrorAuth } = await import("@/lib/auth/mensajeErrorAuth");
-        const m = mensajeErrorAuth(code);
-        if (m) toast.error(m);
-      } else {
-        toast.error("Error al iniciar sesión con Google. Intenta nuevamente.");
+      const { email: emailGoogle, mensaje } = interpretarErrorGoogle(err);
+      if (emailGoogle) {
+        // El correo ya tiene contraseña: lo dejamos escrito para que el
+        // usuario solo agregue la clave y se vincule Google automáticamente.
+        setEmail(emailGoogle);
+        setActiveTab("login");
       }
+      if (mensaje) toast.error(mensaje, { duration: 10000 });
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   debeBorrarSesionServidor,
   debeSincronizarSesion,
@@ -22,6 +28,11 @@ import {
   sendEmailVerification,
   updateProfile,
 } from "firebase/auth";
+import {
+  credencialGoogleDeError,
+  vincularCredencialGoogle,
+  type CredencialGooglePendiente,
+} from "@/lib/auth/google";
 import { auth, googleProvider, db } from "@/lib/firebase";
 import { organizacionService } from "@/lib/services/organizacionService";
 import { clearOfflineQueue } from "@/lib/services/offlineQueueService";
@@ -57,7 +68,10 @@ interface AuthContextType {
   error: string | null;
   signInWithGoogle: () => Promise<void>;
   signInAsGuest: () => Promise<void>;
-  signInWithEmail: (email: string, pass: string) => Promise<void>;
+  signInWithEmail: (
+    email: string,
+    pass: string,
+  ) => Promise<{ googleVinculado: boolean; googlePendiente: boolean }>;
   signUpWithEmail: (email: string, pass: string, name: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -159,6 +173,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const allowDemoMode =
     !isFirebaseConfigured && process.env.NODE_ENV !== "production";
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
+
+  /**
+   * Credencial de Google pendiente cuando Firebase responde
+   * `auth/account-exists-with-different-credential`: ese correo ya tiene una
+   * cuenta con contraseña y Firebase no permite dos cuentas para el mismo
+   * email. Se guarda para vincularla en cuanto el usuario ingrese su
+   * contraseña, sin obligarlo a repetir el flujo de Google.
+   */
+  const credencialGooglePendiente =
+    useRef<CredencialGooglePendiente | null>(null);
+  /**
+   * Correo al que pertenece esa credencial. Solo se vincula si el usuario
+   * inicia sesión con el MISMO correo: vincular la cuenta de Google de una
+   * persona a la cuenta de otra sería un error difícil de detectar.
+   */
+  const emailGooglePendiente = useRef<string | null>(null);
 
   useEffect(() => {
     if (sesion) {
@@ -423,6 +453,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           typeof err === "object" && err !== null && "code" in err
             ? (err as { code: string }).code
             : undefined;
+
+        /**
+         * El correo de Google ya existe como cuenta con contraseña. Firebase
+         * no permite dos cuentas para el mismo email, así que hay que vincular
+         * el proveedor. Guardamos la credencial para vincularla en cuanto el
+         * usuario escriba su contraseña en este mismo formulario: así no tiene
+         * que repetir el flujo de Google ni crear otra cuenta.
+         */
+        if (code === "auth/account-exists-with-different-credential") {
+          const pendiente = credencialGoogleDeError(err);
+          if (pendiente) {
+            credencialGooglePendiente.current = pendiente;
+            emailGooglePendiente.current = pendiente.email;
+          }
+        }
+
         // Para estos códigos, reintentar con redirect
         if (
           code === "auth/popup-blocked" ||
@@ -541,9 +587,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           getIdToken: async () => "",
         };
         setUser(demoUser as unknown as User);
-        return;
+        return { googleVinculado: false, googlePendiente: false };
       }
       await signInWithEmailAndPassword(auth, email, pass);
+
+      /**
+       * Si veníamos de un intento con Google sobre un correo que ya tiene
+       * contraseña, este es el momento de vincular ambos proveedores. El
+       * helper solo vincula cuando el correo coincide y nunca lanza: si falla,
+       * el ingreso con contraseña igual se completa.
+       */
+      const resultado = auth.currentUser
+        ? await vincularCredencialGoogle(
+            auth.currentUser,
+            credencialGooglePendiente.current,
+            email,
+          )
+        : { vinculado: false, pendiente: false };
+      credencialGooglePendiente.current = null;
+      emailGooglePendiente.current = null;
+
+      return {
+        googleVinculado: resultado.vinculado,
+        googlePendiente: resultado.pendiente,
+      };
     } catch (err: unknown) {
       /**
        * Segundo factor (Parte C, punto 4). Si el rol exige MFA y la cuenta lo
