@@ -324,7 +324,7 @@ export function createEmptyRow(
   return {
     id: generateRowId(),
     type,
-    quantity: "",
+    quantity: "1",
     powerW: "",
     lengthM: "",
     phases: 1,
@@ -339,6 +339,15 @@ export function createEmptyRow(
     motorIn: "",
     partida: "Directa",
   };
+}
+
+/**
+ * Normaliza la fase que llega de un `<select>` (`"1"` / `"3"`) al tipo del
+ * modelo. Sin esto, `phases` quedaba como texto y la detección de tablero
+ * trifásico (`phases === 3`) nunca se cumplía.
+ */
+export function normalizarFase(valor: string | number): 1 | 3 {
+  return Number(valor) === 3 ? 3 : 1;
 }
 
 /**
@@ -415,9 +424,19 @@ export function useElectricalState(externalProjectId?: string) {
     setEstado(
       (prev) => ({
         ...prev,
-        rows: prev.rows.map((r) =>
-          r.id === id ? { ...r, [field]: value } : r,
-        ),
+        rows: prev.rows.map((r) => {
+          if (r.id !== id) return r;
+          /**
+           * Un `<select>` entrega `"1"` o `"3"` (texto), pero `phases` es
+           * `1 | 3`. Antes el valor quedaba como string y las comparaciones
+           * `phases === 3` —incluida la que decide si el tablero es trifásico—
+           * eran siempre falsas. Se normaliza en el único punto de escritura.
+           */
+          if (field === "phases") {
+            return { ...r, phases: normalizarFase(value) };
+          }
+          return { ...r, [field]: value };
+        }),
       }),
       `Actualización de circuito ${id.split("_").pop()}`,
     );
@@ -444,7 +463,7 @@ export function useElectricalState(externalProjectId?: string) {
 
   const { calculatedCircuits, summary, rawAudit } = useMemo(() => {
     // Determinar si hay algún circuito trifásico → sistema 380V
-    const hasTrifasico = rows.some((r) => r.phases === 3);
+    const hasTrifasico = rows.some((r) => normalizarFase(r.phases) === 3);
     const systemVoltage = hasTrifasico
       ? SYSTEM_VOLTAGE_TRI
       : SYSTEM_VOLTAGE_MONO;
@@ -484,7 +503,7 @@ export function useElectricalState(externalProjectId?: string) {
             parseInputSafe(r.powerW) * (parseInputSafe(r.quantity) || 1),
           lengthMeters: parseInputSafe(r.lengthM) || 10,
           location: "INTERIOR" as const,
-          phases: (r.phases || 1) as 1 | 3,
+          phases: normalizarFase(r.phases),
           cantidadCentros: parseInputSafe(r.quantity) || 1,
 
           centrosPort: parseInputSafe(r.centrosPort || "0"),
@@ -559,12 +578,12 @@ export function useElectricalState(externalProjectId?: string) {
         currentA: res.currentIn,
         spec: {
           sectionMm2: comp.sectionMm2,
-          breakerLabel: `${r.phases === 3 ? "3" : "1"}x${comp.disyuntorAmp}A, C, 6kA`,
+          breakerLabel: `${normalizarFase(r.phases) === 3 ? "3" : "1"}x${comp.disyuntorAmp}A, C, 6kA`,
           breakerAmperes: comp.disyuntorAmp,
           conductorTipo: comp.conductorTipo,
           canalizacionId: comp.canalizacionId,
           diferencialLabel: diff
-            ? `${r.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA`
+            ? `${normalizarFase(r.phases) === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA`
             : "—",
         },
         voltageDrop: {

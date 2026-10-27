@@ -11,7 +11,7 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Lock, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
@@ -60,6 +60,10 @@ const MARCA_ESTADO: Record<EstadoPaso, { etiqueta: string; clase: string }> = {
   },
   pendiente: { etiqueta: "Pendiente", clase: "text-[var(--text-muted)]" },
   opcional: { etiqueta: "Opcional", clase: "text-[var(--text-muted)]" },
+  bloqueado: {
+    etiqueta: "Bloqueado",
+    clase: "text-[var(--status-warning)]",
+  },
 };
 
 function MarcaPaso({ estado, numero }: { estado: EstadoPaso; numero: number }) {
@@ -82,6 +86,16 @@ function MarcaPaso({ estado, numero }: { estado: EstadoPaso; numero: number }) {
         aria-hidden
       >
         !
+      </span>
+    );
+  }
+  if (estado === "bloqueado") {
+    return (
+      <span
+        className={`${base} border-[var(--status-warning)] text-[var(--status-warning)]`}
+        aria-hidden
+      >
+        <Lock size={11} />
       </span>
     );
   }

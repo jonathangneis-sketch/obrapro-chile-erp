@@ -44,10 +44,10 @@ import {
   planIncluyeModulo,
   type ModuloPlan,
 } from "@/lib/domain/billing/moduloAcceso";
-import { version } from "../../package.json";
+import paquete from "../../package.json";
 
 /** Versión publicada, tal cual está en `package.json`. */
-export const VERSION_APP: string = version;
+export const VERSION_APP: string = paquete.version;
 
 /** Destino al que lleva un ítem bloqueado por el plan. */
 export const HREF_PLANES = "/dashboard/billing";
@@ -193,7 +193,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
     seccion: "administracion",
     permiso: "reportes",
     moduloPlan: "bi",
-    matchPrefix: ["/dashboard/reportes", "/dashboard/ia"],
+    matchPrefix: ["/dashboard/reportes"],
   },
 ];
 

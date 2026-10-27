@@ -479,12 +479,14 @@ export function MemoriaElectricaVista({
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 md:px-10 py-8 space-y-8 overflow-hidden">
-      <AvisoMotorObsoleto
-        projectId={activeProject?.id ?? projectId ?? null}
-        herramienta="electrico"
-        metadata={metadataMotor}
-        correccion="En 0.28.0 se corrigió la tensión usada para circuitos monofásicos en tableros trifásicos: los estados anteriores podían calcularlos a 380 V en vez de 220 V."
-      />
+      {rows.length > 0 && (
+        <AvisoMotorObsoleto
+          projectId={activeProject?.id ?? projectId ?? null}
+          herramienta="electrico"
+          metadata={metadataMotor}
+          correccion="En 0.28.0 se corrigió la tensión usada para circuitos monofásicos en tableros trifásicos: los estados anteriores podían calcularlos a 380 V en vez de 220 V."
+        />
+      )}
       {ver.cabecera && (
         <>
           {/* Header */}

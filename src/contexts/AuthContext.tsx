@@ -71,7 +71,13 @@ interface AuthContextType {
   signInWithEmail: (
     email: string,
     pass: string,
-  ) => Promise<{ googleVinculado: boolean; googlePendiente: boolean }>;
+  ) => Promise<{
+    googleVinculado: boolean;
+    googlePendiente: boolean;
+    sesionServidor: boolean;
+  }>;
+  /** Fuerza la emisión de la cookie `__session` y confirma si quedó lista. */
+  sincronizarSesionServidor: () => Promise<boolean>;
   signUpWithEmail: (email: string, pass: string, name: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -89,40 +95,44 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 async function setSessionCookie(
   user: User | null,
   { forzar = false }: { forzar?: boolean } = {},
-): Promise<void> {
+): Promise<boolean> {
   try {
     if (user === null) {
-      if (!debeBorrarSesionServidor({ forzar })) return;
-      await fetch("/api/auth/session", { method: "DELETE" });
+      if (!debeBorrarSesionServidor({ forzar })) return true;
+      const res = await fetch("/api/auth/session", { method: "DELETE" });
       escribirMarcaSesion(false);
       escribirSyncSesion(null);
-    } else {
-      const idToken = await user.getIdToken();
-      if (!idToken) return; // Demo stub sin token real — no hay cookie que setear
-      const huella = await huellaToken(idToken);
-      if (
-        !forzar &&
-        !debeSincronizarSesion(
-          huella,
-          window.location.pathname,
-          Date.now(),
-          leerSyncSesion(),
-        )
-      ) {
-        return;
-      }
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      });
-      if (res.ok) {
-        escribirMarcaSesion(true);
-        escribirSyncSesion(huella);
-      }
+      return res.ok;
     }
+    const idToken = await user.getIdToken();
+    if (!idToken) return true; // Demo stub sin token real — no hay cookie que setear
+    const huella = await huellaToken(idToken);
+    if (
+      !forzar &&
+      !debeSincronizarSesion(
+        huella,
+        window.location.pathname,
+        Date.now(),
+        leerSyncSesion(),
+      )
+    ) {
+      return true;
+    }
+    const res = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken }),
+    });
+    if (res.ok) {
+      escribirMarcaSesion(true);
+      escribirSyncSesion(huella);
+      return true;
+    }
+    return false;
   } catch {
-    // Non-fatal: el proxy revalidará en la próxima request
+    // Non-fatal: el proxy revalidará en la próxima request.
+    // Quien necesita la cookie para navegar (login) recibe `false` y no navega.
+    return false;
   }
 }
 
@@ -587,9 +597,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           getIdToken: async () => "",
         };
         setUser(demoUser as unknown as User);
-        return { googleVinculado: false, googlePendiente: false };
+        return {
+          googleVinculado: false,
+          googlePendiente: false,
+          sesionServidor: true,
+        };
       }
       await signInWithEmailAndPassword(auth, email, pass);
+
+      /**
+       * Se espera la cookie `__session` ANTES de devolver el control. Antes el
+       * login navegaba a /dashboard mientras `onAuthStateChanged` todavía
+       * emitía la cookie: si el proxy llegaba primero, devolvía a /login y el
+       * efecto de esa pantalla volvía a mandar a /dashboard, en bucle. Con 10
+       * solicitudes por minuto en `/api/auth/*` y `/login`, ese bucle además
+       * agotaba el límite y dejaba el acceso roto hasta esperar.
+       */
+      const sesionServidor = auth.currentUser
+        ? await setSessionCookie(auth.currentUser, { forzar: true })
+        : false;
 
       /**
        * Si veníamos de un intento con Google sobre un correo que ya tiene
@@ -610,6 +636,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return {
         googleVinculado: resultado.vinculado,
         googlePendiente: resultado.pendiente,
+        sesionServidor,
       };
     } catch (err: unknown) {
       /**
@@ -754,6 +781,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearError = () => setError(null);
 
+  /**
+   * Fuerza la sincronización de la cookie de servidor y devuelve si quedó
+   * lista. Lo usan el login/registro (antes de navegar) y el efecto de /login
+   * para reparar una sesión de Firebase sin cookie sin caer en un bucle.
+   */
+  const sincronizarSesionServidor = async (): Promise<boolean> => {
+    if (!auth.currentUser) return false;
+    return setSessionCookie(auth.currentUser, { forzar: true });
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -765,6 +802,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         signInAsGuest,
         signInWithEmail,
+        sincronizarSesionServidor,
         signUpWithEmail,
         resetPassword,
         signOut,

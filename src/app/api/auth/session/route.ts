@@ -76,6 +76,20 @@ export async function POST(request: NextRequest) {
     });
 
     /**
+     * Marca legible por el cliente (NO concede acceso: el proxy solo valida
+     * `__session`). Sirve para que /login compruebe que la cookie HttpOnly ya
+     * existe antes de navegar al panel y no entre en un bucle de redirección
+     * cuando la petición de sesión falla o llega tarde.
+     */
+    response.cookies.set("session_active", "1", {
+      httpOnly: false,
+      secure: IS_PRODUCTION,
+      sameSite: "strict",
+      maxAge: 60 * 60,
+      path: "/",
+    });
+
+    /**
      * Registro de accesos al panel (Parte C, punto 8). Este es el punto exacto
      * en que un login se completa, así que aquí se deja la huella: hora, IP,
      * dispositivo y si es un equipo ya visto. Si es la primera vez que aparece

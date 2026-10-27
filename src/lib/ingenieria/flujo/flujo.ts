@@ -8,7 +8,16 @@
  */
 
 export type EstadoPaso =
-  "pendiente" | "completo" | "con-problemas" | "opcional";
+  | "pendiente"
+  | "completo"
+  | "con-problemas"
+  | "opcional"
+  /**
+   * El usuario ya visitó el paso, pero un paso requerido anterior sigue
+   * pendiente. Evita el mensaje engañoso "Completo" en un paso que aún no se
+   * puede considerar cerrado.
+   */
+  | "bloqueado";
 
 export interface DefinicionPaso {
   id: string;
@@ -83,23 +92,57 @@ export function normalizarEstadoFlujo(
   };
 }
 
-/** Calcula el estado de cada paso a partir de los pendientes y los pasos visitados. */
+/**
+ * Calcula el estado de cada paso a partir de los pendientes y los pasos
+ * visitados.
+ *
+ * Un paso visitado y sin pendientes propios solo se marca `completo` si todos
+ * los pasos requeridos anteriores también están cerrados. Si falta un paso
+ * anterior, queda `bloqueado`: el usuario puede visitarlo y escribir, pero la
+ * UI no debe venderlo como terminado. Los pasos opcionales no bloquean a los
+ * siguientes.
+ */
 export function estadoDePasos(
   pasos: readonly DefinicionPaso[],
   pendientes: readonly Pendiente[],
   visitados: readonly string[],
 ): Record<string, EstadoPaso> {
   const resultado: Record<string, EstadoPaso> = {};
-  for (const paso of pasos) {
+
+  for (let i = 0; i < pasos.length; i++) {
+    const paso = pasos[i];
     const suyos = pendientes.filter((p) => p.pasoId === paso.id);
-    if (suyos.some((p) => p.tipo === "problema"))
+
+    if (suyos.some((p) => p.tipo === "problema")) {
       resultado[paso.id] = "con-problemas";
-    else if (suyos.length > 0) resultado[paso.id] = "pendiente";
-    else if (paso.opcional && !visitados.includes(paso.id))
+      continue;
+    }
+    if (suyos.length > 0) {
+      resultado[paso.id] = "pendiente";
+      continue;
+    }
+    if (paso.opcional && !visitados.includes(paso.id)) {
       resultado[paso.id] = "opcional";
-    else if (visitados.includes(paso.id)) resultado[paso.id] = "completo";
-    else resultado[paso.id] = "pendiente";
+      continue;
+    }
+    if (!visitados.includes(paso.id)) {
+      resultado[paso.id] = "pendiente";
+      continue;
+    }
+
+    const requisitoAbierto = pasos.slice(0, i).some((anterior) => {
+      if (anterior.opcional) return false;
+      const estado = resultado[anterior.id];
+      return (
+        estado === "pendiente" ||
+        estado === "con-problemas" ||
+        estado === "bloqueado"
+      );
+    });
+
+    resultado[paso.id] = requisitoAbierto ? "bloqueado" : "completo";
   }
+
   return resultado;
 }
 

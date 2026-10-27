@@ -216,7 +216,12 @@ export default function EquipoPage() {
       const idToken = await user.getIdToken();
       const headers = { Authorization: `Bearer ${idToken}` };
 
-      const resM = await fetch("/api/org/members", { headers });
+      // Miembros e invitaciones son independientes: se piden en paralelo para
+      // que la pantalla no espere dos viajes secuenciales (antes tardaba >5 s).
+      const [resM, resI] = await Promise.all([
+        fetch("/api/org/members", { headers }),
+        fetch("/api/org/invitations", { headers }).catch(() => null),
+      ]);
       if (!resM.ok) {
         throw new Error(await mensajeDeError(resM, "No se pudo cargar el equipo."));
       }
@@ -233,13 +238,19 @@ export default function EquipoPage() {
 
       // Las invitaciones las puede ver cualquier miembro, pero un fallo aquí no
       // debe esconder a los miembros: se avisa y se sigue.
-      const resI = await fetch("/api/org/invitations", { headers });
-      if (resI.ok) {
+      if (resI?.ok) {
         const json = (await resI.json()) as { invitaciones?: InvitacionPendiente[] };
         setPendientes(json.invitaciones ?? []);
       } else {
         setPendientes([]);
-        toast.error(await mensajeDeError(resI, "No se pudieron cargar las invitaciones pendientes."));
+        toast.error(
+          resI
+            ? await mensajeDeError(
+                resI,
+                "No se pudieron cargar las invitaciones pendientes.",
+              )
+            : "No se pudieron cargar las invitaciones pendientes.",
+        );
       }
     } catch (error) {
       console.error("Error cargando equipo", error);
@@ -427,12 +438,58 @@ export default function EquipoPage() {
 
   const modulosSeleccionado = useMemo(() => modulosDeRol(selectedRole.id), [selectedRole]);
 
+  // El encabezado se dibuja en todos los estados. Antes, mientras cargaba, la
+  // pantalla no tenía ni título ni contexto: en una red lenta parecía vacía.
+  const encabezadoEquipo = (
+    <EncabezadoPagina
+      seccion="Configuración"
+      icono={Users}
+      titulo="Equipo"
+      descripcion={
+        orgNombre ? (
+          <>
+            Miembros de{" "}
+            <strong className="text-[var(--text-primary)]">{orgNombre}</strong>{" "}
+            e invitaciones activas.
+          </>
+        ) : (
+          "Miembros e invitaciones de tu organización."
+        )
+      }
+      acciones={
+        puedeGestionar ? (
+          <button
+            onClick={openModal}
+            className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
+          >
+            <UserPlus size={16} aria-hidden /> Invitar Miembro
+          </button>
+        ) : undefined
+      }
+    />
+  );
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <p className="text-[var(--text-muted)] text-sm animate-pulse">
-          Cargando equipo…
-        </p>
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 space-y-8">
+        {encabezadoEquipo}
+        <div
+          role="status"
+          aria-live="polite"
+          className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-5"
+        >
+          <p className="text-sm text-[var(--text-secondary)] animate-pulse">
+            Cargando equipo y permisos…
+          </p>
+          <div className="mt-4 space-y-3" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-12 animate-pulse bg-[var(--bg-elevated)]"
+              />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -475,28 +532,7 @@ export default function EquipoPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 space-y-8">
-      <EncabezadoPagina
-        seccion="Configuración"
-        icono={Users}
-        titulo="Equipo"
-        descripcion={
-          <>
-            Miembros de{" "}
-            <strong className="text-[var(--text-primary)]">{orgNombre}</strong>{" "}
-            e invitaciones activas.
-          </>
-        }
-        acciones={
-          puedeGestionar ? (
-            <button
-              onClick={openModal}
-              className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
-            >
-              <UserPlus size={16} aria-hidden /> Invitar Miembro
-            </button>
-          ) : undefined
-        }
-      />
+      {encabezadoEquipo}
 
       {/* Tabla de miembros activos */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden shadow-[var(--shadow-card)]">

@@ -22,6 +22,64 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.7] - 2026-10-26
+
+- **«Circuitos» dejó de ser una tabla rota.** El paso reutilizaba la tabla
+  histórica de la memoria eléctrica: trece columnas y 1.200 px mínimos dentro
+  de una columna de ~400 px, con la fila vacía fuera del área visible. Ahora
+  cada circuito es una ficha apilable (identificación, entradas y resultado del
+  motor), el estado vacío explica qué falta y ofrece «Cargar plantilla» o
+  «Circuito en blanco». Los circuitos incompletos muestran ayuda en vez de un
+  resultado inventado y las cifras de potencia/demanda quedan en «—» hasta que
+  exista al menos un circuito completo.
+- **La fase de un circuito se guardaba como texto.** El `<select>` entregaba
+  `"1"`/`"3"` y las comparaciones `phases === 3` —incluida la que decide si el
+  tablero es trifásico— nunca se cumplían. Se normaliza en el único punto de
+  escritura y en la construcción de la entrada del motor.
+- **El Asistente IA Normativo ya tiene pantalla propia.** `/dashboard/ia`
+  redirigía en silencio a Reportes. La nueva vista consulta `/api/ai` con el
+  JWT de la sesión, muestra el plan real, especialidades y sugerencias, y
+  comparte con el copiloto el mismo lenguaje visual, el Markdown seguro y el
+  bloqueo por plan.
+- **El Copiloto IA del proyecto dejó de consumir una consulta al abrirse.** El
+  gauge de salud se calcula con `action: "health_score"` sobre datos reales del
+  ERP, sin gastar una llamada a Gemini. La pantalla se reescribió con el mismo
+  estándar del asistente global: estados 401/403/429 accionables, cancelación
+  sin burbujas vacías y un panel de plan coherente.
+- **El gate de IA ahora es server-side.** `/api/ai` y `/api/copiloto` validan
+  el JWT, aplican rate limit y verifican el feature `ia` del plan antes de
+  llamar al proveedor; la organización se deriva del token, no del body.
+- **El stepper distingue un paso bloqueado.** Un paso visitado con
+  prerrequisitos requeridos pendientes se muestra con candado en vez de
+  aparentar que está listo.
+- **Equipo carga miembros e invitaciones en paralelo** y mantiene el
+  encabezado visible mientras espera, en lugar de dejar la pantalla sin título
+  durante varios segundos.
+- **El login dejó de rebotar entre `/login` y `/dashboard`.** `signInWithEmail`
+  ahora espera la cookie `__session` antes de navegar y devuelve si quedó lista;
+  si el `POST /api/auth/session` falla, no se navega y se muestra un mensaje
+  claro (el usuario ya está autenticado en Firebase, reintentar no vuelve a
+  pedir la contraseña). `/login` solo auto-redirige con la cookie confirmada y
+  nunca con `callbackUrl`, que es justamente la señal de que el proxy rechazó
+  la sesión. Además, la ruta emite una marca legible `session_active` —sin
+  valor de autenticación— para que el cliente pueda comprobarla sin leer la
+  cookie HttpOnly.
+- **El copiloto ya no corta respuestas válidas a los 30 s.** `streamGemini`
+  usaba `AbortSignal.timeout(30_000)` sobre el mismo stream: una consulta que
+  tardaba 35 s llegaba como «The operation was aborted due to timeout» en
+  inglés. Ahora hay un solo reloj (50 s, bajo `maxDuration`), la cancelación del
+  cliente se propaga al proveedor y los 503/429 se reintentan con backoff.
+- **La IA distingue una saturación del proveedor de un error del ERP.** `/api/ai`
+  y `/api/copiloto` reintentan fallos transitorios y, si persisten, responden
+  503 con «El servicio de IA está temporalmente saturado. Intenta de nuevo en
+  unos minutos.» en vez de un 500 genérico o del mensaje crudo en inglés.
+- **Los formularios de login y registro declaran `method="post"`.** Sin el
+  atributo, un envío nativo (por ejemplo, antes de hidratar) podía exponer las
+  credenciales en la URL.
+- Se corrigió el import de `package.json` que webpack marcaba como export
+  nombrado no soportado a largo plazo y se tipó el error del stream del copiloto
+  sin `any`.
+
 ## [0.34.6] - 2026-10-25
 
 - **El build limpio de Vercel fallaba al tipar jsPDF.** `@types/jspdf@1.x`

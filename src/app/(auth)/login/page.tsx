@@ -2,7 +2,6 @@
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import React, { use, useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -33,22 +32,20 @@ import {
   segundosRestantes,
 } from "@/lib/auth/intentosLogin";
 import { interpretarErrorGoogle } from "@/lib/auth/errorGoogle";
+import { useRedireccionLogin } from "@/hooks/useRedireccionLogin";
 
 const PASSWORD_MIN_LENGTH = LARGO_MINIMO_CLAVE_PANEL;
 
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; callbackUrl?: string }>;
 }) {
   // /login?tab=register abre directamente el registro (lo usan los botones de la landing).
-  const { tab } = use(searchParams);
-  const router = useRouter();
+  const { tab, callbackUrl } = use(searchParams);
   const {
-    user,
-    sesion,
-    loading: authLoading,
     signInWithEmail,
+    sincronizarSesionServidor,
     signInWithGoogle,
     signInAsGuest,
     signUpWithEmail,
@@ -76,14 +73,7 @@ export default function LoginPage({
 
   const [segundosBloqueo, setSegundosBloqueo] = useState(0);
 
-  useEffect(() => {
-    if (loading || authLoading) return;
-    if (user && sesion?.organizationId) {
-      router.replace("/dashboard");
-    } else if (user && !sesion?.organizationId) {
-      router.replace("/onboarding");
-    }
-  }, [user, sesion, loading, authLoading, router]);
+  useRedireccionLogin({ loading, callbackUrl });
 
   useEffect(() => {
     const estado = leerEstadoIntentos();
@@ -123,6 +113,16 @@ export default function LoginPage({
       setLoading(true);
       const resultado = await signInWithEmail(email, password);
       guardarEstadoIntentos({ intentos: 0, bloqueadoHasta: 0 });
+      if (!resultado.sesionServidor) {
+        // Sin cookie no se navega: el proxy devolvería a /login y se produciría
+        // un bucle. El usuario ya está autenticado en Firebase; reintentar aquí
+        // solo vuelve a pedir la cookie (no la contraseña).
+        toast.error(
+          "No se pudo establecer la sesión segura. Espera unos segundos e inténtalo de nuevo.",
+          { duration: 8000 },
+        );
+        return;
+      }
       if (resultado.googleVinculado) {
         toast.success(
           "Listo: tu cuenta de Google quedó vinculada. La próxima vez entra directo con Google.",
@@ -134,7 +134,7 @@ export default function LoginPage({
       } else {
         toast.success("¡Bienvenido de vuelta!");
       }
-      window.location.href = "/dashboard";
+      window.location.replace("/dashboard");
     } catch (err: unknown) {
       const estado = registrarIntentoFallido(leerEstadoIntentos());
       guardarEstadoIntentos(estado);
@@ -225,8 +225,14 @@ export default function LoginPage({
         });
         if (!claimRes.ok) throw new Error("Error activando organización.");
         await currentUser.getIdToken(true);
+        const sesionLista = await sincronizarSesionServidor();
+        if (!sesionLista) {
+          throw new Error(
+            "La cuenta se creó, pero no se pudo establecer la sesión segura. Ingresa con tu correo.",
+          );
+        }
         toast.success("Cuenta creada con éxito");
-        window.location.href = "/dashboard";
+        window.location.replace("/dashboard");
       }
     } catch (err: unknown) {
       toast.error(
@@ -393,6 +399,7 @@ export default function LoginPage({
           {activeTab === "login" && (
             <form
               onSubmit={handleLogin}
+              method="post"
               id="panel-login"
               role="tabpanel"
               aria-labelledby="tab-login"
@@ -504,6 +511,7 @@ export default function LoginPage({
           {activeTab === "register" && (
             <form
               onSubmit={handleRegister}
+              method="post"
               id="panel-register"
               role="tabpanel"
               aria-labelledby="tab-register"

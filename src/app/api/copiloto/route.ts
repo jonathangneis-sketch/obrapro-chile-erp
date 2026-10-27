@@ -1,7 +1,7 @@
 /**
  * OBRAPRO CHILE — API: Copiloto IA
  * POST /api/copiloto
- * Body: { proyectoId, message, action?, orgId }
+ * Body: { proyectoId, message, action? }  (la organizacion sale del JWT)
  *
  * ✅ Gemini 2.5 Flash — streaming SSE
  * ✅ Context builder: lee Firestore (presupuesto, APUs, partes, RDIs, pagos)
@@ -34,6 +34,9 @@ import {
 // 🔐 Verificación criptográfica real del JWT de Firebase (reemplaza hasValidSession)
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import { modeloActual } from "@/lib/ai/asistentes/gemini";
+import { withRetry } from "@/lib/infrastructure/retry";
+import { getActivePlan } from "@/lib/services/planService";
+import { planLimits } from "@/types/billing";
 
 const COPILOTO_RATE_LIMIT = { windowMs: 60 * 60_000, max: 60 }; // 60 req/hora
 export const maxDuration = 60;
@@ -444,6 +447,7 @@ async function* streamGemini(
   context: string,
   userMessage: string,
   apiKey: string,
+  signal: AbortSignal,
 ): AsyncGenerator<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modeloActual())}:streamGenerateContent?key=${apiKey}&alt=sse`;
 
@@ -473,12 +477,35 @@ async function* streamGemini(
     ],
   };
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30_000),
-  });
+  const res = await withRetry(
+    async () => {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        /**
+         * El límite total lo controla la ruta (50 s, por debajo de
+         * maxDuration=60). Antes había aquí un `AbortSignal.timeout(30_000)`
+         * que cortaba la MISMA respuesta en streaming a los 30 s: una consulta
+         * válida que tardaba 35 s llegaba al usuario como "The operation was
+         * aborted due to timeout" en inglés, aunque Gemini estuviera
+         * respondiendo. Un solo reloj, una sola cancelación.
+         */
+        signal,
+      });
+      // 503/429 del proveedor son transitorios. Se lanza con el status para
+      // que withRetry lo reconozca; el resto de errores se resuelve fuera.
+      if (r.status === 429 || r.status === 500 || r.status === 503) {
+        const errText = await r.text().catch(() => "Error desconocido");
+        throw Object.assign(
+          new Error(`Gemini API error ${r.status}: ${errText.slice(0, 200)}`),
+          { status: r.status },
+        );
+      }
+      return r;
+    },
+    { retries: 2, baseDelayMs: 500, maxDelayMs: 2000 },
+  );
 
   if (!res.ok || !res.body) {
     const errText = await res.text().catch(() => "Error desconocido");
@@ -527,6 +554,23 @@ export async function POST(req: NextRequest) {
   const rl = await checkRateLimitAsync(`copiloto:${ip}`, COPILOTO_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
+  // Enforcement de plan server-side. La UI puede esconder el copiloto, pero un
+  // cliente manipulado no debe poder consumir IA sin el feature habilitado.
+  const orgId = authResult.organizationId;
+  if (orgId) {
+    const plan = await getActivePlan(orgId);
+    if (!planLimits(plan).ia) {
+      return Response.json(
+        {
+          error:
+            "El Copiloto IA esta disponible en el plan Pro. Actualiza tu plan para usarlo.",
+          upgrade: true,
+        },
+        { status: 403, headers: rateLimitHeaders(rl) },
+      );
+    }
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return Response.json(
@@ -559,8 +603,6 @@ export async function POST(req: NextRequest) {
   // (de cualquier organización) podría pedirle al copiloto el contexto
   // financiero/operacional de OTRA organización con solo cambiar ese campo en
   // el request. Mismo patrón que withOrganizationId() en lib/auth/apiAuth.ts.
-  const orgId = authResult.organizationId;
-
   if (!proyectoId) return badRequestResponse("proyectoId requerido.");
   if (!orgId)
     return badRequestResponse(
@@ -613,61 +655,95 @@ export async function POST(req: NextRequest) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
+      /** El cliente puede cerrar la pestaña: no reventar al escribir en un stream cerrado. */
+      const enviar = (payload: string) => {
+        try {
+          controller.enqueue(encoder.encode(payload));
+        } catch {
+          /* stream cancelado por el cliente */
+        }
+      };
+
       // Enviar health score primero como metadata
       if (health) {
-        controller.enqueue(
-          encoder.encode(
-            `data: ${JSON.stringify({ type: "health", health })}\n\n`,
-          ),
-        );
+        enviar(`data: ${JSON.stringify({ type: "health", health })}\n\n`);
       }
+
+      const abortController = new AbortController();
+      const alDesconectar = () =>
+        abortController.abort(new Error("Cliente desconectado"));
+      if (req.signal.aborted) alDesconectar();
+      else req.signal.addEventListener("abort", alDesconectar);
+
+      const timeoutId = setTimeout(() => {
+        abortController.abort(new Error("Tiempo de espera agotado"));
+      }, 50000);
 
       try {
-        const abortController = new AbortController();
-        const timeoutId = setTimeout(() => {
-          abortController.abort(new Error("Tiempo de espera agotado"));
-        }, 50000);
-
-        try {
-          for await (const chunk of streamGemini(context, finalMessage, apiKey)) {
-            if (abortController.signal.aborted) {
-              throw abortController.signal.reason || new Error("Tiempo de espera agotado");
-            }
-            controller.enqueue(
-              encoder.encode(
-                `data: ${JSON.stringify({ type: "text", text: chunk })}\n\n`,
-              ),
-            );
+        for await (const chunk of streamGemini(
+          context,
+          finalMessage,
+          apiKey,
+          abortController.signal,
+        )) {
+          if (abortController.signal.aborted) {
+            throw abortController.signal.reason || new Error("Tiempo de espera agotado");
           }
-        } finally {
-          clearTimeout(timeoutId);
+          enviar(`data: ${JSON.stringify({ type: "text", text: chunk })}\n\n`);
         }
-      } catch (err: any) {
-        if (err?.name === "QuotaExceededError" || err?.code === "quota_exceeded") {
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ type: "error", error: "Cuota consumida. Intenta más tarde.", code: "quota_exceeded" })}\n\n`,
-            ),
+      } catch (err: unknown) {
+        const error = err as {
+          name?: string;
+          code?: string;
+          message?: string;
+        };
+        const mensaje = error.message ?? "";
+        const desconectado = mensaje.includes("Cliente desconectado");
+        const agotado =
+          error.name === "TimeoutError" ||
+          error.name === "AbortError" ||
+          mensaje.includes("Tiempo de espera agotado") ||
+          /abort/i.test(mensaje);
+        const saturado =
+          error.code === "unavailable" ||
+          /Gemini API error (429|500|503)|UNAVAILABLE|high demand|overload/i.test(
+            mensaje,
           );
-        } else if (err?.message?.includes("Tiempo de espera agotado") || err?.name === "AbortError") {
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ type: "error", error: "La solicitud tardó demasiado. Intenta con una pregunta más breve." })}\n\n`,
-            ),
+
+        if (desconectado) {
+          // El navegador ya no escucha: no hay a quién enviar el error.
+        } else if (
+          error.name === "QuotaExceededError" ||
+          error.code === "quota_exceeded"
+        ) {
+          enviar(
+            `data: ${JSON.stringify({ type: "error", error: "Cuota consumida. Intenta más tarde.", code: "quota_exceeded" })}\n\n`,
+          );
+        } else if (saturado) {
+          enviar(
+            `data: ${JSON.stringify({ type: "error", error: "El servicio de IA está temporalmente saturado. Intenta de nuevo en unos minutos.", code: "unavailable" })}\n\n`,
+          );
+        } else if (agotado) {
+          enviar(
+            `data: ${JSON.stringify({ type: "error", error: "La solicitud tardó demasiado. Intenta con una pregunta más breve." })}\n\n`,
           );
         } else {
-          const msg =
-            err instanceof Error ? err.message : "Error al conectar con Gemini";
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ type: "error", error: msg })}\n\n`,
-            ),
+          console.error("[copiloto] Error al generar la respuesta:", err);
+          enviar(
+            `data: ${JSON.stringify({ type: "error", error: "No se pudo generar la respuesta. Intenta de nuevo." })}\n\n`,
           );
         }
+      } finally {
+        clearTimeout(timeoutId);
+        req.signal.removeEventListener("abort", alDesconectar);
       }
 
-      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-      controller.close();
+      enviar("data: [DONE]\n\n");
+      try {
+        controller.close();
+      } catch {
+        /* ya cerrado por cancelación */
+      }
     },
   });
 

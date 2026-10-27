@@ -10,10 +10,10 @@
 import { Zap } from "lucide-react";
 import { useMemo } from "react";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
-import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { FlujoPasos } from "@/components/engineering/flujo/FlujoPasos";
 import { MemoriaElectricaVista } from "@/components/engineering/electrico/MemoriaElectrica";
+import PasoCircuitosElectrico from "./PasoCircuitosElectrico";
 import {
   ComplianceStatus,
   createEmptyRow,
@@ -131,6 +131,12 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
     resumen.potenciaInstaladaKw,
   );
 
+  // Un circuito incompleto no produce un resultado de motor confiable. Mientras
+  // no haya al menos uno completo, las cifras del pie se muestran como "—" en
+  // vez de un 0 kW que parece una medición real.
+  const circuitosCompletos = resumen.circuitos - resumen.incompletos;
+  const hayResultadoElectrico = circuitosCompletos > 0;
+
   const bloqueoDocumentos = pendientes.some((p) => p.pasoId === "datos")
     ? "Completa los datos del proyecto en el paso «Datos»: la memoria no se genera con datos faltantes."
     : null;
@@ -176,11 +182,15 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       cifras={[
         {
           etiqueta: "Potencia instalada",
-          valor: `${resumen.potenciaInstaladaKw.toLocaleString("es-CL", { maximumFractionDigits: 1 })} kW`,
+          valor: hayResultadoElectrico
+            ? `${resumen.potenciaInstaladaKw.toLocaleString("es-CL", { maximumFractionDigits: 1 })} kW`
+            : "—",
         },
         {
           etiqueta: "Demanda máxima",
-          valor: `${resumen.demandaMaximaKw.toLocaleString("es-CL", { maximumFractionDigits: 1 })} kW`,
+          valor: hayResultadoElectrico
+            ? `${resumen.demandaMaximaKw.toLocaleString("es-CL", { maximumFractionDigits: 1 })} kW`
+            : "—",
         },
         { etiqueta: "Circuitos", valor: String(resumen.circuitos) },
         { etiqueta: "Licencia", valor: flujo.licencia },
@@ -206,25 +216,13 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
         />
       )}
       {pasoActual === "circuitos" && (
-        <div className="grid gap-4">
-          {plantilla && electrico.rows.length === 0 && (
-            <B2BPanel className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <p className="text-sm text-[var(--text-secondary)]">
-                Parte con los circuitos típicos de «{plantilla.nombre}» y
-                completa potencia y largo de cada uno.
-              </p>
-              <B2BButton onClick={agregarPlantilla}>
-                Cargar circuitos de la plantilla
-              </B2BButton>
-            </B2BPanel>
-          )}
-          <MemoriaElectricaVista
-            projectId={projectId}
-            licencia={flujo.licencia}
-            electrico={electrico}
-            vista="circuitos"
-          />
-        </div>
+        <PasoCircuitosElectrico
+          projectId={projectId}
+          electrico={electrico}
+          nombrePlantilla={plantilla?.nombre ?? null}
+          cantidadPlantilla={plantilla?.circuitos.length ?? 0}
+          onCargarPlantilla={agregarPlantilla}
+        />
       )}
       {pasoActual === "calculo" && (
         <PasoCalculoElectrico

@@ -1,8 +1,12 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { AsistenteNormativo } from "@/components/ia/AsistenteNormativo";
 
-// El módulo "IA" no tiene pantallas propias: lo que existía eran maquetas.
-// Los indicadores reales viven en el Centro de Reportes; esta redirección
-// cubre marcadores y enlaces antiguos.
-export default function Page() {
-  redirect("/dashboard/reportes/dashboard");
+export const metadata: Metadata = {
+  title: "Asistente IA Normativo",
+  description:
+    "Consulta normativa chilena de ingeniería y construcción: RIC, OGUC, NCh, RIDAA y prevención.",
+};
+
+export default function AsistenteNormativoPage() {
+  return <AsistenteNormativo />;
 }

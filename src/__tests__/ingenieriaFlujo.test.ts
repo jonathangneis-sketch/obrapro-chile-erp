@@ -74,6 +74,20 @@ describe("flujo por pasos", () => {
     expect(estadoDePasos(PASOS, pend, ["a"]).a).toBe("con-problemas");
   });
 
+  it("un paso visitado queda bloqueado si un paso requerido anterior sigue abierto", () => {
+    const pend: Pendiente[] = [{ texto: "falta", pasoId: "a" }];
+    const r = estadoDePasos(PASOS, pend, ["a", "c"]);
+    expect(r.a).toBe("pendiente");
+    expect(r.c).toBe("bloqueado");
+  });
+
+  it("un paso opcional con pendientes no bloquea a los siguientes", () => {
+    const pend: Pendiente[] = [{ texto: "opcional", pasoId: "b" }];
+    const r = estadoDePasos(PASOS, pend, ["a", "c"]);
+    expect(r.b).toBe("pendiente");
+    expect(r.c).toBe("completo");
+  });
+
   it("un paso no visitado sin pendientes sigue pendiente", () => {
     expect(estadoDePasos(PASOS, [], []).a).toBe("pendiente");
   });
