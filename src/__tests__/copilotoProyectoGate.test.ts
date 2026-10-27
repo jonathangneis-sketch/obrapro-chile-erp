@@ -41,6 +41,9 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 
 vi.mock("@/lib/ai/asistentes/gemini", () => ({
   modeloActual: () => "gemini-de-prueba",
+  modelosCandidatos: () => ["gemini-de-prueba"],
+  debeProbarOtroModelo: () => true,
+  TIMEOUT_POR_MODELO_MS: 12_000,
 }));
 
 import { POST as copiloto } from "@/app/api/copiloto/route";

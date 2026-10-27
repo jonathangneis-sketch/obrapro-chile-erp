@@ -6,8 +6,10 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
-import { withRetry } from "@/lib/infrastructure/retry";
-import { modeloActual } from "@/lib/ai/asistentes/gemini";
+import {
+  modelosCandidatos,
+  debeProbarOtroModelo,
+} from "@/lib/ai/asistentes/gemini";
 
 /**
  * ObraPro Chile — Ruta de IA Académica (Gemini)
@@ -58,18 +60,37 @@ export async function POST(req: Request) {
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: modeloActual() });
 
     const systemPrompt = `Eres un Asistente Académico de ObraPro Chile especializado en Ingeniería Civil en Construcción.
 Estás ayudando con la asignatura: ${subject || "Ingeniería General"}.
 Responde de manera precisa y técnica, referenciando normativas chilenas cuando aplique (NCh, OGUC, RIDAA, RIC, DS N°066, etc).`;
 
-    const result = await withRetry(() =>
-      model.generateContent(`${systemPrompt}\n\nConsulta: ${prompt}`),
-    );
-    const text = result.response.text();
+    const contenido = `${systemPrompt}\n\nConsulta: ${prompt}`;
 
-    return NextResponse.json({ text });
+    let ultimoError: unknown;
+    for (const modelo of modelosCandidatos()) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelo });
+        const result = await model.generateContent(contenido);
+        const text = result.response.text();
+
+        if (!text?.trim()) {
+          throw Object.assign(
+            new Error("El modelo devolvió una respuesta vacía."),
+            { status: 503 },
+          );
+        }
+
+        return NextResponse.json({ text });
+      } catch (error) {
+        ultimoError = error;
+        if (!debeProbarOtroModelo(error)) throw error;
+        console.warn(
+          `[gemini/chat] ${modelo} no disponible; probando el siguiente modelo.`,
+        );
+      }
+    }
+    throw ultimoError;
   } catch {
     return NextResponse.json(
       { error: "Error interno al contactar con el motor de IA." },

@@ -19,7 +19,11 @@ import {
   type SingleRequestOptions,
 } from "@google/generative-ai";
 import { z } from "zod";
-import { withRetry, type RetryOptions } from "@/lib/infrastructure/retry";
+import {
+  withRetry,
+  isTransientError,
+  type RetryOptions,
+} from "@/lib/infrastructure/retry";
 import { ErrorAsistente } from "./tipos";
 
 /**
@@ -34,9 +38,94 @@ export const MODELO_POR_DEFECTO = "gemini-3.8-flash";
 export const TEMPERATURA_MAXIMA = 0.2;
 export const TIMEOUT_POR_DEFECTO_MS = 60_000;
 
+/**
+ * Tiempo máximo que se espera a UN modelo antes de probar el siguiente.
+ *
+ * Un 503 suele llegar en ~1 s, pero un modelo saturado también puede dejar la
+ * conexión colgada. Sin este reloj, el usuario espera hasta el timeout global
+ * y nunca se ejecuta el fallback. 12 s deja margen a una respuesta legítima y
+ * permite que un lite (~2 s) rescate la consulta.
+ */
+export const TIMEOUT_POR_MODELO_MS = 12_000;
+
+/**
+ * Cadena de respaldo cuando el modelo principal no está disponible.
+ *
+ * Google puede devolver 503 («high demand») o 429 (cuota) para un modelo
+ * concreto mientras el resto de la familia sigue respondiendo. Oct-2026:
+ * `gemini-3.8-flash` estuvo saturado y estas alternativas respondieron 200
+ * con la misma API key. El orden prioriza latencia y disponibilidad: los
+ * `lite` verificados primero (~2 s) y los `flash` completos después.
+ *
+ * Los nombres viven solo acá porque `modeloIaUnico.test.ts` prohíbe que
+ * cualquier otra ruta escriba un modelo Gemini a mano.
+ */
+export const MODELOS_FALLBACK = [
+  // Primero los lite verificados: responden en ~2 s y su calidad normativa
+  // alcanza para el Asistente y el Copiloto. Cuando el 3.8 está saturado,
+  // esperar 30 s a un flash completo es peor que responder bien en 2 s.
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  // Después los flash completos, por si los lite también están saturados.
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
+  "gemini-3.7-flash",
+  "gemini-3-flash-preview",
+] as const;
+
 /** Modelo efectivo (env `GEMINI_MODEL` o el default). */
 export function modeloActual(): string {
   return process.env.GEMINI_MODEL?.trim() || MODELO_POR_DEFECTO;
+}
+
+/**
+ * Modelos a intentar, en orden, sin duplicados.
+ *
+ * `preferido` permite que una llamada concreta (o `GEMINI_MODEL`) empiece por
+ * otro modelo sin perder la red de seguridad del resto de la cadena.
+ */
+export function modelosCandidatos(preferido?: string): string[] {
+  const primero = preferido?.trim() || modeloActual();
+  return [...new Set([primero, ...MODELOS_FALLBACK])];
+}
+
+/**
+ * ¿Vale la pena probar el siguiente modelo con este error?
+ *
+ * Solo se cambia de modelo cuando el problema es del modelo/proveedor:
+ * 404 (modelo retirado), 429 (cuota), 500/502/503 (caída o saturación) o red.
+ * Un 400/401/403 es un problema de la solicitud o de la credencial: repetirlo
+ * con otro modelo solo multiplica la espera y oculta la causa.
+ */
+export function debeProbarOtroModelo(error: unknown): boolean {
+  if (error instanceof ErrorAsistente) {
+    if (error.codigo !== "ia_no_disponible") return false;
+    const detalle = error.detalleInterno ?? "";
+    return !(
+      /\b(400|401|403)\b|api key not valid|invalid api key|permission denied|unauthorized|forbidden/i.test(
+        detalle,
+      )
+    );
+  }
+
+  const status =
+    (error as { status?: number })?.status ??
+    (error as { response?: { status?: number } })?.response?.status;
+  if (
+    status === 404 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503
+  ) {
+    return true;
+  }
+  if (isTransientError(error)) return true;
+
+  const mensaje = error instanceof Error ? error.message : String(error);
+  return /\b404\b|not found|no longer available|is not supported|unsupported model|model.*(not|no).*(found|available)/i.test(
+    mensaje,
+  );
 }
 
 // ── Cliente inyectable ───────────────────────────────────────────────────────
@@ -191,7 +280,32 @@ export async function generarJSON<T>(
   opciones: OpcionesGenerarJSON<T>,
 ): Promise<ResultadoGenerarJSON<T>> {
   const cliente = clienteInyectado ?? crearClienteGemini();
-  const modelo = opciones.modelo ?? modeloActual();
+  const modelos = modelosCandidatos(opciones.modelo);
+
+  let ultimoError: unknown;
+  for (let i = 0; i < modelos.length; i++) {
+    try {
+      return await generarConModelo(cliente, modelos[i], opciones);
+    } catch (error) {
+      ultimoError = error;
+      if (i === modelos.length - 1 || !debeProbarOtroModelo(error)) {
+        throw error;
+      }
+      console.warn(
+        `[ia] ${modelos[i]} no disponible; probando ${modelos[i + 1]}.`,
+      );
+    }
+  }
+
+  // Inalcanzable: el bucle o devuelve o lanza. Se mantiene para TypeScript.
+  throw ultimoError;
+}
+
+async function generarConModelo<T>(
+  cliente: ClienteLLM,
+  modelo: string,
+  opciones: OpcionesGenerarJSON<T>,
+): Promise<ResultadoGenerarJSON<T>> {
   const temperatura = Math.min(
     Math.max(opciones.temperatura ?? 0.1, 0),
     TEMPERATURA_MAXIMA,
@@ -217,7 +331,10 @@ export async function generarJSON<T>(
           temperatura,
           timeoutMs,
         },
-        opciones.retry,
+        // Sin retry propio por defecto: si el modelo está saturado, es más
+        // rápido pasar al siguiente de la cadena que insistir 3 veces con el
+        // mismo. Un caller puede pedir reintentos explícitos si los necesita.
+        opciones.retry ?? { retries: 0 },
       );
     } catch (err) {
       if (err instanceof ErrorAsistente) throw err;

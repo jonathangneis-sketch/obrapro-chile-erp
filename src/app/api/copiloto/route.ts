@@ -33,8 +33,11 @@ import {
 } from "@/lib/security/apiAuth";
 // 🔐 Verificación criptográfica real del JWT de Firebase (reemplaza hasValidSession)
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
-import { modeloActual } from "@/lib/ai/asistentes/gemini";
-import { withRetry } from "@/lib/infrastructure/retry";
+import {
+  modelosCandidatos,
+  debeProbarOtroModelo,
+  TIMEOUT_POR_MODELO_MS,
+} from "@/lib/ai/asistentes/gemini";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
 
@@ -449,8 +452,6 @@ async function* streamGemini(
   apiKey: string,
   signal: AbortSignal,
 ): AsyncGenerator<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modeloActual())}:streamGenerateContent?key=${apiKey}&alt=sse`;
-
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [
@@ -468,7 +469,7 @@ async function* streamGemini(
     generationConfig: {
       temperature: 0.7,
       topP: 0.9,
-      maxOutputTokens: 2048,
+      maxOutputTokens: 4096,
       responseMimeType: "text/plain",
     },
     safetySettings: [
@@ -477,68 +478,148 @@ async function* streamGemini(
     ],
   };
 
-  const res = await withRetry(
-    async () => {
-      const r = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        /**
-         * El límite total lo controla la ruta (50 s, por debajo de
-         * maxDuration=60). Antes había aquí un `AbortSignal.timeout(30_000)`
-         * que cortaba la MISMA respuesta en streaming a los 30 s: una consulta
-         * válida que tardaba 35 s llegaba al usuario como "The operation was
-         * aborted due to timeout" en inglés, aunque Gemini estuviera
-         * respondiendo. Un solo reloj, una sola cancelación.
-         */
-        signal,
-      });
-      // 503/429 del proveedor son transitorios. Se lanza con el status para
-      // que withRetry lo reconozca; el resto de errores se resuelve fuera.
-      if (r.status === 429 || r.status === 500 || r.status === 503) {
-        const errText = await r.text().catch(() => "Error desconocido");
-        throw Object.assign(
-          new Error(`Gemini API error ${r.status}: ${errText.slice(0, 200)}`),
-          { status: r.status },
-        );
-      }
-      return r;
-    },
-    { retries: 2, baseDelayMs: 500, maxDelayMs: 2000 },
-  );
+  let ultimoError: unknown;
 
-  if (!res.ok || !res.body) {
-    const errText = await res.text().catch(() => "Error desconocido");
-    throw new Error(`Gemini API error ${res.status}: ${errText.slice(0, 200)}`);
-  }
+  /**
+   * El fallback ocurre ANTES de emitir texto: si el modelo principal devuelve
+   * 503/429/404, se prueba el siguiente sin que el usuario vea una respuesta a
+   * medias. Una vez que el primer chunk salió ya no se puede reintentar con
+   * otro modelo sin duplicar contenido, así que un corte a mitad de stream se
+   * propaga como error.
+   */
+  for (const modelo of modelosCandidatos()) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:streamGenerateContent?key=${apiKey}&alt=sse`;
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+    /**
+     * Reloj de PRIMER CONTENIDO, no del stream completo. Se cancela cuando
+     * llega el primer texto: una respuesta larga puede tardar minutos en
+     * terminar y no debe cortarse. Si el modelo abre la conexión y nunca
+     * entrega contenido, el reloj dispara y se prueba el siguiente.
+     */
+    const control = new AbortController();
+    const alAbortarRuta = () => control.abort(signal.reason);
+    if (signal.aborted) alAbortarRuta();
+    else signal.addEventListener("abort", alAbortarRuta, { once: true });
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
-
-    for (const line of lines) {
-      if (!line.startsWith("data: ")) continue;
-      const json = line.slice(6).trim();
-      if (!json || json === "[DONE]") continue;
+    try {
+      let res: Response;
       try {
-        const parsed = JSON.parse(json) as {
-          candidates?: { content?: { parts?: { text?: string }[] } }[];
-        };
-        const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-        if (text) yield text;
-      } catch {
-        /* skip malformed chunk */
+        timer = setTimeout(() => {
+          control.abort(
+            Object.assign(
+              new Error(`El modelo ${modelo} no respondió a tiempo.`),
+              { status: 503 },
+            ),
+          );
+        }, TIMEOUT_POR_MODELO_MS);
+
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          /**
+           * El límite total lo controla la ruta (50 s, por debajo de
+           * maxDuration=60). Este controller agrega el corte por modelo y
+           * sigue vinculado al aborto global/cliente.
+           */
+          signal: control.signal,
+        });
+      } catch (error) {
+        ultimoError = error;
+        if (!debeProbarOtroModelo(error)) throw error;
+        console.warn(
+          `[copiloto] ${modelo} no disponible; probando el siguiente modelo.`,
+        );
+        continue;
       }
+
+      if (!res.ok || !res.body) {
+        const errText = await res.text().catch(() => "Error desconocido");
+        const error = Object.assign(
+          new Error(`Gemini API error ${res.status}: ${errText.slice(0, 200)}`),
+          { status: res.status },
+        );
+        ultimoError = error;
+        if (!debeProbarOtroModelo(error)) throw error;
+        console.warn(
+          `[copiloto] ${modelo} no disponible (${res.status}); probando el siguiente modelo.`,
+        );
+        continue;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let emitido = false;
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const json = line.slice(6).trim();
+            if (!json || json === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(json) as {
+                candidates?: { content?: { parts?: { text?: string }[] } }[];
+              };
+              const text =
+                parsed.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+              if (text) {
+                if (timer) {
+                  clearTimeout(timer);
+                  timer = undefined;
+                }
+                emitido = true;
+                yield text;
+              }
+            } catch {
+              /* skip malformed chunk */
+            }
+          }
+        }
+      } catch (error) {
+        // Si ya salió texto no se puede reiniciar con otro modelo sin
+        // duplicar la respuesta: se propaga el corte. Si no salió nada,
+        // todavía es seguro hacer fallback.
+        if (emitido) throw error;
+        ultimoError = error;
+        if (!debeProbarOtroModelo(error)) throw error;
+        console.warn(
+          `[copiloto] ${modelo} no entregó contenido; probando el siguiente modelo.`,
+        );
+        continue;
+      }
+
+      if (emitido) return;
+
+      // 200 con cero texto: el modelo gastó el presupuesto en "thinking" o
+      // bloqueó la salida. Todavía no se envió nada, así que es seguro probar
+      // el siguiente modelo en vez de cerrar con una respuesta vacía.
+      const error = Object.assign(
+        new Error("El modelo no devolvió texto."),
+        { status: 503 },
+      );
+      ultimoError = error;
+      if (!debeProbarOtroModelo(error)) throw error;
+      console.warn(
+        `[copiloto] ${modelo} no devolvió texto; probando el siguiente modelo.`,
+      );
+    } finally {
+      if (timer) clearTimeout(timer);
+      signal.removeEventListener("abort", alAbortarRuta);
     }
   }
+
+  throw ultimoError;
 }
 
 // ── Route Handler ─────────────────────────────────────────────────────────────

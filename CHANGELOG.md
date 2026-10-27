@@ -22,6 +22,32 @@ perdió la trazabilidad.
 
 ---
 
+## [0.34.8] - 2026-10-26
+
+- **La IA dejó de depender de un solo modelo.** Cuando `gemini-3.8-flash`
+  responde 404/429/500/502/503, devuelve texto vacío, falla la red o deja la
+  conexión colgada, el ERP prueba automáticamente el siguiente modelo de una
+  cadena centralizada. Primero los `lite` verificados (~2 s) y después los
+  `flash` completos, para responder rápido en vez de esperar a que Google
+  recupere capacidad. Un 400/401/403 no rota de modelo: ahí el problema es la
+  solicitud o la credencial, no la saturación.
+- **Un modelo saturado ya no bloquea la pantalla.** `/api/ai` aplica un timeout
+  de 12 s por modelo. El copiloto usa el mismo reloj solo hasta el primer
+  contenido: una vez iniciado el stream no se corta una respuesta válida.
+- **El fallback cubre todos los puntos de entrada.** `/api/ai`, `/api/copiloto`,
+  `/api/gemini/chat` y el análisis de bases de licitación usan la misma cadena.
+  El análisis de bases guarda además el modelo que realmente respondió, no el
+  que se intentó primero.
+- **Los errores siguen siendo del ERP, no del proveedor.** Una respuesta 200
+  pero vacía se trata como fallo y se prueba el siguiente modelo; si ninguno
+  responde, el usuario recibe el 503 accionable en español y nunca el mensaje
+  crudo de Google. `generarJSON` ya no reintenta tres veces contra el mismo
+  modelo antes de rotar: es más rápido pasar al siguiente.
+- **Verificación:** `tsc --noEmit`, ESLint, build de producción y la suite
+  completa (348 archivos, 4.114 pruebas) en verde. Prueba real con la cuenta
+  semilla: `/api/ai` respondió 200 en 6,5 s citando RIC N°04 y el copiloto
+  respondió 200 en 10,2 s con 37 chunks, sin errores ni `[DONE]` faltante.
+
 ## [0.34.7] - 2026-10-26
 
 - **«Circuitos» dejó de ser una tabla rota.** El paso reutilizaba la tabla

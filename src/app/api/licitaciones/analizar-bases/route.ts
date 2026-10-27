@@ -146,7 +146,7 @@ export async function POST(req: Request) {
     const analisis = await analizarBasesConIA(texto);
     const analisisIA = {
       generadoEn: new Date().toISOString(),
-      modelo: modeloActual(),
+      modelo: analisis.modeloUsado ?? modeloActual(),
       hashTexto: hash,
       generadoPorUid: auth.uid,
     };

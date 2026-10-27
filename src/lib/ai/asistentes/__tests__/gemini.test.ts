@@ -21,10 +21,13 @@ vi.mock("@google/generative-ai", async (importOriginal) => ({
 }));
 import { z } from "zod";
 import {
+  debeProbarOtroModelo,
   esquemaGeminiDesdeZod,
   generarJSON,
   MODELO_POR_DEFECTO,
+  MODELOS_FALLBACK,
   modeloActual,
+  modelosCandidatos,
   setClienteParaTests,
   type ClienteLLM,
   type SolicitudLLM,
@@ -249,6 +252,99 @@ describe("cliente real (SDK simulado, sin red)", () => {
     } finally {
       delete process.env.GEMINI_API_KEY;
     }
+  });
+});
+
+describe("fallback entre modelos", () => {
+  it("empieza por el modelo efectivo y agrega la cadena sin duplicados", () => {
+    expect(modelosCandidatos()[0]).toBe(MODELO_POR_DEFECTO);
+    expect(modelosCandidatos()).toEqual([MODELO_POR_DEFECTO, ...MODELOS_FALLBACK]);
+
+    const preferido = modelosCandidatos(MODELOS_FALLBACK[0]);
+    expect(preferido[0]).toBe(MODELOS_FALLBACK[0]);
+    expect(preferido.filter((m) => m === MODELOS_FALLBACK[0])).toHaveLength(1);
+  });
+
+  it("clasifica solo fallas del modelo/proveedor como motivo para cambiar", () => {
+    const conStatus = (status: number) =>
+      Object.assign(new Error(`falla ${status}`), { status });
+
+    for (const status of [404, 429, 500, 502, 503]) {
+      expect(debeProbarOtroModelo(conStatus(status)), String(status)).toBe(true);
+    }
+    for (const status of [400, 401, 403]) {
+      expect(debeProbarOtroModelo(conStatus(status)), String(status)).toBe(false);
+    }
+
+    expect(debeProbarOtroModelo(new Error("503 Service Unavailable"))).toBe(true);
+    expect(debeProbarOtroModelo(new Error("404 model not found"))).toBe(true);
+    expect(debeProbarOtroModelo(new Error("400 API key not valid"))).toBe(false);
+    expect(
+      debeProbarOtroModelo(
+        new ErrorAsistente("ia_no_disponible", "msg", {
+          detalleInterno: "503 Service Unavailable",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      debeProbarOtroModelo(
+        new ErrorAsistente("ia_no_disponible", "msg", {
+          detalleInterno: "400 API key not valid",
+        }),
+      ),
+    ).toBe(false);
+    expect(debeProbarOtroModelo(new ErrorAsistente("ia_timeout", "msg"))).toBe(false);
+    expect(debeProbarOtroModelo(new ErrorAsistente("salida_invalida", "msg"))).toBe(false);
+  });
+
+  it("si el principal devuelve 503, responde el siguiente y reporta el modelo real", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const llamadas: string[] = [];
+    setClienteParaTests({
+      async generar(s) {
+        llamadas.push(s.modelo);
+        if (s.modelo === MODELO_POR_DEFECTO) {
+          throw new Error("503 Service Unavailable: high demand");
+        }
+        return { texto: VALIDO };
+      },
+    });
+
+    const r = await generarJSON({ ...base, retry: { retries: 0 } });
+
+    expect(r.modelo).toBe(MODELOS_FALLBACK[0]);
+    expect(llamadas).toEqual([MODELO_POR_DEFECTO, MODELOS_FALLBACK[0]]);
+  });
+
+  it("no cambia de modelo ante un 400 de credencial: no es un problema de capacidad", async () => {
+    let llamadas = 0;
+    setClienteParaTests({
+      async generar() {
+        llamadas++;
+        throw new Error("400 API key not valid");
+      },
+    });
+
+    await expect(
+      generarJSON({ ...base, retry: { retries: 0 } }),
+    ).rejects.toMatchObject({ codigo: "ia_no_disponible" });
+    expect(llamadas).toBe(1);
+  });
+
+  it("si toda la cadena falla con 503, termina en ia_no_disponible", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const modelos: string[] = [];
+    setClienteParaTests({
+      async generar(s) {
+        modelos.push(s.modelo);
+        throw new Error("503 Service Unavailable: high demand");
+      },
+    });
+
+    await expect(
+      generarJSON({ ...base, retry: { retries: 0 } }),
+    ).rejects.toMatchObject({ codigo: "ia_no_disponible" });
+    expect(modelos).toEqual(modelosCandidatos());
   });
 });
 

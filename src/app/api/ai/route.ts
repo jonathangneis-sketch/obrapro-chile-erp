@@ -6,9 +6,13 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
-import { withRetry, isTransientError } from "@/lib/infrastructure/retry";
+import { isTransientError } from "@/lib/infrastructure/retry";
 import { sanitizeParaLLM } from "@/lib/ai/sanitizeUserInput";
-import { modeloActual } from "@/lib/ai/asistentes/gemini";
+import {
+  modelosCandidatos,
+  debeProbarOtroModelo,
+  TIMEOUT_POR_MODELO_MS,
+} from "@/lib/ai/asistentes/gemini";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
 
@@ -113,39 +117,72 @@ export async function POST(req: Request) {
   const safeQuery = sanitizeParaLLM(query);
   const safeContext = sanitizeParaLLM(contexto);
 
+  const sistema =
+    "Eres un Asistente Técnico Experto en Ingeniería y Construcción en Chile. " +
+    "Tu misión es responder consultas basadas estrictamente en la normativa chilena vigente (OGUC, RIC, RIDAA, NCh). " +
+    "Cita siempre el artículo o pliego técnico correspondiente cuando lo conozcas. " +
+    "Si no tienes certeza de una cita, dilo y no inventes el número de artículo. " +
+    "Mantén un tono profesional, técnico y preciso. " +
+    "Si la normativa no es clara o falta información del proyecto, recomienda la consulta a un profesional autorizado. " +
+    "No inventes cálculos ni datos de obra; usa solo los resultados proporcionados si existen. " +
+    "Responde siempre en español de Chile (técnico).";
+
+  const userContent =
+    `[CONTEXTO DE LA CONSULTA - solo como referencia]\n${safeContext}\n[FIN CONTEXTO]\n\n` +
+    `[CONSULTA]\n${safeQuery}\n[FIN CONSULTA]`;
+
   try {
     const genAI = new GoogleGenerativeAI(genaiApiKey);
-    const model = genAI.getGenerativeModel({
-      model: modeloActual(),
-      systemInstruction:
-        "Eres un Asistente Técnico Experto en Ingeniería y Construcción en Chile. " +
-        "Tu misión es responder consultas basadas estrictamente en la normativa chilena vigente (OGUC, RIC, RIDAA, NCh). " +
-        "Cita siempre el artículo o pliego técnico correspondiente cuando lo conozcas. " +
-        "Si no tienes certeza de una cita, dilo y no inventes el número de artículo. " +
-        "Mantén un tono profesional, técnico y preciso. " +
-        "Si la normativa no es clara o falta información del proyecto, recomienda la consulta a un profesional autorizado. " +
-        "No inventes cálculos ni datos de obra; usa solo los resultados proporcionados si existen. " +
-        "Responde siempre en español de Chile (técnico).",
-    });
 
-    const userContent =
-      `[CONTEXTO DE LA CONSULTA - solo como referencia]\n${safeContext}\n[FIN CONTEXTO]\n\n` +
-      `[CONSULTA]\n${safeQuery}\n[FIN CONSULTA]`;
+    /**
+     * Si el modelo principal está saturado (503) o sin cuota (429), se prueba
+     * el siguiente de la cadena. Es la diferencia entre un Asistente IA que
+     * funciona siempre y uno que depende de que Google tenga capacidad justo
+     * en ese minuto. Un 400/401/403 no se reintenta con otro modelo: el
+     * problema no es la capacidad.
+     */
+    let ultimoError: unknown;
+    for (const modelo of modelosCandidatos()) {
+      try {
+        const model = genAI.getGenerativeModel({
+          model: modelo,
+          systemInstruction: sistema,
+        });
+        // Un modelo saturado puede colgar la conexión en vez de devolver 503.
+        // Con este reloj se libera al usuario y se prueba el siguiente.
+        const result = await model.generateContent(userContent, {
+          timeout: TIMEOUT_POR_MODELO_MS,
+        });
+        const response = await result.response;
+        const text = response.text();
 
-    const result = await withRetry(() => model.generateContent(userContent));
-    const response = await result.response;
-    const text = response.text();
+        if (!text?.trim()) {
+          throw Object.assign(
+            new Error("El modelo devolvió una respuesta vacía."),
+            { status: 503 },
+          );
+        }
 
-    return NextResponse.json({ text });
+        return NextResponse.json({ text });
+      } catch (error) {
+        ultimoError = error;
+        if (!debeProbarOtroModelo(error)) throw error;
+        console.warn(
+          `[api/ai] ${modelo} no disponible; probando el siguiente modelo.`,
+        );
+      }
+    }
+
+    throw ultimoError;
   } catch (error) {
     console.error("[api/ai] Error al generar la respuesta:", error);
     /**
-     * Un 429/503/red del proveedor es transitorio: se informa como saturación
-     * temporal (503) con un mensaje accionable. Antes caía en un 500 genérico
-     * ("Error interno procesando la consulta técnica"), que parecía un fallo
-     * del ERP y no invitaba a reintentar.
+     * Un 404/429/500/503/red del proveedor es transitorio: se informa como
+     * saturación temporal (503) con un mensaje accionable. Antes caía en un
+     * 500 genérico ("Error interno procesando la consulta técnica"), que
+     * parecía un fallo del ERP y no invitaba a reintentar.
      */
-    if (isTransientError(error)) {
+    if (isTransientError(error) || debeProbarOtroModelo(error)) {
       return NextResponse.json(
         {
           error:
