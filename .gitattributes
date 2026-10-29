@@ -50,3 +50,8 @@ Dockerfile      text eol=lf
 # repositorio, pero si alguno entra por error que al menos no se corrompa.
 *.p12   binary
 *.pfx   binary
+
+# Los hooks de Husky los ejecuta `sh`: con CRLF fallan (el \r se cuela en el
+# nombre del script, p. ej. "coherencia\r"). Siempre LF, sin importar el
+# sistema donde se haga checkout.
+.husky/** text eol=lf
