@@ -163,8 +163,12 @@ function construirEstadoInicial(): SanitarioProyectoEstado {
 
 export default function MemoriaSanitaria({
   projectId,
+  initialNetwork = "AGUA_FRIA",
+  onConteoChange,
 }: {
   projectId?: string;
+  initialNetwork?: SanitaryNetworkType;
+  onConteoChange?: (artefactosAgua: number, tramosAlcantarillado: number) => void;
 }) {
   const router = useRouter();
   const effectiveProjectId = projectId || "tool_sanitary_v2";
@@ -175,7 +179,7 @@ export default function MemoriaSanitaria({
   );
   const [showPreview, setShowPreview] = useState(false);
   const [activeNetwork, setActiveNetwork] =
-    useState<SanitaryNetworkType>("AGUA_FRIA");
+    useState<SanitaryNetworkType>(initialNetwork);
 
   // ── Persistencia — Firestore vía estadoHerramientaService ──────────────────
   const { estado, setEstado, cargando, guardando, version, metadata } =
@@ -192,6 +196,16 @@ export default function MemoriaSanitaria({
     designParams,
     sewerCotaInicial,
   } = estado;
+
+  useEffect(() => {
+    if (onConteoChange) {
+      const artCount =
+        (networks.AGUA_FRIA?.length || 0) +
+        (networks.AGUA_CALIENTE?.length || 0);
+      const sewerCount = sewerTramos?.length || 0;
+      onConteoChange(artCount, sewerCount);
+    }
+  }, [networks, sewerTramos, onConteoChange]);
 
   const setNetworks = useCallback(
     (

@@ -1,0 +1,2820 @@
+diff --git a/src/__tests__/structural.test.ts b/src/__tests__/structural.test.ts
+index 29bbe70..06d3335 100644
+--- a/src/__tests__/structural.test.ts
++++ b/src/__tests__/structural.test.ts
+@@ -2,86 +2,144 @@ import { describe, it, expect } from "vitest";
+ import { StructuralEngine } from "@/lib/engines/structural";
+ import { MotorNCh433_2026 } from "@/lib/engines/motor-nch433-2026";
+ 
+-describe("Motor Estructural — NCh 430/433", () => {
+-  it("losa: espesor mínimo L/30", () => {
+-    const res = StructuralEngine.calcLosa(5, 5); // L=5m, 5kN/m2
+-    expect(res.espesorMinMm).toBe(Math.ceil((5 / 30) * 1000));
+-    expect(res.cumpleFlechaMin).toBeDefined();
+-    expect(Array.isArray(res.observaciones)).toBe(true);
++/**
++ * Valores esperados calculados a mano con ACI 318 (f'c = 25 MPa, fy = 420 MPa).
++ * Se prueba la mecánica de cada verificación y las propiedades que un
++ * predimensionamiento serio no puede violar, no sólo que «devuelva algo».
++ */
++describe("Motor Estructural — losa unidireccional", () => {
++  // L = 4 m simplemente apoyada, w = 5 kN/m² sin peso propio (30 % viva por defecto)
++  //  h tabla = L/20 = 200 mm; peso propio = 24,5·0,2 = 4,9 kN/m²
++  //  D = 3,5 + 4,9 = 8,4; L = 1,5 → Wu = máx(1,4·8,4 ; 1,2·8,4 + 1,6·1,5) = 12,48 kN/m²
++  //  Mu = Wu·L²/8 = 24,96 kN·m/m ; d = 200 − 20 − 5 = 175 mm
++  //  Rn = 24,96e6/(0,9·1000·175²) = 0,9056 MPa ; ρ = 0,85·25/420·(1 − √(1 − 2·0,9056/21,25)) = 0,0022045
++  //  As = ρ·b·d = 385,8 mm²/m = 3,86 cm²/m (> mínimo 0,0018·b·h = 3,60 cm²/m)
++  const r = StructuralEngine.calcLosa(4, 5);
++
++  it("reproduce el cálculo a mano: peso propio, carga última, momento y armadura", () => {
++    expect(r.espesorTablaMm).toBe(200);
++    expect(r.espesorMinMm).toBe(200);
++    expect(r.pesoPropioKNm2).toBeCloseTo(4.9, 2);
++    expect(r.cargaUltimaKNm2).toBeCloseTo(12.48, 2);
++    expect(r.momentoKNm).toBeCloseTo(24.96, 2);
++    expect(r.cortanteKN).toBeCloseTo(24.96, 2);
++    expect(r.armaduraPositiva_cm2m).toBeCloseTo(3.86, 2);
++  });
++
++  it("el espesor nunca es menor que el mínimo de tabla ACI (L/20 simple) — la versión anterior daba L/30", () => {
++    for (const L of [2.5, 3, 4, 5, 6]) {
++      expect(StructuralEngine.calcLosa(L, 4).espesorMinMm).toBeGreaterThanOrEqual(Math.ceil((L * 1000) / 20 / 10) * 10);
++    }
+   });
+ 
+-  it("losa: genera observaciones cuando el espesor es menor al absoluto o sobrecarga alta", () => {
+-    const res = StructuralEngine.calcLosa(2, 15); // L=2m, 15kN/m2
+-    expect(res.observaciones.length).toBeGreaterThan(0);
+-    expect(
+-      res.observaciones.some((obs) => obs.includes("Espesor mínimo absoluto")),
+-    ).toBe(true);
+-    expect(
+-      res.observaciones.some((obs) => obs.includes("Sobrecarga alta")),
+-    ).toBe(true);
++  it("a mayor carga nunca baja el espesor ni la armadura", () => {
++    const a = StructuralEngine.calcLosa(5, 3);
++    const b = StructuralEngine.calcLosa(5, 9);
++    expect(b.espesorMinMm).toBeGreaterThanOrEqual(a.espesorMinMm);
++    expect(b.armaduraPositiva_cm2m).toBeGreaterThanOrEqual(a.armaduraPositiva_cm2m);
+   });
+ 
+-  it("viga: altura mínima L/12 y base h/2", () => {
+-    const res = StructuralEngine.calcViga(6, 10); // L=6m, 10kN/m
+-    expect(res.alturaMinMm).toBe(Math.ceil((6 / 12) * 1000));
+-    expect(res.baseRecomMm).toBe(Math.ceil(res.alturaMinMm / 2));
+-    expect(Array.isArray(res.observaciones)).toBe(true);
++  it("en continuidad aparece momento negativo y el voladizo sólo tiene negativo = Wu·L²/2", () => {
++    const c = StructuralEngine.calcLosa(4, 5, { apoyo: "interior" });
++    expect(c.momentoNegativoKNm).toBeGreaterThan(c.momentoKNm);
++    const v = StructuralEngine.calcLosa(1.5, 4, { apoyo: "voladizo" });
++    expect(v.momentoKNm).toBe(0);
++    expect(v.momentoNegativoKNm).toBeCloseTo((v.cargaUltimaKNm2 * 1.5 ** 2) / 2, 1);
++    expect(v.cortanteKN).toBeCloseTo(v.cargaUltimaKNm2 * 1.5, 1);
+   });
+ 
+-  it("viga: genera observaciones para secciones muy pequeñas", () => {
+-    const res = StructuralEngine.calcViga(1.5, 5);
+-    expect(res.observaciones.length).toBeGreaterThan(0);
+-    expect(
+-      res.observaciones.some((obs) =>
+-        obs.includes("Altura mínima práctica 200mm"),
+-      ),
+-    ).toBe(true);
++  it("declara el supuesto de reparto permanente/viva y rechaza datos inválidos", () => {
++    expect(r.observaciones.some((o) => o.includes("Supuesto"))).toBe(true);
++    expect(() => StructuralEngine.calcLosa(0, 5)).toThrow(RangeError);
++    expect(() => StructuralEngine.calcLosa(4, -1)).toThrow(RangeError);
+   });
+ 
+-  it("pilar: esbeltez λ=L_ef/r y cumpleEsbeltez", () => {
+-    const res = StructuralEngine.calcPilar(30, 30, 3, 1000); // 30x30 cm, alto 3m, 1000kN
+-    expect(res.esbeltez).toBeCloseTo(24.2, 1);
+-    expect(res.cumpleEsbeltez).toBe(false); // λ > 22
+-    expect(res.observaciones.length).toBeGreaterThan(0);
+-    expect(res.observaciones.some((obs) => obs.includes("Esbeltez λ"))).toBe(
+-      true,
+-    );
++  it("sin cumplimiento posible lo dice en vez de entregar un número engañoso", () => {
++    const x = StructuralEngine.calcLosa(14, 30);
++    if (!(x.cumpleFlexion && x.cumpleCorte && x.cumpleFlechaMin)) {
++      expect(x.observaciones.some((o) => o.includes("NO CUMPLE"))).toBe(true);
++    }
+   });
++});
++
++describe("Motor Estructural — viga", () => {
++  const v = StructuralEngine.calcViga(6, 15);
+ 
+-  it("zapata: areaMinM2=P/σ_adm", () => {
+-    const res = StructuralEngine.calcZapata(1000, 200); // 1000kN, 200kN/m2
+-    expect(res.areaMinM2).toBe(1000 / 200);
+-    expect(res.ladoMm).toBe(Math.ceil(Math.sqrt(5) * 1000));
+-    expect(Array.isArray(res.observaciones)).toBe(true);
++  it("momento y cortante últimos coinciden con wu·L²/8 y wu·L/2 con el peso propio incluido", () => {
++    expect(v.momentoKNm).toBeCloseTo((v.cargaUltimaKNm * 36) / 8, 1);
++    expect(v.cortanteKN).toBeCloseTo((v.cargaUltimaKNm * 6) / 2, 1);
++    expect(v.pesoPropioKNm).toBeCloseTo((24.5 * v.baseRecomMm * v.alturaMinMm) / 1e6, 2);
+   });
+ 
+-  it("zapata: genera observaciones por capacidad portante baja o altura mínima", () => {
+-    const res = StructuralEngine.calcZapata(100, 40);
+-    expect(
+-      res.observaciones.some((obs) =>
+-        obs.includes("Capacidad portante muy baja"),
+-      ),
+-    ).toBe(true);
++  it("la altura adoptada no es menor que la de tabla ACI (L/16) y la armadura respeta el mínimo de flexión", () => {
++    expect(v.alturaMinMm).toBeGreaterThanOrEqual(v.alturaTablaMm);
++    expect(v.alturaTablaMm).toBeGreaterThanOrEqual(375);
++    const d = v.alturaMinMm - 60;
++    const asMin = (1.4 / 420) * v.baseRecomMm * d; // mm², gobierna sobre 0,25·√f'c/fy
++    expect(v.armaduraPositiva_cm2 * 100).toBeGreaterThanOrEqual(asMin - 1);
+   });
+ 
+-  it("sismo: calcula fuerza basal aproximada", () => {
+-    const res = StructuralEngine.calcSismo(
+-      "Metropolitana",
+-      "Uso Normal (I=1.0)",
+-      5000,
+-    );
+-    // Z2 -> Z=0.30, I=1.0, C=0.25 -> 0.3 * 1.0 * 0.25 = 0.075 * 5000 = 375
+-    expect(res.fuerzaBasalKN).toBeCloseTo(375, 1);
+-    expect(res.Z).toBe(0.3);
++  it("cumple las tres verificaciones y las estribos respetan d/2", () => {
++    expect(v.cumpleFlexion && v.cumpleCorte && v.cumpleFlecha).toBe(true);
++    expect(v.separacionEstribosMm).toBeLessThanOrEqual(Math.floor((v.alturaMinMm - 60) / 2));
+   });
+ 
+-  it("verificarArmadura: comprueba rho min y max", () => {
+-    // rho = as / (b * d) = 8 / (20 * 40) = 0.01
+-    const res = StructuralEngine.verificarArmadura(8, 20, 40);
+-    expect(res.cumpleMin).toBe(true); // 0.01 >= 0.0018
+-    expect(res.cumpleMax).toBe(true); // 0.01 <= 0.02
++  it("verificarArmadura usa el mínimo de flexión ACI 9.6.1.2 (≈0,33 %), no el 0,18 % de retracción", () => {
++    const bajo = StructuralEngine.verificarArmadura(2.4, 20, 40); // ρ = 0,3 % < 0,333 %
++    expect(bajo.cumpleMin).toBe(false);
++    const ok = StructuralEngine.verificarArmadura(8, 20, 40); // ρ = 1 %
++    expect(ok.cumpleMin).toBe(true);
++    expect(ok.cumpleMax).toBe(true);
++  });
++});
++
++describe("Motor Estructural — pilar", () => {
++  // 40×40 cm, 3 m, P = 1.500 kN de servicio → Pu = 2.100 kN
++  //  Ast = (Pu/(0,8·0,65) − 0,85·f'c·Ag)/(fy − 0,85·f'c) = (4,038e6 − 3,4e6)/398,75 = 1.600 mm² = 1 % Ag (rige el mínimo)
++  //  Ig = 400⁴/12; EIef = 0,4·Ec·Ig/(1+0,6) ; Pc = π²·EIef/(kLu)² = 13.744 kN ; λ = 3000/(0,3·400) = 25
++  const p = StructuralEngine.calcPilar(40, 40, 3, 1500);
++  it("reproduce el cálculo a mano", () => {
++    expect(p.cargaUltimaKN).toBeCloseTo(2100, 0);
++    expect(p.pAreaMinCm2).toBeCloseTo(16, 1);
++    expect(p.cargaCriticaEulerKN).toBeCloseTo(13744, -1);
++    expect(p.esbeltez).toBeCloseTo(25, 1);
++    expect(p.cumpleEsbeltez).toBe(false);
++  });
++  it("cuando la carga exige más del mínimo, sube la cuantía; y avisa si supera el 6 %", () => {
++    const fuerte = StructuralEngine.calcPilar(30, 30, 2.5, 3500);
++    expect(fuerte.pAreaMinCm2).toBeGreaterThan(9);
++    const imposible = StructuralEngine.calcPilar(25, 25, 2.5, 6000);
++    expect(imposible.cumpleResistencia).toBe(false);
+   });
++  it("trata la carga como última sólo si se indica", () => {
++    const u = StructuralEngine.calcPilar(40, 40, 3, 2100, { cargaEsUltima: true });
++    expect(u.cargaUltimaKN).toBeCloseTo(2100, 0);
++  });
++});
++
++describe("Motor Estructural — zapata", () => {
++  const z = StructuralEngine.calcZapata(800, 150);
++  it("área por tensión admisible incluyendo peso propio y presión de servicio dentro del límite", () => {
++    expect(z.areaMinM2).toBeCloseTo((800 * 1.1) / 150, 2);
++    expect(z.ladoMm).toBeGreaterThanOrEqual(Math.sqrt(z.areaMinM2) * 1000);
++    expect(z.presionSueloKNm2).toBeLessThanOrEqual(150);
++  });
++  it("verifica corte y punzonamiento y la altura cubre d + recubrimiento", () => {
++    expect(z.cumpleCorte && z.cumplePunzonamiento).toBe(true);
++    expect(z.alturaMinMm).toBeGreaterThanOrEqual(z.dUtilMm + 75);
++  });
++  it("más carga o suelo más blando nunca reduce el tamaño", () => {
++    const a = StructuralEngine.calcZapata(1200, 150);
++    const b = StructuralEngine.calcZapata(800, 100);
++    expect(a.ladoMm).toBeGreaterThanOrEqual(z.ladoMm);
++    expect(b.ladoMm).toBeGreaterThanOrEqual(z.ladoMm);
++  });
++  it("avisa de capacidad portante muy baja", () => {
++    expect(StructuralEngine.calcZapata(100, 40).observaciones.some((o) => o.includes("muy baja"))).toBe(true);
++  });
++});
+ 
++describe("Motor sísmico NCh 433 (única fuente del análisis sísmico)", () => {
+   it("cortante basal NCh433 para edificio zona sísmica 3, suelo tipo D, 5 pisos (NCh433 Mod.2009/DS61, Tabla 4.2/6.2-6.4)", () => {
+     // Zona 3 (Ao=0.40g), Suelo D (Vs30=250 -> 180<=250<350, Tabla 4.2), 5 pisos
+     // (T*≈0,1×5=0,5s estimado), hormigón muros (R=4.0), peso 1000 kN, I=1.0.
+diff --git a/src/app/dashboard/proyectos/[id]/ingenieria/estructural/page.tsx b/src/app/dashboard/proyectos/[id]/ingenieria/estructural/page.tsx
+--- a/src/app/dashboard/proyectos/[id]/ingenieria/estructural/page.tsx
++++ b/src/app/dashboard/proyectos/[id]/ingenieria/estructural/page.tsx
+@@ -1,781 +1,922 @@
+-"use client";
+-
+-import React, { useEffect, useState, useCallback } from "react";
+-import { useParams } from "next/navigation";
+-import { toast } from "sonner";
+-import { motion } from "framer-motion";
+-import { Box, Loader2, CheckCircle2, AlertTriangle, Save } from "lucide-react";
+-import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+-import { B2BBadge, B2BPanel } from "@/components/b2b";
+-import { useAuth } from "@/contexts/AuthContext";
+-import { IngenieriaRepository } from "@/lib/repositories/IngenieriaRepository";
+-import {
+-  MotorNCh433_2026,
+-  type InputNCh433,
+-  type ResultadoNCh433,
+-  type ZonaSismica,
+-  type SistemaEstructural,
+-} from "@/lib/engines/motor-nch433-2026";
+-import {
+-  StructuralEngine,
+-  type LosaResult,
+-  type VigaResult,
+-  type PilarResult,
+-  type ZapataResult,
+-} from "@/lib/engines/structural";
+-
+-// ── Datos de UI (solo etiquetas — la clasificación de suelo, R y las cotas
+-// las calcula el motor, no se duplican constantes normativas aquí) ──────────
+-
+-const ZONAS: { value: ZonaSismica; label: string }[] = [
+-  { value: "Z1", label: "Zona 1 — Ao=0.20g" },
+-  { value: "Z2", label: "Zona 2 — Ao=0.30g" },
+-  { value: "Z3", label: "Zona 3 — Ao=0.40g" },
+-];
+-
+-const SISTEMAS: { value: SistemaEstructural; label: string }[] = [
+-  { value: "hormigon_muros", label: "Muros de hormigón armado" },
+-  { value: "hormigon_porticos", label: "Pórticos de hormigón armado" },
+-  { value: "albanileria", label: "Albañilería confinada o reforzada" },
+-  { value: "acero", label: "Estructura de acero" },
+-  { value: "madera_ligero", label: "Madera liviana (plataforma)" },
+-  { value: "madera_clt", label: "Madera CLT (paneles masivos)" },
+-];
+-
+-// Tabla 6.1 NCh433 — el propio motor advierte que Categorías III/IV exigen
+-// I=1.2; se refleja aquí la misma regla, no una constante nueva.
+-const CATEGORIAS: { value: string; label: string; importancia: number }[] = [
+-  { value: "I", label: "I — Menor (obras provisorias)", importancia: 1.0 },
+-  { value: "II", label: "II — Normal (habitacional)", importancia: 1.0 },
+-  {
+-    value: "III",
+-    label: "III — Importante (escuelas, recintos públicos)",
+-    importancia: 1.2,
+-  },
+-  {
+-    value: "IV",
+-    label: "IV — Esencial (hospitales, cuarteles)",
+-    importancia: 1.2,
+-  },
+-];
+-
+-type FormState = {
+-  zona: ZonaSismica;
+-  vs30: string;
+-  sistema: SistemaEstructural;
+-  pisos: string;
+-  pesoW: string;
+-  categoria: string;
+-};
+-
+-const DEFAULT_FORM: FormState = {
+-  zona: "Z2",
+-  vs30: "",
+-  sistema: "hormigon_muros",
+-  pisos: "",
+-  pesoW: "",
+-  categoria: "II",
+-};
+-
+-export default function EstructuralPage() {
+-  const params = useParams();
+-  const id = params?.id as string;
+-  const { sesion } = useAuth();
+-
+-  const [form, setForm] = useState<FormState>(DEFAULT_FORM);
+-  const [resultado, setResultado] = useState<ResultadoNCh433 | null>(null);
+-  const [loading, setLoading] = useState(true);
+-  const [guardando, setGuardando] = useState(false);
+-  const [ultimoGuardado, setUltimoGuardado] = useState<string | null>(null);
+-
+-  useEffect(() => {
+-    if (!sesion?.organizationId || !id) return;
+-    IngenieriaRepository.cargarCalculo<{
+-      input: FormState;
+-      resultado: ResultadoNCh433;
+-    }>(sesion.organizationId, id, "estructural")
+-      .then((calc) => {
+-        if (calc?.data?.input) setForm(calc.data.input);
+-        if (calc?.data?.resultado) setResultado(calc.data.resultado);
+-        if (calc?.actualizadoEn) setUltimoGuardado(calc.actualizadoEn);
+-      })
+-      .catch(console.error)
+-      .finally(() => setLoading(false));
+-  }, [sesion?.organizationId, id]);
+-
+-  const handleChange = (patch: Partial<FormState>) =>
+-    setForm((prev) => ({ ...prev, ...patch }));
+-
+-  const handleCalcular = useCallback(async () => {
+-    const vs30_ms = Number(form.vs30);
+-    const pisos = Number(form.pisos);
+-    const peso_W_kN = Number(form.pesoW);
+-
+-    if (!vs30_ms || vs30_ms <= 0) {
+-      toast.error("Ingresa un Vs30 válido (m/s).");
+-      return;
+-    }
+-    if (!pisos || pisos <= 0) {
+-      toast.error("Ingresa el número de pisos.");
+-      return;
+-    }
+-    if (!peso_W_kN || peso_W_kN <= 0) {
+-      toast.error("Ingresa el peso sísmico W (kN).");
+-      return;
+-    }
+-    if (!sesion?.organizationId || !id) {
+-      toast.error("No se encontró la organización o el proyecto.");
+-      return;
+-    }
+-
+-    const categoria =
+-      CATEGORIAS.find((c) => c.value === form.categoria) ?? CATEGORIAS[1];
+-    const input: InputNCh433 = {
+-      vs30_ms,
+-      zona: form.zona,
+-      sistema: form.sistema,
+-      pisos,
+-      peso_W_kN,
+-      importancia_I: categoria.importancia,
+-    };
+-
+-    const calc = MotorNCh433_2026.calcular(input);
+-    setResultado(calc);
+-
+-    const resumen = `Suelo ${calc.claseSuelo} (Vs30=${vs30_ms} m/s) | Cs=${calc.Cs_usado.toFixed(3)} (${calc.gobernadoPor}) | V=${calc.cortante_base_V_kN.toFixed(1)} kN | Zona ${form.zona} | R=${calc.factor_R}`;
+-
+-    setGuardando(true);
+-    try {
+-      await IngenieriaRepository.guardarCalculo(
+-        sesion.organizationId,
+-        id,
+-        "estructural",
+-        { input: form, resultado: calc },
+-        {
+-          estado: "calculado",
+-          resumen,
+-          normativa: "NCh433 Of.96 Mod.2009 (DS61/2011)",
+-          totalElementos: pisos,
+-          userId: sesion.uid,
+-        },
+-      );
+-      setUltimoGuardado(new Date().toISOString());
+-      toast.success("Análisis sísmico calculado y guardado.");
+-    } catch (e) {
+-      console.error("Error al guardar el análisis estructural:", e);
+-      toast.error("El cálculo se hizo pero no se pudo guardar. Reintenta.");
+-    } finally {
+-      setGuardando(false);
+-    }
+-  }, [form, sesion, id]);
+-
+-  return (
+-    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
+-      <EncabezadoPagina
+-        seccion="Obra"
+-        icono={Box}
+-        titulo="Ingeniería estructural — análisis sísmico"
+-        descripcion="Coeficiente sísmico y cortante basal (Ec. 6-2) — herramienta de prediseño, no reemplaza el modelo 3D definitivo."
+-        acciones={
+-          <button
+-            onClick={handleCalcular}
+-            disabled={guardando || loading}
+-            type="button"
+-            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] rounded-lg transition-all shadow-sm bg-[var(--primary)] hover:opacity-90 disabled:opacity-50"
+-          >
+-            {guardando ? (
+-              <>
+-                <Loader2 size={16} className="animate-spin" aria-hidden />{" "}
+-                Guardando...
+-              </>
+-            ) : (
+-              <>
+-                <Save size={16} aria-hidden /> Calcular y Guardar
+-              </>
+-            )}
+-          </button>
+-        }
+-      >
+-        <div className="mt-3 flex flex-wrap items-center gap-2">
+-          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
+-            NCh433 Of.96 Mod.2009 (DS61/2011)
+-          </span>
+-          {resultado && (
+-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
+-              <CheckCircle2 size={13} aria-hidden />
+-              Calculado
+-            </span>
+-          )}
+-        </div>
+-      </EncabezadoPagina>
+-
+-      <div className="flex flex-col gap-6">
+-        {/*
+-            Aviso de alcance (Parte F). Lo que sale de esta pantalla es
+-            PRE-DIMENSIONAMIENTO de referencia: el motor implementa la
+-            NCh433.Of1996 Mod.2009 (DS61/2011) de forma simplificada —el
+-            período fundamental T* es una estimación empírica, no un análisis
+-            modal— y el proyecto ejecutivo lo firma un ingeniero civil
+-            estructural. DS N°10/2018 y LGUC Art. 17 lo exigen; no es una
+-            formalidad de la interfaz.
+-          */}
+-        <B2BPanel marcas className="p-4 @xl:p-5">
+-          <div className="flex items-start gap-3">
+-            <AlertTriangle
+-              size={18}
+-              aria-hidden
+-              className="shrink-0 mt-0.5"
+-              style={{ color: "var(--status-warning)" }}
+-            />
+-            <div className="flex flex-col gap-2 min-w-0">
+-              <div className="flex flex-wrap items-center gap-2">
+-                <span
+-                  className="text-[12px] font-bold"
+-                  style={{ color: "var(--text-primary)" }}
+-                >
+-                  Pre-dimensionamiento de referencia — no es el proyecto
+-                  ejecutivo
+-                </span>
+-                <B2BBadge tono="alerta">Requiere firma profesional</B2BBadge>
+-              </div>
+-              <p
+-                className="text-[12px] leading-relaxed"
+-                style={{ color: "var(--text-secondary)" }}
+-              >
+-                Los resultados de esta pantalla (coeficiente sísmico, cortante
+-                basal, espesores y armaduras de referencia) provienen de
+-                cálculos simplificados: el período fundamental T* es una
+-                estimación empírica y no un análisis modal, como exige el Art.
+-                6.2.4 de la norma. El proyecto ejecutivo lo calcula y lo firma
+-                un ingeniero civil estructural habilitado (DS N°10/2018 y LGUC
+-                Art. 17). No usar estos valores para emitir planos ni para
+-                declarar una instalación.
+-              </p>
+-            </div>
+-          </div>
+-        </B2BPanel>
+-
+-        {/* Formulario */}
+-        <motion.div
+-          initial={{ opacity: 0, y: 8 }}
+-          animate={{ opacity: 1, y: 0 }}
+-          className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm flex items-start gap-6"
+-        >
+-          <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] rounded-lg hidden @xl:flex items-center justify-center shrink-0">
+-            <Box size={24} />
+-          </div>
+-          <div className="flex-1 min-w-0">
+-            <h2 className="text-base font-bold text-[var(--text-primary)] mb-4">
+-              Parámetros del edificio
+-            </h2>
+-            <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
+-              <Field label="Zona Sísmica">
+-                <select
+-                  value={form.zona}
+-                  onChange={(e) =>
+-                    handleChange({ zona: e.target.value as ZonaSismica })
+-                  }
+-                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-                >
+-                  {ZONAS.map((z) => (
+-                    <option key={z.value} value={z.value}>
+-                      {z.label}
+-                    </option>
+-                  ))}
+-                </select>
+-              </Field>
+-              <Field label="Vs30 (m/s)">
+-                <input
+-                  type="number"
+-                  min={0}
+-                  value={form.vs30}
+-                  onChange={(e) => handleChange({ vs30: e.target.value })}
+-                  placeholder="ej. 400"
+-                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-                />
+-              </Field>
+-              <Field label="Sistema Estructural">
+-                <select
+-                  value={form.sistema}
+-                  onChange={(e) =>
+-                    handleChange({
+-                      sistema: e.target.value as SistemaEstructural,
+-                    })
+-                  }
+-                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-                >
+-                  {SISTEMAS.map((s) => (
+-                    <option key={s.value} value={s.value}>
+-                      {s.label}
+-                    </option>
+-                  ))}
+-                </select>
+-              </Field>
+-              <Field label="N° de Pisos">
+-                <input
+-                  type="number"
+-                  min={1}
+-                  value={form.pisos}
+-                  onChange={(e) => handleChange({ pisos: e.target.value })}
+-                  placeholder="ej. 5"
+-                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-                />
+-              </Field>
+-              <Field label="Peso Sísmico W (kN)">
+-                <input
+-                  type="number"
+-                  min={0}
+-                  value={form.pesoW}
+-                  onChange={(e) => handleChange({ pesoW: e.target.value })}
+-                  placeholder="ej. 12000"
+-                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-                />
+-              </Field>
+-              <Field label="Categoría del Edificio">
+-                <select
+-                  value={form.categoria}
+-                  onChange={(e) => handleChange({ categoria: e.target.value })}
+-                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-                >
+-                  {CATEGORIAS.map((c) => (
+-                    <option key={c.value} value={c.value}>
+-                      {c.label}
+-                    </option>
+-                  ))}
+-                </select>
+-              </Field>
+-            </div>
+-          </div>
+-        </motion.div>
+-
+-        {/* Resultado */}
+-        {resultado && (
+-          <motion.div
+-            initial={{ opacity: 0, y: 8 }}
+-            animate={{ opacity: 1, y: 0 }}
+-            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
+-          >
+-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+-              <h2 className="text-base font-bold text-[var(--text-primary)]">
+-                Resultado
+-              </h2>
+-              {ultimoGuardado && (
+-                <span className="text-[11px] text-[var(--text-muted)] font-mono">
+-                  Guardado {new Date(ultimoGuardado).toLocaleString("es-CL")}
+-                </span>
+-              )}
+-            </div>
+-            <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4 mb-4">
+-              <Metric label="Clase de Suelo" value={resultado.claseSuelo} />
+-              <Metric
+-                label="Coef. Sísmico Cs"
+-                value={resultado.Cs_usado.toFixed(4)}
+-                sub={resultado.gobernadoPor}
+-              />
+-              <Metric
+-                label="Cortante Basal V"
+-                value={`${resultado.cortante_base_V_kN.toFixed(1)} kN`}
+-              />
+-              <Metric
+-                label="Factor R"
+-                value={resultado.factor_R.toString()}
+-                sub={resultado.descripcion_sistema}
+-              />
+-            </div>
+-            <p className="text-xs text-[var(--text-muted)] mb-3">
+-              {resultado.descripcion_suelo}
+-            </p>
+-            {resultado.advertencias.length > 0 && (
+-              <div className="flex flex-col gap-2">
+-                {resultado.advertencias.map((a, i) => (
+-                  <div
+-                    key={i}
+-                    className="flex items-start gap-2 text-xs text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg p-2.5"
+-                  >
+-                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+-                    <span>{a}</span>
+-                  </div>
+-                ))}
+-              </div>
+-            )}
+-          </motion.div>
+-        )}
+-
+-        <PredimensionamientoPanel />
+-      </div>
+-    </div>
+-  );
+-}
+-
+-// ── Predimensionamiento de elementos (P1, ago-2026) ─────────────────────────
+-// StructuralEngine.calcLosa/calcViga/calcPilar/calcZapata (src/lib/engines/
+-// structural.ts) eran motores reales y probados sin ningún consumidor. Son
+-// cálculos de apoyo puntuales (no un "estado del módulo" como el análisis
+-// sísmico de arriba), así que no se persisten a Firestore — mismo criterio
+-// que los cálculos rápidos de suelos/topografía.
+-
+-function PredimensionamientoPanel() {
+-  const [tipo, setTipo] = useState<"losa" | "viga" | "pilar" | "zapata">(
+-    "losa",
+-  );
+-
+-  return (
+-    <motion.div
+-      initial={{ opacity: 0, y: 8 }}
+-      animate={{ opacity: 1, y: 0 }}
+-      className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
+-    >
+-      <h2 className="text-base font-bold text-[var(--text-primary)] mb-1">
+-        Predimensionamiento de Elementos
+-      </h2>
+-      <p className="text-xs text-[var(--text-muted)] mb-4">
+-        Prediseño de referencia (NCh 430) — no reemplaza el cálculo estructural
+-        definitivo con firma de Ingeniero Civil habilitado.
+-      </p>
+-      <div className="flex gap-2 mb-5 flex-wrap">
+-        {(
+-          [
+-            ["losa", "Losa"],
+-            ["viga", "Viga"],
+-            ["pilar", "Pilar"],
+-            ["zapata", "Zapata"],
+-          ] as const
+-        ).map(([value, label]) => (
+-          <button
+-            key={value}
+-            type="button"
+-            onClick={() => setTipo(value)}
+-            className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+-              tipo === value
+-                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--primary)]"
+-                : "border-[var(--border-default)] text-[var(--text-secondary)]"
+-            }`}
+-          >
+-            {label}
+-          </button>
+-        ))}
+-      </div>
+-      {tipo === "losa" && <CalcLosa />}
+-      {tipo === "viga" && <CalcViga />}
+-      {tipo === "pilar" && <CalcPilar />}
+-      {tipo === "zapata" && <CalcZapata />}
+-    </motion.div>
+-  );
+-}
+-
+-function CalcLosa() {
+-  const [luce, setLuce] = useState("");
+-  const [w, setW] = useState("");
+-  const [r, setR] = useState<LosaResult | null>(null);
+-  const calcular = () => {
+-    if (!Number(luce) || !Number(w)) return;
+-    setR(StructuralEngine.calcLosa(Number(luce), Number(w)));
+-  };
+-  return (
+-    <div className="flex flex-col gap-4">
+-      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
+-        <Field label="Luz libre (m)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={luce}
+-            onChange={(e) => setLuce(e.target.value)}
+-            placeholder="ej. 4.5"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-        <Field label="Sobrecarga w (kN/m²)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={w}
+-            onChange={(e) => setW(e.target.value)}
+-            placeholder="ej. 3"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-      </div>
+-      <button
+-        onClick={calcular}
+-        type="button"
+-        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+-      >
+-        Calcular
+-      </button>
+-      {r && (
+-        <>
+-          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
+-            <Metric label="Espesor mín." value={`${r.espesorMinMm} mm`} />
+-            <Metric
+-              label="Flecha máx."
+-              value={`${r.flechaMaxMm.toFixed(1)} mm`}
+-              sub={r.cumpleFlechaMin ? "cumple" : "no cumple"}
+-            />
+-            <Metric label="Momento" value={`${r.momentoKNm} kN·m`} />
+-            <Metric label="Cortante" value={`${r.cortanteKN} kN`} />
+-          </div>
+-          <ObservacionesList items={r.observaciones} />
+-        </>
+-      )}
+-    </div>
+-  );
+-}
+-
+-function CalcViga() {
+-  const [luce, setLuce] = useState("");
+-  const [w, setW] = useState("");
+-  const [r, setR] = useState<VigaResult | null>(null);
+-  const calcular = () => {
+-    if (!Number(luce) || !Number(w)) return;
+-    setR(StructuralEngine.calcViga(Number(luce), Number(w)));
+-  };
+-  return (
+-    <div className="flex flex-col gap-4">
+-      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
+-        <Field label="Luz libre (m)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={luce}
+-            onChange={(e) => setLuce(e.target.value)}
+-            placeholder="ej. 6"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-        <Field label="Carga distribuida w (kN/m)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={w}
+-            onChange={(e) => setW(e.target.value)}
+-            placeholder="ej. 15"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-      </div>
+-      <button
+-        onClick={calcular}
+-        type="button"
+-        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+-      >
+-        Calcular
+-      </button>
+-      {r && (
+-        <>
+-          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
+-            <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
+-            <Metric label="Base recomendada" value={`${r.baseRecomMm} mm`} />
+-            <Metric
+-              label="Armadura (+)"
+-              value={`${r.armaduraPositiva_cm2} cm²`}
+-            />
+-            <Metric label="Armadura (-)" value={`${r.armaduraNeg_cm2} cm²`} />
+-          </div>
+-          <ObservacionesList items={r.observaciones} />
+-        </>
+-      )}
+-    </div>
+-  );
+-}
+-
+-function CalcPilar() {
+-  const [largo, setLargo] = useState("");
+-  const [ancho, setAncho] = useState("");
+-  const [alto, setAlto] = useState("");
+-  const [p, setP] = useState("");
+-  const [r, setR] = useState<PilarResult | null>(null);
+-  const calcular = () => {
+-    if (!Number(largo) || !Number(ancho) || !Number(alto) || !Number(p)) return;
+-    setR(
+-      StructuralEngine.calcPilar(
+-        Number(largo),
+-        Number(ancho),
+-        Number(alto),
+-        Number(p),
+-      ),
+-    );
+-  };
+-  return (
+-    <div className="flex flex-col gap-4">
+-      <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4">
+-        <Field label="Largo sección (cm)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={largo}
+-            onChange={(e) => setLargo(e.target.value)}
+-            placeholder="30"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-        <Field label="Ancho sección (cm)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={ancho}
+-            onChange={(e) => setAncho(e.target.value)}
+-            placeholder="30"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-        <Field label="Altura libre (m)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={alto}
+-            onChange={(e) => setAlto(e.target.value)}
+-            placeholder="2.8"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-        <Field label="Carga axial P (kN)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={p}
+-            onChange={(e) => setP(e.target.value)}
+-            placeholder="800"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-      </div>
+-      <button
+-        onClick={calcular}
+-        type="button"
+-        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+-      >
+-        Calcular
+-      </button>
+-      {r && (
+-        <>
+-          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
+-            <Metric
+-              label="Esbeltez λ"
+-              value={r.esbeltez.toString()}
+-              sub={r.cumpleEsbeltez ? "cumple" : "no cumple"}
+-            />
+-            <Metric
+-              label="P crítica Euler"
+-              value={`${r.cargaCriticaEulerKN} kN`}
+-            />
+-            <Metric label="Acero mín." value={`${r.pAreaMinCm2} cm²`} />
+-          </div>
+-          <ObservacionesList items={r.observaciones} />
+-        </>
+-      )}
+-    </div>
+-  );
+-}
+-
+-function CalcZapata() {
+-  const [p, setP] = useState("");
+-  const [sigma, setSigma] = useState("");
+-  const [r, setR] = useState<ZapataResult | null>(null);
+-  const calcular = () => {
+-    if (!Number(p) || !Number(sigma)) return;
+-    setR(StructuralEngine.calcZapata(Number(p), Number(sigma)));
+-  };
+-  return (
+-    <div className="flex flex-col gap-4">
+-      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
+-        <Field label="Carga P (kN)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={p}
+-            onChange={(e) => setP(e.target.value)}
+-            placeholder="800"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-        <Field label="Tensión admisible σ (kN/m²)">
+-          <input
+-            type="number"
+-            min={0}
+-            value={sigma}
+-            onChange={(e) => setSigma(e.target.value)}
+-            placeholder="150"
+-            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+-          />
+-        </Field>
+-      </div>
+-      <button
+-        onClick={calcular}
+-        type="button"
+-        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
+-      >
+-        Calcular
+-      </button>
+-      {r && (
+-        <>
+-          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
+-            <Metric label="Área mín." value={`${r.areaMinM2} m²`} />
+-            <Metric label="Lado" value={`${r.ladoMm} mm`} />
+-            <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
+-          </div>
+-          <ObservacionesList items={r.observaciones} />
+-        </>
+-      )}
+-    </div>
+-  );
+-}
+-
+-function ObservacionesList({ items }: { items: string[] }) {
+-  if (items.length === 0) return null;
+-  return (
+-    <div className="flex flex-col gap-2">
+-      {items.map((a, i) => (
+-        <div
+-          key={i}
+-          className="flex items-start gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-2.5"
+-        >
+-          <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+-          <span>{a}</span>
+-        </div>
+-      ))}
+-    </div>
+-  );
+-}
+-
+-function Field({
+-  label,
+-  children,
+-}: {
+-  label: string;
+-  children: React.ReactNode;
+-}) {
+-  return (
+-    <div>
+-      <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase mb-1">
+-        {label}
+-      </label>
+-      {children}
+-    </div>
+-  );
+-}
+-
+-function Metric({
+-  label,
+-  value,
+-  sub,
+-}: {
+-  label: string;
+-  value: string;
+-  sub?: string;
+-}) {
+-  return (
+-    <div className="min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-3">
+-      <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-1">
+-        {label}
+-      </div>
+-      <div className="text-lg font-bold text-[var(--text-primary)] font-mono break-words">
+-        {value}
+-      </div>
+-      {sub && (
+-        <div className="text-[10px] text-[var(--text-muted)] mt-0.5 break-words">
+-          {sub}
+-        </div>
+-      )}
+-    </div>
+-  );
+-}
++"use client";
++
++import React, { useEffect, useState, useCallback } from "react";
++import { useParams } from "next/navigation";
++import { toast } from "sonner";
++import { motion } from "framer-motion";
++import { Box, Loader2, CheckCircle2, AlertTriangle, Save } from "lucide-react";
++import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
++import { B2BBadge, B2BPanel } from "@/components/b2b";
++import { useAuth } from "@/contexts/AuthContext";
++import { IngenieriaRepository } from "@/lib/repositories/IngenieriaRepository";
++import {
++  MotorNCh433_2026,
++  type InputNCh433,
++  type ResultadoNCh433,
++  type ZonaSismica,
++  type SistemaEstructural,
++} from "@/lib/engines/motor-nch433-2026";
++import {
++  StructuralEngine,
++  type LosaResult,
++  type VigaResult,
++  type PilarResult,
++  type ZapataResult,
++  type ApoyoElemento,
++} from "@/lib/engines/structural";
++
++// ── Datos de UI (solo etiquetas — la clasificación de suelo, R y las cotas
++// las calcula el motor, no se duplican constantes normativas aquí) ──────────
++
++const ZONAS: { value: ZonaSismica; label: string }[] = [
++  { value: "Z1", label: "Zona 1 — Ao=0.20g" },
++  { value: "Z2", label: "Zona 2 — Ao=0.30g" },
++  { value: "Z3", label: "Zona 3 — Ao=0.40g" },
++];
++
++const SISTEMAS: { value: SistemaEstructural; label: string }[] = [
++  { value: "hormigon_muros", label: "Muros de hormigón armado" },
++  { value: "hormigon_porticos", label: "Pórticos de hormigón armado" },
++  { value: "albanileria", label: "Albañilería confinada o reforzada" },
++  { value: "acero", label: "Estructura de acero" },
++  { value: "madera_ligero", label: "Madera liviana (plataforma)" },
++  { value: "madera_clt", label: "Madera CLT (paneles masivos)" },
++];
++
++// Tabla 6.1 NCh433 — el propio motor advierte que Categorías III/IV exigen
++// I=1.2; se refleja aquí la misma regla, no una constante nueva.
++const CATEGORIAS: { value: string; label: string; importancia: number }[] = [
++  { value: "I", label: "I — Menor (obras provisorias)", importancia: 1.0 },
++  { value: "II", label: "II — Normal (habitacional)", importancia: 1.0 },
++  {
++    value: "III",
++    label: "III — Importante (escuelas, recintos públicos)",
++    importancia: 1.2,
++  },
++  {
++    value: "IV",
++    label: "IV — Esencial (hospitales, cuarteles)",
++    importancia: 1.2,
++  },
++];
++
++type FormState = {
++  zona: ZonaSismica;
++  vs30: string;
++  sistema: SistemaEstructural;
++  pisos: string;
++  pesoW: string;
++  categoria: string;
++};
++
++const DEFAULT_FORM: FormState = {
++  zona: "Z2",
++  vs30: "",
++  sistema: "hormigon_muros",
++  pisos: "",
++  pesoW: "",
++  categoria: "II",
++};
++
++export default function EstructuralPage() {
++  const params = useParams();
++  const id = params?.id as string;
++  const { sesion } = useAuth();
++
++  const [form, setForm] = useState<FormState>(DEFAULT_FORM);
++  const [resultado, setResultado] = useState<ResultadoNCh433 | null>(null);
++  const [loading, setLoading] = useState(true);
++  const [guardando, setGuardando] = useState(false);
++  const [ultimoGuardado, setUltimoGuardado] = useState<string | null>(null);
++
++  useEffect(() => {
++    if (!sesion?.organizationId || !id) return;
++    IngenieriaRepository.cargarCalculo<{
++      input: FormState;
++      resultado: ResultadoNCh433;
++    }>(sesion.organizationId, id, "estructural")
++      .then((calc) => {
++        if (calc?.data?.input) setForm(calc.data.input);
++        if (calc?.data?.resultado) setResultado(calc.data.resultado);
++        if (calc?.actualizadoEn) setUltimoGuardado(calc.actualizadoEn);
++      })
++      .catch(console.error)
++      .finally(() => setLoading(false));
++  }, [sesion?.organizationId, id]);
++
++  const handleChange = (patch: Partial<FormState>) =>
++    setForm((prev) => ({ ...prev, ...patch }));
++
++  const handleCalcular = useCallback(async () => {
++    const vs30_ms = Number(form.vs30);
++    const pisos = Number(form.pisos);
++    const peso_W_kN = Number(form.pesoW);
++
++    if (!vs30_ms || vs30_ms <= 0) {
++      toast.error("Ingresa un Vs30 válido (m/s).");
++      return;
++    }
++    if (!pisos || pisos <= 0) {
++      toast.error("Ingresa el número de pisos.");
++      return;
++    }
++    if (!peso_W_kN || peso_W_kN <= 0) {
++      toast.error("Ingresa el peso sísmico W (kN).");
++      return;
++    }
++    if (!sesion?.organizationId || !id) {
++      toast.error("No se encontró la organización o el proyecto.");
++      return;
++    }
++
++    const categoria =
++      CATEGORIAS.find((c) => c.value === form.categoria) ?? CATEGORIAS[1];
++    const input: InputNCh433 = {
++      vs30_ms,
++      zona: form.zona,
++      sistema: form.sistema,
++      pisos,
++      peso_W_kN,
++      importancia_I: categoria.importancia,
++    };
++
++    const calc = MotorNCh433_2026.calcular(input);
++    setResultado(calc);
++
++    const resumen = `Suelo ${calc.claseSuelo} (Vs30=${vs30_ms} m/s) | Cs=${calc.Cs_usado.toFixed(3)} (${calc.gobernadoPor}) | V=${calc.cortante_base_V_kN.toFixed(1)} kN | Zona ${form.zona} | R=${calc.factor_R}`;
++
++    setGuardando(true);
++    try {
++      await IngenieriaRepository.guardarCalculo(
++        sesion.organizationId,
++        id,
++        "estructural",
++        { input: form, resultado: calc },
++        {
++          estado: "calculado",
++          resumen,
++          normativa: "NCh433 Of.96 Mod.2009 (DS61/2011)",
++          totalElementos: pisos,
++          userId: sesion.uid,
++        },
++      );
++      setUltimoGuardado(new Date().toISOString());
++      toast.success("Análisis sísmico calculado y guardado.");
++    } catch (e) {
++      console.error("Error al guardar el análisis estructural:", e);
++      toast.error("El cálculo se hizo pero no se pudo guardar. Reintenta.");
++    } finally {
++      setGuardando(false);
++    }
++  }, [form, sesion, id]);
++
++  return (
++    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
++      <EncabezadoPagina
++        seccion="Obra"
++        icono={Box}
++        titulo="Ingeniería estructural — análisis sísmico"
++        descripcion="Coeficiente sísmico y cortante basal (Ec. 6-2) — herramienta de prediseño, no reemplaza el modelo 3D definitivo."
++        acciones={
++          <button
++            onClick={handleCalcular}
++            disabled={guardando || loading}
++            type="button"
++            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] rounded-lg transition-all shadow-sm bg-[var(--primary)] hover:opacity-90 disabled:opacity-50"
++          >
++            {guardando ? (
++              <>
++                <Loader2 size={16} className="animate-spin" aria-hidden />{" "}
++                Guardando...
++              </>
++            ) : (
++              <>
++                <Save size={16} aria-hidden /> Calcular y Guardar
++              </>
++            )}
++          </button>
++        }
++      >
++        <div className="mt-3 flex flex-wrap items-center gap-2">
++          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
++            NCh433 Of.96 Mod.2009 (DS61/2011)
++          </span>
++          {resultado && (
++            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
++              <CheckCircle2 size={13} aria-hidden />
++              Calculado
++            </span>
++          )}
++        </div>
++      </EncabezadoPagina>
++
++      <div className="flex flex-col gap-6">
++        {/*
++            Aviso de alcance (Parte F). Lo que sale de esta pantalla es
++            PRE-DIMENSIONAMIENTO de referencia: el motor implementa la
++            NCh433.Of1996 Mod.2009 (DS61/2011) de forma simplificada —el
++            período fundamental T* es una estimación empírica, no un análisis
++            modal— y el proyecto ejecutivo lo firma un ingeniero civil
++            estructural. DS N°10/2018 y LGUC Art. 17 lo exigen; no es una
++            formalidad de la interfaz.
++          */}
++        <B2BPanel marcas className="p-4 @xl:p-5">
++          <div className="flex items-start gap-3">
++            <AlertTriangle
++              size={18}
++              aria-hidden
++              className="shrink-0 mt-0.5"
++              style={{ color: "var(--status-warning)" }}
++            />
++            <div className="flex flex-col gap-2 min-w-0">
++              <div className="flex flex-wrap items-center gap-2">
++                <span
++                  className="text-[12px] font-bold"
++                  style={{ color: "var(--text-primary)" }}
++                >
++                  Pre-dimensionamiento de referencia — no es el proyecto
++                  ejecutivo
++                </span>
++                <B2BBadge tono="alerta">Requiere firma profesional</B2BBadge>
++              </div>
++              <p
++                className="text-[12px] leading-relaxed"
++                style={{ color: "var(--text-secondary)" }}
++              >
++                Los resultados de esta pantalla (coeficiente sísmico, cortante
++                basal, espesores y armaduras de referencia) provienen de
++                cálculos simplificados: el período fundamental T* es una
++                estimación empírica y no un análisis modal, como exige el Art.
++                6.2.4 de la norma. El proyecto ejecutivo lo calcula y lo firma
++                un ingeniero civil estructural habilitado (DS N°10/2018 y LGUC
++                Art. 17). No usar estos valores para emitir planos ni para
++                declarar una instalación.
++              </p>
++            </div>
++          </div>
++        </B2BPanel>
++
++        {/* Formulario */}
++        <motion.div
++          initial={{ opacity: 0, y: 8 }}
++          animate={{ opacity: 1, y: 0 }}
++          className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm flex items-start gap-6"
++        >
++          <div className="w-12 h-12 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] rounded-lg hidden @xl:flex items-center justify-center shrink-0">
++            <Box size={24} />
++          </div>
++          <div className="flex-1 min-w-0">
++            <h2 className="text-base font-bold text-[var(--text-primary)] mb-4">
++              Parámetros del edificio
++            </h2>
++            <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
++              <Field label="Zona Sísmica">
++                <select
++                  value={form.zona}
++                  onChange={(e) =>
++                    handleChange({ zona: e.target.value as ZonaSismica })
++                  }
++                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++                >
++                  {ZONAS.map((z) => (
++                    <option key={z.value} value={z.value}>
++                      {z.label}
++                    </option>
++                  ))}
++                </select>
++              </Field>
++              <Field label="Vs30 (m/s)">
++                <input
++                  type="number"
++                  min={0}
++                  value={form.vs30}
++                  onChange={(e) => handleChange({ vs30: e.target.value })}
++                  placeholder="ej. 400"
++                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++                />
++              </Field>
++              <Field label="Sistema Estructural">
++                <select
++                  value={form.sistema}
++                  onChange={(e) =>
++                    handleChange({
++                      sistema: e.target.value as SistemaEstructural,
++                    })
++                  }
++                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++                >
++                  {SISTEMAS.map((s) => (
++                    <option key={s.value} value={s.value}>
++                      {s.label}
++                    </option>
++                  ))}
++                </select>
++              </Field>
++              <Field label="N° de Pisos">
++                <input
++                  type="number"
++                  min={1}
++                  value={form.pisos}
++                  onChange={(e) => handleChange({ pisos: e.target.value })}
++                  placeholder="ej. 5"
++                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++                />
++              </Field>
++              <Field label="Peso Sísmico W (kN)">
++                <input
++                  type="number"
++                  min={0}
++                  value={form.pesoW}
++                  onChange={(e) => handleChange({ pesoW: e.target.value })}
++                  placeholder="ej. 12000"
++                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++                />
++              </Field>
++              <Field label="Categoría del Edificio">
++                <select
++                  value={form.categoria}
++                  onChange={(e) => handleChange({ categoria: e.target.value })}
++                  className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++                >
++                  {CATEGORIAS.map((c) => (
++                    <option key={c.value} value={c.value}>
++                      {c.label}
++                    </option>
++                  ))}
++                </select>
++              </Field>
++            </div>
++          </div>
++        </motion.div>
++
++        {/* Resultado */}
++        {resultado && (
++          <motion.div
++            initial={{ opacity: 0, y: 8 }}
++            animate={{ opacity: 1, y: 0 }}
++            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
++          >
++            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
++              <h2 className="text-base font-bold text-[var(--text-primary)]">
++                Resultado
++              </h2>
++              {ultimoGuardado && (
++                <span className="text-[11px] text-[var(--text-muted)] font-mono">
++                  Guardado {new Date(ultimoGuardado).toLocaleString("es-CL")}
++                </span>
++              )}
++            </div>
++            <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4 mb-4">
++              <Metric label="Clase de Suelo" value={resultado.claseSuelo} />
++              <Metric
++                label="Coef. Sísmico Cs"
++                value={resultado.Cs_usado.toFixed(4)}
++                sub={resultado.gobernadoPor}
++              />
++              <Metric
++                label="Cortante Basal V"
++                value={`${resultado.cortante_base_V_kN.toFixed(1)} kN`}
++              />
++              <Metric
++                label="Factor R"
++                value={resultado.factor_R.toString()}
++                sub={resultado.descripcion_sistema}
++              />
++            </div>
++            <p className="text-xs text-[var(--text-muted)] mb-3">
++              {resultado.descripcion_suelo}
++            </p>
++            {resultado.advertencias.length > 0 && (
++              <div className="flex flex-col gap-2">
++                {resultado.advertencias.map((a, i) => (
++                  <div
++                    key={i}
++                    className="flex items-start gap-2 text-xs text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg p-2.5"
++                  >
++                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
++                    <span>{a}</span>
++                  </div>
++                ))}
++              </div>
++            )}
++          </motion.div>
++        )}
++
++        <PredimensionamientoPanel />
++      </div>
++    </div>
++  );
++}
++
++// ── Predimensionamiento de elementos (P1, ago-2026) ─────────────────────────
++// StructuralEngine.calcLosa/calcViga/calcPilar/calcZapata (src/lib/engines/
++// structural.ts) eran motores reales y probados sin ningún consumidor. Son
++// cálculos de apoyo puntuales (no un "estado del módulo" como el análisis
++// sísmico de arriba), así que no se persisten a Firestore — mismo criterio
++// que los cálculos rápidos de suelos/topografía.
++
++const APOYOS: ReadonlyArray<readonly [ApoyoElemento, string]> = [
++  ["simple", "Simplemente apoyado"],
++  ["extremo", "Tramo extremo continuo"],
++  ["interior", "Tramo interior continuo"],
++  ["voladizo", "Voladizo"],
++];
++
++function PredimensionamientoPanel() {
++  const [tipo, setTipo] = useState<"losa" | "viga" | "pilar" | "zapata">(
++    "losa",
++  );
++
++  return (
++    <motion.div
++      initial={{ opacity: 0, y: 8 }}
++      animate={{ opacity: 1, y: 0 }}
++      className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @xl:p-6 shadow-sm"
++    >
++      <h2 className="text-base font-bold text-[var(--text-primary)] mb-1">
++        Predimensionamiento de Elementos
++      </h2>
++      <p className="text-xs text-[var(--text-muted)] mb-4">
++        Prediseño de referencia con bases de ACI 318 (NCh 430 / DS 60) y cargas
++        mayoradas, con peso propio incluido — confronte con NCh 430 y el
++        análisis sísmico; no reemplaza el cálculo estructural definitivo con
++        firma de Ingeniero Civil habilitado.
++      </p>
++      <div className="flex gap-2 mb-5 flex-wrap">
++        {(
++          [
++            ["losa", "Losa"],
++            ["viga", "Viga"],
++            ["pilar", "Pilar"],
++            ["zapata", "Zapata"],
++          ] as const
++        ).map(([value, label]) => (
++          <button
++            key={value}
++            type="button"
++            onClick={() => setTipo(value)}
++            className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
++              tipo === value
++                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--primary)]"
++                : "border-[var(--border-default)] text-[var(--text-secondary)]"
++            }`}
++          >
++            {label}
++          </button>
++        ))}
++      </div>
++      {tipo === "losa" && <CalcLosa />}
++      {tipo === "viga" && <CalcViga />}
++      {tipo === "pilar" && <CalcPilar />}
++      {tipo === "zapata" && <CalcZapata />}
++    </motion.div>
++  );
++}
++
++function CalcLosa() {
++  const [luce, setLuce] = useState("");
++  const [w, setW] = useState("");
++  const [viva, setViva] = useState("");
++  const [apoyo, setApoyo] = useState<ApoyoElemento>("simple");
++  const [r, setR] = useState<LosaResult | null>(null);
++  const calcular = () => {
++    if (!Number(luce) || !Number(w)) return;
++    setR(
++      StructuralEngine.calcLosa(Number(luce), Number(w), {
++        apoyo,
++        cargaVivaKNm2: viva !== "" && Number(viva) >= 0 ? Number(viva) : undefined,
++      }),
++    );
++  };
++  return (
++    <div className="flex flex-col gap-4">
++      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
++        <Field label="Luz libre (m)">
++          <input
++            type="number"
++            min={0}
++            value={luce}
++            onChange={(e) => setLuce(e.target.value)}
++            placeholder="ej. 4.5"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Carga de servicio w, sin peso propio (kN/m²)">
++          <input
++            type="number"
++            min={0}
++            value={w}
++            onChange={(e) => setW(e.target.value)}
++            placeholder="ej. 5"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="De la cual, sobrecarga de uso (kN/m²) — opcional">
++          <input
++            type="number"
++            min={0}
++            value={viva}
++            onChange={(e) => setViva(e.target.value)}
++            placeholder="si se omite: 30 %"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Condición de apoyo">
++          <select
++            value={apoyo}
++            onChange={(e) => setApoyo(e.target.value as ApoyoElemento)}
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          >
++            {APOYOS.map(([v, l]) => (
++              <option key={v} value={v}>
++                {l}
++              </option>
++            ))}
++          </select>
++        </Field>
++      </div>
++      <button
++        onClick={calcular}
++        type="button"
++        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
++      >
++        Calcular
++      </button>
++      {r && (
++        <>
++          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
++            <Metric
++              label="Espesor adoptado"
++              value={`${r.espesorMinMm} mm`}
++              sub={`tabla ACI: ${r.espesorTablaMm} mm`}
++            />
++            <Metric
++              label="Flecha (largo plazo)"
++              value={`${r.flechaCalculadaMm} mm`}
++              sub={`${r.cumpleFlechaMin ? "cumple" : "no cumple"} · máx. ${r.flechaMaxMm} mm`}
++            />
++            <Metric
++              label="Momento último Mu"
++              value={`${r.momentoKNm} kN·m/m`}
++              sub={r.momentoNegativoKNm ? `negativo ${r.momentoNegativoKNm}` : undefined}
++            />
++            <Metric
++              label="Cortante último Vu"
++              value={`${r.cortanteKN} kN/m`}
++              sub={`φVc ${r.phiVcKN} · ${r.cumpleCorte ? "cumple" : "no cumple"}`}
++            />
++            <Metric
++              label="Armadura (+)"
++              value={`${r.armaduraPositiva_cm2m} cm²/m`}
++            />
++            {r.armaduraNegativa_cm2m > 0 ? (
++              <Metric
++                label="Armadura (−)"
++                value={`${r.armaduraNegativa_cm2m} cm²/m`}
++              />
++            ) : null}
++          </div>
++          <ObservacionesList items={r.observaciones} />
++        </>
++      )}
++    </div>
++  );
++}
++
++function CalcViga() {
++  const [luce, setLuce] = useState("");
++  const [w, setW] = useState("");
++  const [viva, setViva] = useState("");
++  const [apoyo, setApoyo] = useState<ApoyoElemento>("simple");
++  const [r, setR] = useState<VigaResult | null>(null);
++  const calcular = () => {
++    if (!Number(luce) || !Number(w)) return;
++    setR(
++      StructuralEngine.calcViga(Number(luce), Number(w), {
++        apoyo,
++        cargaVivaKNm: viva !== "" && Number(viva) >= 0 ? Number(viva) : undefined,
++      }),
++    );
++  };
++  return (
++    <div className="flex flex-col gap-4">
++      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
++        <Field label="Luz libre (m)">
++          <input
++            type="number"
++            min={0}
++            value={luce}
++            onChange={(e) => setLuce(e.target.value)}
++            placeholder="ej. 6"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Carga de servicio w, sin peso propio (kN/m)">
++          <input
++            type="number"
++            min={0}
++            value={w}
++            onChange={(e) => setW(e.target.value)}
++            placeholder="ej. 15"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="De la cual, sobrecarga de uso (kN/m) — opcional">
++          <input
++            type="number"
++            min={0}
++            value={viva}
++            onChange={(e) => setViva(e.target.value)}
++            placeholder="si se omite: 30 %"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Condición de apoyo">
++          <select
++            value={apoyo}
++            onChange={(e) => setApoyo(e.target.value as ApoyoElemento)}
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          >
++            {APOYOS.map(([v, l]) => (
++              <option key={v} value={v}>
++                {l}
++              </option>
++            ))}
++          </select>
++        </Field>
++      </div>
++      <button
++        onClick={calcular}
++        type="button"
++        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
++      >
++        Calcular
++      </button>
++      {r && (
++        <>
++          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
++            <Metric
++              label="Sección adoptada"
++              value={`${r.baseRecomMm} × ${r.alturaMinMm} mm`}
++              sub={`altura de tabla ACI: ${r.alturaTablaMm} mm`}
++            />
++            <Metric
++              label="Momento último Mu"
++              value={`${r.momentoKNm} kN·m`}
++              sub={r.momentoNegativoKNm ? `negativo ${r.momentoNegativoKNm}` : undefined}
++            />
++            <Metric
++              label="Armadura (+)"
++              value={`${r.armaduraPositiva_cm2} cm²`}
++            />
++            {r.armaduraNeg_cm2 > 0 ? (
++              <Metric
++                label="Armadura (−)"
++                value={`${r.armaduraNeg_cm2} cm²`}
++              />
++            ) : null}
++            <Metric
++              label="Cortante Vu"
++              value={`${r.cortanteKN} kN`}
++              sub={`φVc ${r.phiVcKN} · ${r.cumpleCorte ? "cumple" : "no cumple"}`}
++            />
++            <Metric
++              label="Estribos φ10"
++              value={`@ ${r.separacionEstribosMm} mm`}
++            />
++            <Metric
++              label="Flecha (largo plazo)"
++              value={`${r.flechaCalculadaMm} mm`}
++              sub={`${r.cumpleFlecha ? "cumple" : "no cumple"} · máx. ${r.flechaMaxMm} mm`}
++            />
++          </div>
++          <ObservacionesList items={r.observaciones} />
++        </>
++      )}
++    </div>
++  );
++}
++
++function CalcPilar() {
++  const [largo, setLargo] = useState("");
++  const [ancho, setAncho] = useState("");
++  const [alto, setAlto] = useState("");
++  const [p, setP] = useState("");
++  const [r, setR] = useState<PilarResult | null>(null);
++  const calcular = () => {
++    if (!Number(largo) || !Number(ancho) || !Number(alto) || !Number(p)) return;
++    setR(
++      StructuralEngine.calcPilar(
++        Number(largo),
++        Number(ancho),
++        Number(alto),
++        Number(p),
++      ),
++    );
++  };
++  return (
++    <div className="flex flex-col gap-4">
++      <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-4">
++        <Field label="Largo sección (cm)">
++          <input
++            type="number"
++            min={0}
++            value={largo}
++            onChange={(e) => setLargo(e.target.value)}
++            placeholder="30"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Ancho sección (cm)">
++          <input
++            type="number"
++            min={0}
++            value={ancho}
++            onChange={(e) => setAncho(e.target.value)}
++            placeholder="30"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Altura libre (m)">
++          <input
++            type="number"
++            min={0}
++            value={alto}
++            onChange={(e) => setAlto(e.target.value)}
++            placeholder="2.8"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Carga axial de servicio P (kN)">
++          <input
++            type="number"
++            min={0}
++            value={p}
++            onChange={(e) => setP(e.target.value)}
++            placeholder="800"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++      </div>
++      <button
++        onClick={calcular}
++        type="button"
++        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
++      >
++        Calcular
++      </button>
++      {r && (
++        <>
++          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
++            <Metric
++              label="Esbeltez λ"
++              value={r.esbeltez.toString()}
++              sub={r.cumpleEsbeltez ? "cumple" : "no cumple"}
++            />
++            <Metric
++              label="Carga crítica Pc"
++              value={`${r.cargaCriticaEulerKN} kN`}
++              sub="rigidez efectiva 0,4·Ec·Ig/(1+βdns)"
++            />
++            <Metric
++              label="Acero requerido"
++              value={`${r.pAreaMinCm2} cm²`}
++              sub={`ρ = ${(r.cuantia * 100).toFixed(1)} % · ${r.cumpleResistencia ? "cumple" : "excede 6 %"}`}
++            />
++          </div>
++          <ObservacionesList items={r.observaciones} />
++        </>
++      )}
++    </div>
++  );
++}
++
++function CalcZapata() {
++  const [p, setP] = useState("");
++  const [sigma, setSigma] = useState("");
++  const [r, setR] = useState<ZapataResult | null>(null);
++  const calcular = () => {
++    if (!Number(p) || !Number(sigma)) return;
++    setR(StructuralEngine.calcZapata(Number(p), Number(sigma)));
++  };
++  return (
++    <div className="flex flex-col gap-4">
++      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
++        <Field label="Carga P (kN)">
++          <input
++            type="number"
++            min={0}
++            value={p}
++            onChange={(e) => setP(e.target.value)}
++            placeholder="800"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++        <Field label="Tensión admisible σ (kN/m²)">
++          <input
++            type="number"
++            min={0}
++            value={sigma}
++            onChange={(e) => setSigma(e.target.value)}
++            placeholder="150"
++            className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
++          />
++        </Field>
++      </div>
++      <button
++        onClick={calcular}
++        type="button"
++        className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90"
++      >
++        Calcular
++      </button>
++      {r && (
++        <>
++          <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3">
++            <Metric
++              label="Área mín."
++              value={`${r.areaMinM2} m²`}
++              sub={`presión ${r.presionSueloKNm2} kN/m²`}
++            />
++            <Metric label="Lado" value={`${r.ladoMm} mm`} />
++            <Metric
++              label="Altura total"
++              value={`${r.alturaMinMm} mm`}
++              sub={`d = ${r.dUtilMm} mm`}
++            />
++            <Metric
++              label="Armadura por dirección"
++              value={`${r.armaduraPorDireccion_cm2} cm²`}
++              sub={
++                r.cumpleCorte && r.cumplePunzonamiento
++                  ? "corte y punzonamiento cumplen"
++                  : "NO cumple corte/punzonamiento"
++              }
++            />
++          </div>
++          <ObservacionesList items={r.observaciones} />
++        </>
++      )}
++    </div>
++  );
++}
++
++function ObservacionesList({ items }: { items: string[] }) {
++  if (items.length === 0) return null;
++  return (
++    <div className="flex flex-col gap-2">
++      {items.map((a, i) => (
++        <div
++          key={i}
++          className="flex items-start gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-2.5"
++        >
++          <AlertTriangle size={13} className="shrink-0 mt-0.5" />
++          <span>{a}</span>
++        </div>
++      ))}
++    </div>
++  );
++}
++
++function Field({
++  label,
++  children,
++}: {
++  label: string;
++  children: React.ReactNode;
++}) {
++  return (
++    <div>
++      <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase mb-1">
++        {label}
++      </label>
++      {children}
++    </div>
++  );
++}
++
++function Metric({
++  label,
++  value,
++  sub,
++}: {
++  label: string;
++  value: string;
++  sub?: string;
++}) {
++  return (
++    <div className="min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-3">
++      <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-1">
++        {label}
++      </div>
++      <div className="text-lg font-bold text-[var(--text-primary)] font-mono break-words">
++        {value}
++      </div>
++      {sub && (
++        <div className="text-[10px] text-[var(--text-muted)] mt-0.5 break-words">
++          {sub}
++        </div>
++      )}
++    </div>
++  );
++}
+diff --git a/src/lib/engines/structural.ts b/src/lib/engines/structural.ts
+index f386caf..a0b7c23 100644
+--- a/src/lib/engines/structural.ts
++++ b/src/lib/engines/structural.ts
+@@ -1,299 +1,689 @@
+ /**
+- * MOTOR ESTRUCTURAL — Pre-dimensionamiento de Referencia
+- * NCh 430 (Hormigón) / NCh 427 (Acero) / NCh 433 (Diseño sísmico) / DS N°61 (Sismo)
++ * MOTOR ESTRUCTURAL — Predimensionamiento de elementos de hormigón armado
+  *
+- * ⚠️ AVISO LEGAL: Este motor entrega valores de PRE-DIMENSIONAMIENTO orientativo.
+- * El proyecto ejecutivo requiere firma de Ingeniero Civil Estructural habilitado.
+- * Ref: DS N°10/2018 + Ley General de Urbanismo y Construcciones Art. 17.
++ * Base de cálculo: ACI 318 (que NCh 430 adopta con las modificaciones del
++ * DS N°60/2011 del MINVU). Los límites y fórmulas son los generales de ACI 318;
++ * antes de emitir planos hay que confrontarlos con la edición vigente de NCh 430
++ * y sus enmiendas, y con el análisis sísmico (NCh 433 + DS N°61/2011).
++ *
++ * ⚠️ AVISO LEGAL: entrega valores de PREDIMENSIONAMIENTO. El proyecto ejecutivo
++ * requiere firma de Ingeniero Civil Estructural (Ley General de Urbanismo y
++ * Construcciones, art. 17).
++ *
++ * Reescrito 2026-10-23. La versión anterior:
++ *  - dimensionaba con cargas de servicio (sin mayorar) y sin peso propio;
++ *  - usaba espesor de losa L/30 (menor que el mínimo ACI de L/20 para losas
++ *    simplemente apoyadas) y una cuantía mínima de 0,18 % (que es la de
++ *    retracción y temperatura, no la de flexión de vigas);
++ *  - estimaba el momento negativo como «50 % del positivo»;
++ *  - calculaba la carga crítica con la rigidez bruta (Ec·Ig);
++ *  - calculaba la zapata sin peso propio ni verificación de corte/punzonamiento;
++ *  - traía una fuerza sísmica basal con la forma Z·I·C·P y C fijo, que no es la
++ *    de NCh 433, y una zonificación por región en vez de por comuna. Se retiró:
++ *    el análisis sísmico vive en `motor-nch433-2026.ts`, única fuente.
++ *
++ * Unidades: kN, m para cargas y luces; mm, MPa en las verificaciones de sección.
++ * Toda suposición se declara en `observaciones`; nunca se calla.
+  */
+ 
++// ── Tipos públicos ───────────────────────────────────────────────────────────
++
++export type ApoyoElemento = "simple" | "extremo" | "interior" | "voladizo";
++
++export interface OpcionesMateriales {
++  /** f'c del hormigón en MPa (default 25, grado G25 de NCh 170). */
++  fcMPa?: number;
++  /** fy del acero en MPa (default 420, A630-420H). */
++  fyMPa?: number;
++}
++
++export interface OpcionesCargas {
++  /**
++   * Parte de `w` que es sobrecarga de uso (viva). El resto es permanente.
++   * Si no se informa se supone 30 % viva / 70 % permanente y se declara.
++   */
++  cargaVivaKNm2?: number;
++}
++
++export interface OpcionesLosa extends OpcionesMateriales, OpcionesCargas {
++  /** Condición de apoyo de la losa unidireccional (default simplemente apoyada). */
++  apoyo?: ApoyoElemento;
++  /** Recubrimiento al borde de la barra, mm (default 20, losa interior). */
++  recubrimientoMm?: number;
++  /** El elemento soporta tabiques u otros elementos sensibles a la flecha (default sí). */
++  elementosSensibles?: boolean;
++}
++
++export interface OpcionesViga extends OpcionesMateriales {
++  apoyo?: ApoyoElemento;
++  /** Parte de `w` (kN/m) que es sobrecarga de uso. Default 30 %. */
++  cargaVivaKNm?: number;
++  elementosSensibles?: boolean;
++  /** Recubrimiento al estribo, mm (default 40). */
++  recubrimientoMm?: number;
++}
++
++export interface OpcionesPilar extends OpcionesMateriales {
++  /** `true` si P ya es carga última mayorada; por defecto P es de servicio y se mayora ×1,4. */
++  cargaEsUltima?: boolean;
++  /** Factor de longitud efectiva k (default 1,0, conservador si no se ha hecho análisis). */
++  k?: number;
++  /** Fracción de la carga que es permanente, para la rigidez efectiva (default 0,6). */
++  betaDns?: number;
++}
++
++export interface OpcionesZapata extends OpcionesMateriales {
++  /** Lado de la columna, mm (default 300). */
++  columnaMm?: number;
++  /** Peso propio de la zapata y relleno como % de P (default 10 %). */
++  pesoPropioPct?: number;
++  /** `true` si P ya es carga última (la tensión de suelo se calcula con P/1,4). */
++  cargaEsUltima?: boolean;
++}
++
+ export interface LosaResult {
+-  espesorMinMm: number; // e_mín = L/30 (NCh 430)
+-  flechaMaxMm: number; // L/250
+-  momentoKNm: number; // M = w·L²/8
+-  cortanteKN: number; // V = w·L/2
++  /** Espesor adoptado: el menor, múltiplo de 10 mm, que cumple flexión, corte y flecha. */
++  espesorMinMm: number;
++  /** Espesor mínimo de tabla ACI 7.3.1.1 (referencia). */
++  espesorTablaMm: number;
++  /** Límite de flecha usado en la verificación a largo plazo (mm). */
++  flechaMaxMm: number;
++  flechaCalculadaMm: number;
++  /** Momento último positivo por metro de ancho (kN·m/m). */
++  momentoKNm: number;
++  momentoNegativoKNm: number;
++  /** Cortante último por metro de ancho (kN/m). */
++  cortanteKN: number;
++  phiVcKN: number;
++  pesoPropioKNm2: number;
++  cargaUltimaKNm2: number;
++  armaduraPositiva_cm2m: number;
++  armaduraNegativa_cm2m: number;
+   cumpleFlechaMin: boolean;
++  cumpleCorte: boolean;
++  cumpleFlexion: boolean;
+   observaciones: string[];
+ }
+ 
+ export interface VigaResult {
+-  alturaMinMm: number; // h_mín = L/12
+-  baseRecomMm: number; // b = h/2
++  /** Altura adoptada (mm). */
++  alturaMinMm: number;
++  alturaTablaMm: number;
++  baseRecomMm: number;
+   momentoKNm: number;
++  momentoNegativoKNm: number;
+   cortanteKN: number;
++  phiVcKN: number;
+   armaduraPositiva_cm2: number;
+   armaduraNeg_cm2: number;
++  /** Av/s requerido (mm²/m) con estribos; 0 si basta el mínimo. */
++  estribosAvPorSmm2m: number;
++  /** Separación de estribos φ10 de 2 ramas (mm), considerando el máximo normativo. */
++  separacionEstribosMm: number;
++  pesoPropioKNm: number;
++  cargaUltimaKNm: number;
++  flechaCalculadaMm: number;
++  flechaMaxMm: number;
++  cumpleFlexion: boolean;
++  cumpleCorte: boolean;
++  cumpleFlecha: boolean;
+   observaciones: string[];
+ }
+ 
+ export interface PilarResult {
+   cargaKN: number;
+-  esbeltez: number; // λ = L_ef / r
++  cargaUltimaKN: number;
++  esbeltez: number;
++  /** Carga crítica de pandeo con rigidez efectiva 0,4·Ec·Ig/(1+βdns). */
+   cargaCriticaEulerKN: number;
+-  pAreaMinCm2: number; // Área mínima hormigón
+-  cumpleEsbeltez: boolean; // λ ≤ 22 (NCh 430)
++  /** Área de acero longitudinal requerida (≥ 1 % Ag), cm². */
++  pAreaMinCm2: number;
++  cuantia: number;
++  cumpleEsbeltez: boolean;
++  cumpleResistencia: boolean;
+   observaciones: string[];
+ }
+ 
+ export interface ZapataResult {
+-  areaMinM2: number; // A = P / σ_adm
+-  ladoMm: number; // zapata cuadrada
+-  alturaMinMm: number; // h ≥ lado/2 aprox.
++  areaMinM2: number;
++  ladoMm: number;
++  /** Altura total adoptada (d + recubrimiento de 75 mm + media barra). */
++  alturaMinMm: number;
++  dUtilMm: number;
++  presionSueloKNm2: number;
++  presionUltimaKNm2: number;
++  /** Armadura por dirección, cm² totales en el ancho de la zapata. */
++  armaduraPorDireccion_cm2: number;
++  cumpleCorte: boolean;
++  cumplePunzonamiento: boolean;
+   observaciones: string[];
+ }
+ 
+-export interface SismoResult {
+-  zona: string;
+-  Z: number; // Factor de zona
+-  I: number; // Factor de importancia
+-  C: number; // Coeficiente sísmico
+-  fuerzaBasalKN: number; // F = Z·I·C·P simplificado
+-  observaciones: string[];
++// ── Constantes (cada una con su origen) ──────────────────────────────────────
++
++const FC_DEFECTO_MPA = 25; // hormigón G25, NCh 170
++const FY_DEFECTO_MPA = 420; // acero A630-420H
++const E_ACERO_MPA = 200_000;
++/** Peso del hormigón armado, kN/m³ (≈ 2.500 kg/m³, NCh 1537). */
++const PESO_HORMIGON_KNM3 = 24.5;
++/** Fracción viva supuesta cuando el usuario no la informa. */
++const FRACCION_VIVA_DEFECTO = 0.3;
++/** Factores de resistencia ACI 318 cap. 21: flexión controlada por tracción, corte, compresión con estribos. */
++const PHI_FLEXION = 0.9;
++const PHI_CORTE = 0.75;
++const PHI_COMPRESION_ESTRIBOS = 0.65;
++/** Límite de c/d para sección controlada por tracción (εt ≥ 0,005, fy = 420 MPa). */
++const C_SOBRE_D_TRACCION = 0.375;
++/** Multiplicador de flecha diferida, carga sostenida ≥ 5 años y sin armadura de compresión (ACI 24.2.4.1). */
++const XI_LARGO_PLAZO = 2.0;
++
++// Coeficientes de momento ACI 6.5.2 (vigas y losas unidireccionales continuas;
++// aplican con tramos de luces similares y cargas uniformes). Conservador:
++// el tramo extremo usa el extremo no restringido (1/11).
++const COEF_MOMENTO: Record<ApoyoElemento, { pos: number; neg: number; corte: number }> = {
++  simple: { pos: 1 / 8, neg: 0, corte: 0.5 },
++  extremo: { pos: 1 / 11, neg: 1 / 10, corte: 0.575 },
++  interior: { pos: 1 / 16, neg: 1 / 11, corte: 0.5 },
++  voladizo: { pos: 0, neg: 1 / 2, corte: 1 },
++};
++/** Coeficiente de flecha elástica Δ = c·w·L⁴/(E·I). */
++const COEF_FLECHA: Record<ApoyoElemento, number> = {
++  simple: 5 / 384,
++  extremo: 1 / 185,
++  interior: 1 / 384,
++  voladizo: 1 / 8,
++};
++/** Divisor del espesor/altura mínima de tabla (ACI 7.3.1.1 losas; 9.3.1.1 vigas), fy = 420 MPa. */
++const DIV_ALTURA_LOSA: Record<ApoyoElemento, number> = { simple: 20, extremo: 24, interior: 28, voladizo: 10 };
++const DIV_ALTURA_VIGA: Record<ApoyoElemento, number> = { simple: 16, extremo: 18.5, interior: 21, voladizo: 8 };
++
++// ── Utilidades de sección ────────────────────────────────────────────────────
++
++const redondeaArriba = (v: number, paso: number) => Math.ceil(v / paso - 1e-9) * paso;
++
++function beta1(fc: number): number {
++  if (fc <= 28) return 0.85;
++  return Math.max(0.65, 0.85 - (0.05 * (fc - 28)) / 7);
+ }
++const ecMPa = (fc: number) => 4700 * Math.sqrt(fc);
+ 
+-// Zonas sísmicas por región — DS N°61 / NCh 433
+-const ZONAS_SISMICAS: Record<string, { zona: string; Z: number }> = {
+-  "Arica y Parinacota": { zona: "Z3", Z: 0.4 },
+-  Tarapacá: { zona: "Z3", Z: 0.4 },
+-  Antofagasta: { zona: "Z3", Z: 0.4 },
+-  Atacama: { zona: "Z2", Z: 0.3 },
+-  Coquimbo: { zona: "Z2", Z: 0.3 },
+-  Valparaíso: { zona: "Z2", Z: 0.3 },
+-  Metropolitana: { zona: "Z2", Z: 0.3 },
+-  "O'Higgins": { zona: "Z2", Z: 0.3 },
+-  Maule: { zona: "Z2", Z: 0.3 },
+-  Ñuble: { zona: "Z2", Z: 0.3 },
+-  Biobío: { zona: "Z2", Z: 0.3 },
+-  "La Araucanía": { zona: "Z1", Z: 0.2 },
+-  "Los Ríos": { zona: "Z1", Z: 0.2 },
+-  "Los Lagos": { zona: "Z1", Z: 0.2 },
+-  Aysén: { zona: "Z1", Z: 0.2 },
+-  Magallanes: { zona: "Z1", Z: 0.2 },
+-};
++/** Combinación última más desfavorable: 1,4·D ó 1,2·D + 1,6·L (NCh 3171 / ACI 5.3.1). */
++function cargaUltima(d: number, l: number): number {
++  return Math.max(1.4 * d, 1.2 * d + 1.6 * l);
++}
+ 
+-// Factor de importancia — NCh 433 Tabla 5.1
+-const IMPORTANCIA: Record<string, number> = {
+-  "Uso Normal (I=1.0)": 1.0,
+-  "Uso Especial (I=1.2)": 1.2,
+-  "Infraestructura (I=1.5)": 1.5,
+-};
++interface ResFlexion {
++  asMm2: number;
++  ok: boolean;
++  traccionControlada: boolean;
++  aMm: number;
++}
+ 
+-// fc' = 25 MPa = 2500 tf/m² (hormigón G25 NCh 170)
+-// fy = 420 MPa (acero A630-420H)
+-const FC_MPA = 25;
+-const FY_MPA = 420;
+-const E_ACERO_MPA = 200000;
+-const E_HORMIGON_MPA = 4700 * Math.sqrt(FC_MPA); // ≈ 23500 MPa
++/** Armadura de tracción necesaria para Mu (kN·m) en sección rectangular simplemente armada. */
++function armaduraFlexion(muKNm: number, bMm: number, dMm: number, fc: number, fy: number): ResFlexion {
++  if (muKNm <= 0) return { asMm2: 0, ok: true, traccionControlada: true, aMm: 0 };
++  const rn = (muKNm * 1e6) / (PHI_FLEXION * bMm * dMm * dMm);
++  const disc = 1 - (2 * rn) / (0.85 * fc);
++  if (disc < 0) return { asMm2: Infinity, ok: false, traccionControlada: false, aMm: Infinity };
++  const rho = ((0.85 * fc) / fy) * (1 - Math.sqrt(disc));
++  const as = rho * bMm * dMm;
++  const a = (as * fy) / (0.85 * fc * bMm);
++  const traccion = a / beta1(fc) / dMm <= C_SOBRE_D_TRACCION + 1e-9;
++  return { asMm2: as, ok: traccion, traccionControlada: traccion, aMm: a };
++}
+ 
+-export class StructuralEngine {
+-  // ── LOSA MACIZA ─────────────────────────────────────────────────────────────
++/** Armadura mínima de flexión ACI 9.6.1.2 (vigas y zapatas en flexión). */
++const asMinFlexion = (bMm: number, dMm: number, fc: number, fy: number) =>
++  Math.max((0.25 * Math.sqrt(fc)) / fy, 1.4 / fy) * bMm * dMm;
++
++/** Flecha elástica con inercia efectiva de Branson (ACI 24.2.3.5). Devuelve mm por unidad de carga. */
++function inerciaEfectiva(
++  bMm: number,
++  hMm: number,
++  dMm: number,
++  asMm2: number,
++  maServicioKNm: number,
++  fc: number,
++): number {
++  const ec = ecMPa(fc);
++  const n = E_ACERO_MPA / ec;
++  const ig = (bMm * hMm ** 3) / 12;
++  if (asMm2 <= 0 || maServicioKNm <= 0) return ig;
++  const x = (-n * asMm2 + Math.sqrt((n * asMm2) ** 2 + 2 * bMm * n * asMm2 * dMm)) / bMm;
++  const icr = (bMm * x ** 3) / 3 + n * asMm2 * (dMm - x) ** 2;
++  const mcr = (0.62 * Math.sqrt(fc) * ig) / (hMm / 2); // N·mm
++  const ma = maServicioKNm * 1e6;
++  if (ma <= mcr) return ig;
++  const r = (mcr / ma) ** 3;
++  return Math.min(ig, r * ig + (1 - r) * icr);
++}
+ 
+-  static calcLosa(luceM: number, wKNm2: number): LosaResult {
++interface ResFlecha {
++  /** Flecha instantánea por sobrecarga de uso (mm). */
++  vivaMm: number;
++  /** Flecha posterior a la colocación de elementos no estructurales: λΔ·Δperm + Δviva (mm). */
++  despuesMm: number;
++}
++
++function flechaMm(
++  apoyo: ApoyoElemento,
++  luceM: number,
++  wPermKNm: number,
++  wVivaKNm: number,
++  ieMm4: number,
++  fc: number,
++): ResFlecha {
++  const ec = ecMPa(fc);
++  const l4 = (luceM * 1000) ** 4;
++  const c = COEF_FLECHA[apoyo];
++  // w en kN/m = N/mm → factor 1.
++  const dPerm = (c * wPermKNm * l4) / (ec * ieMm4);
++  const dViva = (c * wVivaKNm * l4) / (ec * ieMm4);
++  return { vivaMm: dViva, despuesMm: XI_LARGO_PLAZO * dPerm + dViva };
++}
++
++function validar(nombre: string, v: number) {
++  if (!Number.isFinite(v) || v <= 0) throw new RangeError(`${nombre} debe ser un número positivo`);
++}
++
++// ── Motor ────────────────────────────────────────────────────────────────────
++
++export class StructuralEngine {
++  // ── LOSA UNIDIRECCIONAL (por metro de ancho) ───────────────────────────────
++
++  /**
++   * @param luceM  luz de cálculo (m)
++   * @param wKNm2  carga de servicio SIN peso propio (permanente adicional + sobrecarga), kN/m²
++   */
++  static calcLosa(luceM: number, wKNm2: number, op: OpcionesLosa = {}): LosaResult {
++    validar("La luz", luceM);
++    if (!Number.isFinite(wKNm2) || wKNm2 < 0) throw new RangeError("La carga w no puede ser negativa");
++    const fc = op.fcMPa ?? FC_DEFECTO_MPA;
++    const fy = op.fyMPa ?? FY_DEFECTO_MPA;
++    const apoyo = op.apoyo ?? "simple";
++    const rec = op.recubrimientoMm ?? 20;
++    const sensibles = op.elementosSensibles ?? true;
+     const obs: string[] = [];
+-    // Espesor mínimo NCh 430 Art. 9.5: e ≥ L/30 (con doble armadura)
+-    const espesorMinMm = Math.ceil((luceM / 30) * 1000);
+-    // Flecha máxima L/250
+-    const flechaMaxMm = (luceM / 250) * 1000;
+-    // Momento máximo losa apoyada: M = w·L²/8
+-    const momentoKNm = (wKNm2 * luceM * luceM) / 8;
+-    // Cortante máximo: V = w·L/2
+-    const cortanteKN = (wKNm2 * luceM) / 2;
+-
+-    if (espesorMinMm < 100)
+-      obs.push("Espesor mínimo absoluto 100mm — NCh 430 Art. 9.5.1");
+-    if (wKNm2 > 10)
+-      obs.push("Sobrecarga alta. Verificar continuidad y armadura negativa.");
+-
+-    // Verificación flecha elástica simplificada (EI)
+-    const h = espesorMinMm / 1000;
+-    const I = (1 * h * h * h) / 12; // m4/m ancho
+-    const EI = E_HORMIGON_MPA * 1000 * I; // kN·m²
+-    const flechaElasticaMm =
+-      ((5 * wKNm2 * Math.pow(luceM, 4)) / (384 * EI)) * 1000;
+-    const cumpleFlechaMin = flechaElasticaMm <= flechaMaxMm;
+-    if (!cumpleFlechaMin)
++
++    const wViva = Math.min(op.cargaVivaKNm2 ?? wKNm2 * FRACCION_VIVA_DEFECTO, wKNm2);
++    const wPermAdic = wKNm2 - wViva;
++    if (op.cargaVivaKNm2 === undefined && wKNm2 > 0) {
++      obs.push(
++        `Supuesto: de w = ${wKNm2} kN/m², ${(FRACCION_VIVA_DEFECTO * 100).toFixed(0)} % es sobrecarga de uso y el resto permanente. Informe la sobrecarga real para afinar la combinación 1,2D + 1,6L.`,
++      );
++    }
++
++    const hTabla = redondeaArriba((luceM * 1000) / DIV_ALTURA_LOSA[apoyo], 10);
++    const limiteTotal = (luceM * 1000) / (sensibles ? 480 : 240);
++    const limiteViva = (luceM * 1000) / 360;
++    const coef = COEF_MOMENTO[apoyo];
++    const b = 1000;
++
++    // Se busca el menor espesor (paso 10 mm) que cumple flexión, corte y flecha.
++    const hInicial = Math.max(100, hTabla);
++    const hMaximo = Math.max(hInicial + 400, (luceM * 1000) / 6);
++    let h = hInicial;
++    let resultado: Omit<LosaResult, "observaciones"> | null = null;
++    for (; h <= hMaximo; h += 10) {
++      const d = h - rec - 5; // barra φ10 supuesta
++      const pp = (PESO_HORMIGON_KNM3 * h) / 1000;
++      const wD = pp + wPermAdic;
++      const wU = cargaUltima(wD, wViva);
++      const mu = coef.pos * wU * luceM ** 2;
++      const muNeg = coef.neg * wU * luceM ** 2;
++      const vu = coef.corte * wU * luceM;
++      const fPos = armaduraFlexion(mu, b, d, fc, fy);
++      const fNeg = armaduraFlexion(muNeg, b, d, fc, fy);
++      const asMinRet = 0.0018 * b * h; // retracción y temperatura, ACI 7.6.1.1 (fy = 420)
++      const asPos = Math.max(fPos.asMm2, asMinRet);
++      const asNeg = muNeg > 0 ? Math.max(fNeg.asMm2, asMinRet) : 0;
++      const phiVc = (PHI_CORTE * 0.17 * Math.sqrt(fc) * b * d) / 1000; // kN/m
++      const cumpleFlexion = fPos.ok && fNeg.ok && Number.isFinite(asPos);
++      const cumpleCorte = vu <= phiVc;
++
++      // Flecha: carga de servicio, inercia efectiva con el momento de servicio
++      const maServ = coef.pos > 0 ? coef.pos * (wD + wViva) * luceM ** 2 : coef.neg * (wD + wViva) * luceM ** 2;
++      const ie = inerciaEfectiva(b, h, d, apoyo === "voladizo" ? asNeg : asPos, maServ, fc);
++      const fl = flechaMm(apoyo, luceM, wD, wViva, ie, fc);
++      const cumpleFlecha = fl.despuesMm <= limiteTotal && fl.vivaMm <= limiteViva;
++
++      resultado = {
++        espesorMinMm: h,
++        espesorTablaMm: hTabla,
++        flechaMaxMm: Number(limiteTotal.toFixed(1)),
++        flechaCalculadaMm: Number(fl.despuesMm.toFixed(1)),
++        momentoKNm: Number(mu.toFixed(2)),
++        momentoNegativoKNm: Number(muNeg.toFixed(2)),
++        cortanteKN: Number(vu.toFixed(2)),
++        phiVcKN: Number(phiVc.toFixed(2)),
++        pesoPropioKNm2: Number(pp.toFixed(2)),
++        cargaUltimaKNm2: Number(wU.toFixed(2)),
++        armaduraPositiva_cm2m: Number((asPos / 100).toFixed(2)),
++        armaduraNegativa_cm2m: Number((asNeg / 100).toFixed(2)),
++        cumpleFlechaMin: cumpleFlecha,
++        cumpleCorte,
++        cumpleFlexion,
++      };
++      if (cumpleFlexion && cumpleCorte && cumpleFlecha) break;
++    }
++    if (!resultado) throw new Error("No se pudo dimensionar la losa");
++
++    if (h > hInicial) {
+       obs.push(
+-        `Flecha elástica ${flechaElasticaMm.toFixed(1)}mm > ${flechaMaxMm.toFixed(1)}mm. Aumentar espesor.`,
++        `El espesor de tabla (${hTabla} mm) no basta: se aumentó a ${resultado.espesorMinMm} mm para cumplir ${[
++          !resultado.cumpleFlexion ? "flexión" : "",
++          !resultado.cumpleCorte ? "corte" : "",
++          !resultado.cumpleFlechaMin ? "flecha" : "",
++        ]
++          .filter(Boolean)
++          .join(", ") || "las verificaciones"}.`,
+       );
++    }
++    if (!resultado.cumpleFlexion || !resultado.cumpleCorte || !resultado.cumpleFlechaMin) {
++      obs.push("NO CUMPLE con el espesor máximo explorado: reduzca la luz, aumente apoyos o use losa nervada/postensada.");
++    }
++    if (hTabla < 100) obs.push("Espesor práctico mínimo 100 mm (la tabla ACI da un valor menor).");
++    obs.push(
++      `Peso propio incluido (${resultado.pesoPropioKNm2} kN/m²); carga última ${resultado.cargaUltimaKNm2} kN/m² con 1,4D / 1,2D+1,6L.`,
++    );
++    obs.push(`Armadura mínima de retracción y temperatura 0,18 % bh = ${((0.0018 * 1000 * resultado.espesorMinMm) / 100).toFixed(2)} cm²/m (ACI 7.6.1.1).`);
++    obs.push(
++      `Flecha: límite L/480 posterior a colocar elementos no estructurales${sensibles ? "" : " (L/240 si no son sensibles)"} y L/360 para la sobrecarga; multiplicador de largo plazo ξ = ${XI_LARGO_PLAZO}.`,
++    );
++    if (apoyo !== "simple") obs.push("Coeficientes de momento ACI 6.5.2: válidos con luces similares y carga uniforme (L/D ≤ 3).");
++    obs.push("Losa unidireccional; en losas armadas en dos direcciones, con cargas puntuales o con aberturas se requiere análisis específico.");
+ 
+-    return {
+-      espesorMinMm,
+-      flechaMaxMm,
+-      momentoKNm: Number(momentoKNm.toFixed(2)),
+-      cortanteKN: Number(cortanteKN.toFixed(2)),
+-      cumpleFlechaMin,
+-      observaciones: obs,
+-    };
++    return { ...resultado, observaciones: obs };
+   }
+ 
+-  // ── VIGA RECTANGULAR ────────────────────────────────────────────────────────
+-
+-  static calcViga(luceM: number, wKNm: number): VigaResult {
++  // ── VIGA RECTANGULAR ───────────────────────────────────────────────────────
++
++  /**
++   * @param luceM  luz de cálculo (m)
++   * @param wKNm   carga lineal de servicio SIN peso propio de la viga (permanente + sobrecarga), kN/m
++   */
++  static calcViga(luceM: number, wKNm: number, op: OpcionesViga = {}): VigaResult {
++    validar("La luz", luceM);
++    if (!Number.isFinite(wKNm) || wKNm < 0) throw new RangeError("La carga w no puede ser negativa");
++    const fc = op.fcMPa ?? FC_DEFECTO_MPA;
++    const fy = op.fyMPa ?? FY_DEFECTO_MPA;
++    const apoyo = op.apoyo ?? "simple";
++    const sensibles = op.elementosSensibles ?? true;
++    const rec = op.recubrimientoMm ?? 40;
+     const obs: string[] = [];
+-    // Altura mínima NCh 430: h ≥ L/12
+-    const alturaMinMm = Math.ceil((luceM / 12) * 1000);
+-    const baseRecomMm = Math.ceil(alturaMinMm / 2);
+-    const h = alturaMinMm / 1000;
+-    const b = baseRecomMm / 1000;
+-    const d = h - 0.06; // altura útil (recubrimiento 60mm)
+-
+-    const momentoKNm = (wKNm * luceM * luceM) / 8;
+-    const cortanteKN = (wKNm * luceM) / 2;
+-
+-    // Armadura longitudinal positiva simplificada: As = M / (0.9·d·fy)
+-    const AsMm2 = (momentoKNm * 1e6) / (0.9 * d * 1000 * FY_MPA);
+-    // NCh 430: ρ_mín = 0.18%
+-    const AsMinMm2 = 0.0018 * b * 1000 * d * 1000;
+-    const AsReqMm2 = Math.max(AsMm2, AsMinMm2);
+-    const AsNegMm2 = AsReqMm2 * 0.5; // apoyo negativo ≈ 50% (simplificado)
+-
+-    if (alturaMinMm < 200) obs.push("Altura mínima práctica 200mm");
+-    if (b < 200) obs.push("Ancho mínimo práctico 200mm");
++
++    const wViva = Math.min(op.cargaVivaKNm ?? wKNm * FRACCION_VIVA_DEFECTO, wKNm);
++    const wPermAdic = wKNm - wViva;
++    if (op.cargaVivaKNm === undefined && wKNm > 0) {
++      obs.push(
++        `Supuesto: de w = ${wKNm} kN/m, ${(FRACCION_VIVA_DEFECTO * 100).toFixed(0)} % es sobrecarga de uso y el resto permanente.`,
++      );
++    }
++
++    const hTabla = redondeaArriba((luceM * 1000) / DIV_ALTURA_VIGA[apoyo], 50);
++    const coef = COEF_MOMENTO[apoyo];
++    const limiteTotal = (luceM * 1000) / (sensibles ? 480 : 240);
++    const limiteViva = (luceM * 1000) / 360;
++    const fyt = fy; // estribos del mismo grado
++
++    let h = Math.max(300, hTabla);
++    const hMax = h + 1500;
++    let res: Omit<VigaResult, "observaciones"> | null = null;
++    for (; h <= hMax; h += 50) {
++      const b = Math.max(200, redondeaArriba(h / 2, 50));
++      const d = h - rec - 10 - 10; // estribo φ10 + media barra φ20
++      const pp = (PESO_HORMIGON_KNM3 * b * h) / 1e6;
++      const wD = pp + wPermAdic;
++      const wU = cargaUltima(wD, wViva);
++      const mu = coef.pos * wU * luceM ** 2;
++      const muNeg = coef.neg * wU * luceM ** 2;
++      const vu = coef.corte * wU * luceM;
++      const fPos = armaduraFlexion(mu, b, d, fc, fy);
++      const fNeg = armaduraFlexion(muNeg, b, d, fc, fy);
++      const asMin = asMinFlexion(b, d, fc, fy);
++      const asPos = mu > 0 ? Math.max(fPos.asMm2, asMin) : 0;
++      const asNeg = muNeg > 0 ? Math.max(fNeg.asMm2, asMin) : 0;
++      const cumpleFlexion = fPos.ok && fNeg.ok && Number.isFinite(asPos + asNeg);
++
++      // Corte: ACI 22.5.5.1 (Vc) y 22.5.1.2 (límite de sección), estribos mínimos 9.6.3.3
++      const vc = 0.17 * Math.sqrt(fc) * b * d; // N
++      const phiVc = (PHI_CORTE * vc) / 1000; // kN
++      const vsNecesario = Math.max(0, (vu * 1000) / PHI_CORTE - vc); // N
++      const vsMax = 0.66 * Math.sqrt(fc) * b * d;
++      const cumpleCorte = vsNecesario <= vsMax;
++      const avMinPorS = Math.max((0.062 * Math.sqrt(fc) * b) / fyt, (0.35 * b) / fyt); // mm²/mm
++      const avPorS = vu * 1000 <= (PHI_CORTE * vc) / 2 ? 0 : Math.max(vsNecesario / (fyt * d), avMinPorS);
++      const sMaxNorm = vsNecesario > 0.33 * Math.sqrt(fc) * b * d ? Math.min(d / 4, 300) : Math.min(d / 2, 600);
++      const aReq = avPorS > 0 ? avPorS : avMinPorS;
++      const sCalc = aReq > 0 ? Math.floor((2 * 78.5) / aReq / 10) * 10 : sMaxNorm;
++      const sAdoptado = Math.max(50, Math.min(sCalc, Math.floor(sMaxNorm / 10) * 10));
++
++      const maServ = (coef.pos > 0 ? coef.pos : coef.neg) * (wD + wViva) * luceM ** 2;
++      const ie = inerciaEfectiva(b, h, d, apoyo === "voladizo" ? asNeg : asPos, maServ, fc);
++      const fl = flechaMm(apoyo, luceM, wD, wViva, ie, fc);
++      const cumpleFlecha = fl.despuesMm <= limiteTotal && fl.vivaMm <= limiteViva;
++
++      res = {
++        alturaMinMm: h,
++        alturaTablaMm: hTabla,
++        baseRecomMm: b,
++        momentoKNm: Number(mu.toFixed(2)),
++        momentoNegativoKNm: Number(muNeg.toFixed(2)),
++        cortanteKN: Number(vu.toFixed(2)),
++        phiVcKN: Number(phiVc.toFixed(2)),
++        armaduraPositiva_cm2: Number((asPos / 100).toFixed(2)),
++        armaduraNeg_cm2: Number((asNeg / 100).toFixed(2)),
++        estribosAvPorSmm2m: Number((avPorS * 1000).toFixed(0)),
++        separacionEstribosMm: sAdoptado,
++        pesoPropioKNm: Number(pp.toFixed(2)),
++        cargaUltimaKNm: Number(wU.toFixed(2)),
++        flechaCalculadaMm: Number(fl.despuesMm.toFixed(1)),
++        flechaMaxMm: Number(limiteTotal.toFixed(1)),
++        cumpleFlexion,
++        cumpleCorte,
++        cumpleFlecha,
++      };
++      if (cumpleFlexion && cumpleCorte && cumpleFlecha) break;
++    }
++    if (!res) throw new Error("No se pudo dimensionar la viga");
++
++    if (res.alturaMinMm > Math.max(300, hTabla)) {
++      obs.push(`La altura de tabla (${hTabla} mm) no basta: se subió a ${res.alturaMinMm} mm para cumplir las verificaciones.`);
++    }
++    if (!res.cumpleFlexion || !res.cumpleCorte || !res.cumpleFlecha) {
++      obs.push("NO CUMPLE con la altura máxima explorada: reduzca la luz o cambie el sistema estructural.");
++    }
+     obs.push(
+-      `ρ = ${((AsReqMm2 / (b * 1000 * d * 1000)) * 100).toFixed(3)}% — Verificar ρ_máx = 2.0% (NCh 430)`,
++      `Peso propio incluido (${res.pesoPropioKNm} kN/m); carga última ${res.cargaUltimaKNm} kN/m con 1,4D / 1,2D+1,6L.`,
+     );
+-
+-    return {
+-      alturaMinMm,
+-      baseRecomMm,
+-      momentoKNm: Number(momentoKNm.toFixed(2)),
+-      cortanteKN: Number(cortanteKN.toFixed(2)),
+-      armaduraPositiva_cm2: Number((AsReqMm2 / 100).toFixed(2)),
+-      armaduraNeg_cm2: Number((AsNegMm2 / 100).toFixed(2)),
+-      observaciones: obs,
+-    };
++    obs.push(
++      `Armadura mínima de flexión máx(0,25√f'c/fy; 1,4/fy)·b·d = ${((asMinFlexion(res.baseRecomMm, res.alturaMinMm - rec - 20, fc, fy)) / 100).toFixed(2)} cm² (ACI 9.6.1.2).`,
++    );
++    obs.push(
++      `Estribos φ10 de 2 ramas @ ${res.separacionEstribosMm} mm (${res.estribosAvPorSmm2m > 0 ? "resistencia" : "mínimo"}; espaciamiento máximo ACI 9.7.6.2.2). En zona sísmica el confinamiento de ACI 318 cap. 18 / NCh 430 exige más.`,
++    );
++    obs.push(
++      `Sección controlada por tracción (εt ≥ 0,005, φ = 0,9). Si se excede, se aumenta la altura; no se diseña armadura de compresión.`,
++    );
++    if (apoyo !== "simple") obs.push("Coeficientes de momento ACI 6.5.2: válidos con luces similares y carga uniforme (L/D ≤ 3).");
++    return { ...res, observaciones: obs };
+   }
+ 
+-  // ── PILAR ────────────────────────────────────────────────────────────────────
++  // ── PILAR DE HORMIGÓN ARMADO ───────────────────────────────────────────────
+ 
+   static calcPilar(
+     largoCm: number,
+     anchoCm: number,
+     altoM: number,
+     PkN: number,
++    op: OpcionesPilar = {},
+   ): PilarResult {
++    validar("El largo de la sección", largoCm);
++    validar("El ancho de la sección", anchoCm);
++    validar("La altura libre", altoM);
++    validar("La carga P", PkN);
++    const fc = op.fcMPa ?? FC_DEFECTO_MPA;
++    const fy = op.fyMPa ?? FY_DEFECTO_MPA;
++    const k = op.k ?? 1.0;
++    const betaDns = op.betaDns ?? 0.6;
+     const obs: string[] = [];
+-    const b = largoCm / 100; // m
+-    const h = anchoCm / 100;
+-    const A = b * h; // m²
+-    const I_min = Math.min(b * h * h * h, h * b * b * b) / 12;
+-    const r = Math.sqrt(I_min / A); // radio de giro (m)
+-    const Lef = altoM * 0.7; // longitud efectiva empotrado-articulado
+-    const esbeltez = Lef / r;
+-
+-    // Carga crítica Euler: P_cr = π²·E·I / L_ef²
+-    const EI = E_HORMIGON_MPA * 1000 * I_min; // kN·m²
+-    const PCrKN = (Math.PI ** 2 * EI) / Lef ** 2;
+-
+-    // Área mínima hormigón — NCh 430 Art. 21
+-    const pAreaMinCm2 = A * 10000 * 0.01; // 1% Ag mínimo acero
+-
+-    const cumpleEsbeltez = esbeltez <= 22;
+-    if (!cumpleEsbeltez)
++
++    const bMm = largoCm * 10;
++    const hMm = anchoCm * 10;
++    const ag = bMm * hMm; // mm²
++    const dimMin = Math.min(bMm, hMm);
++    const ig = (Math.max(bMm, hMm) * dimMin ** 3) / 12; // eje débil
++    const r = 0.3 * dimMin; // ACI 6.2.5.1: r = 0,30·h para secciones rectangulares
++    const luMm = altoM * 1000;
++    const esbeltez = (k * luMm) / r;
++    const limiteEsbeltez = 22;
++
++    const pu = op.cargaEsUltima ? PkN : 1.4 * PkN;
++    if (!op.cargaEsUltima) obs.push("P se tomó como carga de servicio y se mayoró ×1,4. Si ya es carga última, indíquelo para no mayorarla de nuevo.");
++
++    // Resistencia axial: φPn,max = 0,80·φ·[0,85·f'c·(Ag − Ast) + fy·Ast] (ACI 22.4.2.2, φ = 0,65 con estribos)
++    const astMin = 0.01 * ag;
++    const astMaxSismico = 0.06 * ag;
++    const astNecesaria = (pu * 1000) / (0.8 * PHI_COMPRESION_ESTRIBOS);
++    const ast = Math.max(astMin, (astNecesaria - 0.85 * fc * ag) / (fy - 0.85 * fc));
++    const cuantia = ast / ag;
++    const cumpleResistencia = ast <= astMaxSismico;
++
++    // Carga crítica con rigidez efectiva (ACI 6.6.4.4.4)
++    const ec = ecMPa(fc);
++    const eiEf = (0.4 * ec * ig) / (1 + betaDns);
++    const pcKN = (Math.PI ** 2 * eiEf) / (k * luMm) ** 2 / 1000;
++
++    if (esbeltez > limiteEsbeltez) {
+       obs.push(
+-        `Esbeltez λ = ${esbeltez.toFixed(1)} > 22 — Considerar pandeo (NCh 430 Art. 21)`,
++        `Esbeltez kLu/r = ${esbeltez.toFixed(1)} > ${limiteEsbeltez}: hay que considerar efectos de segundo orden (ACI 6.6) y el momento amplificado.`,
+       );
+-    if (PkN > PCrKN)
++    }
++    if (esbeltez > 100) obs.push("kLu/r > 100: exige análisis no lineal de segundo orden (ACI 6.2.6).");
++    if (pu > 0.75 * pcKN) obs.push(`Pu (${pu.toFixed(0)} kN) supera el 75 % de la carga crítica Pc (${pcKN.toFixed(0)} kN): riesgo de pandeo.`);
++    if (!cumpleResistencia) {
+       obs.push(
+-        `P (${PkN} kN) > P_cr Euler (${PCrKN.toFixed(0)} kN) — Pandeo crítico`,
++        `Cuantía requerida ${(cuantia * 100).toFixed(1)} % > 6 %: aumente la sección o la resistencia del hormigón (límite de columnas sísmicas, ACI 18.7.4.1).`,
+       );
+-    if (PkN / (A * 1e4) > 0.4 * FC_MPA)
+-      obs.push("Tensión axial > 0.40·fc' — Aumentar sección");
++    } else if (cuantia > 0.04) {
++      obs.push(`Cuantía ${(cuantia * 100).toFixed(1)} % > 4 %: congestión y empalmes difíciles; conviene aumentar la sección.`);
++    }
++    if (dimMin < 300) obs.push("Dimensión mínima < 300 mm: no admisible en columnas de pórticos sísmicos (ACI 18.7.2.1). Confirme con NCh 430 / DS 60.");
+     obs.push(
+-      `Acero longit. ≥ ${pAreaMinCm2.toFixed(1)} cm² (1% Ag mín.) | ρ_máx = 2.0% = ${(A * 10000 * 0.02).toFixed(1)} cm²`,
++      `Acero longitudinal requerido ${(ast / 100).toFixed(1)} cm² (mín. 1 % Ag = ${(astMin / 100).toFixed(1)} cm²). Sólo carga axial centrada: las columnas reales requieren momentos de la estructura (excentricidad mínima y diagrama de interacción).`,
+     );
++    obs.push(`Longitud efectiva kLu con k = ${k}${op.k === undefined ? " (conservador, sin análisis de pórtico)" : ""}.`);
+ 
+     return {
+       cargaKN: PkN,
++      cargaUltimaKN: Number(pu.toFixed(1)),
+       esbeltez: Number(esbeltez.toFixed(1)),
+-      cargaCriticaEulerKN: Number(PCrKN.toFixed(0)),
+-      pAreaMinCm2: Number(pAreaMinCm2.toFixed(1)),
+-      cumpleEsbeltez,
++      cargaCriticaEulerKN: Number(pcKN.toFixed(0)),
++      pAreaMinCm2: Number((ast / 100).toFixed(1)),
++      cuantia: Number(cuantia.toFixed(4)),
++      cumpleEsbeltez: esbeltez <= limiteEsbeltez,
++      cumpleResistencia,
+       observaciones: obs,
+     };
+   }
+ 
+-  // ── ZAPATA AISLADA ───────────────────────────────────────────────────────────
++  // ── ZAPATA AISLADA CUADRADA ────────────────────────────────────────────────
+ 
+-  static calcZapata(PkN: number, sigmaAdmKNm2: number): ZapataResult {
++  static calcZapata(PkN: number, sigmaAdmKNm2: number, op: OpcionesZapata = {}): ZapataResult {
++    validar("La carga P", PkN);
++    validar("La tensión admisible", sigmaAdmKNm2);
++    const fc = op.fcMPa ?? FC_DEFECTO_MPA;
++    const fy = op.fyMPa ?? FY_DEFECTO_MPA;
++    const cMm = op.columnaMm ?? 300;
++    const ppPct = op.pesoPropioPct ?? 10;
+     const obs: string[] = [];
+-    // A_mín = P / σ_adm
+-    const areaMinM2 = PkN / sigmaAdmKNm2;
+-    const ladoMm = Math.ceil(Math.sqrt(areaMinM2) * 1000);
+-    const alturaMinMm = Math.ceil(ladoMm * 0.4); // h ≥ 40% del lado
+-
+-    if (alturaMinMm < 300)
+-      obs.push("Altura mínima zapata 300mm — NCh 2369 Art. 6");
+-    if (sigmaAdmKNm2 < 50)
+-      obs.push("Capacidad portante muy baja. Verificar estudio de suelos.");
+-    obs.push(
+-      `Revisar punzonamiento en interfaz pilar-zapata (NCh 430 Art. 15)`,
+-    );
+ 
+-    return {
+-      areaMinM2: Number(areaMinM2.toFixed(3)),
+-      ladoMm: ladoMm,
+-      alturaMinMm: alturaMinMm,
+-      observaciones: obs,
+-    };
+-  }
+-
+-  // ── FUERZA SÍSMICA BASAL (simplificada) ────────────────────────────────────
+-
+-  static calcSismo(
+-    region: string,
+-    usoEdificio: string,
+-    pesoKN: number,
+-  ): SismoResult {
+-    const obs: string[] = [];
+-    const { zona, Z } = ZONAS_SISMICAS[region] ?? { zona: "Z2", Z: 0.3 };
+-    const I = IMPORTANCIA[usoEdificio] ?? 1.0;
+-    // Coeficiente sísmico base simplificado — NCh 433 (suelo tipo II)
+-    const C = 0.25; // C typical para T = 0.3–0.5s
+-    const fuerzaBasalKN = Z * I * C * pesoKN;
+-
+-    obs.push(
+-      "Fuerza basal simplificada — Para proyecto ejecutivo usar método dinámico (NCh 433)",
+-    );
+-    obs.push(
+-      `F_basal = Z×I×C×P = ${Z}×${I}×${C}×${pesoKN} = ${fuerzaBasalKN.toFixed(1)} kN`,
+-    );
++    const pServ = op.cargaEsUltima ? PkN / 1.4 : PkN;
++    const pUlt = op.cargaEsUltima ? PkN : 1.4 * PkN;
++    const pTotalServ = pServ * (1 + ppPct / 100);
++    const areaMinM2 = pTotalServ / sigmaAdmKNm2;
++    const ladoMm = redondeaArriba(Math.sqrt(areaMinM2) * 1000, 50);
++    const bM = ladoMm / 1000;
++    const presionSuelo = pTotalServ / (bM * bM);
++    const qu = pUlt / (bM * bM); // presión última neta sobre el suelo (sin peso propio)
++
++    const recubrimiento = 75; // hormigón en contacto con el suelo, ACI 20.5.1.3.1
++    let d = 150;
++    let cumpleCorte = false;
++    let cumplePunz = false;
++    for (; d <= 1500; d += 10) {
++      // Corte como viga a distancia d de la cara de la columna
++      const vuViga = qu * bM * Math.max(0, (ladoMm - cMm) / 2000 - d / 1000); // kN
++      const phiVcViga = (PHI_CORTE * 0.17 * Math.sqrt(fc) * ladoMm * d) / 1000;
++      cumpleCorte = vuViga <= phiVcViga;
++      // Punzonamiento en el perímetro crítico a d/2 (ACI 22.6)
++      const bo = 4 * (cMm + d);
++      const vuPunz = pUlt - qu * ((cMm + d) / 1000) ** 2; // kN
++      const vcPunz = Math.min(
++        0.33 * Math.sqrt(fc), // (c)
++        0.17 * (1 + 2 / 1) * Math.sqrt(fc), // β = 1, columna cuadrada
++        0.083 * ((40 * d) / bo + 2) * Math.sqrt(fc), // αs = 40, columna interior
++      );
++      const phiVcPunz = (PHI_CORTE * vcPunz * bo * d) / 1000;
++      cumplePunz = vuPunz <= phiVcPunz;
++      if (cumpleCorte && cumplePunz) break;
++    }
++    const h = redondeaArriba(d + recubrimiento + 10, 50);
++
++    // Flexión en la cara de la columna
++    const volado = (ladoMm - cMm) / 2000; // m
++    const mu = (qu * bM * volado ** 2) / 2; // kN·m
++    const fl = armaduraFlexion(mu, ladoMm, d, fc, fy);
++    const asMin = 0.0018 * ladoMm * h;
++    const as = Math.max(fl.asMm2, asMin);
++
++    if (sigmaAdmKNm2 < 50) obs.push("Capacidad portante muy baja (< 50 kN/m²). Verifique el estudio de mecánica de suelos.");
+     obs.push(
+-      "Distribuir fuerza basal por altura según distribución parabólica NCh 433",
++      `Área por tensión admisible con ${ppPct} % adicional por peso propio y relleno (supuesto: ajuste con la profundidad de fundación real). σ_adm tomada como bruta de servicio.`,
+     );
++    obs.push(`Presión de servicio ${presionSuelo.toFixed(0)} kN/m² ≤ ${sigmaAdmKNm2} kN/m².`);
++    obs.push(`Columna cuadrada de ${cMm} mm, carga centrada: sin momentos ni excentricidad; si la hay, verifique volcamiento y presión mínima.`);
++    obs.push(`Altura total ${h} mm (d = ${d} mm + recubrimiento ${recubrimiento} mm + media barra). Corte y punzonamiento verificados (ACI 22.5 y 22.6).`);
++    if (!cumpleCorte || !cumplePunz) obs.push("NO CUMPLE corte/punzonamiento con d ≤ 1.500 mm: aumente el lado o use pedestal/placa.");
++    if (!fl.ok) obs.push("La sección no es controlada por tracción en flexión: aumente la altura.");
++    obs.push(`Armadura por dirección ${(as / 100).toFixed(1)} cm² (mín. 0,18 % bh); repartida uniformemente en ambas direcciones.`);
++    obs.push("Anclaje de la armadura de la columna y longitud de desarrollo de barras de la zapata (ACI cap. 25) no verificados.");
+ 
+     return {
+-      zona,
+-      Z,
+-      I,
+-      C,
+-      fuerzaBasalKN: Number(fuerzaBasalKN.toFixed(1)),
++      areaMinM2: Number(areaMinM2.toFixed(3)),
++      ladoMm,
++      alturaMinMm: h,
++      dUtilMm: d,
++      presionSueloKNm2: Number(presionSuelo.toFixed(1)),
++      presionUltimaKNm2: Number(qu.toFixed(1)),
++      armaduraPorDireccion_cm2: Number((as / 100).toFixed(1)),
++      cumpleCorte,
++      cumplePunzonamiento: cumplePunz,
+       observaciones: obs,
+     };
+   }
+ 
+-  // ── VERIFICACIÓN ARMADURA ────────────────────────────────────────────────────
++  // ── VERIFICACIÓN DE CUANTÍA DE FLEXIÓN ─────────────────────────────────────
+ 
++  /**
++   * Cuantía de una sección de viga rectangular contra el mínimo de flexión
++   * ACI 9.6.1.2 (antes se usaba 0,18 %, que es la de retracción de losas).
++   */
+   static verificarArmadura(
+     asCm2: number,
+     bCm: number,
+     dCm: number,
++    fcMPa: number = FC_DEFECTO_MPA,
++    fyMPa: number = FY_DEFECTO_MPA,
+   ): { rho: number; cumpleMin: boolean; cumpleMax: boolean; mensaje: string } {
+     const rho = asCm2 / (bCm * dCm);
+-    const rhoMin = 0.0018; // NCh 430 Art. 10.5.2
+-    const rhoMax = 0.02; // NCh 430
++    const rhoMin = Math.max((0.25 * Math.sqrt(fcMPa)) / fyMPa, 1.4 / fyMPa);
++    const rhoMax = 0.025; // límite práctico de congestión; el límite real es el de sección controlada por tracción
+     return {
+       rho,
+       cumpleMin: rho >= rhoMin,
+       cumpleMax: rho <= rhoMax,
+-      mensaje: `ρ = ${(rho * 100).toFixed(3)}% | Mín: ${(rhoMin * 100).toFixed(2)}% | Máx: ${(rhoMax * 100).toFixed(2)}%`,
++      mensaje: `ρ = ${(rho * 100).toFixed(3)}% | Mín. flexión (ACI 9.6.1.2): ${(rhoMin * 100).toFixed(2)}% | Máx. práctico: ${(rhoMax * 100).toFixed(2)}%`,
+     };
+   }
+-
+-  static getZonasSismicas() {
+-    return Object.keys(ZONAS_SISMICAS);
+-  }
+-  static getUsoEdificios() {
+-    return Object.keys(IMPORTANCIA);
+-  }
+ }

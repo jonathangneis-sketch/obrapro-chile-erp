@@ -1,0 +1,1164 @@
+diff --git a/src/__tests__/recorridoIntro.test.ts b/src/__tests__/recorridoIntro.test.ts
+new file mode 100644
+index 0000000..8771896
+--- /dev/null
++++ b/src/__tests__/recorridoIntro.test.ts
+@@ -0,0 +1,184 @@
++/**
++ * Recorrido de introducción: cuándo arranca, dónde se dibuja la tarjeta, dónde
++ * se guarda, y el contrato `data-recorrido` con el shell.
++ */
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { describe, expect, it, vi } from "vitest";
++import {
++  ANCHO_MOVIL_PX,
++  calcularPosicion,
++  conHolgura,
++  debeIniciarAutomaticamente,
++  estadoMasReciente,
++  normalizarEstado,
++  recortarAVista,
++  siguienteDisponible,
++  type EstadoRecorrido,
++} from "@/lib/recorrido/logica";
++import { ANCLAS_RECORRIDO, ATRIBUTO_RECORRIDO, PASOS_RECORRIDO, VERSION_RECORRIDO } from "@/lib/recorrido/pasos";
++import { claveLocalRecorrido, crearRecorridoService } from "@/lib/recorrido/recorridoService";
++
++vi.mock("@/lib/firebase", () => ({ db: {}, isFirebaseReady: false }));
++
++const visto = (version: number, resultado: "completado" | "omitido" = "completado", fecha = "2026-10-24T10:00:00.000Z"): EstadoRecorrido => ({
++  version,
++  resultado,
++  fecha,
++});
++
++describe("debeIniciarAutomaticamente", () => {
++  const op = { version: 2, navegadorAutomatizado: false };
++  it("arranca en la primera visita", () => expect(debeIniciarAutomaticamente(null, op)).toBe(true));
++  it("no arranca si ya lo completó u omitió en esta versión", () => {
++    expect(debeIniciarAutomaticamente(visto(2), op)).toBe(false);
++    expect(debeIniciarAutomaticamente(visto(2, "omitido"), op)).toBe(false);
++  });
++  it("vuelve a arrancar cuando sube la versión del recorrido", () => expect(debeIniciarAutomaticamente(visto(1), op)).toBe(true));
++  it("nunca arranca solo en un navegador automatizado", () =>
++    expect(debeIniciarAutomaticamente(null, { version: 2, navegadorAutomatizado: true })).toBe(false));
++});
++
++describe("estado guardado", () => {
++  it("normaliza y descarta datos corruptos", () => {
++    expect(normalizarEstado(visto(1))).toEqual(visto(1));
++    expect(normalizarEstado(null)).toBeNull();
++    expect(normalizarEstado({ version: "1", resultado: "completado", fecha: "x" })).toBeNull();
++    expect(normalizarEstado({ version: 1, resultado: "visto", fecha: "x" })).toBeNull();
++  });
++  it("se queda con la versión más alta y, a igual versión, con la fecha más reciente", () => {
++    expect(estadoMasReciente(visto(1), visto(2))).toEqual(visto(2));
++    expect(estadoMasReciente(visto(1, "omitido", "2026-01-01"), visto(1, "completado", "2026-02-01"))?.resultado).toBe("completado");
++    expect(estadoMasReciente(null, visto(1))).toEqual(visto(1));
++    expect(estadoMasReciente(null, null)).toBeNull();
++  });
++});
++
++describe("calcularPosicion", () => {
++  const vista = { ancho: 1440, alto: 900 };
++  const tarjeta = { ancho: 360, alto: 220 };
++
++  it("sin objetivo, centrada", () => expect(calcularPosicion(null, vista, tarjeta)).toEqual({ modo: "centro" }));
++
++  it("prefiere debajo del objetivo cuando cabe", () => {
++    const p = calcularPosicion({ top: 10, left: 500, width: 400, height: 40 }, vista, tarjeta);
++    expect(p).toMatchObject({ modo: "flotante", lado: "abajo", top: 62 });
++  });
++
++  it("va arriba si abajo no cabe", () => {
++    const p = calcularPosicion({ top: 800, left: 500, width: 100, height: 40 }, vista, tarjeta);
++    expect(p).toMatchObject({ modo: "flotante", lado: "arriba", top: 800 - 12 - 220 });
++  });
++
++  it("menú lateral alto: a la derecha", () => {
++    const p = calcularPosicion({ top: 60, left: 0, width: 270, height: 800 }, vista, tarjeta);
++    expect(p).toMatchObject({ modo: "flotante", lado: "derecha", left: 282 });
++  });
++
++  it("nunca se sale de la pantalla", () => {
++    const p = calcularPosicion({ top: 20, left: 1400, width: 40, height: 30 }, vista, tarjeta);
++    if (p.modo !== "flotante") throw new Error("esperaba flotante");
++    expect(p.left + tarjeta.ancho).toBeLessThanOrEqual(vista.ancho - 16);
++    expect(p.left).toBeGreaterThanOrEqual(16);
++  });
++
++  it("en el celular es una hoja en el borde opuesto al objetivo", () => {
++    const movil = { ancho: ANCHO_MOVIL_PX - 1, alto: 800 };
++    expect(calcularPosicion({ top: 740, left: 0, width: 375, height: 60 }, movil, tarjeta)).toMatchObject({ modo: "hoja", borde: "arriba" });
++    expect(calcularPosicion({ top: 10, left: 0, width: 375, height: 50 }, movil, tarjeta)).toMatchObject({ modo: "hoja", borde: "abajo" });
++  });
++
++  it("el resalte se recorta a la pantalla para que el marco no quede cortado", () => {
++    expect(recortarAVista({ top: -6, left: -6, width: 290, height: 820 }, { ancho: 1440, alto: 800 })).toEqual({
++      top: 2,
++      left: 2,
++      width: 282,
++      height: 796,
++    });
++  });
++
++  it("conHolgura agranda el resalte en ambos lados", () =>
++    expect(conHolgura({ top: 10, left: 10, width: 100, height: 20 }, 6)).toEqual({ top: 4, left: 4, width: 112, height: 32 }));
++});
++
++describe("siguienteDisponible", () => {
++  const disp = (set: number[]) => (i: number) => set.includes(i);
++  it("salta los pasos no disponibles", () => expect(siguienteDisponible(0, 1, 7, disp([0, 3, 6]))).toBe(3));
++  it("retrocede", () => expect(siguienteDisponible(6, -1, 7, disp([0, 3, 6]))).toBe(3));
++  it("null al final", () => expect(siguienteDisponible(6, 1, 7, disp([0, 3, 6]))).toBeNull());
++});
++
++describe("pasos", () => {
++  it("empieza con bienvenida centrada y termina con un cierre centrado", () => {
++    expect(PASOS_RECORRIDO[0]).toMatchObject({ id: "bienvenida", siNoEsta: "centrar" });
++    expect(PASOS_RECORRIDO[0].objetivo).toBeUndefined();
++    expect(PASOS_RECORRIDO.at(-1)).toMatchObject({ id: "final", siNoEsta: "centrar" });
++  });
++  it("ids únicos, textos breves y sin marca de IA", () => {
++    expect(new Set(PASOS_RECORRIDO.map((p) => p.id)).size).toBe(PASOS_RECORRIDO.length);
++    for (const p of PASOS_RECORRIDO) {
++      expect(p.texto.length).toBeLessThanOrEqual(200);
++      expect(`${p.titulo} ${p.texto}`).not.toMatch(/claude|gemini|chatgpt|copilot|antigravity|\bIA\b/i);
++    }
++  });
++  it("cada selector usa un ancla declarada", () => {
++    const anclas = new Set<string>(ANCLAS_RECORRIDO);
++    for (const p of PASOS_RECORRIDO) {
++      for (const s of p.objetivo ?? []) {
++        const m = s.match(new RegExp(`\\[${ATRIBUTO_RECORRIDO}="([^"]+)"\\]`));
++        expect(m && anclas.has(m[1])).toBe(true);
++      }
++    }
++  });
++  it("el shell expone todas las anclas (si alguien las borra, este test falla)", () => {
++    const leer = (f: string) => readFileSync(join(process.cwd(), "src/components/kernel", f), "utf8");
++    const shell = leer("Sidebar.tsx") + leer("CommandCenter.tsx");
++    for (const a of ANCLAS_RECORRIDO) expect(shell).toContain(`${ATRIBUTO_RECORRIDO}="${a}"`);
++    expect(leer("DashboardShell.tsx")).toContain("<RecorridoIntro />");
++    expect(leer("Sidebar.tsx")).toContain("<BotonRecorridoIntro");
++    expect(readFileSync(join(process.cwd(), "src/components/ui/CookieNotice.tsx"), "utf8")).toContain("data-bloquea-recorrido");
++  });
++  it("versión positiva", () => expect(VERSION_RECORRIDO).toBeGreaterThan(0));
++});
++
++describe("recorridoService", () => {
++  function memoria() {
++    const m = new Map<string, string>();
++    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
++  }
++
++  it("guarda en local y en remoto", async () => {
++    const alm = memoria();
++    const escribirRemoto = vi.fn().mockResolvedValue(undefined);
++    const s = crearRecorridoService({ leerRemoto: vi.fn(), escribirRemoto, almacenamiento: alm });
++    await s.guardar("u1", visto(1));
++    expect(JSON.parse(alm.m.get(claveLocalRecorrido("u1"))!)).toEqual(visto(1));
++    expect(escribirRemoto).toHaveBeenCalledWith("u1", visto(1));
++  });
++
++  it("si el remoto falla, igual queda guardado en local y no lanza", async () => {
++    const alm = memoria();
++    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
++    const s = crearRecorridoService({
++      leerRemoto: vi.fn().mockRejectedValue(new Error("sin red")),
++      escribirRemoto: vi.fn().mockRejectedValue(new Error("permiso")),
++      almacenamiento: alm,
++    });
++    await expect(s.guardar("u1", visto(1))).resolves.toBeUndefined();
++    await expect(s.cargar("u1")).resolves.toEqual(visto(1));
++    warn.mockRestore();
++  });
++
++  it("el estado remoto más nuevo gana y se copia a local (otro dispositivo)", async () => {
++    const alm = memoria();
++    alm.setItem(claveLocalRecorrido("u1"), JSON.stringify(visto(1)));
++    const s = crearRecorridoService({ leerRemoto: vi.fn().mockResolvedValue(visto(2)), escribirRemoto: vi.fn(), almacenamiento: alm });
++    await expect(s.cargar("u1")).resolves.toEqual(visto(2));
++    expect(JSON.parse(alm.m.get(claveLocalRecorrido("u1"))!)).toEqual(visto(2));
++  });
++
++  it("sin almacenamiento disponible (navegación privada) sigue funcionando", async () => {
++    const s = crearRecorridoService({ leerRemoto: vi.fn().mockResolvedValue(null), escribirRemoto: vi.fn(), almacenamiento: null });
++    await expect(s.cargar("u1")).resolves.toBeNull();
++  });
++});
+diff --git a/src/__tests__/recorridoIntroRender.test.tsx b/src/__tests__/recorridoIntroRender.test.tsx
+new file mode 100644
+index 0000000..58b95a8
+--- /dev/null
++++ b/src/__tests__/recorridoIntroRender.test.tsx
+@@ -0,0 +1,178 @@
++// @vitest-environment jsdom
++/**
++ * Recorrido de introducción en el navegador (jsdom): arranque en la primera
++ * visita, navegación, Esc, cierre, relanzar y uso con un elemento real.
++ */
++import React, { act } from "react";
++import { createRoot, type Root } from "react-dom/client";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import type { EstadoRecorrido } from "@/lib/recorrido/logica";
++import type { RecorridoService } from "@/lib/recorrido/recorridoService";
++
++vi.mock("@/lib/firebase", () => ({ db: {}, isFirebaseReady: false }));
++vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { uid: "u1" } }) }));
++
++import RecorridoIntro, { BotonRecorridoIntro, lanzarRecorridoIntro } from "@/components/kernel/RecorridoIntro";
++import { VERSION_RECORRIDO } from "@/lib/recorrido/pasos";
++
++(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
++
++function servicioFalso(inicial: EstadoRecorrido | null = null) {
++  const guardar = vi.fn<[string, EstadoRecorrido], Promise<void>>(async () => {});
++  const servicio: RecorridoService = { cargar: vi.fn<[string], Promise<EstadoRecorrido | null>>(async () => inicial), guardar };
++  return { servicio, guardar };
++}
++
++async function esperar(cond: () => boolean, ms = 3000) {
++  const fin = Date.now() + ms;
++  while (!cond()) {
++    if (Date.now() > fin) throw new Error("tiempo de espera agotado");
++    await act(async () => {
++      await new Promise((r) => setTimeout(r, 25));
++    });
++  }
++}
++
++const dialogo = () => document.querySelector<HTMLElement>('[role="dialog"]');
++const textoDialogo = () => dialogo()?.textContent ?? "";
++const boton = (texto: string) =>
++  Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === texto);
++const clic = async (texto: string) => {
++  const b = boton(texto);
++  if (!b) throw new Error(`no hay botón «${texto}»`);
++  await act(async () => b.click());
++};
++
++let raiz: Root;
++let contenedor: HTMLDivElement;
++
++beforeEach(() => {
++  window.matchMedia = ((q: string) => ({
++    matches: q.includes("reduce"),
++    media: q,
++    onchange: null,
++    addListener: () => {},
++    removeListener: () => {},
++    addEventListener: () => {},
++    removeEventListener: () => {},
++    dispatchEvent: () => false,
++  })) as unknown as typeof window.matchMedia;
++  Object.defineProperty(navigator, "webdriver", { configurable: true, get: () => false });
++  contenedor = document.createElement("div");
++  document.body.appendChild(contenedor);
++  raiz = createRoot(contenedor);
++});
++
++afterEach(async () => {
++  await act(async () => raiz.unmount());
++  document.body.innerHTML = "";
++});
++
++describe("RecorridoIntro", () => {
++  it("arranca solo en la primera visita y se recorre hasta «Empezar»", async () => {
++    const { servicio, guardar } = servicioFalso(null);
++    await act(async () => raiz.render(<RecorridoIntro servicio={servicio} />));
++    await esperar(() => dialogo() !== null);
++
++    // En jsdom nada tiene tamaño: solo quedan los pasos que se muestran centrados.
++    expect(textoDialogo()).toContain("Bienvenido a ObraPro");
++    expect(textoDialogo()).toContain("01 / 03");
++    expect(dialogo()?.getAttribute("aria-modal")).toBe("true");
++    expect(boton("Anterior")).toBeUndefined();
++
++    await clic("Siguiente");
++    await esperar(() => textoDialogo().includes("Todo vive en un proyecto"));
++    await clic("Anterior");
++    await esperar(() => textoDialogo().includes("Bienvenido a ObraPro"));
++    await clic("Siguiente");
++    await esperar(() => textoDialogo().includes("Todo vive en un proyecto"));
++    await clic("Siguiente");
++    await esperar(() => textoDialogo().includes("Listo para empezar"));
++
++    await clic("Empezar");
++    await esperar(() => dialogo() === null);
++    expect(guardar).toHaveBeenCalledWith("u1", expect.objectContaining({ version: VERSION_RECORRIDO, resultado: "completado" }));
++  });
++
++  it("Esc lo omite y lo deja guardado como omitido", async () => {
++    const { servicio, guardar } = servicioFalso(null);
++    await act(async () => raiz.render(<RecorridoIntro servicio={servicio} />));
++    await esperar(() => dialogo() !== null);
++    await act(async () => {
++      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
++    });
++    await esperar(() => dialogo() === null);
++    expect(guardar).toHaveBeenCalledWith("u1", expect.objectContaining({ resultado: "omitido" }));
++  });
++
++  it("no arranca solo si ya lo vio en esta versión, pero se puede relanzar", async () => {
++    const { servicio } = servicioFalso({ version: VERSION_RECORRIDO, resultado: "completado", fecha: "2026-10-24" });
++    await act(async () => raiz.render(<RecorridoIntro servicio={servicio} />));
++    await act(async () => {
++      await new Promise((r) => setTimeout(r, 1200));
++    });
++    expect(dialogo()).toBeNull();
++
++    await act(async () => lanzarRecorridoIntro());
++    await esperar(() => dialogo() !== null);
++    expect(textoDialogo()).toContain("Bienvenido a ObraPro");
++  });
++
++  it("espera a que se cierre el aviso de cookies antes de arrancar solo", async () => {
++    const aviso = document.createElement("div");
++    aviso.setAttribute("data-bloquea-recorrido", "");
++    document.body.appendChild(aviso);
++    const { servicio } = servicioFalso(null);
++    await act(async () => raiz.render(<RecorridoIntro servicio={servicio} />));
++    await act(async () => {
++      await new Promise((r) => setTimeout(r, 1300));
++    });
++    expect(dialogo()).toBeNull();
++    aviso.remove();
++    await esperar(() => dialogo() !== null, 4000);
++  });
++
++  it("no arranca solo en un navegador automatizado", async () => {
++    Object.defineProperty(navigator, "webdriver", { configurable: true, get: () => true });
++    const { servicio } = servicioFalso(null);
++    await act(async () => raiz.render(<RecorridoIntro servicio={servicio} />));
++    await act(async () => {
++      await new Promise((r) => setTimeout(r, 1200));
++    });
++    expect(dialogo()).toBeNull();
++  });
++
++  it("resalta un elemento real del shell cuando está visible", async () => {
++    const buscador = document.createElement("button");
++    buscador.setAttribute("data-recorrido", "buscador");
++    buscador.getBoundingClientRect = () =>
++      ({ top: 10, left: 400, width: 300, height: 40, right: 700, bottom: 50, x: 400, y: 10, toJSON: () => ({}) }) as DOMRect;
++    buscador.scrollIntoView = () => {};
++    document.body.appendChild(buscador);
++
++    const { servicio } = servicioFalso(null);
++    await act(async () => raiz.render(<RecorridoIntro servicio={servicio} />));
++    await esperar(() => dialogo() !== null);
++    expect(textoDialogo()).toContain("01 / 04");
++
++    await clic("Siguiente");
++    await clic("Siguiente");
++    await esperar(() => textoDialogo().includes("Buscador"));
++    // Se dibuja el marco de resalte (además de la tarjeta).
++    await esperar(() => document.querySelector('[data-testid="recorrido-intro"] .pointer-events-none') !== null);
++  });
++
++  it("la entrada del menú de la cuenta lo relanza", async () => {
++    vi.useFakeTimers({ toFake: ["setTimeout"] });
++    const escucha = vi.fn();
++    window.addEventListener("obrapro:recorrido-intro", escucha);
++    const alAbrir = vi.fn();
++    await act(async () => raiz.render(<BotonRecorridoIntro onAbrir={alAbrir} />));
++    await clic("Recorrido de introducción");
++    expect(alAbrir).toHaveBeenCalled();
++    vi.advanceTimersByTime(200);
++    expect(escucha).toHaveBeenCalledTimes(1);
++    window.removeEventListener("obrapro:recorrido-intro", escucha);
++    vi.useRealTimers();
++  });
++});
+diff --git a/src/components/kernel/RecorridoIntro.tsx b/src/components/kernel/RecorridoIntro.tsx
+new file mode 100644
+index 0000000..21ea4f3
+--- /dev/null
++++ b/src/components/kernel/RecorridoIntro.tsx
+@@ -0,0 +1,391 @@
++"use client";
++
++/**
++ * Recorrido de introducción del panel.
++ *
++ * - Arranca solo en la primera visita de cada usuario (por versión del
++ *   recorrido); no arranca solo en navegadores automatizados.
++ * - Se puede repetir desde el menú de la cuenta (`BotonRecorridoIntro`) o
++ *   con `lanzarRecorridoIntro()` desde cualquier parte.
++ * - Resalta elementos reales del shell marcados con `data-recorrido`; si un
++ *   elemento no está visible (por ejemplo en el celular), el paso se omite o
++ *   se muestra centrado, según `PASOS_RECORRIDO`.
++ * - Accesible: diálogo modal, foco atrapado, Esc omite, flechas navegan y
++ *   respeta «reducir movimiento».
++ *
++ * La lógica (cuándo arrancar, dónde dibujar la tarjeta) está en
++ * `src/lib/recorrido/logica.ts`, con pruebas; aquí solo se mide el DOM y se
++ * dibuja.
++ */
++
++import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
++import { createPortal } from "react-dom";
++import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
++import { Compass } from "lucide-react";
++import { useAuth } from "@/contexts/AuthContext";
++import { B2BButton } from "@/components/b2b/B2BButton";
++import { B2BPanel } from "@/components/b2b/B2BPanel";
++import { PASOS_RECORRIDO, VERSION_RECORRIDO, type PasoRecorrido } from "@/lib/recorrido/pasos";
++import {
++  calcularPosicion,
++  conHolgura,
++  recortarAVista,
++  SELECTOR_BLOQUEA_RECORRIDO,
++  debeIniciarAutomaticamente,
++  siguienteDisponible,
++  type Rect,
++  type ResultadoRecorrido,
++  type Tamano,
++} from "@/lib/recorrido/logica";
++import { recorridoService, type RecorridoService } from "@/lib/recorrido/recorridoService";
++
++export const EVENTO_RECORRIDO_INTRO = "obrapro:recorrido-intro";
++
++/** Abre el recorrido desde cualquier parte de la aplicación. */
++export function lanzarRecorridoIntro(): void {
++  if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENTO_RECORRIDO_INTRO));
++}
++
++/** Espera tras la carga del panel antes de arrancar solo, para que el shell ya esté dibujado. */
++const ESPERA_INICIO_MS = 900;
++const TARJETA_POR_DEFECTO: Tamano = { ancho: 360, alto: 230 };
++const MARGEN = 16;
++
++function elementoVisible(selectores: readonly string[] | undefined): HTMLElement | null {
++  if (!selectores || typeof document === "undefined") return null;
++  for (const s of selectores) {
++    const el = document.querySelector<HTMLElement>(s);
++    if (!el) continue;
++    const r = el.getBoundingClientRect();
++    const estilo = window.getComputedStyle(el);
++    const visible =
++      r.width > 0 &&
++      r.height > 0 &&
++      estilo.visibility !== "hidden" &&
++      estilo.display !== "none" &&
++      // El menú lateral móvil queda fuera de la pantalla (translate -100 %).
++      r.right > 0 &&
++      r.left < window.innerWidth &&
++      r.bottom > 0 &&
++      r.top < window.innerHeight + r.height;
++    if (visible) return el;
++  }
++  return null;
++}
++
++function pasoDisponible(paso: PasoRecorrido): boolean {
++  if (!paso.objetivo || paso.siNoEsta === "centrar") return true;
++  return elementoVisible(paso.objetivo) !== null;
++}
++
++const aRect = (r: DOMRect): Rect => ({ top: r.top, left: r.left, width: r.width, height: r.height });
++
++const FOCO =
++  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
++
++interface Props {
++  /** Inyectable para pruebas. */
++  servicio?: RecorridoService;
++}
++
++export default function RecorridoIntro({ servicio = recorridoService }: Props) {
++  const { user } = useAuth();
++  const uid = user?.uid ?? null;
++  const reducirMovimiento = useReducedMotion();
++  const idTitulo = useId();
++  const idTexto = useId();
++
++  const [activo, setActivo] = useState(false);
++  const [indice, setIndice] = useState(0);
++  const [disponibles, setDisponibles] = useState<number[]>([]);
++  const [rect, setRect] = useState<Rect | null>(null);
++  const [vista, setVista] = useState<Tamano>({ ancho: 1280, alto: 800 });
++  const [tarjeta, setTarjeta] = useState<Tamano>(TARJETA_POR_DEFECTO);
++
++  const [nodoTarjeta, setNodoTarjeta] = useState<HTMLDivElement | null>(null);
++  const refPrincipal = useRef<HTMLButtonElement>(null);
++  const focoPrevio = useRef<HTMLElement | null>(null);
++
++  const paso = PASOS_RECORRIDO[indice];
++
++  const iniciar = useCallback(() => {
++    const visibles = PASOS_RECORRIDO.map((_, i) => i).filter((i) => pasoDisponible(PASOS_RECORRIDO[i]));
++    if (visibles.length === 0) return;
++    focoPrevio.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
++    setDisponibles(visibles);
++    setIndice(visibles[0]);
++    setActivo(true);
++  }, []);
++
++  const terminar = useCallback(
++    (resultado: ResultadoRecorrido) => {
++      setActivo(false);
++      focoPrevio.current?.focus?.();
++      if (uid) {
++        void servicio.guardar(uid, { version: VERSION_RECORRIDO, resultado, fecha: new Date().toISOString() });
++      }
++    },
++    [servicio, uid],
++  );
++
++  const mover = useCallback(
++    (direccion: 1 | -1) => {
++      const siguiente = siguienteDisponible(indice, direccion, PASOS_RECORRIDO.length, (i) => disponibles.includes(i));
++      if (siguiente === null) {
++        if (direccion === 1) terminar("completado");
++        return;
++      }
++      setIndice(siguiente);
++    },
++    [disponibles, indice, terminar],
++  );
++
++  // Arranque automático en la primera visita.
++  useEffect(() => {
++    if (!uid) return;
++    let cancelado = false;
++    let temporizador: ReturnType<typeof setTimeout> | undefined;
++    // Espera a que se cierre lo que tapa el shell (aviso de cookies) antes de arrancar.
++    const intentar = () => {
++      if (cancelado) return;
++      if (document.querySelector(SELECTOR_BLOQUEA_RECORRIDO)) {
++        temporizador = setTimeout(intentar, ESPERA_INICIO_MS);
++        return;
++      }
++      iniciar();
++    };
++    void servicio.cargar(uid).then((estado) => {
++      if (cancelado) return;
++      const navegadorAutomatizado = typeof navigator !== "undefined" && navigator.webdriver === true;
++      if (debeIniciarAutomaticamente(estado, { version: VERSION_RECORRIDO, navegadorAutomatizado })) {
++        temporizador = setTimeout(intentar, ESPERA_INICIO_MS);
++      }
++    });
++    return () => {
++      cancelado = true;
++      if (temporizador) clearTimeout(temporizador);
++    };
++  }, [uid, servicio, iniciar]);
++
++  // Relanzar desde el menú de la cuenta u otra parte.
++  useEffect(() => {
++    const alLanzar = () => iniciar();
++    window.addEventListener(EVENTO_RECORRIDO_INTRO, alLanzar);
++    return () => window.removeEventListener(EVENTO_RECORRIDO_INTRO, alLanzar);
++  }, [iniciar]);
++
++  // Medir el objetivo del paso y seguirlo si la página se mueve o cambia de tamaño.
++  useLayoutEffect(() => {
++    if (!activo || !paso) return;
++    const el = elementoVisible(paso.objetivo);
++    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
++
++    let cuadro = 0;
++    const medir = () => {
++      cancelAnimationFrame(cuadro);
++      cuadro = requestAnimationFrame(() => {
++        const v = { ancho: window.innerWidth, alto: window.innerHeight };
++        setVista(v);
++        const actual = elementoVisible(paso.objetivo);
++        setRect(actual ? recortarAVista(conHolgura(aRect(actual.getBoundingClientRect())), v) : null);
++      });
++    };
++    medir();
++    window.addEventListener("resize", medir);
++    window.addEventListener("scroll", medir, true);
++    const observador = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(medir) : null;
++    if (el) observador?.observe(el);
++    return () => {
++      cancelAnimationFrame(cuadro);
++      window.removeEventListener("resize", medir);
++      window.removeEventListener("scroll", medir, true);
++      observador?.disconnect();
++    };
++  }, [activo, paso]);
++
++  // Tamaño real de la tarjeta, para ubicarla sin que se salga de la pantalla.
++  // ResizeObserver avisa apenas empieza a observar, así que no hace falta medir a mano.
++  useEffect(() => {
++    if (!nodoTarjeta || typeof ResizeObserver === "undefined") return;
++    const observador = new ResizeObserver(([entrada]) => {
++      const { width, height } = entrada.contentRect;
++      if (width <= 0 || height <= 0) return;
++      setTarjeta((previo) =>
++        Math.abs(previo.ancho - width) > 1 || Math.abs(previo.alto - height) > 1 ? { ancho: width, alto: height } : previo,
++      );
++    });
++    observador.observe(nodoTarjeta);
++    return () => observador.disconnect();
++  }, [nodoTarjeta]);
++
++  // Foco en el botón principal en cada paso.
++  useEffect(() => {
++    if (activo) refPrincipal.current?.focus();
++  }, [activo, indice]);
++
++  // Teclado: Esc omite, flechas navegan.
++  useEffect(() => {
++    if (!activo) return;
++    const alTeclear = (e: KeyboardEvent) => {
++      if (e.key === "Escape") {
++        e.preventDefault();
++        e.stopPropagation();
++        terminar("omitido");
++      } else if (e.key === "ArrowRight") {
++        e.preventDefault();
++        mover(1);
++      } else if (e.key === "ArrowLeft") {
++        e.preventDefault();
++        mover(-1);
++      }
++    };
++    window.addEventListener("keydown", alTeclear, true);
++    return () => window.removeEventListener("keydown", alTeclear, true);
++  }, [activo, mover, terminar]);
++
++  // Foco atrapado dentro de la tarjeta.
++  const atraparFoco = (e: React.KeyboardEvent<HTMLDivElement>) => {
++    if (e.key !== "Tab" || !nodoTarjeta) return;
++    const focos = Array.from(nodoTarjeta.querySelectorAll<HTMLElement>(FOCO));
++    if (focos.length === 0) return;
++    const primero = focos[0];
++    const ultimo = focos[focos.length - 1];
++    if (e.shiftKey && document.activeElement === primero) {
++      e.preventDefault();
++      ultimo.focus();
++    } else if (!e.shiftKey && document.activeElement === ultimo) {
++      e.preventDefault();
++      primero.focus();
++    }
++  };
++
++  if (!activo || !paso || typeof document === "undefined") return null;
++
++  const posicionEnLista = disponibles.indexOf(indice);
++  const total = disponibles.length;
++  const esUltimo = posicionEnLista === total - 1;
++  const posicion = calcularPosicion(rect, vista, tarjeta, MARGEN);
++
++  let estiloTarjeta: React.CSSProperties;
++  if (posicion.modo === "hoja") {
++    estiloTarjeta =
++      posicion.borde === "arriba"
++        ? { left: MARGEN, right: MARGEN, top: `calc(${MARGEN}px + env(safe-area-inset-top))` }
++        : { left: MARGEN, right: MARGEN, bottom: `calc(${MARGEN}px + env(safe-area-inset-bottom))` };
++  } else if (posicion.modo === "flotante") {
++    estiloTarjeta = { top: posicion.top, left: posicion.left, width: TARJETA_POR_DEFECTO.ancho };
++  } else {
++    estiloTarjeta = {
++      top: Math.max(MARGEN, (vista.alto - tarjeta.alto) / 2),
++      left: Math.max(MARGEN, (vista.ancho - Math.min(TARJETA_POR_DEFECTO.ancho, vista.ancho - 2 * MARGEN)) / 2),
++      width: Math.min(TARJETA_POR_DEFECTO.ancho, vista.ancho - 2 * MARGEN),
++    };
++  }
++
++  const velo = "color-mix(in srgb, var(--ink) 55%, transparent)";
++  const transicion = { duration: reducirMovimiento ? 0 : 0.175 };
++  const desplazamiento = reducirMovimiento ? 0 : 6;
++
++  return createPortal(
++    <div className="fixed inset-0 z-[1100]" data-testid="recorrido-intro">
++      {/* Capa que bloquea la página mientras dura el recorrido. */}
++      <div
++        aria-hidden
++        className="absolute inset-0"
++        style={rect ? undefined : { background: velo }}
++      />
++      {rect && (
++        <motion.div
++          aria-hidden
++          className="pointer-events-none absolute"
++          initial={false}
++          animate={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }}
++          transition={transicion}
++          style={{ boxShadow: `0 0 0 9999px ${velo}`, outline: "2px solid var(--primary)" }}
++        />
++      )}
++
++      <AnimatePresence mode="wait">
++        <motion.div
++          key={paso.id}
++          ref={setNodoTarjeta}
++          role="dialog"
++          aria-modal="true"
++          aria-labelledby={idTitulo}
++          aria-describedby={idTexto}
++          onKeyDown={atraparFoco}
++          initial={{ opacity: 0, y: desplazamiento }}
++          animate={{ opacity: 1, y: 0 }}
++          exit={{ opacity: 0, y: -desplazamiento }}
++          transition={transicion}
++          className="absolute"
++          style={estiloTarjeta}
++        >
++          <B2BPanel marcas className="flex flex-col gap-4 p-5">
++            <div className="flex items-center justify-between gap-3">
++              <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--primary)]">
++                {String(posicionEnLista + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
++              </span>
++              <button
++                type="button"
++                onClick={() => terminar("omitido")}
++                className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]"
++              >
++                Omitir
++              </button>
++            </div>
++
++            <div className="flex flex-col gap-1.5">
++              <h2 id={idTitulo} className="font-sora text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
++                {paso.titulo}
++              </h2>
++              <p id={idTexto} className="text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
++                {paso.texto}
++              </p>
++            </div>
++
++            <div className="flex gap-1" aria-hidden>
++              {disponibles.map((i, n) => (
++                <span
++                  key={i}
++                  className="h-[3px] flex-1"
++                  style={{ background: n <= posicionEnLista ? "var(--primary)" : "var(--border-default)" }}
++                />
++              ))}
++            </div>
++
++            <div className="flex items-center justify-end gap-2">
++              {posicionEnLista > 0 && (
++                <B2BButton type="button" variant="outline" onClick={() => mover(-1)}>
++                  Anterior
++                </B2BButton>
++              )}
++              <B2BButton ref={refPrincipal} type="button" onClick={() => mover(1)}>
++                {esUltimo ? "Empezar" : "Siguiente"}
++              </B2BButton>
++            </div>
++          </B2BPanel>
++        </motion.div>
++      </AnimatePresence>
++    </div>,
++    document.body,
++  );
++}
++
++/** Entrada del menú de la cuenta para repetir el recorrido. */
++export function BotonRecorridoIntro({ onAbrir }: { onAbrir?: () => void }) {
++  return (
++    <button
++      type="button"
++      onClick={() => {
++        onAbrir?.();
++        // Deja cerrar el menú antes de medir el shell.
++        setTimeout(lanzarRecorridoIntro, 150);
++      }}
++      className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
++    >
++      <Compass size={14} />
++      <span>Recorrido de introducción</span>
++    </button>
++  );
++}
+diff --git a/src/lib/recorrido/logica.ts b/src/lib/recorrido/logica.ts
+new file mode 100644
+index 0000000..6f11355
+--- /dev/null
++++ b/src/lib/recorrido/logica.ts
+@@ -0,0 +1,186 @@
++/**
++ * Recorrido de introducción: lógica pura (sin DOM ni React), con pruebas.
++ */
++
++export type ResultadoRecorrido = "completado" | "omitido";
++
++export interface EstadoRecorrido {
++  version: number;
++  resultado: ResultadoRecorrido;
++  /** ISO 8601. */
++  fecha: string;
++}
++
++export interface Rect {
++  top: number;
++  left: number;
++  width: number;
++  height: number;
++}
++
++export interface Tamano {
++  ancho: number;
++  alto: number;
++}
++
++/** Bajo este ancho la tarjeta se muestra como hoja de ancho completo. */
++export const ANCHO_MOVIL_PX = 640;
++
++/**
++ * El recorrido arranca solo si el usuario nunca lo vio en esta versión.
++ * Nunca arranca solo en un navegador automatizado (Playwright, pruebas de
++ * capturas): taparía la pantalla y rompería esas pruebas.
++ */
++export function debeIniciarAutomaticamente(
++  estado: EstadoRecorrido | null,
++  opciones: { version: number; navegadorAutomatizado: boolean },
++): boolean {
++  if (opciones.navegadorAutomatizado) return false;
++  if (!estado) return true;
++  return !(estado.version >= opciones.version);
++}
++
++/** Se queda con el estado de versión más alta (local y remoto pueden diferir). */
++export function estadoMasReciente(
++  a: EstadoRecorrido | null,
++  b: EstadoRecorrido | null,
++): EstadoRecorrido | null {
++  if (!a) return b;
++  if (!b) return a;
++  if (a.version !== b.version) return a.version > b.version ? a : b;
++  return a.fecha >= b.fecha ? a : b;
++}
++
++/** Valida lo leído de almacenamiento (puede venir corrupto o de otra versión del código). */
++export function normalizarEstado(raw: unknown): EstadoRecorrido | null {
++  if (typeof raw !== "object" || raw === null) return null;
++  const r = raw as Record<string, unknown>;
++  const version = typeof r.version === "number" && Number.isFinite(r.version) ? r.version : null;
++  const resultado = r.resultado === "completado" || r.resultado === "omitido" ? r.resultado : null;
++  const fecha = typeof r.fecha === "string" ? r.fecha : null;
++  if (version === null || resultado === null || fecha === null) return null;
++  return { version, resultado, fecha };
++}
++
++/** Agranda el rectángulo del objetivo para que el resalte no quede pegado al borde. */
++export function conHolgura(r: Rect, holgura = 6): Rect {
++  return {
++    top: r.top - holgura,
++    left: r.left - holgura,
++    width: r.width + holgura * 2,
++    height: r.height + holgura * 2,
++  };
++}
++
++/** Recorta el resalte a la pantalla, para que el marco no quede cortado en los bordes. */
++export function recortarAVista(r: Rect, vista: Tamano, borde = 2): Rect {
++  const top = Math.max(borde, r.top);
++  const left = Math.max(borde, r.left);
++  const bottom = Math.min(vista.alto - borde, r.top + r.height);
++  const right = Math.min(vista.ancho - borde, r.left + r.width);
++  return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
++}
++
++/**
++ * Elementos que deben cerrarse antes de que el recorrido arranque solo
++ * (por ejemplo, el aviso de cookies, que en el celular tapa la barra inferior).
++ */
++export const SELECTOR_BLOQUEA_RECORRIDO = "[data-bloquea-recorrido]";
++
++export type Lado = "abajo" | "arriba" | "derecha" | "izquierda";
++
++export type PosicionTarjeta =
++  | { modo: "centro" }
++  | { modo: "hoja"; borde: "arriba" | "abajo"; margen: number }
++  | { modo: "flotante"; top: number; left: number; lado: Lado };
++
++const limitar = (v: number, min: number, max: number) => Math.min(Math.max(v, min), Math.max(min, max));
++
++/**
++ * Dónde dibujar la tarjeta junto al elemento resaltado.
++ *
++ * - Sin objetivo: centrada.
++ * - Pantalla angosta: hoja de ancho completo en el borde opuesto al objetivo,
++ *   para no taparlo (la barra móvil está abajo, así que la hoja sube).
++ * - Escritorio: abajo, arriba, derecha o izquierda, el primero donde cabe;
++ *   si no cabe en ninguno, el lado con más espacio, ajustado a la pantalla.
++ */
++export function calcularPosicion(
++  objetivo: Rect | null,
++  vista: Tamano,
++  tarjeta: Tamano,
++  margen = 16,
++  separacion = 12,
++): PosicionTarjeta {
++  if (!objetivo) return { modo: "centro" };
++
++  if (vista.ancho < ANCHO_MOVIL_PX) {
++    const centroY = objetivo.top + objetivo.height / 2;
++    return { modo: "hoja", borde: centroY > vista.alto / 2 ? "arriba" : "abajo", margen };
++  }
++
++  const espacio: Record<Lado, number> = {
++    abajo: vista.alto - (objetivo.top + objetivo.height) - separacion - margen,
++    arriba: objetivo.top - separacion - margen,
++    derecha: vista.ancho - (objetivo.left + objetivo.width) - separacion - margen,
++    izquierda: objetivo.left - separacion - margen,
++  };
++  const necesita: Record<Lado, number> = {
++    abajo: tarjeta.alto,
++    arriba: tarjeta.alto,
++    derecha: tarjeta.ancho,
++    izquierda: tarjeta.ancho,
++  };
++  const orden: Lado[] = ["abajo", "arriba", "derecha", "izquierda"];
++  const lado =
++    orden.find((l) => espacio[l] >= necesita[l]) ??
++    orden.reduce((mejor, l) => (espacio[l] - necesita[l] > espacio[mejor] - necesita[mejor] ? l : mejor));
++
++  const maxTop = vista.alto - tarjeta.alto - margen;
++  const maxLeft = vista.ancho - tarjeta.ancho - margen;
++  const centradoX = objetivo.left + objetivo.width / 2 - tarjeta.ancho / 2;
++  const centradoY = objetivo.top + objetivo.height / 2 - tarjeta.alto / 2;
++
++  let top: number;
++  let left: number;
++  switch (lado) {
++    case "abajo":
++      top = objetivo.top + objetivo.height + separacion;
++      left = centradoX;
++      break;
++    case "arriba":
++      top = objetivo.top - separacion - tarjeta.alto;
++      left = centradoX;
++      break;
++    case "derecha":
++      top = centradoY;
++      left = objetivo.left + objetivo.width + separacion;
++      break;
++    case "izquierda":
++      top = centradoY;
++      left = objetivo.left - separacion - tarjeta.ancho;
++      break;
++  }
++  return {
++    modo: "flotante",
++    lado,
++    top: Math.round(limitar(top, margen, maxTop)),
++    left: Math.round(limitar(left, margen, maxLeft)),
++  };
++}
++
++/**
++ * Siguiente índice de paso disponible en la dirección dada, o `null` si no
++ * hay más. `disponible(i)` dice si el paso i se puede mostrar ahora.
++ */
++export function siguienteDisponible(
++  desde: number,
++  direccion: 1 | -1,
++  total: number,
++  disponible: (i: number) => boolean,
++): number | null {
++  for (let i = desde + direccion; i >= 0 && i < total; i += direccion) {
++    if (disponible(i)) return i;
++  }
++  return null;
++}
+diff --git a/src/lib/recorrido/pasos.ts b/src/lib/recorrido/pasos.ts
+new file mode 100644
+index 0000000..e823ff9
+--- /dev/null
++++ b/src/lib/recorrido/pasos.ts
+@@ -0,0 +1,95 @@
++/**
++ * Recorrido de introducción: pasos y contrato con el shell.
++ *
++ * Cada paso señala un elemento del shell por `data-recorrido="…"`. Ese
++ * atributo es un contrato: si alguien lo quita de `Sidebar.tsx` o
++ * `CommandCenter.tsx`, el test `recorridoIntro.test.ts` falla. Se usan
++ * atributos propios en vez de clases o textos porque esos cambian con el
++ * diseño y el recorrido quedaría apuntando a la nada.
++ *
++ * Textos: sobrios, en segunda persona y cortos (menos es más). Nada de
++ * prometer lo que el ERP no hace.
++ */
++
++/** Sube este número cuando el recorrido cambie lo suficiente como para volver a mostrarlo a todos. */
++export const VERSION_RECORRIDO = 1;
++
++export type SiNoEsta = "centrar" | "omitir";
++
++export interface PasoRecorrido {
++  id: string;
++  titulo: string;
++  texto: string;
++  /** Selectores en orden de preferencia (escritorio primero, luego móvil). Sin selectores: tarjeta centrada. */
++  objetivo?: readonly string[];
++  /** Qué hacer si ningún selector está visible (por ejemplo, en el celular). */
++  siNoEsta: SiNoEsta;
++}
++
++export const ATRIBUTO_RECORRIDO = "data-recorrido";
++
++/** Valores de `data-recorrido` que el shell debe exponer. */
++export const ANCLAS_RECORRIDO = ["menu", "menu-movil", "buscador", "avisos", "cuenta"] as const;
++export type AnclaRecorrido = (typeof ANCLAS_RECORRIDO)[number];
++
++const sel = (ancla: AnclaRecorrido, sufijo = "") => `[${ATRIBUTO_RECORRIDO}="${ancla}"]${sufijo}`;
++
++export const PASOS_RECORRIDO: readonly PasoRecorrido[] = [
++  {
++    id: "bienvenida",
++    titulo: "Bienvenido a ObraPro",
++    texto:
++      "Aquí gestionas tus obras de principio a fin: presupuesto, ejecución, ingeniería, personal y finanzas. Te mostramos lo esencial en un minuto.",
++    siNoEsta: "centrar",
++  },
++  {
++    id: "menu",
++    titulo: "El menú",
++    texto:
++      "Desde aquí entras a cada área de la empresa. Solo ves lo que tu rol y tu plan permiten.",
++    objetivo: [sel("menu"), sel("menu-movil")],
++    siNoEsta: "omitir",
++  },
++  {
++    id: "proyectos",
++    titulo: "Todo vive en un proyecto",
++    texto:
++      "Cada obra es un proyecto. Adentro están su presupuesto, programación, parte diario, ingeniería y documentos. Es el mejor lugar para empezar.",
++    objetivo: [
++      sel("menu", ' a[href="/dashboard/proyectos"]'),
++      sel("menu-movil", ' a[href="/dashboard/proyectos"]'),
++    ],
++    siNoEsta: "centrar",
++  },
++  {
++    id: "buscador",
++    titulo: "Buscador",
++    texto:
++      "Escribe el nombre de un módulo o de un proyecto para ir directo. Atajo: Ctrl + K (⌘ + K en Mac).",
++    objetivo: [sel("buscador")],
++    siNoEsta: "omitir",
++  },
++  {
++    id: "avisos",
++    titulo: "Avisos",
++    texto:
++      "Vencimientos, aprobaciones pendientes y alertas de tus obras llegan aquí.",
++    objetivo: [sel("avisos")],
++    siNoEsta: "omitir",
++  },
++  {
++    id: "cuenta",
++    titulo: "Tu cuenta",
++    texto:
++      "Tu perfil, los datos de la organización y el cambio de espacio de trabajo.",
++    objetivo: [sel("cuenta")],
++    siNoEsta: "omitir",
++  },
++  {
++    id: "final",
++    titulo: "Listo para empezar",
++    texto:
++      "Abre o crea un proyecto para comenzar. Puedes repetir este recorrido cuando quieras desde el menú de tu cuenta, en «Recorrido de introducción».",
++    siNoEsta: "centrar",
++  },
++];
+diff --git a/src/lib/recorrido/recorridoService.ts b/src/lib/recorrido/recorridoService.ts
+new file mode 100644
+index 0000000..9d84d3f
+--- /dev/null
++++ b/src/lib/recorrido/recorridoService.ts
+@@ -0,0 +1,94 @@
++/**
++ * Recorrido de introducción: dónde se guarda que el usuario ya lo vio.
++ *
++ * Hogar canónico: `usuarios/{uid}.preferences.recorridoIntro` (mismo
++ * documento y mismo campo `preferences` que el tema, ver
++ * `src/lib/theme/persistTheme.ts`). Copia en localStorage para decidir al
++ * instante, sin esperar la red.
++ *
++ * Nada de esto es crítico: si Firestore o el almacenamiento fallan, lo peor que
++ * pasa es que el recorrido se ofrezca otra vez. Por eso todo error se traga
++ * con un aviso en consola, nunca se propaga a la pantalla.
++ */
++
++import { doc, getDoc, setDoc } from "firebase/firestore";
++import { db, isFirebaseReady } from "@/lib/firebase";
++import {
++  estadoMasReciente,
++  normalizarEstado,
++  type EstadoRecorrido,
++} from "./logica";
++
++export interface PuertosRecorrido {
++  leerRemoto: (uid: string) => Promise<unknown>;
++  escribirRemoto: (uid: string, estado: EstadoRecorrido) => Promise<void>;
++  almacenamiento: Pick<Storage, "getItem" | "setItem"> | null;
++}
++
++export const claveLocalRecorrido = (uid: string) => `obrapro_recorrido_intro_${uid}`;
++
++export function crearRecorridoService(puertos: PuertosRecorrido) {
++  function leerLocal(uid: string): EstadoRecorrido | null {
++    try {
++      const raw = puertos.almacenamiento?.getItem(claveLocalRecorrido(uid));
++      return raw ? normalizarEstado(JSON.parse(raw)) : null;
++    } catch {
++      return null;
++    }
++  }
++
++  function escribirLocal(uid: string, estado: EstadoRecorrido): void {
++    try {
++      puertos.almacenamiento?.setItem(claveLocalRecorrido(uid), JSON.stringify(estado));
++    } catch {
++      // Navegación privada o cuota llena: se sigue con el remoto.
++    }
++  }
++
++  return {
++    /** Estado más reciente entre la copia local y Firestore. */
++    async cargar(uid: string): Promise<EstadoRecorrido | null> {
++      const local = leerLocal(uid);
++      let remoto: EstadoRecorrido | null = null;
++      try {
++        remoto = normalizarEstado(await puertos.leerRemoto(uid));
++      } catch (err) {
++        console.warn("[Recorrido] No se pudo leer el estado remoto:", err);
++      }
++      const estado = estadoMasReciente(local, remoto);
++      if (estado && estado !== local) escribirLocal(uid, estado);
++      return estado;
++    },
++
++    async guardar(uid: string, estado: EstadoRecorrido): Promise<void> {
++      escribirLocal(uid, estado);
++      try {
++        await puertos.escribirRemoto(uid, estado);
++      } catch (err) {
++        console.warn("[Recorrido] No se pudo guardar el estado remoto:", err);
++      }
++    },
++  };
++}
++
++export type RecorridoService = ReturnType<typeof crearRecorridoService>;
++
++/** Implementación de producción (Firestore + localStorage del navegador). */
++export const recorridoService: RecorridoService = crearRecorridoService({
++  async leerRemoto(uid) {
++    if (!isFirebaseReady) return null;
++    const snap = await getDoc(doc(db, "usuarios", uid));
++    return snap.exists() ? snap.data()?.preferences?.recorridoIntro ?? null : null;
++  },
++  async escribirRemoto(uid, estado) {
++    if (!isFirebaseReady) return;
++    await setDoc(doc(db, "usuarios", uid), { preferences: { recorridoIntro: estado } }, { merge: true });
++  },
++  almacenamiento: (() => {
++    try {
++      return typeof window !== "undefined" ? window.localStorage : null;
++    } catch {
++      return null;
++    }
++  })(),
++});

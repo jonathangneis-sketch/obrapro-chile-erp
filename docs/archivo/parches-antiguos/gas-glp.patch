@@ -1,0 +1,2623 @@
+diff --git a/src/__tests__/dimensionamientoGLPRender.test.tsx b/src/__tests__/dimensionamientoGLPRender.test.tsx
+new file mode 100644
+index 0000000..607ba8a
+--- /dev/null
++++ b/src/__tests__/dimensionamientoGLPRender.test.tsx
+@@ -0,0 +1,47 @@
++/**
++ * Render del panel de equipo GLP: debe mostrar el aviso «Estimativo» mientras las
++ * tablas del DS 66 no estén contrastadas, y el total de cilindros del cálculo.
++ */
++import React from "react";
++import { renderToString } from "react-dom/server";
++import { describe, it, expect, vi } from "vitest";
++
++vi.mock("@/hooks/useEstadoHerramienta", () => ({
++  useEstadoHerramienta: (_id: string | null, _h: string, inicial: unknown) => ({
++    estado: {
++      ...(inicial as object),
++      comuna: "El Bosque",
++      superficieM2: "68",
++      artefactos: [
++        { nombre: "Cocina", cantidad: 1 },
++        { nombre: "Calefón 13 (l/min)", cantidad: 1 },
++      ],
++    },
++    setEstado: () => undefined,
++    cargando: false,
++    guardando: false,
++    version: 0,
++  }),
++}));
++
++import DimensionamientoGLP from "@/components/engineering/gas/DimensionamientoGLP";
++import { dimensionarEquipoGLP } from "@/lib/gas/ds66";
++
++describe("DimensionamientoGLP (render)", () => {
++  it("muestra el aviso de tablas sin contrastar y la cifra calculada", () => {
++    const html = renderToString(<DimensionamientoGLP projectId="p1" />);
++    expect(html).toContain("Estimativo");
++    expect(html).toContain("Total con reposición");
++    const r = dimensionarEquipoGLP({
++      comuna: "El Bosque",
++      superficieM2: 68,
++      frecuencia: "intermitente",
++      capacidadKg: 45,
++      artefactos: [
++        { nombre: "Cocina", cantidad: 1 },
++        { nombre: "Calefón 13 (l/min)", cantidad: 1 },
++      ],
++    });
++    expect(html).toContain(`aria-label="Esquema del equipo: ${r.equipo!.cilindrosEnServicio} cilindros`);
++  });
++});
+diff --git a/src/__tests__/glpDimensionamiento.test.ts b/src/__tests__/glpDimensionamiento.test.ts
+new file mode 100644
+index 0000000..a1ab3e2
+--- /dev/null
++++ b/src/__tests__/glpDimensionamiento.test.ts
+@@ -0,0 +1,195 @@
++/**
++ * Dimensionamiento de equipos de cilindros de GLP (DS 66 Arts. 62-66).
++ * Las cifras de las tablas XVI-XIX vienen de una transcripción NO contrastada: los
++ * tests fijan la mecánica (método, redondeo, reposición, errores) y que el resultado
++ * jamás se presente como contrastado. Los casos «dorados» se verificaron contra la
++ * aplicación de origen con 52.900 combinaciones (comuna × frecuencia × cilindro ×
++ * superficie × combinación × potencia) sin diferencias.
++ */
++import { describe, it, expect } from "vitest";
++import {
++  TABLAS_GLP_CONTRASTADAS,
++  combinacionDesdeArtefactos,
++  dimensionarEquipoGLP,
++  distanciasSeguridadGLP,
++  evaluarUbicacionGLP,
++  gabineteGLP,
++  nivelConsumoPorSuperficie,
++  razonVaporizacionKwH,
++  temperaturaCalculoComuna,
++} from "@/lib/gas/ds66";
++
++const proyectoBase = {
++  comuna: "El Bosque",
++  superficieM2: 68,
++  frecuencia: "intermitente" as const,
++  capacidadKg: 45 as const,
++  artefactos: [
++    { nombre: "Cocina", cantidad: 1 },
++    { nombre: "Calefón 13 (l/min)", cantidad: 1 },
++    { nombre: "Estufa Mural chica", cantidad: 1 },
++  ],
++};
++
++describe("63.3 — cantidad de cilindros", () => {
++  // PIT = 9,3 + 30 + 3,5 = 42,8 kW ; El Bosque 5 °C ; Rv (intermitente, 45 kg) = 37 kW/h
++  //  N vaporización = 42,8/37 = 1,157 → 2 en servicio. Superficie 68 m² → nivel Medio ;
++  //  CMD (estufa+calefón+cocina, 5 °C) = 26,7 kW/día → N = 26,7 × 0,032 = 0,854 → 1.
++  //  Se adopta el mayor (63.3.4) = 2 y se duplica por la reposición (63.3.5) = 4.
++  const r = dimensionarEquipoGLP(proyectoBase);
++
++  it("reproduce el caso del proyecto de ejemplo a mano", () => {
++    expect(r.pitKw).toBeCloseTo(42.8, 6);
++    expect(r.temperaturaC).toBe(5);
++    expect(r.nivel).toBe("Medio");
++    expect(r.vaporizacion?.rvKwH).toBe(37);
++    expect(r.vaporizacion?.nCalculado).toBeCloseTo(1.1568, 3);
++    expect(r.vaporizacion?.nEnServicio).toBe(2);
++    expect(r.consumo?.kwDia).toBe(26.7);
++    expect(r.consumo?.nEnServicio).toBe(1);
++    expect(r.gobernadoPor).toBe("vaporizacion");
++    expect(r.equipo?.cilindrosEnServicio).toBe(2);
++    expect(r.equipo?.cilindrosTotales).toBe(4);
++    expect(r.errores).toEqual([]);
++  });
++
++  it("la combinación de la Tabla XVII se deduce de los artefactos, no se elige a mano", () => {
++    expect(r.combinacion).toEqual({ estufas: 1, calefones: 1, cocinas: 1 });
++    const { sinClase } = combinacionDesdeArtefactos([{ nombre: "Secadora de ropa", cantidad: 1 }, { nombre: "Horno", cantidad: 1 }]);
++    expect(sinClase).toEqual(["Secadora de ropa", "Horno"]);
++  });
++
++  it("nunca se presenta como contrastado mientras las tablas no lo estén (honestidad)", () => {
++    expect(TABLAS_GLP_CONTRASTADAS).toBe(false);
++    expect(r.contrastado).toBe(false);
++    expect(r.avisos.some((a) => a.includes("ESTIMATIVO"))).toBe(true);
++    expect(r.tablasUsadas.every((t) => t.contrastada === false)).toBe(true);
++  });
++
++  it("más de 12 cilindros es error (62.2); la aplicación de origen lo recortaba a 12 en silencio", () => {
++    const grande = dimensionarEquipoGLP({ ...proyectoBase, artefactos: [{ nombre: "Calefón 16 (l/min)", cantidad: 8 }] });
++    expect(grande.equipo?.cilindrosTotales).toBeGreaterThan(12);
++    expect(grande.errores.some((e) => e.includes("62.2"))).toBe(true);
++  });
++
++  it("mínimo de dos cilindros aunque el cálculo pida uno", () => {
++    const chico = dimensionarEquipoGLP({ ...proyectoBase, artefactos: [{ nombre: "Encimera", cantidad: 1 }] });
++    expect(chico.equipo?.cilindrosTotales).toBe(2);
++  });
++
++  it("cilindros de 15 kg: 62.5, máximo 2 en descarga simultánea", () => {
++    const t15 = dimensionarEquipoGLP({ ...proyectoBase, capacidadKg: 15 });
++    expect(t15.vaporizacion?.rvKwH).toBe(17);
++    expect(t15.errores.some((e) => e.includes("62.5"))).toBe(true);
++  });
++
++  it("comuna desconocida: error, no una temperatura inventada (la aplicación de origen usaba 5 °C)", () => {
++    const x = dimensionarEquipoGLP({ ...proyectoBase, comuna: "Atlantis" });
++    expect(x.temperaturaC).toBeNull();
++    expect(x.equipo).toBeNull();
++    expect(x.errores.some((e) => e.includes("63.3.3"))).toBe(true);
++    expect(temperaturaCalculoComuna("Atlantis")).toBeNull();
++  });
++
++  it("temperatura ingresada a mano fuera de la Tabla XVIII: no se interpola", () => {
++    const x = dimensionarEquipoGLP({ ...proyectoBase, comuna: undefined, temperaturaC: 7 });
++    expect(razonVaporizacionKwH("intermitente", 7, 45)).toBeNull();
++    expect(x.errores.some((e) => e.includes("no se interpola"))).toBe(true);
++  });
++
++  it("sin potencia o sin superficie, errores explícitos", () => {
++    expect(dimensionarEquipoGLP({ ...proyectoBase, artefactos: [] }).errores.length).toBeGreaterThan(0);
++    expect(dimensionarEquipoGLP({ ...proyectoBase, superficieM2: 0 }).errores.length).toBeGreaterThan(0);
++  });
++
++  it("combinación fuera de la Tabla XVII: sólo vaporización y lo avisa", () => {
++    const x = dimensionarEquipoGLP({ ...proyectoBase, artefactos: [{ nombre: "Estufa Ambiental", cantidad: 3 }] });
++    expect(x.consumo).toBeNull();
++    expect(x.avisos.some((a) => a.includes("Tabla XVII no trae"))).toBe(true);
++  });
++
++  it("el nivel de consumo respeta los límites de la Tabla XVI en 50 y 75 m²", () => {
++    expect([nivelConsumoPorSuperficie(49.9), nivelConsumoPorSuperficie(50), nivelConsumoPorSuperficie(75), nivelConsumoPorSuperficie(75.1)]).toEqual(["Bajo", "Medio", "Medio", "Alto"]);
++  });
++});
++
++describe("65-66 — gabinete y distancias", () => {
++  it("gabinete: obligatorio con más de 2 cilindros o con público; ancho crece 0,90 m por par", () => {
++    expect(gabineteGLP(2, false).obligatorio).toBe(false);
++    expect(gabineteGLP(2, true).obligatorio).toBe(true);
++    const g4 = gabineteGLP(4, false);
++    expect(g4.obligatorio).toBe(true);
++    expect(g4.dimensionesMinimasM).toEqual({ alto: 1.5, fondo: 0.5, ancho: 1.8 });
++    expect(g4.aberturasVentilacion).toMatchObject({ total: 8, areaMinimaCm2Cada: 150, rejillaTramaMinMm: null });
++    expect(gabineteGLP(6, true).aberturasVentilacion.rejillaTramaMinMm).toBe(6);
++    expect(gabineteGLP(6, false).dimensionesMinimasM.ancho).toBe(2.7);
++  });
++
++  it("distancias: la banda cambia en 2, 4 y 8 cilindros y las notas del Art. 65 cuantifican la pileta sin sifón", () => {
++    const b = (n: number) => distanciasSeguridadGLP(n).banda?.aberturasM;
++    expect([b(2), b(3), b(4), b(6), b(8), b(12)]).toEqual([1, 2, 2, 3, 3, 3]);
++    expect(distanciasSeguridadGLP(4).notas.find((x) => x.ref === "65 (e)")?.texto).toContain("1.5 m");
++    expect(distanciasSeguridadGLP(8).notas.find((x) => x.ref === "65 (e)")?.texto).toContain("2.5 m");
++    expect(distanciasSeguridadGLP(4).contrastada).toBe(false);
++  });
++});
++
++describe("64 — ubicación", () => {
++  it("patio: compara la superficie real con 6 m² + 4 m² por par adicional", () => {
++    const ok = evaluarUbicacionGLP({ tipo: "patio", cilindros: 4, patioSuperficieM2: 10, patioCieloAbierto: true, patioNivelNoInferior: true });
++    expect(ok.every((h) => h.estado === "cumple")).toBe(true);
++    const mal = evaluarUbicacionGLP({ tipo: "patio", cilindros: 4, patioSuperficieM2: 8, patioCieloAbierto: true, patioNivelNoInferior: true });
++    expect(mal.find((h) => h.id === "64.1.1")?.estado).toBe("incumple");
++  });
++  it("lo no declarado es «verificar», nunca «cumple»", () => {
++    const h = evaluarUbicacionGLP({ tipo: "patio", cilindros: 4 });
++    expect(h.every((x) => x.estado === "verificar")).toBe(true);
++    expect(evaluarUbicacionGLP({ tipo: "techo", cilindros: 2 }).every((x) => x.estado === "verificar")).toBe(true);
++  });
++  it("recinto interior: más de 2 cilindros incumple; los números de 64.2 se verifican", () => {
++    const h = evaluarUbicacionGLP({ tipo: "recinto", cilindros: 4, recintoVolumenM3: 900, recintoSuperficieM2: 100, recintoVentilacionM2: 1, recintoPisoNivelCalle: true });
++    expect(h.find((x) => x.id === "64.2")?.estado).toBe("incumple");
++    expect(h.find((x) => x.id === "64.2.1-3")?.estado).toBe("incumple");
++  });
++  it("ubicación prohibida y exceso de cilindros incumplen", () => {
++    expect(evaluarUbicacionGLP({ tipo: "prohibida", cilindros: 2 })[0].estado).toBe("incumple");
++    expect(evaluarUbicacionGLP({ tipo: "patio", cilindros: 14 }).some((x) => x.id === "62.2")).toBe(true);
++  });
++});
++
++describe("resumirEquipoGLP y memoria PDF", () => {
++  it("el resumen conserva el resultado, la marca de «sin contrastar» y las observaciones de ubicación", async () => {
++    const { resumirEquipoGLP } = await import("@/lib/gas/ds66");
++    const entrada = { frecuencia: proyectoBase.frecuencia, capacidadKg: proyectoBase.capacidadKg };
++    const r = dimensionarEquipoGLP(proyectoBase);
++    const cil = r.equipo!.cilindrosTotales;
++    const res = resumirEquipoGLP(entrada, r, {
++      gabinete: gabineteGLP(cil, false),
++      distancias: distanciasSeguridadGLP(cil),
++      ubicacion: evaluarUbicacionGLP({ tipo: "patio", cilindros: cil, patioSuperficieM2: 1 }),
++    });
++    expect(res.contrastado).toBe(false);
++    const total = res.filas.find((f) => f[0] === "Total con reposición");
++    expect(total?.[1]).toBe(String(cil));
++    expect(res.filas.some((f) => f[0] === "Gabinete")).toBe(true);
++    expect(res.observaciones.some((o) => o.includes("64.1.1"))).toBe(true);
++    expect(res.observaciones.some((o) => /ESTIMATIVO/i.test(o))).toBe(true);
++  });
++
++  it("el generador PDF incluye la sección 6B y el aviso de estimativo", async () => {
++    const { resumirEquipoGLP } = await import("@/lib/gas/ds66");
++    const { GasMemoGenerator } = await import("@/lib/services/pdf/generators/GasMemoGenerator");
++    const r = dimensionarEquipoGLP(proyectoBase);
++    const resumen = resumirEquipoGLP({ frecuencia: "intermitente", capacidadKg: 45 }, r);
++    const doc = new GasMemoGenerator().generate({
++      projectName: "Prueba",
++      clientName: "Cliente",
++      location: { lat: "0", lng: "0", address: "-" },
++      date: "01-01-2026",
++      bomData: [],
++      auditResult: null,
++      equipoGLP: resumen,
++    });
++    expect(doc.getNumberOfPages()).toBeGreaterThan(3);
++  });
++});
+diff --git a/src/components/engineering/gas/DimensionamientoGLP.tsx b/src/components/engineering/gas/DimensionamientoGLP.tsx
+new file mode 100644
+index 0000000..d8ad74d
+--- /dev/null
++++ b/src/components/engineering/gas/DimensionamientoGLP.tsx
+@@ -0,0 +1,536 @@
++"use client";
++
++/**
++ * Dimensionamiento de equipos de cilindros de GLP — DS N°66/2007, Arts. 62 a 66.
++ *
++ * Flujo: Proyecto → Artefactos → Ubicación → Resultado (equipo, gabinete, distancias).
++ * Toda cifra sale de `dimensionarEquipoGLP` y funciones hermanas (cálculo puro, con
++ * pruebas). Este componente sólo captura datos y presenta.
++ *
++ * Honestidad: las Tablas XVI, XVII, XVIII, XIX, las temperaturas por comuna y la
++ * fórmula f.7 vienen como imagen del Diario Oficial y NO están contrastadas
++ * (ver `glpTablasTranscritas.ts`). Mientras sea así, el resultado se rotula
++ * «ESTIMATIVO» en pantalla y nunca se presenta como cumplimiento.
++ */
++
++import { useEffect, useMemo } from "react";
++import { B2BBadge, B2BKpi, B2BPanel, B2BSectionTitle } from "@/components/b2b";
++import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
++import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
++import {
++  ARTEFACTOS_GLP_REFERENCIA,
++  comunasConTemperatura,
++  dimensionarEquipoGLP,
++  distanciasSeguridadGLP,
++  evaluarUbicacionGLP,
++  gabineteGLP,
++  nivelConsumoPorSuperficie,
++  type EstadoHallazgoGLP,
++  resumirEquipoGLP,
++  type FrecuenciaConsumo,
++  type ResumenEquipoGLP,
++  type TipoUbicacionGLP,
++} from "@/lib/gas/ds66";
++
++interface ArtefactoFila {
++  nombre: string;
++  cantidad: number;
++}
++
++export interface EstadoDimensionamientoGLP {
++  comuna: string;
++  temperaturaManual: string;
++  superficieM2: string;
++  frecuencia: FrecuenciaConsumo;
++  capacidadKg: 15 | 45;
++  artefactos: ArtefactoFila[];
++  transitoPublico: boolean;
++  ubicacion: TipoUbicacionGLP;
++  patioSuperficieM2: string;
++  patioCieloAbierto: "" | "si" | "no";
++  patioNivelNoInferior: "" | "si" | "no";
++  recintoVolumenM3: string;
++  recintoSuperficieM2: string;
++  recintoVentilacionM2: string;
++  recintoPisoNivelCalle: "" | "si" | "no";
++  techoJustificadoSEC: "" | "si" | "no";
++  techoSinDanoEstructural: "" | "si" | "no";
++  techoAireLibreDistancias: "" | "si" | "no";
++  techoSinMurosEncerrados: "" | "si" | "no";
++}
++
++const ESTADO_INICIAL: EstadoDimensionamientoGLP = {
++  comuna: "",
++  temperaturaManual: "",
++  superficieM2: "",
++  frecuencia: "intermitente",
++  capacidadKg: 45,
++  artefactos: [{ nombre: "Cocina", cantidad: 1 }],
++  transitoPublico: false,
++  ubicacion: "patio",
++  patioSuperficieM2: "",
++  patioCieloAbierto: "",
++  patioNivelNoInferior: "",
++  recintoVolumenM3: "",
++  recintoSuperficieM2: "",
++  recintoVentilacionM2: "",
++  recintoPisoNivelCalle: "",
++  techoJustificadoSEC: "",
++  techoSinDanoEstructural: "",
++  techoAireLibreDistancias: "",
++  techoSinMurosEncerrados: "",
++};
++
++interface Props {
++  projectId: string | null;
++  /** Comuna del proyecto, para prellenar la temperatura de cálculo. */
++  comunaProyecto?: string;
++  /** Entrega el resumen para la memoria (PDF). `null` si todavía no hay equipo calculado. */
++  onResumen?: (resumen: ResumenEquipoGLP | null) => void;
++}
++
++function num(v: string): number | undefined {
++  if (v.trim() === "") return undefined;
++  const n = parseFloat(v.replace(",", "."));
++  return Number.isFinite(n) ? n : undefined;
++}
++
++function triestado(v: "" | "si" | "no"): boolean | undefined {
++  return v === "" ? undefined : v === "si";
++}
++
++function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
++  return (
++    <label className="flex flex-col gap-1">
++      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
++        {etiqueta}
++      </span>
++      {children}
++    </label>
++  );
++}
++
++function SiNo({
++  etiqueta,
++  valor,
++  onChange,
++}: {
++  etiqueta: string;
++  valor: "" | "si" | "no";
++  onChange: (v: "" | "si" | "no") => void;
++}) {
++  return (
++    <Campo etiqueta={etiqueta}>
++      <B2BSelect value={valor} onChange={(e) => onChange(e.target.value as "" | "si" | "no")}>
++        <option value="">Sin declarar</option>
++        <option value="si">Sí</option>
++        <option value="no">No</option>
++      </B2BSelect>
++    </Campo>
++  );
++}
++
++const TONO_HALLAZGO: Record<EstadoHallazgoGLP, "ok" | "alerta" | "pro"> = {
++  cumple: "ok",
++  incumple: "alerta",
++  verificar: "pro",
++};
++const TEXTO_HALLAZGO: Record<EstadoHallazgoGLP, string> = {
++  cumple: "Cumple",
++  incumple: "No cumple",
++  verificar: "Verificar",
++};
++
++/** Esquema del equipo: cilindros en fila, colector, regulador y salida. Sólo estructura, sin cotas inventadas. */
++function EsquemaEquipo({ enServicio, reposicion }: { enServicio: number; reposicion: number }) {
++  const n = enServicio + reposicion;
++  const ancho = Math.max(320, 40 + n * 34 + 150);
++  const x0 = 24;
++  return (
++    <svg
++      viewBox={`0 0 ${ancho} 150`}
++      role="img"
++      aria-label={`Esquema del equipo: ${enServicio} cilindros en servicio y ${reposicion} de reposición`}
++      className="w-full max-w-[560px]"
++      style={{ color: "var(--text-primary)" }}
++    >
++      <line x1={x0} y1={40} x2={x0 + n * 34} y2={40} stroke="currentColor" strokeWidth={1.5} />
++      {Array.from({ length: n }).map((_, i) => {
++        const enServ = i < enServicio;
++        const x = x0 + i * 34;
++        return (
++          <g key={i}>
++            <line x1={x + 12} y1={40} x2={x + 12} y2={62} stroke="currentColor" strokeWidth={1} />
++            <rect
++              x={x}
++              y={62}
++              width={24}
++              height={62}
++              fill={enServ ? "var(--text-primary)" : "none"}
++              stroke="currentColor"
++              strokeWidth={1.2}
++              strokeDasharray={enServ ? undefined : "3 2"}
++            />
++          </g>
++        );
++      })}
++      <line x1={x0 + n * 34} y1={40} x2={x0 + n * 34 + 40} y2={40} stroke="currentColor" strokeWidth={1.5} />
++      <rect x={x0 + n * 34 + 40} y={28} width={26} height={24} fill="none" stroke="var(--primary)" strokeWidth={1.5} />
++      <line x1={x0 + n * 34 + 66} y1={40} x2={x0 + n * 34 + 110} y2={40} stroke="currentColor" strokeWidth={1.5} />
++      <text x={x0 + n * 34 + 53} y={20} textAnchor="middle" fontSize={10} fill="currentColor" fontFamily="var(--font-mono, monospace)">
++        REG.
++      </text>
++      <text x={x0} y={142} fontSize={10} fill="currentColor" fontFamily="var(--font-mono, monospace)">
++        {enServicio} en servicio (sólido) + {reposicion} reposición (trazo)
++      </text>
++    </svg>
++  );
++}
++
++export default function DimensionamientoGLP({ projectId, comunaProyecto, onResumen }: Props) {
++  const { estado, setEstado } = useEstadoHerramienta<EstadoDimensionamientoGLP>(
++    projectId,
++    "glp-dimensionamiento",
++    ESTADO_INICIAL,
++  );
++  const e = useMemo(() => ({ ...ESTADO_INICIAL, ...estado }), [estado]);
++  const patch = (p: Partial<EstadoDimensionamientoGLP>) => setEstado((prev) => ({ ...ESTADO_INICIAL, ...prev, ...p }));
++
++  const comunas = useMemo(() => comunasConTemperatura(), []);
++  const comunaEfectiva = e.comuna || (comunaProyecto && comunas.includes(comunaProyecto) ? comunaProyecto : "");
++  const superficie = num(e.superficieM2) ?? 0;
++  const nivel = superficie > 0 ? nivelConsumoPorSuperficie(superficie) : null;
++
++  const r = useMemo(
++    () =>
++      dimensionarEquipoGLP({
++        comuna: comunaEfectiva || undefined,
++        temperaturaC: num(e.temperaturaManual),
++        superficieM2: superficie,
++        frecuencia: e.frecuencia,
++        capacidadKg: e.capacidadKg,
++        artefactos: e.artefactos.map((a) => ({ nombre: a.nombre, cantidad: a.cantidad })),
++      }),
++    [comunaEfectiva, e.temperaturaManual, superficie, e.frecuencia, e.capacidadKg, e.artefactos],
++  );
++
++  const cil = r.equipo?.cilindrosTotales ?? 0;
++  const enServicio = r.equipo?.cilindrosEnServicio ?? 0;
++  const gab = cil > 0 ? gabineteGLP(cil, e.transitoPublico) : null;
++  const dist = cil > 0 ? distanciasSeguridadGLP(cil) : null;
++  const ubic = useMemo(
++    () =>
++      cil > 0
++        ? evaluarUbicacionGLP({
++            tipo: e.ubicacion,
++            cilindros: cil,
++            patioSuperficieM2: num(e.patioSuperficieM2),
++            patioCieloAbierto: triestado(e.patioCieloAbierto),
++            patioNivelNoInferior: triestado(e.patioNivelNoInferior),
++            recintoVolumenM3: num(e.recintoVolumenM3),
++            recintoSuperficieM2: num(e.recintoSuperficieM2),
++            recintoVentilacionM2: num(e.recintoVentilacionM2),
++            recintoPisoNivelCalle: triestado(e.recintoPisoNivelCalle),
++            techoJustificadoSEC: triestado(e.techoJustificadoSEC),
++            techoSinDanoEstructural: triestado(e.techoSinDanoEstructural),
++            techoAireLibreDistancias: triestado(e.techoAireLibreDistancias),
++            techoSinMurosEncerrados: triestado(e.techoSinMurosEncerrados),
++          })
++        : [],
++    [cil, e],
++  );
++
++  useEffect(() => {
++    if (!onResumen) return;
++    onResumen(
++      r.equipo
++        ? resumirEquipoGLP({ frecuencia: e.frecuencia, capacidadKg: e.capacidadKg }, r, {
++            gabinete: gab,
++            distancias: dist,
++            ubicacion: ubic,
++          })
++        : null,
++    );
++  }, [onResumen, r, e.frecuencia, e.capacidadKg, gab, dist, ubic]);
++
++  const setArt = (i: number, p: Partial<ArtefactoFila>) =>
++    patch({ artefactos: e.artefactos.map((a, j) => (j === i ? { ...a, ...p } : a)) });
++
++  return (
++    <section className="flex flex-col gap-4" aria-label="Dimensionamiento de equipo de cilindros de GLP">
++      <B2BSectionTitle numero="01" titulo="Equipo de cilindros GLP · DS 66 arts. 62–66" />
++
++      {!r.contrastado && (
++        <B2BPanel className="p-3" style={{ borderColor: "var(--primary)" }}>
++          <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
++            <B2BBadge tono="pro">Estimativo</B2BBadge>{" "}
++            Las Tablas XVI a XIX, las temperaturas por comuna y la fórmula f.7 del DS 66 se publicaron como imagen en el
++            Diario Oficial (19-07-2007, pp. 37–38) y aún no se contrastan contra el original. Úselo para anteproyecto; no
++            lo presente a la SEC sin verificar esos valores.
++          </p>
++        </B2BPanel>
++      )}
++
++      <div className="grid gap-4 lg:grid-cols-2">
++        {/* ── Proyecto ─────────────────────────────────────────────── */}
++        <B2BPanel className="flex flex-col gap-3 p-4">
++          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]">Proyecto</span>
++          <div className="grid gap-3 sm:grid-cols-2">
++            <Campo etiqueta="Comuna (temperatura de cálculo)">
++              <B2BSelect value={comunaEfectiva} onChange={(ev) => patch({ comuna: ev.target.value })}>
++                <option value="">Seleccione…</option>
++                {comunas.map((c) => (
++                  <option key={c} value={c}>
++                    {c}
++                  </option>
++                ))}
++              </B2BSelect>
++            </Campo>
++            <Campo etiqueta="Temperatura manual °C (opcional)">
++              <B2BInput
++                inputMode="decimal"
++                value={e.temperaturaManual}
++                placeholder="según Tabla XVIII"
++                onChange={(ev) => patch({ temperaturaManual: ev.target.value })}
++              />
++            </Campo>
++            <Campo etiqueta="Superficie construida m²">
++              <B2BInput inputMode="decimal" value={e.superficieM2} onChange={(ev) => patch({ superficieM2: ev.target.value })} />
++            </Campo>
++            <Campo etiqueta={`Nivel de consumo${nivel ? "" : " (según superficie)"}`}>
++              <div className="py-2 font-mono text-[11px] text-[var(--text-primary)]">{nivel ?? "—"}</div>
++            </Campo>
++            <Campo etiqueta="Consumo">
++              <B2BSelect value={e.frecuencia} onChange={(ev) => patch({ frecuencia: ev.target.value as FrecuenciaConsumo })}>
++                <option value="intermitente">Intermitente</option>
++                <option value="continuo">Continuo</option>
++              </B2BSelect>
++            </Campo>
++            <Campo etiqueta="Cilindro">
++              <B2BSelect value={String(e.capacidadKg)} onChange={(ev) => patch({ capacidadKg: ev.target.value === "15" ? 15 : 45 })}>
++                <option value="45">45 kg</option>
++                <option value="15">15 kg</option>
++              </B2BSelect>
++            </Campo>
++          </div>
++        </B2BPanel>
++
++        {/* ── Artefactos ───────────────────────────────────────────── */}
++        <B2BPanel className="flex flex-col gap-3 p-4">
++          <div className="flex items-center justify-between">
++            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]">Artefactos</span>
++            <button
++              type="button"
++              className="border border-[var(--text-primary)] px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]"
++              onClick={() => patch({ artefactos: [...e.artefactos, { nombre: "Cocina", cantidad: 1 }] })}
++            >
++              + Agregar
++            </button>
++          </div>
++          {e.artefactos.map((a, i) => (
++            <div key={i} className="grid grid-cols-[1fr_72px_auto] items-end gap-2">
++              <Campo etiqueta="Artefacto">
++                <B2BSelect value={a.nombre} onChange={(ev) => setArt(i, { nombre: ev.target.value })}>
++                  {Object.entries(ARTEFACTOS_GLP_REFERENCIA).map(([k, v]) => (
++                    <option key={k} value={k}>
++                      {k} · {v.kw} kW
++                    </option>
++                  ))}
++                </B2BSelect>
++              </Campo>
++              <Campo etiqueta="Cant.">
++                <B2BInput
++                  inputMode="numeric"
++                  value={String(a.cantidad)}
++                  onChange={(ev) => setArt(i, { cantidad: Math.max(0, Math.floor(Number(ev.target.value) || 0)) })}
++                />
++              </Campo>
++              <button
++                type="button"
++                aria-label="Quitar artefacto"
++                className="border border-[var(--border-default)] px-2 py-2 font-mono text-[11px] text-[var(--text-muted)]"
++                onClick={() => patch({ artefactos: e.artefactos.filter((_, j) => j !== i) })}
++              >
++                ×
++              </button>
++            </div>
++          ))}
++          <p className="text-[9.5px] text-[var(--text-muted)]">
++            Potencias de referencia de tabla; si el artefacto certificado declara otra, use la de su placa (63.3.1).
++          </p>
++        </B2BPanel>
++      </div>
++
++      {/* ── Resultado ──────────────────────────────────────────────── */}
++      <B2BSectionTitle numero="02" titulo="Resultado" />
++      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
++        <B2BKpi etiqueta="Potencia instalada" valor={r.pitKw.toFixed(1)} unidad="kW" />
++        <B2BKpi
++          etiqueta="Temperatura de cálculo"
++          valor={r.temperaturaC === null ? "—" : r.temperaturaC}
++          unidad="°C"
++        />
++        <B2BKpi
++          etiqueta="Cilindros en servicio"
++          valor={r.equipo ? enServicio : "—"}
++          nota={
++            r.gobernadoPor
++              ? `Gobierna ${r.gobernadoPor === "vaporizacion" ? "vaporización (f.6)" : "consumo diario (f.7)"}`
++              : undefined
++          }
++        />
++        <B2BKpi
++          etiqueta="Total con reposición"
++          valor={r.equipo ? cil : "—"}
++          nota={r.equipo ? "63.3.4 y 63.3.5" : undefined}
++          alerta={r.errores.length > 0}
++        />
++      </div>
++
++      {r.equipo && (
++        <B2BPanel className="p-4">
++          <EsquemaEquipo enServicio={enServicio} reposicion={cil - enServicio} />
++        </B2BPanel>
++      )}
++
++      {(r.errores.length > 0 || r.avisos.length > 0) && (
++        <B2BPanel className="flex flex-col gap-2 p-4">
++          {r.errores.map((m, i) => (
++            <p key={`e${i}`} className="text-[11px] text-[var(--status-error)]">
++              <B2BBadge tono="alerta">Error</B2BBadge> {m}
++            </p>
++          ))}
++          {r.avisos.map((m, i) => (
++            <p key={`a${i}`} className="text-[11px] text-[var(--text-secondary)]">
++              <B2BBadge tono="neutro">Aviso</B2BBadge> {m}
++            </p>
++          ))}
++        </B2BPanel>
++      )}
++
++      {/* ── Ubicación, gabinete y distancias ───────────────────────── */}
++      {cil > 0 && gab && dist && (
++        <>
++          <B2BSectionTitle numero="03" titulo="Ubicación (Art. 64)" />
++          <B2BPanel className="flex flex-col gap-3 p-4">
++            <div className="grid gap-3 sm:grid-cols-3">
++              <Campo etiqueta="Tipo de ubicación">
++                <B2BSelect value={e.ubicacion} onChange={(ev) => patch({ ubicacion: ev.target.value as TipoUbicacionGLP })}>
++                  <option value="patio">Patio</option>
++                  <option value="recinto">Recinto interior</option>
++                  <option value="techo">Techo</option>
++                  <option value="prohibida">Sótano / pasillo / terraza (prohibida)</option>
++                </B2BSelect>
++              </Campo>
++              {e.ubicacion === "patio" && (
++                <>
++                  <Campo etiqueta="Superficie del patio m²">
++                    <B2BInput inputMode="decimal" value={e.patioSuperficieM2} onChange={(ev) => patch({ patioSuperficieM2: ev.target.value })} />
++                  </Campo>
++                  <SiNo etiqueta="Cielo abierto" valor={e.patioCieloAbierto} onChange={(v) => patch({ patioCieloAbierto: v })} />
++                  <SiNo etiqueta="No está bajo el nivel circundante" valor={e.patioNivelNoInferior} onChange={(v) => patch({ patioNivelNoInferior: v })} />
++                </>
++              )}
++              {e.ubicacion === "recinto" && (
++                <>
++                  <Campo etiqueta="Volumen m³">
++                    <B2BInput inputMode="decimal" value={e.recintoVolumenM3} onChange={(ev) => patch({ recintoVolumenM3: ev.target.value })} />
++                  </Campo>
++                  <Campo etiqueta="Superficie m²">
++                    <B2BInput inputMode="decimal" value={e.recintoSuperficieM2} onChange={(ev) => patch({ recintoSuperficieM2: ev.target.value })} />
++                  </Campo>
++                  <Campo etiqueta="Ventilación a ras de suelo m²">
++                    <B2BInput inputMode="decimal" value={e.recintoVentilacionM2} onChange={(ev) => patch({ recintoVentilacionM2: ev.target.value })} />
++                  </Campo>
++                  <SiNo etiqueta="Piso a nivel de calle o más alto" valor={e.recintoPisoNivelCalle} onChange={(v) => patch({ recintoPisoNivelCalle: v })} />
++                </>
++              )}
++              {e.ubicacion === "techo" && (
++                <>
++                  <SiNo etiqueta="Justificado ante la SEC" valor={e.techoJustificadoSEC} onChange={(v) => patch({ techoJustificadoSEC: v })} />
++                  <SiNo etiqueta="Techo sin daño estructural ante incendio" valor={e.techoSinDanoEstructural} onChange={(v) => patch({ techoSinDanoEstructural: v })} />
++                  <SiNo etiqueta="Aire libre, ≥3 m aberturas, ≥6 m clima" valor={e.techoAireLibreDistancias} onChange={(v) => patch({ techoAireLibreDistancias: v })} />
++                  <SiNo etiqueta="Sin encierro por muros >40 cm" valor={e.techoSinMurosEncerrados} onChange={(v) => patch({ techoSinMurosEncerrados: v })} />
++                </>
++              )}
++            </div>
++            <ul className="flex flex-col gap-1.5">
++              {ubic.map((h) => (
++                <li key={h.id} className="flex flex-wrap items-start gap-2 text-[11px] text-[var(--text-secondary)]">
++                  <B2BBadge tono={TONO_HALLAZGO[h.estado]}>{TEXTO_HALLAZGO[h.estado]}</B2BBadge>
++                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{h.norma}</span>
++                  <span className="min-w-0 flex-1 break-words">{h.detalle}</span>
++                </li>
++              ))}
++            </ul>
++          </B2BPanel>
++
++          <B2BSectionTitle numero="04" titulo="Gabinete (66.1) y distancias (Art. 65)" />
++          <div className="grid gap-4 lg:grid-cols-2">
++            <B2BPanel className="flex flex-col gap-2 p-4">
++              <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
++                <input
++                  type="checkbox"
++                  checked={e.transitoPublico}
++                  onChange={(ev) => patch({ transitoPublico: ev.target.checked })}
++                />
++                Lugar con tránsito de público
++              </label>
++              <div className="flex items-center gap-2">
++                <B2BBadge tono={gab.obligatorio ? "pro" : "neutro"}>{gab.obligatorio ? "Gabinete obligatorio" : "Gabinete no exigido"}</B2BBadge>
++              </div>
++              <p className="text-[11px] text-[var(--text-secondary)]">{gab.motivo}</p>
++              <p className="font-mono text-[11px] text-[var(--text-primary)]">
++                Mín. {gab.dimensionesMinimasM.alto.toFixed(2)} m alto × {gab.dimensionesMinimasM.fondo.toFixed(2)} m fondo ×{" "}
++                {gab.dimensionesMinimasM.ancho.toFixed(2)} m ancho
++              </p>
++              <p className="text-[11px] text-[var(--text-secondary)]">
++                {gab.aberturasVentilacion.total} aberturas de ventilación (2 por cilindro), ≥ {gab.aberturasVentilacion.areaMinimaCm2Cada} cm² cada una
++                {gab.aberturasVentilacion.rejillaTramaMinMm ? `; rejilla con trama ≥ ${gab.aberturasVentilacion.rejillaTramaMinMm} mm` : ""}.
++              </p>
++              <p className="text-[9.5px] text-[var(--text-muted)]">
++                El incremento de 0,90 m por par adicional se aplicó al ancho (disposición lineal). Confírmelo si el equipo va en más de una fila.
++              </p>
++            </B2BPanel>
++            <B2BPanel className="flex flex-col gap-2 p-4">
++              {dist.banda ? (
++                <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[11px] text-[var(--text-primary)]">
++                  <span className="text-[var(--text-muted)]">Aberturas de edificios</span>
++                  <span>{dist.banda.aberturasM} m</span>
++                  <span className="text-[var(--text-muted)]">Conductores &lt; 380 V</span>
++                  <span>{dist.banda.conductoresMenor380VM} m</span>
++                  <span className="text-[var(--text-muted)]">Conductores ≥ 380 V</span>
++                  <span>{dist.banda.conductoresMayorIgual380VM} m</span>
++                  <span className="text-[var(--text-muted)]">Cámaras / vías</span>
++                  <span>{dist.banda.camarasViasM} m</span>
++                </div>
++              ) : (
++                <p className="text-[11px] text-[var(--text-secondary)]">Sin banda de distancias para {cil} cilindros.</p>
++              )}
++              {!dist.contrastada && (
++                <p className="text-[9.5px] text-[var(--text-muted)]">
++                  Tabla XIX sin contrastar con el Diario Oficial: verifique las distancias antes de presentar.
++                </p>
++              )}
++              <ul className="mt-1 flex flex-col gap-1">
++                {dist.notas.map((n) => (
++                  <li key={n.ref} className="text-[10px] leading-snug text-[var(--text-secondary)]">
++                    <span className="font-mono font-bold text-[var(--text-muted)]">{n.ref}</span> {n.texto}
++                  </li>
++                ))}
++              </ul>
++            </B2BPanel>
++          </div>
++        </>
++      )}
++
++      <div className="flex flex-wrap gap-2">
++        {r.tablasUsadas.map((t) => (
++          <B2BBadge key={t.tabla} tono={t.contrastada ? "ok" : "neutro"}>
++            {t.tabla.split(" — ")[0]} · {t.contrastada ? "contrastada" : "sin contrastar"}
++          </B2BBadge>
++        ))}
++      </div>
++    </section>
++  );
++}
+diff --git a/src/lib/gas/ds66/glpDimensionamiento.ts b/src/lib/gas/ds66/glpDimensionamiento.ts
+new file mode 100644
+index 0000000..a45e856
+--- /dev/null
++++ b/src/lib/gas/ds66/glpDimensionamiento.ts
+@@ -0,0 +1,424 @@
++/**
++ * DS 66 Arts. 62-66 — dimensionamiento y ubicación de equipos de cilindros de GLP.
++ *
++ * Reglas con texto oficial a la vista (BCN, DS 66/2007): 62.2, 62.5, 63.3.3-63.3.5,
++ * 64.1-64.4, 65.1-65.5 (notas), 66.1-66.3.
++ * Reglas que dependen de tablas del Diario Oficial (XVI, XVII, XVIII, XIX, temperaturas
++ * y fórmula f.7): vienen de `glpTablasTranscritas.ts`, que NO está contrastada. Todo
++ * resultado que las use lo declara (`contrastado: false`) y se presenta como estimación
++ * de referencia, nunca como cumplimiento.
++ *
++ * Funciones puras y deterministas. Un dato no declarado es «verificar», no «cumple».
++ */
++
++import {
++  cantidadCilindrosGLP,
++  superficiePatioGLPMinM2,
++  verificarRecintoInteriorGLP,
++  CILINDROS_MAX_EQUIPO,
++  type EquipoGLP,
++} from "./glp";
++import {
++  ARTEFACTOS_GLP_REFERENCIA,
++  CONSUMO_DIARIO_KW_DIA,
++  DISTANCIAS_SEGURIDAD_GLP,
++  ESTADO_TABLAS_GLP,
++  FACTOR_F7_CONSUMO_DIARIO,
++  RAZON_VAPORIZACION_KWH,
++  TABLAS_GLP_CONTRASTADAS,
++  TEMPERATURA_CALCULO_COMUNA,
++  UMBRAL_NIVEL_BAJO_M2,
++  UMBRAL_NIVEL_MEDIO_M2,
++  type BandaDistanciasGLP,
++  type CapacidadCilindroKg,
++  type EstadoTablaGLP,
++  type FrecuenciaConsumo,
++  type NivelConsumo,
++} from "./glpTablasTranscritas";
++
++/** 1 kcal/h = 1,163 W. Las potencias se manejan en kW; los Mcal/h son sólo de presentación. */
++export const KW_POR_MCAL_H = 1.163;
++export const mcalHDesdeKw = (kw: number) => kw / KW_POR_MCAL_H;
++
++// ── Temperatura, nivel y tablas ──────────────────────────────────────────────
++
++export const comunasConTemperatura = (): string[] => Object.keys(TEMPERATURA_CALCULO_COMUNA).sort((a, b) => a.localeCompare(b, "es"));
++
++/** 63.3.3 — temperatura de cálculo de la comuna, o `null` si no está en la tabla (no se inventa una). */
++export function temperaturaCalculoComuna(comuna: string | undefined): number | null {
++  if (!comuna) return null;
++  return Object.prototype.hasOwnProperty.call(TEMPERATURA_CALCULO_COMUNA, comuna) ? TEMPERATURA_CALCULO_COMUNA[comuna] : null;
++}
++
++/** 63.1 / Tabla XVI (no contrastada) — nivel de consumo según superficie construida de la vivienda. */
++export function nivelConsumoPorSuperficie(superficieM2: number): NivelConsumo {
++  if (superficieM2 < UMBRAL_NIVEL_BAJO_M2) return "Bajo";
++  return superficieM2 <= UMBRAL_NIVEL_MEDIO_M2 ? "Medio" : "Alto";
++}
++
++/** Tabla XVIII (no contrastada): razón de vaporización en kW/h, sólo para temperaturas que la tabla trae. */
++export function razonVaporizacionKwH(frecuencia: FrecuenciaConsumo, temperaturaC: number, capacidadKg: CapacidadCilindroKg): number | null {
++  const fila = RAZON_VAPORIZACION_KWH[frecuencia]?.[String(temperaturaC)];
++  return fila ? fila[capacidadKg] ?? null : null;
++}
++
++export interface CombinacionArtefactos {
++  estufas: number;
++  calefones: number;
++  cocinas: number;
++}
++
++/** Tabla XVII (no contrastada): consumo diario en kW/día para la combinación exacta, o `null` si la tabla no la trae. */
++export function consumoDiarioKwDia(nivel: NivelConsumo, temperaturaC: number, c: CombinacionArtefactos): number | null {
++  const filas = CONSUMO_DIARIO_KW_DIA[nivel]?.[String(temperaturaC)];
++  const f = filas?.find((x) => x.estufas === c.estufas && x.calefones === c.calefones && x.cocinas === c.cocinas);
++  return f ? f.kwDia : null;
++}
++
++// ── Dimensionamiento ─────────────────────────────────────────────────────────
++
++export interface ArtefactoGLPEntrada {
++  /** Clave de `ARTEFACTOS_GLP_REFERENCIA` o nombre libre si se informa `kwUnitario`. */
++  nombre: string;
++  cantidad: number;
++  /** Potencia nominal real (placa del artefacto certificado). Tiene prioridad sobre la tabla de referencia. */
++  kwUnitario?: number;
++}
++
++export interface EntradaDimensionamientoGLP {
++  comuna?: string;
++  /** Si se informa, se usa en vez de la de la comuna (63.3.3). Debe ser una temperatura que traiga la Tabla XVIII. */
++  temperaturaC?: number;
++  superficieM2: number;
++  frecuencia: FrecuenciaConsumo;
++  capacidadKg: CapacidadCilindroKg;
++  artefactos: ArtefactoGLPEntrada[];
++  /** Combinación para la Tabla XVII; si no se informa se deduce de los artefactos. */
++  combinacionManual?: CombinacionArtefactos;
++}
++
++export interface ResultadoDimensionamientoGLP {
++  pitKw: number;
++  temperaturaC: number | null;
++  nivel: NivelConsumo;
++  combinacion: CombinacionArtefactos;
++  /** Artefactos que la Tabla XVII no clasifica (no entran al método de consumo diario). */
++  artefactosSinClase: string[];
++  vaporizacion: { rvKwH: number; nCalculado: number; nEnServicio: number } | null;
++  consumo: { kwDia: number; nCalculado: number; nEnServicio: number } | null;
++  equipo: EquipoGLP | null;
++  gobernadoPor: "vaporizacion" | "consumo" | null;
++  /** `false` mientras alguna tabla usada no esté contrastada con el Diario Oficial. */
++  contrastado: boolean;
++  tablasUsadas: EstadoTablaGLP[];
++  errores: string[];
++  avisos: string[];
++}
++
++function kwDe(a: ArtefactoGLPEntrada): number {
++  const kw = a.kwUnitario ?? ARTEFACTOS_GLP_REFERENCIA[a.nombre]?.kw ?? 0;
++  return kw * a.cantidad;
++}
++
++/** Deduce la combinación de la Tabla XVII (estufas / calefones / cocinas) desde la lista de artefactos. */
++export function combinacionDesdeArtefactos(arts: ArtefactoGLPEntrada[]): { combinacion: CombinacionArtefactos; sinClase: string[] } {
++  const c: CombinacionArtefactos = { estufas: 0, calefones: 0, cocinas: 0 };
++  const sinClase: string[] = [];
++  for (const a of arts) {
++    if (!(a.cantidad > 0)) continue;
++    const clase = ARTEFACTOS_GLP_REFERENCIA[a.nombre]?.clase ?? null;
++    if (clase === "estufa") c.estufas += a.cantidad;
++    else if (clase === "calefon") c.calefones += a.cantidad;
++    else if (clase === "cocina") c.cocinas += a.cantidad;
++    else sinClase.push(a.nombre);
++  }
++  return { combinacion: c, sinClase };
++}
++
++/**
++ * 63.3 — cantidad de cilindros: se calculan los dos métodos (vaporización f.6 y consumo f.7),
++ * se adopta el que da más cilindros (63.3.4) y se duplica por la reposición (63.3.5).
++ * A diferencia de la aplicación de origen, NO se recorta el resultado a 12: si el cálculo pide
++ * más, es un error (62.2) y el proyectista decide dividir el equipo o usar tanque.
++ */
++export function dimensionarEquipoGLP(e: EntradaDimensionamientoGLP): ResultadoDimensionamientoGLP {
++  const errores: string[] = [];
++  const avisos: string[] = [];
++  const pitKw = e.artefactos.reduce((s, a) => s + kwDe(a), 0);
++  const nivel = nivelConsumoPorSuperficie(e.superficieM2);
++  const deducida = combinacionDesdeArtefactos(e.artefactos);
++  const combinacion = e.combinacionManual ?? deducida.combinacion;
++
++  if (!(e.superficieM2 > 0)) errores.push("Superficie construida inválida: se necesita para el nivel de consumo (Tabla XVI).");
++  if (!(pitKw > 0)) errores.push("La potencia instalada total (suma de las potencias nominales, 63.3.1) debe ser mayor que 0.");
++  for (const a of e.artefactos) {
++    if (a.cantidad > 0 && a.kwUnitario === undefined && !ARTEFACTOS_GLP_REFERENCIA[a.nombre]) {
++      errores.push(`Artefacto «${a.nombre}» sin potencia nominal: ingrésela desde la placa del artefacto.`);
++    }
++  }
++
++  const temperaturaC = e.temperaturaC ?? temperaturaCalculoComuna(e.comuna);
++  if (temperaturaC === null) {
++    errores.push("Temperatura de cálculo no determinada (63.3.3): la comuna no está en la tabla; ingrese la temperatura (mínima del mes más frío + 5 °C).");
++  }
++
++  const tablasUsadas: EstadoTablaGLP[] = [ESTADO_TABLAS_GLP.XVIII, ESTADO_TABLAS_GLP.temperaturas];
++  let vaporizacion: ResultadoDimensionamientoGLP["vaporizacion"] = null;
++  let consumo: ResultadoDimensionamientoGLP["consumo"] = null;
++
++  if (temperaturaC !== null && pitKw > 0) {
++    const rv = razonVaporizacionKwH(e.frecuencia, temperaturaC, e.capacidadKg);
++    if (rv === null) {
++      errores.push(`La Tabla XVIII no trae ${temperaturaC} °C: no se interpola. Ingrese la razón de vaporización del Diario Oficial en la verificación DS 66.`);
++    } else {
++      const n = pitKw / rv;
++      vaporizacion = { rvKwH: rv, nCalculado: n, nEnServicio: Math.max(1, Math.ceil(n - 1e-9)) };
++    }
++
++    tablasUsadas.push(ESTADO_TABLAS_GLP.XVI);
++    const cd = consumoDiarioKwDia(nivel, temperaturaC, combinacion);
++    if (cd !== null) {
++      tablasUsadas.push(ESTADO_TABLAS_GLP.XVII, ESTADO_TABLAS_GLP.f7);
++      const n = cd * FACTOR_F7_CONSUMO_DIARIO;
++      consumo = { kwDia: cd, nCalculado: n, nEnServicio: Math.max(1, Math.ceil(n - 1e-9)) };
++    } else {
++      avisos.push(
++        `La Tabla XVII no trae la combinación ${combinacion.estufas} estufa(s) + ${combinacion.calefones} calefón(es) + ${combinacion.cocinas} cocina(s) para nivel ${nivel} a ${temperaturaC} °C: sólo se calculó por vaporización. Revise el método de consumo diario con el Diario Oficial.`,
++      );
++    }
++  }
++  if (deducida.sinClase.length && !e.combinacionManual) {
++    avisos.push(
++      `La Tabla XVII sólo clasifica estufas, calefones y cocinas: ${deducida.sinClase.join(", ")} no entra(n) al método de consumo diario y su consumo no está considerado en él (sí en la potencia instalada).`,
++    );
++  }
++  if (e.artefactos.some((a) => a.cantidad > 0 && a.nombre.startsWith("Termo"))) {
++    avisos.push("Los termos se clasificaron como calefón para la Tabla XVII (supuesto: la tabla no los nombra). Confírmelo con el Diario Oficial.");
++  }
++
++  let equipo: EquipoGLP | null = null;
++  let gobernadoPor: ResultadoDimensionamientoGLP["gobernadoPor"] = null;
++  if (vaporizacion) {
++    equipo = cantidadCilindrosGLP({
++      potenciaTotalKw: pitKw,
++      razonVaporizacionKwH: vaporizacion.rvKwH,
++      cilindrosPorConsumo: consumo?.nEnServicio,
++      tipo: e.capacidadKg === 15 ? "15" : "33_45",
++    });
++    errores.push(...equipo.errores);
++    avisos.push(...equipo.avisos.filter((a) => !a.startsWith("Consumo diario")));
++    gobernadoPor = consumo && consumo.nEnServicio > vaporizacion.nEnServicio ? "consumo" : "vaporizacion";
++  }
++
++  const contrastado = TABLAS_GLP_CONTRASTADAS || tablasUsadas.every((t) => t.contrastada);
++  if (!contrastado) {
++    avisos.push(
++      "Resultado ESTIMATIVO: las tablas usadas (" +
++        tablasUsadas.filter((t) => !t.contrastada).map((t) => t.tabla.split(" — ")[0]).join(", ") +
++        ") vienen de una transcripción no contrastada con el Diario Oficial del 19-07-2007. Verifíquelas antes de firmar.",
++    );
++  }
++
++  return { pitKw, temperaturaC, nivel, combinacion, artefactosSinClase: deducida.sinClase, vaporizacion, consumo, equipo, gobernadoPor, contrastado, tablasUsadas, errores, avisos };
++}
++
++// ── Distancias (Art. 65) ─────────────────────────────────────────────────────
++
++export interface DistanciasEquipoGLP {
++  banda: BandaDistanciasGLP | null;
++  contrastada: boolean;
++  /** Notas del Art. 65 que sí figuran en el texto oficial, ya cuantificadas para este equipo. */
++  notas: { ref: string; texto: string }[];
++}
++
++/** 65 / Tabla XIX (no contrastada) + notas del texto: interiores 3 m, piletas sin sifón, subdivisión, vapor, muro combustible. */
++export function distanciasSeguridadGLP(cilindros: number): DistanciasEquipoGLP {
++  const banda = cilindros >= 1 ? DISTANCIAS_SEGURIDAD_GLP.find((b) => cilindros > b.cilindrosDesde && cilindros <= b.cilindrosHasta) ?? null : null;
++  const paresExtra = Math.max(0, Math.ceil((cilindros - 4) / 2));
++  const notas = [
++    { ref: "65 (c)", texto: "Equipo dentro de un edificio: sólo se considera la distancia a fuegos abiertos u otras fuentes de ignición (quemadores, hogares, motores, aberturas a sótanos): al menos 3 m." },
++    { ref: "65 (e)", texto: `Piletas con sifón: sin distancia mínima. Piletas sin sifón: al menos ${(1.5 + 0.5 * paresExtra).toFixed(1)} m para ${cilindros} cilindros (1,5 m hasta 4 cilindros, +0,5 m por cada par adicional). Cámaras de alcantarilla dentro de locales: al menos 3 m.` },
++    { ref: "65 (d)", texto: "Material eléctrico antideflagrante y conductores en canalizaciones embutidas no requieren distancia mínima." },
++    { ref: "65.1", texto: "Gabinete bajo aberturas: el borde inferior de la abertura debe quedar al menos 0,60 m sobre la parte superior del gabinete." },
++    { ref: "65.2", texto: "Equipo subdividido en grupos de cilindros aproximadamente iguales: las distancias a aberturas se consideran por grupo si entre los grupos hay al menos el 50 % de la distancia de «Aberturas de edificios» del total." },
++    { ref: "65.3", texto: "Tuberías de vapor: 1 m (0,5 m si el aislante limita el aumento de temperatura exterior a 30 °C sobre el ambiente)." },
++    { ref: "65.4", texto: "Sin muro medianero: pared de concreto vibrado, pandereta u otra resistente al golpeteo, de al menos 1,5 m de alto y de largo igual al equipo (o caseta metálica)." },
++    { ref: "65.5", texto: "Pared adyacente combustible: plancha no combustible y no quebradiza que deje al menos 2 cm entre la pared y el equipo." },
++  ];
++  return { banda, contrastada: ESTADO_TABLAS_GLP.XIX.contrastada, notas };
++}
++
++// ── Gabinete (Art. 66) ───────────────────────────────────────────────────────
++
++export interface GabineteGLP {
++  obligatorio: boolean;
++  motivo: string;
++  /** Mínimas para 2 cilindros más el incremento por pares adicionales. */
++  dimensionesMinimasM: { alto: number; fondo: number; ancho: number };
++  aberturasVentilacion: { total: number; porCilindro: number; areaMinimaCm2Cada: number; rejillaTramaMinMm: number | null };
++  /** El texto dice «incrementarse en 0,90 m por cada par»; se aplica al ancho (disposición lineal). Confirmar si el equipo se dispone en más de una fila. */
++  supuestoIncrementoEnAncho: true;
++}
++
++/** 66.1 — gabinete obligatorio con más de 2 cilindros o con tránsito de público; dimensiones y aberturas por cilindro. */
++export function gabineteGLP(cilindros: number, transitoPublico: boolean): GabineteGLP {
++  const pares = Math.max(1, Math.ceil(cilindros / 2));
++  const obligatorio = cilindros > 2 || transitoPublico;
++  return {
++    obligatorio,
++    motivo: cilindros > 2 ? "Más de dos cilindros (66.1)." : transitoPublico ? "Lugar con tránsito de público (66.1)." : "Equipo de hasta dos cilindros sin tránsito de público: gabinete no exigido por 66.1 (sí protección contra la intemperie, 66).",
++    dimensionesMinimasM: { alto: 1.5, fondo: 0.5, ancho: Number((0.9 + 0.9 * (pares - 1)).toFixed(2)) },
++    aberturasVentilacion: { total: 2 * cilindros, porCilindro: 2, areaMinimaCm2Cada: 150, rejillaTramaMinMm: transitoPublico ? 6 : null },
++    supuestoIncrementoEnAncho: true,
++  };
++}
++
++// ── Ubicación (Art. 64) ──────────────────────────────────────────────────────
++
++export type TipoUbicacionGLP = "patio" | "recinto" | "techo" | "prohibida";
++export type EstadoHallazgoGLP = "cumple" | "incumple" | "verificar";
++
++export interface HallazgoUbicacionGLP {
++  id: string;
++  norma: string;
++  estado: EstadoHallazgoGLP;
++  detalle: string;
++}
++
++export interface DatosUbicacionGLP {
++  tipo: TipoUbicacionGLP;
++  cilindros: number;
++  // patio (64.1)
++  patioSuperficieM2?: number;
++  patioCieloAbierto?: boolean;
++  patioNivelNoInferior?: boolean;
++  // recinto (64.2)
++  recintoVolumenM3?: number;
++  recintoSuperficieM2?: number;
++  recintoVentilacionM2?: number;
++  recintoPisoNivelCalle?: boolean;
++  // techo (64.3)
++  techoJustificadoSEC?: boolean;
++  techoSinDanoEstructural?: boolean;
++  techoAireLibreDistancias?: boolean;
++  techoSinMurosEncerrados?: boolean;
++}
++
++const declarado = (v: boolean | undefined, ok: string, mal: string, norma: string, id: string): HallazgoUbicacionGLP =>
++  v === undefined
++    ? { id, norma, estado: "verificar", detalle: "Sin declarar." }
++    : v
++      ? { id, norma, estado: "cumple", detalle: ok }
++      : { id, norma, estado: "incumple", detalle: mal };
++
++/** 64 — evalúa la ubicación del equipo con datos numéricos cuando los hay y declaraciones del proyectista cuando no. */
++export function evaluarUbicacionGLP(d: DatosUbicacionGLP): HallazgoUbicacionGLP[] {
++  const h: HallazgoUbicacionGLP[] = [];
++  if (d.tipo === "prohibida") {
++    h.push({
++      id: "64.4",
++      norma: "64.4",
++      estado: "incumple",
++      detalle: "Ubicación prohibida: locales bajo el nivel de la calle o sótanos, patios bajo nivel, cajas de escala, pasillos, recintos interiores de departamentos en edificios en altura, terrazas o balcones.",
++    });
++    return h;
++  }
++  if (d.tipo === "patio") {
++    const req = superficiePatioGLPMinM2(d.cilindros);
++    h.push(
++      d.patioSuperficieM2 === undefined
++        ? { id: "64.1.1", norma: "64.1.1", estado: "verificar", detalle: `Superficie requerida ≥ ${req} m² para ${d.cilindros} cilindros (6 m² + 4 m² por par adicional). Ingrese la superficie del patio.` }
++        : d.patioSuperficieM2 >= req
++          ? { id: "64.1.1", norma: "64.1.1", estado: "cumple", detalle: `${d.patioSuperficieM2} m² ≥ ${req} m² requeridos.` }
++          : { id: "64.1.1", norma: "64.1.1", estado: "incumple", detalle: `${d.patioSuperficieM2} m² < ${req} m² requeridos para ${d.cilindros} cilindros.` },
++    );
++    h.push(declarado(d.patioCieloAbierto, "Patio de cielo abierto.", "El patio debe ser de cielo abierto.", "64.1.1", "64.1.1-cielo"));
++    h.push(declarado(d.patioNivelNoInferior, "Patio no está bajo el nivel de los recintos circundantes.", "Patio bajo el nivel de los recintos circundantes.", "64.1.2", "64.1.2"));
++  } else if (d.tipo === "recinto") {
++    if (d.cilindros > 2) {
++      h.push({ id: "64.2", norma: "64.2", estado: "incumple", detalle: `En el interior de una construcción sólo un equipo de hasta 2 cilindros (hay ${d.cilindros}).` });
++    } else {
++      h.push({ id: "64.2", norma: "64.2", estado: "cumple", detalle: "Equipo de hasta 2 cilindros." });
++    }
++    if (d.recintoVolumenM3 === undefined || d.recintoSuperficieM2 === undefined || d.recintoVentilacionM2 === undefined) {
++      h.push({ id: "64.2.1-3", norma: "64.2.1 a 64.2.3", estado: "verificar", detalle: "Ingrese volumen (> 1.000 m³), superficie (≥ 150 m²) y ventilación a ras de suelo (≥ 1/15 de la superficie)." });
++    } else {
++      const r = verificarRecintoInteriorGLP({ cilindros: Math.min(d.cilindros, 2), volumenM3: d.recintoVolumenM3, superficieM2: d.recintoSuperficieM2, areaVentilacionM2: d.recintoVentilacionM2 });
++      h.push(
++        r.ok
++          ? { id: "64.2.1-3", norma: "64.2.1 a 64.2.3", estado: "cumple", detalle: "Volumen, superficie y ventilación cumplen." }
++          : { id: "64.2.1-3", norma: "64.2.1 a 64.2.3", estado: "incumple", detalle: r.errores.join(" ") },
++      );
++    }
++    h.push(declarado(d.recintoPisoNivelCalle, "Piso al menos al nivel de la calle o terreno.", "Piso bajo el nivel de la calle: ubicación prohibida (64.4.1).", "64.2.4", "64.2.4"));
++  } else {
++    h.push({ id: "64.3.1", norma: "64.3.1", estado: "verificar", detalle: "Instalación en techos sólo si no existe otra posibilidad técnicamente factible, justificada ante la Superintendencia." });
++    h.push(declarado(d.techoJustificadoSEC, "Justificación presentada ante la SEC.", "Sin justificación ante la SEC.", "64.3.1", "64.3.1-just"));
++    h.push(declarado(d.techoSinDanoEstructural, "Techo diseñado para no sufrir daño estructural severo ante incendio.", "El techo debe resistir un incendio sin daño estructural severo.", "64.3.2", "64.3.2"));
++    h.push(declarado(d.techoAireLibreDistancias, "Aire circula libremente; ≥ 3 m de aberturas y ≥ 6 m de entradas de aire acondicionado y ventilación.", "No cumple distancias de 3 m / 6 m o falta circulación libre de aire.", "64.3.3", "64.3.3"));
++    h.push(declarado(d.techoSinMurosEncerrados, "Sin encierro por muros de más de 40 cm (o con troneras ≤ 6 m).", "Techo encerrado por muros de más de 40 cm sin aberturas tipo tronera.", "64.3.4", "64.3.4"));
++  }
++  if (d.cilindros > CILINDROS_MAX_EQUIPO) {
++    h.push({ id: "62.2", norma: "62.2", estado: "incumple", detalle: `${d.cilindros} cilindros exceden el máximo de ${CILINDROS_MAX_EQUIPO} por equipo.` });
++  }
++  return h;
++}
++
++// ── Resumen serializable para la memoria (PDF/DOCX) ──────────────────────────
++
++export interface ResumenEquipoGLP {
++  /** Filas [parámetro, valor, referencia]. */
++  filas: [string, string, string][];
++  /** Errores y avisos del cálculo, más hallazgos de ubicación que no cumplen o quedan por verificar. */
++  observaciones: string[];
++  contrastado: boolean;
++}
++
++/** Condensa el dimensionamiento en filas para la memoria. No calcula nada nuevo. */
++export function resumirEquipoGLP(
++  entrada: Pick<EntradaDimensionamientoGLP, "frecuencia" | "capacidadKg">,
++  r: ResultadoDimensionamientoGLP,
++  extra?: { gabinete?: GabineteGLP | null; distancias?: DistanciasEquipoGLP | null; ubicacion?: HallazgoUbicacionGLP[] },
++): ResumenEquipoGLP {
++  const f = (n: number, d = 1) => n.toFixed(d).replace(".", ",");
++  const filas: [string, string, string][] = [
++    ["Potencia instalada total", `${f(r.pitKw)} kW`, "63.3.1"],
++    ["Temperatura de cálculo", r.temperaturaC === null ? "No determinada" : `${r.temperaturaC} °C`, "63.3.3"],
++    ["Nivel de consumo", r.nivel, "Tabla XVI (sin contrastar)"],
++    ["Cilindro / régimen", `${entrada.capacidadKg} kg · ${entrada.frecuencia}`, "Tabla XVIII"],
++  ];
++  if (r.vaporizacion) {
++    filas.push(["Razón de vaporización", `${f(r.vaporizacion.rvKwH, 0)} kW/h por cilindro`, "Tabla XVIII (sin contrastar)"]);
++    filas.push(["Cilindros por vaporización", `${f(r.vaporizacion.nCalculado, 2)} → ${r.vaporizacion.nEnServicio}`, "63.3.1 · f.6"]);
++  }
++  if (r.consumo) {
++    filas.push(["Consumo diario", `${f(r.consumo.kwDia, 0)} kW/día`, "Tabla XVII (sin contrastar)"]);
++    filas.push(["Cilindros por consumo", `${f(r.consumo.nCalculado, 2)} → ${r.consumo.nEnServicio}`, "63.3.2 · f.7 (sin contrastar)"]);
++  }
++  if (r.equipo) {
++    filas.push(["Cilindros en servicio", String(r.equipo.cilindrosEnServicio), `63.3.4 (gobierna ${r.gobernadoPor})`]);
++    filas.push(["Total con reposición", String(r.equipo.cilindrosTotales), "63.3.5"]);
++  }
++  if (extra?.gabinete) {
++    const g = extra.gabinete;
++    filas.push([
++      "Gabinete",
++      `${g.obligatorio ? "Obligatorio" : "No exigido"}; mín. ${f(g.dimensionesMinimasM.alto, 2)} × ${f(g.dimensionesMinimasM.fondo, 2)} × ${f(g.dimensionesMinimasM.ancho, 2)} m; ${g.aberturasVentilacion.total} aberturas ≥ ${g.aberturasVentilacion.areaMinimaCm2Cada} cm²`,
++      "66.1",
++    ]);
++  }
++  if (extra?.distancias?.banda) {
++    const b = extra.distancias.banda;
++    filas.push([
++      "Distancias de seguridad",
++      `Aberturas ${b.aberturasM} m; conductores <380 V ${b.conductoresMenor380VM} m, ≥380 V ${b.conductoresMayorIgual380VM} m; cámaras/vías ${b.camarasViasM} m`,
++      extra.distancias.contrastada ? "Tabla XIX" : "Tabla XIX (sin contrastar)",
++    ]);
++  }
++  const observaciones = [
++    ...r.errores,
++    ...r.avisos,
++    ...(extra?.ubicacion ?? []).filter((h) => h.estado !== "cumple").map((h) => `${h.norma}: ${h.detalle}`),
++  ];
++  return { filas, observaciones, contrastado: r.contrastado };
++}
+diff --git a/src/lib/gas/ds66/glpTablasTranscritas.ts b/src/lib/gas/ds66/glpTablasTranscritas.ts
+new file mode 100644
+index 0000000..9401601
+--- /dev/null
++++ b/src/lib/gas/ds66/glpTablasTranscritas.ts
+@@ -0,0 +1,1391 @@
++/**
++ * DS 66 — tablas de GLP transcritas desde GasCalc (documento de estudio del usuario).
++ *
++ * ⚠ NO CONTRASTADAS. El DS 66 remite estas tablas al Diario Oficial del 19-07-2007
++ * (págs. 37-38) y el texto de la BCN no las trae; esta transcripción viene de una
++ * aplicación de estudio y no se ha confrontado con el original. Mientras
++ * `TABLAS_GLP_CONTRASTADAS` sea `false`, ningún resultado
++ * calculado con ellas puede presentarse como cumplimiento: es una ESTIMACIÓN DE
++ * REFERENCIA. Cuando alguien tenga las páginas a la vista, se contrasta tabla por
++ * tabla, se anota quién y cuándo, y recién ahí se cambia la bandera de esa tabla.
++ *
++ * Archivo generado a partir de gascalc.html (constantes COMUNAS, ARTEFACTOS, RV, CMD,
++ * DISTANCIAS). No editar valores a mano sin la fuente a la vista.
++ */
++
++export type FrecuenciaConsumo = "intermitente" | "continuo";
++export type NivelConsumo = "Bajo" | "Medio" | "Alto";
++export type CapacidadCilindroKg = 15 | 45;
++
++export interface EstadoTablaGLP {
++  /** Tabla del DS 66 a la que corresponde. */
++  tabla: string;
++  contrastada: boolean;
++  /** Quién y cuándo la contrastó contra el Diario Oficial (vacío mientras no). */
++  contrastadaPor?: string;
++  fuente: string;
++}
++
++export const ESTADO_TABLAS_GLP: Record<"XVI" | "XVII" | "XVIII" | "XIX" | "temperaturas" | "f7", EstadoTablaGLP> = {
++  XVI: { tabla: "Tabla XVI — Nivel de consumo según superficie construida (63.1)", contrastada: false, fuente: "GasCalc; Diario Oficial 19-07-2007 pág. 37 (imagen)" },
++  XVII: { tabla: "Tabla XVII — Consumo diario kW/día (63.2)", contrastada: false, fuente: "GasCalc; Diario Oficial 19-07-2007 pág. 37 (imagen)" },
++  XVIII: { tabla: "Tabla XVIII — Razón de vaporización kW/h (63.3.1)", contrastada: false, fuente: "GasCalc; Diario Oficial 19-07-2007 pág. 37 (imagen)" },
++  XIX: { tabla: "Tabla XIX — Distancias mínimas de seguridad (Art. 65)", contrastada: false, fuente: "GasCalc; Diario Oficial 19-07-2007 pág. 38 (imagen)" },
++  temperaturas: { tabla: "Temperatura de cálculo por comuna (63.3.3: mínima del mes más frío + 5 °C, NCh1079)", contrastada: false, fuente: "GasCalc; tabla de comunas del DS 66 (imagen)" },
++  f7: { tabla: "Fórmula f.7 — N = consumo diario × 0,032", contrastada: false, fuente: "GasCalc; texto de f.7 remitido al Diario Oficial pág. 38" },
++};
++
++/** `true` sólo si TODAS las tablas usadas por el dimensionamiento están contrastadas. */
++export const TABLAS_GLP_CONTRASTADAS = Object.values(ESTADO_TABLAS_GLP).every((t) => t.contrastada);
++
++/** Factor de la fórmula f.7: N cilindros en servicio = consumo diario (kW/día) × 0,032. NO contrastado. */
++export const FACTOR_F7_CONSUMO_DIARIO = 0.032;
++
++/** Tabla XVI — límites de nivel de consumo por superficie construida (m²): < 50 Bajo; 50–75 Medio; > 75 Alto. NO contrastada. */
++export const UMBRAL_NIVEL_BAJO_M2 = 50;
++export const UMBRAL_NIVEL_MEDIO_M2 = 75;
++
++/** Temperatura de cálculo (°C) por comuna o localidad (63.3.3). */
++export const TEMPERATURA_CALCULO_COMUNA: Readonly<Record<string, number>> = {
++  "Ancud": -5,
++  "Antofagasta": 10,
++  "Arauco": 0,
++  "Arica": 10,
++  "Aysen": -5,
++  "Balmaceda": -20,
++  "Baquedano": 10,
++  "Batuco": 5,
++  "Buin": 5,
++  "Calama": -5,
++  "Caldera": 10,
++  "Calera de tango": 5,
++  "Castro": -5,
++  "Catalina": 10,
++  "Cauquenes": 0,
++  "Cerrillos": 5,
++  "Cerro Navia": 5,
++  "Colina": 5,
++  "Combarbalá": 5,
++  "Concepción": 0,
++  "Conchalí": 5,
++  "Constitución": 5,
++  "Copiapó": 5,
++  "Coquimbo": 5,
++  "Coronel": 0,
++  "Coyaique": 5,
++  "Curacaví": 5,
++  "Curico": 0,
++  "chanco": 5,
++  "Chañaral": 10,
++  "Chillán": 0,
++  "El Bosque": 5,
++  "El Monte": 5,
++  "El Teniente": -15,
++  "Estación Central": 5,
++  "Farellones": -20,
++  "Huara": 10,
++  "Huasco": 10,
++  "Huechuraba": 5,
++  "Illapel": 5,
++  "Independencia": 5,
++  "Iquique": 10,
++  "Isla Juan Fernandez": 10,
++  "Isla de Maipo": 5,
++  "Isla de Pascua": 10,
++  "La Cisterna": 5,
++  "La Florida": 5,
++  "La Granja": 5,
++  "La Pintana": 5,
++  "La Reina": 0,
++  "La Serena": 5,
++  "Lampa": 5,
++  "Las Condes": 0,
++  "Lebu": 0,
++  "Linares": 0,
++  "Lo Barnechea": 0,
++  "Lo Espejo": 5,
++  "Lo Prado": 5,
++  "Lonquimay": -15,
++  "Los Andes": 0,
++  "Los Vilos": 5,
++  "Macul": 0,
++  "Maipú": 5,
++  "Malloco": 5,
++  "María Pinto": 5,
++  "María Elena": 10,
++  "Melipilla": 5,
++  "Ñuñoa": 5,
++  "Ovalle": 5,
++  "Paine": 5,
++  "Pedro Aguirre Cerda": 5,
++  "Peñaflor": 5,
++  "Peñalolen": 0,
++  "Pichilemu": 5,
++  "Pirque": 0,
++  "Pisagua": 10,
++  "Potrerillos": -15,
++  "Pozo Almonte": 10,
++  "Providencia": 5,
++  "Pudahuel": 5,
++  "Pueblo Hundido": 5,
++  "Puente Alto": 0,
++  "Puerto Montt": 0,
++  "Puerto Natales": -5,
++  "Punta Arenas": -5,
++  "Quilicura": 5,
++  "Quillagua": 10,
++  "Quinta Normal": 5,
++  "Quintero": 0,
++  "Rancagua": 0,
++  "Recoleta": 5,
++  "Refresco": 10,
++  "Renca": 5,
++  "San Antonio": 5,
++  "San Bernando": 5,
++  "San Felipe": 5,
++  "San Joaquím": 5,
++  "San José de Maipo": 0,
++  "San Miguel": 5,
++  "San Pedro (Stgo.)": 5,
++  "San Ramón": 5,
++  "Santiago": 5,
++  "Talca": 0,
++  "Taltal": 10,
++  "Tocopilla": 10,
++  "Tomé": 0,
++  "Talcahuano": 0,
++  "Talagante": 5,
++  "Til - Til": 5,
++  "Valdivia": 0,
++  "Valparaíso": 5,
++  "Vallenar": 5,
++  "Vicuña": 5,
++  "Viña del Mar": 5,
++  "Vitacura": 0
++};
++
++/** Artefactos de referencia con su potencia nominal. La potencia real debe tomarse de la placa del artefacto certificado. */
++export const ARTEFACTOS_GLP_REFERENCIA: Readonly<Record<string, { kw: number; mcalH: number; clase: "estufa" | "calefon" | "cocina" | null }>> = {
++  "Cocina": {
++    "kw": 9.3,
++    "mcalH": 8,
++    "clase": "cocina"
++  },
++  "Encimera": {
++    "kw": 4.7,
++    "mcalH": 4,
++    "clase": null
++  },
++  "Horno": {
++    "kw": 5.8,
++    "mcalH": 5,
++    "clase": null
++  },
++  "Calefón 5 (l/min)": {
++    "kw": 13,
++    "mcalH": 11,
++    "clase": "calefon"
++  },
++  "Calefón 10 (l/min)": {
++    "kw": 23,
++    "mcalH": 20,
++    "clase": "calefon"
++  },
++  "Calefón 13 (l/min)": {
++    "kw": 30,
++    "mcalH": 26,
++    "clase": "calefon"
++  },
++  "Calefón 16 (l/min)": {
++    "kw": 35,
++    "mcalH": 30,
++    "clase": "calefon"
++  },
++  "Termo 130 (l)": {
++    "kw": 10.5,
++    "mcalH": 9,
++    "clase": "calefon"
++  },
++  "Termo 200 (l)": {
++    "kw": 10.5,
++    "mcalH": 9,
++    "clase": "calefon"
++  },
++  "Termo 260 (l)": {
++    "kw": 14,
++    "mcalH": 12,
++    "clase": "calefon"
++  },
++  "Termo 330 (l)": {
++    "kw": 14,
++    "mcalH": 12,
++    "clase": "calefon"
++  },
++  "Estufa Mural chica": {
++    "kw": 3.5,
++    "mcalH": 3,
++    "clase": "estufa"
++  },
++  "Estufa Mural grande": {
++    "kw": 5.8,
++    "mcalH": 5,
++    "clase": "estufa"
++  },
++  "Estufa Ambiental": {
++    "kw": 14,
++    "mcalH": 12,
++    "clase": "estufa"
++  },
++  "Secadora de ropa": {
++    "kw": 20,
++    "mcalH": 17,
++    "clase": null
++  }
++};
++
++/** Tabla XVIII — razón de vaporización (kW/h) por frecuencia, temperatura (°C) y capacidad del cilindro (kg). */
++export const RAZON_VAPORIZACION_KWH: Readonly<Record<FrecuenciaConsumo, Readonly<Record<string, Readonly<Record<CapacidadCilindroKg, number>>>>>> = {
++  "intermitente": {
++    "0": {
++      "15": 16,
++      "45": 34
++    },
++    "5": {
++      "15": 17,
++      "45": 37
++    },
++    "10": {
++      "15": 19,
++      "45": 41
++    },
++    "15": {
++      "15": 20,
++      "45": 44
++    },
++    "-5": {
++      "15": 15,
++      "45": 30
++    },
++    "-10": {
++      "15": 14,
++      "45": 28
++    },
++    "-15": {
++      "15": 12,
++      "45": 23
++    },
++    "-20": {
++      "15": 9,
++      "45": 17
++    }
++  },
++  "continuo": {
++    "0": {
++      "15": 13,
++      "45": 28
++    },
++    "5": {
++      "15": 14,
++      "45": 31
++    },
++    "10": {
++      "15": 16,
++      "45": 35
++    },
++    "15": {
++      "15": 17,
++      "45": 38
++    },
++    "-5": {
++      "15": 12,
++      "45": 24
++    },
++    "-10": {
++      "15": 10,
++      "45": 21
++    },
++    "-15": {
++      "15": 8,
++      "45": 16
++    },
++    "-20": {
++      "15": 6,
++      "45": 10
++    }
++  }
++};
++
++export interface FilaConsumoDiario {
++  estufas: number;
++  calefones: number;
++  cocinas: number;
++  kwDia: number;
++}
++
++/** Tabla XVII — consumo diario (kW/día) por nivel, temperatura (°C) y combinación de artefactos. */
++export const CONSUMO_DIARIO_KW_DIA: Readonly<Record<NivelConsumo, Readonly<Record<string, readonly FilaConsumoDiario[]>>>> = {
++  "Bajo": {
++    "0": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 4.6
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 5.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 17.4
++      }
++    ],
++    "5": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 3.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 3.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 4.6
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 8.1
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 11.6
++      }
++    ],
++    "10": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 1.7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 2.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 3.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 5.8
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 7.6
++      }
++    ],
++    "-5": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 4.6
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 5.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 20.9
++      }
++    ],
++    "-10": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 4.6
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 5.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 24.4
++      }
++    ],
++    "-15": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 17.4
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 4.6
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 5.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 27.9
++      }
++    ],
++    "-20": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 4.6
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 5.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 31.4
++      }
++    ]
++  },
++  "Medio": {
++    "0": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 41.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 27.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 48.8
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 52.3
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 59.3
++      }
++    ],
++    "5": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 10.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 5.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 16.3
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 26.7
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 21.5
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 32
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 32
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 37.2
++      }
++    ],
++    "10": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 3.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 4.6
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 11.6
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 15.1
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 15.1
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 18.6
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 16.9
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 20.4
++      }
++    ],
++    "-5": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 31.4
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 52.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 27.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 59.3
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 68
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 75
++      }
++    ],
++    "-10": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 41.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 62.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 27.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 69.8
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 83.7
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 90.7
++      }
++    ],
++    "-15": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 52.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 73.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 27.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 80.2
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 99.4
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 106.4
++      }
++    ],
++    "-20": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 62.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 83.7
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 27.9
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 90.7
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 108.2
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 115.1
++      }
++    ]
++  },
++  "Alto": {
++    "0": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 27.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 9.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 30.2
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 58.2
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 40.7
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 68.6
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 72.1
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 82.6
++      }
++    ],
++    "5": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 14
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 8.1
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 25.7
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 36
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 29.1
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 43
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 43
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 50
++      }
++    ],
++    "10": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 3.5
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 14
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 17.4
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 17.4
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 19.2
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 22.7
++      }
++    ],
++    "-5": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 41.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 9.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 30.2
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 72.1
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 40.7
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 96.1
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 93
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 103.5
++      }
++    ],
++    "-10": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 55.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 9.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 30.2
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 86.1
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 40.7
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 96.5
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 114
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 124.4
++      }
++    ],
++    "-15": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 69.8
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 9.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 30.2
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 100
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 40.7
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 110.5
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 134.9
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 145.4
++      }
++    ],
++    "-20": [
++      {
++        "estufas": 1,
++        "calefones": 0,
++        "cocinas": 0,
++        "kwDia": 83.7
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 0,
++        "kwDia": 20.9
++      },
++      {
++        "estufas": 0,
++        "calefones": 0,
++        "cocinas": 1,
++        "kwDia": 9.3
++      },
++      {
++        "estufas": 0,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 30.2
++      },
++      {
++        "estufas": 1,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 114
++      },
++      {
++        "estufas": 0,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 40.7
++      },
++      {
++        "estufas": 1,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 124.4
++      },
++      {
++        "estufas": 2,
++        "calefones": 1,
++        "cocinas": 1,
++        "kwDia": 155.8
++      },
++      {
++        "estufas": 2,
++        "calefones": 2,
++        "cocinas": 1,
++        "kwDia": 166.3
++      }
++    ]
++  }
++};
++
++export interface BandaDistanciasGLP {
++  cilindrosDesde: number;
++  cilindrosHasta: number;
++  aberturasM: number;
++  conductoresMenor380VM: number;
++  conductoresMayorIgual380VM: number;
++  camarasViasM: number;
++  chispasM: number;
++}
++
++/** Tabla XIX — distancias mínimas de seguridad por rango de cilindros. NO contrastada. */
++export const DISTANCIAS_SEGURIDAD_GLP: readonly BandaDistanciasGLP[] = [
++  {
++    "cilindrosDesde": 0,
++    "cilindrosHasta": 2,
++    "aberturasM": 1,
++    "conductoresMenor380VM": 0.3,
++    "conductoresMayorIgual380VM": 2,
++    "camarasViasM": 1,
++    "chispasM": 1
++  },
++  {
++    "cilindrosDesde": 2,
++    "cilindrosHasta": 4,
++    "aberturasM": 2,
++    "conductoresMenor380VM": 0.3,
++    "conductoresMayorIgual380VM": 2,
++    "camarasViasM": 1,
++    "chispasM": 2
++  },
++  {
++    "cilindrosDesde": 4,
++    "cilindrosHasta": 8,
++    "aberturasM": 3,
++    "conductoresMenor380VM": 0.5,
++    "conductoresMayorIgual380VM": 4,
++    "camarasViasM": 2,
++    "chispasM": 2
++  },
++  {
++    "cilindrosDesde": 8,
++    "cilindrosHasta": 12,
++    "aberturasM": 3,
++    "conductoresMenor380VM": 0.5,
++    "conductoresMayorIgual380VM": 4,
++    "camarasViasM": 2,
++    "chispasM": 2
++  }
++];

@@ -261,7 +261,13 @@ function deriveArtefactos(
 
 // ── Componente principal ──────────────────────────────────────────────────────
 
-export default function MemoriaGas({ projectId }: { projectId?: string }) {
+export default function MemoriaGas({
+  projectId,
+  onConteoChange,
+}: {
+  projectId?: string;
+  onConteoChange?: (artefactos: number, tramos: number) => void;
+}) {
   const router = useRouter();
   const effectiveProjectId = projectId || "tool_gas_ddd";
   const isToolMode = !projectId;
@@ -288,6 +294,13 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   );
 
   const estado = useMemo(() => normalizeEstado(rawEstado), [rawEstado]);
+
+  useEffect(() => {
+    if (onConteoChange) {
+      const artCount = deriveArtefactos(estado.tramos, estado.gasType).length;
+      onConteoChange(artCount, estado.tramos.length);
+    }
+  }, [estado.tramos, estado.gasType, onConteoChange]);
   const {
     tramos,
     gasType,

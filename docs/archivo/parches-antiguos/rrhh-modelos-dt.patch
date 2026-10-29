@@ -1,0 +1,331 @@
+diff --git a/src/__tests__/documentosRrhhDt.test.tsx b/src/__tests__/documentosRrhhDt.test.tsx
+new file mode 100644
+index 0000000..56c18da
+--- /dev/null
++++ b/src/__tests__/documentosRrhhDt.test.tsx
+@@ -0,0 +1,74 @@
++/**
++ * Contrato y carta de aviso contra los modelos de la Dirección del Trabajo:
++ * correo de las partes (Ley 21.327), registro del contrato (art. 9 bis),
++ * compensación de horas extra (art. 32 inc. 4°), pago por transferencia
++ * (art. 54 inc. 2°) y declaración de cotizaciones en 159 N°4/5/6.
++ */
++import React from "react";
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { describe, it, expect } from "vitest";
++import { renderToBuffer } from "@react-pdf/renderer";
++import { ContratoPdfDocument } from "@/lib/services/pdf/generators/ContratoPdfDocument";
++import { CartaAvisoPdfDocument } from "@/lib/services/pdf/generators/CartaAvisoPdfDocument";
++
++function pdfATexto(buf: Buffer): string | null {
++  try {
++    const dir = mkdtempSync(join(tmpdir(), "dt-"));
++    const f = join(dir, "d.pdf");
++    writeFileSync(f, buf);
++    return execFileSync("pdftotext", ["-layout", f, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
++  } catch {
++    return null; // sin poppler: solo se verifica que el PDF se genere
++  }
++}
++
++const empresa = { nombre: "Constructora Demo SpA", rut: "76.000.000-0", comuna: "Santiago", email: "rrhh@demo.cl", representante: "Ana Pérez", rutRepresentante: "11.111.111-1" };
++const trabajador = { nombres: "Juan", apellidos: "Soto", rut: "12.345.678-5", correo: "juan@correo.cl" };
++
++describe("Contrato PDF — menciones de los modelos DT", () => {
++  it("imprime correos, registro en la DT, compensación y pago electrónico", async () => {
++    const contrato = { id: "c1", organizationId: "o1", trabajadorId: "t1", tipoContrato: "indefinido", sueldoBase: 800000, fechaInicio: "2026-10-01" } as never;
++    const buf = await renderToBuffer(
++      React.createElement(ContratoPdfDocument, { contrato, trabajador, empresa, codigoVerificacion: "AAAA-BBBB-CCCC", verificationUrl: "https://x/y", numeroDocumento: "CONTRATO-1" }) as never,
++    );
++    expect(buf.subarray(0, 4).toString()).toBe("%PDF");
++    const t = pdfATexto(buf);
++    if (t) {
++      expect(t).toContain("rrhh@demo.cl");
++      expect(t).toContain("juan@correo.cl");
++      expect(t).toContain("Art. 9 bis CT");
++      expect(t).toContain("días adicionales de feriado");
++      expect(t).toContain("transferencia electrónica");
++      expect(t).toContain("Art. 58 CT");
++    }
++  });
++});
++
++describe("Carta de aviso PDF — cotizaciones y plazos", () => {
++  const base = { id: "k1", organizationId: "o1", trabajadorId: "t1", hechos: "Vence el plazo.", fechaTermino: "2026-10-31", cotizacionesPagadas: true, firmado: false };
++  const render = (causal: string) =>
++    renderToBuffer(
++      React.createElement(CartaAvisoPdfDocument, { carta: { ...base, causal } as never, trabajador, empresa, codigoVerificacion: "A", verificationUrl: "u", numeroDocumento: "N" }) as never,
++    );
++
++  it("159 N°4 incluye la declaración de cotizaciones (Art. 162 inc. 5°)", async () => {
++    const t = pdfATexto(await render("159_4"));
++    if (t) {
++      expect(t.toLowerCase()).toContain("declaración de cotizaciones");
++      expect(t).toContain("159 N°4 — Vencimiento del plazo"); // la causal debe imprimirse
++      expect(t).toContain("3 días hábiles");
++      expect(t).toContain("reserva de derechos");
++    }
++  });
++  it("159 N°6 da 6 días hábiles", async () => {
++    const t = pdfATexto(await render("159_6"));
++    if (t) expect(t).toContain("6 días hábiles");
++  });
++  it("159 N°2 (renuncia) no lleva la declaración de cotizaciones", async () => {
++    const t = pdfATexto(await render("159_2"));
++    if (t) expect(t.toLowerCase()).not.toContain("declaración de cotizaciones");
++  });
++});
+diff --git a/src/__tests__/lreJornadaLegal.test.ts b/src/__tests__/lreJornadaLegal.test.ts
+new file mode 100644
+index 0000000..4f39e4c
+--- /dev/null
++++ b/src/__tests__/lreJornadaLegal.test.ts
+@@ -0,0 +1,21 @@
++import { describe, it, expect } from "vitest";
++import { generarLRE } from "@/lib/services/lreService";
++
++const liq = (id: string) =>
++  ({ id, trabajadorId: "t1", trabajadorRut: "12345678-5", trabajadorNombre: "Juan Soto", estado: "emitida", sueldoBase: 800000 }) as never;
++
++function jornada(periodo: string): string {
++  const r = generarLRE(periodo, [liq("l1")], new Map(), {} as never);
++  return r.csv.split("\r\n")[1].split(";")[8];
++}
++
++describe("LRE — jornada semanal según Ley 21.561", () => {
++  it("44 h hasta abril de 2026 (el período abril cierra el 30, ya con 42)", () => {
++    expect(jornada("2026-03")).toBe("44");
++    expect(jornada("2026-04")).toBe("42");
++  });
++  it("42 h desde mayo de 2026 y 40 h desde abril de 2028", () => {
++    expect(jornada("2026-10")).toBe("42");
++    expect(jornada("2028-04")).toBe("40");
++  });
++});
+diff --git a/src/app/api/rrhh/contratos/generar/[id]/route.ts b/src/app/api/rrhh/contratos/generar/[id]/route.ts
+index ff640b7..84845c1 100644
+--- a/src/app/api/rrhh/contratos/generar/[id]/route.ts
++++ b/src/app/api/rrhh/contratos/generar/[id]/route.ts
+@@ -20,6 +20,7 @@
+  * documento válido.
+  */
+ import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
++import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
+ import { NextRequest, NextResponse } from "next/server";
+ import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+ import { adminDb } from "@/lib/firebaseAdmin";
+@@ -133,6 +134,8 @@ export async function POST(
+         fechaNacimiento: trabajador.fechaNacimiento,
+         afp:             trabajador.afp,
+         prevision:       trabajador.prevision,
++        // Art. 10 N°2 (Ley 21.327): correo de las partes. Personal primero.
++        correo:          correoDeTrabajador(trabajador) ?? undefined,
+       },
+       // Membrete completo con el logo que la empresa subió en su perfil.
+       empresa: empresaDocumentoDesdeOrganizacion(org as unknown as Record<string, unknown>),
+@@ -141,7 +144,7 @@ export async function POST(
+ 
+     // 4. Actualizar Firestore con la ruta del PDF y metadata de integridad
+     await adminDb().collection("contratos_trabajo").doc(id).update({
+-      pdfStoragePath: resultado.storagePath,
++      ...(resultado.almacenado ? { pdfStoragePath: resultado.storagePath } : {}),
+       pdfHash:        resultado.pdfHash,
+       contenidoHash:  resultado.contenidoHash,
+       codigoVerificacion: resultado.codigoVerificacion,
+diff --git a/src/lib/services/lreService.ts b/src/lib/services/lreService.ts
+index 95ae899..ebf449e 100644
+--- a/src/lib/services/lreService.ts
++++ b/src/lib/services/lreService.ts
+@@ -25,6 +25,7 @@
+  */
+ 
+ import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
++import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
+ import type { Trabajador } from "@/types/rrhh";
+ 
+ // ── Tipos públicos ──────────────────────────────────────────────────────────
+@@ -197,6 +198,9 @@ export function generarLRE(
+     );
+   }
+ 
++  const [anioP, mesP] = periodo.split("-").map(Number);
++  const jornadaLegalDelPeriodo = resolverJornadaSemanalMaxima(new Date(Date.UTC(anioP, mesP, 0)));
++
+   const filas: string[] = [CABECERA_LRE];
+   let totalHaberesBrutos = 0;
+   let totalLiquido = 0;
+@@ -243,7 +247,9 @@ export function generarLRE(
+       fechaIngreso: fechaISO(tr?.fechaIngreso),
+       fechaTermino: fechaISO(tr?.fechaTermino),
+       tipoContrato: mapTipoContrato(liq.tipoContrato ?? tr?.tipoContrato),
+-      jornadaSemanal: 44, // Ley 40 horas: 44h en 2024-2025, bajar a 42 en 2026
++      // Ley 21.561: tope legal vigente al cierre del período (44 h hasta el
++      // 25-abr-2026, 42 h hasta el 25-abr-2028, 40 h después). Estaba fijo en 44.
++      jornadaSemanal: jornadaLegalDelPeriodo,
+       diasTrabajados: liq.diasTrabajados ?? 30,
+       sueldoBase: liq.sueldoBase ?? 0,
+       gratificacion,
+diff --git a/src/lib/services/pdf/generators/CartaAvisoPdfDocument.tsx b/src/lib/services/pdf/generators/CartaAvisoPdfDocument.tsx
+index 558a988..720091a 100644
+--- a/src/lib/services/pdf/generators/CartaAvisoPdfDocument.tsx
++++ b/src/lib/services/pdf/generators/CartaAvisoPdfDocument.tsx
+@@ -15,10 +15,11 @@
+  *     indemnización o el aviso de 30 días (Art. 162 inc. 4°).
+  *   — Copia obligatoria a la Inspección del Trabajo dentro del mismo plazo.
+  *   — La declaración de cotizaciones pagadas al día (Art. 162 inc. 5°) se
+- *     incluye automáticamente en las causales que obligan a ella (160, 161).
++ *     incluye automáticamente en las causales que obligan a ella (159 N°4, 5 y
++ *     6, 160 y 161).
+  */
+ import React from "react";
+-import { View } from "@react-pdf/renderer";
++import { View, Text } from "@react-pdf/renderer";
+ import type { CausalFiniquito } from "@/lib/domain/hr/finiquitoCalculos";
+ import { CAUSAL_FINIQUITO_LABELS } from "@/lib/domain/hr/finiquitoCalculos";
+ import {
+@@ -33,8 +34,13 @@ import {
+ import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
+ import { fmtCLP, fmtFechaDoc, fechaLarga } from "@/lib/pdf/marca/tokens";
+ 
+-/** Causales del Art. 160 o Art. 161 — obligan a declarar cotizaciones al día. */
+-const REQUIERE_DECLARACION_COTI = /^(160|161)/;
++/**
++ * Causales que obligan a informar el estado de pago de las cotizaciones
++ * (Art. 162 inc. 5°): las de los incisos precedentes, es decir 159 N°4, 5 y 6,
++ * 160 y 161. Antes solo se consideraban 160 y 161 y la carta por vencimiento
++ * de plazo, fin de obra o fuerza mayor salía sin la declaración.
++ */
++const REQUIERE_DECLARACION_COTI = /^(159_4|159_5|159_6|160|161|163_bis)/;
+ 
+ /** Causales que dan 30 días de aviso previo o la indemnización sustitutiva. */
+ const REQUIERE_AVISO_PREVIO = /^161/;
+@@ -105,6 +111,7 @@ export function CartaAvisoPdfDocument({
+   const requiereAviso = REQUIERE_AVISO_PREVIO.test(carta.causal);
+   const fechaTermino = fmtFechaDoc(carta.fechaTermino);
+   const lugar = empresa.comuna ?? BLANCO;
++  const plazoEntrega = carta.causal === "159_6" ? "6 días hábiles" : "3 días hábiles";
+ 
+   return (
+     <DocumentoObraPro
+@@ -162,7 +169,8 @@ export function CartaAvisoPdfDocument({
+           invocando la siguiente causal:
+         </Parrafo>
+         <Parrafo>
+-          <strong>{causalLabel}.</strong>
++          {/* react-pdf no entiende <strong>: sin <Text> la causal no se imprimía. */}
++          <Text style={{ fontWeight: 700 }}>{causalLabel}.</Text>
+         </Parrafo>
+       </Seccion>
+ 
+@@ -228,11 +236,24 @@ export function CartaAvisoPdfDocument({
+         </Seccion>
+       )}
+ 
++      {/* ── Finiquito y reserva de derechos (modelo DT) ───────────────────────── */}
++      <Seccion titulo="Finiquito y reserva de derechos">
++        <Parrafo>
++          Su finiquito se otorgará y pagará de forma presencial ante ministro de fe o por vía electrónica en el sitio de la
++          Dirección del Trabajo (con Clave Única), a elección suya; en este último caso el pago se realiza por la Tesorería
++          General de la República. En el finiquito usted podrá formular reserva de derechos conforme al Art. 162 del Código del
++          Trabajo, sin que ello impida recibir los montos ya acordados.
++        </Parrafo>
++      </Seccion>
++
+       {/* ── Instrucciones legales ─────────────────────────────────────────────── */}
+       <Aviso titulo="Obligaciones legales (Art. 162 CT)">
+         Esta carta debe entregarse al trabajador en el día del despido o dentro
+-        de los 3 días hábiles siguientes. Una copia debe enviarse a la
+-        Inspección del Trabajo dentro del mismo plazo.
++        de los {plazoEntrega} siguientes (se cuenta el sábado como día hábil), o
++        enviarse por correo certificado al último domicilio registrado en el
++        contrato. Una copia debe remitirse a la Inspección del Trabajo dentro del
++        mismo plazo. Si la causal es del Art. 161, el aviso debe darse con al menos
++        30 días de anticipación.
+         {carta.folioInspeccion ? `  Folio IT: ${carta.folioInspeccion}.` : ""}
+       </Aviso>
+ 
+diff --git a/src/lib/services/pdf/generators/ContratoPdfDocument.tsx b/src/lib/services/pdf/generators/ContratoPdfDocument.tsx
+index f71ff52..1237046 100644
+--- a/src/lib/services/pdf/generators/ContratoPdfDocument.tsx
++++ b/src/lib/services/pdf/generators/ContratoPdfDocument.tsx
+@@ -141,12 +141,14 @@ export function ContratoPdfDocument({
+             { etiqueta: "Representado por", valor: empresa.representante ?? BLANCO, span: 2 },
+             { etiqueta: "RUT representante", valor: empresa.rutRepresentante ?? BLANCO },
+             { etiqueta: "Domicilio", valor: [empresa.direccion, empresa.comuna].filter(Boolean).join(", ") || BLANCO },
++            { etiqueta: "Correo electrónico", valor: empresa.email ?? BLANCO, span: 2 },
+             { etiqueta: "Trabajador", valor: nombre, span: 2 },
+             { etiqueta: "RUT", valor: trabajador.rut },
+             { etiqueta: "Nacionalidad", valor: trabajador.nacionalidad ?? BLANCO },
+             { etiqueta: "Fecha de nacimiento", valor: trabajador.fechaNacimiento ? fmtFechaDoc(trabajador.fechaNacimiento) : BLANCO },
+             { etiqueta: "Estado civil", valor: trabajador.estadoCivil ?? BLANCO },
+             { etiqueta: "Domicilio", valor: domicilioTrabajador || BLANCO, span: 2 },
++            { etiqueta: "Correo electrónico", valor: trabajador.correo ?? BLANCO, span: 2 },
+           ]}
+         />
+       </Seccion>
+@@ -167,7 +169,7 @@ export function ContratoPdfDocument({
+                 contrato.jornadaTipo === "parcial" ? " (jornada parcial, Art. 40 bis CT)" : ""
+               }, distribuidas en ${distribucion ?? BLANCO}, con el siguiente horario: ${contrato.horario || BLANCO}. Se otorgará un descanso de ${
+                 contrato.colacionMinutos ?? BLANCO
+-              } minutos para colación, que no se imputa a la jornada (Art. 34 CT). Las horas extraordinarias se pactarán por escrito y se pagarán con el recargo legal (Art. 32 CT).`}
++              } minutos para colación, que no se imputa a la jornada (Art. 34 CT). Las horas extraordinarias se pactarán por escrito y se pagarán con el recargo legal; las partes podrán acordar por escrito compensarlas con días adicionales de feriado (Art. 32 CT).`}
+         </Clausula>
+         <Clausula titulo={`${ord()}: Remuneración`}>El empleador pagará al trabajador la siguiente remuneración mensual:</Clausula>
+         <View style={{ marginBottom: 6, marginLeft: 14 }} wrap={false}>
+@@ -186,8 +188,10 @@ export function ContratoPdfDocument({
+         </Parrafo>
+         <Clausula titulo={`${ord()}: Forma y período de pago`}>
+           La remuneración se pagará en forma {contrato.periodoPago ? PERIODO_PAGO_LABEL[contrato.periodoPago] : BLANCO}, mediante{" "}
+-          {(contrato.formaPago || BLANCO).toLowerCase()}, a más tardar el último día hábil de cada período (Arts. 44 y 55 CT). De ella se
+-          deducirán las cotizaciones previsionales, de salud, el seguro de cesantía y los impuestos que correspondan.
++          {(contrato.formaPago || BLANCO).toLowerCase()}, a más tardar el último día hábil de cada período (Arts. 44 y 55 CT). A solicitud del trabajador, el pago podrá
++          hacerse con cheque, vale vista o transferencia electrónica a su cuenta, sin costo para él (Art. 54 inc. 2° CT). De ella se
++          deducirán las cotizaciones previsionales, de salud, el seguro de cesantía, los impuestos y las demás deducciones que
++          permite el Art. 58 CT.
+         </Clausula>
+         <Clausula titulo={`${ord()}: Duración`}>
+           {plazo} El trabajador ingresa a prestar servicios el {fmtFechaDoc(contrato.fechaInicio)}.
+@@ -202,14 +206,16 @@ export function ContratoPdfDocument({
+         ) : null}
+         <Clausula titulo={`${ord()}: Ejemplares`}>
+           El presente contrato se firma en dos ejemplares, quedando uno en poder de cada parte. El trabajador declara haber recibido
+-          el suyo (Art. 9 CT).
++          el suyo (Art. 9 CT). El empleador mantendrá en el lugar de trabajo un ejemplar firmado y registrará el contrato en el
++          sitio electrónico de la Dirección del Trabajo dentro de los 15 días siguientes a su celebración (Art. 9 bis CT).
+         </Clausula>
+       </Seccion>
+ 
+       {!firmado ? (
+         <Aviso>
+           Pendiente de firma. El empleador debe escriturar el contrato dentro de 15 días desde la incorporación del trabajador, o de 5
+-          días si es por obra o faena o dura menos de 30 días (Art. 9 CT).
++          días si es por obra o faena o dura menos de 30 días (Art. 9 CT). Debe además registrarlo en el sitio electrónico de la
++          Dirección del Trabajo dentro de los 15 días siguientes a su celebración (Art. 9 bis CT).
+         </Aviso>
+       ) : null}
+ 
+diff --git a/src/lib/services/pdf/generators/FiniquitoPdfDocument.tsx b/src/lib/services/pdf/generators/FiniquitoPdfDocument.tsx
+index 1031aa7..4eeed22 100644
+--- a/src/lib/services/pdf/generators/FiniquitoPdfDocument.tsx
++++ b/src/lib/services/pdf/generators/FiniquitoPdfDocument.tsx
+@@ -158,11 +158,16 @@ export function FiniquitoPdfDocument({ finiquito, trabajador, empresa, numeroDoc
+         <Parrafo>
+           El trabajador declara recibir a su entera satisfacción la suma indicada y que nada se le adeuda por remuneraciones,
+           horas extraordinarias, feriados, indemnizaciones ni otro concepto derivado de la relación laboral, salvo lo que
+-          expresamente se reserve a continuación. Se firma en dos ejemplares del mismo tenor.
++          expresamente se reserve a continuación. Se firma en tres ejemplares del mismo tenor, uno para cada parte y otro para el ministro de fe.
+         </Parrafo>
+         <View style={{ borderWidth: 0.6, borderColor: COLOR_DOC.linea, padding: 6, minHeight: 34, marginBottom: 8 }}>
+           <Text style={{ fontSize: 6.5, color: COLOR_DOC.gris }}>RESERVA DE DERECHOS DEL TRABAJADOR (si corresponde)</Text>
+         </View>
++        <Parrafo>
++          Reserva de derechos (Art. 162 inc. 8° CT): los conceptos reservados podrán reclamarse administrativamente ante la
++          Dirección del Trabajo, mediante conciliación individual, o ante los tribunales con competencia laboral o de cobranza
++          laboral y previsional. La reserva no impide recibir los montos ya acordados.
++        </Parrafo>
+         <Aviso titulo="Ratificación obligatoria (Art. 177 CT)">
+           Para que el empleador pueda invocar este finiquito, el trabajador debe firmarlo y ratificarlo ante un ministro de fe
+           (inspector del trabajo, notario, oficial del Registro Civil o secretario municipal) o firmarlo electrónicamente en el
