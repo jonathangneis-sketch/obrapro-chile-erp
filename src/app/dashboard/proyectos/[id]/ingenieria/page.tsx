@@ -11,11 +11,7 @@ import {
   Droplets,
   Flame,
   Thermometer,
-  FlaskConical,
-  Cpu,
   Layers,
-  MapPin,
-  Box,
   ArrowUpRight,
   CheckCircle2,
   Clock,
@@ -46,7 +42,7 @@ interface ModuleConfig {
   accent: string;
   normativa: string;
   isPro?: boolean;
-  group: "instalaciones" | "calculo" | "modelado";
+  group: "instalaciones" | "calculo";
 }
 
 const MODULES: ModuleConfig[] = [
@@ -93,33 +89,6 @@ const MODULES: ModuleConfig[] = [
     group: "instalaciones",
   },
   {
-    disciplina: "estructural",
-    title: "Estructural",
-    subtitle: "Cálculo Avanzado",
-    description:
-      "Análisis sísmico NCh 433, vigas HA, losas, pilares y zapatas.",
-    icon: FlaskConical,
-    accent: "#64748b",
-    // FIX 07-ago-2026 (auditoría de ingeniería): decía "NCh 433:2009", pero la
-    // página de Estructural usa engines/motor-nch433-2026.ts — la norma
-    // publicada este año, no la de 2009. La etiqueta llevaba meses sin
-    // reflejar el motor real.
-    normativa: "NCh433 Of.96 Mod.2009 (DS61/2011) · NCh 430 · NCh 427",
-    isPro: true,
-    group: "calculo",
-  },
-  {
-    disciplina: "mecanica_suelos",
-    title: "Mecánica de Suelos",
-    subtitle: "Cálculo Avanzado",
-    description: "USCS, Terzaghi, SPT, compactación Proctor y asentamientos.",
-    icon: Cpu,
-    accent: "#a78bfa",
-    normativa: "NCh 1508 · NCh 1534 · NCh 2369",
-    isPro: true,
-    group: "calculo",
-  },
-  {
     disciplina: "cubicacion",
     title: "Cubicaciones",
     subtitle: "Presupuesto",
@@ -129,23 +98,6 @@ const MODULES: ModuleConfig[] = [
     normativa: "MINVU / Mercado Local CL",
     isPro: true,
     group: "calculo",
-  },
-  {
-    disciplina: "topografia",
-    title: "Topografía",
-    subtitle: "Modelado",
-    // FIX 07-ago-2026 (auditoría de ingeniería): la descripción prometía 4
-    // capacidades ("polígonos, nubes de puntos, movimiento de tierras y
-    // replanteos"), pero TopografiaEngine (engines/topografiaEngine.ts) solo
-    // implementa 2: calcularPoligono() y calcularMovimientoTierras(). Nubes
-    // de puntos y replanteos no existen todavía — se ajusta la descripción a
-    // lo real en vez de prometer de más. Reponer "nubes de puntos" y
-    // "replanteos" cuando el motor los incorpore.
-    description: "Polígonos y cálculo de movimiento de tierras.",
-    icon: MapPin,
-    accent: "#06b6d4",
-    normativa: "Manual MOP Vol.5",
-    group: "modelado",
   },
 ];
 
@@ -157,10 +109,9 @@ const GROUPS = [
   },
   {
     id: "calculo",
-    label: "Cálculo Estructural",
-    description: "Análisis y presupuesto",
+    label: "Cubicación y presupuesto",
+    description: "Cantidades de obra y presupuesto",
   },
-  { id: "modelado", label: "Modelado Digital", description: "Geometría y BIM" },
 ] as const;
 
 // ── Helpers de estado ─────────────────────────────────────────────────────────

@@ -23,7 +23,7 @@ admin/Cloud Functions.
 
 - `catalogo/*` — catálogos maestros (APU de referencia, recursos)
 - `indicadores/*` — UF, UTM, sueldo mínimo, códigos AFP/Previred con vigencia
-- Constantes normativas que **no cambian por decreto** (RIC, NCh433) viven en
+- Constantes normativas que **no cambian por decreto** (RIC) viven en
   código, en `src/lib/engines/` — no en Firestore.
 - `leads` — solicitudes de demo de la landing pública (oct-2026). Es la
   excepción a "solo lectura para tenants": **ningún cliente la lee ni la
@@ -230,10 +230,10 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   profesionales. Se precargan desde la ficha del proyecto sin pisar lo que el usuario
   escribió. Todas las especialidades y sus PDF leen de aquí.
 - `herramientas/flujo-electrico` (y, a medida que migren, `flujo-gas`,
-  `flujo-sanitario`, `flujo-termico`, `flujo-estructural`) — estado del flujo guiado:
+  `flujo-sanitario`, `flujo-termico`) — estado del flujo guiado:
   paso actual, pasos visitados, plantilla elegida, clase de licencia, distribuidora y
   tipo de empalme. `verificacion-ric` suma `sembrado` (se sembró con el cuadro de cargas).
-- `herramientas/flujo-estructural` y `herramientas/flujo-suelos` — mismo patrón. Estructural guarda sistema, categoría, zona (+ `zonaConfirmada`), Vs30, pisos, peso W, `calculado`, `advertencias`, `revisado`, `elementos` y `propuestos` (campos del caso de ejemplo aún sin confirmar). Suelos guarda `informeCompleto`, `ensayoConfirmado` y `revisado`. Gas, Sanitario y Eléctrico suman `propuesta: true` en las filas generadas y `propuestosCount`/`propuestos` en su resumen; se normalizan solo si son > 0.
+- Gas, Sanitario y Eléctrico suman `propuesta: true` en las filas generadas y `propuestosCount`/`propuestos` en su resumen; se normalizan solo si son > 0.
 - `herramientas/{herramienta}` conserva `versionMotor` (nombre y versión
   semántica del motor que guardó el estado) junto con `actualizadoEn` y
   `actualizadoPor`. Los avisos descartados por especialidad se registran en
@@ -314,10 +314,6 @@ verificado ago-2026. Se documentan aquí en vez de dejarlos sin registro,
 para que quede claro que es trabajo de ingeniería aprovechable, no código
 muerto candidato a borrar:
 
-- `soilMechanics.ts` — clasificación USCS y módulos históricos de Terzaghi /
-  percolación aún sin contraste oficial; SPT se normaliza con Youd et al. (2001)
-  y asentamiento por capas con Schmertmann (1970). `mecanica-suelos/page.tsx`
-  consume el motor y comparte la tensión transcrita del informe con la zapata.
 - `cev.ts` — Calificación Energética de Vivienda (OGUC 4.1.10 / NCh853).
   Candidato: módulo térmico, como complemento al cálculo de transmitancia
   ya cableado.
@@ -326,15 +322,10 @@ muerto candidato a borrar:
 - `motor-interpolacion-lineal.ts` — utilidad genérica de interpolación,
   sin dominio propio; probablemente deba consumirse desde otro motor
   (ej. tablas normativas) en vez de tener su propia pantalla.
-- `analisisMatricial.ts` + `linalg.ts` — solver de rigidez 2D validado
-  numéricamente. Bloqueado por la construcción de un editor visual de
-  nodos/elementos (`estructural/matricial/page.tsx` hoy declara
-  explícitamente que falta esa UI, ver `EstadoNoDisponible`) — es el de
-  mayor esfuerzo de los cinco, no un simple cableado de formulario.
 
 Ninguno se cablea en esta pasada — es trabajo de UI nuevo, no limpieza de
 deuda. Prioridad sugerida si se retoma: `cev`/`condensation` (menor
-esfuerzo, forms simples) antes que el editor matricial.
+esfuerzo, forms simples).
 
 ## Asistente 01 · Lookahead de 4 semanas — `proyectos/{id}/asistente_lookahead/{fecha}_{N}s`
 

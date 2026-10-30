@@ -48,15 +48,11 @@ export type HerramientaId =
   | "sanitario"
   | "termico"
   | "alcantarillado"
-  | "estructural"
-  | "estructural-matricial"
-  | "mecanica-suelos"
   | "libroobra"
   | "memoria-electrico"
   | "memoria-gas"
   | "memoria-sanitario"
   | "memoria-termico"
-  | "memoria-estructural"
   | "gas-proyecto"
   | "glp-dimensionamiento"
   | "sanitario-proyecto"
@@ -80,9 +76,7 @@ export type HerramientaId =
   | "flujo-electrico"
   | "flujo-gas"
   | "flujo-sanitario"
-  | "flujo-termico"
-  | "flujo-estructural"
-  | "flujo-suelos";
+  | "flujo-termico";
 
 export interface EstadoHerramienta<T> {
   data: T;

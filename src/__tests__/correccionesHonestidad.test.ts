@@ -35,31 +35,10 @@ describe("Ninguna etiqueta de la interfaz afirma la NCh 433:2026 como vigente", 
   // oficializada por decreto supremo MINVU. El motor implementa la
   // NCh433.Of1996 Mod.2009 (DS61/2011). Mostrar ":2026" en la tarjeta del
   // módulo o en la malla es la misma afirmación falsa que el pie de PDF.
-  it("la tarjeta del módulo Estructural declara la norma que realmente rige", () => {
-    const fuente = leer("src/app/dashboard/proyectos/[id]/ingenieria/page.tsx");
-    expect(fuente).not.toContain("NCh 433:2026");
-    expect(fuente).toContain("NCh433 Of.96 Mod.2009 (DS61/2011)");
-  });
-
   it("la malla no anuncia una 'actualización 2026' de la NCh 433", () => {
     const fuente = leer("src/lib/data/mallaObraPro.ts");
     expect(fuente).not.toContain("NCh 433:2009 actualización 2026");
     expect(fuente).toContain("NCh433.Of1996 Mod.2009 (DS61/2011)");
-  });
-});
-
-describe("La pantalla estructural dice que es pre-dimensionamiento", () => {
-  it("el aviso de alcance está en pantalla, no solo en un comentario de código", () => {
-    // Antes el descargo solo existía en la cabecera del motor (un comentario):
-    // el usuario veía números de un cálculo de referencia sin ninguna
-    // advertencia de que el proyecto ejecutivo lo firma un profesional.
-    const fuente = leer(
-      "src/components/engineering/estructural/flujo/PasoSismicoEstructural.tsx",
-    );
-    expect(fuente).toContain("Pre-dimensionamiento de referencia");
-    expect(fuente).toContain("ingeniero civil estructural");
-    expect(fuente).toContain("DS N°10/2018");
-    expect(fuente).toContain("LGUC");
   });
 });
 

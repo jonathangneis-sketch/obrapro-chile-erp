@@ -70,7 +70,6 @@ src/
 │   │   ├── sanitary.ts         # Motor sanitario (RIDAA)
 │   │   ├── thermal.ts          # Motor térmico (OGUC)
 │   │   ├── gas.ts              # Motor gas (RIDAA/SEC)
-│   │   ├── structural.ts, motor-nch433-2026.ts  # Motor estructural (NCh433)
 │   │   ├── cubicacionEngine.ts # Motor de cubicaciones (NCh204/353, MOP Vol.3)
 │   │   ├── apuEngine.ts        # Motor APU
 │   │   ├── motor-gantt.ts      # Motor programación
@@ -185,7 +184,6 @@ Los engines en `src/lib/engines/` implementan normativa chilena oficial:
 | `sanitary.ts`                           | RIDAA (Reglamento de Instalaciones Domiciliarias de Agua)                                                                                                                                                                                  |
 | `thermal.ts`                            | OGUC (Ordenanza General de Urbanismo y Construcción)                                                                                                                                                                                       |
 | `gas.ts`                                | RIDAA + Norma SEC                                                                                                                                                                                                                          |
-| `structural.ts`, `motor-nch433-2026.ts` | NCh433.Of1996 Mod.2009 (DS61/2011), NCh430, NCh1537. El sufijo "2026" en el nombre del archivo NO implementa la revisión NCh433:2026 del INN (aún sin oficializar por decreto MINVU a ago-2026) — ver advertencia en cabecera del archivo. |
 | `cubicacionEngine.ts`                   | NCh204:2020, NCh353:2018, Manual MOP Vol.3, OGUC Art.5.7.5                                                                                                                                                                                 |
 
 **NUNCA modificar constantes normativas sin verificar contra la norma chilena vigente.**
@@ -210,8 +208,6 @@ Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.
 | Gas / DS 66          | Renouard BP corregido y versionado; dimensionamiento de cilindros GLP es estimativo hasta cotejar las tablas del Diario Oficial del 19-07-2007.                      |
 | Agua / RIDAA         | Hazen-Williams corregido; longitudes equivalentes y selección comercial siguen simplificadas si no hay tabla oficial disponible en el repositorio.                   |
 | Térmico / CEV        | No afirmar cumplimiento OGUC por zona sin las tablas legibles; CEV se muestra como estimación de referencia.                                                         |
-| Suelos / fundaciones | SPT y asentamiento son referencias de cálculo; Schmertmann es literatura técnica y la tensión admisible proviene del informe geotécnico trazable.                    |
-| Estructural          | Predimensionamiento con zona sísmica elegida y confirmada por el profesional; los detalles ACI/NCh 430 no cubiertos por texto oficial permanecen `verificar`.        |
 | SSO                  | Fórmulas de tasas con referencia a SUSESO OD N°585; matriz IPER y cortes de clasificación son heurísticos del producto, no umbrales legales.                         |
 | Varillas             | Búsqueda de área/peso es geométrica; espaciamiento requiere cotejo de NCh 430/DS 60 y queda `verificar`.                                                             |
 

@@ -20,11 +20,6 @@ const FILAS = [
     detalle: "Zonificación térmica y transmitancia máxima por zona según el artículo 4.1.10 de la OGUC.",
   },
   {
-    norma: "NCh 433",
-    detalle:
-      "Coeficiente sísmico y clasificación de suelo (DS 61) y pre-dimensionamiento estructural con NCh 430.",
-  },
-  {
     norma: "Ley 21.643",
     detalle:
       "El portal del trabajador informa sus derechos y lo deriva al canal oficial de la Dirección del Trabajo.",

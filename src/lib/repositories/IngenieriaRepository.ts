@@ -14,10 +14,7 @@ export type DisciplinaIngenieria =
   | "sanitario"
   | "gas"
   | "termico"
-  | "estructural"
-  | "mecanica_suelos"
   | "cubicacion"
-  | "topografia"
   | "bim";
 
 // ── Estado del módulo de ingeniería ───────────────────────────────────────────
@@ -139,10 +136,7 @@ export class IngenieriaRepository {
       "sanitario",
       "gas",
       "termico",
-      "estructural",
-      "mecanica_suelos",
       "cubicacion",
-      "topografia",
       "bim",
     ];
 
