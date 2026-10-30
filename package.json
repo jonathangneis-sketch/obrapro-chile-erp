@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "coherencia": "node scripts/coherencia.mjs",
     "coherencia:actualizar": "node scripts/coherencia.mjs --actualizar",
-    "test:responsive": "node scripts/test-responsive.mjs",
+    "test:responsive": "playwright test -c playwright.responsive.config.ts",
+    "test:responsive:informe": "playwright show-report e2e/responsive/informe/html",
+    "test:rules": "firebase emulators:exec --only firestore \"vitest run -c vitest.rules.config.ts\"",
     "auditoria": "playwright test e2e/auditoria/recorrido.spec.ts"
   },
   "dependencies": {

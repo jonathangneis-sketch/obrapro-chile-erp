@@ -39,6 +39,7 @@
     "node_modules",
     "functions",
     "coverage",
-    "src/scratch"
+    "src/scratch",
+    "docs"
   ]
 }
