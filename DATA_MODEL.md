@@ -233,6 +233,7 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   `flujo-sanitario`, `flujo-termico`, `flujo-estructural`) — estado del flujo guiado:
   paso actual, pasos visitados, plantilla elegida, clase de licencia, distribuidora y
   tipo de empalme. `verificacion-ric` suma `sembrado` (se sembró con el cuadro de cargas).
+- `herramientas/flujo-estructural` y `herramientas/flujo-suelos` — mismo patrón. Estructural guarda sistema, categoría, zona (+ `zonaConfirmada`), Vs30, pisos, peso W, `calculado`, `advertencias`, `revisado`, `elementos` y `propuestos` (campos del caso de ejemplo aún sin confirmar). Suelos guarda `informeCompleto`, `ensayoConfirmado` y `revisado`. Gas, Sanitario y Eléctrico suman `propuesta: true` en las filas generadas y `propuestosCount`/`propuestos` en su resumen; se normalizan solo si son > 0.
 - `herramientas/{herramienta}` conserva `versionMotor` (nombre y versión
   semántica del motor que guardó el estado) junto con `actualizadoEn` y
   `actualizadoPor`. Los avisos descartados por especialidad se registran en

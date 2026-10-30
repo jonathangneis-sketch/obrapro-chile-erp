@@ -24,6 +24,7 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
+- **Ingeniería guiada en Eléctrico, Gas, Sanitario, Estructural y Suelos:** mismo método en las cinco (pasos con estado, pendientes que llevan al paso, arranque «Completar faltantes» / caso de ejemplo / «Confirmar propuesta»). Lo generado es ESTIMATIVO, queda marcado hasta que el profesional lo confirma y nunca resulta «cumple». Estructural pasa a Tipo → Datos → Análisis sísmico → Elementos → Revisión (la zona sísmica nunca se asigna sola); Suelos a Tipo → Datos → Informe geotécnico → Ensayo → Revisión (la tensión admisible se transcribe del informe firmado, no se propone). Térmico queda fuera de alcance.
 - **Tratos por trabajador → liquidación:** nueva colección `rrhh_produccion` (cantidad ×
   precio calculado por el código, validación del jefe de obra, marca de liquidado) y panel
   «Tratos del período» en la liquidación que arma los haberes imponibles y la semana corrida

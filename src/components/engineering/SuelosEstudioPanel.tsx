@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { B2BBadge, B2BPanel } from "@/components/b2b";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
@@ -67,8 +67,11 @@ function numeroDesdeInput(valor: string): Numero {
 
 export default function SuelosEstudioPanel({
   projectId,
+  onInformeChange,
 }: {
   projectId: string | null;
+  /** Avisa al flujo si el informe tiene σ admisible con referencia, fecha y profesional. */
+  onInformeChange?: (completo: boolean) => void;
 }) {
   const { estado, setEstado, cargando, guardando } =
     useEstadoHerramienta<EstadoMecanicaSuelos>(
@@ -92,6 +95,11 @@ export default function SuelosEstudioPanel({
     },
   };
   const qAdmInforme = resolverTensionAdmisibleInforme(datos);
+  const informeCompleto = qAdmInforme !== null;
+
+  useEffect(() => {
+    if (!cargando) onInformeChange?.(informeCompleto);
+  }, [cargando, informeCompleto, onInformeChange]);
 
   const actualizarInforme = <K extends keyof EstudioGeotecnicoInput>(
     campo: K,

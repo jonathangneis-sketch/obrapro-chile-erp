@@ -5,7 +5,12 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { FlaskConical, Beaker, AlertTriangle, ArrowRight } from "lucide-react";
 
-export default function SuelosAssayPanel() {
+export default function SuelosAssayPanel({
+  onFactorCopiado,
+}: {
+  /** Avisa al flujo que el profesional tomó el factor de esponjamiento. */
+  onFactorCopiado?: () => void;
+} = {}) {
   const [esponjamiento, setEsponjamiento] = useState(20); // Valor por defecto 20%
   const [humedad, setHumedad] = useState(12);
   const [densidad, setDensidad] = useState(1800);
@@ -23,6 +28,7 @@ export default function SuelosAssayPanel() {
     toast.success(
       `Factor de esponjamiento ${factorAjuste.toFixed(2)}x copiado. Aplícalo en el APU de Excavación / Transporte.`,
     );
+    onFactorCopiado?.();
   };
 
   return (

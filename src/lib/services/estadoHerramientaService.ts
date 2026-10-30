@@ -81,7 +81,8 @@ export type HerramientaId =
   | "flujo-gas"
   | "flujo-sanitario"
   | "flujo-termico"
-  | "flujo-estructural";
+  | "flujo-estructural"
+  | "flujo-suelos";
 
 export interface EstadoHerramienta<T> {
   data: T;

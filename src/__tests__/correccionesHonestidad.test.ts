@@ -54,7 +54,7 @@ describe("La pantalla estructural dice que es pre-dimensionamiento", () => {
     // el usuario veía números de un cálculo de referencia sin ninguna
     // advertencia de que el proyecto ejecutivo lo firma un profesional.
     const fuente = leer(
-      "src/app/dashboard/proyectos/[id]/ingenieria/estructural/page.tsx",
+      "src/components/engineering/estructural/flujo/PasoSismicoEstructural.tsx",
     );
     expect(fuente).toContain("Pre-dimensionamiento de referencia");
     expect(fuente).toContain("ingeniero civil estructural");
