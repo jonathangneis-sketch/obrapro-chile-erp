@@ -66,6 +66,11 @@ export interface SanitarySegment {
   longitudCm: number;
   material: string; // "PPR", "Cobre", "PVC"
   diametroIngresadoMm?: number;
+  /**
+   * Tramo generado por «Artefactos típicos» o «Completar faltantes»: el largo
+   * es ESTIMATIVO y el proyectista lo confirma o corrige.
+   */
+  propuesta?: boolean;
 }
 
 export interface SegmentAuditResult {

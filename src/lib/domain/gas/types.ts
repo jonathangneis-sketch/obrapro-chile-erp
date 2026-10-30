@@ -53,6 +53,11 @@ export interface GasTramoDomainInput {
    */
   desde?: string;
   hasta?: string;
+  /**
+   * Tramo generado por «Red típica» o «Completar faltantes»: valores
+   * ESTIMATIVOS (largo, diámetro) que el proyectista confirma o corrige.
+   */
+  propuesta?: boolean;
 }
 
 // ── Resultado por tramo ───────────────────────────────────────────────────────

@@ -143,6 +143,8 @@ export interface EstadoFlujoSanitario {
   dotacion: number;
   artefactosAguaCount: number;
   tramosAlcantarilladoCount: number;
+  /** Tramos de agua con valores propuestos (estimativos) sin confirmar. */
+  propuestosCount?: number;
 }
 
 export function estadoSanitarioInicial(): EstadoFlujoSanitario {
@@ -191,6 +193,9 @@ export function normalizarEstadoSanitario(raw: unknown): EstadoFlujoSanitario {
       r.tramosAlcantarilladoCount >= 0
         ? Math.round(r.tramosAlcantarilladoCount)
         : 0,
+    ...(typeof r.propuestosCount === "number" && r.propuestosCount > 0
+      ? { propuestosCount: Math.round(r.propuestosCount) }
+      : {}),
   };
 }
 
@@ -242,6 +247,14 @@ export function pendientesSanitario(entrada: {
   if (estado.artefactosAguaCount === 0) {
     pendientes.push({
       texto: "Agrega al menos un artefacto a la red de agua potable",
+      pasoId: "agua",
+      tipo: "falta",
+    });
+  }
+
+  if ((estado.propuestosCount ?? 0) > 0) {
+    pendientes.push({
+      texto: `${estado.propuestosCount} tramo(s) de agua con valores propuestos (estimativos): confirma o corrige el largo`,
       pasoId: "agua",
       tipo: "falta",
     });

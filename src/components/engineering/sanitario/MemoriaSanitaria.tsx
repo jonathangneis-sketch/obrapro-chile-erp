@@ -24,6 +24,7 @@ import {
   Database,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 
 // Engines
 import {
@@ -89,6 +90,13 @@ import { MemoriaExplicativa } from "@/lib/memoria-template";
 import { projectService } from "@/lib/services/projectService";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import {
+  completarFaltantesSanitario,
+  confirmarPropuestaSanitario,
+  contarPropuestosSanitario,
+  proponerSegmentosFaltantes,
+} from "@/lib/sanitario/propuestaRed";
 
 let _sanUidCtr = 0;
 function uid(): string {
@@ -170,10 +178,17 @@ export default function MemoriaSanitaria({
   projectId,
   initialNetwork = "AGUA_FRIA",
   onConteoChange,
+  plantillaId = null,
 }: {
   projectId?: string;
   initialNetwork?: SanitaryNetworkType;
-  onConteoChange?: (artefactosAgua: number, tramosAlcantarillado: number) => void;
+  onConteoChange?: (
+    artefactosAgua: number,
+    tramosAlcantarillado: number,
+    propuestos?: number,
+  ) => void;
+  /** Plantilla elegida en el flujo; habilita «Artefactos típicos». */
+  plantillaId?: string | null;
 }) {
   const router = useRouter();
   const effectiveProjectId = projectId || "tool_sanitary_v2";
@@ -208,7 +223,12 @@ export default function MemoriaSanitaria({
         (networks.AGUA_FRIA?.length || 0) +
         (networks.AGUA_CALIENTE?.length || 0);
       const sewerCount = sewerTramos?.length || 0;
-      onConteoChange(artCount, sewerCount);
+      onConteoChange(
+        artCount,
+        sewerCount,
+        contarPropuestosSanitario(networks.AGUA_FRIA ?? []) +
+          contarPropuestosSanitario(networks.AGUA_CALIENTE ?? []),
+      );
     }
   }, [networks, sewerTramos, onConteoChange]);
 
@@ -315,14 +335,28 @@ export default function MemoriaSanitaria({
     const newSegs: SanitarySegment[] = newData.map((row, i) => {
       const existing =
         networks[activeNetwork as "AGUA_FRIA" | "AGUA_CALIENTE"][i];
+      const artefactoId =
+        SANITARY_ARTIFACTS.find((a) => a.name === row.artefacto)?.id || "wc";
+      const cantidad = Number(row.cantidad) || 1;
+      const longitudCm = Number(row.longitudCm) || 100;
+      const material = (row.material as SanitarySegment["material"]) || "PVC";
+      // Editar artefacto, cantidad, largo o material equivale a revisar el tramo.
+      const sinCambios =
+        !!existing?.propuesta &&
+        existing.artefactoId === artefactoId &&
+        existing.cantidad === cantidad &&
+        existing.longitudCm === longitudCm &&
+        existing.material === material;
+      const { propuesta: _previa, ...base } = existing ?? ({} as SanitarySegment);
+      void _previa;
       return {
-        ...existing,
+        ...base,
+        ...(sinCambios ? { propuesta: true } : {}),
         tramo: String(row.tramo ?? ""),
-        artefactoId:
-          SANITARY_ARTIFACTS.find((a) => a.name === row.artefacto)?.id || "wc",
-        cantidad: Number(row.cantidad) || 1,
-        longitudCm: Number(row.longitudCm) || 100,
-        material: (row.material as SanitarySegment["material"]) || "PVC",
+        artefactoId,
+        cantidad,
+        longitudCm,
+        material,
       };
     });
 
@@ -352,6 +386,44 @@ export default function MemoriaSanitaria({
         ...prev[activeNetwork as "AGUA_FRIA" | "AGUA_CALIENTE"],
         buildDefaultSegment(),
       ],
+    }));
+  };
+
+  const redActiva = activeNetwork as "AGUA_FRIA" | "AGUA_CALIENTE";
+  const propuestosRed = contarPropuestosSanitario(networks[redActiva] ?? []);
+  const cargarArtefactosTipicos = () => {
+    const nuevos = proponerSegmentosFaltantes({
+      plantillaId,
+      red: redActiva,
+      existentes: networks[redActiva] ?? [],
+      catalogo: SANITARY_ARTIFACTS,
+      nuevoId: uid,
+    });
+    if (nuevos.length === 0) {
+      toast.info("La red ya tiene los artefactos típicos o la plantilla no define un conjunto.");
+      return;
+    }
+    setNetworks((prev) => ({
+      ...prev,
+      [redActiva]: [...(prev[redActiva] ?? []), ...nuevos],
+    }));
+    toast.success(`${nuevos.length} tramo(s) propuestos (estimativos): confirma el largo.`);
+  };
+  const completarFaltantes = () => {
+    const { segmentos, completados } = completarFaltantesSanitario(
+      networks[redActiva] ?? [],
+    );
+    if (completados === 0) {
+      toast.info("No había campos vacíos.");
+      return;
+    }
+    setNetworks((prev) => ({ ...prev, [redActiva]: segmentos }));
+    toast.success(`${completados} campo(s) completados (estimativos).`);
+  };
+  const confirmarPropuesta = () => {
+    setNetworks((prev) => ({
+      ...prev,
+      [redActiva]: confirmarPropuestaSanitario(prev[redActiva] ?? []),
     }));
   };
 
@@ -1070,13 +1142,52 @@ export default function MemoriaSanitaria({
                 <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-wide">
                   Tramos — {activeNetwork.replace("_", " ")}
                 </h3>
-                <button
+                <div className="flex flex-wrap items-center gap-2">
+                  {plantillaId && (
+                    <B2BButton
+                      variant="outline"
+                      tamano="sm"
+                      icon={Database}
+                      onClick={cargarArtefactosTipicos}
+                    >
+                      Artefactos típicos
+                    </B2BButton>
+                  )}
+                  <B2BButton
+                    variant="outline"
+                    tamano="sm"
+                    icon={CheckCircle2}
+                    onClick={completarFaltantes}
+                  >
+                    Completar faltantes
+                  </B2BButton>
+                  {propuestosRed > 0 && (
+                    <B2BButton
+                      variant="outline"
+                      tamano="sm"
+                      icon={CheckCircle2}
+                      onClick={confirmarPropuesta}
+                    >
+                      Confirmar propuesta ({propuestosRed})
+                    </B2BButton>
+                  )}
+                                  <button
                   onClick={addAPSegment}
                   className="flex items-center gap-2 px-4 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[10px] font-black uppercase hover:brightness-110 transition-colors border-2 border-[var(--text-primary)]"
                 >
                   <Plus size={14} /> Agregar Tramo
                 </button>
+                </div>
               </div>
+              {propuestosRed > 0 && (
+                <p className="mb-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[10px] normal-case tracking-normal text-[var(--text-secondary)]">
+                  <strong className="uppercase text-[var(--text-primary)]">Estimativo</strong>
+                  {" · "}
+                  {propuestosRed} tramo(s) con largo propuesto por el sistema. No
+                  es resultado de cálculo ni exigencia del RIDAA: corrígelo con el
+                  plano y confirma.
+                </p>
+              )}
               <div className="border-2 border-[var(--text-primary)] overflow-x-auto">
                 <div className="min-w-[1100px]">
                   <EnterpriseDataGrid

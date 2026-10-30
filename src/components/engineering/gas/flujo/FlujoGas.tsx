@@ -153,9 +153,14 @@ export default function FlujoGas({ projectId }: { projectId: string }) {
           projectId={projectId}
           artefactosCount={flujo.artefactosCount}
           tramosCount={flujo.tramosCount}
-          onConteoChange={(artefactos, tramos) => {
+          plantillaId={flujo.flujo.plantilla}
+          onConteoChange={(artefactos, tramos, propuestos = 0) => {
             actualizar(
-              { artefactosCount: artefactos, tramosCount: tramos },
+              {
+                artefactosCount: artefactos,
+                tramosCount: tramos,
+                propuestosCount: propuestos,
+              },
               "Conteo de red actualizado",
             );
           }}

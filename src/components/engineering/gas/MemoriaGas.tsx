@@ -49,6 +49,7 @@ import EnterpriseDataGrid, {
 } from "@/components/ui/EnterpriseDataGrid";
 import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
 import { TablaResultados } from "@/components/ui/TablaResultados";
 import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
@@ -63,6 +64,12 @@ import VerificacionDS66 from "./VerificacionDS66";
 import DimensionamientoGLP from "./DimensionamientoGLP";
 import type { ResumenEquipoGLP } from "@/lib/gas/ds66";
 import { leerRedGasGuardada } from "@/lib/gas/estadoRedGas";
+import {
+  completarFaltantesGas,
+  confirmarPropuestaGas,
+  contarPropuestosGas,
+  proponerTramosFaltantes,
+} from "@/lib/gas/propuestaRed";
 
 // ── Artefactos de referencia ──────────────────────────────────────────────────
 
@@ -276,9 +283,12 @@ function conclusionPerdidaGas(r: GasNetworkResult): string {
 export default function MemoriaGas({
   projectId,
   onConteoChange,
+  plantillaId = null,
 }: {
   projectId?: string;
-  onConteoChange?: (artefactos: number, tramos: number) => void;
+  onConteoChange?: (artefactos: number, tramos: number, propuestos?: number) => void;
+  /** Plantilla elegida en el flujo; habilita «Red típica». */
+  plantillaId?: string | null;
 }) {
   const router = useRouter();
   const effectiveProjectId = projectId || "tool_gas_ddd";
@@ -310,7 +320,11 @@ export default function MemoriaGas({
   useEffect(() => {
     if (onConteoChange) {
       const artCount = deriveArtefactos(estado.tramos, estado.gasType).length;
-      onConteoChange(artCount, estado.tramos.length);
+      onConteoChange(
+        artCount,
+        estado.tramos.length,
+        contarPropuestosGas(estado.tramos),
+      );
     }
   }, [estado.tramos, estado.gasType, onConteoChange]);
   const {
@@ -495,6 +509,41 @@ export default function MemoriaGas({
     ]);
   };
 
+  const propuestos = contarPropuestosGas(tramos);
+  const cargarRedTipica = () => {
+    const nuevos = proponerTramosFaltantes({
+      plantillaId,
+      gasType,
+      existentes: tramos,
+      catalogo: GAS_ARTIFACTS,
+      nuevoId: uid,
+    });
+    if (nuevos.length === 0) {
+      toast.info("La red ya tiene los artefactos típicos de la plantilla.");
+      return;
+    }
+    setTramos((prev) => [...prev, ...nuevos]);
+    toast.success(
+      `${nuevos.length} tramo(s) propuestos (estimativos): confirma largo y diámetro.`,
+    );
+  };
+  const completarFaltantes = () => {
+    const { tramos: completos, completados } = completarFaltantesGas(
+      tramos,
+      gasType,
+      GAS_ARTIFACTS,
+    );
+    if (completados === 0) {
+      toast.info("No había campos vacíos.");
+      return;
+    }
+    setTramos(completos);
+    toast.success(`${completados} campo(s) completados (estimativos).`);
+  };
+  const confirmarPropuesta = () => {
+    setTramos((prev) => confirmarPropuestaGas(prev));
+  };
+
   const deleteTramo = (idx: number) => {
     if (tramos.length <= 1) return;
     setTramos((prev) => prev.filter((_, i) => i !== idx));
@@ -512,7 +561,23 @@ export default function MemoriaGas({
               ? art.caudalGLP
               : art.caudalGN
             : 0;
+          const largo = Number(row.longitudFisicaM) || 0;
+          const diametro = Number(row.diametroInteriorMm) || 0;
+          const caudal =
+            Number(row.caudalM3h) || (existing?.caudalM3h ?? defaultQ);
+          const material =
+            (row.material as GasTramoDomainInput["material"]) ||
+            existing?.material ||
+            "Cobre Tipo L";
+          // Editar largo, diámetro, caudal o material equivale a revisar el tramo.
+          const sinCambios =
+            !!existing?.propuesta &&
+            existing.longitudFisicaM === largo &&
+            existing.diametroInteriorMm === diametro &&
+            existing.caudalM3h === caudal &&
+            existing.material === material;
           return {
+            ...(sinCambios ? { propuesta: true } : {}),
             id: String(row.id || uid()),
             nombre: String(row.nombre || ""),
             longitudFisicaM: Number(row.longitudFisicaM) || 0,
@@ -1192,6 +1257,35 @@ export default function MemoriaGas({
                     : "Longitud equivalente real de accesorios ingresada por tramo"}
               </p>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {plantillaId && (
+                <B2BButton
+                  variant="outline"
+                  tamano="sm"
+                  icon={Database}
+                  onClick={cargarRedTipica}
+                >
+                  Red típica
+                </B2BButton>
+              )}
+              <B2BButton
+                variant="outline"
+                tamano="sm"
+                icon={CheckCircle2}
+                onClick={completarFaltantes}
+              >
+                Completar faltantes
+              </B2BButton>
+              {propuestos > 0 && (
+                <B2BButton
+                  variant="outline"
+                  tamano="sm"
+                  icon={CheckCircle2}
+                  onClick={confirmarPropuesta}
+                >
+                  Confirmar propuesta ({propuestos})
+                </B2BButton>
+              )}
             <button
               onClick={addTramo}
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-all hover:scale-105"
@@ -1203,7 +1297,23 @@ export default function MemoriaGas({
             >
               <Plus size={11} /> Agregar Tramo
             </button>
+            </div>
           </div>
+          {propuestos > 0 && (
+            <p
+              className="px-3 py-2 text-[10px]"
+              style={{
+                background: "var(--bg-elevated)",
+                color: "var(--text-secondary)",
+              }}
+            >
+              <strong style={{ color: "var(--text-primary)" }}>ESTIMATIVO</strong>
+              {" · "}
+              {propuestos} tramo(s) con largo y diámetro propuestos por el
+              sistema. No son resultado de cálculo ni exigencia del DS N°66:
+              corrígelos con el isométrico y confirma.
+            </p>
+          )}
           <div className="p-2 overflow-x-auto">
             <div className="min-w-[960px]">
               <EnterpriseDataGrid

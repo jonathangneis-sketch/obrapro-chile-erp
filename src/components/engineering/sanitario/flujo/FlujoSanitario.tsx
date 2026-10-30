@@ -165,9 +165,14 @@ export default function FlujoSanitario({ projectId }: { projectId: string }) {
         <PasoAguaSanitario
           projectId={projectId}
           artefactosCount={flujo.artefactosAguaCount}
-          onConteoChange={(agua, sewer) => {
+          plantillaId={flujo.flujo.plantilla}
+          onConteoChange={(agua, sewer, propuestos = 0) => {
             actualizar(
-              { artefactosAguaCount: agua, tramosAlcantarilladoCount: sewer },
+              {
+                artefactosAguaCount: agua,
+                tramosAlcantarilladoCount: sewer,
+                propuestosCount: propuestos,
+              },
               "Conteo sanitario actualizado",
             );
           }}
@@ -178,9 +183,13 @@ export default function FlujoSanitario({ projectId }: { projectId: string }) {
         <PasoAlcantarilladoSanitario
           projectId={projectId}
           tramosCount={flujo.tramosAlcantarilladoCount}
-          onConteoChange={(agua, sewer) => {
+          onConteoChange={(agua, sewer, propuestos = 0) => {
             actualizar(
-              { artefactosAguaCount: agua, tramosAlcantarilladoCount: sewer },
+              {
+                artefactosAguaCount: agua,
+                tramosAlcantarilladoCount: sewer,
+                propuestosCount: propuestos,
+              },
               "Conteo sanitario actualizado",
             );
           }}

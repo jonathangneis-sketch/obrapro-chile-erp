@@ -149,6 +149,8 @@ export interface EstadoFlujoGas {
   artefactosCount: number;
   /** N° de tramos declarados. */
   tramosCount: number;
+  /** Tramos con valores propuestos (estimativos) sin confirmar. */
+  propuestosCount?: number;
 }
 
 export function estadoGasInicial(): EstadoFlujoGas {
@@ -190,6 +192,9 @@ export function normalizarEstadoGas(raw: unknown): EstadoFlujoGas {
       typeof r.tramosCount === "number" && r.tramosCount >= 0
         ? Math.round(r.tramosCount)
         : 0,
+    ...(typeof r.propuestosCount === "number" && r.propuestosCount > 0
+      ? { propuestosCount: Math.round(r.propuestosCount) }
+      : {}),
   };
 }
 
@@ -222,6 +227,13 @@ export function pendientesGas(entrada: {
   }
   if (estado.tramosCount === 0) {
     pendientes.push({ texto: "Agrega al menos un tramo a la red", pasoId: "red", tipo: "falta" });
+  }
+  if ((estado.propuestosCount ?? 0) > 0) {
+    pendientes.push({
+      texto: `${estado.propuestosCount} tramo(s) con valores propuestos (estimativos): confirma o corrige largo y diámetro`,
+      pasoId: "red",
+      tipo: "falta",
+    });
   }
 
   return pendientes;

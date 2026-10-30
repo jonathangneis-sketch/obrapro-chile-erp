@@ -21,7 +21,8 @@ interface Props {
   projectId: string;
   artefactosCount: number;
   tramosCount: number;
-  onConteoChange: (artefactos: number, tramos: number) => void;
+  onConteoChange: (artefactos: number, tramos: number, propuestos?: number) => void;
+  plantillaId?: string | null;
 }
 
 export default function PasoRedGas({
@@ -29,6 +30,7 @@ export default function PasoRedGas({
   artefactosCount,
   tramosCount,
   onConteoChange,
+  plantillaId = null,
 }: Props) {
   const [expandido, setExpandido] = useState(artefactosCount === 0);
 
@@ -96,6 +98,7 @@ export default function PasoRedGas({
           <MemoriaGas
             projectId={projectId}
             onConteoChange={onConteoChange}
+            plantillaId={plantillaId}
           />
         </div>
       )}

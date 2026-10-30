@@ -15,7 +15,11 @@ import MemoriaSanitaria from "@/components/engineering/sanitario/MemoriaSanitari
 interface Props {
   projectId: string;
   tramosCount: number;
-  onConteoChange: (artefactosAgua: number, tramosAlcantarillado: number) => void;
+  onConteoChange: (
+    artefactosAgua: number,
+    tramosAlcantarillado: number,
+    propuestos?: number,
+  ) => void;
 }
 
 export default function PasoAlcantarilladoSanitario({

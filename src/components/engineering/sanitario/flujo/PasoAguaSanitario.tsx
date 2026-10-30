@@ -15,13 +15,19 @@ import MemoriaSanitaria from "@/components/engineering/sanitario/MemoriaSanitari
 interface Props {
   projectId: string;
   artefactosCount: number;
-  onConteoChange: (artefactosAgua: number, tramosAlcantarillado: number) => void;
+  onConteoChange: (
+    artefactosAgua: number,
+    tramosAlcantarillado: number,
+    propuestos?: number,
+  ) => void;
+  plantillaId?: string | null;
 }
 
 export default function PasoAguaSanitario({
   projectId,
   artefactosCount,
   onConteoChange,
+  plantillaId = null,
 }: Props) {
   const [expandido, setExpandido] = useState(artefactosCount === 0);
 
@@ -80,6 +86,7 @@ export default function PasoAguaSanitario({
             projectId={projectId}
             initialNetwork="AGUA_FRIA"
             onConteoChange={onConteoChange}
+            plantillaId={plantillaId}
           />
         </div>
       )}
