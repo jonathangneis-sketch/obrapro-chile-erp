@@ -28,7 +28,7 @@ export default function PasoAguaSanitario({
   return (
     <div className="grid gap-4">
       {/* Resumen */}
-      <B2BPanel className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)]">
             <Droplet size={20} />
@@ -68,7 +68,7 @@ export default function PasoAguaSanitario({
       </B2BPanel>
 
       {!expandido && (
-        <B2BPanel className="p-4 text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
           La red de agua potable (agua fría y caliente, fittings y presiones de llegada)
           se gestiona en la herramienta expandible. Expande para editar tramos y diámetros.
         </B2BPanel>

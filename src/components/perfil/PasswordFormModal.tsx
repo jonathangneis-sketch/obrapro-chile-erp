@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, CheckCircle2, ShieldAlert } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   EmailAuthProvider,
@@ -9,6 +9,8 @@ import {
   updatePassword,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface PasswordFormModalProps {
   isOpen: boolean;
@@ -87,92 +89,89 @@ export function PasswordFormModal({ isOpen, onClose, userId }: PasswordFormModal
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] backdrop-blur-sm p-4" data-testid="password-modal">
-      <div className="bg-[var(--bg-surface)] rounded-2xl shadow-xl w-full max-w-md max-h-[90dvh] overflow-y-auto border border-[var(--border-subtle)]">
-        <div className="flex justify-between items-center gap-3 p-4 sm:p-6 border-b border-[var(--border-subtle)]">
-          <h2 className="text-xl font-bold text-[var(--text-primary)]">Cambiar Contraseña</h2>
-          <button onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-secondary)]">
-            <X size={20} />
-          </button>
+    <B2BModal
+      abierto={isOpen}
+      onCerrar={onClose}
+      titulo="Cambiar Contraseña"
+      icono={KeyRound}
+      tamano="sm"
+      cerrarAlClicFuera={false}
+      pie={
+        <>
+          <B2BButton type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </B2BButton>
+          <B2BButton
+            type="submit"
+            form="form-cambio-contrasena"
+            variant="primary"
+            data-testid="password-save"
+            disabled={!isValid}
+            cargando={isLoading}
+          >
+            {isLoading ? "Guardando..." : "Guardar Cambios"}
+          </B2BButton>
+        </>
+      }
+    >
+      <form id="form-cambio-contrasena" onSubmit={handleSubmit} className="space-y-4" data-testid="password-modal">
+        <div>
+          <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Contraseña Actual</label>
+          <input 
+            type="password" 
+            data-testid="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] transition-colors"
+            placeholder="••••••••"
+          />
         </div>
-        
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Contraseña Actual</label>
-            <input 
-              type="password" 
-              data-testid="current-password"
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] transition-colors"
-              placeholder="••••••••"
-            />
-          </div>
 
-          <div>
-            <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Nueva Contraseña</label>
-            <input 
-              type="password" 
-              data-testid="new-password"
-              value={newPass}
-              onChange={(e) => setNewPass(e.target.value)}
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] transition-colors"
-              placeholder="••••••••••••"
-            />
-            {newPass.length > 0 && (
-              <div className="mt-3" data-testid="password-strength">
-                <div className="h-1.5 w-full bg-[var(--border-subtle)] rounded-full overflow-hidden flex gap-1">
-                  <div className={`h-full flex-1 ${score >= 1 ? strengthColor : "bg-transparent"}`} />
-                  <div className={`h-full flex-1 ${score >= 2 ? strengthColor : "bg-transparent"}`} />
-                  <div className={`h-full flex-1 ${score >= 3 ? strengthColor : "bg-transparent"}`} />
-                  <div className={`h-full flex-1 ${score >= 4 ? strengthColor : "bg-transparent"}`} />
-                  <div className={`h-full flex-1 ${score >= 5 ? strengthColor : "bg-transparent"}`} />
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-1 text-xs font-medium">
-                  <span className={hasLength ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Mín. 12 caracteres</span>
-                  <span className={hasUpper ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Mayúscula</span>
-                  <span className={hasLower ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Minúscula</span>
-                  <span className={hasNum ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Número</span>
-                  <span className={hasSymbol ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Símbolo</span>
-                </div>
+        <div>
+          <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Nueva Contraseña</label>
+          <input 
+            type="password" 
+            data-testid="new-password"
+            value={newPass}
+            onChange={(e) => setNewPass(e.target.value)}
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] transition-colors"
+            placeholder="••••••••••••"
+          />
+          {newPass.length > 0 && (
+            <div className="mt-3" data-testid="password-strength">
+              <div className="h-1.5 w-full bg-[var(--border-subtle)] overflow-hidden flex gap-1">
+                <div className={`h-full flex-1 ${score >= 1 ? strengthColor : "bg-transparent"}`} />
+                <div className={`h-full flex-1 ${score >= 2 ? strengthColor : "bg-transparent"}`} />
+                <div className={`h-full flex-1 ${score >= 3 ? strengthColor : "bg-transparent"}`} />
+                <div className={`h-full flex-1 ${score >= 4 ? strengthColor : "bg-transparent"}`} />
+                <div className={`h-full flex-1 ${score >= 5 ? strengthColor : "bg-transparent"}`} />
               </div>
-            )}
-          </div>
+              <div className="mt-2 grid grid-cols-2 gap-1 text-xs font-medium">
+                <span className={hasLength ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Mín. 12 caracteres</span>
+                <span className={hasUpper ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Mayúscula</span>
+                <span className={hasLower ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Minúscula</span>
+                <span className={hasNum ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Número</span>
+                <span className={hasSymbol ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Símbolo</span>
+              </div>
+            </div>
+          )}
+        </div>
 
-          <div>
-            <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Confirmar Nueva Contraseña</label>
-            <input 
-              type="password" 
-              data-testid="confirm-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              className={`w-full bg-[var(--bg-elevated)] border ${confirm && newPass !== confirm ? 'border-[var(--status-error)]' : 'border-[var(--border-subtle)] '} rounded-lg px-4 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] transition-colors`}
-              placeholder="••••••••••••"
-            />
-            {confirm && newPass !== confirm && (
-              <p className="text-[var(--status-error)] text-xs mt-1 font-medium">Las contraseñas no coinciden.</p>
-            )}
-          </div>
-
-          <div className="pt-4 flex flex-wrap gap-3">
-            <button 
-              type="button" 
-              onClick={onClose}
-              className="flex-1 py-2 px-4 rounded-lg font-bold text-[var(--text-secondary)] bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] transition-colors"
-            >
-              Cancelar
-            </button>
-            <button 
-              type="submit" 
-              data-testid="password-save"
-              disabled={!isValid || isLoading}
-              className="flex-1 py-2 px-4 rounded-lg font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isLoading ? "Guardando..." : "Guardar Cambios"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Confirmar Nueva Contraseña</label>
+          <input 
+            type="password" 
+            data-testid="confirm-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            className={`w-full bg-[var(--bg-elevated)] border ${confirm && newPass !== confirm ? 'border-[var(--status-error)]' : 'border-[var(--border-subtle)] '} rounded-lg px-4 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] transition-colors`}
+            placeholder="••••••••••••"
+          />
+          {confirm && newPass !== confirm && (
+            <p className="text-[var(--status-error)] text-xs mt-1 font-medium">Las contraseñas no coinciden.</p>
+          )}
+        </div>
+      </form>
+    </B2BModal>
   );
 }

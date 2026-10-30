@@ -270,7 +270,7 @@ export default function VerificacionRIDAA({
         />
       </div>
 
-      <B2BPanel className="p-5" marcas>
+      <B2BPanel relleno="normal" marcas>
         <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-4">
           <Campo etiqueta="Clase de artefactos (Anexo 5)">
             <B2BSelect
@@ -356,7 +356,7 @@ export default function VerificacionRIDAA({
         Mostrar sólo incumplimientos
       </label>
 
-      <B2BPanel className="p-0">
+      <B2BPanel>
         <ul className="divide-y divide-[var(--border-subtle)]">
           {visibles.length === 0 && (
             <li className="p-4 text-[11px] text-[var(--text-muted)]">

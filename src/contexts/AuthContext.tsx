@@ -762,6 +762,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await clearOfflineQueue();
       }
       clearActiveProject();
+      void import("@/lib/pwa/registrarServiceWorker").then((m) => m.limpiarPaginasGuardadas());
       setUser(null);
       setSesion(null);
       document.cookie =

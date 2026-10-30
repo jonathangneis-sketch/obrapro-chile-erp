@@ -262,10 +262,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         </div>
       </div>
 
-      <B2BPanel
-        className="mb-5 flex items-start gap-3 p-4"
-        style={{ borderColor: "var(--status-warning)" }}
-      >
+      <B2BPanel relleno="normal" className="mb-5 flex items-start gap-3" style={{ borderColor: "var(--status-warning)" }}>
         <AlertTriangle
           size={18}
           style={{

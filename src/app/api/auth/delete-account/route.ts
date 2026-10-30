@@ -70,7 +70,7 @@ const FLAT_COLLECTIONS_CON_TENANCY = [
   "memoria_tecnica", "no_conformidades", "ordenes_compra",
   "partes_diarios", "permisos_dom", "presupuestos",
   "presupuestos_historial", "proyectos", "quality_checklists", "rdis",
-  "recepciones_dom", "resources", "rrhh_tratos", "sence_capacitaciones",
+  "recepciones_dom", "resources", "rrhh_tratos", "rrhh_produccion", "sence_capacitaciones",
   "subcontratos", "trabajadores", "vacaciones",
   // Colecciones sensibles (nómina/finanzas) — ver esColeccionSensibleConRol()
   "liquidaciones_sueldo", "finanzas_facturacion",

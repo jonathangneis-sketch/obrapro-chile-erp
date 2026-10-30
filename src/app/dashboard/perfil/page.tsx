@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import {
   Clock, ShieldCheck, Globe, Palette, Lock, KeyRound, Save, LogOut,
-  User, Bell, LayoutDashboard, Download, CheckCircle2
+  User, Bell, LayoutDashboard, Download, CheckCircle2, Trash2
 } from "lucide-react";
 import { ProfileUserCard } from "@/components/perfil/ProfileUserCard";
 import { ProfileActivityFeed, type ActividadItem } from "@/components/perfil/ProfileActivityFeed";
@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { formatFechaCL, fechaISOLocal } from "@/lib/utils/fechaChile";
 import { ROL_APLICACION_LABEL, esRolAplicacion } from "@/lib/auth/rolesOrg";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 // Valores por omisión: el idioma es solo Español (no hay otro catálogo de
 // textos) y la zona horaria es la de Chile.
@@ -539,45 +541,48 @@ export default function PerfilPage() {
 
       {/* Modal Confirmar Eliminación de Cuenta */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] w-full max-w-[400px] p-6 shadow-[8px_8px_0_0_var(--ink)]">
-            <h3 className="text-lg font-mono font-black text-[var(--text-primary)] mb-2 uppercase">
-              ¿Estás completamente seguro?
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)] mb-5 leading-relaxed">
-              Se eliminará tu cuenta de forma permanente. Si eres la única persona de tu
-              organización, también se borrarán todos los datos de la organización
-              (proyectos, finanzas, RRHH). Si hay más miembros, sus datos se conservan; y si
-              eres el único propietario, primero debes traspasar la propiedad. Para
-              confirmar, escribe la palabra <strong className="text-[var(--status-error)]">ELIMINAR</strong>:
-            </p>
-            <input
-              type="text"
-              value={deleteConfirmText}
-              onChange={(e) => setDeleteConfirmText(e.target.value)}
-              placeholder="ELIMINAR"
-              className="w-full px-3 py-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-sm font-mono font-bold outline-none mb-6 focus:ring-1 focus:ring-[var(--text-primary)]"
-            />
-            <div className="flex flex-wrap gap-3 justify-end">
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 border border-[var(--text-primary)] bg-[var(--bg-base)] text-[var(--text-primary)] text-xs font-mono font-bold uppercase hover:bg-[var(--border-subtle)] transition-colors"
-              >
+        <B2BModal
+          abierto={true}
+          onCerrar={() => {
+            if (!deleting) setShowDeleteModal(false);
+          }}
+          titulo="¿Estás completamente seguro?"
+          icono={Trash2}
+          tamano="sm"
+          cerrarAlClicFuera={false}
+          pie={
+            <>
+              <B2BButton type="button" variant="outline" onClick={() => setShowDeleteModal(false)}>
                 Cancelar
-              </button>
-              <button
+              </B2BButton>
+              <B2BButton
+                type="button"
+                variant="peligro"
                 onClick={handleDeleteAccount}
-                disabled={deleteConfirmText !== "ELIMINAR" || deleting}
-                className={cn(
-                  "px-4 py-2 border border-[var(--text-primary)] text-[var(--bg-surface)] text-xs font-mono font-bold uppercase transition-colors",
-                  deleteConfirmText === "ELIMINAR" && !deleting ? "bg-[var(--status-error)] hover:brightness-110" : "bg-[var(--border-strong)] cursor-not-allowed"
-                )}
+                disabled={deleteConfirmText !== "ELIMINAR"}
+                cargando={deleting}
               >
                 {deleting ? "Eliminando..." : "Sí, borrar cuenta"}
-              </button>
-            </div>
-          </div>
-        </div>
+              </B2BButton>
+            </>
+          }
+        >
+          <p className="text-xs text-[var(--text-secondary)] mb-5 leading-relaxed">
+            Se eliminará tu cuenta de forma permanente. Si eres la única persona de tu
+            organización, también se borrarán todos los datos de la organización
+            (proyectos, finanzas, RRHH). Si hay más miembros, sus datos se conservan; y si
+            eres el único propietario, primero debes traspasar la propiedad. Para
+            confirmar, escribe la palabra <strong className="text-[var(--status-error)]">ELIMINAR</strong>:
+          </p>
+          <input
+            type="text"
+            value={deleteConfirmText}
+            onChange={(e) => setDeleteConfirmText(e.target.value)}
+            placeholder="ELIMINAR"
+            aria-label="Escribe ELIMINAR para confirmar"
+            className="w-full px-3 py-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-sm font-mono font-bold outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
+          />
+        </B2BModal>
       )}
     </div>
   );

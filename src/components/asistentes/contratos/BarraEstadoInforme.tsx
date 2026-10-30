@@ -30,7 +30,7 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
   const bloqueado = !analizada || desactualizada;
 
   return (
-    <B2BPanel className="space-y-3 p-4 @md:p-5">
+    <B2BPanel relleno="normal" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">Estado del informe</h3>
         <B2BBadge tono={estado === "borrador" ? "neutro" : "ok"}>{TEXTO_ESTADO[estado]}</B2BBadge>

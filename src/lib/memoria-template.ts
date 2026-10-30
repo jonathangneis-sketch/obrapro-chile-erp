@@ -27,6 +27,8 @@ export interface ResultadoCalculo {
   limiteNormativo: string;
   normativa: string;
   cumple: boolean;
+  /** Un dato que decide el resultado está pendiente de cotejo: se muestra «verificar», nunca «cumple». */
+  verificar?: boolean;
 }
 
 export interface MemoriaExplicativa {

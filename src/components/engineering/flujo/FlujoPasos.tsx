@@ -150,10 +150,7 @@ export function FlujoPasos({
       />
 
       {intro?.visible && (
-        <B2BPanel
-          className="mb-6 flex items-start justify-between gap-4 p-4"
-          role="note"
-        >
+        <B2BPanel relleno="normal" className="mb-6 flex items-start justify-between gap-4" role="note">
           <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
             {intro.texto}
           </p>

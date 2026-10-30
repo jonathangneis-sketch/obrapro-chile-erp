@@ -23,7 +23,7 @@ export function RevisorContratosWorkspace({ proyectoId }: { proyectoId: string }
   }
   if (x.estado === "sin_plan") {
     return (
-      <B2BPanel vacio className="p-6 text-center">
+      <B2BPanel relleno="amplio" vacio className="text-center">
         <Lock size={22} className="mx-auto text-[var(--text-muted)]" aria-hidden />
         <p className="mt-3 font-display text-lg font-semibold text-[var(--text-primary)]">Los asistentes no están incluidos en tu plan</p>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">Actualiza tu plan en Facturación para usar el Revisor de contratos.</p>

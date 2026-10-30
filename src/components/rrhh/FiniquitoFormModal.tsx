@@ -1,9 +1,9 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { X, ScrollText, Save, AlertCircle, Loader2 } from "lucide-react";
+import { ScrollText, Save, AlertCircle, Loader2 } from "lucide-react";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { Trabajador, Finiquito } from "@/types/rrhh";
@@ -43,9 +43,6 @@ export default function FiniquitoFormModal({
   onClose,
   onSaved,
 }: Props) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [loadingTrabajadores, setLoadingTrabajadores] = useState(false);
   const [valorUF, setValorUF] = useState<number | null>(null);
@@ -334,492 +331,412 @@ export default function FiniquitoFormModal({
     }
   };
 
-  if (!mounted) return null;
-
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 lg:p-8">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{
-              type: "spring",
-              damping: 30,
-              stiffness: 400,
-              mass: 0.8,
-            }}
-            className="relative w-full max-w-2xl max-h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+  return (
+    <B2BModal
+      abierto={isOpen}
+      onCerrar={onClose}
+      titulo="Calcular Finiquito"
+      descripcion="Código del Trabajo Arts. 159–163, 172, 73"
+      icono={ScrollText}
+      tamano="md"
+      pie={
+        <>
+          <B2BButton type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </B2BButton>
+          <B2BButton
+            type="submit"
+            form="form-finiquito"
+            variant="peligro"
+            icon={Save}
+            cargando={saving}
+            disabled={!trabajadorId || terminoAntesDeIngreso}
           >
-            <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
-                  <ScrollText size={22} strokeWidth={2.5} />
-                </div>
-                <div className="min-w-0">
-                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)]">
-                    Calcular Finiquito
-                  </h2>
-                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">
-                    Código del Trabajo Arts. 159–163, 172, 73
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="shrink-0 p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleSave}
-              className="flex-1 overflow-y-auto flex flex-col"
+            {saving ? "Guardando…" : "Guardar Finiquito"}
+          </B2BButton>
+        </>
+      }
+    >
+      <form id="form-finiquito" onSubmit={handleSave} className="space-y-6">
+        {indicadoresEnRespaldo && (
+          <AvisoIndicadoresRespaldo
+            periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
+          />
+        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-2 md:col-span-2">
+            <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              Trabajador
+            </label>
+            <select
+              required
+              value={trabajadorId}
+              onChange={(e) => setTrabajadorId(e.target.value)}
+              disabled={loadingTrabajadores}
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-50"
             >
-              <div className="p-4 sm:p-8 space-y-6">
-                {indicadoresEnRespaldo && (
-                  <AvisoIndicadoresRespaldo
-                    periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
-                  />
-                )}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div className="space-y-2 md:col-span-2">
-                    <label className="text-[12px] font-bold text-[var(--text-secondary)]">
-                      Trabajador
-                    </label>
-                    <select
-                      required
-                      value={trabajadorId}
-                      onChange={(e) => setTrabajadorId(e.target.value)}
-                      disabled={loadingTrabajadores}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-50"
-                    >
-                      <option value="">
-                        {loadingTrabajadores
-                          ? "Cargando trabajadores activos…"
-                          : "Seleccionar trabajador…"}
-                      </option>
-                      {trabajadores.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.rut} — {t.nombres} {t.apellidos}
-                        </option>
-                      ))}
-                    </select>
-                    {!loadingTrabajadores && trabajadores.length === 0 && (
-                      <p className="text-[11px] text-[var(--status-warning)] mt-1">
-                        No hay trabajadores activos registrados todavía.
-                      </p>
-                    )}
-                  </div>
+              <option value="">
+                {loadingTrabajadores
+                  ? "Cargando trabajadores activos…"
+                  : "Seleccionar trabajador…"}
+              </option>
+              {trabajadores.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.rut} — {t.nombres} {t.apellidos}
+                </option>
+              ))}
+            </select>
+            {!loadingTrabajadores && trabajadores.length === 0 && (
+              <p className="text-[11px] text-[var(--status-warning)] mt-1">
+                No hay trabajadores activos registrados todavía.
+              </p>
+            )}
+          </div>
 
-                  <div className="space-y-2">
-                    <label className="text-[12px] font-bold text-[var(--text-secondary)]">
-                      Causal de Término
-                    </label>
-                    <select
-                      value={causalEfectiva}
-                      onChange={(e) => {
-                        setCausalElegidaManualmente(true);
-                        setCausal(e.target.value as Finiquito["causal"]);
-                      }}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
-                    >
-                      {CAUSALES.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                    {trabajador?.tipoContrato === "por_faena" &&
-                      causalEfectiva === "159_5" &&
-                      !causalElegidaManualmente && (
-                        <p className="text-[11px] text-[var(--primary)] mt-1">
-                          Sugerida automáticamente: este trabajador tiene
-                          contrato por obra o faena.
-                        </p>
-                      )}
-                  </div>
+          <div className="space-y-2">
+            <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              Causal de Término
+            </label>
+            <select
+              value={causalEfectiva}
+              onChange={(e) => {
+                setCausalElegidaManualmente(true);
+                setCausal(e.target.value as Finiquito["causal"]);
+              }}
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+            >
+              {CAUSALES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            {trabajador?.tipoContrato === "por_faena" &&
+              causalEfectiva === "159_5" &&
+              !causalElegidaManualmente && (
+                <p className="text-[11px] text-[var(--primary)] mt-1">
+                  Sugerida automáticamente: este trabajador tiene contrato por
+                  obra o faena.
+                </p>
+              )}
+          </div>
 
-                  <div className="space-y-2">
-                    <label className="text-[12px] font-bold text-[var(--text-secondary)]">
-                      Fecha de Término
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={fechaTermino}
-                      onChange={(e) => setFechaTermino(e.target.value)}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
-                    />
-                    {terminoAntesDeIngreso && (
-                      <p className="text-[11px] text-[var(--status-error)] mt-1">
-                        Es anterior a la fecha de ingreso del trabajador.
-                      </p>
-                    )}
-                  </div>
-                </div>
+          <div className="space-y-2">
+            <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              Fecha de Término
+            </label>
+            <input
+              type="date"
+              required
+              value={fechaTermino}
+              onChange={(e) => setFechaTermino(e.target.value)}
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+            />
+            {terminoAntesDeIngreso && (
+              <p className="text-[11px] text-[var(--status-error)] mt-1">
+                Es anterior a la fecha de ingreso del trabajador.
+              </p>
+            )}
+          </div>
+        </div>
 
-                <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-secondary)]">
-                      Montos sugeridos (editables)
-                    </p>
-                    {valorUF === null && (
-                      <span className="text-[10px] text-[var(--status-warning)] flex items-center gap-1">
-                        <Loader2 size={11} className="animate-spin" />{" "}
-                        Obteniendo UF…
-                      </span>
-                    )}
-                  </div>
+        <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-secondary)]">
+              Montos sugeridos (editables)
+            </p>
+            {valorUF === null && (
+              <span className="text-[10px] text-[var(--status-warning)] flex items-center gap-1">
+                <Loader2 size={11} className="animate-spin" /> Obteniendo UF…
+              </span>
+            )}
+          </div>
 
-                  {(tieneDerechoIndemnizacion ||
-                    tieneAvisoPrevio ||
-                    esObraFaena) && (
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                        Última remuneración mensual, Art. 172 (opcional)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={remuneracionArt172}
-                        placeholder={
-                          trabajador
-                            ? `Sueldo base: ${formatCLP(trabajador.sueldoBase)}`
-                            : "Incluye gratificación y bonos mensuales"
-                        }
-                        onChange={(e) => setRemuneracionArt172(e.target.value)}
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
-                      />
-                      {baseSugerida === "solo_sueldo_base" &&
-                        trabajador &&
-                        fechaTermino && (
-                          <p className="text-[11px] text-[var(--status-warning)]">
-                            Las indemnizaciones se calcularon solo sobre el
-                            sueldo base y pueden quedar subestimadas: el Art.
-                            172 incluye gratificación y demás pagos mensuales
-                            (excluye horas extra y beneficios esporádicos).
-                            Ingresa esa remuneración para recalcular.
-                          </p>
-                        )}
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                      Feriado pendiente de años anteriores (días hábiles,
-                      opcional)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.5"
-                      value={feriadoPendiente}
-                      placeholder="0"
-                      onChange={(e) => setFeriadoPendiente(e.target.value)}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                        Indemnización años servicio
-                      </label>
-                      <input
-                        type="number"
-                        value={indemnizacion}
-                        disabled={!tieneDerechoIndemnizacion}
-                        onChange={(e) =>
-                          setIndemnizacion(
-                            Math.max(
-                              0,
-                              Math.round(Number(e.target.value) || 0),
-                            ),
-                          )
-                        }
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                        Término de obra o faena (Ley 21.122)
-                      </label>
-                      <input
-                        type="number"
-                        value={obraFaena}
-                        disabled={!esObraFaena}
-                        onChange={(e) =>
-                          setObraFaena(
-                            Math.max(
-                              0,
-                              Math.round(Number(e.target.value) || 0),
-                            ),
-                          )
-                        }
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                        Aviso previo
-                      </label>
-                      <input
-                        type="number"
-                        value={aviso}
-                        disabled={!tieneAvisoPrevio}
-                        onChange={(e) =>
-                          setAviso(
-                            Math.max(
-                              0,
-                              Math.round(Number(e.target.value) || 0),
-                            ),
-                          )
-                        }
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                        Feriado (proporcional + pendiente)
-                      </label>
-                      <input
-                        type="number"
-                        value={feriado}
-                        onChange={(e) =>
-                          setFeriado(
-                            Math.max(
-                              0,
-                              Math.round(Number(e.target.value) || 0),
-                            ),
-                          )
-                        }
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
-                    <div>
-                      <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                        Sumas pendientes al término · Arts. 63 bis y 177 inc. 3°
-                        CT
-                      </p>
-                      <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                        Lista cada remuneración u otra suma devengada que siga
-                        pendiente de pago.
-                      </p>
-                    </div>
-                    {pagosPendientes.map((pago, index) => (
-                      <div
-                        key={index}
-                        className="grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-2"
-                      >
-                        <input
-                          value={pago.concepto}
-                          aria-label={`Concepto pendiente ${index + 1}`}
-                          placeholder="Concepto (p. ej., remuneración pendiente)"
-                          onChange={(e) =>
-                            setPagosPendientes((prev) =>
-                              prev.map((fila, i) =>
-                                i === index
-                                  ? { ...fila, concepto: e.target.value }
-                                  : fila,
-                              ),
-                            )
-                          }
-                          className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] focus:outline-none focus:border-[var(--primary)]"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          step={1}
-                          value={pago.monto}
-                          aria-label={`Monto pendiente ${index + 1}`}
-                          placeholder="Monto CLP"
-                          onChange={(e) =>
-                            setPagosPendientes((prev) =>
-                              prev.map((fila, i) =>
-                                i === index
-                                  ? { ...fila, monto: e.target.value }
-                                  : fila,
-                              ),
-                            )
-                          }
-                          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] font-mono focus:outline-none focus:border-[var(--primary)]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPagosPendientes((prev) =>
-                              prev.filter((_, i) => i !== index),
-                            )
-                          }
-                          aria-label={`Quitar pago pendiente ${index + 1}`}
-                          className="px-3 py-2 text-[11px] font-bold text-[var(--status-error)] border border-[var(--border-subtle)] rounded-lg"
-                        >
-                          Quitar
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPagosPendientes((prev) => [
-                          ...prev,
-                          { concepto: "", monto: "" },
-                        ])
-                      }
-                      className="px-3 py-2 text-[11px] font-bold text-[var(--primary)] border border-[var(--border-subtle)] rounded-lg"
-                    >
-                      + Agregar pago pendiente
-                    </button>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-4">
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                          Días pendientes de compensación de horas extra · Art.
-                          32 inc. 4°
-                        </label>
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.5"
-                          value={diasCompensacionHorasExtraPendientes}
-                          onChange={(e) =>
-                            setDiasCompensacionHorasExtraPendientes(
-                              e.target.value,
-                            )
-                          }
-                          className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-[var(--text-secondary)]">
-                          Monto de esos días conforme al Art. 73 (CLP)
-                        </label>
-                        <input
-                          type="number"
-                          min={0}
-                          step={1}
-                          value={montoCompensacionHorasExtraPendientes}
-                          onChange={(e) =>
-                            setMontoCompensacionHorasExtraPendientes(
-                              e.target.value,
-                            )
-                          }
-                          className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
-                        />
-                        <p className="text-[10.5px] leading-relaxed text-[var(--text-muted)]">
-                          Ingresa el monto revisado por nómina; el sistema no
-                          estima el valor diario.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
-                    <span className="text-[13px] font-bold text-[var(--text-primary)]">
-                      Total a pagar
-                    </span>
-                    <span className="text-[20px] font-black font-mono text-[var(--status-success)] whitespace-nowrap tabular-nums">
-                      {formatCLP(total)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="finiquito-reserva-derechos"
-                    className="text-[12px] font-bold text-[var(--text-secondary)]"
-                  >
-                    Reserva de derechos formulada por el trabajador · Art. 177
-                    CT
-                  </label>
-                  <textarea
-                    id="finiquito-reserva-derechos"
-                    value={reservaDerechosTexto}
-                    onChange={(e) => setReservaDerechosTexto(e.target.value)}
-                    rows={3}
-                    placeholder="Transcribe literalmente los conceptos que el trabajador declara reservar, uno por línea."
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[12px] focus:outline-none focus:border-[var(--primary)]"
-                  />
-                  <p className="text-[10.5px] leading-relaxed text-[var(--text-muted)]">
-                    Los conceptos quedan guardados en este documento; dejarlo
-                    vacío no agrega una reserva.
+          {(tieneDerechoIndemnizacion || tieneAvisoPrevio || esObraFaena) && (
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                Última remuneración mensual, Art. 172 (opcional)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={remuneracionArt172}
+                placeholder={
+                  trabajador
+                    ? `Sueldo base: ${formatCLP(trabajador.sueldoBase)}`
+                    : "Incluye gratificación y bonos mensuales"
+                }
+                onChange={(e) => setRemuneracionArt172(e.target.value)}
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+              />
+              {baseSugerida === "solo_sueldo_base" &&
+                trabajador &&
+                fechaTermino && (
+                  <p className="text-[11px] text-[var(--status-warning)]">
+                    Las indemnizaciones se calcularon solo sobre el sueldo base
+                    y pueden quedar subestimadas: el Art. 172 incluye
+                    gratificación y demás pagos mensuales (excluye horas extra y
+                    beneficios esporádicos). Ingresa esa remuneración para
+                    recalcular.
                   </p>
-                </div>
-
-                {carta.requiere && (
-                  <div className="border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 flex items-start gap-3">
-                    <AlertCircle
-                      size={16}
-                      className="text-[var(--status-warning)] shrink-0 mt-0.5"
-                    />
-                    <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
-                      <strong>Carta de aviso (Art. 162):</strong>{" "}
-                      {carta.anticipacion30
-                        ? "debe entregarse con 30 días de anticipación, o pagarse la indemnización sustitutiva del aviso previo."
-                        : `debe entregarse personalmente o por carta certificada al domicilio del contrato dentro de ${carta.diasHabiles} días hábiles desde la separación, con copia a la Inspección del Trabajo.`}{" "}
-                      Antes del despido hay que acreditar las cotizaciones
-                      pagadas hasta el mes anterior: si hay deuda previsional,
-                      el despido no termina el contrato (Art. 162 inc. 5°).
-                    </p>
-                  </div>
                 )}
+            </div>
+          )}
 
-                <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
-                  <AlertCircle
-                    size={16}
-                    className="text-[var(--primary)] shrink-0 mt-0.5"
-                  />
-                  <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
-                    Estos montos son un <strong>valor sugerido</strong>{" "}
-                    calculado según Arts. 161, 162, 163, 172 y 73 del Código del
-                    Trabajo y la Ley 21.122 — revísalos con tu contador o
-                    abogado laboral antes de pagar un finiquito real. Al
-                    guardar, el trabajador queda marcado como{" "}
-                    <strong>inactivo</strong> automáticamente.
-                  </p>
-                </div>
-              </div>
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+              Feriado pendiente de años anteriores (días hábiles, opcional)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="0.5"
+              value={feriadoPendiente}
+              placeholder="0"
+              onChange={(e) => setFeriadoPendiente(e.target.value)}
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
 
-              <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-4 sm:p-6 sticky bottom-0 flex flex-wrap items-center justify-end gap-3 mt-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                Indemnización años servicio
+              </label>
+              <input
+                type="number"
+                value={indemnizacion}
+                disabled={!tieneDerechoIndemnizacion}
+                onChange={(e) =>
+                  setIndemnizacion(
+                    Math.max(0, Math.round(Number(e.target.value) || 0)),
+                  )
+                }
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                Término de obra o faena (Ley 21.122)
+              </label>
+              <input
+                type="number"
+                value={obraFaena}
+                disabled={!esObraFaena}
+                onChange={(e) =>
+                  setObraFaena(
+                    Math.max(0, Math.round(Number(e.target.value) || 0)),
+                  )
+                }
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                Aviso previo
+              </label>
+              <input
+                type="number"
+                value={aviso}
+                disabled={!tieneAvisoPrevio}
+                onChange={(e) =>
+                  setAviso(Math.max(0, Math.round(Number(e.target.value) || 0)))
+                }
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                Feriado (proporcional + pendiente)
+              </label>
+              <input
+                type="number"
+                value={feriado}
+                onChange={(e) =>
+                  setFeriado(
+                    Math.max(0, Math.round(Number(e.target.value) || 0)),
+                  )
+                }
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+                Sumas pendientes al término · Arts. 63 bis y 177 inc. 3° CT
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                Lista cada remuneración u otra suma devengada que siga pendiente
+                de pago.
+              </p>
+            </div>
+            {pagosPendientes.map((pago, index) => (
+              <div
+                key={index}
+                className="grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-2"
+              >
+                <input
+                  value={pago.concepto}
+                  aria-label={`Concepto pendiente ${index + 1}`}
+                  placeholder="Concepto (p. ej., remuneración pendiente)"
+                  onChange={(e) =>
+                    setPagosPendientes((prev) =>
+                      prev.map((fila, i) =>
+                        i === index
+                          ? { ...fila, concepto: e.target.value }
+                          : fila,
+                      ),
+                    )
+                  }
+                  className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] focus:outline-none focus:border-[var(--primary)]"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={pago.monto}
+                  aria-label={`Monto pendiente ${index + 1}`}
+                  placeholder="Monto CLP"
+                  onChange={(e) =>
+                    setPagosPendientes((prev) =>
+                      prev.map((fila, i) =>
+                        i === index ? { ...fila, monto: e.target.value } : fila,
+                      ),
+                    )
+                  }
+                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] font-mono focus:outline-none focus:border-[var(--primary)]"
+                />
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all"
+                  onClick={() =>
+                    setPagosPendientes((prev) =>
+                      prev.filter((_, i) => i !== index),
+                    )
+                  }
+                  aria-label={`Quitar pago pendiente ${index + 1}`}
+                  className="px-3 py-2 text-[11px] font-bold text-[var(--status-error)] border border-[var(--border-subtle)] rounded-lg"
                 >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || !trabajadorId || terminoAntesDeIngreso}
-                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-lg transition-all disabled:opacity-50 min-w-[160px]"
-                >
-                  {saving ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <Save size={16} />
-                  )}
-                  {saving ? "Guardando…" : "Guardar Finiquito"}
+                  Quitar
                 </button>
               </div>
-            </form>
-          </motion.div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                setPagosPendientes((prev) => [
+                  ...prev,
+                  { concepto: "", monto: "" },
+                ])
+              }
+              className="px-3 py-2 text-[11px] font-bold text-[var(--primary)] border border-[var(--border-subtle)] rounded-lg"
+            >
+              + Agregar pago pendiente
+            </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-4">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                  Días pendientes de compensación de horas extra · Art. 32 inc.
+                  4°
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={diasCompensacionHorasExtraPendientes}
+                  onChange={(e) =>
+                    setDiasCompensacionHorasExtraPendientes(e.target.value)
+                  }
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                  Monto de esos días conforme al Art. 73 (CLP)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={montoCompensacionHorasExtraPendientes}
+                  onChange={(e) =>
+                    setMontoCompensacionHorasExtraPendientes(e.target.value)
+                  }
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                />
+                <p className="text-[10.5px] leading-relaxed text-[var(--text-muted)]">
+                  Ingresa el monto revisado por nómina; el sistema no estima el
+                  valor diario.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
+            <span className="text-[13px] font-bold text-[var(--text-primary)]">
+              Total a pagar
+            </span>
+            <span className="text-[20px] font-black font-mono text-[var(--status-success)] whitespace-nowrap tabular-nums">
+              {formatCLP(total)}
+            </span>
+          </div>
         </div>
-      )}
-    </AnimatePresence>,
-    document.body,
+
+        <div className="space-y-2">
+          <label
+            htmlFor="finiquito-reserva-derechos"
+            className="text-[12px] font-bold text-[var(--text-secondary)]"
+          >
+            Reserva de derechos formulada por el trabajador · Art. 177 CT
+          </label>
+          <textarea
+            id="finiquito-reserva-derechos"
+            value={reservaDerechosTexto}
+            onChange={(e) => setReservaDerechosTexto(e.target.value)}
+            rows={3}
+            placeholder="Transcribe literalmente los conceptos que el trabajador declara reservar, uno por línea."
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[12px] focus:outline-none focus:border-[var(--primary)]"
+          />
+          <p className="text-[10.5px] leading-relaxed text-[var(--text-muted)]">
+            Los conceptos quedan guardados en este documento; dejarlo vacío no
+            agrega una reserva.
+          </p>
+        </div>
+
+        {carta.requiere && (
+          <div className="border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 flex items-start gap-3">
+            <AlertCircle
+              size={16}
+              className="text-[var(--status-warning)] shrink-0 mt-0.5"
+            />
+            <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+              <strong>Carta de aviso (Art. 162):</strong>{" "}
+              {carta.anticipacion30
+                ? "debe entregarse con 30 días de anticipación, o pagarse la indemnización sustitutiva del aviso previo."
+                : `debe entregarse personalmente o por carta certificada al domicilio del contrato dentro de ${carta.diasHabiles} días hábiles desde la separación, con copia a la Inspección del Trabajo.`}{" "}
+              Antes del despido hay que acreditar las cotizaciones pagadas hasta
+              el mes anterior: si hay deuda previsional, el despido no termina
+              el contrato (Art. 162 inc. 5°).
+            </p>
+          </div>
+        )}
+
+        <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
+          <AlertCircle
+            size={16}
+            className="text-[var(--primary)] shrink-0 mt-0.5"
+          />
+          <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+            Estos montos son un <strong>valor sugerido</strong> calculado según
+            Arts. 161, 162, 163, 172 y 73 del Código del Trabajo y la Ley 21.122
+            — revísalos con tu contador o abogado laboral antes de pagar un
+            finiquito real. Al guardar, el trabajador queda marcado como{" "}
+            <strong>inactivo</strong> automáticamente.
+          </p>
+        </div>
+      </form>
+    </B2BModal>
   );
 }

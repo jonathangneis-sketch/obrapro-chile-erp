@@ -25,7 +25,11 @@ import {
   ShieldAlert,
   Home,
 } from "lucide-react";
-import type { GasType, GasFittings } from "@/lib/engines/gas";
+import {
+  LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII,
+  type GasType,
+  type GasFittings,
+} from "@/lib/engines/gas";
 import type {
   GasTramoDomainInput,
   MetodoFittings,
@@ -58,6 +62,7 @@ import { IsometricoGas } from "./IsometricoGas";
 import VerificacionDS66 from "./VerificacionDS66";
 import DimensionamientoGLP from "./DimensionamientoGLP";
 import type { ResumenEquipoGLP } from "@/lib/gas/ds66";
+import { leerRedGasGuardada } from "@/lib/gas/estadoRedGas";
 
 // ── Artefactos de referencia ──────────────────────────────────────────────────
 
@@ -163,6 +168,8 @@ function buildDefaultTramo(): GasTramoDomainInput {
   return {
     id: uid(),
     nombre: "T-01 — Medidor → Cocina",
+    desde: "1",
+    hasta: "2",
     longitudFisicaM: 5,
     diametroInteriorMm: 13.84,
     material: "Cobre Tipo L",
@@ -195,53 +202,26 @@ function defaultTipoAItem(): TipoAItemInput {
 
 /** Migra formato legado { segments[] } → nuevo { tramos[] }. Sin efectos secundarios. */
 function normalizeEstado(raw: unknown): GasProyectoEstado {
+  const red = leerRedGasGuardada(raw);
+  if (!red) return construirEstadoInicial();
   const r = (raw ?? {}) as Record<string, unknown>;
-
-  if (Array.isArray(r.tramos) && (r.tramos as unknown[]).length > 0) {
-    return {
-      tramos: r.tramos as GasTramoDomainInput[],
-      gasType: (r.gasType as GasType) || "GLP",
-      comuna: (r.comuna as string) || "Santiago",
-      metodoFittings: (r.metodoFittings as MetodoFittings) || "TABLA_IX",
-      tipoInstalacionGLP:
-        (r.tipoInstalacionGLP as TipoInstalacionGLP) || "CILINDROS_45KG",
-    };
-  }
-
-  // Formato legado: { segments: GasSection[] }
-  if (Array.isArray(r.segments) && (r.segments as unknown[]).length > 0) {
-    const segs = r.segments as Record<string, unknown>[];
-    return {
-      tramos: segs.map((s, i) => ({
-        id: String(s.id || `t${i + 1}`),
-        nombre: String(s.name || s.nombre || `Tramo ${i + 1}`),
-        longitudFisicaM: Number(
-          s.lengthPhysicalMeters ?? s.longitudFisicaM ?? 5,
-        ),
-        diametroInteriorMm: Number(
-          s.diameterMm ?? s.diametroInteriorMm ?? 13.84,
-        ),
-        caudalM3h: Number(s.flowRateM3h ?? s.caudalM3h ?? 0.39),
-        longitudEquivalenteRealM:
-          typeof s.longitudEquivalenteRealM === "number"
-            ? s.longitudEquivalenteRealM
-            : undefined,
-        material: "Cobre Tipo L" as const,
-        artefacto: String(s.artefacto || ""),
-        fittings: (s.fittings as GasFittings) || { ...DEFAULT_FITTINGS },
-      })),
-      gasType: (r.gasType as GasType) || "GLP",
-      comuna: "Santiago",
-      metodoFittings: "TABLA_IX",
-      tipoInstalacionGLP: "CILINDROS_45KG",
-    };
-  }
-
-  return construirEstadoInicial();
+  const conTramos = Array.isArray(r.tramos) && r.tramos.length > 0;
+  return {
+    ...red,
+    tipoInstalacionGLP:
+      (conTramos && (r.tipoInstalacionGLP as TipoInstalacionGLP)) ||
+      "CILINDROS_45KG",
+    // Antes se perdía al normalizar: cada edición de un artefacto tipo A
+    // borraba las anteriores.
+    tipoAData:
+      typeof r.tipoAData === "object" && r.tipoAData !== null
+        ? (r.tipoAData as Record<string, TipoAItemInput>)
+        : {},
+  };
 }
 
 /** Construye ArtefactoGas[] desde tramos (para QMS y batería DDD). */
-function deriveArtefactos(
+export function deriveArtefactos(
   tramos: GasTramoDomainInput[],
   gasType: GasType,
 ): ArtefactoGas[] {
@@ -257,6 +237,38 @@ function deriveArtefactos(
         caudalM3h: t.caudalM3h,
       };
     });
+}
+
+/** Nodos del tramo nuevo: sigue desde el «hasta» del último tramo. */
+function nodosSiguienteTramo(prev: GasTramoDomainInput[]): {
+  desde: string;
+  hasta: string;
+} {
+  const usados = prev
+    .flatMap((t) => [t.desde, t.hasta])
+    .map((n) => Number(n))
+    .filter((n) => Number.isInteger(n));
+  const siguiente = usados.length ? Math.max(...usados) + 1 : 2;
+  const ultimo = prev[prev.length - 1]?.hasta?.trim();
+  return {
+    desde: ultimo || String(Math.max(1, siguiente - 1)),
+    hasta: String(siguiente),
+  };
+}
+
+/** Conclusión de la memoria: nunca «cumple» mientras la Tabla VIII esté sin contrastar. */
+function conclusionPerdidaGas(r: GasNetworkResult): string {
+  const recorrido = r.recorridoCritico
+    ? ` (recorrido ${r.recorridoCritico.nodos.join("→")})`
+    : r.modoAcumulacion === "serie" && r.tramoResults.length > 1
+      ? " (tramos sumados en serie: sin nodos desde/hasta)"
+      : "";
+  const dp = `ΔP del recorrido crítico${recorrido}: ${r.deltaPTotalPa.toFixed(1)} Pa`;
+  if (!r.isValid)
+    return `${dp}, sobre la referencia de ${r.deltaPMaxPermitidoPa} Pa. Redimensionar antes del ingreso a SEC.`;
+  return LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII
+    ? `La instalación cumple DS N°66 (Renouard BP). ${dp} ≤ ${r.deltaPMaxPermitidoPa} Pa.`
+    : `${dp} ≤ ${r.deltaPMaxPermitidoPa} Pa de referencia. Verificar: la pérdida admisible (Tabla VIII) no está contrastada con el Diario Oficial del 19-07-2007. Renouard BP es una fórmula de uso habitual; el DS N°66 remite a f.1/f.2.`;
 }
 
 // ── Componente principal ──────────────────────────────────────────────────────
@@ -472,6 +484,7 @@ export default function MemoriaGas({
       {
         id: uid(),
         nombre: `T-0${n}`,
+        ...nodosSiguienteTramo(prev),
         longitudFisicaM: 5,
         diametroInteriorMm: 13.84,
         material: "Cobre Tipo L" as const,
@@ -516,6 +529,8 @@ export default function MemoriaGas({
               existing?.material ||
               "Cobre Tipo L",
             artefacto: String(row.artefacto || ""),
+            desde: String(row.desde ?? existing?.desde ?? "").trim(),
+            hasta: String(row.hasta ?? existing?.hasta ?? "").trim(),
             fittings: existing?.fittings || { ...DEFAULT_FITTINGS },
           };
         }),
@@ -526,13 +541,15 @@ export default function MemoriaGas({
 
   // ── Grid ─────────────────────────────────────────────────────────────────
   const gridColumns: DataGridColumn[] = [
-    { key: "nombre", label: "Tramo", type: "text", width: "17%" },
+    { key: "nombre", label: "Tramo", type: "text", width: "13%" },
+    { key: "desde", label: "Desde", type: "text", width: "5%" },
+    { key: "hasta", label: "Hasta", type: "text", width: "5%" },
     {
       key: "artefacto",
       label: "Artefacto/Destino",
       type: "select",
       options: GAS_ARTIFACTS.map((a) => a.name),
-      width: "19%",
+      width: "15%",
     },
     {
       key: "longitudFisicaM",
@@ -558,7 +575,7 @@ export default function MemoriaGas({
       label: "Material",
       type: "select",
       options: MATERIAL_OPTIONS,
-      width: "13%",
+      width: "11%",
     },
     {
       key: "deltaPPa",
@@ -569,10 +586,10 @@ export default function MemoriaGas({
     },
     {
       key: "deltaPAcumPa",
-      label: "ΔP acum. (Pa)",
+      label: "ΔP recorrido (Pa)",
       type: "text",
       readOnly: true,
-      width: "10%",
+      width: "9%",
     },
     {
       key: "status",
@@ -602,11 +619,15 @@ export default function MemoriaGas({
 
   const gridData = useMemo(
     () =>
-      tramos.map((t, i) => {
-        const res = resultado?.tramoResults[i];
+      tramos.map((t) => {
+        // Por id: el motor omite tramos sin longitud, caudal o diámetro y el
+        // índice dejaba de coincidir con la fila.
+        const res = resultado?.tramoResults.find((r) => r.tramo.id === t.id);
         return {
           id: t.id,
           nombre: t.nombre,
+          desde: t.desde ?? "",
+          hasta: t.hasta ?? "",
           artefacto: t.artefacto || "",
           longitudFisicaM: t.longitudFisicaM,
           longitudEquivalenteRealM: t.longitudEquivalenteRealM ?? "",
@@ -614,14 +635,17 @@ export default function MemoriaGas({
           diametroInteriorMm: t.diametroInteriorMm,
           material: t.material,
           deltaPPa: res ? (res.deltaPMbar * 100).toFixed(1) : "—",
-          deltaPAcumPa: res ? (res.deltaPAcumMbar * 100).toFixed(1) : "—",
-          status: res?.warnings.some((warning) =>
-            warning.startsWith("VERIFICAR_"),
-          )
+          deltaPAcumPa: res
+            ? `${(res.deltaPAcumMbar * 100).toFixed(1)}${res.enRecorridoCritico && resultado?.modoAcumulacion === "recorrido" ? " ●" : ""}`
+            : "—",
+          // Tabla VIII sin contrastar: bajo la referencia es «verificar», nunca «cumple».
+          status: !res
             ? "VERIFICAR"
-            : res?.isValid
-              ? "CUMPLE"
-              : "FALLA",
+            : res.warnings.some((w) => !w.startsWith("VERIFICAR_"))
+              ? "FALLA"
+              : res.isValid && LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII
+                ? "CUMPLE"
+                : "VERIFICAR",
         };
       }),
     [tramos, resultado],
@@ -708,12 +732,14 @@ export default function MemoriaGas({
       },
       resultadosCalculo: [
         {
-          descripcion: "ΔP total camino crítico",
+          descripcion: "ΔP del recorrido crítico",
           valor: Number(resultado.deltaPTotalPa.toFixed(1)),
           unidad: "Pa",
-          limiteNormativo: `≤ ${resultado.deltaPMaxPermitidoPa} Pa`,
-          normativa: "DS N°66 45.2.9 d (Tabla VIII)",
+          limiteNormativo: `≤ ${resultado.deltaPMaxPermitidoPa} Pa (referencia)`,
+          normativa: "DS N°66 45.2.9 d (Tabla VIII, sin contrastar)",
           cumple: resultado.isValid,
+          verificar:
+            resultado.isValid && !LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII,
         },
         {
           descripcion: "Velocidad máxima en red",
@@ -725,9 +751,7 @@ export default function MemoriaGas({
           cumple: maxVelocidad <= 20,
         },
       ],
-      conclusiones: resultado.isValid
-        ? `La instalación cumple DS N°66 (Renouard BP). ΔP total: ${resultado.deltaPTotalPa.toFixed(1)} Pa ≤ ${resultado.deltaPMaxPermitidoPa} Pa.`
-        : `INCUMPLIMIENTO: ΔP total ${resultado.deltaPTotalPa.toFixed(1)} Pa supera límite ${resultado.deltaPMaxPermitidoPa} Pa. Redimensionar antes del ingreso a SEC.`,
+      conclusiones: conclusionPerdidaGas(resultado),
     };
     exportarMemoriaDOCX(
       memoriaData,
@@ -1052,7 +1076,9 @@ export default function MemoriaGas({
                 ΔP:{" "}
                 <b
                   className="font-mono"
-                  style={{ color: isCompliant ? "#16A34A" : "#DC2626" }}
+                  style={{
+                    color: isCompliant ? "var(--text-primary)" : "#DC2626",
+                  }}
                 >
                   {deltaPTotalPa.toFixed(1)} Pa
                 </b>{" "}
@@ -1087,7 +1113,9 @@ export default function MemoriaGas({
                     color: "#C2410C",
                   }}
                 >
-                  CRÍTICO: {resultado.tramoCriticoId}
+                  {resultado.recorridoCritico
+                    ? `RECORRIDO CRÍTICO: ${resultado.recorridoCritico.nodos.join("→")}`
+                    : `CRÍTICO: ${resultado.tramoCriticoId}`}
                 </span>
               )}
               <span
@@ -1098,7 +1126,11 @@ export default function MemoriaGas({
                     : "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] animate-pulse",
                 )}
               >
-                {isCompliant ? "✓ CUMPLE DS N°66" : "✗ NO CUMPLE DS N°66"}
+                {isCompliant
+                  ? LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII
+                    ? "✓ CUMPLE DS N°66"
+                    : "VERIFICAR · TABLA VIII SIN CONTRASTAR"
+                  : "✗ SUPERA LA REFERENCIA"}
               </span>
             </>
           )}
@@ -1145,7 +1177,8 @@ export default function MemoriaGas({
                 className="text-[11px] font-black"
                 style={{ color: "var(--text-primary)" }}
               >
-                Red de Tuberías — Renouard BP lineal (DS N°66)
+                Red de Tuberías — Renouard BP (fórmula de uso habitual; el DS
+                N°66 remite a f.1/f.2)
               </p>
               <p
                 className="text-[9.5px] mt-0.5"
@@ -1819,14 +1852,18 @@ export default function MemoriaGas({
             titulo="Verificación Normativa DS N°66/2007 SEC"
             resultados={[
               {
-                descripcion: `ΔP total camino crítico (${gasType})`,
+                descripcion: `ΔP del recorrido crítico (${gasType})`,
                 valorCalculado: resultado
                   ? resultado.deltaPTotalPa.toFixed(1)
                   : "Pendiente",
                 unidad: "Pa",
-                limiteNormativo: `≤ ${limitePa} Pa`,
+                limiteNormativo: `≤ ${limitePa} Pa (referencia)`,
                 cumple: resultado !== null && resultado.isValid,
-                normativa: "DS N°66 45.2.9 d (Tabla VIII)",
+                verificar:
+                  resultado !== null &&
+                  resultado.isValid &&
+                  !LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII,
+                normativa: "DS N°66 45.2.9 d (Tabla VIII, sin contrastar)",
               },
               {
                 descripcion: "Velocidad máxima en red BP",

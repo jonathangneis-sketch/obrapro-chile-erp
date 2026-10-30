@@ -38,7 +38,7 @@ export default function PasoDatosElectrico({
         pedirLicencia
         prefijo="el"
       />
-      <B2BPanel className="grid gap-4 p-4 @2xl:grid-cols-2">
+      <B2BPanel relleno="normal" className="grid gap-4 @2xl:grid-cols-2">
         <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] @2xl:col-span-2">
           Empalme
         </h3>

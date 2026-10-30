@@ -4,6 +4,7 @@
  */
 
 import type { Timestamp } from "firebase/firestore";
+import type { NovedadLineaEntrada } from "@/lib/domain/abastecimiento/novedadesRecepcion";
 
 // ── Item de inventario ────────────────────────────────────────────────────────
 
@@ -146,6 +147,12 @@ export interface RecepcionOC {
   proyectoId: string;
   items: ItemRecepcion[];
   observacion?: string;
+  /** Folio de la guía de despacho (DTE 52). Obligatorio si hay rechazos o excedentes. */
+  guiaDespachoFolio?: string;
+  /** Ruta en Storage de la foto de la guía (obras/{org}/{proyecto}/recepciones/...). */
+  guiaFotoRuta?: string;
+  /** Material que llegó y NO entra a bodega: rechazos (merma) y excedentes. */
+  novedades?: NovedadLineaEntrada[];
   responsableUid: string;
   responsableNombre: string;
   fechaRecepcion: Timestamp;

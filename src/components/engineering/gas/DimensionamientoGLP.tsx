@@ -17,6 +17,10 @@ import { useEffect, useMemo } from "react";
 import { B2BBadge, B2BKpi, B2BPanel, B2BSectionTitle } from "@/components/b2b";
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import EsquemaEquipoGLP from "@/components/engineering/gas/glp/EsquemaEquipoGLP";
+import MetodosCilindrosGLP from "@/components/engineering/gas/glp/MetodosCilindrosGLP";
+import TablaXIXGLP from "@/components/engineering/gas/glp/TablaXIXGLP";
+import { etiquetaTemperaturaGLP } from "@/lib/gas/glpVista";
 import {
   ARTEFACTOS_GLP_REFERENCIA,
   comunasConTemperatura,
@@ -150,107 +154,6 @@ const TEXTO_HALLAZGO: Record<EstadoHallazgoGLP, string> = {
   verificar: "Verificar",
 };
 
-/** Esquema del equipo: cilindros en fila, colector, regulador y salida. Sólo estructura, sin cotas inventadas. */
-function EsquemaEquipo({
-  enServicio,
-  reposicion,
-}: {
-  enServicio: number;
-  reposicion: number;
-}) {
-  const n = enServicio + reposicion;
-  const ancho = Math.max(320, 40 + n * 34 + 150);
-  const x0 = 24;
-  return (
-    <svg
-      viewBox={`0 0 ${ancho} 150`}
-      role="img"
-      aria-label={`Esquema del equipo: ${enServicio} cilindros en servicio y ${reposicion} de reposición`}
-      className="w-full max-w-[560px]"
-      style={{ color: "var(--text-primary)" }}
-    >
-      <line
-        x1={x0}
-        y1={40}
-        x2={x0 + n * 34}
-        y2={40}
-        stroke="currentColor"
-        strokeWidth={1.5}
-      />
-      {Array.from({ length: n }).map((_, i) => {
-        const enServ = i < enServicio;
-        const x = x0 + i * 34;
-        return (
-          <g key={i}>
-            <line
-              x1={x + 12}
-              y1={40}
-              x2={x + 12}
-              y2={62}
-              stroke="currentColor"
-              strokeWidth={1}
-            />
-            <rect
-              x={x}
-              y={62}
-              width={24}
-              height={62}
-              fill={enServ ? "var(--text-primary)" : "none"}
-              stroke="currentColor"
-              strokeWidth={1.2}
-              strokeDasharray={enServ ? undefined : "3 2"}
-            />
-          </g>
-        );
-      })}
-      <line
-        x1={x0 + n * 34}
-        y1={40}
-        x2={x0 + n * 34 + 40}
-        y2={40}
-        stroke="currentColor"
-        strokeWidth={1.5}
-      />
-      <rect
-        x={x0 + n * 34 + 40}
-        y={28}
-        width={26}
-        height={24}
-        fill="none"
-        stroke="var(--primary)"
-        strokeWidth={1.5}
-      />
-      <line
-        x1={x0 + n * 34 + 66}
-        y1={40}
-        x2={x0 + n * 34 + 110}
-        y2={40}
-        stroke="currentColor"
-        strokeWidth={1.5}
-      />
-      <text
-        x={x0 + n * 34 + 53}
-        y={20}
-        textAnchor="middle"
-        fontSize={10}
-        fill="currentColor"
-        fontFamily="var(--font-mono, monospace)"
-      >
-        REG.
-      </text>
-      <text
-        x={x0}
-        y={142}
-        fontSize={10}
-        fill="currentColor"
-        fontFamily="var(--font-mono, monospace)"
-      >
-        {enServicio} en servicio (sólido) + {reposicion} reposición (trazo)
-      </text>
-    </svg>
-  );
-}
-
 export default function DimensionamientoGLP({
   projectId,
   comunaProyecto,
@@ -354,7 +257,7 @@ export default function DimensionamientoGLP({
       />
 
       {!r.contrastado && (
-        <B2BPanel className="p-3" style={{ borderColor: "var(--primary)" }}>
+        <B2BPanel relleno="compacto" style={{ borderColor: "var(--primary)" }}>
           <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
             <B2BBadge tono="pro">Estimativo</B2BBadge> Las Tablas XVI a XIX, las
             temperaturas por comuna y la fórmula f.7 del DS 66 se publicaron
@@ -367,7 +270,7 @@ export default function DimensionamientoGLP({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* ── Proyecto ─────────────────────────────────────────────── */}
-        <B2BPanel className="flex flex-col gap-3 p-4">
+        <B2BPanel relleno="normal" className="flex flex-col gap-3">
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]">
             Proyecto
           </span>
@@ -433,7 +336,7 @@ export default function DimensionamientoGLP({
         </B2BPanel>
 
         {/* ── Artefactos ───────────────────────────────────────────── */}
-        <B2BPanel className="flex flex-col gap-3 p-4">
+        <B2BPanel relleno="normal" className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]">
               Artefactos
@@ -513,8 +416,8 @@ export default function DimensionamientoGLP({
         />
         <B2BKpi
           etiqueta="Temperatura de cálculo"
-          valor={r.temperaturaC === null ? "—" : r.temperaturaC}
-          unidad="°C"
+          valor={etiquetaTemperaturaGLP(r)}
+          alerta={r.temperaturaC === null}
         />
         <B2BKpi
           etiqueta="Cilindros en servicio"
@@ -533,17 +436,20 @@ export default function DimensionamientoGLP({
         />
       </div>
 
+      <MetodosCilindrosGLP r={r} />
+
       {r.equipo && (
-        <B2BPanel className="p-4">
-          <EsquemaEquipo
+        <B2BPanel relleno="normal">
+          <EsquemaEquipoGLP
             enServicio={enServicio}
             reposicion={cil - enServicio}
+            capacidadKg={e.capacidadKg}
           />
         </B2BPanel>
       )}
 
       {(r.errores.length > 0 || r.avisos.length > 0) && (
-        <B2BPanel className="flex flex-col gap-2 p-4">
+        <B2BPanel relleno="normal" className="flex flex-col gap-2">
           {r.errores.map((m, i) => (
             <p key={`e${i}`} className="text-[11px] text-[var(--status-error)]">
               <B2BBadge tono="alerta">Error</B2BBadge> {m}
@@ -564,7 +470,7 @@ export default function DimensionamientoGLP({
       {cil > 0 && gab && dist && (
         <>
           <B2BSectionTitle numero="03" titulo="Ubicación (Art. 64)" />
-          <B2BPanel className="flex flex-col gap-3 p-4">
+          <B2BPanel relleno="normal" className="flex flex-col gap-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <Campo etiqueta="Tipo de ubicación">
                 <B2BSelect
@@ -690,7 +596,7 @@ export default function DimensionamientoGLP({
             titulo="Gabinete (66.1) y distancias (Art. 65)"
           />
           <div className="grid gap-4 lg:grid-cols-2">
-            <B2BPanel className="flex flex-col gap-2 p-4">
+            <B2BPanel relleno="normal" className="flex flex-col gap-2">
               <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
                 <input
                   type="checkbox"
@@ -731,51 +637,7 @@ export default function DimensionamientoGLP({
                 fila.
               </p>
             </B2BPanel>
-            <B2BPanel className="flex flex-col gap-2 p-4">
-              {dist.banda ? (
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[11px] text-[var(--text-primary)]">
-                  <span className="text-[var(--text-muted)]">
-                    Aberturas de edificios
-                  </span>
-                  <span>{dist.banda.aberturasM} m</span>
-                  <span className="text-[var(--text-muted)]">
-                    Conductores &lt; 380 V
-                  </span>
-                  <span>{dist.banda.conductoresMenor380VM} m</span>
-                  <span className="text-[var(--text-muted)]">
-                    Conductores ≥ 380 V
-                  </span>
-                  <span>{dist.banda.conductoresMayorIgual380VM} m</span>
-                  <span className="text-[var(--text-muted)]">
-                    Cámaras / vías
-                  </span>
-                  <span>{dist.banda.camarasViasM} m</span>
-                </div>
-              ) : (
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  Sin banda de distancias para {cil} cilindros.
-                </p>
-              )}
-              {!dist.contrastada && (
-                <p className="text-[9.5px] text-[var(--text-muted)]">
-                  Tabla XIX sin contrastar con el Diario Oficial: verifique las
-                  distancias antes de presentar.
-                </p>
-              )}
-              <ul className="mt-1 flex flex-col gap-1">
-                {dist.notas.map((n) => (
-                  <li
-                    key={n.ref}
-                    className="text-[10px] leading-snug text-[var(--text-secondary)]"
-                  >
-                    <span className="font-mono font-bold text-[var(--text-muted)]">
-                      {n.ref}
-                    </span>{" "}
-                    {n.texto}
-                  </li>
-                ))}
-              </ul>
-            </B2BPanel>
+            <TablaXIXGLP cilindros={cil} />
           </div>
         </>
       )}

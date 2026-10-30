@@ -212,7 +212,7 @@ export default function CortocircuitoRIC({
         />
       </div>
 
-      <B2BPanel className="p-5" marcas>
+      <B2BPanel relleno="normal" marcas>
         <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-4">
           <Campo etiqueta="Fuente">
             <B2BSelect
@@ -257,7 +257,7 @@ export default function CortocircuitoRIC({
         </div>
       </B2BPanel>
 
-      <B2BPanel className="p-5">
+      <B2BPanel relleno="normal">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Tramos y protecciones aguas abajo

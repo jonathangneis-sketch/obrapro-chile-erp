@@ -33,7 +33,7 @@ function Aparicion({ a, documentos, proyectoId, revisionId }: { a: NoEncontradoC
 export function PanelNoEncontrado({ noEncontrado, documentos, proyectoId, revisionId, parcial }: Props) {
   if (noEncontrado.length === 0) {
     return (
-      <B2BPanel vacio className="p-5 text-center">
+      <B2BPanel relleno="normal" vacio className="text-center">
         <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">El asistente encontró todos los temas de la lista de revisión en los documentos entregados.</p>
       </B2BPanel>
     );

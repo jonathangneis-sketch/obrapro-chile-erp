@@ -287,8 +287,18 @@ export const ANEXO_7_VENTILACION: FilaVentilacion[] = [
 
 // ─────────────────────────── Anexo N°10-B — aguas lluvias ──────────────────
 export type ZonaLluvia = "I" | "II";
-/** Zona I: Arica–Maule; Zona II: Maule al sur. */
-export const COEF_ESCURRIMIENTO: Record<string, Record<ZonaLluvia, number>> = {
+/**
+ * Anexo N°10-B — factor por tipo de superficie con que se entra al gráfico de
+ * tuberías de aguas lluvias (superficie total × factor = superficie equivalente
+ * en m²). Zona I: Arica–Maule; Zona II: Maule al sur.
+ *
+ * OJO: el factor de techos y pavimentos en Zona II es 1,30 y es CORRECTO (está
+ * así en el anexo oficial: «TECHOS O PATIOS EMBALDOSADOS O DE CONCRETO 0,9 /
+ * 1,30»). No es un coeficiente de escurrimiento ≤ 1: no lo «corrijas».
+ * Ejemplo impreso en el anexo: 1.000 m² de jardín + 200 m² de techo →
+ * Zona I: 1000·0,2 + 200·0,9 = 380 m²; Zona II: 1000·0,3 + 200·1,30 = 560 m².
+ */
+export const FACTOR_SUPERFICIE_ANEXO_10B: Record<string, Record<ZonaLluvia, number>> = {
   techos_pavimento: { I: 0.9, II: 1.3 },
   terreno_natural: { I: 0.3, II: 0.45 },
   jardines_arboledas: { I: 0.2, II: 0.3 },

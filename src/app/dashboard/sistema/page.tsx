@@ -71,7 +71,7 @@ export default function SistemaDisenoPage() {
           Componentes canónicos
         </h2>
         <div className="grid gap-4 @lg:grid-cols-2 @2xl:grid-cols-3">
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Blocks size={16} /> Encabezado de página
             </div>
@@ -91,7 +91,7 @@ export default function SistemaDisenoPage() {
             </code>
           </B2BPanel>
 
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Blocks size={16} /> Panel y acción
             </div>
@@ -108,7 +108,7 @@ export default function SistemaDisenoPage() {
             </code>
           </B2BPanel>
 
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Tags size={16} /> Estado
             </div>
@@ -122,7 +122,7 @@ export default function SistemaDisenoPage() {
             </code>
           </B2BPanel>
 
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <CircleDollarSign size={16} /> Indicador
             </div>
@@ -136,7 +136,7 @@ export default function SistemaDisenoPage() {
             </code>
           </B2BPanel>
 
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Fingerprint size={16} /> Campo de entrada
             </div>
@@ -150,7 +150,7 @@ export default function SistemaDisenoPage() {
             </code>
           </B2BPanel>
 
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Fingerprint size={16} /> Campo con ayuda
             </div>
@@ -166,7 +166,7 @@ export default function SistemaDisenoPage() {
             </code>
           </B2BPanel>
 
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Blocks size={16} /> Estados y detalle
             </div>
@@ -181,7 +181,7 @@ export default function SistemaDisenoPage() {
             </code>
           </B2BPanel>
 
-          <B2BPanel className="space-y-4 p-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <FileText size={16} /> Documento
             </div>
@@ -204,7 +204,7 @@ export default function SistemaDisenoPage() {
           Tokens y formatos
         </h2>
         <div className="grid gap-4 @lg:grid-cols-2">
-          <B2BPanel className="p-4">
+          <B2BPanel relleno="normal">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Ruler size={16} /> Variables CSS
             </h3>
@@ -223,7 +223,7 @@ export default function SistemaDisenoPage() {
             </ul>
           </B2BPanel>
 
-          <B2BPanel className="p-4">
+          <B2BPanel relleno="normal">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <CalendarDays size={16} /> Formatos
             </h3>

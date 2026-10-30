@@ -83,7 +83,7 @@ export function ListaRevisiones({ revisiones, trabajando, error, onCrear, onAbri
         {AVISO_IA}
       </p>
 
-      <B2BPanel className="p-4 @md:p-5">
+      <B2BPanel relleno="normal">
         <form onSubmit={crear} className="space-y-3" aria-label="Nueva revisión de contrato">
           <div>
             <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">Nueva revisión</h2>
@@ -113,7 +113,7 @@ export function ListaRevisiones({ revisiones, trabajando, error, onCrear, onAbri
       )}
 
       {revisiones.length === 0 ? (
-        <B2BPanel vacio className="p-6 text-center">
+        <B2BPanel relleno="amplio" vacio className="text-center">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Aún no hay revisiones en esta obra</p>
           <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
             Crea una revisión, sube los documentos y el asistente señalará los riesgos con la cláusula y la página donde están, y lo que los documentos no dicen.

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { B2BModal, B2BButton } from "@/components/b2b";
 import LiquidacionFormModal, {
   type TrabajadorOption,
   type LiquidacionFormState,
@@ -23,6 +24,10 @@ import ImportarCSVLiquidacionesModal, {
 } from "@/components/rrhh/ImportarCSVLiquidacionesModal";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { HRRepository } from "@/lib/repositories/HRRepository";
+import { RegistroProduccionRepository } from "@/lib/repositories/RegistroProduccionRepository";
+import { aRegistroVariable } from "@/lib/domain/hr/registroProduccion";
+import { prepararVariablesLiquidacion } from "@/lib/domain/hr/variablesLiquidacion";
+import type { ItemLiquidacion } from "@/lib/domain/hr/itemsLiquidacion";
 import type {
   LiquidacionSueldo,
   EstadoLiquidacion,
@@ -41,6 +46,8 @@ import {
   indicadoresEconomicosService,
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
+import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
+import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
@@ -401,134 +408,121 @@ function PreCierreModal({
   const sinAfp = pendientes.filter((t) => !getTasaAFP(t.afp));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="relative bg-[var(--bg-surface)] rounded-2xl shadow-2xl border border-[var(--border-subtle)] w-full max-w-lg max-h-[90dvh] overflow-y-auto"
-      >
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center gap-3">
-          <AlertTriangle
-            className="text-[var(--status-warning)] shrink-0"
-            size={20}
-          />
-          <h2 className="text-lg font-bold min-w-0">
-            Pre-cierre de Nómina Mensual
-          </h2>
-        </div>
-        <div className="p-6 space-y-6">
-          <p className="text-sm text-[var(--text-secondary)]">
-            El sistema generará en modo <strong>Borrador</strong> la liquidación
-            estándar (mes completo, sin horas extra ni bonos) de los
-            trabajadores activos que aún no tienen una en el período. Las
-            liquidaciones ya existentes no se tocan. Para ajustar un borrador
-            (horas extra, bonos, descuentos), vuelve a guardarlo con «Nueva
-            Liquidación» antes de emitirlo.
-          </p>
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-              <span className="text-sm font-medium text-[var(--text-primary)]">
-                Total trabajadores activos
-              </span>
-              <span className="font-mono font-bold text-lg">
-                {trabajadores.length}
-              </span>
-            </div>
-
-            <div
-              className={`flex items-center justify-between p-3 rounded-lg border ${faltantes.length > 0 ? "border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]" : "border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]"}`}
-            >
-              <div className="flex items-center gap-2">
-                {faltantes.length > 0 ? (
-                  <AlertTriangle
-                    size={16}
-                    className="text-[var(--status-warning)]"
-                  />
-                ) : (
-                  <CheckCircle
-                    size={16}
-                    className="text-[var(--status-success)]"
-                  />
-                )}
-                <span
-                  className={`text-sm font-medium ${faltantes.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}`}
-                >
-                  Trabajadores sin liquidar este mes
-                </span>
-              </div>
-              <span className="font-mono font-bold">{faltantes.length}</span>
-            </div>
-
-            {sinCorreo.length > 0 && (
-              <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle
-                    size={16}
-                    className="text-[var(--status-warning)]"
-                  />
-                  <span className="text-sm font-medium text-[var(--status-warning)]">
-                    {sinCorreo.length} trabajador(es) sin correo registrado
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--text-secondary)] pl-6">
-                  No recibirán su liquidación por correo (entrarán a verla en el
-                  portal con su RUT):{" "}
-                  {sinCorreo
-                    .slice(0, 5)
-                    .map((t) => t.nombre)
-                    .join(", ")}
-                  {sinCorreo.length > 5 ? "…" : ""}. Agrega su correo en la
-                  ficha si quieres que les llegue.
-                </p>
-              </div>
-            )}
-
-            {sinAfp.length > 0 && (
-              <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <X size={16} className="text-[var(--status-error)]" />
-                  <span className="text-sm font-medium text-[var(--status-error)]">
-                    Errores Críticos
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--status-error)] pl-6">
-                  Hay {sinAfp.length} trabajador(es) con AFP sin definir o no
-                  reconocida:{" "}
-                  {sinAfp
-                    .slice(0, 5)
-                    .map((t) => t.nombre)
-                    .join(", ")}
-                  {sinAfp.length > 5 ? "…" : ""}. Corrige sus fichas antes de
-                  continuar.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="px-6 py-4 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] rounded-lg"
-          >
+    <B2BModal
+      abierto
+      onCerrar={onClose}
+      titulo="Pre-cierre de Nómina Mensual"
+      icono={AlertTriangle}
+      tamano="sm"
+      pie={
+        <>
+          <B2BButton type="button" variant="outline" onClick={onClose}>
             Cancelar
-          </button>
-          <button
+          </B2BButton>
+          <B2BButton
+            type="button"
             onClick={onCerrarNomina}
-            disabled={sinAfp.length > 0 || saving || faltantes.length === 0}
-            className="px-5 py-2 text-sm font-bold bg-[var(--primary)] text-[var(--bg-surface)] hover:brightness-110 rounded-lg shadow disabled:opacity-50 flex items-center gap-2"
+            disabled={sinAfp.length > 0 || faltantes.length === 0}
+            cargando={saving}
           >
             {saving
               ? "Generando..."
               : `Generar ${faltantes.length} borrador(es)`}
-          </button>
+          </B2BButton>
+        </>
+      }
+    >
+      <div className="space-y-6">
+      <p className="text-sm text-[var(--text-secondary)]">
+        El sistema generará en modo <strong>Borrador</strong> la liquidación
+        estándar (mes completo, sin horas extra ni bonos) de los
+        trabajadores activos que aún no tienen una en el período. Las
+        liquidaciones ya existentes no se tocan. Para ajustar un borrador
+        (horas extra, bonos, descuentos), vuelve a guardarlo con «Nueva
+        Liquidación» antes de emitirlo.
+      </p>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+          <span className="text-sm font-medium text-[var(--text-primary)]">
+            Total trabajadores activos
+          </span>
+          <span className="font-mono font-bold text-lg">
+            {trabajadores.length}
+          </span>
         </div>
-      </motion.div>
-    </div>
+
+        <div
+          className={`flex items-center justify-between p-3 rounded-lg border ${faltantes.length > 0 ? "border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]" : "border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]"}`}
+        >
+          <div className="flex items-center gap-2">
+            {faltantes.length > 0 ? (
+              <AlertTriangle
+                size={16}
+                className="text-[var(--status-warning)]"
+              />
+            ) : (
+              <CheckCircle
+                size={16}
+                className="text-[var(--status-success)]"
+              />
+            )}
+            <span
+              className={`text-sm font-medium ${faltantes.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}`}
+            >
+              Trabajadores sin liquidar este mes
+            </span>
+          </div>
+          <span className="font-mono font-bold">{faltantes.length}</span>
+        </div>
+
+        {sinCorreo.length > 0 && (
+          <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <AlertTriangle
+                size={16}
+                className="text-[var(--status-warning)]"
+              />
+              <span className="text-sm font-medium text-[var(--status-warning)]">
+                {sinCorreo.length} trabajador(es) sin correo registrado
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] pl-6">
+              No recibirán su liquidación por correo (entrarán a verla en el
+              portal con su RUT):{" "}
+              {sinCorreo
+                .slice(0, 5)
+                .map((t) => t.nombre)
+                .join(", ")}
+              {sinCorreo.length > 5 ? "…" : ""}. Agrega su correo en la
+              ficha si quieres que les llegue.
+            </p>
+          </div>
+        )}
+
+        {sinAfp.length > 0 && (
+          <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <X size={16} className="text-[var(--status-error)]" />
+              <span className="text-sm font-medium text-[var(--status-error)]">
+                Errores Críticos
+              </span>
+            </div>
+            <p className="text-xs text-[var(--status-error)] pl-6">
+              Hay {sinAfp.length} trabajador(es) con AFP sin definir o no
+              reconocida:{" "}
+              {sinAfp
+                .slice(0, 5)
+                .map((t) => t.nombre)
+                .join(", ")}
+              {sinAfp.length > 5 ? "…" : ""}. Corrige sus fichas antes de
+              continuar.
+            </p>
+          </div>
+        )}
+      </div>
+      </div>
+    </B2BModal>
   );
 }
 
@@ -845,6 +839,9 @@ function LiquidacionesInner() {
 
   const [valorUF, setValorUF] = useState<number | null>(null);
   const [utmVigente, setUtmVigente] = useState<number | null>(null);
+  // Renta mínima, topes y tasas AFP del período leídos de Previred por el cron
+  // (`null` = se usan los valores del código).
+  const [parametrosVivos, setParametrosVivos] = useState<ParametrosLiquidacionVivos | null>(null);
 
   // UF/UTM del período que se está viendo/cerrando (filtroPeriodo), no de
   // "hoy" — auditoría 2026-09-16: cerrar la nómina de un mes pasado usaba la
@@ -859,6 +856,16 @@ function LiquidacionesInner() {
         setUtmVigente(ind.utm || null);
         setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
       });
+    return () => {
+      cancelado = true;
+    };
+  }, [filtroPeriodo]);
+
+  useEffect(() => {
+    let cancelado = false;
+    parametrosLegalesService.getParaLiquidacion(filtroPeriodo).then((p) => {
+      if (!cancelado) setParametrosVivos(p);
+    });
     return () => {
       cancelado = true;
     };
@@ -1068,6 +1075,18 @@ function LiquidacionesInner() {
         },
       });
       const saved = await hrRepo.saveLiquidacion(payload, user);
+      // Los tratos que entraron a esta liquidación quedan marcados para no pagarse dos veces.
+      if (formData.registrosProduccionIds?.length) {
+        try {
+          await RegistroProduccionRepository.marcarLiquidados(
+            sesion.organizationId,
+            formData.registrosProduccionIds,
+            saved.id,
+          );
+        } catch {
+          toast.warning("Liquidación guardada, pero no se pudo marcar la producción como liquidada. Revísala antes de liquidar otra vez.");
+        }
+      }
       setItems((prev) => [saved, ...prev.filter((i) => i.id !== saved.id)]);
       setShowModal(false);
       setForm(emptyForm);
@@ -1170,6 +1189,7 @@ function LiquidacionesInner() {
     // dejar sin liquidar a los otros 141 el día del cierre de mes.
     const fallidos: { trabajador: string; motivo: string }[] = [];
     let count = 0;
+    let conTratos = 0;
 
     // Licencias y permisos del mes: la licencia y el permiso sin goce no los
     // remunera el empleador. Si no se pueden leer, se avisa y se sigue con los
@@ -1189,7 +1209,7 @@ function LiquidacionesInner() {
 
     for (const t of aLiquidar) {
       try {
-        const tasaInfo = getTasaAFP(t.afp);
+        const tasaInfo = conTasaVigente(getTasaAFP(t.afp), parametrosVivos);
         if (!tasaInfo) {
           fallidos.push({
             trabajador: t.nombre,
@@ -1227,10 +1247,46 @@ function LiquidacionesInner() {
           continue;
         }
 
+        // Tratos del período: solo producción VALIDADA y aún no liquidada. En el
+        // cierre masivo NO se calcula la semana corrida (depende de la
+        // distribución real de la jornada y del régimen de pago, que se confirman
+        // en la liquidación individual): el borrador lleva los tratos y se avisa.
+        let itemsTrato: ItemLiquidacion[] = [];
+        let idsTrato: string[] = [];
+        try {
+          const registrosTrato = await RegistroProduccionRepository.listarPorTrabajadorPeriodo(
+            organizationId,
+            t.id,
+            filtroPeriodo,
+          );
+          const propia = `${t.id}_${filtroPeriodo}`;
+          const variables = prepararVariablesLiquidacion({
+            trabajadorId: t.id,
+            periodo: filtroPeriodo,
+            regimen: t.sueldoBase > 0 ? "mensual_con_variable" : "solo_dia",
+            diasLaborablesSemana: 6,
+            festivos: [],
+            calendarioConfirmado: false,
+            registros: registrosTrato.map((r) =>
+              aRegistroVariable(r.liquidacionId === propia ? { ...r, liquidacionId: undefined } : r),
+            ),
+          });
+          itemsTrato = variables.items.filter((i) => i.origen === "trato");
+          idsTrato = variables.registrosIncluidos;
+        } catch (errTrato) {
+          console.error(`[Liquidaciones] No se pudieron leer los tratos de ${t.nombre}:`, errTrato);
+          fallidos.push({
+            trabajador: t.nombre,
+            motivo: "no se pudo leer la producción (tratos); genera su liquidación individual",
+          });
+          continue;
+        }
+
         const resultado = calcularLiquidacionCompleta({
           sueldoBase: t.sueldoBase,
           diasTrabajados: params.diasTrabajados,
           horasExtras: 0,
+          itemsHaberesImponibles: itemsTrato,
           itemsHaberesNoImponibles: params.itemsHaberesNoImponiblesContrato,
           tasaAFP: tasaInfo,
           tipoContrato: t.tipoContrato,
@@ -1238,7 +1294,9 @@ function LiquidacionesInner() {
           utmVigente: utmVigente ?? undefined,
           planIsapreUF: params.planIsapreUF,
           jornadaSemanalHoras: params.jornadaSemanalHoras,
-          immMensual: params.immMensual,
+          immMensual: parametrosVivos?.immMensual ?? params.immMensual,
+          topeImponibleUF: parametrosVivos?.topeImponibleUF,
+          topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
           periodo: params.periodo,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,
@@ -1266,6 +1324,17 @@ function LiquidacionesInner() {
 
         const saved = await hrRepo.saveLiquidacion(payload, user);
         count++;
+        if (idsTrato.length > 0) {
+          conTratos++;
+          try {
+            await RegistroProduccionRepository.marcarLiquidados(organizationId, idsTrato, saved.id);
+          } catch {
+            fallidos.push({
+              trabajador: t.nombre,
+              motivo: "borrador creado, pero no se pudo marcar su producción como liquidada: revísala",
+            });
+          }
+        }
 
         // Best-effort: el evento no debe abortar el cierre de nómina si falla.
         try {
@@ -1292,6 +1361,12 @@ function LiquidacionesInner() {
       }
     }
 
+    if (conTratos > 0) {
+      toast.info(
+        `${conTratos} borrador(es) incluyen tratos. La semana corrida (Art. 45 CT) NO se calculó en el cierre masivo: ábrelos para confirmarla.`,
+        { duration: 12000 },
+      );
+    }
     if (fallidos.length === 0) {
       toast.success(
         `${count} borradores de liquidación generados. Revísalos y emítelos desde la tabla.`,
@@ -1341,7 +1416,7 @@ function LiquidacionesInner() {
     for (const fila of filas) {
       const t = fila.trabajador;
       try {
-        const tasaInfo = getTasaAFP(t.afp);
+        const tasaInfo = conTasaVigente(getTasaAFP(t.afp), parametrosVivos);
         if (!tasaInfo) {
           fallidos.push({
             trabajador: t.nombre,
@@ -1425,7 +1500,9 @@ function LiquidacionesInner() {
           // jornada y mutual/CCAF salen de la ficha, el contrato y la empresa.
           planIsapreUF: params.planIsapreUF,
           jornadaSemanalHoras: params.jornadaSemanalHoras,
-          immMensual: params.immMensual,
+          immMensual: parametrosVivos?.immMensual ?? params.immMensual,
+          topeImponibleUF: parametrosVivos?.topeImponibleUF,
+          topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
           periodo: params.periodo,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,

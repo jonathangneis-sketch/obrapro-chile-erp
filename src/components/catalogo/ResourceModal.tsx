@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { Resource, ResourceCategory } from "@/types/apu";
-import { X, Save, AlertCircle } from "lucide-react";
+import { Save, AlertCircle } from "lucide-react";
 import { useAuthToken } from "@/hooks/useAuthToken";
+import { B2BButton, B2BModal } from "@/components/b2b";
 
 interface ResourceModalProps {
   isOpen: boolean;
@@ -89,8 +90,7 @@ export default function ResourceModal({
 
   if (!isOpen) return null;
 
-  const inputCls =
-    "w-full px-3 py-2 rounded-lg text-sm focus:outline-none transition-all";
+  const inputCls = "w-full px-3 py-2 text-sm focus:outline-none transition-all";
   const inputStyle = {
     background: "var(--bg-surface)",
     border: "1px solid var(--border-default)",
@@ -102,188 +102,158 @@ export default function ResourceModal({
     fontWeight: 500,
   };
 
+  const cerrar = () => {
+    if (!loading) onClose();
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] backdrop-blur-sm p-4">
-      <div
-        className="rounded-xl shadow-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
-        style={{
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border-default)",
-        }}
-      >
+    <B2BModal
+      abierto={true}
+      onCerrar={cerrar}
+      titulo={
+        isEditing
+          ? `Editar Recurso (${resource.codigo})`
+          : "Nuevo Recurso Maestro"
+      }
+      tamano="md"
+      cerrarAlClicFuera={false}
+      pie={
+        <>
+          <B2BButton
+            type="button"
+            variant="outline"
+            onClick={cerrar}
+            disabled={loading}
+          >
+            Cancelar
+          </B2BButton>
+          <B2BButton
+            type="submit"
+            form="form-recurso-maestro"
+            variant="primary"
+            icon={Save}
+            cargando={loading}
+          >
+            {loading ? "Guardando..." : "Guardar Recurso"}
+          </B2BButton>
+        </>
+      }
+    >
+      {error && (
         <div
-          className="flex justify-between items-center gap-3 p-4 sm:p-5"
+          className="p-4 mb-4 text-sm flex gap-2"
           style={{
-            borderBottom: "1px solid var(--border-subtle)",
-            background: "var(--bg-elevated)",
+            background:
+              "color-mix(in srgb, var(--status-error) 8%, transparent)",
+            color: "var(--status-error)",
+            border:
+              "1px solid color-mix(in srgb, var(--status-error) 20%, transparent)",
           }}
         >
-          <h2
-            className="text-xl font-semibold"
-            style={{ color: "var(--text-primary)" }}
-          >
-            {isEditing
-              ? `Editar Recurso (${resource.codigo})`
-              : "Nuevo Recurso Maestro"}
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 shrink-0 rounded-full transition-colors"
-            style={{ color: "var(--text-muted)" }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.background = "var(--bg-base)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = "transparent")
-            }
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          <p>{error}</p>
+        </div>
+      )}
+
+      <form
+        id="form-recurso-maestro"
+        onSubmit={handleSubmit}
+        className="space-y-4"
+      >
+        <div>
+          <label className="block mb-1" style={labelStyle}>
+            Descripción
+          </label>
+          <input
+            required
+            type="text"
+            placeholder="Ej: Hormigón G25"
+            value={descripcion}
+            onChange={(e) => setDescripcion(e.target.value)}
+            className={inputCls}
+            style={inputStyle}
+          />
         </div>
 
-        {error && (
-          <div
-            className="p-4 mx-5 mt-5 text-sm rounded-lg flex gap-2"
-            style={{
-              background: "rgba(239,68,68,0.08)",
-              color: "#dc2626",
-              border: "1px solid rgba(239,68,68,0.2)",
-            }}
-          >
-            <AlertCircle className="w-5 h-5 shrink-0" />
-            <p>{error}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block mb-1" style={labelStyle}>
-              Descripción
+              Categoría
+            </label>
+            <select
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value as ResourceCategory)}
+              className={inputCls}
+              style={inputStyle}
+            >
+              <option value="MATERIAL">Material</option>
+              <option value="MANO_OBRA">Mano de Obra</option>
+              <option value="EQUIPO">Equipo</option>
+              <option value="SUBCONTRATO">Subcontrato</option>
+            </select>
+          </div>
+          <div>
+            <label className="block mb-1" style={labelStyle}>
+              Unidad
             </label>
             <input
               required
               type="text"
-              placeholder="Ej: Hormigón G25"
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
+              placeholder="Ej: m3, hh, día"
+              value={unidad}
+              onChange={(e) => setUnidad(e.target.value)}
               className={inputCls}
               style={inputStyle}
             />
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block mb-1" style={labelStyle}>
-                Categoría
-              </label>
-              <select
-                value={categoria}
-                onChange={(e) =>
-                  setCategoria(e.target.value as ResourceCategory)
-                }
-                className={inputCls}
-                style={inputStyle}
-              >
-                <option value="MATERIAL">Material</option>
-                <option value="MANO_OBRA">Mano de Obra</option>
-                <option value="EQUIPO">Equipo</option>
-                <option value="SUBCONTRATO">Subcontrato</option>
-              </select>
-            </div>
-            <div>
-              <label className="block mb-1" style={labelStyle}>
-                Unidad
-              </label>
-              <input
-                required
-                type="text"
-                placeholder="Ej: m3, hh, día"
-                value={unidad}
-                onChange={(e) => setUnidad(e.target.value)}
-                className={inputCls}
-                style={inputStyle}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block mb-1" style={labelStyle}>
-                Precio Base (CLP)
-              </label>
-              <input
-                required
-                type="number"
-                min="0"
-                step="1"
-                placeholder="0"
-                value={precioBase}
-                onChange={(e) => setPrecioBase(e.target.value)}
-                className={inputCls}
-                style={inputStyle}
-              />
-            </div>
-            <div>
-              <label className="block mb-1" style={labelStyle}>
-                Proveedor (Opcional)
-              </label>
-              <input
-                type="text"
-                placeholder="Ej: Melon, Sodimac"
-                value={proveedor}
-                onChange={(e) => setProveedor(e.target.value)}
-                className={inputCls}
-                style={inputStyle}
-              />
-            </div>
-          </div>
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block mb-1" style={labelStyle}>
-              Observaciones
+              Precio Base (CLP)
             </label>
-            <textarea
-              rows={2}
-              placeholder="Notas internas..."
-              value={observaciones}
-              onChange={(e) => setObservaciones(e.target.value)}
-              className={`${inputCls} resize-none`}
+            <input
+              required
+              type="number"
+              min="0"
+              step="1"
+              placeholder="0"
+              value={precioBase}
+              onChange={(e) => setPrecioBase(e.target.value)}
+              className={inputCls}
               style={inputStyle}
             />
           </div>
-
-          <div
-            className="pt-4 mt-2 flex flex-wrap justify-end gap-3"
-            style={{ borderTop: "1px solid var(--border-subtle)" }}
-          >
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
-              style={{ color: "var(--text-secondary)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--bg-elevated)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "transparent")
-              }
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 text-sm font-medium rounded-lg transition-opacity flex items-center gap-2 disabled:opacity-50"
-              style={{ background: "var(--primary)", color: "#fff" }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-            >
-              <Save className="w-4 h-4" />
-              {loading ? "Guardando..." : "Guardar Recurso"}
-            </button>
+          <div>
+            <label className="block mb-1" style={labelStyle}>
+              Proveedor (Opcional)
+            </label>
+            <input
+              type="text"
+              placeholder="Ej: Melon, Sodimac"
+              value={proveedor}
+              onChange={(e) => setProveedor(e.target.value)}
+              className={inputCls}
+              style={inputStyle}
+            />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <div>
+          <label className="block mb-1" style={labelStyle}>
+            Observaciones
+          </label>
+          <textarea
+            rows={2}
+            placeholder="Notas internas..."
+            value={observaciones}
+            onChange={(e) => setObservaciones(e.target.value)}
+            className={`${inputCls} resize-none`}
+            style={inputStyle}
+          />
+        </div>
+      </form>
+    </B2BModal>
   );
 }

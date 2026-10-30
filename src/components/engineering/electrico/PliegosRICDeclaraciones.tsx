@@ -227,7 +227,7 @@ export default function PliegosRICDeclaraciones({
   };
 
   return (
-    <B2BPanel className="p-4 @xl:p-5" marcas>
+    <B2BPanel relleno="normal" marcas>
       <div className="mb-2">
         <h3
           className="text-[13px] font-semibold"

@@ -10,10 +10,16 @@ export const V_MAX_EXTERIOR_MS = 2.5; // tuberías exteriores y distribución pr
 export const V_MAX_INTERIOR_MS = 2.0; // red interior
 
 /**
- * Art. 52 d.a — presión mínima en el artefacto más desfavorable.
- * OJO: en el PDF consolidado del DS 50 la cifra para redes alimentadas desde la
- * matriz está en blanco ("una presión menor a ___ mca"). Se mantiene 4 m.c.a.,
- * el valor que ya usaba el código; confirmar con el texto oficial vigente.
+ * Art. 52 d.a — presión mínima en el artefacto más desfavorable, red alimentada
+ * desde la matriz.
+ *
+ * ⚠ SIN FUENTE. En el texto oficial del DS 50 (RIDAA, Título III, letra d.a) la
+ * cifra está en blanco: «una presión menor a ___ mca para IDAP alimentadas desde
+ * la matriz» (confirmado en la imagen de la pág. 24 del PDF, no es un error de
+ * lectura). El valor 4 m.c.a. es el que ya usaba el código y se conserva SOLO
+ * como referencia para avisar «verificar». Nunca decide cumple / no cumple: la
+ * cifra normativa está en la NCh 2485 (norma de pago del INN, no disponible).
+ * Para decidir usar `presionMinNormativaArtefactoMca`, que devuelve `null` aquí.
  */
 export const P_MIN_ARTEFACTO_MATRIZ_MCA = 4;
 /** Art. 52 d.a — abastecimiento por medios mecánicos. */
@@ -30,31 +36,99 @@ export function qmpFormula(qiTotalLmin: number): number {
 export interface QMPRIDAA {
   /** gasto instalado ΣQI, L/min */
   qi: number;
-  /** gasto máximo probable de diseño, L/min */
+  /**
+   * GASTO DE DISEÑO adoptado, L/min (Art. 52 b.d). El nombre `qmp` es histórico
+   * y lo siguen leyendo el medidor, el verificador y el motor; NO es siempre el
+   * QMP de la fórmula: ver `qmpFormula`. Para mostrar, usar `gastoDiseno`.
+   */
   qmp: number;
+  /** Q.M.P. por la fórmula del Art. 52 b.b (grifería corriente), L/min. */
+  qmpFormula: number;
+  /** Gasto de diseño adoptado, L/min (mismo valor que `qmp`). */
+  gastoDiseno: number;
+  /** En qué se apoya el gasto de diseño. */
+  baseDiseno: "SIN_ARTEFACTOS" | "FORMULA" | "GASTO_INSTALADO" | "PISO_DOS_MAYORES";
+  /**
+   * true cuando el gasto de diseño difiere del Q.M.P. de la fórmula. El Art. 52
+   * b.d lo permite, pero su valor debe justificarlo el proyectista y su máximo
+   * (el gasto instalado) debe ser aceptado en forma expresa por el prestador y
+   * quedar anotado en el plano.
+   */
+  difiereDelQMP: boolean;
+  /** Pendientes que la memoria debe mostrar (vacío si el diseño usa el QMP). */
+  pendientes: string[];
   nArtefactos: number;
   regla: "SIN_ARTEFACTOS" | "UN_ARTEFACTO" | "DOS_ARTEFACTOS" | "FORMULA";
 }
 
+const EPS_Q = 1e-9;
+
 /**
- * Q.M.P. de un conjunto de artefactos con grifería corriente.
- *  - 1 y 2 artefactos: QMP = ΣQI (excepción de NCh 2485, en la que el diseño
- *    no puede ser menor al gasto instalado; la fórmula entrega menos).
- *  - ≥ 3 artefactos: la fórmula del Art. 52 b.b, acotada por arriba por el
- *    gasto instalado (Art. 52 b.d: el máximo de diseño es el gasto instalado) y
- *    por abajo por los dos artefactos de mayor consumo (resguardo de ingeniería,
- *    no exigencia literal del reglamento).
+ * Gasto de diseño de un conjunto de artefactos con grifería corriente.
+ *
+ *  - Q.M.P. (Art. 52 b.b) = 1,7391 · QI^0,6891, solo ramales con grifería
+ *    corriente (con válvulas automáticas rige el fabricante, b.c).
+ *  - Gasto de diseño (Art. 52 b.d): «se podrá emplear un gasto de diseño
+ *    diferente al gasto máximo probable. Su valor mínimo deberá ser debidamente
+ *    justificado por el proyectista y su máximo corresponderá al gasto
+ *    instalado, el que deberá ser aceptado en forma expresa por el Prestador,
+ *    todo lo cual quedará establecido en el plano del proyecto».
+ *
+ * Reglas aplicadas aquí:
+ *  - 1 y 2 artefactos: gasto de diseño = ΣQI (el máximo que admite b.d; la
+ *    fórmula entrega menos que el consumo de esos artefactos usados a la vez).
+ *  - ≥ 3 artefactos: QMP de la fórmula, con piso igual a los dos artefactos de
+ *    mayor consumo (resguardo de ingeniería; NO es exigencia literal del
+ *    reglamento) y tope en el gasto instalado.
+ * Cada vez que el gasto de diseño difiere del QMP queda un pendiente explícito.
  */
 export function qmpRIDAA(qis: number[]): QMPRIDAA {
   const lista = qis.filter((q) => q > 0).sort((a, b) => b - a);
   const qi = lista.reduce((s, q) => s + q, 0);
   const n = lista.length;
-  if (n === 0) return { qi: 0, qmp: 0, nArtefactos: 0, regla: "SIN_ARTEFACTOS" };
-  if (n === 1) return { qi, qmp: qi, nArtefactos: 1, regla: "UN_ARTEFACTO" };
-  if (n === 2) return { qi, qmp: qi, nArtefactos: 2, regla: "DOS_ARTEFACTOS" };
+  if (n === 0) {
+    return {
+      qi: 0, qmp: 0, qmpFormula: 0, gastoDiseno: 0, baseDiseno: "SIN_ARTEFACTOS",
+      difiereDelQMP: false, pendientes: [], nArtefactos: 0, regla: "SIN_ARTEFACTOS",
+    };
+  }
   const f = qmpFormula(qi);
-  const piso = lista[0] + lista[1];
-  return { qi, qmp: Math.min(qi, Math.max(f, piso)), nArtefactos: n, regla: "FORMULA" };
+  let diseno: number;
+  let base: QMPRIDAA["baseDiseno"];
+  let regla: QMPRIDAA["regla"];
+  if (n <= 2) {
+    diseno = qi;
+    base = "GASTO_INSTALADO";
+    regla = n === 1 ? "UN_ARTEFACTO" : "DOS_ARTEFACTOS";
+  } else {
+    const piso = lista[0] + lista[1];
+    regla = "FORMULA";
+    const sinTope = Math.max(f, piso);
+    if (qi < sinTope - EPS_Q) {
+      diseno = qi;
+      base = "GASTO_INSTALADO";
+    } else if (piso > f + EPS_Q) {
+      diseno = piso;
+      base = "PISO_DOS_MAYORES";
+    } else {
+      diseno = f;
+      base = "FORMULA";
+    }
+  }
+  const difiere = Math.abs(diseno - f) > EPS_Q;
+  const pendientes: string[] = [];
+  if (difiere) {
+    pendientes.push(
+      `Gasto de diseño ${diseno.toFixed(1)} L/min distinto del QMP ${f.toFixed(1)} L/min (Art. 52 b.d): el proyectista debe justificarlo.`,
+    );
+    pendientes.push(
+      "Aceptación expresa del prestador (empresa sanitaria) del gasto de diseño, y anotarlo en el plano (Art. 52 b.d).",
+    );
+  }
+  return {
+    qi, qmp: diseno, qmpFormula: f, gastoDiseno: diseno, baseDiseno: base,
+    difiereDelQMP: difiere, pendientes, nArtefactos: n, regla,
+  };
 }
 
 export interface SeleccionMedidor {
@@ -125,8 +199,23 @@ export function velocidadMaxMs(esInterior: boolean): number {
   return esInterior ? V_MAX_INTERIOR_MS : V_MAX_EXTERIOR_MS;
 }
 
+/**
+ * Presión de REFERENCIA en el artefacto más desfavorable. Con medios mecánicos
+ * es la cifra del Art. 52 d.a (7 m.c.a.); desde la matriz es el valor sin fuente
+ * de `P_MIN_ARTEFACTO_MATRIZ_MCA`. Sirve para mostrar y avisar, no para decidir.
+ */
 export function presionMinArtefactoMca(abastecimiento: "MATRIZ" | "MECANICO"): number {
   return abastecimiento === "MECANICO" ? P_MIN_ARTEFACTO_MECANICO_MCA : P_MIN_ARTEFACTO_MATRIZ_MCA;
+}
+
+/**
+ * Presión mínima que SÍ está en el texto oficial y por tanto puede decidir
+ * cumple / no cumple: 7 m.c.a. con medios mecánicos (Art. 52 d.a). Desde la
+ * matriz la cifra está en blanco en el reglamento (depende de la NCh 2485):
+ * devuelve `null` y el resultado debe quedar «verificar».
+ */
+export function presionMinNormativaArtefactoMca(abastecimiento: "MATRIZ" | "MECANICO"): number | null {
+  return abastecimiento === "MECANICO" ? P_MIN_ARTEFACTO_MECANICO_MCA : null;
 }
 
 /** Art. 52 c.c — filtro de rejilla antes del medidor en arranques ≥ 50 mm. */

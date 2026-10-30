@@ -37,7 +37,7 @@ export default function PasoDatosGas({
       />
 
       {/* Datos específicos de Gas */}
-      <B2BPanel className="grid gap-4 p-4 @xl:grid-cols-2">
+      <B2BPanel relleno="normal" className="grid gap-4 @xl:grid-cols-2">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] @xl:col-span-2">
           Parámetros de diseño
         </p>

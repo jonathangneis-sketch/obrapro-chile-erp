@@ -241,7 +241,7 @@ export default function EstructuralPage() {
             estructural. DS N°10/2018 y LGUC Art. 17 lo exigen; no es una
             formalidad de la interfaz.
           */}
-        <B2BPanel marcas className="p-4 @xl:p-5">
+        <B2BPanel relleno="normal" marcas>
           <div className="flex items-start gap-3">
             <AlertTriangle
               size={18}
@@ -277,7 +277,7 @@ export default function EstructuralPage() {
           </div>
         </B2BPanel>
 
-        <B2BPanel className="p-4">
+        <B2BPanel relleno="normal">
           <p
             className="text-[12px] leading-relaxed"
             style={{ color: "var(--text-secondary)" }}

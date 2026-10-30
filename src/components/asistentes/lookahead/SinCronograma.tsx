@@ -6,7 +6,7 @@ import { botonSecundarioClase } from "./estilos";
 /** Estado vacío honesto: sin cronograma no hay lookahead, y se explica cómo cargarlo. */
 export function SinCronograma({ proyectoId, importador }: { proyectoId: string; importador: React.ReactNode }) {
   return (
-    <B2BPanel vacio className="space-y-4 p-6">
+    <B2BPanel relleno="amplio" vacio className="space-y-4">
       <CalendarRange size={22} className="text-[var(--text-muted)]" aria-hidden />
       <div>
         <p className="font-display text-lg font-semibold text-[var(--text-primary)]">Esta obra todavía no tiene cronograma</p>

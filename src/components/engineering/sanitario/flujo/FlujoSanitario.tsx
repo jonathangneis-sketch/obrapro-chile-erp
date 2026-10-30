@@ -189,6 +189,7 @@ export default function FlujoSanitario({ projectId }: { projectId: string }) {
 
       {pasoActual === "calculo" && (
         <PasoCalculoSanitario
+          projectId={projectId}
           artefactosAguaCount={flujo.artefactosAguaCount}
           tramosAlcantarilladoCount={flujo.tramosAlcantarilladoCount}
           claseRIDAA={flujo.claseRIDAA}

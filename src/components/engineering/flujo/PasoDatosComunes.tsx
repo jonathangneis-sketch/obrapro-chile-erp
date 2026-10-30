@@ -49,7 +49,7 @@ export default function PasoDatosComunes({
 
   return (
     <div className="grid gap-6">
-      <B2BPanel className="grid gap-4 p-4 @2xl:grid-cols-2">
+      <B2BPanel relleno="normal" className="grid gap-4 @2xl:grid-cols-2">
         <B2BField
           id={`${prefijo}-propietario`}
           label="Propietario o mandante"
@@ -124,7 +124,7 @@ export default function PasoDatosComunes({
         </div>
       </B2BPanel>
 
-      <B2BPanel className="grid gap-4 p-4 @2xl:grid-cols-2">
+      <B2BPanel relleno="normal" className="grid gap-4 @2xl:grid-cols-2">
         <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] @2xl:col-span-2">
           Profesional responsable
         </h3>

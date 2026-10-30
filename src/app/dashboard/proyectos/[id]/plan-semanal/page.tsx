@@ -18,7 +18,6 @@ import {
   ListTodo,
   Activity,
   ArrowRight,
-  X
 } from "lucide-react";
 import { TarjetaLean, EstadoTarjetaLean } from "@/types/leanTypes";
 import {
@@ -33,6 +32,8 @@ import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface MiembroAsignable {
   uid: string;
@@ -557,105 +558,97 @@ export default function PlanSemanalPage() {
       </div>
       {/* ── MODAL NUEVA TAREA ── */}
       {mostrarModalNueva && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] p-0 sm:p-4"
-          onClick={() => setMostrarModalNueva(false)}
-        >
-          <div
-            className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b-2 border-[var(--text-primary)] pb-3 mb-5">
-              <h2 className="font-mono font-black text-lg uppercase tracking-tighter">Nueva Tarea</h2>
-              <button onClick={() => setMostrarModalNueva(false)} aria-label="Cerrar">
-                <X size={18} />
-              </button>
-            </div>
-            <div className="space-y-4">
-              <div>
-                <label className={labelClase}>Vincular a tarea del Gantt (opcional)</label>
-                <select
-                  className={inputClase}
-                  value={nuevaTarea.tareaGanttId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    const t = tareasGantt.find((x) => x.id === id);
-                    setNuevaTarea((p) => ({
-                      ...p,
-                      tareaGanttId: id,
-                      nombreTarea: p.nombreTarea || t?.nombre || "",
-                    }));
-                  }}
-                >
-                  <option value="">Sin vincular</option>
-                  {tareasGantt.map((t) => (
-                    <option key={t.id} value={t.id}>{t.nombre}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClase}>Nombre de la tarea</label>
-                <input
-                  className={inputClase}
-                  value={nuevaTarea.nombreTarea}
-                  onChange={(e) => setNuevaTarea((p) => ({ ...p, nombreTarea: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className={labelClase}>Descripción</label>
-                <textarea
-                  rows={3}
-                  className={inputClase}
-                  value={nuevaTarea.descripcion}
-                  onChange={(e) => setNuevaTarea((p) => ({ ...p, descripcion: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className={labelClase}>Cuadrilla</label>
-                <input
-                  className={inputClase}
-                  value={nuevaTarea.cuadrilla}
-                  onChange={(e) => setNuevaTarea((p) => ({ ...p, cuadrilla: e.target.value }))}
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelClase}>Inicio propuesto</label>
-                  <input
-                    type="date"
-                    className={inputClase}
-                    value={nuevaTarea.fechaInicioPropuesta}
-                    onChange={(e) => setNuevaTarea((p) => ({ ...p, fechaInicioPropuesta: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className={labelClase}>Término propuesto</label>
-                  <input
-                    type="date"
-                    className={inputClase}
-                    value={nuevaTarea.fechaFinPropuesta}
-                    onChange={(e) => setNuevaTarea((p) => ({ ...p, fechaFinPropuesta: e.target.value }))}
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
-              <button
-                onClick={() => setMostrarModalNueva(false)}
-                className="h-11 px-5 border-2 border-[var(--text-primary)] font-mono font-black text-xs uppercase"
-              >
+        <B2BModal
+          abierto={true}
+          onCerrar={() => setMostrarModalNueva(false)}
+          titulo="Nueva Tarea"
+          icono={Plus}
+          tamano="md"
+          pie={
+            <>
+              <B2BButton type="button" variant="outline" onClick={() => setMostrarModalNueva(false)}>
                 Cancelar
-              </button>
-              <button
+              </B2BButton>
+              <B2BButton
+                type="button"
+                variant="primary"
                 onClick={handleCrearTarjeta}
-                disabled={guardandoNueva}
-                className="h-11 px-5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black text-xs uppercase shadow-[4px_4px_0px_0px_var(--accent)] disabled:opacity-50"
+                cargando={guardandoNueva}
               >
                 {guardandoNueva ? "Guardando..." : "Crear Tarea"}
-              </button>
+              </B2BButton>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <div>
+              <label className={labelClase}>Vincular a tarea del Gantt (opcional)</label>
+              <select
+                className={inputClase}
+                value={nuevaTarea.tareaGanttId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const t = tareasGantt.find((x) => x.id === id);
+                  setNuevaTarea((p) => ({
+                    ...p,
+                    tareaGanttId: id,
+                    nombreTarea: p.nombreTarea || t?.nombre || "",
+                  }));
+                }}
+              >
+                <option value="">Sin vincular</option>
+                {tareasGantt.map((t) => (
+                  <option key={t.id} value={t.id}>{t.nombre}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClase}>Nombre de la tarea</label>
+              <input
+                className={inputClase}
+                value={nuevaTarea.nombreTarea}
+                onChange={(e) => setNuevaTarea((p) => ({ ...p, nombreTarea: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClase}>Descripción</label>
+              <textarea
+                rows={3}
+                className={inputClase}
+                value={nuevaTarea.descripcion}
+                onChange={(e) => setNuevaTarea((p) => ({ ...p, descripcion: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClase}>Cuadrilla</label>
+              <input
+                className={inputClase}
+                value={nuevaTarea.cuadrilla}
+                onChange={(e) => setNuevaTarea((p) => ({ ...p, cuadrilla: e.target.value }))}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelClase}>Inicio propuesto</label>
+                <input
+                  type="date"
+                  className={inputClase}
+                  value={nuevaTarea.fechaInicioPropuesta}
+                  onChange={(e) => setNuevaTarea((p) => ({ ...p, fechaInicioPropuesta: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className={labelClase}>Término propuesto</label>
+                <input
+                  type="date"
+                  className={inputClase}
+                  value={nuevaTarea.fechaFinPropuesta}
+                  onChange={(e) => setNuevaTarea((p) => ({ ...p, fechaFinPropuesta: e.target.value }))}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        </B2BModal>
       )}
 
       <MobileFieldNav projectId={projectId} />

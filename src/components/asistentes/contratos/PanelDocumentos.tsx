@@ -205,7 +205,7 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
   return (
     <div className="space-y-4">
       {editable && (
-        <B2BPanel className="p-4 @md:p-5">
+        <B2BPanel relleno="normal">
           <form onSubmit={enviar} className="space-y-4" aria-label="Agregar documentos a la revisión">
             <div>
               <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">Agregar documentos</h3>
@@ -313,7 +313,7 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
       )}
 
       {documentos.length === 0 ? (
-        <B2BPanel vacio className="p-5 text-center">
+        <B2BPanel relleno="normal" vacio className="text-center">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Todavía no hay documentos</p>
           <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">Sube las bases, el contrato, las adendas y las respuestas a consultas para que el asistente los revise juntos.</p>
         </B2BPanel>

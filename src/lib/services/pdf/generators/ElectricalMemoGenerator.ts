@@ -11,6 +11,13 @@ import {
 import { BOMItemV1 } from "@/types/engineering";
 import { renderTablaHallazgos } from "./tablaHallazgos";
 import type { HallazgoRIC } from "@/lib/electrico/pliegos/verificador";
+import {
+  LIMITE_CAIDA_TOTAL_PCT,
+  LIMITE_CAIDA_TRAMO_PCT,
+  verificarCaidaAcumulada,
+} from "@/lib/electrico/pliegos/caidaTension";
+import { cubicarTablero, FUENTE_CUBICACION } from "@/lib/electrico/cubicacion";
+import { cuadroCargasAnexo184 } from "@/lib/electrico/cuadroAnexo184";
 
 // ── Payloads de cálculos complementarios ─────────────────────────────────────
 
@@ -291,31 +298,32 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
 
     this.doc.setFontSize(11);
     this.doc.setFont("helvetica", "normal");
-    const indice = `1 CAPÍTULO 1: DESCRIPCIÓN DE LA OBRA .......................................................................... 3
-1.1 OBJETIVO DEL PROYECTO ......................................................................................... 3
-1.2 ALCANCE DE LOS TRABAJOS ................................................................................... 3
-1.3 DESTINO DE LAS INSTALACIONES .......................................................................... 3
-1.4 DESCRIPCIÓN DEL SUMINISTRO Y EMPALME ........................................................ 3
-1.5 CUADRO DE POTENCIAS ............................................................................................ 3
+    // Numeración de la memoria = contenido obligatorio de RIC N°18 6.2
+    // (6.1.1 son las cuatro partes del proyecto, no el contenido de la memoria).
+    const indice = `6.2.2 DESCRIPCIÓN DE LA OBRA
+    a) Objetivo · b) Alcance · c) Destino · d) Suministro y empalme · e) Potencias
 
-2 CAPÍTULO 2: CÁLCULOS JUSTIFICATIVOS ....................................................................... 4
-2.1 CÁLCULO DE ALIMENTADORES Y CONDUCTORES ................................................ 4
-2.2 CÁLCULO DE CAÍDA DE TENSIÓN ............................................................................ 4
-2.3 DIMENSIONAMIENTO DE PROTECCIONES ............................................................. 5
-2.4 DISEÑO Y CÁLCULO DE OCUPACIÓN DE CANALIZACIONES ................................ 5
-2.5 DISEÑO DEL SISTEMA DE PUESTA A TIERRA (SPT) ............................................. 5
+6.2.3 CÁLCULOS JUSTIFICATIVOS
+    6.2.3.2.3 Alimentadores y conductores
+    6.2.3.2.5 Caídas de tensión de alimentadores y circuitos finales
+    6.2.3.2.2 Intensidades de corriente y protecciones
+    6.2.3.2.4 Canalizaciones
+    6.2.3.2.7 Cortocircuito (nivel informado por la distribuidora)
+    Puesta a tierra (RIC N°06; 6.2.3.2.8 si P > 20 kW o empalme MT)
 
-3 CAPÍTULO 3: ESPECIFICACIONES TÉCNICAS (EETT) .................................................... 6
-3.1 NORMATIVA Y REGLAMENTACIÓN .......................................................................... 6
-3.2 CARACTERÍSTICAS DE LOS MATERIALES .............................................................. 6
-3.3 CRITERIOS DE MONTAJE Y EJECUCIÓN ................................................................ 7
-3.4 PRUEBAS Y ENSAYOS DE PUESTA EN SERVICIO ................................................. 7
+6.2.4 ESPECIFICACIONES TÉCNICAS
+    a) Normativa · b) Materiales · c) Montaje · d) Ensayos
 
-4 CAPÍTULO 4: CUBICACIÓN Y CUADRO DE CARGAS ...................................................... 8
-4.1 CUADRO DE CARGAS NORMATIVO ......................................................................... 8
-4.2 CUBICACIÓN DE MATERIALES ................................................................................. 9
-4.3 DIAGRAMA UNILINEAL .............................................................................................. 10
-4.4 CIERRE Y FIRMA DEL INSTALADOR ........................................................................ 10`;
+6.2.3.2.1 ANÁLISIS DE CARGAS — CUADROS DEL ANEXO 18.4
+    Figuras 18.4.1, 18.4.2, 18.4.4 y 18.4.5
+
+6.2.5 CUBICACIÓN DE MATERIALES
+
+DIAGRAMA UNILINEAL (RIC N°18 6.3.15) · FIRMA DEL INSTALADOR
+
+VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
+
+6.2.6 INFORME DE VERIFICACIÓN INICIAL (se adjunta por separado, RIC N°19)`;
 
     const lines = this.doc.splitTextToSize(indice, 170);
     this.doc.text(lines, 20, 60);
@@ -339,29 +347,41 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     return yPos + (isSub ? 10 : 12) + lines.length * 4.5;
   }
 
+  /** Salta de página si quedan menos de `alto` mm útiles. */
+  private asegurarEspacio(
+    data: ElectricalMemoPayload,
+    y: number,
+    alto: number,
+  ): number {
+    if (y + alto <= 280) return y;
+    this.doc.addPage();
+    this.drawHeader(data);
+    return 40;
+  }
+
   private renderCapitulo1(data: ElectricalMemoPayload) {
     this.doc.addPage();
     this.drawHeader(data);
 
     let y = 40;
-    y = this.writeSection("CAPÍTULO 1: DESCRIPCIÓN DE LA OBRA", "", y);
+    y = this.writeSection("6.2.2 DESCRIPCIÓN DE LA OBRA (RIC N°18 6.2.2)", "", y);
 
     y = this.writeSection(
-      "1.1. Objetivo del Proyecto",
+      "6.2.2 a) Objetivo del Proyecto",
       "El presente documento tiene por objeto describir y justificar matemáticamente el diseño y montaje de la instalación eléctrica para obtener la autorización SEC TE-1 correspondiente a las obras del proyecto.",
       y,
       true,
     );
 
     y = this.writeSection(
-      "1.2. Alcance de los Trabajos",
+      "6.2.2 b) Alcance de los Trabajos",
       "El proyecto comprende la ejecución de la instalación eléctrica de consumo en baja tensión, desde el punto de empalme hasta el último de los circuitos derivados de alumbrado y fuerza, abarcando todas las áreas correspondientes a la obra proyectada.",
       y,
       true,
     );
 
     y = this.writeSection(
-      "1.3. Destino de las Instalaciones",
+      "6.2.2 c) Destino de las Instalaciones",
       `El inmueble se clasifica según lo establecido en el Pliego Técnico Normativo RIC N°10, correspondiendo al destino definido en los antecedentes del proyecto (${data.dom?.destinoEdificacion || "Residencial/Comercial"}).`,
       y,
       true,
@@ -372,7 +392,7 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
         ? "Trifásico (380 V)"
         : "Monofásico (220 V)";
     y = this.writeSection(
-      "1.4. Descripción del Suministro y Empalme",
+      "6.2.2 d) Descripción del Suministro y Empalme",
       `El suministro será provisto desde la red de distribución pública en baja tensión.
 • Tensión y Fases: Sistema ${fases} a una frecuencia de 50 Hz.
 • Ubicación del Medidor: Se proyecta ubicado en la línea oficial de cierro para asegurar el libre acceso de la empresa distribuidora.`,
@@ -387,7 +407,7 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
       ? (data.auditResult.potenciaDemandadaWatts / 1000).toFixed(2)
       : "0.00";
     y = this.writeSection(
-      "1.5. Cuadro de Potencias",
+      "6.2.2 e) Cuadro de Potencias",
       `De acuerdo al cuadro de cargas normativo, el proyecto presenta:
 • Potencia Total Instalada (PTI): ${pti} kW.
 • Potencia Máxima Demandada (PMD): ${pmd} kW (Considerando factores de diversidad/simultaneidad aplicados).`,
@@ -401,7 +421,7 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     this.drawHeader(data);
 
     let y = 40;
-    y = this.writeSection("CAPÍTULO 2: CÁLCULOS JUSTIFICATIVOS", "", y);
+    y = this.writeSection("6.2.3 CÁLCULOS JUSTIFICATIVOS (RIC N°18 6.2.3)", "", y);
 
     if (data.alimentadorData) {
       const alim = data.alimentadorData;
@@ -420,7 +440,7 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
           : `ΔV = (2 × L × I × ρ) / S`;
 
       y = this.writeSection(
-        "2.1. Cálculo del Alimentador General",
+        "6.2.3.2.3 Cálculo del Alimentador General",
         `Para el cálculo del alimentador principal, se consideran los siguientes datos de diseño:
 • Potencia Demandada: ${(alim.potenciaDemandadaW / 1000).toFixed(2)} kW
 • Voltaje Nominal: ${v} V
@@ -433,43 +453,60 @@ ${calcI}
 B) Selección de la Sección del Conductor por Capacidad de Transporte
 De acuerdo a la Tabla 4.4 del Pliego RIC N°04, se selecciona un conductor libre de halógenos de sección ${alim.seccionMm2} mm².
 Aplicando los factores de corrección por temperatura y agrupamiento, se obtiene una capacidad corregida (Iz) de ${alim.izCorregidaA.toFixed(2)} A.
-Evaluación: Iz (${alim.izCorregidaA.toFixed(2)} A) ≥ Ib (${alim.corrienteA.toFixed(2)} A) → CUMPLE.`,
+Evaluación: Iz (${alim.izCorregidaA.toFixed(2)} A) ${alim.izCorregidaA >= alim.corrienteA ? "≥" : "<"} Ib (${alim.corrienteA.toFixed(2)} A) → ${alim.izCorregidaA >= alim.corrienteA ? "CUMPLE" : "NO CUMPLE"}.`,
+        y,
+        true,
+      );
+
+      // RIC N°03 5.1.3: alimentador ≤ 3 % y total (alimentador + circuito más
+      // desfavorable) ≤ 5 %. La conclusión depende del resultado, no se afirma.
+      const acumulada = verificarCaidaAcumulada({
+        caidaAlimentadorPct: alim.voltageDropPct,
+        circuitos: (data.auditResult?.circuitResults ?? []).map((r) => ({
+          id:
+            data.auditResult?.computedTablero.circuits.find(
+              (c) => c.id === r.circuitId,
+            )?.name || r.circuitId,
+          caidaPct: r.voltageDropPercent,
+        })),
+      });
+      const peor = acumulada.peor;
+      const textoTotal =
+        peor && peor.totalPct !== null
+          ? `• Punto más desfavorable: ${peor.id} — alimentador ${alim.voltageDropPct.toFixed(2)} % + circuito ${(peor.caidaCircuitoPct ?? 0).toFixed(2)} % = ${peor.totalPct.toFixed(2)} % (máx. ${LIMITE_CAIDA_TOTAL_PCT} %): ${acumulada.estadoTotal === "cumple" ? "CUMPLE" : "NO CUMPLE"}.`
+          : "• Caída total en el punto más desfavorable: VERIFICAR (sin circuitos finales calculados).";
+      y = this.asegurarEspacio(data, y, 70);
+      y = this.writeSection(
+        "6.2.3.2.5 Cálculo de Caída de Tensión",
+        `RIC N°03 5.1.3: cada tramo hasta ${LIMITE_CAIDA_TRAMO_PCT} % de la tensión nominal y caída total en el punto más desfavorable hasta ${LIMITE_CAIDA_TOTAL_PCT} %.
+• Resistividad del cobre (rho): 0,021 ohm·mm²/m (valor de servicio del motor; fuente por verificar)
+• Fórmula: ${formulaV.replace("ΔV", "Caída").replace("ρ", "rho").replace("√3", "raíz(3)").replace("φ", "fi")}
+• Caída del alimentador: ${alim.voltageDropPct.toFixed(2)} % (máx. ${LIMITE_CAIDA_TRAMO_PCT} %): ${alim.cumpleVDrop ? "CUMPLE" : "NO CUMPLE"}
+${textoTotal}`,
         y,
         true,
       );
 
       y = this.writeSection(
-        "2.2. Cálculo de Caída de Tensión (ΔV)",
-        `Se verifica que la sección seleccionada no supere la pérdida de voltaje máxima permitida del 3% para alimentadores (según RIC N°03).
-• Resistividad del cobre (ρ): 0,021 Ω·mm²/m (valor de servicio usado en el cálculo — coincide con el motor de dimensionamiento)
-• Fórmula: ${formulaV}
-• Caída calculada: ${alim.voltageDropPct.toFixed(2)} %
-
-Conclusión: La caída de tensión calculada (${alim.voltageDropPct.toFixed(2)}%) es menor al límite máximo del 3.0% exigido. La sección de ${alim.seccionMm2} mm² queda validada.`,
-        y,
-        true,
-      );
-
-      y = this.writeSection(
-        "2.3. Dimensionamiento de Protecciones",
+        "6.2.3.2.2 Intensidades de Corriente y Protecciones",
         `Para garantizar la protección del alimentador frente a sobrecargas y cortocircuitos, se dimensiona el Disyuntor General respetando la inecuación de coordinación normativa: Ib ≤ In ≤ Iz
 • ${alim.corrienteA.toFixed(2)} A ≤ In ≤ ${alim.izCorregidaA.toFixed(2)} A
 • Selección Comercial: Disyuntor Termomagnético de ${alim.disyuntorAmp} A.
-• Verificación: ${alim.corrienteA.toFixed(2)} A ≤ ${alim.disyuntorAmp} A ≤ ${alim.izCorregidaA.toFixed(2)} A → CUMPLE perfectamente.`,
+• Verificación: ${alim.corrienteA.toFixed(2)} A ≤ ${alim.disyuntorAmp} A ≤ ${alim.izCorregidaA.toFixed(2)} A → ${alim.corrienteA <= alim.disyuntorAmp && alim.disyuntorAmp <= alim.izCorregidaA ? "CUMPLE" : "NO CUMPLE"}.`,
         y,
         true,
       );
 
+      y = this.asegurarEspacio(data, y, 40);
       y = this.writeSection(
-        "2.4. Diseño y Cálculo de Ocupación de Canalizaciones",
-        `Se proyecta canalizar el alimentador mediante tubería de PVC Conduit. Según el Pliego RIC N°04, el límite de ocupación para 3 o más conductores es del 40% del área útil interior del ducto.
-El área sumada de los conductores calculados es inferior al 35% del ducto seleccionado, por lo que se autoriza su uso normativo.`,
+        "6.2.3.2.4 Canalizaciones",
+        `Se proyecta canalizar el alimentador mediante tubería de PVC Conduit. Según RIC N°04 Tabla N°4.21 (7.16.1.14), los conductores no pueden ocupar más del 50 % de la sección interior con 1 conductor ni del 33 % con 2 o más; el diámetro de cada circuito se toma de la Tabla N°4.17 (ver 6.2.5). La ocupación del ducto del alimentador queda por verificar con su diámetro definitivo.`,
         y,
         true,
       );
     } else {
       y = this.writeSection(
-        "2.1 a 2.4. Cálculo de Alimentador",
+        "6.2.3.2.2 a 6.2.3.2.5 Cálculo de Alimentador",
         "Datos de cálculo de alimentador no proporcionados en la memoria. Se utilizarán las fórmulas de la normativa RIC N°03 y RIC N°04 para justificar capacidad y caída de tensión en los planos adjuntos.",
         y,
         true,
@@ -478,25 +515,25 @@ El área sumada de los conductores calculados es inferior al 35% del ducto selec
 
     if (data.sptData) {
       y = this.writeSection(
-        "2.5. Poder de Corte de las Protecciones (pendiente de Icc real)",
+        "6.2.3.2.7 Poder de Corte de las Protecciones (pendiente de Icc real)",
         `Las protecciones generales proyectadas se especifican con un poder de corte de 10 kA (curva C), un valor de diseño habitual para empalmes de baja potencia — NO constituye un cálculo verificado de corriente de cortocircuito (Icc) para este punto de suministro. Icc real depende de la impedancia de la red de la empresa distribuidora en el punto de empalme; dicho dato debe solicitarse a la distribuidora y, de ser mayor a 10 kA, debe reespecificarse el poder de corte de las protecciones antes de tramitar el TE-1.`,
         y,
         true,
       );
 
       y = this.writeSection(
-        "2.6. Diseño del Sistema de Puesta a Tierra (SPT)",
+        "Puesta a Tierra (RIC N°06; 6.2.3.2.8 si P > 20 kW o MT)",
         `Para este diseño, el terreno presenta una resistividad estimada de ${data.sptData.resistividad} Ω·m.
 Se proyecta un SPT del tipo "${data.sptData.tipo}".
 Valor de Resistencia de Puesta a Tierra esperado: ${data.sptData.resistenciaEsperada} Ω.
-Este diseño cumple con las exigencias del Pliego RIC N°06 para garantizar el correcto funcionamiento de las protecciones diferenciales y limitar tensiones de contacto.
+Límite de la tierra de servicio: 20 ohm (RIC N°06 6.1); hasta 80 ohm solo con una excepción de 6.2 acreditada (6.2.1: potencia instalada hasta 10 kW, neutralización, general omnipolar con neutro, 300 mA en alimentadores y 30 mA o menos en circuitos). El resultado de esa verificación figura en la sección de verificación de diseño.
 Nota: El valor final quedará condicionado a la medición instrumental obligatoria en terreno mediante telurómetro, adjuntada en el protocolo de pruebas SEC.`,
         y,
         true,
       );
     } else {
       y = this.writeSection(
-        "2.5. Sistema de Puesta a Tierra (SPT) — PENDIENTE",
+        "Puesta a Tierra (RIC N°06) — PENDIENTE",
         `No se registró un estudio de resistividad de terreno ni un cálculo de SPT para este proyecto en la plataforma.
 Esta memoria NO incluye una resistividad ni resistencia de electrodo estimada: presentar un valor sin datos reales del terreno induciría a error en una declaración ante la SEC.
 Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de terreno, (2) dimensionar el electrodo/malla de tierra según el método correspondiente (ej. Dwight/Tagg) con ese dato real, y (3) adjuntar el protocolo de medición instrumental con telurómetro.`,
@@ -512,13 +549,13 @@ Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de 
 
     let y = 40;
     y = this.writeSection(
-      "CAPÍTULO 3: ESPECIFICACIONES TÉCNICAS (EETT)",
+      "6.2.4 ESPECIFICACIONES TÉCNICAS (RIC N°18 6.2.4)",
       "",
       y,
     );
 
     y = this.writeSection(
-      "3.1. Normativa y Reglamentación",
+      "6.2.4 a) Normativa y Reglamentación",
       `Toda la ejecución de las obras eléctricas se regirá estrictamente por:
 • Decreto Supremo N°8/2019: Reglamento de Seguridad de las Instalaciones de Consumo de Energía Eléctrica.
 • Pliegos Técnicos Normativos RIC 01 al 19 (Tableros, Alimentadores, Conductores, Puesta a Tierra, etc.).`,
@@ -527,7 +564,7 @@ Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de 
     );
 
     y = this.writeSection(
-      "3.2. Características de los Materiales",
+      "6.2.4 b) Características de los Materiales",
       `Todos los materiales contarán obligatoriamente con certificación vigente y Sello QR de la SEC.
 • Conductores: De cobre electrolítico, aislación tipo RZ1-K/H07Z1-K (libre de halógenos), retardantes a la llama y baja emisión de humos tóxicos.
 • Canalizaciones: Tuberías Conduit de PVC Rígido Clase IV (autoextinguibles) para zonas embutidas u ocultas.
@@ -538,7 +575,7 @@ Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de 
     );
 
     y = this.writeSection(
-      "3.3. Criterios de Montaje y Ejecución",
+      "6.2.4 c) Criterios de Montaje y Ejecución",
       `Las canalizaciones ocultas irán por losas o muros sin debilitar la estructura. Las cajas de derivación quedarán accesibles.
 Los empalmes de cables en cajas de derivación se realizarán exclusivamente mediante conectores de torsión aislados (tipo resorte) o regletas; se prohíbe el uso de cinta aisladora como único medio de unión.`,
       y,
@@ -546,7 +583,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
     );
 
     y = this.writeSection(
-      "3.4. Pruebas y Ensayos de Puesta en Servicio",
+      "6.2.4 d) Pruebas y Ensayos de Puesta en Servicio",
       `Antes de solicitar la energización y cerrar el TE-1, el instalador registrará las pruebas del Pliego RIC N°19:
 1. Continuidad Eléctrica: 100% de los conductores de tierra de protección.
 2. Resistencia de Aislamiento: Megóhmetro a 500V DC (mínimo 0,5 MΩ).
@@ -561,58 +598,45 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
     this.drawHeader(data);
 
     let y = 40;
-    y = this.writeSection("CAPÍTULO 4: CUBICACIÓN Y CUADRO DE CARGAS", "", y);
+    y = this.writeSection(
+      "6.2.3.2.1 ANÁLISIS DE CARGAS — ANEXO 18.4",
+      "",
+      y,
+    );
 
     // Cuadro de cargas
     this.doc.setFont("courier", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("4.1. CUADRO DE CARGAS DE ALUMBRADO (Figura 18.4.1)", 20, y);
+    this.doc.text("CUADRO DE CARGAS DE ALUMBRADO (Figura 18.4.1)", 20, y);
     y += 5;
 
     if (
       data.auditResult &&
       data.auditResult.computedTablero.circuits.length > 0
     ) {
-      const alumbradoCircuits =
-        data.auditResult.computedTablero.circuits.filter(
-          (c) => c.type === "ALUMBRADO" || c.type === "ENCHUFES",
-        );
-      const fuerzaCircuits = data.auditResult.computedTablero.circuits.filter(
-        (c) => c.type === "FUERZA" || c.type === "INDUSTRIAL",
-      );
+      // Filas por figura del Anexo 18.4 desde la función pura (una sola fuente
+      // con la pantalla). Curva y poder de ruptura no están en el cuadro de
+      // cargas: no se imprimen valores supuestos.
+      const cuadro = cuadroCargasAnexo184(data.auditResult);
+      const alumbradoCircuits = cuadro.alumbrado;
+      const fuerzaCircuits = cuadro.fuerza;
 
       if (alumbradoCircuits.length > 0) {
-        const rows = alumbradoCircuits.map((c, i) => {
-          const diff = data.auditResult?.computedTablero.diferenciales.find(
-            (d) => d.circuitIds.includes(c.id),
-          );
-          const diffStr = diff
-            ? `${c.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA`
-            : "—";
-          const disyStr = `${c.phases === 3 ? "3" : "1"}x${c.disyuntorAmp}A, C, 6kA`;
-          const faseStr = c.phases === 3 ? "380 V (3F)" : "220 V (1F)";
-          const condStr = `${c.sectionMm2} mm² ${c.conductorTipo}`;
-
-          return [
-            data.auditResult!.computedTablero.name || "TDA",
-            String(c.id),
-            String(c.centrosPort || 0),
-            String(c.centrosEnch || 0),
-            String(c.centrosOtros || 0),
-            String(
-              (c.centrosPort || 0) +
-                (c.centrosEnch || 0) +
-                (c.centrosOtros || 0),
-            ),
-            `${c.powerWatts} W`,
-            faseStr,
-            diffStr,
-            disyStr,
-            condStr,
-            c.canalizacionId.toUpperCase(),
-            c.name,
-          ];
-        });
+        const rows = alumbradoCircuits.map((f) => [
+          f.tablero,
+          String(f.numero),
+          String(f.centrosPortalampara),
+          String(f.centrosEnchufe),
+          String(f.centrosOtros),
+          String(f.centrosTotal),
+          `${f.potenciaW} W`,
+          `${f.tensionV} V (${f.fases}F)`,
+          f.diferencial ?? "—",
+          f.disyuntor,
+          `${f.seccionMm2} mm² ${f.conductorTipo}`,
+          f.ductoMm === null ? "VERIFICAR" : `PVC ${f.ductoMm}`,
+          f.nombre,
+        ]);
         autoTable(this.doc, {
           startY: y,
           head: [
@@ -728,36 +752,24 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         this.doc.text("CUADRO DE CARGAS DE FUERZA (Figura 18.4.2)", 20, y);
         y += 5;
 
-        const fRows = fuerzaCircuits.map((c, i) => {
-          const diff = data.auditResult?.computedTablero.diferenciales.find(
-            (d) => d.circuitIds.includes(c.id),
-          );
-          const diffStr = diff
-            ? `${c.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA`
-            : "—";
-          const disyStr = `${c.phases === 3 ? "3" : "1"}x${c.disyuntorAmp}A, D, 10kA`; // Default a D y 10kA para fuerza por ser industrial
-          const faseStr = c.phases === 3 ? "380 V (3F)" : "220 V (1F)";
-          const condStr = `${c.sectionMm2} mm² ${c.conductorTipo}`;
-
-          return [
-            "TDF",
-            String(c.id),
-            condStr,
-            c.canalizacionId.toUpperCase(),
-            diffStr,
-            disyStr,
-            "-", // Term
-            "1", // Motor N
-            String(c.motorIn || "-"), // In
-            faseStr,
-            String(c.motorHp || "-"),
-            (c.powerWatts / 1000).toFixed(2),
-            c.partida === "Directa" ? "X" : "",
-            c.partida === "Indirecta" ? "X" : "",
-            (c.powerWatts / 1000).toFixed(2),
-            c.name,
-          ];
-        });
+        const fRows = fuerzaCircuits.map((f) => [
+          f.tablero,
+          String(f.numero),
+          `${f.seccionMm2} mm² ${f.conductorTipo}`,
+          f.ductoMm === null ? "VERIFICAR" : `PVC ${f.ductoMm}`,
+          f.diferencial ?? "—",
+          f.disyuntor,
+          "-", // Term
+          "1", // Motor N
+          f.motorIn !== undefined ? String(f.motorIn) : "-",
+          `${f.tensionV} V (${f.fases}F)`,
+          f.motorHp !== undefined ? String(f.motorHp) : "-",
+          (f.potenciaW / 1000).toFixed(2),
+          f.partida === "Directa" ? "X" : "",
+          f.partida === "Indirecta" ? "X" : "",
+          (f.potenciaW / 1000).toFixed(2),
+          f.nombre,
+        ]);
 
         autoTable(this.doc, {
           startY: y,
@@ -873,7 +885,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
     // 4.1.2 Cuadro Resumen de Cargas
     this.doc.setFont("courier", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("4.2. CUADRO RESUMEN DE CARGAS (Figura 18.4.4)", 20, y);
+    this.doc.text("CUADRO RESUMEN DE CARGAS (Figura 18.4.4)", 20, y);
     y += 5;
 
     if (data.auditResult) {
@@ -988,7 +1000,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       this.doc.setFont("courier", "bold");
       this.doc.setFontSize(11);
       this.doc.text(
-        "4.3. CUADRO DE RESUMEN DE ALIMENTADORES (Figura 18.4.5)",
+        "CUADRO DE RESUMEN DE ALIMENTADORES (Figura 18.4.5)",
         20,
         y,
       );
@@ -1117,10 +1129,76 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
 
     this.doc.setFont("courier", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("4.4. CUBICACIÓN DE MATERIALES", 20, y);
+    this.doc.text("6.2.5 CUBICACIÓN DE MATERIALES (RIC N°18 6.2.5)", 20, y);
     y += 5;
 
-    if (data.bomData && data.bomData.length > 0) {
+    const cubicacion =
+      data.auditResult && data.auditResult.computedTablero.circuits.length > 0
+        ? cubicarTablero(data.auditResult)
+        : null;
+    if (cubicacion) {
+      const filas: string[][] = [
+        ...(cubicacion.general
+          ? [[cubicacion.general.descripcion, "un", "1", "Cuadro de cargas"]]
+          : []),
+        ...cubicacion.diferenciales.map((d) => [
+          d.descripcion,
+          "un",
+          String(d.cantidad),
+          "Cuadro de cargas",
+        ]),
+        ...cubicacion.disyuntores.map((d) => [
+          d.descripcion,
+          "un",
+          String(d.cantidad),
+          "Cuadro de cargas",
+        ]),
+        ...cubicacion.conductores.map((c) => [
+          `Conductor ${c.seccionMm2} mm² ${c.funcion === "fase-neutro" ? "fase y neutro" : "protección (PE)"}`,
+          "m",
+          c.metros.toFixed(1),
+          c.funcion === "proteccion" ? "RIC N°06 Anexo 6.7" : "Cuadro de cargas",
+        ]),
+        ...cubicacion.ductos.map((d) => [
+          d.diametroMm === null
+            ? "Ducto sin diámetro tabulado"
+            : `Tubería PVC Ø ${d.diametroMm} mm`,
+          "m",
+          d.metros.toFixed(1),
+          d.estado === "verificar" ? `VERIFICAR · ${d.nota ?? d.fuente}` : d.fuente,
+        ]),
+      ];
+      autoTable(this.doc, {
+        startY: y,
+        head: [["MATERIAL", "UNIDAD", "CANTIDAD", "FUENTE / ESTADO"]],
+        body: filas,
+        theme: "grid",
+        headStyles: {
+          font: "courier",
+          fillColor: [0, 0, 0],
+          textColor: 255,
+          fontStyle: "bold",
+        },
+        styles: {
+          font: "courier",
+          fontSize: 8,
+          lineWidth: 1,
+          lineColor: [0, 0, 0],
+          textColor: [0, 0, 0],
+        },
+      });
+      y =
+        (this.doc as unknown as { lastAutoTable: { finalY: number } })
+          .lastAutoTable.finalY + 6;
+      this.doc.setFont("courier", "normal");
+      this.doc.setFontSize(8);
+      const nota = this.doc.splitTextToSize(
+        `${FUENTE_CUBICACION}: cantidades sumadas desde los circuitos del cuadro de cargas, con los largos declarados y sin mermas. ${cubicacion.pendientes.join(" ")}`,
+        170,
+      );
+      this.doc.text(nota, 20, y);
+      y += nota.length * 4 + 8;
+    } else if (data.bomData && data.bomData.length > 0) {
       const tableData: string[][] = data.bomData.map((item, index) => [
         String(index + 1),
         String(item.description),
@@ -1165,7 +1243,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       }
       this.doc.setFont("courier", "bold");
       this.doc.setFontSize(11);
-      this.doc.text("4.5. DIAGRAMA UNILINEAL", 20, y);
+      this.doc.text("DIAGRAMA UNILINEAL (RIC N°18 6.3.15)", 20, y);
       y += 10;
       this.doc.addImage(
         data.unilinealDataUri,
@@ -1188,7 +1266,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
 
     this.doc.setFont("courier", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("4.6. FIRMA DEL INSTALADOR", 20, y);
+    this.doc.text("FIRMA DEL INSTALADOR", 20, y);
     y += 10;
 
     const firma = `El instalador autorizado que suscribe declara que el diseño, los cálculos matemáticos y las especificaciones técnicas presentadas en esta memoria explicativa se ajustan estrictamente a las exigencias normativas vigentes en el territorio nacional.
@@ -1329,8 +1407,8 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
 
     let y = 40;
     y = this.writeSection(
-      "5. VERIFICACION CONTRA LOS PLIEGOS TECNICOS NORMATIVOS RIC",
-      `Se presentan ${hallazgos.length} exigencia(s) verificada(s) contra los pliegos RIC, cada una con su pliego y numeral. Las exigencias que NO CUMPLEN se muestran: quedan observaciones abiertas que deben resolverse antes de la declaracion.`,
+      "VERIFICACION CONTRA LOS PLIEGOS RIC (DISENO)",
+      `Se presentan ${hallazgos.length} exigencia(s) verificada(s) contra los pliegos RIC, cada una con su pliego y numeral. Las exigencias que NO CUMPLEN se muestran: quedan observaciones abiertas que deben resolverse antes de la declaracion. Las marcadas VERIFICAR no tienen datos declarados y no cuentan como cumplidas. Esta verificacion de diseno no reemplaza el informe de verificacion inicial de RIC N°18 6.2.6, que contiene los resultados de los ensayos de RIC N°19 y se adjunta por separado.`,
       y,
     );
 
@@ -1349,7 +1427,7 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
     ]);
 
     y = renderTablaHallazgos(this.doc, {
-      titulo: "5.1 Detalle de exigencias",
+      titulo: "Detalle de exigencias",
       headers: ["Pliego", "Numeral", "Exigencia", "Detalle", "Estado"],
       anchos: [22, 22, 46, 56, 24],
       filas,

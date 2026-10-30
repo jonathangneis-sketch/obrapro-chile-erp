@@ -52,7 +52,7 @@ export default function PasoTipoSanitario({
                 key={p.id}
                 type="button"
                 onClick={() => onSeleccionarPlantilla(p.id, p)}
-                className={`flex flex-col text-left p-4 border transition-all ${
+                className={`flex flex-col text-left p-4 border transition-colors ${
                   activa
                     ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_6%,transparent)] ring-1 ring-[var(--primary)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-default)]"
@@ -81,7 +81,7 @@ export default function PasoTipoSanitario({
       </div>
 
       {/* Configuración manual */}
-      <B2BPanel className="grid gap-4 p-4">
+      <B2BPanel relleno="normal" className="grid gap-4">
         <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
           2. Parámetros del sistema
         </p>

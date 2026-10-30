@@ -7,6 +7,7 @@
  * usando SanitarioMemoGenerator y lista de materiales (BOM).
  */
 
+import { formatFechaCL } from "@/lib/formato";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FileText, Download, Loader2, AlertCircle, Layers } from "lucide-react";
@@ -66,7 +67,7 @@ export default function PasoDocumentosSanitario({
             lng: "",
             address: datosProyecto.direccion || "Chile",
           },
-          date: new Date().toLocaleDateString("es-CL"),
+          date: formatFechaCL(new Date()),
           bomData: [],
         });
         doc.save(`Memoria_Sanitaria_RIDAA_${projectId}.pdf`);
@@ -83,7 +84,7 @@ export default function PasoDocumentosSanitario({
   return (
     <div className="grid gap-6">
       {bloqueo && (
-        <B2BPanel className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 text-xs text-[var(--status-error)]">
+        <B2BPanel relleno="normal" className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs text-[var(--status-error)]">
           <div className="flex items-center gap-2">
             <AlertCircle size={16} />
             <span>{bloqueo}</span>
@@ -93,7 +94,7 @@ export default function PasoDocumentosSanitario({
 
       <div className="grid gap-4 @md:grid-cols-2">
         {/* Documento 1: Memoria Técnica RIDAA */}
-        <B2BPanel className="flex flex-col justify-between p-5">
+        <B2BPanel relleno="normal" className="flex flex-col justify-between">
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <FileText size={20} className="text-[var(--primary)]" />
@@ -129,7 +130,7 @@ export default function PasoDocumentosSanitario({
         </B2BPanel>
 
         {/* Documento 2: Planilla de cotas y materiales */}
-        <B2BPanel className="flex flex-col justify-between p-5">
+        <B2BPanel relleno="normal" className="flex flex-col justify-between">
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <Layers size={20} className="text-[var(--primary)]" />
@@ -155,7 +156,7 @@ export default function PasoDocumentosSanitario({
         </B2BPanel>
       </div>
 
-      <B2BPanel className="p-4 text-sm text-[var(--text-secondary)]">
+      <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Requisitos para presentación municipal (DOM / Empresa Sanitaria)
         </p>

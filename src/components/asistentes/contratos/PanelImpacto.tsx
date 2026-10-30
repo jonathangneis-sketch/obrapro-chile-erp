@@ -34,7 +34,7 @@ export function PanelImpacto({ penalidades, impacto, datosContrato, documentos, 
 
   if (penalidades.length === 0 && !monto && !plazo) {
     return (
-      <B2BPanel vacio className="p-5 text-center">
+      <B2BPanel relleno="normal" vacio className="text-center">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Sin multas ni datos de contrato</p>
         <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
           El asistente no encontró cláusulas de multa ni el monto o plazo del contrato en los documentos entregados, así que no hay nada que calcular.
@@ -48,7 +48,7 @@ export function PanelImpacto({ penalidades, impacto, datosContrato, documentos, 
       {(monto || plazo) && (
         <div className="grid gap-3 @2xl:grid-cols-2">
           {monto && (
-            <B2BPanel className="space-y-2 p-4">
+            <B2BPanel relleno="normal" className="space-y-2">
               <p className={etiqueta}>Monto del contrato</p>
               <p className="font-mono text-2xl font-black tabular-nums text-[var(--text-primary)]">{formatearMonto(monto.valor, monto.unidad)}</p>
               <p className="text-xs text-[var(--text-muted)]">Según el texto: «{monto.texto}»</p>
@@ -56,7 +56,7 @@ export function PanelImpacto({ penalidades, impacto, datosContrato, documentos, 
             </B2BPanel>
           )}
           {plazo && (
-            <B2BPanel className="space-y-2 p-4">
+            <B2BPanel relleno="normal" className="space-y-2">
               <p className={etiqueta}>Plazo de ejecución</p>
               <p className="font-mono text-2xl font-black tabular-nums text-[var(--text-primary)]">
                 {plazo.dias !== null ? `${num(plazo.dias)} días` : "No determinado"}
@@ -70,7 +70,7 @@ export function PanelImpacto({ penalidades, impacto, datosContrato, documentos, 
       )}
 
       {impacto && impacto.exposicionMaximaPorUnidad.length > 0 && (
-        <B2BPanel className="space-y-2 border-[var(--text-primary)] p-4">
+        <B2BPanel relleno="normal" className="space-y-2 border-[var(--text-primary)]">
           <p className={etiqueta}>Exposición máxima por topes (referencial)</p>
           <p className="break-words font-mono text-2xl font-black tabular-nums text-[var(--text-primary)]">
             {impacto.exposicionMaximaPorUnidad.map((u) => formatearMonto(u.monto, u.unidad)).join("  +  ")}
@@ -94,7 +94,7 @@ export function PanelImpacto({ penalidades, impacto, datosContrato, documentos, 
       {penalidades.map((p) => {
         const i = p.impacto;
         return (
-          <B2BPanel key={p.parametro.id} className="min-w-0 space-y-3 p-4">
+          <B2BPanel relleno="normal" key={p.parametro.id} className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-1.5">
               <B2BBadge tono={i.estado === "calculado" ? "ok" : "alerta"}>{ETIQUETA_ESTADO_IMPACTO[i.estado]}</B2BBadge>
               {!p.incluidaEnTotales && <B2BBadge tono="alerta">Fuera de los totales</B2BBadge>}

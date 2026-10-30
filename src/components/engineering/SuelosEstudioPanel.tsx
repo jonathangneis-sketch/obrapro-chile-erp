@@ -202,7 +202,7 @@ export default function SuelosEstudioPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <B2BPanel marcas className="p-4 @xl:p-5">
+      <B2BPanel relleno="normal" marcas>
         <div className="flex items-start gap-3">
           <AlertTriangle
             size={18}
@@ -594,7 +594,7 @@ function Resultado({
   notas: string[];
 }) {
   return (
-    <B2BPanel className="flex flex-col gap-2 p-3">
+    <B2BPanel relleno="compacto" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline gap-2">
         <strong
           className="font-mono text-[16px]"

@@ -400,7 +400,7 @@ export default function RecorridoIntro({ servicio = recorridoService }: Props) {
           className="absolute"
           style={estiloTarjeta}
         >
-          <B2BPanel marcas className="flex flex-col gap-4 p-5">
+          <B2BPanel relleno="normal" marcas className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
               <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--primary)]">
                 {String(posicionEnLista + 1).padStart(2, "0")} /{" "}

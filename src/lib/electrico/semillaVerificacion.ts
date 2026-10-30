@@ -21,6 +21,8 @@ export interface CircuitoReal {
   inA: number;
   seccionMm2: number;
   diferencial30mA: boolean;
+  /** Caída de tensión del circuito (%), redondeada a 2 decimales; ausente si no se calculó. */
+  caidaTensionPct?: number;
 }
 
 export interface DatosRealesRIC {
@@ -72,6 +74,7 @@ export function sembrarProyectoRIC(
     caidaAlimentadorPct: undefined,
     caidaDerivacionPct: undefined,
     resistenciaTierraServicioOhm: undefined,
+    tierraServicio: {},
     tablero: { ...TABLERO_SIN_DECLARAR },
     memoria: {},
   };
@@ -100,6 +103,8 @@ export interface CircuitoCuadro {
   breakerAmperes: number;
   sectionMm2: number;
   diferencialLabel?: string;
+  /** Caída de tensión calculada por el motor (%); null si el circuito no se calculó. */
+  caidaPct?: number | null;
 }
 
 const TIPO_CUADRO: Record<string, TipoCircuito> = {
@@ -124,6 +129,9 @@ export function construirDatosRealesRIC(entrada: {
       inA: c.breakerAmperes,
       seccionMm2: c.sectionMm2,
       diferencial30mA: /\b30\s*mA\b/i.test(c.diferencialLabel ?? ""),
+      ...(typeof c.caidaPct === "number" && Number.isFinite(c.caidaPct)
+        ? { caidaTensionPct: redondear(c.caidaPct) }
+        : {}),
     }));
   return {
     tipo: tipoInstalacionDePlantilla(entrada.plantillaId),

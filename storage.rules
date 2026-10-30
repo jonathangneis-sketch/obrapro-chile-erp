@@ -89,6 +89,15 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    // Foto de la guía de despacho al recibir una OC —
+    // obras/{empresaId}/{proyectoId}/recepciones/{YYYY-MM-DD}/{fotoId}.jpg
+    // Mismo criterio que el parte diario: solo crear (evidencia), nunca reemplazar ni borrar.
+    match /obras/{empresaId}/{proyectoId}/recepciones/{date}/{fileName} {
+      allow read: if isMiembro(empresaId);
+      allow create: if resource == null && isMiembro(empresaId) && isValidImage();
+      allow update, delete: if false;
+    }
+
     // CDE (Control Documental de Entrega) — proyectos/{proyectoId}/cde/{folderId}/{archivo}
     // Antes no tenía ninguna regla — caía siempre en el "Default deny" de arriba.
     match /proyectos/{proyectoId}/cde/{folderId}/{fileName} {

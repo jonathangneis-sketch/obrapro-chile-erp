@@ -25,8 +25,10 @@ import {
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import PliegosRICDeclaraciones from "@/components/engineering/electrico/PliegosRICDeclaraciones";
+import DeclaracionTierraServicio from "@/components/engineering/electrico/DeclaracionTierraServicio";
 import {
   aplicaRicN14,
+  criteriosMemoriaExplicativa,
   exigeMemoriaExplicativa,
   resumenHallazgos,
   verificarProyectoRIC,
@@ -124,8 +126,11 @@ export type { VerificacionRICEstado };
 export default function VerificacionRIC({
   projectId,
   semilla,
+  alCambiarProyecto,
 }: {
   projectId?: string;
+  /** Avisa el proyecto declarado (lo usa el unilineal del paso Revisión). */
+  alCambiarProyecto?: (p: ProyectoRIC) => void;
   /**
    * Datos reales del proyecto (flujo guiado). Si vienen, la verificación se
    * siembra con ellos en vez del proyecto de referencia y ofrece actualizarse
@@ -202,6 +207,10 @@ export default function VerificacionRIC({
   const hallazgos = useMemo(() => verificarProyectoRIC(p), [p]);
   const resumen = useMemo(() => resumenHallazgos(hallazgos), [hallazgos]);
   const memoria = useMemo(() => exigeMemoriaExplicativa(p), [p]);
+  const criteriosMemoria = useMemo(() => criteriosMemoriaExplicativa(p), [p]);
+  useEffect(() => {
+    alCambiarProyecto?.(p);
+  }, [p, alCambiarProyecto]);
   const n14 = useMemo(() => aplicaRicN14(p), [p]);
 
   const porPliego = useMemo(() => {
@@ -278,7 +287,7 @@ export default function VerificacionRIC({
         />
       </div>
 
-      <B2BPanel className="p-5" marcas>
+      <B2BPanel relleno="normal" marcas>
         <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-4">
           <Campo etiqueta="Tipo de instalación">
             <B2BSelect
@@ -404,7 +413,16 @@ export default function VerificacionRIC({
             valor={p.tablero.instrumentosVyI}
             onChange={(v) => setTab({ instrumentosVyI: v })}
           />
+          <Casilla
+            etiqueta="Conjunto habitacional (RIC N°18 6.2.1.2)"
+            valor={!!p.conjuntoHabitacional}
+            onChange={(v) => set("conjuntoHabitacional", v)}
+          />
         </div>
+        <DeclaracionTierraServicio
+          valor={p.tierraServicio}
+          onChange={(v) => set("tierraServicio", v)}
+        />
       </B2BPanel>
 
       <PliegosRICDeclaraciones
@@ -412,7 +430,7 @@ export default function VerificacionRIC({
         onChange={(pliegos) => set("pliegos", pliegos)}
       />
 
-      <B2BPanel className="p-5">
+      <B2BPanel relleno="normal">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Circuitos declarados
@@ -502,7 +520,7 @@ export default function VerificacionRIC({
         </div>
       </B2BPanel>
 
-      <B2BPanel className="p-5">
+      <B2BPanel relleno="normal">
         <div className="flex flex-wrap items-center gap-3">
           <B2BBadge tono={memoria.exige ? "pro" : "neutro"}>
             {memoria.exige
@@ -512,12 +530,21 @@ export default function VerificacionRIC({
           <B2BBadge tono={n14 ? "pro" : "neutro"}>
             {n14 ? "Aplica RIC N°14" : "No aplica RIC N°14"}
           </B2BBadge>
-          {memoria.motivos.map((m) => (
-            <span key={m} className="text-[11px] text-[var(--text-secondary)]">
-              {m}
-            </span>
-          ))}
         </div>
+        <ul className="mt-3 grid gap-1">
+          {criteriosMemoria.map((c) => (
+            <li
+              key={c.numeral + c.criterio}
+              className="flex flex-wrap items-baseline gap-x-2 text-[11px] text-[var(--text-secondary)]"
+            >
+              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                RIC N°18 {c.numeral}
+              </span>
+              <span className="text-[var(--text-primary)]">{c.criterio}</span>
+              <span>· {c.aplica ? "aplica" : "no aplica"} ({c.detalle})</span>
+            </li>
+          ))}
+        </ul>
       </B2BPanel>
 
       <div className="flex items-center justify-between">
@@ -534,10 +561,7 @@ export default function VerificacionRIC({
       </div>
 
       {porPliego.length === 0 && (
-        <B2BPanel
-          vacio
-          className="p-6 text-center text-[11px] text-[var(--text-muted)]"
-        >
+        <B2BPanel relleno="amplio" vacio className="text-center text-[11px] text-[var(--text-muted)]">
           Sin exigencias que mostrar.
         </B2BPanel>
       )}

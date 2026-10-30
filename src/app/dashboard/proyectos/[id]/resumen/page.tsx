@@ -17,9 +17,11 @@
 import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, Building2, CalendarDays, MapPin, ShieldAlert, TrendingUp, Users, Wallet } from "lucide-react";
+import { Activity, ArrowRight, Building2, CalendarDays, Gauge, MapPin, ShieldAlert, Timer, TrendingUp, Users, Wallet } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useFichaObra } from "@/hooks/useFichaObra";
+import { useIndicadoresEVM } from "@/hooks/useIndicadoresEVM";
+import { leerDesviacionEVM } from "@/lib/domain/proyectos/desviacionEVM";
 import { FranjaKpi, type CeldaKpi } from "@/components/rrhh/hub/HubRrhh";
 import { AccesosObra, AlertasObra, CostoObra, FichaTecnica } from "@/components/proyectos/ficha/FichaObraPartes";
 import { ACCESOS_MAS_OBRA, ACCESOS_PRINCIPALES_OBRA } from "@/lib/proyectos/accesosObra";
@@ -34,6 +36,7 @@ const tonoFase = (fase: FaseProyecto) =>
 export default function FichaObraPage() {
   const { id } = useParams<{ id: string }>();
   const f = useFichaObra(id);
+  const evm = useIndicadoresEVM(id);
 
   if (f.cargando && !f.proyecto) {
     return (
@@ -97,6 +100,35 @@ export default function FichaObraPage() {
     },
   ];
 
+  // Valor ganado: CPI (costo) y SPI (plazo) con alerta bajo el umbral de gestión (5 %).
+  const lecturaEVM = evm.kpis ? leerDesviacionEVM(evm.kpis) : null;
+  const fmtIndice = (v: number | null | undefined) => (v != null ? v.toFixed(2).replace(".", ",") : "—");
+  const kpisEVM: CeldaKpi[] = [
+    {
+      href: `${base}/ejecucion`,
+      icono: Gauge,
+      valor: evm.cargando ? "…" : fmtIndice(lecturaEVM?.cpi.valor),
+      etiqueta: "CPI costo",
+      detalle: lecturaEVM?.cpi.texto ?? (evm.cargando ? "Calculando" : "Sin registro"),
+      alerta: lecturaEVM?.cpi.estado === "alerta",
+    },
+    {
+      href: `${base}/programacion`,
+      icono: Timer,
+      valor: evm.cargando ? "…" : fmtIndice(lecturaEVM?.spi.valor),
+      etiqueta: "SPI plazo",
+      detalle: lecturaEVM?.spi.texto ?? (evm.cargando ? "Calculando" : "Sin registro"),
+      alerta: lecturaEVM?.spi.estado === "alerta",
+    },
+    {
+      href: `${base}/ejecucion`,
+      icono: Activity,
+      valor: evm.kpis && !evm.kpis.sinPresupuesto ? formatMoneda(Math.round(evm.kpis.valorGanado), p.moneda) : "—",
+      etiqueta: "Valor ganado",
+      detalle: evm.kpis && !evm.kpis.sinPresupuesto ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), p.moneda)}` : "Sin presupuesto",
+    },
+  ];
+
   const lugar = [p.comuna, p.region].filter(Boolean).join(", ");
 
   return (
@@ -134,6 +166,9 @@ export default function FichaObraPage() {
         <div className="grid gap-4 @md:gap-6 @5xl:grid-cols-[minmax(0,1fr)_380px] @5xl:items-start">
           <div className="order-1 min-w-0 @5xl:col-start-1 @5xl:row-start-1">
             <FranjaKpi celdas={kpis} />
+            <div className="mt-3">
+              <FranjaKpi celdas={kpisEVM} />
+            </div>
           </div>
 
           <div className="contents @5xl:col-start-2 @5xl:row-span-3 @5xl:row-start-1 @5xl:block @5xl:space-y-6">

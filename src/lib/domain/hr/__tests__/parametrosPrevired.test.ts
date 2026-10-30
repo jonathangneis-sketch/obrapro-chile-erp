@@ -1,0 +1,194 @@
+import { describe, expect, it } from "vitest";
+import {
+  CLAVES_AFP_ESPERADAS,
+  conTasaVigente,
+  htmlATexto,
+  leerParametrosPrevired,
+  parametrosIguales,
+  parametrosParaLiquidacion,
+  periodosCandidatos,
+  resolverVersionParametros,
+  validarParametrosPrevired,
+  type ParametrosPreviredPeriodo,
+} from "../parametrosPrevired";
+import { TASAS_AFP_VIGENTES, getTasaAFP } from "../previredIndicadores";
+
+/**
+ * Fixture con la forma de la página «Indicadores Previsionales» de Previred
+ * (valores de las remuneraciones de octubre de 2026, leídos el 30-10-2026).
+ */
+const HTML = `
+<html><body>
+<p>Cotizaciones a pagar en noviembre de 2026, con remuneraciones de octubre de 2026</p>
+<h3>Rentas topes imponibles</h3>
+<table>
+<tr><td>Afiliados a una AFP (90 UF)</td><td>$3.712.287</td></tr>
+<tr><td>Afiliados al IPS (ex INP) (60 UF)</td><td>$2.463.432</td></tr>
+<tr><td>Seguro de Cesantía (135,2 UF)</td><td>$5.576.680</td></tr>
+</table>
+<h3>Rentas mínimas imponibles</h3>
+<table>
+<tr><td>Trabajadores dependientes e independientes</td><td>$553.553</td></tr>
+<tr><td>Menores de 18 y mayores de 65</td><td>$412.938</td></tr>
+</table>
+<h3>Tasas AFP</h3>
+<table>
+<tr><td>Capital</td><td>11,44%</td><td>0,1%</td><td>11,54%</td></tr>
+<tr><td>Cuprum</td><td>11,44%</td><td>0,1%</td><td>11,54%</td></tr>
+<tr><td>Habitat</td><td>11,27%</td><td>0,1%</td><td>11,37%</td></tr>
+<tr><td>PlanVital</td><td>11,16%</td><td>0,1%</td><td>11,26%</td></tr>
+<tr><td>ProVida</td><td>11,45%</td><td>0,1%</td><td>11,55%</td></tr>
+<tr><td>Modelo</td><td>10,58%</td><td>0,1%</td><td>10,68%</td></tr>
+<tr><td>Uno</td><td>10,46%</td><td>0,1%</td><td>10,56%</td></tr>
+</table>
+</body></html>`;
+
+const LEIDO = "2026-10-30T12:00:00.000Z";
+
+function leer(html = HTML): ParametrosPreviredPeriodo {
+  const r = leerParametrosPrevired(html, LEIDO);
+  if (!r.parametros) throw new Error(`no leyó: ${r.faltantes.join(", ")}`);
+  return r.parametros;
+}
+
+describe("leerParametrosPrevired", () => {
+  it("lee período, renta mínima, topes y las 7 tasas AFP", () => {
+    const p = leer();
+    expect(p.periodo).toBe("2026-10");
+    expect(p.rentaMinima).toBe(553_553);
+    expect(p.topeAfpUF).toBe(90);
+    expect(p.topeAfpPesos).toBe(3_712_287);
+    expect(p.topeIpsUF).toBe(60);
+    expect(p.topeCesantiaUF).toBe(135.2);
+    expect(p.tasasAfp).toHaveLength(7);
+    const habitat = p.tasasAfp.find((t) => t.clave === "habitat")!;
+    expect(habitat).toMatchObject({ tasaTrabajador: 0.1127, tasaEmpleador: 0.001, tasaTotal: 0.1137 });
+  });
+
+  it("coincide con los valores que hoy están en el código (renta mínima, topes y tasas)", () => {
+    const p = leer();
+    for (const t of TASAS_AFP_VIGENTES) {
+      const leida = p.tasasAfp.find((x) => x.clave === t.clave);
+      expect(leida?.tasaTrabajador, t.clave).toBe(t.tasaTotal);
+    }
+  });
+
+  it("también lee texto plano en formato de tabla markdown", () => {
+    const md = htmlATexto(HTML).replace(/ \| /g, " | ");
+    expect(leer(md).rentaMinima).toBe(553_553);
+  });
+
+  it("si falta un dato no entrega nada y dice qué falta", () => {
+    const sinAfp = HTML.replace(/<tr><td>Habitat[\s\S]*?<\/tr>/, "");
+    const r = leerParametrosPrevired(sinAfp, LEIDO);
+    expect(r.parametros).toBeNull();
+    expect(r.faltantes).toContain("tasa de Habitat");
+    const sinPeriodo = leerParametrosPrevired(HTML.replace(/con remuneraciones de octubre de 2026/, ""), LEIDO);
+    expect(sinPeriodo.faltantes).toContain("período de las remuneraciones");
+  });
+
+  it("una página distinta (sin la tabla) no produce parámetros", () => {
+    const r = leerParametrosPrevired("<html><body>Error 503</body></html>", LEIDO);
+    expect(r.parametros).toBeNull();
+    expect(r.faltantes.length).toBeGreaterThan(3);
+  });
+});
+
+describe("validarParametrosPrevired", () => {
+  it("acepta la lectura buena, con el tope en pesos cuadrando con la UF", () => {
+    // 3.712.287 ÷ 90 = 41.247,63 por UF
+    expect(validarParametrosPrevired(leer(), { ufReferencia: 41_247.63 }).ok).toBe(true);
+  });
+
+  it("rechaza una UF que no cuadra con el tope en pesos", () => {
+    const r = validarParametrosPrevired(leer(), { ufReferencia: 38_000 });
+    expect(r.ok).toBe(false);
+    expect(r.motivos.join(" ")).toMatch(/no cuadra/);
+  });
+
+  it("rechaza valores fuera de rango o incoherentes", () => {
+    const p = leer();
+    expect(validarParametrosPrevired({ ...p, rentaMinima: 5_535 }).ok).toBe(false);
+    expect(validarParametrosPrevired({ ...p, topeAfpUF: 9 }).ok).toBe(false);
+    expect(validarParametrosPrevired({ ...p, topeIpsUF: 95 }).ok).toBe(false);
+    const rota = { ...p, tasasAfp: p.tasasAfp.map((t) => (t.clave === "uno" ? { ...t, tasaTotal: 0.2 } : t)) };
+    expect(validarParametrosPrevired(rota).motivos.join(" ")).toMatch(/no suma el total/);
+  });
+
+  it("rechaza si falta una AFP o llega una de más", () => {
+    const p = leer();
+    expect(validarParametrosPrevired({ ...p, tasasAfp: p.tasasAfp.slice(1) }).ok).toBe(false);
+    expect(
+      validarParametrosPrevired({
+        ...p,
+        tasasAfp: [...p.tasasAfp, { clave: "nueva", tasaTrabajador: 0.1, tasaEmpleador: 0.001, tasaTotal: 0.101 }],
+      }).ok,
+    ).toBe(false);
+  });
+
+  it("rechaza saltos imposibles respecto de la versión anterior", () => {
+    const p = leer();
+    const anterior = { rentaMinima: 539_000, topeAfpUF: 90, topeCesantiaUF: 135.2, tasasAfp: p.tasasAfp };
+    expect(validarParametrosPrevired(p, { anterior }).ok).toBe(true); // +2,7 %: reajuste normal
+    expect(validarParametrosPrevired({ ...p, rentaMinima: 900_000 }, { anterior }).ok).toBe(false);
+    const saltoTasa = { ...anterior, tasasAfp: p.tasasAfp.map((t) => (t.clave === "capital" ? { ...t, tasaTrabajador: 0.1 } : t)) };
+    expect(validarParametrosPrevired(p, { anterior: saltoTasa }).ok).toBe(false);
+  });
+
+  it("las 7 AFP esperadas son las del código", () => {
+    expect([...CLAVES_AFP_ESPERADAS].sort()).toEqual(TASAS_AFP_VIGENTES.map((t) => t.clave).sort());
+  });
+});
+
+describe("parametrosIguales y resolverVersionParametros", () => {
+  const base = leer();
+  const v = (periodo: string, extra: Partial<ParametrosPreviredPeriodo> = {}) => ({ ...base, periodo, ...extra });
+
+  it("detecta que no hay novedad y que sí la hay", () => {
+    expect(parametrosIguales(base, { ...base, leidoEl: "otro" })).toBe(true);
+    expect(parametrosIguales(base, { ...base, rentaMinima: 560_000 })).toBe(false);
+  });
+
+  it("usa la versión exacta, arrastra hasta 2 meses y luego pide revisión", () => {
+    const versiones = [v("2026-07"), v("2026-08", { rentaMinima: 553_000 })];
+    expect(resolverVersionParametros("2026-08", versiones)).toMatchObject({ estado: "exacto" });
+    const arrastrada = resolverVersionParametros("2026-10", versiones);
+    expect(arrastrada.estado).toBe("arrastrado");
+    expect(arrastrada.version?.periodo).toBe("2026-08");
+    expect(resolverVersionParametros("2026-11", versiones).estado).toBe("sin_dato");
+    expect(resolverVersionParametros("2026-06", versiones).estado).toBe("sin_dato");
+    expect(resolverVersionParametros("2026-10", []).version).toBeNull();
+  });
+});
+
+describe("uso en la liquidación", () => {
+  const base = leer();
+
+  it("candidatos: el mes y los dos anteriores, incluso cruzando de año", () => {
+    expect(periodosCandidatos("2026-10")).toEqual(["2026-10", "2026-09", "2026-08"]);
+    expect(periodosCandidatos("2027-01")).toEqual(["2027-01", "2026-12", "2026-11"]);
+    expect(periodosCandidatos("mal")).toEqual([]);
+  });
+
+  it("entrega los valores vivos y dice si son del mes o arrastrados", () => {
+    const exacto = parametrosParaLiquidacion("2026-10", [base]);
+    expect(exacto).toMatchObject({ immMensual: 553_553, topeImponibleUF: 90, topeCesantiaUF: 135.2, estado: "exacto" });
+    expect(exacto?.tasaTrabajadorPorAfp.habitat).toBe(0.1127);
+    expect(parametrosParaLiquidacion("2026-11", [base])?.estado).toBe("arrastrado");
+    expect(parametrosParaLiquidacion("2027-03", [base])).toBeNull();
+    expect(parametrosParaLiquidacion("2026-10", [])).toBeNull();
+  });
+
+  it("conTasaVigente cambia solo la tasa y conserva nombre y código Previred", () => {
+    const habitat = getTasaAFP("Habitat")!;
+    const vivos = parametrosParaLiquidacion("2026-10", [
+      { ...base, tasasAfp: base.tasasAfp.map((t) => (t.clave === "habitat" ? { ...t, tasaTrabajador: 0.1135, tasaTotal: 0.1145 } : t)) },
+    ]);
+    const nueva = conTasaVigente(habitat, vivos)!;
+    expect(nueva.tasaTotal).toBe(0.1135);
+    expect(nueva.codigo).toBe(habitat.codigo);
+    expect(nueva.nombre).toBe(habitat.nombre);
+    expect(conTasaVigente(habitat, null)).toBe(habitat);
+    expect(conTasaVigente(null, vivos)).toBeNull();
+  });
+});

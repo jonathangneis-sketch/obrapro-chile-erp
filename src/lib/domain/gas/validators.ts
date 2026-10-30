@@ -4,7 +4,8 @@
  * Sin efectos secundarios. Sin imports de React ni estado.
  *
  * Correcciones respecto al motor legacy (gas.ts):
- *   1. ΔP acumulada calcula el CAMINO CRÍTICO, no la suma de todos los tramos
+ *   1. ΔP acumulada por RECORRIDO (árbol desde/hasta) y control del más
+ *      desfavorable — corregido de verdad en 0.C (ver auditGasNetwork)
  *   2. Tabla IX DS 66 implementada por tipo de accesorio y diámetro
  *   3. Caudal Máximo Simultáneo (QMS) con factores de simultaneidad DS 66
  *   4. Inverse Renouard: diameter → dado ΔP, Q, L → obtener D mínimo comercial
@@ -16,6 +17,7 @@ import {
   type GasFittings,
 } from "@/lib/engines/gas";
 import { TEMPERATURAS_COMUNA, DIAMETROS_CANERIAS } from "@/lib/data/gasData";
+import { perdidaPorRecorrido } from "@/lib/gas/perdidaPorRecorrido";
 import type {
   ArtefactoGas,
   GasTramoDomainInput,
@@ -210,21 +212,36 @@ export function calculateQMS(
   };
 }
 
-// ── Auditoría red de gas (camino crítico correcto) ────────────────────────────
+// ── Auditoría red de gas (pérdida por recorrido) ─────────────────────────────
+
+/** `true` si todos los tramos declaran nodo «desde» y «hasta». */
+function topologiaDeclarada(tramos: GasTramoDomainInput[]): boolean {
+  return (
+    tramos.length > 0 &&
+    tramos.every(
+      (t) => (t.desde ?? "").trim() !== "" && (t.hasta ?? "").trim() !== "",
+    )
+  );
+}
 
 /**
  * Audita la red de gas tramo a tramo.
  *
- * CORRECCIÓN vs motor legacy:
- *   El motor legacy sumaba ΔP de TODOS los tramos, lo que sobrestima la pérdida
- *   en redes ramificadas. La pérdida real que aplica a la normativa es la del
- *   CAMINO CRÍTICO (trayecto de mayor ΔP acumulada desde la fuente al punto
- *   más desfavorable). Para redes en serie la diferencia es nula; para redes
- *   ramificadas, este cálculo es el correcto.
+ * La ΔP que se controla es la del RECORRIDO desde el punto de abastecimiento
+ * hasta cada artefacto, y decide el más desfavorable (`perdidaPorRecorrido`).
  *
- *   En esta implementación calculamos ΔP individual por tramo y reportamos
- *   la ΔP acumulada secuencialmente (orden del array = trayecto de cálculo).
- *   El integrador/diseñador debe ingresar solo el trayecto crítico.
+ * Error corregido en 0.C: hasta entonces este motor decía calcular el camino
+ * crítico pero acumulaba la ΔP de TODOS los tramos en el orden de la tabla
+ * (`deltaPAcum += dP`), igual que la maqueta de referencia. En una red con
+ * ramas sumaba las ramas en paralelo y marcaba como crítico siempre el último
+ * tramo de la tabla. Ahora:
+ *   - si todos los tramos declaran `desde`/`hasta`, se acumula por recorrido
+ *     sobre el árbol y se informa el recorrido crítico;
+ *   - si no, la tabla se trata como un único recorrido en serie (lo que hacía
+ *     antes) y, con más de un tramo, queda la advertencia VERIFICAR_TOPOLOGIA.
+ *
+ * El límite de pérdida (Tabla VIII) no está contrastado con el Diario
+ * Oficial: superarlo se advierte, pero quedar bajo él no es «cumple».
  */
 export function auditGasNetwork(
   tramos: GasTramoDomainInput[],
@@ -240,9 +257,8 @@ export function auditGasNetwork(
   const qmsResult =
     artefactos.length > 0 ? calculateQMS(artefactos, gasType) : null;
 
-  // ── Auditoría por tramo ───────────────────────────────────────────────────
-  let deltaPAcumMbar = 0;
-  const tramoResults: GasTramoResult[] = tramos
+  // ── Pérdida y velocidad por tramo ─────────────────────────────────────────
+  const base = tramos
     .filter(
       (t) =>
         t.longitudFisicaM > 0 && t.caudalM3h > 0 && t.diametroInteriorMm > 0,
@@ -266,57 +282,111 @@ export function auditGasNetwork(
       }
       const Lef = t.longitudFisicaM + leqFittings;
       const dP = renouardBP(props.d, Lef, t.caudalM3h, t.diametroInteriorMm);
-      deltaPAcumMbar += dP;
-
-      // ── Verificación ΔP acumulada por tramo — DS N°66 45.2.9 c.1/d (Tabla VIII) ─────────────
-      // Semáforo de grilla: isValid=false si en este punto del trayecto ya se
-      // superó el límite normativo, aunque los tramos previos sean válidos.
-      if (deltaPAcumMbar > props.maxLossMbar) {
-        tw.push(
-          `LÍMITE_EXCEDIDO DS N°66 45.2.9 c.1/d (Tabla VIII): ΔP acumulada hasta "${t.nombre}" = ${(deltaPAcumMbar * PA_PER_MBAR).toFixed(1)} Pa > ${props.maxLossPa} Pa (${props.name}). Aumentar Ø o reducir trayecto.`,
-        );
-      }
-
       const areaM2 = Math.PI * Math.pow(t.diametroInteriorMm / 2000, 2);
       const v = areaM2 > 0 ? t.caudalM3h / 3600 / areaM2 : 0;
-
       if (t.diametroInteriorMm < 10)
         tw.push("DIAMETRO_INSUFICIENTE: Ø < 10mm no recomendable — DS N°66");
       if (v > V_MAX_BP_MS)
         tw.push(
           `VEL_ELEVADA: ${v.toFixed(1)} m/s > 20 m/s (resguardo de diseño; el DS N°66 fija 40 m/s sólo sobre la presión de abastecimiento directo, 45.2.9 d)`,
         );
-
-      return {
-        tramo: t,
-        leqFittingsM: Number(leqFittings.toFixed(3)),
-        longitudEfectivaM: Number(Lef.toFixed(3)),
-        deltaPMbar: Number(dP.toFixed(5)),
-        deltaPPa: Number((dP * PA_PER_MBAR).toFixed(3)),
-        deltaPAcumMbar: Number(deltaPAcumMbar.toFixed(5)),
-        deltaPAcumPa: Number((deltaPAcumMbar * PA_PER_MBAR).toFixed(3)),
-        velocidadMs: Number(v.toFixed(3)),
-        esCritico: false, // se actualiza abajo
-        isValid: tw.length === 0,
-        warnings: tw,
-      };
+      return { t, leqFittings, Lef, dP, v, tw };
     });
 
-  // Tramo crítico = mayor ΔP acumulada (extremo del camino crítico — DS N°66 45.2.9 c.1/d (Tabla VIII))
-  if (tramoResults.length > 0) {
-    const maxAcum = Math.max(...tramoResults.map((r) => r.deltaPAcumMbar));
-    const crit = tramoResults.find((r) => r.deltaPAcumMbar === maxAcum);
-    if (crit) crit.esCritico = true;
+  // ── ΔP acumulada: por recorrido si hay nodos, si no en serie ──────────────
+  const acumMbar = new Map<string, number>();
+  let modoAcumulacion: "recorrido" | "serie" = "serie";
+  let recorrido: ReturnType<typeof perdidaPorRecorrido> | null = null;
+  if (topologiaDeclarada(base.map((b) => b.t))) {
+    recorrido = perdidaPorRecorrido(
+      base.map((b) => ({
+        id: b.t.id,
+        desde: b.t.desde ?? "",
+        hasta: b.t.hasta ?? "",
+        largoM: b.t.longitudFisicaM,
+        deltaPPa: b.dP * PA_PER_MBAR,
+      })),
+    );
+    if (recorrido.valido) {
+      modoAcumulacion = "recorrido";
+      for (const b of base)
+        acumMbar.set(
+          b.t.id,
+          (recorrido.acumuladoPorTramoPa[b.t.id] ?? 0) / PA_PER_MBAR,
+        );
+    } else {
+      warnings.push(
+        `VERIFICAR_TOPOLOGIA: los nodos desde/hasta no forman una red ramificada válida (${recorrido.errores.join(" ")}). Se sumaron todos los tramos como un solo recorrido en serie (resultado conservador).`,
+      );
+    }
+  } else if (base.length > 1) {
+    warnings.push(
+      "VERIFICAR_TOPOLOGIA: los tramos no declaran nodos desde/hasta; se sumaron todos como un solo recorrido en serie. Si la red tiene ramas, declare los nodos para acumular la pérdida por recorrido.",
+    );
+  }
+  if (modoAcumulacion === "serie") {
+    let s = 0;
+    for (const b of base) {
+      s += b.dP;
+      acumMbar.set(b.t.id, s);
+    }
   }
 
-  const deltaPTotalMbar = deltaPAcumMbar;
+  const criticos = new Set(
+    modoAcumulacion === "recorrido"
+      ? (recorrido?.critico?.tramoIds ?? [])
+      : base.map((b) => b.t.id),
+  );
+
+  const tramoResults: GasTramoResult[] = base.map((b) => {
+    const acum = acumMbar.get(b.t.id) ?? 0;
+    const tw = [...b.tw];
+    // ── ΔP acumulada en el recorrido — DS N°66 45.2.9 c.1/d (Tabla VIII, sin contrastar) ──
+    if (acum > props.maxLossMbar) {
+      tw.push(
+        `LÍMITE_EXCEDIDO DS N°66 45.2.9 c.1/d (Tabla VIII, valor de referencia sin contrastar): ΔP acumulada hasta "${b.t.nombre}" = ${(acum * PA_PER_MBAR).toFixed(1)} Pa > ${props.maxLossPa} Pa (${props.name}). Aumentar Ø o reducir trayecto.`,
+      );
+    }
+    return {
+      tramo: b.t,
+      leqFittingsM: Number(b.leqFittings.toFixed(3)),
+      longitudEfectivaM: Number(b.Lef.toFixed(3)),
+      deltaPMbar: Number(b.dP.toFixed(5)),
+      deltaPPa: Number((b.dP * PA_PER_MBAR).toFixed(3)),
+      deltaPAcumMbar: Number(acum.toFixed(5)),
+      deltaPAcumPa: Number((acum * PA_PER_MBAR).toFixed(3)),
+      velocidadMs: Number(b.v.toFixed(3)),
+      esCritico: false, // se actualiza abajo
+      enRecorridoCritico: criticos.has(b.t.id),
+      isValid: tw.length === 0,
+      warnings: tw,
+    };
+  });
+
+  // Extremo del recorrido crítico (mayor ΔP acumulada).
+  let deltaPTotalMbar = 0;
+  if (tramoResults.length > 0) {
+    const idFinal =
+      modoAcumulacion === "recorrido"
+        ? recorrido?.critico?.tramoIds.at(-1)
+        : undefined;
+    const maxAcum = Math.max(...tramoResults.map((r) => r.deltaPAcumMbar));
+    const crit =
+      tramoResults.find((r) => r.tramo.id === idFinal) ??
+      tramoResults.find((r) => r.deltaPAcumMbar === maxAcum);
+    if (crit) crit.esCritico = true;
+    deltaPTotalMbar =
+      modoAcumulacion === "recorrido"
+        ? (recorrido?.critico?.deltaPPa ?? 0) / PA_PER_MBAR
+        : (acumMbar.get(base[base.length - 1].t.id) ?? 0);
+  }
   const tramoCriticoId =
     tramoResults.find((r) => r.esCritico)?.tramo.id ?? null;
 
-  // ── Verificación ΔP total vs límite normativo ────────────────────────────
+  // ── ΔP del recorrido crítico vs límite de referencia ─────────────────────
   if (deltaPTotalMbar > props.maxLossMbar) {
     warnings.push(
-      `INFRACCIÓN DS N°66 45.2.9 c.1/d (Tabla VIII): ΔP acumulada (${(deltaPTotalMbar * PA_PER_MBAR).toFixed(1)} Pa) supera límite de ${props.maxLossPa} Pa para ${props.name}. Aumentar diámetros.`,
+      `INFRACCIÓN DS N°66 45.2.9 c.1/d (Tabla VIII, valor de referencia sin contrastar): ΔP del recorrido crítico (${(deltaPTotalMbar * PA_PER_MBAR).toFixed(1)} Pa) supera ${props.maxLossPa} Pa para ${props.name}. Aumentar diámetros.`,
     );
   }
 
@@ -333,6 +403,13 @@ export function auditGasNetwork(
     deltaPMaxPermitidoPa: props.maxLossPa,
     presionNominalMbar: props.nominalPressureMbar,
     tramoCriticoId,
+    modoAcumulacion,
+    recorridos: modoAcumulacion === "recorrido" ? recorrido?.recorridos : [],
+    recorridoCritico:
+      modoAcumulacion === "recorrido" ? (recorrido?.critico ?? null) : null,
+    sumaTodosLosTramosPa: Number(
+      (base.reduce((s, b) => s + b.dP, 0) * PA_PER_MBAR).toFixed(3),
+    ),
     // Las advertencias VERIFICAR_* piden confirmar un dato; no invalidan el cálculo
     isValid:
       warnings.every((w) => w.startsWith("VERIFICAR_")) &&

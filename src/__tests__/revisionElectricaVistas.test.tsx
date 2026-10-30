@@ -1,0 +1,74 @@
+/**
+ * Vistas nuevas del paso «Revisión» eléctrico: unilineal, cubicación y
+ * declaraciones de la excepción de tierra. Marcado estático (sin navegador).
+ */
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ElectricalEngine } from "@/lib/engines/electric";
+import UnilinealTablero from "@/components/engineering/electrico/flujo/UnilinealTablero";
+import CubicacionMateriales from "@/components/engineering/electrico/flujo/CubicacionMateriales";
+import CuadroCargasAnexo184 from "@/components/engineering/electrico/flujo/CuadroCargasAnexo184";
+import DeclaracionTierraServicio from "@/components/engineering/electrico/DeclaracionTierraServicio";
+
+const audit = ElectricalEngine.auditTablero({
+  id: "tda",
+  name: "T.D.A.",
+  phases: 1,
+  circuits: [
+    {
+      id: "Alumbrado",
+      name: "Alumbrado",
+      type: "ALUMBRADO",
+      powerWatts: 800,
+      lengthMeters: 18,
+      cantidadCentros: 1,
+      location: "INTERIOR",
+      phases: 1,
+    },
+  ],
+});
+
+describe("Revisión eléctrica — vistas", () => {
+  it("unilineal inserta el SVG y avisa lo pendiente", () => {
+    const html = renderToStaticMarkup(
+      <UnilinealTablero audit={audit} proyecto={null} />,
+    );
+    expect(html).toContain("<svg");
+    expect(html).toContain("RIC N°18 6.3.15");
+    expect(html).toContain("Por verificar");
+  });
+
+  it("sin circuitos, unilineal y cubicación muestran el estado vacío", () => {
+    expect(
+      renderToStaticMarkup(<UnilinealTablero audit={null} proyecto={null} />),
+    ).toContain("Sin circuitos completos");
+    expect(
+      renderToStaticMarkup(<CubicacionMateriales audit={null} />),
+    ).toContain("Sin circuitos completos");
+  });
+
+  it("cubicación lista protecciones, conductor y ducto con su fuente", () => {
+    const html = renderToStaticMarkup(<CubicacionMateriales audit={audit} />);
+    expect(html).toContain("Disyuntor termomagnético 1×10 A");
+    expect(html).toContain("36,0 m");
+    expect(html).toContain("PVC Ø 16 mm");
+    expect(html).toContain("4.17");
+    expect(html).toContain("RIC N°18 6.2.5");
+  });
+
+  it("declaraciones de tierra parten «Sin declarar»", () => {
+    const html = renderToStaticMarkup(
+      <DeclaracionTierraServicio valor={undefined} onChange={() => {}} />,
+    );
+    expect(html).toContain("RIC N°06 6.2");
+    expect(html.match(/Sin declarar/g)?.length).toBe(4);
+  });
+
+  it("cuadro Anexo 18.4: figura 18.4.1 y resumen 18.4.4", () => {
+    const html = renderToStaticMarkup(<CuadroCargasAnexo184 audit={audit} />);
+    expect(html).toContain("Figura 18.4.1");
+    expect(html).toContain("Figura 18.4.4");
+    expect(html).not.toContain("Figura 18.4.2");
+    expect(html).toContain("PVC Ø 16");
+  });
+});

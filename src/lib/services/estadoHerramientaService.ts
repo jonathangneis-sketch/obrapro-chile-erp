@@ -10,6 +10,17 @@
  *  - Auditoria por cambio:          proyectos/{id}/audit_logs
  *  - localStorage = SOLO CACHE de lectura
  *  - Modo Demo (sin Firebase): degrada a localStorage con versionado local.
+ *
+ * ESCRITURA ATÓMICA (oct-2026):
+ *  - Con conexión, `guardar` lee la versión y escribe estado + historial +
+ *    auditoría dentro de una transacción: dos pestañas o dispositivos no
+ *    pueden producir la misma versión ni pisarse sin saberlo.
+ *  - Con `versionEsperada`, si la versión del servidor no es la que el
+ *    cliente conocía, no escribe y lanza `ConflictoVersionError`.
+ *  - Sin conexión (la transacción no puede leer el servidor) cae a una
+ *    escritura en lote que el SDK encola en IndexedDB y envía al volver la
+ *    señal. Esa escritura NO puede validarse contra el servidor: queda
+ *    marcada `sinConexion: true` para auditarla.
  */
 
 import { auth, db, isFirebaseReady } from "@/lib/firebase";
@@ -17,6 +28,7 @@ import {
   collection,
   doc,
   getDoc,
+  runTransaction,
   serverTimestamp,
   writeBatch,
 } from "firebase/firestore";
@@ -48,6 +60,7 @@ export type HerramientaId =
   | "gas-proyecto"
   | "glp-dimensionamiento"
   | "sanitario-proyecto"
+  | "cuadro-tramos-agua"
   | "termico-proyecto"
   | "expediente-dom"
   | "parte-diario"
@@ -80,6 +93,43 @@ export interface EstadoHerramienta<T> {
   organizationId?: string;
   razon: string;
   integrityHash?: string;
+  /** Escrito sin conexión: no se pudo validar la versión contra el servidor. */
+  sinConexion?: boolean;
+}
+
+export interface OpcionesGuardado {
+  /**
+   * Versión del servidor que el cliente conocía al editar. Si no coincide,
+   * otro cliente guardó entre medio: no se escribe y se lanza
+   * `ConflictoVersionError`. Sin este dato se guarda igual (atómico, pero sin
+   * detección de conflicto), como hacían los llamadores antiguos.
+   */
+  versionEsperada?: number;
+}
+
+/** Otro cliente guardó una versión distinta de la que este cliente conocía. */
+export class ConflictoVersionError extends Error {
+  constructor(
+    public readonly herramienta: string,
+    public readonly versionEsperada: number,
+    public readonly versionRemota: number,
+  ) {
+    super(
+      `CONFLICTO_VERSION: ${herramienta} esperaba la versión ${versionEsperada} y el servidor tiene la ${versionRemota}.`,
+    );
+    this.name = "ConflictoVersionError";
+  }
+}
+
+/** Errores de Firestore que significan «sin conexión con el servidor». */
+export function esErrorSinConexion(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  const msg = error instanceof Error ? error.message : "";
+  return (
+    code === "unavailable" ||
+    code === "deadline-exceeded" ||
+    /client is offline|offline/i.test(msg)
+  );
 }
 
 export interface ResultadoCarga<T> {
@@ -129,6 +179,7 @@ export const estadoHerramientaService = {
     herramienta: HerramientaId,
     data: T,
     razon: string = `Actualizacion de ${herramienta}`,
+    opciones: OpcionesGuardado = {},
   ): Promise<EstadoHerramienta<T>> {
     const payloadSize = JSON.stringify(data).length;
     if (payloadSize > 800000) {
@@ -136,54 +187,76 @@ export const estadoHerramientaService = {
         `PAYLOAD_TOO_LARGE: El payload de la herramienta ${herramienta} excede los 800KB (${Math.round(payloadSize / 1024)}KB). Debe particionarse en subcolecciones.`,
       );
     }
+    if (!isFirebaseReady) throw new Error("Firebase no inicializado");
 
-    const previo = await this.cargar<T>(proyectoId, herramienta);
     const userId = usuarioActual();
-
     const auditLog = await CalculationEngine.generateAuditLog(
       `UPDATE_${herramienta.toUpperCase()}`,
       userId,
       razon,
     );
-
-    const estado: EstadoHerramienta<T> = {
+    const ref = doc(db, "proyectos", proyectoId, "herramientas", herramienta);
+    const construir = (versionPrevia: number, sinConexion: boolean): EstadoHerramienta<T> => ({
       data,
-      version: (previo.estado?.version ?? 0) + 1,
+      version: versionPrevia + 1,
       ...(MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA[herramienta]
         ? { versionMotor: MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA[herramienta] }
         : {}),
       actualizadoEn: new Date().toISOString(),
       actualizadoPor: userId,
-      ...(userId !== "anonimo"
-        ? { organizationId: orgPersonalId(userId) }
-        : {}),
+      ...(userId !== "anonimo" ? { organizationId: orgPersonalId(userId) } : {}),
       razon,
       integrityHash: auditLog.integrityHash,
-    };
-
-    if (!isFirebaseReady) throw new Error("Firebase no inicializado");
+      ...(sinConexion ? { sinConexion: true } : {}),
+    });
 
     try {
-      const batch = writeBatch(db);
-      const ref = doc(db, "proyectos", proyectoId, "herramientas", herramienta);
-      batch.set(ref, { ...estado, _ts: serverTimestamp() });
-      batch.set(doc(collection(ref, "historial")), {
-        ...estado,
-        _ts: serverTimestamp(),
+      return await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        const versionRemota = snap.exists()
+          ? ((snap.data() as Partial<EstadoHerramienta<T>>).version ?? 0)
+          : 0;
+        if (
+          opciones.versionEsperada !== undefined &&
+          versionRemota !== opciones.versionEsperada
+        ) {
+          throw new ConflictoVersionError(herramienta, opciones.versionEsperada, versionRemota);
+        }
+        const estado = construir(versionRemota, false);
+        tx.set(ref, { ...estado, _ts: serverTimestamp() });
+        tx.set(doc(collection(ref, "historial")), { ...estado, _ts: serverTimestamp() });
+        tx.set(doc(collection(db, "proyectos", proyectoId, "audit_logs")), {
+          ...auditLog,
+          herramienta,
+          timestamp: serverTimestamp(),
+        });
+        return estado;
       });
-      batch.set(doc(collection(db, "proyectos", proyectoId, "audit_logs")), {
-        ...auditLog,
-        herramienta,
-        timestamp: serverTimestamp(),
-      });
-      await batch.commit();
     } catch (error) {
-      console.error(
-        `[estadoHerramientaService] Error guardando ${herramienta} en Firestore:`,
-        error,
-      );
-      throw error;
+      if (error instanceof ConflictoVersionError) throw error;
+      if (!esErrorSinConexion(error)) {
+        console.error(
+          `[estadoHerramientaService] Error guardando ${herramienta} en Firestore:`,
+          error,
+        );
+        throw error;
+      }
     }
+
+    // Sin conexión: lote encolado por el SDK; versión según lo que el cliente conoce.
+    const versionLocal =
+      opciones.versionEsperada ??
+      ((await this.cargar<T>(proyectoId, herramienta)).estado?.version ?? 0);
+    const estado = construir(versionLocal, true);
+    const batch = writeBatch(db);
+    batch.set(ref, { ...estado, _ts: serverTimestamp() });
+    batch.set(doc(collection(ref, "historial")), { ...estado, _ts: serverTimestamp() });
+    batch.set(doc(collection(db, "proyectos", proyectoId, "audit_logs")), {
+      ...auditLog,
+      herramienta,
+      timestamp: serverTimestamp(),
+    });
+    await batch.commit();
     return estado;
   },
 };

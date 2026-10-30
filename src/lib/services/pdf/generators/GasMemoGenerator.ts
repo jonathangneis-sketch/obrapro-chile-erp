@@ -9,6 +9,21 @@ import type { ResumenEquipoGLP } from "@/lib/gas/ds66";
 
 const WARN: [number, number, number] = [220, 38, 38];
 const OK: [number, number, number] = [22, 163, 74];
+const NEUTRO: [number, number, number] = [60, 60, 60];
+
+/**
+ * Estado de pérdida de presión. La Tabla VIII (pérdida admisible) es imagen
+ * del Diario Oficial y no está contrastada: bajo la referencia es VERIFICAR,
+ * nunca CUMPLE; sobre ella, SUPERA REF.
+ */
+function estadoTramoPdf(valido: boolean): string {
+  if (!valido) return "SUPERA REF.";
+  return LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII ? "CUMPLE" : "VERIFICAR";
+}
+const excedeAlgo = (warnings: string[]) =>
+  warnings.some((w) => !w.startsWith("VERIFICAR_"));
+const colorEstadoPdf = (estado: string): [number, number, number] =>
+  estado === "CUMPLE" ? OK : estado === "VERIFICAR" ? NEUTRO : WARN;
 
 export interface GasMemoPayload {
   projectId?: string;
@@ -443,7 +458,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     this.doc.setFontSize(8);
     this.doc.setTextColor(60, 60, 60);
     this.doc.text(
-      `ΔP ACUMULADA: ${(nr.deltaPTotalMbar * 100).toFixed(1)} PA / LÍMITE: ${nr.deltaPMaxPermitidoPa} PA   |   TRAMO CRÍTICO: ${nr.tramoCriticoId ?? "—"}`,
+      `ΔP RECORRIDO CRÍTICO: ${(nr.deltaPTotalMbar * 100).toFixed(1)} PA / REFERENCIA: ${nr.deltaPMaxPermitidoPa} PA   |   ${nr.recorridoCritico ? `RECORRIDO: ${nr.recorridoCritico.nodos.join("-")}` : `TRAMO CRÍTICO: ${nr.tramoCriticoId ?? "—"}`}`,
       20,
       40,
     );
@@ -458,7 +473,9 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     );
 
     const rows = cleanRows.map((r) => [
-      r.tramo.nombre,
+      r.tramo.desde && r.tramo.hasta
+        ? `${r.tramo.nombre} (${r.tramo.desde}-${r.tramo.hasta})${r.enRecorridoCritico && nr.modoAcumulacion === "recorrido" ? " *" : ""}`
+        : r.tramo.nombre,
       r.tramo.longitudFisicaM.toFixed(1),
       r.leqFittingsM.toFixed(2),
       r.longitudEfectivaM.toFixed(2),
@@ -467,7 +484,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       r.velocidadMs.toFixed(2),
       (r.deltaPMbar * 100).toFixed(2),
       (r.deltaPAcumMbar * 100).toFixed(2),
-      r.isValid ? "CUMPLE" : "NO CUMPLE",
+      estadoTramoPdf(!excedeAlgo(r.warnings)),
     ]);
 
     autoTable(this.doc, {
@@ -482,7 +499,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
           "Q (m³/h)",
           "V (m/s)",
           "ΔP (Pa)",
-          "ΔP acum. (Pa)",
+          "ΔP recorrido (Pa)",
           "Estado",
         ],
       ],
@@ -505,8 +522,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       },
       didParseCell: (hook) => {
         if (hook.section === "body" && hook.column.index === 9) {
-          hook.cell.styles.textColor =
-            (hook.cell.raw as string) === "CUMPLE" ? OK : WARN;
+          hook.cell.styles.textColor = colorEstadoPdf(hook.cell.raw as string);
           hook.cell.styles.fontStyle = "bold";
         }
       },
@@ -570,7 +586,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         s.totalLengthMeters.toFixed(1),
         s.equivalentLengthMeters.toFixed(1),
         s.pressureDropMbar.toFixed(4),
-        s.isValid ? "CUMPLE" : "NO CUMPLE",
+        estadoTramoPdf(s.isValid),
       ]),
       theme: "grid",
       headStyles: {
@@ -673,6 +689,12 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
      * asi que el PDF lo declara.
      */
     const notaLimitePendiente = !LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII;
+    const estadoGlobal = estadoTramoPdf(
+      nr
+        ? !excedeAlgo(nr.warnings) &&
+            nr.tramoResults.every((r) => !excedeAlgo(r.warnings))
+        : isValid,
+    );
 
     autoTable(this.doc, {
       startY: 40,
@@ -687,7 +709,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
             : "—",
           "DS N°66 Art. 75",
         ],
-        ["Estado global", isValid ? "CUMPLE" : "NO CUMPLE", "DS N°66/2007"],
+        ["Estado global", estadoGlobal, "DS N°66/2007"],
       ],
       theme: "grid",
       headStyles: {
@@ -711,7 +733,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
           hook.column.index === 1 &&
           hook.row.index === 3
         ) {
-          hook.cell.styles.textColor = isValid ? OK : WARN;
+          hook.cell.styles.textColor = colorEstadoPdf(estadoGlobal);
           hook.cell.styles.fontStyle = "bold";
         }
       },

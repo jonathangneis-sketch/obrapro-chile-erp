@@ -8,6 +8,7 @@
  * Cumple la regla de oro: sólo ofrece documentos reales que tienen generador activo.
  */
 
+import { formatFechaCL } from "@/lib/formato";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FileText, Download, Loader2, AlertCircle, Layers } from "lucide-react";
@@ -65,7 +66,7 @@ export default function PasoDocumentosGas({
             lng: "",
             address: datosProyecto.direccion || "Chile",
           },
-          date: new Date().toLocaleDateString("es-CL"),
+          date: formatFechaCL(new Date()),
           profesional: datosProyecto.profesionales[0]?.nombre || "Proyectista",
           bomData: [],
         });
@@ -83,7 +84,7 @@ export default function PasoDocumentosGas({
   return (
     <div className="grid gap-6">
       {bloqueo && (
-        <B2BPanel className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 text-xs text-[var(--status-error)]">
+        <B2BPanel relleno="normal" className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs text-[var(--status-error)]">
           <div className="flex items-center gap-2">
             <AlertCircle size={16} />
             <span>{bloqueo}</span>
@@ -94,7 +95,7 @@ export default function PasoDocumentosGas({
       {/* Grid de documentos disponibles */}
       <div className="grid gap-4 @md:grid-cols-2">
         {/* Documento 1: Memoria técnica oficial */}
-        <B2BPanel className="flex flex-col justify-between p-5">
+        <B2BPanel relleno="normal" className="flex flex-col justify-between">
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <FileText size={20} className="text-[var(--primary)]" />
@@ -130,7 +131,7 @@ export default function PasoDocumentosGas({
         </B2BPanel>
 
         {/* Documento 2: BOM e Isométrico */}
-        <B2BPanel className="flex flex-col justify-between p-5">
+        <B2BPanel relleno="normal" className="flex flex-col justify-between">
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <Layers size={20} className="text-[var(--primary)]" />
@@ -157,7 +158,7 @@ export default function PasoDocumentosGas({
       </div>
 
       {/* Nota de presentación oficial ante SEC */}
-      <B2BPanel className="p-4 text-sm text-[var(--text-secondary)]">
+      <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Requisitos para presentación en la SEC
         </p>

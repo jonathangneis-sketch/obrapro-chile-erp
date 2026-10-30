@@ -10,12 +10,14 @@
  * Cumple la regla de oro: nunca mezclar QI con UEH.
  */
 
-import { Calculator, Droplets, GitBranch } from "lucide-react";
+import { Droplets, GitBranch } from "lucide-react";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import CuadroTramosAguaPanel from "@/components/engineering/sanitario/CuadroTramosAguaPanel";
 import type { ClaseRIDAA } from "@/lib/sanitario/ridaa";
 
 interface Props {
+  projectId: string;
   artefactosAguaCount: number;
   tramosAlcantarilladoCount: number;
   claseRIDAA?: ClaseRIDAA | null;
@@ -24,6 +26,7 @@ interface Props {
 }
 
 export default function PasoCalculoSanitario({
+  projectId,
   artefactosAguaCount,
   tramosAlcantarilladoCount,
   claseRIDAA = 1,
@@ -35,7 +38,7 @@ export default function PasoCalculoSanitario({
   return (
     <div className="grid gap-6">
       {/* ── 1. Agua Potable (QI / QMP / Presiones) ─────────────────────────── */}
-      <B2BPanel className="grid gap-4 p-5">
+      <B2BPanel relleno="normal" className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Droplets size={18} className="text-[var(--primary)]" />
@@ -49,10 +52,12 @@ export default function PasoCalculoSanitario({
         </div>
 
         <p className="text-xs text-[var(--text-secondary)]">
-          El caudal se evalúa sumando los gastos instalados de artefactos ($QI$) y
-          determinando el Gasto Máximo Probable ($QMP$) según la curva de simultaneidad
-          del RIDAA (Anexo N°3). La presión residual mínima en la llave más desfavorable
-          debe ser $\ge 4$ m.c.a.
+          El caudal se evalúa sumando los gastos instalados de artefactos (QI) y
+          calculando el Gasto Máximo Probable QMP = 1,7391·QI^0,6891 (RIDAA Art. 52 b.b).
+          El gasto de diseño puede diferir del QMP si el proyectista lo justifica y, sobre el
+          QMP, solo hasta el gasto instalado aceptado por el prestador (Art. 52 b.d). La presión
+          mínima en el artefacto desde la matriz no está fijada en el texto del RIDAA
+          (depende de la NCh 2485): queda en «Verificar».
         </p>
 
         <div className="grid grid-cols-2 gap-4 @md:grid-cols-4 pt-2 border-t border-[var(--border-subtle)]">
@@ -77,7 +82,7 @@ export default function PasoCalculoSanitario({
               Presión mínima
             </span>
             <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
-              ≥ 4.0 m.c.a.
+              Verificar (NCh 2485)
             </span>
           </div>
           <div>
@@ -85,14 +90,16 @@ export default function PasoCalculoSanitario({
               Velocidad admisible
             </span>
             <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
-              0.60 – 2.50 m/s
+              ≤ 2,5 m/s ext. · ≤ 2,0 m/s int.
             </span>
           </div>
         </div>
       </B2BPanel>
 
+      <CuadroTramosAguaPanel projectId={projectId} />
+
       {/* ── 2. Alcantarillado (UEH / Pendientes / Cámaras) ────────────────── */}
-      <B2BPanel className="grid gap-4 p-5">
+      <B2BPanel relleno="normal" className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <GitBranch size={18} className="text-[var(--status-warning)]" />
@@ -107,8 +114,9 @@ export default function PasoCalculoSanitario({
 
         <p className="text-xs text-[var(--text-secondary)]">
           El dimensionamiento de tuberías domiciliarias se basa en las Unidades de
-          Equivalencia Hidráulica ($UEH$) acumuladas (WC = 3 UEH, Lavaplatos = 3 UEH, etc.).
-          La pendiente mínima reglamentaria es 3% para tubería de 110 mm según RIDAA.
+          Equivalencia Hidráulica (UEH) acumuladas, con la tabla de UEH máximas por diámetro
+          y pendiente (1 a 4 %) del RIDAA. Las notas (a) y (b) del Art. 65 están pendientes
+          de cotejo con el texto oficial.
         </p>
 
         <div className="grid grid-cols-2 gap-4 @md:grid-cols-4 pt-2 border-t border-[var(--border-subtle)]">
@@ -125,7 +133,7 @@ export default function PasoCalculoSanitario({
               Pendiente Mínima
             </span>
             <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
-              3.0 % (RIDAA)
+              Según tabla UEH
             </span>
           </div>
           <div>
@@ -133,7 +141,7 @@ export default function PasoCalculoSanitario({
               Diámetro Colector
             </span>
             <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
-              110 mm PVC
+              Según UEH y pendiente
             </span>
           </div>
           <div>

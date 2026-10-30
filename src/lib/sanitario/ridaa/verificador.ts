@@ -123,11 +123,20 @@ export function verificarProyectoRIDAA(p: ProyectoSanitarioRIDAA): ChequeoRIDAA[
   const q = qmpRIDAA(qis);
   out.push({
     id: "qmp",
-    titulo: "Gasto instalado y máximo probable",
+    titulo: "Gasto instalado, máximo probable y de diseño",
     estado: sinDato.length ? "ADVERTENCIA" : "INFO",
-    detalle: `QI = ${q.qi.toFixed(1)} L/min · QMP = ${q.qmp.toFixed(1)} L/min (${q.nArtefactos} artefactos, ${uehTotal} UEH clase ${p.clase})${sinDato.length ? ` · sin dato en Anexo 3/5: ${[...new Set(sinDato)].join(", ")}` : ""}${asumidas.length ? ` · clase ${p.clase} no tabulada, se usó clase 1 en: ${[...new Set(asumidas)].join(", ")}` : ""}`,
-    referencia: "Art. 52 b · Anexos 3 y 5",
+    detalle: `QI = ${q.qi.toFixed(1)} L/min · QMP (fórmula) = ${q.qmpFormula.toFixed(1)} L/min · gasto de diseño = ${q.gastoDiseno.toFixed(1)} L/min (${q.nArtefactos} artefactos, ${uehTotal} UEH clase ${p.clase})${sinDato.length ? ` · sin dato en Anexo 3/5: ${[...new Set(sinDato)].join(", ")}` : ""}${asumidas.length ? ` · clase ${p.clase} no tabulada, se usó clase 1 en: ${[...new Set(asumidas)].join(", ")}` : ""}`,
+    referencia: "Art. 52 b.b y b.d · Anexos 3 y 5",
   });
+  if (q.difiereDelQMP) {
+    out.push({
+      id: "gasto_diseno_aceptacion",
+      titulo: "Gasto de diseño distinto del QMP",
+      estado: "ADVERTENCIA",
+      detalle: q.pendientes.join(" "),
+      referencia: "Art. 52 b.d",
+    });
+  }
 
   // ── Medidor ──
   const sel = seleccionMedidor({ consumoDiarioM3: p.consumoMaxDiarioM3, qmpLmin: q.qmp });
@@ -146,7 +155,11 @@ export function verificarProyectoRIDAA(p: ProyectoSanitarioRIDAA): ChequeoRIDAA[
   if (p.presionLlavePasoMca !== undefined) {
     out.push(chk("p_llave", "Presión tras llave de paso del medidor", p.presionLlavePasoMca >= P_MIN_LLAVE_PASO_MCA, `${p.presionLlavePasoMca.toFixed(1)} m.c.a. ≥ 14 m.c.a.`, `${p.presionLlavePasoMca.toFixed(1)} m.c.a. < 14 m.c.a.: el prestador debe justificar la excepción (NCh 2485).`, "Art. 52 f", "ADVERTENCIA"));
   }
-  out.push({ id: "p_art", titulo: "Presión mínima en artefacto más desfavorable", estado: "INFO", detalle: `${presionMinArtefactoMca(p.abastecimiento)} m.c.a. (${p.abastecimiento === "MECANICO" ? "medios mecánicos" : "desde matriz; cifra a confirmar en el texto oficial"})`, referencia: "Art. 52 d.a" });
+  out.push(
+    p.abastecimiento === "MECANICO"
+      ? { id: "p_art", titulo: "Presión mínima en artefacto más desfavorable", estado: "INFO", detalle: `${presionMinArtefactoMca("MECANICO")} m.c.a. exigidos con medios mecánicos.`, referencia: "Art. 52 d.a" }
+      : { id: "p_art", titulo: "Presión mínima en artefacto más desfavorable", estado: "ADVERTENCIA", detalle: "Verificar: desde la matriz la cifra está en blanco en el Art. 52 d.a del RIDAA y depende de la NCh 2485 (norma no disponible). No se decide cumple / no cumple.", referencia: "Art. 52 d.a · NCh 2485" },
+  );
 
   // ── Estanques ──
   const consMedio = p.consumoMedioDiarioM3 ?? p.consumoMaxDiarioM3;

@@ -45,10 +45,11 @@ import type {
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import IperTab from "@/components/engineering/sso/IperTab";
 import AccidentesTab from "@/components/engineering/sso/AccidentesTab";
+import ChecklistDiarioTab from "@/components/engineering/sso/ChecklistDiarioTab";
 
 // ── Tipos locales ──────────────────────────────────────────────────────────────
 
-type SSOTab = "dashboard" | "iper" | "accidentes" | "memoria";
+type SSOTab = "dashboard" | "checklist" | "iper" | "accidentes" | "memoria";
 
 /** Estado persistido del módulo SSO por proyecto (Firestore vía useEstadoHerramienta). */
 interface SSOEstado {
@@ -401,6 +402,7 @@ export default function SSOPage() {
         {(
           [
             { id: "dashboard", label: "📊 Dashboard", icon: BarChart3 },
+            { id: "checklist", label: "✅ Checklist diario", icon: ClipboardList },
             { id: "iper", label: "⚠️ Matriz IPER", icon: ClipboardList },
             { id: "accidentes", label: "🚑 Accidentes", icon: AlertTriangle },
             { id: "memoria", label: "📄 Memoria SSO", icon: FileDown },
@@ -441,6 +443,18 @@ export default function SSOPage() {
       {/* Content */}
       <div style={{ padding: "24px", maxWidth: 1400, margin: "0 auto" }}>
         <AnimatePresence mode="wait">
+          {activeTab === "checklist" && (
+            <motion.div
+              key="checklist"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18 }}
+            >
+              <ChecklistDiarioTab proyectoId={proyectoId} />
+            </motion.div>
+          )}
+
           {/* ── TAB: DASHBOARD ───────────────────────────────────────────── */}
           {activeTab === "dashboard" && (
             <motion.div

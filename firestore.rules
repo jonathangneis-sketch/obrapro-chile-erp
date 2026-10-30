@@ -164,7 +164,7 @@ service cloud.firestore {
       return collectionId in [
         'liquidaciones_sueldo', 'contratos_trabajo', 'finiquitos',
         'trabajadores', 'vacaciones', 'asistencia_diaria', 'rrhh_seguridad',
-        'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
+        'rrhh_lre_exports', 'rrhh_tratos', 'rrhh_produccion', 'sence_capacitaciones',
         'documentos_empresa', 'rrhh_periodos_cerrados', 'cphs_registro', 'cphs_actas',
         'rrhh_ausencias'
       ] ? 'rrhh'
@@ -599,7 +599,7 @@ service cloud.firestore {
         // leer las remuneraciones de todos. Vuelven a esColeccionSensibleConRol,
         // junto con contratos, finiquitos y exportaciones del LRE, que también
         // traen sueldos (Ley 21.719: acceso limitado a quien lo necesita).
-        'resources', 'rrhh_seguridad', 'rrhh_tratos', 'sence_capacitaciones',
+        'resources', 'rrhh_seguridad', 'rrhh_tratos', 'rrhh_produccion', 'sence_capacitaciones',
         // Solicitudes de materiales y cotizaciones (ago-2026): mismo tenancy
         // simple que ordenes_compra, con la que forman una sola cadena
         // (solicitud → cotización → OC). Acotarlas por rolAplicacion rompería
@@ -770,6 +770,8 @@ service cloud.firestore {
       allow update: if esColeccionPlanaConTenancy(collectionId)
         && planHabilitaEscritura(collectionId)
         && collectionId != 'audit_logs'
+        // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
+        && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -783,6 +785,8 @@ service cloud.firestore {
       allow delete: if esColeccionPlanaConTenancy(collectionId)
         && planHabilitaEscritura(collectionId)
         && collectionId != 'audit_logs'
+        // `rrhh_produccion`: lo validado por el jefe de obra no se borra.
+        && (collectionId != 'rrhh_produccion' || resource.data.get('validado', false) != true)
         && !esDocumentoCerrado()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
@@ -841,7 +845,11 @@ service cloud.firestore {
       allow read: if isMiembro(
         get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
       );
+      // `recepciones_oc`: registro de cada recepción (guía, foto, rechazos y
+      // excedentes). Lo escribe solo procesarRecepcionOCAction (Admin SDK)
+      // dentro de la transacción: es la traza de auditoría y no se edita.
       allow write: if coleccion != 'partes_diarios'
+        && coleccion != 'recepciones_oc'
         && !coleccion.matches('asistente_.*')
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
@@ -913,6 +921,23 @@ service cloud.firestore {
     //  autenticado puede leerlos, igual que configuracion_economica/global.
     match /indicadores_economicos_chile/{fecha} {
       allow read: if isAuth();
+      allow write: if false;
+    }
+
+    // ── parametros_legales/{previred-YYYY-MM} — renta mínima, topes y tasas AFP
+    //  leídos de la tabla oficial de Previred, con vigencia por período.
+    //  Escritura EXCLUSIVA de /api/cron/parametros-legales (Admin SDK). Datos
+    //  públicos: cualquier usuario autenticado los lee para liquidar.
+    match /parametros_legales/{docId} {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+
+    // ── alertas_sistema/{origen-YYYY-MM-DD} — avisos de los automatismos
+    //  (una lectura de Previred rechazada, una fuente caída). Solo el dueño de
+    //  la plataforma las lee; las escribe el servidor.
+    match /alertas_sistema/{docId} {
+      allow read: if isAuth() && tieneRolAplicacion(['SUPER_ADMIN']);
       allow write: if false;
     }
 

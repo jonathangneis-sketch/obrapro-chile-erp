@@ -47,7 +47,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
 
   if (riesgos.length === 0) {
     return (
-      <B2BPanel vacio className="p-5 text-center">
+      <B2BPanel relleno="normal" vacio className="text-center">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">El análisis no registra riesgos</p>
         <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
           No encontró cláusulas riesgosas con cita en los documentos entregados. Revisa «No está en los documentos»: lo que el asistente no halló también es información.
@@ -115,7 +115,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
       </p>
 
       {visibles.length === 0 ? (
-        <B2BPanel vacio className="p-5 text-center">
+        <B2BPanel relleno="normal" vacio className="text-center">
           <p className="text-[13px] text-[var(--text-secondary)]">Ningún riesgo coincide con los filtros.</p>
         </B2BPanel>
       ) : (

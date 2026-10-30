@@ -8,12 +8,15 @@
  * si el tipo de gas es GLP.
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { ChevronDown, ChevronUp, Calculator } from "lucide-react";
 import DimensionamientoGLP from "@/components/engineering/gas/DimensionamientoGLP";
 import type { TipoGas } from "@/lib/gas/flujo";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { calcularRedGasGuardada } from "@/lib/gas/estadoRedGas";
+import TablaTramosGas from "./TablaTramosGas";
 
 interface Props {
   projectId: string;
@@ -32,11 +35,18 @@ export default function PasoCalculoGas({
 }: Props) {
   const [expandidoGLP, setExpandidoGLP] = useState(tipoGas === "GLP");
   const hayRed = artefactosCount > 0 && tramosCount > 0;
+  // Sólo lectura: la red se edita en el paso «Red» (MemoriaGas).
+  const { estado: redGuardada } = useEstadoHerramienta<unknown>(
+    projectId,
+    "gas-proyecto",
+    null,
+  );
+  const red = useMemo(() => calcularRedGasGuardada(redGuardada), [redGuardada]);
 
   return (
     <div className="grid gap-6">
       {/* Resumen del motor Renouard */}
-      <B2BPanel className="grid gap-4 p-5">
+      <B2BPanel relleno="normal" className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Calculator size={18} className="text-[var(--primary)]" />
@@ -50,8 +60,10 @@ export default function PasoCalculoGas({
         </div>
 
         <p className="text-xs text-[var(--text-secondary)]">
-          El cálculo determina la pérdida de presión total ($\Delta P$) en el camino crítico
-          y la velocidad máxima de flujo en cada tramo según el diámetro y material especificados.
+          La pérdida de presión (ΔP) se acumula por recorrido, desde el punto de
+          abastecimiento hasta cada artefacto, y decide el más desfavorable. La
+          pérdida admisible (Tabla VIII) queda «verificar» mientras no se
+          contraste con el Diario Oficial.
         </p>
 
         <div className="grid grid-cols-2 gap-4 @md:grid-cols-4 pt-2 border-t border-[var(--border-subtle)]">
@@ -90,16 +102,19 @@ export default function PasoCalculoGas({
         </div>
       </B2BPanel>
 
+      {red && red.tramoResults.length > 0 && <TablaTramosGas red={red} />}
+
       {/* Dimensionamiento de Cilindros GLP (si aplica) */}
       {tipoGas === "GLP" && (
         <div className="grid gap-3">
-          <B2BPanel className="flex items-center justify-between p-4">
+          <B2BPanel relleno="normal" className="flex items-center justify-between">
             <div>
               <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 Dimensionamiento de Equipo GLP (Cilindros / Batería)
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                DS N°66/2007 Arts. 62 a 66 — Capacidad de vaporización y distancias de seguridad.
+                DS N°66/2007 Arts. 62 a 66 — Capacidad de vaporización y
+                distancias de seguridad.
               </p>
             </div>
             <button

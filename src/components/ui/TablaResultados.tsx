@@ -8,6 +8,7 @@ export interface FilaResultado {
   unidad: string;
   limiteNormativo: string;
   cumple: boolean;
+  verificar?: boolean; // dato que decide pendiente de cotejo: «verificar», nunca «cumple»
   normativa: string;
   nota?: string; // opcional: nota aclaratoria
 }
@@ -25,9 +26,16 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
   resultados,
   compact = false,
 }) => {
-  const totalOk = resultados.filter((r) => r.cumple).length;
-  const totalFail = resultados.filter((r) => !r.cumple).length;
-  const allOk = totalFail === 0;
+  const totalVerificar = resultados.filter((r) => r.verificar).length;
+  const totalOk = resultados.filter((r) => r.cumple && !r.verificar).length;
+  const totalFail = resultados.filter((r) => !r.cumple && !r.verificar).length;
+  const allOk = totalFail === 0 && totalVerificar === 0;
+  const soloVerificar = totalFail === 0 && totalVerificar > 0;
+  const tono = allOk
+    ? { bg: DS.colors.successBg, borde: DS.colors.successBorder, color: DS.colors.success }
+    : soloVerificar
+      ? { bg: DS.colors.warningBg, borde: DS.colors.warningBorder, color: DS.colors.warning }
+      : { bg: DS.colors.dangerBg, borde: DS.colors.dangerBorder, color: DS.colors.danger };
 
   const py = compact ? "8px" : "12px";
   const px = compact ? "12px" : "16px";
@@ -236,6 +244,8 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                     >
                       {res.limiteNormativo === "N/A" ? (
                         <EstadoBadge variant="info" />
+                      ) : res.verificar ? (
+                        <EstadoBadge variant="warning" />
                       ) : res.cumple ? (
                         <EstadoBadge variant="success" />
                       ) : (
@@ -254,8 +264,8 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
       <div
         style={{
           padding: "10px 20px",
-          background: allOk ? DS.colors.successBg : DS.colors.dangerBg,
-          borderTop: `1px solid ${allOk ? DS.colors.successBorder : DS.colors.dangerBorder}`,
+          background: tono.bg,
+          borderTop: `1px solid ${tono.borde}`,
           display: "flex",
           alignItems: "center",
           gap: 8,
@@ -264,20 +274,22 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
         {allOk ? (
           <CheckCircle2 size={14} color={DS.colors.success} />
         ) : (
-          <AlertCircle size={14} color={DS.colors.danger} />
+          <AlertCircle size={14} color={tono.color} />
         )}
         <span
           style={{
             fontSize: 10,
             fontWeight: 700,
-            color: allOk ? DS.colors.success : DS.colors.danger,
+            color: tono.color,
             textTransform: "uppercase",
             letterSpacing: "0.06em",
           }}
         >
           {allOk
             ? `Verificación completa — ${totalOk} de ${resultados.length} parámetros cumplen exigencias normativas`
-            : `Atención — ${totalFail} parámetro(s) no cumplen la normativa vigente`}
+            : soloVerificar
+              ? `Pendiente — ${totalVerificar} parámetro(s) quedan por verificar contra la fuente oficial`
+              : `Atención — ${totalFail} parámetro(s) no cumplen la normativa vigente`}
         </span>
       </div>
     </div>
@@ -299,7 +311,7 @@ const thStyle: React.CSSProperties = {
 const EstadoBadge = ({
   variant,
 }: {
-  variant: "success" | "danger" | "info";
+  variant: "success" | "danger" | "info" | "warning";
 }) => {
   const config = {
     success: {
@@ -316,6 +328,7 @@ const EstadoBadge = ({
       label: "NO CUMPLE",
       Icon: XCircle,
     },
+    warning: { bg: DS.colors.warningBg, border: DS.colors.warningBorder, color: DS.colors.warning, label: "VERIFICAR", Icon: AlertCircle },
     info: {
       bg: DS.colors.infoBg,
       border: DS.colors.infoBorder,

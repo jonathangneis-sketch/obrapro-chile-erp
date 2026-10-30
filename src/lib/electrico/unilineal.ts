@@ -1,0 +1,274 @@
+/**
+ * Esquema unilineal automático del tablero — RIC N°18 6.3.15.
+ *
+ * RIC N°18 6.3.15: «Todo proyecto debe contener un diagrama unilineal que
+ * muestre los detalles desde la acometida hasta la última protección de la
+ * instalación» (alimentadores, secciones, canalizaciones, protecciones con su
+ * corriente nominal y número de polos, distribución de circuitos y sistema de
+ * puesta a tierra con su resistencia — 6.3.15.1 a 6.3.15.6).
+ *
+ * Funciones puras: `entradaUnilinealDesdeAuditoria` toma lo que el motor del
+ * cuadro de cargas ya dimensionó y `dibujarUnilineal` devuelve un SVG (texto)
+ * que usa `currentColor`, de modo que hereda el color del tema donde se
+ * inserte. Lo que no está declarado se rotula «verificar», nunca se inventa.
+ * Marca, modelo, poder de ruptura y curva (6.3.15.3) no están en el cuadro de
+ * cargas: el diagrama los deja al plano DWG del proyectista y lo dice.
+ */
+
+import type { TableroAuditResult } from "@/lib/engines/electric";
+import { seccionPEProteccion } from "@/lib/electrico/pliegos/conductores";
+
+export const FUENTE_UNILINEAL = "RIC N°18 6.3.15";
+
+export interface CircuitoUnilineal {
+  id: string;
+  nombre: string;
+  polos: 1 | 3;
+  amperes: number;
+  seccionMm2: number;
+  peMm2: number;
+  /** Diámetro nominal del ducto (mm); null si no se conoce. */
+  ductoMm: number | null;
+  largoM: number;
+  potenciaW: number;
+}
+
+export interface DiferencialUnilineal {
+  id: string;
+  amperes: number;
+  sensibilidadMa: number;
+  circuitos: string[];
+}
+
+export interface EntradaUnilineal {
+  tablero: string;
+  fases: 1 | 3;
+  generalAmperes: number | null;
+  alimentadorSeccionMm2?: number;
+  diferenciales: DiferencialUnilineal[];
+  circuitos: CircuitoUnilineal[];
+  esquemaTierra?: string;
+  resistenciaTierraOhm?: number;
+}
+
+export interface Unilineal {
+  svg: string;
+  ancho: number;
+  alto: number;
+  /** Datos que el diagrama no pudo rotular con un valor declarado. */
+  pendientes: string[];
+}
+
+const ANCHO_COLUMNA = 96;
+const MARGEN = 24;
+const ALTO = 330;
+
+const esc = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const num = (n: number) =>
+  n.toLocaleString("es-CL", { maximumFractionDigits: 1 });
+const corto = (s: string, n = 14) =>
+  s.length > n ? `${s.slice(0, n - 1)}…` : s;
+
+function texto(x: number, y: number, t: string, extra = ""): string {
+  return `<text x="${x}" y="${y}" text-anchor="middle" fill="currentColor" ${extra}>${esc(t)}</text>`;
+}
+function linea(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  ancho = 1.2,
+): string {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="${ancho}"/>`;
+}
+function caja(cx: number, y: number, w: number, h: number): string {
+  return `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="${h}" fill="none" stroke="currentColor" stroke-width="1.2"/>`;
+}
+
+/** Mapea el resultado del motor del cuadro de cargas a la entrada del diagrama. */
+export function entradaUnilinealDesdeAuditoria(
+  audit: Pick<TableroAuditResult, "computedTablero">,
+  extra: Pick<
+    EntradaUnilineal,
+    "alimentadorSeccionMm2" | "esquemaTierra" | "resistenciaTierraOhm"
+  > & { tablero?: string } = {},
+): EntradaUnilineal {
+  const t = audit.computedTablero;
+  return {
+    tablero: extra.tablero ?? "T.D.A.",
+    fases: t.phases === 3 ? 3 : 1,
+    generalAmperes: t.circuits.length > 0 ? t.disyuntorGeneralAmp : null,
+    alimentadorSeccionMm2: extra.alimentadorSeccionMm2,
+    esquemaTierra: extra.esquemaTierra,
+    resistenciaTierraOhm: extra.resistenciaTierraOhm,
+    diferenciales: t.diferenciales.map((d) => ({
+      id: d.id,
+      amperes: d.capacidadAmp,
+      sensibilidadMa: d.sensibilidadMa,
+      circuitos: [...d.circuitIds],
+    })),
+    circuitos: t.circuits.map((c) => {
+      const m = /^pvc_(\d+)$/.exec(c.canalizacionId);
+      return {
+        id: c.id,
+        nombre: c.name || c.id,
+        polos: c.phases === 3 ? 3 : 1,
+        amperes: c.disyuntorAmp,
+        seccionMm2: c.sectionMm2,
+        peMm2: seccionPEProteccion(c.sectionMm2),
+        ductoMm: m ? Number(m[1]) : null,
+        largoM: c.lengthMeters,
+        potenciaW: c.powerWatts,
+      };
+    }),
+  };
+}
+
+/**
+ * Dibuja el unilineal: empalme → medidor → alimentador → protección general →
+ * barra → diferenciales → disyuntores → circuitos, con el pie de tierra.
+ */
+export function dibujarUnilineal(e: EntradaUnilineal): Unilineal {
+  const pendientes: string[] = [];
+  const n = e.circuitos.length;
+  const ancho = Math.max(360, MARGEN * 2 + Math.max(n, 1) * ANCHO_COLUMNA);
+  const cx = ancho / 2;
+  const colX = (i: number) => MARGEN + ANCHO_COLUMNA / 2 + i * ANCHO_COLUMNA;
+  const polosGen = e.fases === 3 ? 4 : 2;
+  const partes: string[] = [];
+
+  partes.push(
+    texto(
+      cx,
+      16,
+      `ESQUEMA UNILINEAL · ${e.tablero} · ${FUENTE_UNILINEAL}`,
+      'font-weight="700"',
+    ),
+  );
+  partes.push(
+    caja(cx, 26, 150, 20),
+    texto(
+      cx,
+      40,
+      `Empalme ${e.fases === 3 ? "trifásico 380 V" : "monofásico 220 V"}`,
+    ),
+  );
+  partes.push(linea(cx, 46, cx, 58));
+  partes.push(
+    `<circle cx="${cx}" cy="67" r="9" fill="none" stroke="currentColor" stroke-width="1.2"/>`,
+    texto(cx, 70, "kWh", 'font-size="8"'),
+  );
+  partes.push(linea(cx, 76, cx, 96));
+  if (e.alimentadorSeccionMm2 === undefined)
+    pendientes.push("Sección del alimentador");
+  partes.push(
+    `<text x="${cx + 8}" y="90" fill="currentColor" font-size="9">${esc(
+      e.alimentadorSeccionMm2 === undefined
+        ? "Alimentador: sección por verificar"
+        : `Alimentador ${num(e.alimentadorSeccionMm2)} mm²`,
+    )}</text>`,
+  );
+  if (e.generalAmperes === null) pendientes.push("Protección general");
+  partes.push(
+    caja(cx, 96, 170, 22),
+    texto(
+      cx,
+      111,
+      e.generalAmperes === null
+        ? "General: verificar"
+        : `General ${polosGen}×${e.generalAmperes} A · corte omnipolar`,
+    ),
+  );
+  partes.push(linea(cx, 118, cx, 130));
+  const xIni = n > 0 ? colX(0) : cx;
+  const xFin = n > 0 ? colX(n - 1) : cx;
+  partes.push(linea(Math.min(xIni, cx), 130, Math.max(xFin, cx), 130, 2.4));
+
+  const indice = new Map(e.circuitos.map((c, i) => [c.id, i]));
+  const conDif = new Set<string>();
+  for (const d of e.diferenciales) {
+    const cols = d.circuitos
+      .map((id) => indice.get(id))
+      .filter((i): i is number => i !== undefined);
+    if (cols.length === 0) continue;
+    cols.forEach((i) => conDif.add(e.circuitos[i].id));
+    const a = colX(Math.min(...cols));
+    const b = colX(Math.max(...cols));
+    const dx = (a + b) / 2;
+    partes.push(linea(dx, 130, dx, 142));
+    partes.push(
+      caja(dx, 142, 88, 20),
+      texto(
+        dx,
+        156,
+        `${polosGen}×${d.amperes} A ${d.sensibilidadMa} mA`,
+        'font-size="9"',
+      ),
+    );
+    partes.push(linea(dx, 162, dx, 174));
+    partes.push(linea(Math.min(a, dx), 174, Math.max(b, dx), 174, 1.6));
+  }
+
+  e.circuitos.forEach((c, i) => {
+    const x = colX(i);
+    const desde = conDif.has(c.id) ? 174 : 130;
+    partes.push(linea(x, desde, x, 186));
+    partes.push(
+      caja(x, 186, 64, 18),
+      texto(x, 199, `${c.polos}×${c.amperes} A`, 'font-size="9"'),
+    );
+    partes.push(linea(x, 204, x, 216));
+    partes.push(
+      `<circle cx="${x}" cy="226" r="10" fill="none" stroke="currentColor" stroke-width="1.2"/>`,
+    );
+    partes.push(
+      texto(x, 230, String(i + 1), 'font-size="10" font-weight="700"'),
+    );
+    partes.push(texto(x, 252, corto(c.nombre), 'font-size="9"'));
+    partes.push(
+      texto(
+        x,
+        265,
+        `${num(c.seccionMm2)} + PE ${num(c.peMm2)} mm²`,
+        'font-size="9"',
+      ),
+    );
+    if (c.ductoMm === null) pendientes.push(`Ducto del circuito ${c.nombre}`);
+    partes.push(
+      texto(
+        x,
+        278,
+        `${c.ductoMm === null ? "Ducto: verificar" : `PVC ${c.ductoMm} mm`} · ${num(c.largoM)} m`,
+        'font-size="9"',
+      ),
+    );
+    partes.push(texto(x, 291, `${num(c.potenciaW)} W`, 'font-size="9"'));
+  });
+  if (!conDif.size && n > 0) pendientes.push("Protección diferencial");
+
+  const tierra =
+    e.resistenciaTierraOhm === undefined
+      ? "R por verificar"
+      : `R ${num(e.resistenciaTierraOhm)} Ω`;
+  if (e.resistenciaTierraOhm === undefined)
+    pendientes.push("Resistencia de puesta a tierra");
+  if (!e.esquemaTierra) pendientes.push("Esquema de conexión a tierra");
+  partes.push(
+    `<text x="${MARGEN}" y="${ALTO - 24}" fill="currentColor" font-size="9" opacity="0.8">${esc(
+      `Tierra: ${e.esquemaTierra ?? "esquema por verificar"} · ${tierra}`,
+    )}</text>`,
+    `<text x="${MARGEN}" y="${ALTO - 10}" fill="currentColor" font-size="9" opacity="0.8">${esc(
+      "Marca, modelo, curva y ruptura: ver plano",
+    )}</text>`,
+  );
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${ALTO}" width="${ancho}" height="${ALTO}" font-family="ui-monospace, Menlo, monospace" font-size="10" role="img" aria-label="${esc(`Esquema unilineal ${e.tablero}`)}">${partes.join("")}</svg>`;
+  return { svg, ancho, alto: ALTO, pendientes };
+}

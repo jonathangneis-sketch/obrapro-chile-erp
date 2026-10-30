@@ -33,24 +33,53 @@
  *   · API, Firebase, WebSocket → **nunca**. Ni un solo dato financiero o
  *     personal se sirve desde caché.
  *
+ *   · Activos públicos del mismo origen (iconos, logos, imágenes, fuentes)
+ *     → **stale-while-revalidate**: sin señal se ven igual; con señal se
+ *     refrescan en segundo plano.
+ *
  * Nunca se cachea nada bajo `/api/`, `*.firebaseio.com` ni `googleapis.com`.
+ *
+ * ── Red lenta (v2, oct-2026) ─────────────────────────────────────────────────
+ *
+ *   · Las navegaciones esperan la red a lo más `ESPERA_RED_MS`; si no llega,
+ *     se sirve la copia guardada (o `offline.html`) y la respuesta de red, si
+ *     llega después, actualiza la copia para la próxima vez. Antes, con 2G de
+ *     faena, la pantalla quedaba en blanco hasta que el navegador se rendía.
+ *   · Navigation Preload adelanta la petición mientras arranca el SW.
+ *   · El precache es tolerante: si un archivo falla, los demás quedan.
+ *   · Las cachés tienen tope de entradas: no crecen sin límite con cada build.
+ *   · Al cerrar sesión la app borra las páginas guardadas (mensaje
+ *     `OBRAPRO_LIMPIAR_PAGINAS`): el siguiente usuario del equipo no ve el
+ *     HTML del anterior.
  */
 
 // Versión: cambiar el número invalida las cachés antiguas al activar.
-const VERSION = "v1";
-const CACHE_ESTATICO = `oprapro-estatico-${VERSION}`;
-const CACHE_PAGINAS = `oprapro-paginas-${VERSION}`;
+const VERSION = "v2";
+const CACHE_ESTATICO = `obrapro-estatico-${VERSION}`;
+const CACHE_PUBLICO = `obrapro-publico-${VERSION}`;
+const CACHE_PAGINAS = `obrapro-paginas-${VERSION}`;
+const CACHES_VIGENTES = [CACHE_ESTATICO, CACHE_PUBLICO, CACHE_PAGINAS];
+
+/** Tiempo máximo que una navegación espera la red antes de usar la copia. */
+const ESPERA_RED_MS = 3500;
+const TOPE = { [CACHE_ESTATICO]: 300, [CACHE_PUBLICO]: 120, [CACHE_PAGINAS]: 40 };
 
 const PRECACHE = [
   "/offline.html",
   "/manifest.json",
   "/icon-192.png",
   "/icon-512.png",
+  "/apple-touch-icon.png",
 ];
 
-/** Rutas que jamás se tocan: dinero, datos personales y tiempo real. */
 function esEstaticoInmutable(url) {
   return url.pathname.startsWith("/_next/static/");
+}
+
+/** Archivos de `public/` que no cambian con los datos del usuario. */
+function esActivoPublico(url) {
+  return /\.(png|jpe?g|webp|avif|svg|ico|gif|woff2?|ttf)$/i.test(url.pathname) ||
+    url.pathname === "/manifest.json";
 }
 
 function esNavegacion(request) {
@@ -68,34 +97,118 @@ function esProhibidoCachear(url) {
   );
 }
 
+/** Solo se guarda una respuesta propia, completa y sin redirección (p. ej. a /login). */
+function esGuardable(respuesta) {
+  return Boolean(
+    respuesta &&
+      respuesta.status === 200 &&
+      respuesta.type === "basic" &&
+      !respuesta.redirected,
+  );
+}
+
+async function guardar(nombreCache, request, respuesta) {
+  try {
+    const cache = await caches.open(nombreCache);
+    await cache.put(request, respuesta);
+    const claves = await cache.keys();
+    const tope = TOPE[nombreCache] || 100;
+    // Las claves salen en orden de inserción: se borran las más antiguas.
+    for (let i = 0; i < claves.length - tope; i++) await cache.delete(claves[i]);
+  } catch {
+    // Cuota llena o modo privado: se sigue sin caché.
+  }
+}
+
+function paginaSinConexion() {
+  return new Response(
+    "<!doctype html><html lang='es'><meta charset='utf-8'>" +
+      "<title>Sin conexión</title>" +
+      "<body style='font-family:system-ui;padding:2rem;text-align:center'>" +
+      "<h1>Sin conexión</h1>" +
+      "<p>No pudimos acceder a la red. Los datos que ya habías abierto siguen disponibles.</p>" +
+      "</body></html>",
+    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_ESTATICO)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting()),
+      // Uno por uno: un icono que falle en red lenta no deja sin offline.html.
+      .then((cache) => Promise.allSettled(PRECACHE.map((u) => cache.add(u))))
+      .catch(() => undefined)
+      .then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((nombres) =>
-        Promise.all(
-          nombres
-            .filter((n) => n !== CACHE_ESTATICO && n !== CACHE_PAGINAS)
-            .map((n) => caches.delete(n)),
-        ),
-      )
-      .then(() => self.clients.claim()),
+    (async () => {
+      const nombres = await caches.keys();
+      await Promise.all(
+        nombres.filter((n) => !CACHES_VIGENTES.includes(n)).map((n) => caches.delete(n)),
+      );
+      if (self.registration.navigationPreload) {
+        try {
+          await self.registration.navigationPreload.enable();
+        } catch {
+          /* sin soporte: se navega sin precarga */
+        }
+      }
+      await self.clients.claim();
+    })(),
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "OBRAPRO_LIMPIAR_PAGINAS") {
+    event.waitUntil(caches.delete(CACHE_PAGINAS));
+  }
+});
+
+/** Red con tope de espera; la respuesta tardía igual actualiza la copia. */
+function navegar(event) {
+  const request = event.request;
+  const red = (async () => {
+    const precargada = event.preloadResponse ? await event.preloadResponse : undefined;
+    const respuesta = precargada || (await fetch(request));
+    if (esGuardable(respuesta)) {
+      await guardar(CACHE_PAGINAS, request, respuesta.clone());
+    }
+    return respuesta;
+  })();
+  event.waitUntil(red.catch(() => undefined));
+
+  const copia = async () => (await caches.match(request)) || (await caches.match("/offline.html"));
+
+  return new Promise((resolver) => {
+    let resuelto = false;
+    const responder = (r) => {
+      if (!resuelto && r) {
+        resuelto = true;
+        resolver(r);
+      }
+    };
+    const plazo = setTimeout(async () => {
+      const c = await caches.match(request);
+      if (c) responder(c); // red lenta: se sirve la copia; la red sigue en segundo plano
+    }, ESPERA_RED_MS);
+    red
+      .then((r) => {
+        clearTimeout(plazo);
+        responder(r);
+      })
+      .catch(async () => {
+        clearTimeout(plazo);
+        responder((await copia()) || paginaSinConexion());
+      });
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-
   if (request.method !== "GET") return;
 
   let url;
@@ -105,9 +218,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // SoloSame-origin: los recursos de terceros los handles el navegador.
+  // Solo mismo origen: los recursos de terceros los maneja el navegador.
   if (url.origin !== self.location.origin) return;
-
   // Dinero y datos personales: ni una respuesta cacheada.
   if (esProhibidoCachear(url)) return;
 
@@ -117,9 +229,8 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then((enCache) => {
         if (enCache) return enCache;
         return fetch(request).then((respuesta) => {
-          if (respuesta && respuesta.status === 200) {
-            const copia = respuesta.clone();
-            caches.open(CACHE_ESTATICO).then((c) => c.put(request, copia));
+          if (esGuardable(respuesta)) {
+            event.waitUntil(guardar(CACHE_ESTATICO, request, respuesta.clone()));
           }
           return respuesta;
         });
@@ -128,46 +239,34 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // ── Navegaciones: network-first, respaldo offline ────────────────────────
+  // ── Navegaciones: red con tope de espera, respaldo guardado/offline ───────
   if (esNavegacion(request)) {
+    event.respondWith(navegar(event));
+    return;
+  }
+
+  // ── Activos públicos: stale-while-revalidate ─────────────────────────────
+  if (esActivoPublico(url)) {
     event.respondWith(
-      fetch(request)
-        .then((respuesta) => {
-          if (respuesta && respuesta.status === 200) {
-            const copia = respuesta.clone();
-            caches.open(CACHE_PAGINAS).then((c) => c.put(request, copia));
-          }
-          return respuesta;
-        })
-        .catch(async () => {
-          const enCache = await caches.match(request);
-          if (enCache) return enCache;
-          const offline = await caches.match("/offline.html");
-          if (offline) return offline;
-          return new Response(
-            "<!doctype html><html lang='es'><meta charset='utf-8'>" +
-              "<title>Sin conexión</title>" +
-              "<body style='font-family:system-ui;padding:2rem;text-align:center'>" +
-              "<h1>Sin conexión</h1>" +
-              "<p>No pudimos acceder a la red. Los datos que ya habías abierto siguen disponibles.</p>" +
-              "</body></html>",
-            {
-              status: 503,
-              headers: { "Content-Type": "text/html; charset=utf-8" },
-            },
-          );
-        }),
+      caches.match(request).then((enCache) => {
+        const red = fetch(request)
+          .then((respuesta) => {
+            if (esGuardable(respuesta)) {
+              event.waitUntil(guardar(CACHE_PUBLICO, request, respuesta.clone()));
+            }
+            return respuesta;
+          })
+          .catch(() => enCache || Response.error());
+        return enCache || red;
+      }),
     );
   }
 });
 
 /**
- * Background Sync: cuando el navegador lo soporta, reintenta las escrituras
- * pendientes cuando vuelve la señal.
- *
- * Esto es la mitad del trabajo offline — la otra mitad es que la app encole
- * las operaciones (`lib/services/offlineQueueService.ts`). Sin la primera,
- * este handler nunca tiene nada que reintentar.
+ * Background Sync: cuando el navegador lo soporta, al volver la señal avisa a
+ * las pestañas abiertas para que vacíen la cola de escrituras pendientes
+ * (`lib/services/offlineQueueService.ts`, que la registra al encolar).
  */
 self.addEventListener("sync", (event) => {
   if (event.tag !== "oprapro-outbox") return;

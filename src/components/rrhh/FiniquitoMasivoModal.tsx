@@ -26,10 +26,10 @@
  * cabecera de `finiquitoCalculos.ts`).
  */
 
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Users, Building2, Loader2, Save, CheckCircle2, XCircle, AlertTriangle, ScrollText } from "lucide-react";
+import { Users, Building2, Loader2, Save, CheckCircle2, XCircle, AlertTriangle, ScrollText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
@@ -61,9 +61,6 @@ interface Props {
 }
 
 export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, onSaved }: Props) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
   const [proyectos, setProyectos] = useState<ProjectRecord[]>([]);
   const [proyectoId, setProyectoId] = useState("");
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
@@ -260,236 +257,204 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     onSaved();
   };
 
-  if (!mounted) return null;
-
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 lg:p-8">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-6xl h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+  return (
+    <B2BModal
+      abierto={isOpen}
+      onCerrar={onClose}
+      titulo="Finiquito Masivo por Cierre de Obra"
+      descripcion="Art. 159 N°5 CT — conclusión del trabajo o servicio que dio origen al contrato"
+      icono={Users}
+      tamano="xl"
+      pie={
+        <>
+          <div className="mr-auto text-[12px] text-[var(--text-secondary)]">
+            {cantidadIncluidos > 0 && (
+              <>
+                <strong className="text-[var(--text-primary)]">{cantidadIncluidos}</strong> trabajador(es) seleccionados · Total sugerido: <strong className="text-[var(--status-success)] font-mono">{fmt(totalSeleccionado)}</strong>
+              </>
+            )}
+          </div>
+          <B2BButton type="button" variant="outline" onClick={onClose}>
+            Cerrar
+          </B2BButton>
+          <B2BButton
+            type="button"
+            variant="peligro"
+            icon={Save}
+            onClick={handleGenerar}
+            cargando={generando}
+            disabled={!fechaTermino || cantidadIncluidos === 0}
           >
-            <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
-                  <Users size={22} strokeWidth={2.5} />
-                </div>
-                <div className="min-w-0">
-                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)] break-words">Finiquito Masivo por Cierre de Obra</h2>
-                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Art. 159 N°5 CT — conclusión del trabajo o servicio que dio origen al contrato</p>
-                </div>
-              </div>
-              <button type="button" onClick={onClose} className="shrink-0 p-2.5 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-xl transition-all">
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto flex flex-col">
-              <div className="p-4 sm:p-8 space-y-6">
-                {indicadoresEnRespaldo && (
-                  <AvisoIndicadoresRespaldo
-                    periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
-                  />
-                )}
-                {/* Selección de obra y fecha */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div className="space-y-2">
-                    <label className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
-                      <Building2 size={13} /> Obra que cierra
-                    </label>
-                    <select
-                      value={proyectoId}
-                      onChange={(e) => setProyectoId(e.target.value)}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
-                    >
-                      <option value="">— Seleccionar obra —</option>
-                      {proyectos.map((p) => (
-                        <option key={p.id} value={p.id}>{p.nombre}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de término (todos)</label>
-                    <input
-                      type="date"
-                      value={fechaTermino}
-                      onChange={(e) => setFechaTermino(e.target.value)}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
-                    />
-                  </div>
-                </div>
-
-                {proyectoId && !fechaTermino && (
-                  <div className="flex items-center gap-2.5 text-[11.5px] font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-xl px-4 py-3">
-                    <AlertTriangle size={14} className="shrink-0" />
-                    Ingresa la fecha de término para calcular los montos sugeridos.
-                  </div>
-                )}
-
-                {loadingTrabajadores && (
-                  <div className="flex items-center justify-center py-12 text-[var(--text-muted)]">
-                    <Loader2 size={20} className="animate-spin mr-2" /> Cargando dotación activa de la obra…
-                  </div>
-                )}
-
-                {!loadingTrabajadores && proyectoId && trabajadores.length === 0 && (
-                  <div className="text-center py-12 text-[13px] text-[var(--text-muted)]">
-                    No hay trabajadores activos vinculados a esta obra.
-                  </div>
-                )}
-
-                {!loadingTrabajadores && trabajadores.length > 0 && (
-                  <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)]">
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[900px] text-left border-collapse">
-                        <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                          <tr>
-                            {["", "Trabajador", "Causal", "Indemnización", "Obra/faena (Ley 21.122)", "Aviso previo", "Feriado", "Total", "Estado"].map((h) => (
-                              <th key={h} className="px-3 py-3 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap">{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {trabajadores.map((t) => {
-                            const monto = montoFinal(t.id);
-                            const causal = causales[t.id] ?? "159_5";
-                            const tieneDerecho = sugeridos.get(t.id)?.tieneDerechoIndemnizacion ?? false;
-                            const resultado = resultados[t.id];
-                            return (
-                              <tr key={t.id} className="border-b border-[var(--border-subtle)] last:border-0">
-                                <td className="px-3 py-2.5">
-                                  <input
-                                    type="checkbox"
-                                    checked={incluidos[t.id] ?? true}
-                                    onChange={(e) => setIncluidos((p) => ({ ...p, [t.id]: e.target.checked }))}
-                                    disabled={generando}
-                                    className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5 text-[12px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                                  {t.nombres} {t.apellidos}
-                                  <div className="text-[10.5px] font-mono text-[var(--text-muted)]">{t.rut}</div>
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <select
-                                    value={causal}
-                                    disabled={generando}
-                                    onChange={(e) => {
-                                      setCausales((p) => ({ ...p, [t.id]: e.target.value as CausalFiniquito }));
-                                      // Un monto editado a mano corresponde a la causal anterior: se recalcula.
-                                      setOverrides((p) => {
-                                        const { [t.id]: _omit, ...resto } = p;
-                                        return resto;
-                                      });
-                                    }}
-                                    className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-medium outline-none focus:border-[var(--primary)] max-w-[220px]"
-                                  >
-                                    {(Object.keys(CAUSAL_FINIQUITO_LABELS) as CausalFiniquito[]).map((c) => (
-                                      <option key={c} value={c}>{CAUSAL_FINIQUITO_LABELS[c]}</option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <input
-                                    type="number"
-                                    value={monto.indemnizacion}
-                                    disabled={!tieneDerecho || generando}
-                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], indemnizacion: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
-                                    className="w-28 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5 text-[11px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
-                                  {monto.obraFaena > 0 ? fmt(monto.obraFaena) : "—"}
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <input
-                                    type="number"
-                                    value={monto.aviso}
-                                    disabled={!tieneDerecho || generando}
-                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], aviso: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
-                                    className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <input
-                                    type="number"
-                                    value={monto.feriado}
-                                    disabled={generando}
-                                    onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], feriado: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
-                                    className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5 text-[12px] font-black font-mono text-[var(--status-success)] whitespace-nowrap">{fmt(monto.total)}</td>
-                                <td className="px-3 py-2.5">
-                                  {!resultado && <span className="text-[10px] text-[var(--text-muted)]">—</span>}
-                                  {resultado?.status === "generando" && <Loader2 size={14} className="animate-spin text-[var(--primary)]" />}
-                                  {resultado?.status === "ok" && (
-                                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-success)]">
-                                      <CheckCircle2 size={13} /> Generado
-                                    </span>
-                                  )}
-                                  {resultado?.status === "error" && (
-                                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-error)]" title={resultado.motivo}>
-                                      <XCircle size={13} /> Error: {resultado.motivo}
-                                    </span>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-
-                <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
-                  <ScrollText size={16} className="text-[var(--primary)] shrink-0 mt-0.5" />
-                  <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
-                    Las indemnizaciones se calculan sobre el sueldo base; el Art. 172 CT incluye además gratificación y demás pagos mensuales, así que pueden quedar subestimadas: ajústalas por trabajador. Estos montos son <strong>valores sugeridos</strong>, editables por trabajador — revísalos con tu contador o abogado laboral antes de pagar. Al generar, cada trabajador incluido queda marcado como <strong>inactivo</strong> automáticamente. Si un finiquito falla, los demás se generan igual: revisa la columna Estado para reintentar solo los que fallaron.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <div className="text-[12px] text-[var(--text-secondary)]">
-                {cantidadIncluidos > 0 && (
-                  <>
-                    <strong className="text-[var(--text-primary)]">{cantidadIncluidos}</strong> trabajador(es) seleccionados · Total sugerido: <strong className="text-[var(--status-success)] font-mono">{fmt(totalSeleccionado)}</strong>
-                  </>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={onClose} className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all">
-                  Cerrar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleGenerar}
-                  disabled={generando || !fechaTermino || cantidadIncluidos === 0}
-                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:brightness-110 rounded-xl shadow-lg transition-all disabled:opacity-50 min-w-[min(220px,100%)]"
-                >
-                  {generando ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                  {generando ? "Generando…" : `Generar ${cantidadIncluidos || ""} finiquito(s)`}
-                </button>
-              </div>
-            </div>
-          </motion.div>
+            {generando ? "Generando…" : `Generar ${cantidadIncluidos || ""} finiquito(s)`}
+          </B2BButton>
+        </>
+      }
+    >
+      <div className="space-y-6">
+        {indicadoresEnRespaldo && (
+          <AvisoIndicadoresRespaldo
+            periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
+          />
+        )}
+        {/* Selección de obra y fecha */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-2">
+            <label className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+              <Building2 size={13} /> Obra que cierra
+            </label>
+            <select
+              value={proyectoId}
+              onChange={(e) => setProyectoId(e.target.value)}
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+            >
+              <option value="">— Seleccionar obra —</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>{p.nombre}</option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <label className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de término (todos)</label>
+            <input
+              type="date"
+              value={fechaTermino}
+              onChange={(e) => setFechaTermino(e.target.value)}
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+            />
+          </div>
         </div>
-      )}
-    </AnimatePresence>,
-    document.body,
+
+        {proyectoId && !fechaTermino && (
+          <div className="flex items-center gap-2.5 text-[11.5px] font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-xl px-4 py-3">
+            <AlertTriangle size={14} className="shrink-0" />
+            Ingresa la fecha de término para calcular los montos sugeridos.
+          </div>
+        )}
+
+        {loadingTrabajadores && (
+          <div className="flex items-center justify-center py-12 text-[var(--text-muted)]">
+            <Loader2 size={20} className="animate-spin mr-2" /> Cargando dotación activa de la obra…
+          </div>
+        )}
+
+        {!loadingTrabajadores && proyectoId && trabajadores.length === 0 && (
+          <div className="text-center py-12 text-[13px] text-[var(--text-muted)]">
+            No hay trabajadores activos vinculados a esta obra.
+          </div>
+        )}
+
+        {!loadingTrabajadores && trabajadores.length > 0 && (
+          <div className="rounded-2xl overflow-hidden border border-[var(--border-subtle)]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-left border-collapse">
+                <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                  <tr>
+                    {["", "Trabajador", "Causal", "Indemnización", "Obra/faena (Ley 21.122)", "Aviso previo", "Feriado", "Total", "Estado"].map((h) => (
+                      <th key={h} className="px-3 py-3 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {trabajadores.map((t) => {
+                    const monto = montoFinal(t.id);
+                    const causal = causales[t.id] ?? "159_5";
+                    const tieneDerecho = sugeridos.get(t.id)?.tieneDerechoIndemnizacion ?? false;
+                    const resultado = resultados[t.id];
+                    return (
+                      <tr key={t.id} className="border-b border-[var(--border-subtle)] last:border-0">
+                        <td className="px-3 py-2.5">
+                          <input
+                            type="checkbox"
+                            checked={incluidos[t.id] ?? true}
+                            onChange={(e) => setIncluidos((p) => ({ ...p, [t.id]: e.target.checked }))}
+                            disabled={generando}
+                            className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]"
+                          />
+                        </td>
+                        <td className="px-3 py-2.5 text-[12px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                          {t.nombres} {t.apellidos}
+                          <div className="text-[10.5px] font-mono text-[var(--text-muted)]">{t.rut}</div>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <select
+                            value={causal}
+                            disabled={generando}
+                            onChange={(e) => {
+                              setCausales((p) => ({ ...p, [t.id]: e.target.value as CausalFiniquito }));
+                              // Un monto editado a mano corresponde a la causal anterior: se recalcula.
+                              setOverrides((p) => {
+                                const { [t.id]: _omit, ...resto } = p;
+                                return resto;
+                              });
+                            }}
+                            className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-medium outline-none focus:border-[var(--primary)] max-w-[220px]"
+                          >
+                            {(Object.keys(CAUSAL_FINIQUITO_LABELS) as CausalFiniquito[]).map((c) => (
+                              <option key={c} value={c}>{CAUSAL_FINIQUITO_LABELS[c]}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <input
+                            type="number"
+                            value={monto.indemnizacion}
+                            disabled={!tieneDerecho || generando}
+                            onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], indemnizacion: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
+                            className="w-28 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                          />
+                        </td>
+                        <td className="px-3 py-2.5 text-[11px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
+                          {monto.obraFaena > 0 ? fmt(monto.obraFaena) : "—"}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <input
+                            type="number"
+                            value={monto.aviso}
+                            disabled={!tieneDerecho || generando}
+                            onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], aviso: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
+                            className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                          />
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <input
+                            type="number"
+                            value={monto.feriado}
+                            disabled={generando}
+                            onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], feriado: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
+                            className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                          />
+                        </td>
+                        <td className="px-3 py-2.5 text-[12px] font-black font-mono text-[var(--status-success)] whitespace-nowrap">{fmt(monto.total)}</td>
+                        <td className="px-3 py-2.5">
+                          {!resultado && <span className="text-[10px] text-[var(--text-muted)]">—</span>}
+                          {resultado?.status === "generando" && <Loader2 size={14} className="animate-spin text-[var(--primary)]" />}
+                          {resultado?.status === "ok" && (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-success)]">
+                              <CheckCircle2 size={13} /> Generado
+                            </span>
+                          )}
+                          {resultado?.status === "error" && (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-error)]" title={resultado.motivo}>
+                              <XCircle size={13} /> Error: {resultado.motivo}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
+          <ScrollText size={16} className="text-[var(--primary)] shrink-0 mt-0.5" />
+          <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+            Las indemnizaciones se calculan sobre el sueldo base; el Art. 172 CT incluye además gratificación y demás pagos mensuales, así que pueden quedar subestimadas: ajústalas por trabajador. Estos montos son <strong>valores sugeridos</strong>, editables por trabajador — revísalos con tu contador o abogado laboral antes de pagar. Al generar, cada trabajador incluido queda marcado como <strong>inactivo</strong> automáticamente. Si un finiquito falla, los demás se generan igual: revisa la columna Estado para reintentar solo los que fallaron.
+          </p>
+        </div>
+      </div>
+    </B2BModal>
   );
 }

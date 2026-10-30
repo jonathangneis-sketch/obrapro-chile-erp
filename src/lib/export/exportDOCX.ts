@@ -47,7 +47,26 @@ function dataCell(text: string, highlight = false): TableCell {
   });
 }
 
-function cumpleCell(cumple: boolean): TableCell {
+function cumpleCell(cumple: boolean, verificar = false): TableCell {
+  if (verificar) {
+    // Dato que decide pendiente de cotejo: nunca se imprime «cumple».
+    return new TableCell({
+      shading: { type: ShadingType.SOLID, color: "F8FAFC" },
+      children: [
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: "VERIFICAR",
+              bold: true,
+              color: "334155",
+              size: 18,
+            }),
+          ],
+          alignment: AlignmentType.CENTER,
+        }),
+      ],
+    });
+  }
   return new TableCell({
     shading: {
       type: ShadingType.SOLID,
@@ -303,7 +322,7 @@ export async function exportarMemoriaDOCX(
                       dataCell(r.unidad, idx % 2 === 0),
                       dataCell(r.limiteNormativo, idx % 2 === 0),
                       dataCell(r.normativa, idx % 2 === 0),
-                      cumpleCell(r.cumple),
+                      cumpleCell(r.cumple, r.verificar === true),
                     ],
                   }),
               ),

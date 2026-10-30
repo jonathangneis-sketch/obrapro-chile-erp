@@ -30,6 +30,7 @@ import {
   Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { B2BButton, B2BModal } from "@/components/b2b";
 import {
   presupuestoMaestroService,
   Partida,
@@ -675,76 +676,59 @@ function PartidasTab({
       </div>
 
       {/* MODAL IMPORTAR APU */}
-      <AnimatePresence>
-        {showImportApu && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]"
-            >
-              <div className="flex shrink-0 items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--border-default)]">
-                <h3 className="min-w-0 text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
-                  Catálogo de APUs
-                </h3>
-                <button
-                  onClick={() => setShowImportApu(false)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-muted)] hover:text-[var(--bg-surface)] bg-[var(--text-primary)] rounded-lg"
+      <B2BModal
+        abierto={showImportApu}
+        onCerrar={() => setShowImportApu(false)}
+        titulo="Catálogo de APUs"
+        tamano="md"
+      >
+        {isLoadingApus ? (
+          <div className="text-center py-10 text-[var(--text-secondary)] text-sm">
+            Cargando APUs...
+          </div>
+        ) : apusCatalog.length === 0 ? (
+          <div className="text-center py-10 text-[var(--text-secondary)] text-sm">
+            No hay APUs en el catálogo.
+          </div>
+        ) : (
+          <div className="grid gap-3">
+            {apusCatalog.map((apu) => (
+              <div
+                key={apu.id}
+                className="flex items-center justify-between gap-3 p-4 border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1">
+                    <span className="text-[10px] font-mono text-[var(--text-secondary)] break-all">
+                      {apu.codigo}
+                    </span>
+                    <span className="min-w-0 break-words text-xs font-bold text-[var(--text-primary)]">
+                      {apu.descripcion}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
+                    <span>Unidad: {apu.unidad}</span>
+                    <span>
+                      Costo Directo:{" "}
+                      <strong className="text-[var(--status-success)]">
+                        {formatCLP(apu.costoDirecto)}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+                <B2BButton
+                  type="button"
+                  variant="primary"
+                  tamano="sm"
+                  onClick={() => importApu(apu)}
                 >
-                  <X size={16} />
-                </button>
+                  Importar
+                </B2BButton>
               </div>
-              <div className="p-4 sm:p-6 overflow-y-auto min-h-0">
-                {isLoadingApus ? (
-                  <div className="text-center py-10 text-[var(--text-secondary)] text-sm">
-                    Cargando APUs...
-                  </div>
-                ) : apusCatalog.length === 0 ? (
-                  <div className="text-center py-10 text-[var(--text-secondary)] text-sm">
-                    No hay APUs en el catálogo.
-                  </div>
-                ) : (
-                  <div className="grid gap-3">
-                    {apusCatalog.map((apu) => (
-                      <div
-                        key={apu.id}
-                        className="flex items-center justify-between gap-3 p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl hover:bg-[var(--bg-elevated)] transition-colors"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1">
-                            <span className="text-[10px] font-mono text-[var(--text-secondary)] break-all">
-                              {apu.codigo}
-                            </span>
-                            <span className="min-w-0 break-words text-xs font-bold text-[var(--text-primary)]">
-                              {apu.descripcion}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
-                            <span>Unidad: {apu.unidad}</span>
-                            <span>
-                              Costo Directo:{" "}
-                              <strong className="text-[var(--status-success)]">
-                                {formatCLP(apu.costoDirecto)}
-                              </strong>
-                            </span>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => importApu(apu)}
-                          className="shrink-0 px-4 py-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-lg text-xs font-bold transition-colors"
-                        >
-                          Importar
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </motion.div>
+            ))}
           </div>
         )}
-      </AnimatePresence>
+      </B2BModal>
 
       {showNuevaPartidaApu && (
         <NuevaPartidaAPUModal

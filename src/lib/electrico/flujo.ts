@@ -172,6 +172,8 @@ export interface ResumenElectrico {
 export interface HallazgosResumen {
   incumplen: number;
   verificar: number;
+  /** RIC N°18 6.2.1: si la memoria es obligatoria y por qué criterio(s). */
+  memoria?: { exige: boolean; motivos: string[] };
 }
 
 /** Todos los pendientes de la especialidad, cada uno con el paso que lo resuelve. */

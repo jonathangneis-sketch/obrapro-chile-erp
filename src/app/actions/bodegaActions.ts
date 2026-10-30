@@ -13,6 +13,11 @@ import {
   planificarRecepcion,
   type ItemOCRecepcionable,
 } from "@/lib/domain/abastecimiento/recepcionOC";
+import {
+  analizarNovedadesRecepcion,
+  excedentesSinCompletar,
+  normalizarFolioGuia,
+} from "@/lib/domain/abastecimiento/novedadesRecepcion";
 
 const bodegaCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("bodega");
 const movCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("movimientosBodega");
@@ -459,12 +464,84 @@ export async function procesarRecepcionOCAction(
     const porId = new Map(itemsOC.map((i) => [i.id, i]));
     const esCLP = (ocData.moneda ?? "CLP") === "CLP";
 
+    // ── Guía de despacho y novedades (rechazos / excedentes) ────────────────
+    // Lo que llegó y NO entra a bodega queda registrado con su motivo; nunca
+    // suma stock ni costo. Con novedades, el folio de la guía es obligatorio.
+    const folioGuia = normalizarFolioGuia(recepcion.guiaDespachoFolio);
+    const analisis = analizarNovedadesRecepcion(itemsOC, recepcion.novedades ?? [], folioGuia);
+    if (analisis.errores.length > 0) throw new Error(analisis.errores.join(" "));
+    // La ruta de la foto la manda el cliente: solo se acepta dentro de la
+    // carpeta de recepciones de ESTA organización y proyecto.
+    const prefijoFoto = `obras/${acceso.organizationId}/${proyectoId}/recepciones/`;
+    const guiaFotoRuta =
+      typeof recepcion.guiaFotoRuta === "string" &&
+      recepcion.guiaFotoRuta.startsWith(prefijoFoto) &&
+      !recepcion.guiaFotoRuta.includes("..")
+        ? recepcion.guiaFotoRuta
+        : null;
+    const registroRef = adminDb()
+      .collection("proyectos")
+      .doc(proyectoId)
+      .collection("recepciones_oc")
+      .doc();
+    const registroBase = {
+      ocId,
+      ocNumero,
+      proyectoId,
+      organizationId: acceso.organizationId,
+      folioGuia: folioGuia || null,
+      guiaFotoRuta,
+      novedades: analisis.novedades,
+      observacion: textoLimpio(observacion, 500) ?? null,
+      responsableUid,
+      responsableNombre: textoLimpio(responsableNombre) ?? "",
+      fecha: FieldValue.serverTimestamp(),
+    };
+    for (const n of analisis.novedades) {
+      advertencias.push(
+        n.tipo === "rechazo"
+          ? `"${n.descripcion}": ${n.cantidad} ${n.unidad ?? ""} rechazado(s) (${n.detalle}); la línea sigue pendiente para reposición.`
+          : `"${n.descripcion}": excedente de ${n.cantidad} ${n.unidad ?? ""} registrado; Compras decide si se devuelve o se emite una OC complementaria.`,
+      );
+    }
+
+    const hayRecepcion = items.some((i) => Number(i.cantidadRecibida) > 0);
+    if (!hayRecepcion) {
+      if (analisis.novedades.length === 0) {
+        throw new Error("Indica al menos una cantidad recibida mayor a 0.");
+      }
+      // Todo lo que llegó fue rechazado o es excedente: se registra la
+      // novedad y la OC queda como estaba.
+      tx.set(registroRef, { ...registroBase, lineas: [], montoNeto: 0, completa: false });
+      resumen = {
+        ocNumero,
+        proveedorNombre: (ocData.proveedorNombre as string) || "Proveedor",
+        condicionesPago: ocData.condicionesPago as string | undefined,
+        montoNeto: 0,
+        esCLP,
+        primerMovId: "",
+        movimientos: 0,
+        organizationId: (ocData.organizationId as string) || acceso.organizationId,
+      };
+      return;
+    }
+
     // Validación previa COMPLETA y aritmética del lote (suma duplicados).
     const plan = planificarRecepcion(
       itemsOC,
       items.map((i) => ({ itemOCId: i.itemOCId, cantidadRecibida: i.cantidadRecibida })),
       ocNumero,
     );
+    const sinCompletar = excedentesSinCompletar(
+      itemsOC,
+      new Map(plan.lineas.map((l) => [l.itemOCId, l.cantidad])),
+      analisis.novedades,
+    );
+    if (sinCompletar.length > 0) {
+      throw new Error(
+        `Hay excedente declarado sin recibir antes todo lo pendiente: ${sinCompletar.join(", ")}. Lo que falta por recibir entra como recepción normal.`,
+      );
+    }
 
     // ── Lecturas (todas antes de escribir) ──────────────────────────────────
     const estados = new Map<string, EstadoItemBodega>();
@@ -635,7 +712,7 @@ export async function procesarRecepcionOCAction(
         ocNumero,
         responsableUid,
         responsableNombre,
-        observacion: observacion ?? `Recepción OC ${ocNumero}`,
+        observacion: observacion ?? (folioGuia ? `Recepción OC ${ocNumero} · guía ${folioGuia}` : `Recepción OC ${ocNumero}`),
         costoImputado: costoImputadoEnRecepcion,
         fecha: FieldValue.serverTimestamp(),
       });
@@ -687,6 +764,15 @@ export async function procesarRecepcionOCAction(
         },
       );
     }
+
+    // Registro de la recepción (traza de auditoría, solo servidor).
+    tx.set(registroRef, {
+      ...registroBase,
+      lineas: plan.lineas,
+      montoNeto: plan.montoNetoTotal,
+      completa: plan.completa,
+      primerMovimientoId: primerMovId,
+    });
 
     // Acumulado por ítem y cierre de la OC solo si está completa.
     tx.update(ocRef, {

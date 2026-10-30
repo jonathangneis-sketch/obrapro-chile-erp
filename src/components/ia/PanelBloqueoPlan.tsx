@@ -20,9 +20,9 @@ export function PanelBloqueoPlan({
   planActual: string;
 }) {
   return (
-    <B2BPanel
+    <B2BPanel relleno="amplio"
       marcas
-      className="p-5 @md:p-6"
+     
       role="region"
       aria-label="Plan requerido"
     >

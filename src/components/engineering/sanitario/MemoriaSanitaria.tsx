@@ -42,7 +42,12 @@ import {
 } from "@/lib/engines/sewer";
 import { LogicQMPExcepciones } from "@/lib/engines/logic-qmp-excepciones";
 import VerificacionRIDAA from "./VerificacionRIDAA";
-import type { ChequeoRIDAA } from "@/lib/sanitario/ridaa";
+import {
+  calcularCuadroDesdeEstado,
+  normalizarEstadoCuadro,
+  type ChequeoRIDAA,
+  type EstadoCuadroTramos,
+} from "@/lib/sanitario/ridaa";
 import type { SanitarioMemoPayload } from "@/lib/services/pdf/generators/SanitarioMemoGenerator";
 import type {
   RedAPResult,
@@ -637,6 +642,16 @@ export default function MemoriaSanitaria({
   // Chequeos RIDAA que el panel de verificación calcula; se guardan en una
   // referencia (no en estado) para no re-renderizar la memoria completa.
   const chequeosRIDAARef = useRef<ChequeoRIDAA[]>([]);
+  // Sólo lectura: el cuadro por tramos se declara en el paso Cálculo.
+  const { estado: cuadroGuardado } = useEstadoHerramienta<EstadoCuadroTramos | null>(
+    projectId ?? null,
+    "cuadro-tramos-agua",
+    null,
+  );
+  const cuadroTramos = useMemo(
+    () => calcularCuadroDesdeEstado(normalizarEstadoCuadro(cuadroGuardado)).resultado,
+    [cuadroGuardado],
+  );
   const alCambiarChequeos = useCallback((c: ChequeoRIDAA[]) => {
     chequeosRIDAARef.current = c;
   }, []);
@@ -786,8 +801,10 @@ export default function MemoriaSanitaria({
       sewerResults,
       camaraResults,
       chequeosRIDAA: chequeosRIDAARef.current,
+      cuadroTramos,
     };
   }, [
+    cuadroTramos,
     isToolMode,
     effectiveProjectId,
     projectName,

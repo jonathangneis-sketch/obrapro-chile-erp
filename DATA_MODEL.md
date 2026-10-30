@@ -50,6 +50,11 @@ admin/Cloud Functions.
   la colección `liquidaciones` quedó deprecada)
 - `asistencia_diaria` — id `${trabajadorId}_${fecha}`, vía `HRRepository`
 - `contratos_trabajo`, `finiquitos`, `vacaciones`, `sence_capacitaciones`
+- `rrhh_produccion` — producción (trato) por trabajador: `RegistroProduccion` de
+  `@/lib/domain/hr/registroProduccion`, id `${organizationId}_${trabajadorId}_${fecha}_${clave}`,
+  vía `RegistroProduccionRepository`. El monto lo calcula el código (cantidad × precio). Solo lo
+  `validado` entra a la liquidación; `liquidacionId` lo marca como pagado (las reglas impiden editar
+  lo liquidado y borrar lo validado).
 - `finiquitos` guardan el documento legal como snapshot inmutable. Los campos opcionales
   `pagosPendientes` (concepto + monto), `diasCompensacionHorasExtraPendientes`,
   `montoCompensacionHorasExtraPendientes` y `reservaDerechos` registran las sumas

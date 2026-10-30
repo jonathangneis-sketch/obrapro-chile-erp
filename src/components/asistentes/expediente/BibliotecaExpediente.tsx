@@ -169,7 +169,7 @@ export function BibliotecaExpediente({ proyectoId, documentos, cupos, trabajando
 
   return (
     <div className="space-y-5">
-      <B2BPanel className="p-4 @md:p-5">
+      <B2BPanel relleno="normal">
         <form onSubmit={enviar} className="space-y-4" aria-label="Subir documento al expediente">
           <div>
             <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">Subir documento</h2>
@@ -269,7 +269,7 @@ export function BibliotecaExpediente({ proyectoId, documentos, cupos, trabajando
           Documentos de la obra · {num(documentos.length)}
         </h2>
         {documentos.length === 0 ? (
-          <B2BPanel vacio className="p-6 text-center">
+          <B2BPanel relleno="amplio" vacio className="text-center">
             <p className="font-display text-lg font-semibold text-[var(--text-primary)]">Aún no hay documentos</p>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
               Sube especificaciones y planos para empezar. El asistente solo responde con lo que está en el expediente de esta obra.

@@ -325,3 +325,31 @@ describe("calcularLiquidacionCompleta — feriado legal (Art. 71 CT)", () => {
     ).toBe(false);
   });
 });
+
+describe("calcularLiquidacionCompleta — topes imponibles vivos", () => {
+  const entrada = {
+    sueldoBase: 6_000_000,
+    diasTrabajados: 30,
+    horasExtras: 0,
+    tasaAFP: AFP_HABITAT,
+    tipoContrato: "indefinido" as const,
+    valorUF: 38_000,
+    utmVigente: 71_721,
+    periodo: "2026-09",
+    jornadaSemanalHoras: 42,
+  };
+
+  it("sin tope informado usa el del código (90 UF / 135,2 UF)", () => {
+    const r = calcularLiquidacionCompleta(entrada);
+    expect(r.baseCotizableAFP).toBe(Math.round(90 * 38_000));
+  });
+
+  it("con el tope del período informado, lo usa para AFP, cesantía y la rebaja de salud", () => {
+    const igual = calcularLiquidacionCompleta({ ...entrada, topeImponibleUF: 90, topeCesantiaUF: 135.2 });
+    expect(igual).toEqual(calcularLiquidacionCompleta(entrada));
+    const nuevo = calcularLiquidacionCompleta({ ...entrada, topeImponibleUF: 92, topeCesantiaUF: 138 });
+    expect(nuevo.baseCotizableAFP).toBe(Math.round(92 * 38_000));
+    expect(nuevo.baseCotizableAFC).toBe(Math.round(138 * 38_000));
+    expect(nuevo.descuentoAFP.monto).toBeGreaterThan(igual.descuentoAFP.monto);
+  });
+});

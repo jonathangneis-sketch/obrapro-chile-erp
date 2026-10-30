@@ -23,7 +23,7 @@ interface Props {
 export function PanelConflictos({ conflictos, documentos, proyectoId, revisionId, editable, trabajando, onCambiar }: Props) {
   if (conflictos.length === 0) {
     return (
-      <B2BPanel vacio className="p-5 text-center">
+      <B2BPanel relleno="normal" vacio className="text-center">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Sin conflictos detectados</p>
         <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
           El asistente no encontró contradicciones entre los documentos entregados. Eso no garantiza que no existan: una adenda o una respuesta a consulta que falte en la revisión no se puede comparar.

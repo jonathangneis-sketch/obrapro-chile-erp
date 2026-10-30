@@ -14,7 +14,23 @@ import { cn } from "@/lib/utils";
  * escribía "#050505" a mano y es justamente así como el proyecto terminó con
  * 206 archivos contradiciendo `--radius: 0px` con `rounded-3xl` propios.
  */
+/**
+ * Relleno canónico de paneles y tarjetas. Un solo ritmo en toda la app:
+ * compacto (12 px) para listas densas, normal (16 px; 20 px desde md) para
+ * tarjetas y secciones, amplio (24 px) para bloques destacados. Coincide con
+ * el relleno de B2BModal (20 px) en escritorio.
+ */
+export const RELLENO_PANEL = {
+  ninguno: "",
+  compacto: "p-3",
+  normal: "p-4 md:p-5",
+  amplio: "p-6",
+} as const;
+export type RellenoPanel = keyof typeof RELLENO_PANEL;
+
 export interface B2BPanelProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Relleno canónico; sin indicarlo, el panel no agrega relleno (compatibilidad). */
+  relleno?: RellenoPanel;
   /** Escuadras naranjas en las esquinas. "top-right" y "bottom-left" es el par del diseño. */
   marcas?: boolean;
   /** Borde discontinuo — para estados vacíos ("SIN INFORMACIÓN"). */
@@ -23,6 +39,7 @@ export interface B2BPanelProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function B2BPanel({
+  relleno = "ninguno",
   marcas = false,
   vacio = false,
   className,
@@ -34,6 +51,7 @@ export function B2BPanel({
       className={cn(
         "relative bg-[var(--bg-surface)] border border-[var(--border-default)]",
         vacio && "border-dashed bg-transparent",
+        RELLENO_PANEL[relleno],
         className,
       )}
       {...props}

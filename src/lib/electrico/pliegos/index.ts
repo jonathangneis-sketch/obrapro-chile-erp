@@ -18,3 +18,4 @@ export * from "./recargaVE";
 export * from "./puestaEnServicio";
 export * from "./distribucion";
 export * from "./mantenimiento";
+export * from "./caidaTension";

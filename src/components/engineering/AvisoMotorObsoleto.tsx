@@ -73,11 +73,7 @@ export default function AvisoMotorObsoleto({
   };
 
   return (
-    <B2BPanel
-      marcas
-      role="alert"
-      className="mb-4 flex flex-col gap-3 p-4 @xl:p-5"
-    >
+    <B2BPanel relleno="normal" marcas role="alert" className="mb-4 flex flex-col gap-3">
       <div className="flex items-start gap-3">
         <AlertTriangle
           size={18}

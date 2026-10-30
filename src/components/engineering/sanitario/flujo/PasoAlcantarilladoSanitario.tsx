@@ -28,7 +28,7 @@ export default function PasoAlcantarilladoSanitario({
   return (
     <div className="grid gap-4">
       {/* Resumen */}
-      <B2BPanel className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]">
             <GitBranch size={20} />
@@ -68,7 +68,7 @@ export default function PasoAlcantarilladoSanitario({
       </B2BPanel>
 
       {!expandido && (
-        <B2BPanel className="p-4 text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
           Las cámaras de inspección (CI), pendientes hidráulicas (mínimo 3% según RIDAA),
           diámetros (110 mm) y cotas de radier se gestionan en la herramienta expandible.
         </B2BPanel>

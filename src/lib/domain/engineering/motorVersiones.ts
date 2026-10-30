@@ -15,6 +15,7 @@ export const MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA: Readonly<
   sanitario: `hazen-williams@${VERSION_MOTOR_ACTUAL}`,
   "sanitario-proyecto": `hazen-williams@${VERSION_MOTOR_ACTUAL}`,
   "memoria-sanitario": `hazen-williams@${VERSION_MOTOR_ACTUAL}`,
+  "cuadro-tramos-agua": `hazen-williams@${VERSION_MOTOR_ACTUAL}`,
   electrico: `ric-tablero@${VERSION_MOTOR_ACTUAL}`,
   "memoria-electrico": `ric-tablero@${VERSION_MOTOR_ACTUAL}`,
   "cuadro-cargas-sec": `ric-tablero@${VERSION_MOTOR_ACTUAL}`,

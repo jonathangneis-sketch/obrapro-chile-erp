@@ -46,6 +46,13 @@ export interface GasTramoDomainInput {
   fittings: import("@/lib/engines/gas").GasFittings;
   /** Artefacto o punto de entrega al final del tramo (solo descriptivo) */
   artefacto?: string;
+  /**
+   * Nodos de la red (p. ej. «1» → «2»). Si TODOS los tramos los declaran, la
+   * ΔP se acumula por recorrido desde el punto de abastecimiento; si no, la
+   * tabla se trata como un único recorrido en serie y queda «verificar».
+   */
+  desde?: string;
+  hasta?: string;
 }
 
 // ── Resultado por tramo ───────────────────────────────────────────────────────
@@ -56,10 +63,12 @@ export interface GasTramoResult {
   longitudEfectivaM: number; // L_fisico + L_eq_fittings
   deltaPMbar: number;
   deltaPPa: number;
-  deltaPAcumMbar: number; // ΔP acumulada desde la fuente
+  deltaPAcumMbar: number; // ΔP acumulada desde la fuente por su recorrido
   deltaPAcumPa: number;
   velocidadMs: number;
   esCritico: boolean; // true si es el punto final del camino crítico (max ΔP acumulada)
+  /** true si el tramo pertenece al recorrido más desfavorable. */
+  enRecorridoCritico?: boolean;
   isValid: boolean;
   warnings: string[];
 }
@@ -114,6 +123,17 @@ export interface GasNetworkResult {
   deltaPMaxPermitidoPa: number;
   presionNominalMbar: number;
   tramoCriticoId: string | null;
+  /**
+   * «recorrido»: la ΔP se acumuló por recorrido sobre el árbol desde/hasta.
+   * «serie»: sin nodos (o con nodos inválidos) la tabla se trató como un solo
+   * recorrido en serie; con más de un tramo queda una advertencia VERIFICAR_.
+   */
+  modoAcumulacion?: "recorrido" | "serie";
+  /** Recorridos desde el punto de abastecimiento a cada nodo terminal. */
+  recorridos?: import("@/lib/gas/perdidaPorRecorrido").RecorridoGas[];
+  recorridoCritico?: import("@/lib/gas/perdidaPorRecorrido").RecorridoGas | null;
+  /** Suma de la ΔP de todos los tramos (no es un recorrido; sólo referencia). */
+  sumaTodosLosTramosPa?: number;
   isValid: boolean;
   warnings: string[];
 }

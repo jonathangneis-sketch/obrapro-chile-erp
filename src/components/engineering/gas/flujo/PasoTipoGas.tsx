@@ -48,7 +48,7 @@ export default function PasoTipoGas({
   return (
     <div className="grid gap-6">
       {/* Plantillas de acceso rápido */}
-      <B2BPanel className="p-4">
+      <B2BPanel relleno="normal">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Inicio rápido
         </p>
@@ -79,7 +79,7 @@ export default function PasoTipoGas({
       </B2BPanel>
 
       {/* Configuración manual */}
-      <B2BPanel className="grid gap-4 p-4 @xl:grid-cols-3">
+      <B2BPanel relleno="normal" className="grid gap-4 @xl:grid-cols-3">
         {/* Tipo de gas */}
         <div className="flex flex-col gap-2">
           <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
@@ -148,7 +148,7 @@ export default function PasoTipoGas({
       </B2BPanel>
 
       {/* Aviso DS N°66: Tabla VIII no cotejada */}
-      <B2BPanel className="flex items-start gap-3 p-4">
+      <B2BPanel relleno="normal" className="flex items-start gap-3">
         <B2BBadge tono="alerta">Verificar</B2BBadge>
         <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
           La <strong>Tabla VIII del DS N°66/2007</strong> (pérdida de presión admisible por etapa)

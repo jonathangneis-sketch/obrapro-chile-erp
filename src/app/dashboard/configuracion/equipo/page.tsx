@@ -36,6 +36,8 @@ import {
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import type { RolObrasPro } from "@/types/core";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface Miembro {
   uid: string;
@@ -754,210 +756,206 @@ export default function EquipoPage() {
 
       {/* ── Modal de Invitación ────────────────────────────────────────── */}
       {showModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-[color-mix(in_srgb,var(--ink)_60%,transparent)]"
-        >
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92dvh] overflow-y-auto">
-            {/* Modal header */}
-            <div className="flex items-center justify-between gap-3 px-5 sm:px-7 pt-6 sm:pt-7 pb-5 border-b border-[var(--border-subtle)]">
-              <div className="min-w-0">
-                <h2 className="font-sora text-lg font-bold text-[var(--text-primary)]">
-                  Invitar Miembro
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  Se generará un enlace único válido por 7 días.
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                aria-label="Cerrar"
-                className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="px-5 sm:px-7 py-6 space-y-5">
-              {/* Selector de rol */}
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
-                  Rol del nuevo miembro
-                </label>
-
-                {/* Rol seleccionado (trigger) */}
-                <button
-                  onClick={() => setShowRolePicker(!showRolePicker)}
-                  className="w-full flex items-center justify-between p-4 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl hover:border-[var(--primary)] transition-colors text-left"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--bg-surface)] shrink-0"
-                      style={{ background: selectedRole.color }}
-                    >
-                      {selectedRole.icon}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[var(--text-primary)]">
-                        {selectedRole.label}
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)] truncate">
-                        {modulosSeleccionado.slice(0, 3).join(", ") || "Sin módulos habilitados"}
-                        {modulosSeleccionado.length > 3 ? "…" : ""}
-                      </p>
-                    </div>
-                  </div>
-                  {showRolePicker ? (
-                    <ChevronUp size={16} className="text-[var(--text-muted)] shrink-0" />
-                  ) : (
-                    <ChevronDown
-                      size={16}
-                      className="text-[var(--text-muted)] shrink-0"
-                    />
-                  )}
-                </button>
-
-                {/* Lista de roles */}
-                {showRolePicker && (
-                  <div className="mt-2 border border-[var(--border-default)] rounded-xl bg-[var(--bg-base)] overflow-hidden divide-y divide-[var(--border-subtle)]">
-                    {ROLES_DEF.map((rol) => (
-                      <button
-                        key={rol.id}
-                        onClick={() => {
-                          setSelectedRole(rol);
-                          setShowRolePicker(false);
-                        }}
-                        className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--bg-surface)] transition-colors ${
-                          selectedRole.id === rol.id
-                            ? "bg-[var(--bg-surface)]"
-                            : ""
-                        }`}
-                      >
-                        <div
-                          className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center text-[var(--bg-surface)]"
-                          style={{ background: rol.color }}
-                        >
-                          {rol.icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-[var(--text-primary)]">
-                            {rol.label}
-                          </p>
-                          <p className="text-xs text-[var(--text-secondary)] truncate">
-                            {rol.descripcion}
-                          </p>
-                        </div>
-                        {selectedRole.id === rol.id && (
-                          <Check
-                            size={14}
-                            className="text-[var(--primary)] flex-shrink-0"
-                          />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Módulos del rol seleccionado (derivados de PERMISSIONS) */}
-                {!showRolePicker && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {modulosSeleccionado.length === 0 && (
-                      <span className="text-xs text-[var(--text-muted)]">
-                        Este rol no tiene módulos habilitados todavía.
-                      </span>
-                    )}
-                    {modulosSeleccionado.map((m) => (
-                      <span
-                        key={m}
-                        className="text-xs px-2 py-0.5 rounded-full font-medium"
-                        style={{
-                          background: bgSuave(selectedRole.color),
-                          color: selectedRole.color,
-                        }}
-                      >
-                        {m}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Email */}
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
-                  Correo Electrónico{" "}
-                  <span className="normal-case font-normal">(opcional)</span>
-                </label>
-                <input
-                  type="email"
-                  placeholder="juan@constructora.cl"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)] transition-colors placeholder:text-[var(--text-muted)]"
-                />
-              </div>
-
-              {/* Link generado o botón */}
-              {!generatedLink ? (
-                <button
+        <B2BModal
+          abierto={true}
+          onCerrar={() => setShowModal(false)}
+          titulo="Invitar Miembro"
+          descripcion="Se generará un enlace único válido por 7 días."
+          icono={UserPlus}
+          tamano="md"
+          cerrarAlClicFuera={false}
+          pie={
+            !generatedLink ? (
+              <>
+                <B2BButton type="button" variant="outline" onClick={() => setShowModal(false)}>
+                  Cancelar
+                </B2BButton>
+                <B2BButton
+                  type="button"
+                  variant="primary"
+                  icon={LinkIcon}
                   onClick={() => void handleGenerateInvite()}
-                  disabled={generatingInvite}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] rounded-xl text-sm font-bold uppercase tracking-widest transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  cargando={generatingInvite}
                 >
-                  <LinkIcon size={15} />
-                  {generatingInvite
-                    ? "Generando…"
-                    : "Generar Enlace de Invitación"}
-                </button>
-              ) : (
-                <div className="space-y-3">
-                  {emailSentStatus ? (
-                    <div className="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] rounded-xl p-3 flex gap-3 items-start">
-                      <Mail size={16} className="mt-0.5 shrink-0" />
-                      <div>
-                        <p className="text-sm font-semibold">
-                          Invitación enviada por correo
+                  {generatingInvite ? "Generando…" : "Generar Enlace de Invitación"}
+                </B2BButton>
+              </>
+            ) : (
+              <>
+                <B2BButton type="button" variant="ghost" onClick={openModal}>
+                  Generar otra invitación →
+                </B2BButton>
+                <B2BButton type="button" variant="outline" onClick={() => setShowModal(false)}>
+                  Cerrar
+                </B2BButton>
+              </>
+            )
+          }
+        >
+          <div className="space-y-5">
+            {/* Selector de rol */}
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
+                Rol del nuevo miembro
+              </label>
+
+              {/* Rol seleccionado (trigger) */}
+              <button
+                onClick={() => setShowRolePicker(!showRolePicker)}
+                className="w-full flex items-center justify-between p-4 bg-[var(--bg-base)] border border-[var(--border-default)] hover:border-[var(--primary)] transition-colors text-left"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="w-9 h-9 flex items-center justify-center text-[var(--bg-surface)] shrink-0"
+                    style={{ background: selectedRole.color }}
+                  >
+                    {selectedRole.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                      {selectedRole.label}
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)] truncate">
+                      {modulosSeleccionado.slice(0, 3).join(", ") || "Sin módulos habilitados"}
+                      {modulosSeleccionado.length > 3 ? "…" : ""}
+                    </p>
+                  </div>
+                </div>
+                {showRolePicker ? (
+                  <ChevronUp size={16} className="text-[var(--text-muted)] shrink-0" />
+                ) : (
+                  <ChevronDown
+                    size={16}
+                    className="text-[var(--text-muted)] shrink-0"
+                  />
+                )}
+              </button>
+
+              {/* Lista de roles */}
+              {showRolePicker && (
+                <div className="mt-2 border border-[var(--border-default)] bg-[var(--bg-base)] overflow-hidden divide-y divide-[var(--border-subtle)]">
+                  {ROLES_DEF.map((rol) => (
+                    <button
+                      key={rol.id}
+                      onClick={() => {
+                        setSelectedRole(rol);
+                        setShowRolePicker(false);
+                      }}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--bg-surface)] transition-colors ${
+                        selectedRole.id === rol.id
+                          ? "bg-[var(--bg-surface)]"
+                          : ""
+                      }`}
+                    >
+                      <div
+                        className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-[var(--bg-surface)]"
+                        style={{ background: rol.color }}
+                      >
+                        {rol.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-[var(--text-primary)]">
+                          {rol.label}
                         </p>
-                        <p className="text-xs opacity-90 mt-0.5">
-                          Se envió un correo a {inviteEmail.trim()}. El enlace es válido por 7 días.
+                        <p className="text-xs text-[var(--text-secondary)] truncate">
+                          {rol.descripcion}
                         </p>
                       </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      Enlace generado — válido por <strong>7 días</strong>.{" "}
-                      {inviteEmail.trim()
-                        ? "No se pudo enviar el correo automático, pero puedes compartir este enlace"
-                        : "Compártelo por WhatsApp o correo"}
-                      .
-                    </p>
-                  )}
-
-                  <div className="flex gap-2 mt-2">
-                    <input
-                      readOnly
-                      value={generatedLink}
-                      aria-label="Enlace de invitación"
-                      className="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-secondary)] font-mono outline-none"
-                    />
-                    <button
-                      onClick={() => void copyToClipboard()}
-                      className="flex shrink-0 items-center gap-1.5 px-4 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] rounded-xl text-xs font-semibold transition-all"
-                    >
-                      {copied ? <Check size={14} /> : <Copy size={14} />}
-                      {copied ? "¡Copiado!" : "Copiar"}
+                      {selectedRole.id === rol.id && (
+                        <Check
+                          size={14}
+                          className="text-[var(--primary)] flex-shrink-0"
+                        />
+                      )}
                     </button>
-                  </div>
-                  <button
-                    onClick={openModal}
-                    className="w-full text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors py-1 mt-2 block text-center"
-                  >
-                    Generar otra invitación →
-                  </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Módulos del rol seleccionado (derivados de PERMISSIONS) */}
+              {!showRolePicker && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {modulosSeleccionado.length === 0 && (
+                    <span className="text-xs text-[var(--text-muted)]">
+                      Este rol no tiene módulos habilitados todavía.
+                    </span>
+                  )}
+                  {modulosSeleccionado.map((m) => (
+                    <span
+                      key={m}
+                      className="text-xs px-2 py-0.5 font-medium"
+                      style={{
+                        background: bgSuave(selectedRole.color),
+                        color: selectedRole.color,
+                      }}
+                    >
+                      {m}
+                    </span>
+                  ))}
                 </div>
               )}
             </div>
+
+            {/* Email */}
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
+                Correo Electrónico{" "}
+                <span className="normal-case font-normal">(opcional)</span>
+              </label>
+              <input
+                type="email"
+                placeholder="juan@constructora.cl"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)] transition-colors placeholder:text-[var(--text-muted)]"
+              />
+            </div>
+
+            {/* Enlace generado */}
+            {generatedLink && (
+              <div className="space-y-3">
+                {emailSentStatus ? (
+                  <div className="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] p-3 flex gap-3 items-start">
+                    <Mail size={16} className="mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold">
+                        Invitación enviada por correo
+                      </p>
+                      <p className="text-xs opacity-90 mt-0.5">
+                        Se envió un correo a {inviteEmail.trim()}. El enlace es válido por 7 días.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Enlace generado — válido por <strong>7 días</strong>.{" "}
+                    {inviteEmail.trim()
+                      ? "No se pudo enviar el correo automático, pero puedes compartir este enlace"
+                      : "Compártelo por WhatsApp o correo"}
+                    .
+                  </p>
+                )}
+
+                <div className="flex gap-2 mt-2">
+                  <input
+                    readOnly
+                    value={generatedLink}
+                    aria-label="Enlace de invitación"
+                    className="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2.5 text-xs text-[var(--text-secondary)] font-mono outline-none"
+                  />
+                  <B2BButton
+                    type="button"
+                    variant="primary"
+                    icon={copied ? Check : Copy}
+                    onClick={() => void copyToClipboard()}
+                  >
+                    {copied ? "¡Copiado!" : "Copiar"}
+                  </B2BButton>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+        </B2BModal>
       )}
     </div>
   );

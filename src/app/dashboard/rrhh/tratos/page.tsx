@@ -35,6 +35,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import ProduccionTrabajadoresPanel from "@/components/rrhh/ProduccionTrabajadoresPanel";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
@@ -445,9 +446,9 @@ function TratosModule() {
         <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
           El <strong className="text-[var(--text-primary)]">monto ganado</strong> se calcula como
           precio unitario pactado × cantidad ejecutada, contra la partida del Presupuesto Maestro.
-          No se traspasa automáticamente a la liquidación de sueldo ni al costo de la partida:
-          ese puente todavía no existe, y automatizarlo hoy duplicaría el costo que ya imputa
-          la asistencia diaria. Usa esta cifra como base para el ítem &quot;trato&quot; al liquidar.
+          El pago a cada trabajador se registra abajo, en «Producción por trabajador»: lo validado
+          pasa a su liquidación del mes. Este cuadro por contratista no imputa costo a la partida
+          por sí solo, porque duplicaría el costo que ya imputa la asistencia diaria.
         </p>
       </div>
 
@@ -802,6 +803,9 @@ export default function Page() {
           descripcion="Trabajo a trato por partida (Art. 42 a) y 44 CT): cantidad ejecutada, monto ganado y saldo."
         />
         <TratosModule />
+        <div className="mt-6">
+          <ProduccionTrabajadoresPanel />
+        </div>
       </div>
     </LocalErrorBoundary>
   );

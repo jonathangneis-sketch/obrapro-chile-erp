@@ -385,7 +385,7 @@ export default function VerificacionDS66({
         />
       </div>
 
-      <B2BPanel className="p-5" marcas>
+      <B2BPanel relleno="normal" marcas>
         <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-4">
           <Campo etiqueta="Presión de servicio (kPa)">
             <B2BInput
@@ -481,7 +481,7 @@ export default function VerificacionDS66({
         </p>
       </B2BPanel>
 
-      <B2BPanel className="p-0">
+      <B2BPanel>
         <ul className="divide-y divide-[var(--border-subtle)]">
           {filas.map((f) => (
             <li

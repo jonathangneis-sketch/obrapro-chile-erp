@@ -137,6 +137,16 @@ Antes de crear un contenedor desde cero, revisar:
 - `src/components/kernel/DashboardShell.tsx` — layout de página
 - Componentes Shadcn en `src/components/ui/`
 
+### 2b. Espaciado y componentes canónicos (oct-2026)
+
+Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMano`, `botonesCrudos`, `panelesConRellenoSuelto`, `tarjetasAMano`) y solo pueden bajar.
+
+| Pieza | Componente | Regla |
+| ----- | ---------- | ----- |
+| Modal / panel lateral | `B2BModal` (`variante="centro" \| "lateral"`, `tamano` sm/md/lg/xl) | Cabecera y pie `px-5 py-4`, cuerpo `p-5`; foco, Escape y scroll los da @base-ui. Nunca `fixed inset-0` a mano. |
+| Botón | `B2BButton` (`tamano` sm 32 px · md 40 px · lg 48 px · icono 40 px; `variant` primary/outline/ghost/peligro; `cargando`) | Acciones de formularios y pies de modal siempre con este botón. |
+| Tarjeta / sección | `B2BPanel relleno="compacto" \| "normal" \| "amplio"` (12 px · 16→20 px · 24 px) | No escribir `p-4`/`p-5` sueltos en `className`. |
+
 ### 3. Tipografía mínima
 
 - Texto mínimo: **9.5px** — el usuario tiene fatiga visual con UI densa
@@ -186,6 +196,7 @@ Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.
 - Los cálculos son funciones puras y deterministas: no leen fecha ni azar por dentro; una fecha relevante se recibe como parámetro.
 - Cada regla tiene una sola fuente. Si dos módulos necesitan el mismo cálculo o requisito, uno delega en el módulo dueño.
 - Las cifras legales que cambian con el tiempo se resuelven por fecha de vigencia, nunca con una constante sin vigencia.
+- Renta mínima, topes imponibles y tasas AFP se leen de `parametros_legales` (cron `/api/cron/parametros-legales`, fuente Previred); los valores de `previredIndicadores.ts` son solo el respaldo. El cron falla cerrado: lectura incompleta o fuera de rango = alerta, nunca escritura.
 - Cada resultado conserva su unidad, redondeo declarado, fuente y numeral; la memoria muestra el paso a paso suficiente para reproducirlo.
 - Un dato faltante, una tabla no cotejada o un método fuera de alcance se etiqueta `verificar`; nunca se interpreta como cumplimiento.
 - Los tests incluyen ejemplos manuales trazables a una norma o referencia técnica y pruebas de invariantes (límites, monotonía, conservación y datos inválidos).

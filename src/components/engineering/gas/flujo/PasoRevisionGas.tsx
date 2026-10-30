@@ -10,9 +10,14 @@
  * instalador SEC autorizado.
  */
 
+import { useMemo } from "react";
 import { AlertTriangle } from "lucide-react";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { TrazabilidadNormativa } from "@/components/engineering/flujo/TrazabilidadNormativa";
+import { deriveArtefactos } from "@/components/engineering/gas/MemoriaGas";
 import VerificacionDS66 from "@/components/engineering/gas/VerificacionDS66";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { datosRevisionGas } from "@/lib/gas/estadoRedGas";
 import { LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII } from "@/lib/engines/gas";
 import type { TipoGas } from "@/lib/gas/flujo";
 
@@ -22,11 +27,26 @@ interface Props {
 }
 
 export default function PasoRevisionGas({ projectId, tipoGas }: Props) {
+  // Sólo lectura: la red se edita en el paso «Red» (MemoriaGas).
+  const { estado: guardado, cargando } = useEstadoHerramienta<unknown>(
+    projectId,
+    "gas-proyecto",
+    null,
+  );
+  const datos = useMemo(
+    () => datosRevisionGas(guardado, deriveArtefactos),
+    [guardado],
+  );
+  const gasType =
+    datos.gasType ??
+    (tipoGas === "GN" || tipoGas === "GLP" || tipoGas === "GC" ? tipoGas : "GLP");
+
   return (
     <div className="grid gap-6">
+      <TrazabilidadNormativa especialidad="gas" />
       {/* Advertencia de honestidad técnica sobre Tabla VIII */}
       {!LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII && (
-        <B2BPanel className="border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-xs text-[var(--text-secondary)]">
           <div className="flex items-start gap-2">
             <AlertTriangle
               size={16}
@@ -47,14 +67,22 @@ export default function PasoRevisionGas({ projectId, tipoGas }: Props) {
         </B2BPanel>
       )}
 
+      {!cargando && !datos.hayRed && (
+        <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
+          Sin registro de red: no hay tramos guardados. Define la red en el paso
+          «Red»; hasta entonces los chequeos que dependen de ella quedan en
+          «Verificar».
+        </B2BPanel>
+      )}
+
       {/* Componente histórico VerificacionDS66 */}
       <div className="border border-[var(--border-default)]">
         <VerificacionDS66
           projectId={projectId}
-          tramos={[]}
-          gasType={tipoGas === "GN" || tipoGas === "GLP" || tipoGas === "GC" ? tipoGas : "GLP"}
-          potenciaTotalKw={0}
-          maxVelocidadMs={0}
+          tramos={datos.tramos}
+          gasType={gasType}
+          potenciaTotalKw={datos.potenciaTotalKw}
+          maxVelocidadMs={datos.maxVelocidadMs}
         />
       </div>
     </div>

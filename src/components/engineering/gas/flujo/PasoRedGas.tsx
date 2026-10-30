@@ -37,7 +37,7 @@ export default function PasoRedGas({
   return (
     <div className="grid gap-4">
       {/* Resumen compacto */}
-      <B2BPanel className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-4">
           <div>
             <span className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
@@ -82,7 +82,7 @@ export default function PasoRedGas({
 
       {/* Aviso de fuente única */}
       {!expandido && (
-        <B2BPanel className="p-4">
+        <B2BPanel relleno="normal">
           <p className="text-xs text-[var(--text-secondary)]">
             La red completa (artefactos, tramos, accesorios e isométrico) se declara en la
             herramienta de gas expandible. Expande para editar.

@@ -58,7 +58,7 @@ export function PanelLateralNormativo({
 
   return (
     <aside className="min-w-0 space-y-4">
-      <B2BPanel className="p-4">
+      <B2BPanel relleno="normal">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
           Especialidades cubiertas
         </p>
@@ -83,7 +83,7 @@ export function PanelLateralNormativo({
         </ul>
       </B2BPanel>
 
-      <B2BPanel className="p-4">
+      <B2BPanel relleno="normal">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
           Cómo responde
         </p>
@@ -112,7 +112,7 @@ export function PanelLateralNormativo({
         </ul>
       </B2BPanel>
 
-      <B2BPanel className="p-4">
+      <B2BPanel relleno="normal">
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
             Tu plan

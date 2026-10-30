@@ -32,7 +32,7 @@ export function CompararExpediente({ proyectoId, documentos, trabajando, error, 
 
   if (comparables.length === 0) {
     return (
-      <B2BPanel vacio className="p-6 text-center">
+      <B2BPanel relleno="amplio" vacio className="text-center">
         <p className="font-display text-lg font-semibold text-[var(--text-primary)]">
           {documentos.length === 0 ? "Sube especificaciones y planos para empezar" : "Ningún documento se puede comparar"}
         </p>
@@ -71,7 +71,7 @@ export function CompararExpediente({ proyectoId, documentos, trabajando, error, 
 
   return (
     <div className="space-y-5">
-      <B2BPanel className="p-4 @md:p-5">
+      <B2BPanel relleno="normal">
         <form onSubmit={enviar} className="space-y-4" aria-label="Comparar documentos del expediente">
           <div>
             <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">Buscar contradicciones</h2>

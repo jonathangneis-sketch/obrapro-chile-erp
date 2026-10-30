@@ -75,6 +75,9 @@ export function medir(files) {
   );
   const withText = (pattern) => files.reduce((sum, file) => sum + count(file.text, pattern), 0);
   const withTsx = (pattern) => tsx.reduce((sum, file) => sum + count(file.text, pattern), 0);
+  // Los componentes canónicos (b2b/ y ui/) son los únicos que pueden dibujar
+  // overlays y botones a mano: el resto los usa.
+  const tsxFueraDelKit = tsx.filter((file) => !/components[\\/](?:b2b|ui)[\\/]/.test(file.path.replaceAll("\\", "/")));
 
   return {
     coloresHexEnTsx: withTsx(/#[\da-f]{3,8}\b/gi),
@@ -98,6 +101,15 @@ export function medir(files) {
       .reduce((sum, file) => sum + count(file.text, /\b(?:OpenAI|Gemini|Claude|Anthropic)\b/g), 0),
     marcadoresDeProduccion: withText(/\b(?:DEMO|N\/A|Lorem(?: ipsum)?|mock|TODO:\s*prod)\b/gi),
     importacionesFirestoreEnUi: files.filter((file) => TSX.test(file.path) && /from\s+["']firebase\/firestore/.test(file.text)).length,
+    // Consistencia visual (oct-2026): modales, botones y tarjetas salen de
+    // B2BModal, B2BButton y B2BPanel con su relleno canónico.
+    modalesHechosAMano: tsxFueraDelKit.filter((file) => /\bfixed inset-0\b/.test(file.text)).length,
+    botonesCrudos: tsxFueraDelKit.reduce((sum, file) => sum + count(file.text, /<button\b/g), 0),
+    panelesConRellenoSuelto: withTsx(/<B2BPanel\b[^>]*?className=(?:"|\{`|\{cn\(\s*")[^"`]*?\b(?:p|px|py)-\d/g),
+    tarjetasAMano: tsxFueraDelKit.reduce(
+      (sum, file) => sum + count(file.text, /className="(?=[^"]*\bborder\b)(?=[^"]*bg-\[var\(--bg-surface\)\])[^"]*"/g),
+      0,
+    ),
   };
 }
 

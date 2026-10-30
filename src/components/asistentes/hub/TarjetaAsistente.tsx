@@ -44,7 +44,7 @@ export function TarjetaAsistente({
         }
         className="group block h-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)]"
       >
-        <B2BPanel className="flex h-full min-h-[11rem] flex-col gap-3 p-4 transition-colors group-hover:border-[var(--text-primary)] @md:p-5">
+        <B2BPanel relleno="normal" className="flex h-full min-h-[11rem] flex-col gap-3 transition-colors group-hover:border-[var(--text-primary)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <span

@@ -100,6 +100,10 @@ export interface InputLiquidacionCompleta {
   valorUF: number;
   utmVigente?: number;
   immMensual?: number;
+  /** Tope imponible AFP en UF del período (parámetros vivos). Por defecto, el del código. */
+  topeImponibleUF?: number;
+  /** Tope imponible del seguro de cesantía en UF del período. Por defecto, el del código. */
+  topeCesantiaUF?: number;
   /**
    * Periodo de la remuneración, "YYYY-MM". Define qué tramo de la reforma
    * previsional (Ley 21.735) se aplica al costo empleador. Si no se informa
@@ -241,14 +245,16 @@ export function calcularLiquidacionCompleta(
   const totalNoImponible = sumarHaberesNoImponibles(itemsHaberesNoImponibles);
   const totalHaberes = totalImponible + totalNoImponible;
 
+  const topeImponibleUF = input.topeImponibleUF ?? TOPE_IMPONIBLE_UF;
+  const topeCesantiaUF = input.topeCesantiaUF ?? TOPE_IMPONIBLE_CESANTIA_UF;
   const baseCotizableAFP = aplicarTopeImponible(
     totalImponible,
-    TOPE_IMPONIBLE_UF,
+    topeImponibleUF,
     input.valorUF,
   );
   const baseCotizableAFC = aplicarTopeImponible(
     totalImponible,
-    TOPE_IMPONIBLE_CESANTIA_UF,
+    topeCesantiaUF,
     input.valorUF,
   );
 
@@ -285,7 +291,7 @@ export function calcularLiquidacionCompleta(
   // tope imponible en UF (criterio SII). El exceso de un plan caro se
   // descuenta igual del líquido, pero tributa. Antes se rebajaba completo.
   const topeRebajaSalud = Math.round(
-    TASA_SALUD_LEGAL * TOPE_IMPONIBLE_UF * (input.valorUF || 0),
+    TASA_SALUD_LEGAL * topeImponibleUF * (input.valorUF || 0),
   );
   const saludRebajable =
     input.valorUF > 0 ? Math.min(montoSalud, topeRebajaSalud) : montoSalud;

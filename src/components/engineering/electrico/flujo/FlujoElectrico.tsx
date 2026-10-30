@@ -102,6 +102,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           breakerAmperes: c.spec.breakerAmperes,
           sectionMm2: c.spec.sectionMm2,
           diferencialLabel: c.spec.diferencialLabel,
+          caidaPct: c.voltageDrop?.dropPct ?? null,
         })),
       }),
     [
@@ -236,6 +237,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           projectId={projectId}
           cortocircuitoVisible={plantilla?.cortocircuitoVisible ?? true}
           semilla={semillaRIC}
+          audit={hayResultadoElectrico ? electrico.rawAudit : null}
         />
       )}
       {pasoActual === "documentos" && (
@@ -248,14 +250,23 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
             datosProyecto={datos}
             bloqueoDocumentos={bloqueoDocumentos}
           />
-          <B2BPanel className="p-4 text-sm text-[var(--text-secondary)]">
+          <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
               Qué presentar en la SEC
             </p>
             <p className="mt-2">
+              {hallazgos?.memoria
+                ? hallazgos.memoria.exige
+                  ? `Memoria explicativa obligatoria (RIC N°18 ${hallazgos.memoria.motivos.join("; ")}).`
+                  : "Memoria explicativa no obligatoria por ninguno de los cuatro criterios de RIC N°18 6.2.1 (potencia > 10 kW, edificio o conjunto habitacional, local de reunión o ambiente explosivo, empalme MT); se recomienda igualmente."
+                : "Memoria explicativa: verificar en el paso «Revisión» si es obligatoria (RIC N°18 6.2.1)."}
+            </p>
+            <p className="mt-2">
               Verificar formulario vigente en la SEC antes de presentar. La
               memoria y el cuadro de cargas se generan con los datos del
-              proyecto.
+              proyecto. Este módulo no genera el archivo del e-Declarador: la
+              memoria, los planos y el informe de imágenes se adjuntan por
+              separado en la plataforma de la SEC.
             </p>
           </B2BPanel>
         </div>

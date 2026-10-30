@@ -2,7 +2,7 @@ import { BasePdfGenerator } from "./BasePdfGenerator";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { BOMItemV1 } from "@/types/engineering";
-import type { ChequeoRIDAA } from "@/lib/sanitario/ridaa";
+import type { ChequeoRIDAA, CuadroTramosAgua } from "@/lib/sanitario/ridaa";
 import { renderTablaHallazgos } from "./tablaHallazgos";
 import type {
   RedAPResult,
@@ -30,6 +30,11 @@ export interface SanitarioMemoPayload {
    * en el documento que se firma, incluidos los «No cumple».
    */
   chequeosRIDAA?: ChequeoRIDAA[] | null;
+  /**
+   * Cuadro de cálculo por tramos (RIDAA Art. 52 b.e) declarado en el paso
+   * Cálculo. Sin cuadro calculado no se imprime el capítulo 4.1.
+   */
+  cuadroTramos?: CuadroTramosAgua | null;
 }
 
 // ── Helper types ─────────────────────────────────────────────────────────────
@@ -53,6 +58,7 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
     this.renderAntecedentes(data);
     this.renderQMP(data);
     this.renderRedAP(data);
+    this.renderCuadroTramos(data);
     this.renderSewer(data);
     this.renderCamaras(data);
     this.renderBOM(data.bomData);
@@ -159,7 +165,7 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       ["1", "Memoria Descriptiva y Marco Normativo", "3"],
       ["2", "Antecedentes de Diseño y Entorno", "4"],
       ["3", "Cálculo QMP y Dimensionamiento Medidor (NCh 2485)", "5"],
-      ["4", "Red de Agua Potable — Tramos y Pérdidas de Carga", "6"],
+      ["4", "Red de Agua Potable — Tramos y Pérdidas de Carga (4.1 cuadro por tramos, Art. 52 b.e, si se declaró)", "6"],
       ["5", "Red de Alcantarillado — Auditoría UEH (RIDAA Anexo N°5)", "7"],
       ["6", "Cámaras de Inspección — Cotas Topográficas", "8"],
       ["7", "Cubicación y Lista de Materiales", "9"],
@@ -380,6 +386,66 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       r.warnings.map((w) => `[${r.tramo.nombre}] ${w}`),
     );
     if (allWarnings.length > 0) this.renderWarnings(allWarnings);
+  }
+
+  // ── 4.1 Cuadro por tramos (RIDAA Art. 52 b.e) ──────────────────────────────
+
+  private renderCuadroTramos(data: SanitarioMemoPayload) {
+    const c = data.cuadroTramos;
+    if (!c || c.errores.length > 0 || c.filas.length === 0) return;
+    this.doc.addPage();
+    this.header("4.1 CUADRO DE CÁLCULO POR TRAMOS (RIDAA ART. 52 B.E)");
+
+    autoTable(this.doc, {
+      startY: 40,
+      head: [
+        [
+          "Tramo",
+          "L total (m)",
+          "Q dis. (L/min)",
+          "Ø int. (mm)",
+          "v (m/s)",
+          "v máx.",
+          "j (m/m)",
+          "ΔH acum. (m)",
+          "P (m.c.a.)",
+          "Vel.",
+        ],
+      ],
+      body: c.filas.map((f) => [
+        `${f.id} (${f.desde}-${f.hasta})`,
+        f.longitudTotalM.toFixed(2),
+        f.gastoDisenoLmin.toFixed(2),
+        f.diametroInteriorMm.toFixed(2),
+        f.velocidadMs.toFixed(2),
+        f.velocidadMaxMs.toFixed(1),
+        f.perdidaUnitaria.toFixed(3),
+        f.perdidaAcumuladaMca.toFixed(2),
+        f.presionMca.toFixed(2),
+        f.estadoVelocidad === "CUMPLE" ? "CUMPLE" : "NO CUMPLE",
+      ]),
+      theme: "grid",
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontSize: 7.5, fontStyle: "bold" },
+      styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      didParseCell: (hook) => {
+        if (hook.section === "body" && hook.column.index === 9) {
+          hook.cell.styles.textColor = (hook.cell.raw as string) === "CUMPLE" ? OK : WARN;
+          hook.cell.styles.fontStyle = "bold";
+        }
+      },
+      margin: { left: 10, right: 10 },
+    });
+
+    const r = c.resumen;
+    const estado = { CUMPLE: "CUMPLE", NO_CUMPLE: "NO CUMPLE", VERIFICAR: "VERIFICAR" } as const;
+    const lineas = [
+      `Artefacto más desfavorable: nodo ${r.nodoCritico ?? "sin registro"}${
+        r.presionMinimaMca !== null ? `, ${r.presionMinimaMca.toFixed(2)} m.c.a.` : ""
+      } (recorrido ${r.recorridoCritico.join(" > ") || "sin registro"}).`,
+      `Presión: ${estado[r.estadoPresion]}. Velocidad: ${estado[r.estadoVelocidad]}. Resultado: ${estado[r.estadoGeneral]}.`,
+      ...r.pendientes,
+    ];
+    this.renderWarnings(lineas);
   }
 
   // ── Alcantarillado ────────────────────────────────────────────────────────

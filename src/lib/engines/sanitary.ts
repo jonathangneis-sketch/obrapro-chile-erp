@@ -7,6 +7,9 @@ import {
   perdidaMedidorMca,
   diametroMinimoCobreMm,
   presionMinArtefactoMca,
+  presionMinNormativaArtefactoMca,
+  perdidaUnitariaHazenWilliams,
+  coefHazenWilliams,
   P_MIN_LLAVE_PASO_MCA,
   TABLA_MEDIDORES,
 } from "@/lib/sanitario/ridaa";
@@ -216,11 +219,7 @@ export class SanitaryEngine {
     diametroInteriorMm: number,
     material: string,
   ): number {
-    if (qmpLmin <= 0 || diametroInteriorMm <= 0) return 0;
-    const c = material.startsWith("Cobre") ? 140 : 150;
-    const q = qmpLmin / 60000; // m³/s
-    const d = diametroInteriorMm / 1000; // m
-    return (10.67 * Math.pow(q, 1.852)) / (Math.pow(c, 1.852) * Math.pow(d, 4.87));
+    return perdidaUnitariaHazenWilliams(qmpLmin, diametroInteriorMm, coefHazenWilliams(material));
   }
 
   private static velocidadMs(qM3s: number, dInteriorMm: number): number {
@@ -258,7 +257,11 @@ export class SanitaryEngine {
     const segmentsAudit: SegmentAuditResult[] = [];
     let isValid = true;
     const abastecimiento = opciones.abastecimiento ?? "MATRIZ";
-    const presionMinArtefacto = presionMinArtefactoMca(abastecimiento);
+    // Presión mínima que decide: solo la que está en el texto oficial (7 m.c.a.
+    // con medios mecánicos). Desde la matriz la cifra está en blanco en el
+    // Art. 52 d.a: se avisa «verificar» con la referencia, sin invalidar.
+    const presionMinDecide = presionMinNormativaArtefactoMca(abastecimiento);
+    const presionMinReferencia = presionMinArtefactoMca(abastecimiento);
 
     // Totales de la red: QI (Anexo 3) para agua; UEH (Anexo 5) para alcantarillado
     const qisRed: number[] = [];
@@ -368,11 +371,15 @@ export class SanitaryEngine {
           this.perdidaUnitariaMcaPorM(qmpLmin, dInterior, seg.material) *
           (seg.longitudCm / 100);
         presionAcumulada -= perdidaTramo;
-        if (presionAcumulada < presionMinArtefacto) {
+        if (presionMinDecide !== null && presionAcumulada < presionMinDecide) {
           warnings.push(
-            `Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido ${presionMinArtefacto} m.c.a. (Art. 52 d.a).`,
+            `Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido ${presionMinDecide} m.c.a. (Art. 52 d.a).`,
           );
           segmentValid = false;
+        } else if (presionMinDecide === null && presionAcumulada < presionMinReferencia) {
+          warnings.push(
+            `Verificar: presión residual ${presionAcumulada.toFixed(2)} m.c.a. bajo la referencia de ${presionMinReferencia} m.c.a. El Art. 52 d.a deja en blanco la cifra desde la matriz (depende de la NCh 2485): no se declara incumplimiento.`,
+          );
         }
       }
 

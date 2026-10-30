@@ -32,7 +32,7 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
   const upToDate = analizada && !desactualizada;
 
   return (
-    <B2BPanel className="space-y-3 p-4 @md:p-5">
+    <B2BPanel relleno="normal" className="space-y-3">
       <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
         <div className="min-w-0">
           <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">

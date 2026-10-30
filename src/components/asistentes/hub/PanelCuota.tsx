@@ -15,7 +15,7 @@ import type { EstadoCuotaUI } from "./useCuotaAsistentes";
  */
 export function PanelCuota({ estado }: { estado: EstadoCuotaUI }) {
   return (
-    <B2BPanel className="p-4" aria-live="polite">
+    <B2BPanel relleno="normal" aria-live="polite">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
         Uso de IA del mes
       </p>

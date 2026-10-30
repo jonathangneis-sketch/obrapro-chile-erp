@@ -22,6 +22,89 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Oleada 3 (2026-10-29)
+
+- **Tratos por trabajador → liquidación:** nueva colección `rrhh_produccion` (cantidad ×
+  precio calculado por el código, validación del jefe de obra, marca de liquidado) y panel
+  «Tratos del período» en la liquidación que arma los haberes imponibles y la semana corrida
+  (Art. 45 CT; lo dudoso queda «verificar»). Lo liquidado no vuelve a pagarse. Pantalla de carga y
+  validación en Tratos y producción. El cierre masivo de nómina también incluye los tratos
+  validados, pero NO calcula la semana corrida (se confirma en cada liquidación). Requiere
+  desplegar reglas de Firestore.
+- **Recepción de OC con control:** además de no aceptar más de lo pendiente, ahora
+  se registran rechazos (con motivo) y excedentes (con justificación escrita). Si
+  hay novedades, el folio de la guía de despacho es obligatorio. La foto de la guía
+  se sube a Storage (solo creación) y todo queda en `proyectos/{id}/recepciones_oc`,
+  que solo escribe el servidor. Requiere desplegar reglas de Firestore y Storage.
+- **CPI / SPI en el resumen de la obra:** índices de costo y plazo con alerta bajo el
+  umbral de gestión (5 %, criterio de gestión, no norma) y valor ganado.
+- **Checklist de seguridad diario** (pestaña en Prevención): lista de referencia de
+  inicio de jornada; registra, avisa y exige acción correctiva si algo no cumple, sin
+  bloquear. Marco: D.S. 44; ítems a validar con el prevencionista (verificar).
+- **Parámetros legales automáticos:** el cron diario `/api/cron/parametros-legales`
+  lee la tabla oficial de Previred (renta mínima, topes imponibles y tasas AFP),
+  la valida (rangos, suma de tasas, salto máximo respecto del mes anterior, tope
+  en pesos contra la UF) y guarda la versión del mes en
+  `parametros_legales/previred-YYYY-MM`. La liquidación individual y el cierre
+  masivo la toman sin desplegar código; sin versión usable (hasta 2 meses de
+  arrastre) caen a los valores del código. Si la página cambia de forma o un
+  valor no pasa la validación NO escribe nada: deja una alerta en
+  `alertas_sistema` y envía un correo a `ALERTAS_EMAIL` (opcional). Reglas de
+  Firestore: ambas colecciones solo las escribe el servidor. El motor
+  `calcularLiquidacionCompleta` acepta `topeImponibleUF` y `topeCesantiaUF`.
+- **RR.HH. — semana corrida (Art. 45 CT):** `calcularSemanaCorrida` (función
+  pura, `src/lib/domain/hr/semanaCorrida.ts`) con la fórmula de la Dirección del
+  Trabajo (Ord. 6555/2015, dictamen 0110/001): lo variable devengado ÷ días que
+  debió laborar × domingos y festivos. Cubre solo por día y sueldo mensual con
+  variable (solo sobre lo variable). Lo dudoso queda `verificar`: calendario de
+  festivos sin confirmar, inasistencias, festivo en sábado de jornada de 5 días
+  y conceptos de carácter dudoso (no entran a la base; se informa el monto si
+  entraran). Sugerencia de clasificación de conceptos por nombre.
+- **RR.HH. — tratos a la liquidación:** `prepararVariablesLiquidacion`
+  (`variablesLiquidacion.ts`) arma las líneas de haber imponible con los
+  registros de producción validados del período y la semana corrida sobre ellos.
+  Sin doble conteo: registros repetidos, ya liquidados, sin validar o de otro
+  período/trabajador quedan fuera, y recalcular no duplica líneas. Aún no está
+  conectado a la pantalla de liquidación ni existe el registro de producción por
+  trabajador y período (hoy el trato es por contratista y su monto es acumulado).
+- **Eléctrico:** caída de tensión acumulada por recorrido, unilineal del tablero
+  (RIC 18 6.3.15) con descarga DXF/SVG, cubicación de materiales (6.2.5),
+  declaración de tierra de servicio, memoria PDF numerada (6.2.2–6.2.6) y
+  cuadro de cargas Anexo 18.4.
+- **Gas:** la pérdida de presión se acumula por recorrido (antes sumaba ramales
+  en paralelo), métodos de cilindros GLP, Tabla XIX y esquema de equipo. El GLP
+  sigue como estimación de referencia hasta cotejar el Diario Oficial.
+- **Sanitario:** QMP separado del gasto de diseño (RIDAA Art. 52 b.b/b.d),
+  cuadro de cálculo por tramos (b.e) como función pura, y la presión mínima
+  desde la matriz queda en «Verificar» (cifra en blanco en el RIDAA; NCh 2485).
+- **Cuadro por tramos de agua (RIDAA Art. 52 b.e)** editable en el paso Cálculo
+  de Sanitario (nodos desde/hasta, acumulación por recorrido) y como capítulo 4.1
+  de la memoria PDF; lo que falta se lista y no se completa por defecto.
+- **Vigencia normativa** en la trazabilidad de cada especialidad: texto vigente,
+  fecha de la última revisión (2026-10-29) y lo que no se pudo confirmar.
+- **Revisión de Sanitario y Gas:** ahora evalúa la red guardada del proyecto
+  (antes corría con listas vacías); sin red lo dice.
+- **Trazabilidad normativa** común en la Revisión de las tres especialidades:
+  artículos cotejados y pendientes por falta de fuente; con pendientes el
+  resultado nunca es «Cumple».
+- **Persistencia sin carreras:** el estado de las herramientas se guarda en una
+  transacción (versión, historial y auditoría juntos) con control de versión;
+  el autoguardado nunca lanza dos escrituras a la vez y un guardado viejo ya no
+  borra el respaldo de cambios posteriores; si otra sesión guardó entre medio,
+  se avisa y se elige qué versión conservar. La cola offline se vacía una sola
+  vez (también entre pestañas) y sus escrituras son idempotentes.
+- **Offline y red lenta:** service worker v2 con espera de red acotada (3,5 s),
+  precarga de navegación, precache tolerante, topes de caché, activos públicos
+  disponibles sin señal y limpieza de páginas al cerrar sesión; manifest con
+  `id`, color de tema coherente e íconos `any`/`maskable` separados.
+- **Consistencia visual:** kit canónico `B2BModal`, `B2BButton` (tamaños fijos,
+  `peligro`, `cargando`) y `B2BPanel relleno`; 30 modales migrados, 102 paneles
+  con relleno normalizado y cuatro indicadores nuevos en `npm run coherencia`.
+- Térmico se archiva en `docs/archivo/descartado-termico/`; el cálculo
+  estructural sale del alcance (solo se recibe la memoria firmada).
+
+---
+
 ## [0.34.8] - 2026-10-26
 
 - **La IA dejó de depender de un solo modelo.** Cuando `gemini-3.8-flash`

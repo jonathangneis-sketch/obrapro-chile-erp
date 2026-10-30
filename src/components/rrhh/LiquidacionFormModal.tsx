@@ -1,9 +1,9 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Save, Calculator, User, DollarSign, CalendarDays, TrendingDown, Loader2, Plus, Trash2, Building2, Satellite, ShieldAlert, Umbrella } from "lucide-react";
+import { Save, Calculator, User, DollarSign, CalendarDays, TrendingDown, Loader2, Plus, Trash2, Building2, Satellite, ShieldAlert, Umbrella } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import {
   getTasaAFP,
   TASA_SALUD_LEGAL,
@@ -30,6 +30,8 @@ import {
   indicadoresEconomicosService,
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
+import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
+import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { resumenAusenciasPeriodo, describirAusenciasPeriodo, type AusenciaRRHH } from "@/lib/domain/hr/ausencias";
 import { ausenciasApplicationService } from "@/lib/services/ausenciasApplicationService";
@@ -37,6 +39,7 @@ import { diasFeriadoEnPeriodo, type SolicitudFeriado } from "@/lib/domain/hr/vac
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { toast } from "sonner";
+import TratosPeriodoPanel from "./TratosPeriodoPanel";
 
 const fmt = formatCLP;
 
@@ -92,6 +95,8 @@ export interface LiquidacionFormState {
   horasExtra: number;
   /** Ítems configurables — ver `itemsLiquidacion.ts`. Reemplazan los campos fijos `asignacionMovilidad`/`viaticos`/`descOtros`. */
   itemsHaberesImponibles: ItemLiquidacion[];
+  /** Registros de producción (tratos) que entraron a esta liquidación; al guardar se marcan como liquidados. */
+  registrosProduccionIds?: string[];
   itemsHaberesNoImponibles: ItemLiquidacion[];
   itemsDescuentosAdicionales: ItemLiquidacion[];
   /** Tasa adicional diferenciada de mutualidad (DS 67) — solo afecta el costo empleador, nunca el descuento del trabajador. */
@@ -262,13 +267,14 @@ function ListaItems({ items, onAdd, onChange, onRemove, colorAcento, etiquetaBot
 
 export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajadores, valorUF, initialForm, saving, organizationId, empleador }: Props) {
   const [form, setForm] = useState<LiquidacionFormState>({ ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false });
-  const [mounted, setMounted] = useState(false);
   const [asistenciaPeriodo, setAsistenciaPeriodo] = useState<EstadoAsistenciaPeriodo>(ASISTENCIA_PERIODO_INICIAL);
   // UF/UTM del PERÍODO seleccionado (form.periodo), no de hoy — auditoría
   // 2026-09-16: emitir o recalcular la liquidación de un mes pasado usaba la
   // UF del día en que se apretaba el botón, no la del período, y la UTM del
   // impuesto único nunca se pasaba (siempre caía al fallback fijo del motor).
   const [indicadorPeriodo, setIndicadorPeriodo] = useState<{ uf: number; utm: number } | null>(null);
+  // Renta mínima, topes y tasas AFP leídos de Previred por el cron; `null` = se usan los del código.
+  const [parametrosVivos, setParametrosVivos] = useState<ParametrosLiquidacionVivos | null>(null);
   /** true si la UF/UTM del período vinieron del respaldo local y no del cron diario. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
   /** Vacaciones del trabajador en el período, cargadas desde Firestore al seleccionar trabajador+período. */
@@ -277,7 +283,6 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   /** Licencias y permisos de la organización (`rrhh_ausencias`), leídos al abrir. null = aún no cargan. */
   const [ausencias, setAusencias] = useState<AusenciaRRHH[] | null>(null);
 
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!isOpen || !organizationId) return;
@@ -310,6 +315,9 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
       if (cancelado) return;
       setIndicadorPeriodo({ uf: ind.uf, utm: ind.utm });
       setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+    });
+    parametrosLegalesService.getParaLiquidacion(form.periodo).then((p) => {
+      if (!cancelado) setParametrosVivos(p);
     });
     return () => {
       cancelado = true;
@@ -451,7 +459,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     }));
   };
 
-  const tasaAFPInfo = getTasaAFP(form.afp);
+  const tasaAFPInfo = conTasaVigente(getTasaAFP(form.afp), parametrosVivos);
   const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(form.tipoContrato);
   // Único valor de UF que se usa de acá para abajo (cálculo, aviso de "no
   // disponible" y el texto de la boleta) — así nunca queda una pantalla
@@ -475,7 +483,9 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     utmVigente: indicadorPeriodo?.utm,
     planIsapreUF: form.planIsapreUF,
     jornadaSemanalHoras: form.jornadaSemanalHoras,
-    immMensual: resolverIMMPeriodo(form.periodo),
+    immMensual: parametrosVivos?.immMensual ?? resolverIMMPeriodo(form.periodo),
+    topeImponibleUF: parametrosVivos?.topeImponibleUF,
+    topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
     periodo: form.periodo,
     tasaMutualAdicional: form.tasaMutualAdicional,
     afiliadaCCAF: form.afiliadaCCAF,
@@ -492,465 +502,446 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     void onSave(form, calc, tasaAFPInfo, tasaCesantiaTrabajador);
   };
 
-  if (!mounted) return null;
+  return (
+    <B2BModal
+      abierto={isOpen}
+      onCerrar={onClose}
+      titulo="Nueva Liquidación (Art. 41-68 CT)"
+      descripcion={`Topes imponibles: AFP ${fmtTopeUF(parametrosVivos?.topeImponibleUF ?? TOPE_IMPONIBLE_UF)} UF / Seguro de Cesantía ${fmtTopeUF(parametrosVivos?.topeCesantiaUF ?? TOPE_IMPONIBLE_CESANTIA_UF)} UF`}
+      icono={Calculator}
+      tamano="xl"
+      claseCuerpo="bg-[var(--bg-base)]"
+      pie={
+        <>
+          <B2BButton type="button" variant="outline" onClick={onClose} className="mr-auto">
+            Cancelar
+          </B2BButton>
+          {!valorUFEfectivo && (
+            <span className="text-xs font-semibold text-[var(--status-error)] mr-2 flex items-center gap-1">
+              <ShieldAlert size={14} /> UF no disponible — recarga la página
+            </span>
+          )}
+          <B2BButton type="submit" form="form-liquidacion" icon={Save} cargando={saving} disabled={!puedeGuardar}>
+            {saving ? "Guardando…" : "Guardar Liquidación"}
+          </B2BButton>
+        </>
+      }
+    >
+      <form id="form-liquidacion" onSubmit={handleSubmit}>
+        <div className="max-w-4xl mx-auto space-y-12 w-full">
 
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 lg:p-8">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_60%,transparent)] backdrop-blur-md" />
+        {indicadoresEnRespaldo && (
+          <AvisoIndicadoresRespaldo periodo={form.periodo} />
+        )}
 
-          <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-5xl h-[90dvh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
-          >
-            {/* HEADER */}
-            <div className="flex items-center justify-between gap-3 px-4 sm:px-8 py-4 sm:py-5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-11 h-11 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shadow-inner border border-[var(--primary)]/20">
-                  <Calculator size={22} strokeWidth={2.5} />
+        {/* 1. TRABAJADOR Y PERIODO */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
+            <User size={16} className="text-[var(--status-info)]" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">1. Trabajador y Periodo</h3>
+          </div>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Seleccionar Trabajador</label>
+                <select name="trabajadorId" value={form.trabajadorId} onChange={handleTrabajadorSelect} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium focus:border-[var(--status-info)] outline-none">
+                  <option value="">— Buscar Trabajador —</option>
+                  {trabajadores.map((t) => <option key={t.id} value={t.id}>{t.nombre} ({t.rut})</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Mes / Año</label>
+                  <input type="month" name="periodo" value={form.periodo} onChange={handleChange} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                 </div>
-                <div className="min-w-0">
-                  <h2 className="text-xl font-bold font-sora tracking-tight text-[var(--text-primary)] break-words">Nueva Liquidación (Art. 41-68 CT)</h2>
-                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Topes imponibles: AFP {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF / Seguro de Cesantía {fmtTopeUF(TOPE_IMPONIBLE_CESANTIA_UF)} UF</p>
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Estado</label>
+                  <div
+                    className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)]"
+                    title="Se guarda como borrador. Emitir y marcar como pagada se hace desde la tabla de liquidaciones, para que el PDF oficial y su hash queden archivados."
+                  >
+                    Borrador
+                  </div>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="shrink-0 p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all">
-                <X size={20} />
-              </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto flex flex-col bg-[var(--bg-base)]">
-              <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-12 pb-16 w-full">
+            {form.trabajadorId && (
+              <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 wrap-anywhere animate-in fade-in">
+                <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Contrato</label><div className="text-sm font-bold">{form.tipoContrato.replace("_", " ")}</div></div>
+                <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">AFP</label><div className="text-sm font-bold">{form.afp || "No def"}</div></div>
+                <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}{form.planIsapreUF ? ` · plan ${form.planIsapreUF.toLocaleString("es-CL")} UF` : ""}</div></div>
+                <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Cesantía (Trabajador)</label><div className="text-sm font-bold">{(tasaCesantiaTrabajador * 100).toFixed(1)}%</div></div>
+                <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Jornada</label><div className="text-sm font-bold">{form.jornadaSemanalHoras ? `${form.jornadaSemanalHoras} h/semana` : "Exenta (Art. 22)"}</div></div>
+                {form.isapre?.toLowerCase() === "isapre" && (
+                  <div className="col-span-2 md:col-span-3">
+                    <label htmlFor="planIsapreUF" className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Plan Isapre pactado (UF)</label>
+                    <input
+                      id="planIsapreUF" type="number" name="planIsapreUF" min={0} step={0.01}
+                      value={form.planIsapreUF ?? ""}
+                      onChange={handleChange}
+                      placeholder="Sin plan informado: se descuenta el 7%"
+                      className="mt-1 w-full max-w-xs bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-1.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
-                {indicadoresEnRespaldo && (
-                  <AvisoIndicadoresRespaldo periodo={form.periodo} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5"><CalendarDays size={14}/> Días Trabajados</label>
+                <input type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]" />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase text-[var(--status-error)]">Días sin cotizar</label>
+                <input type="number" name="diasSinCotizar" min={0} max={30} value={form.diasSinCotizar} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-error)] text-[var(--status-error)]" />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5">
+                  {loadingVacaciones ? <Loader2 size={13} className="animate-spin text-[var(--status-success)]" /> : <Umbrella size={13} className="text-[var(--status-success)]" />}
+                  Días Vacaciones <span className="text-[10px] normal-case font-normal text-[var(--text-muted)]">(Art. 71 CT)</span>
+                </label>
+                <input
+                  type="number"
+                  name="diasVacacionesPeriodo"
+                  min={0}
+                  max={30}
+                  value={form.diasVacacionesPeriodo}
+                  onChange={handleChange}
+                  title="Días de feriado legal aprobados en este período. Se carga automáticamente desde las vacaciones aprobadas. Art. 71 CT: goce de remuneración íntegra."
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] text-[var(--status-success)]"
+                />
+                {form.diasVacacionesPeriodo > 0 && (
+                  <p className="text-[10px] text-[var(--status-success)] font-semibold">Informativo: el feriado se paga como sueldo normal (Art. 71 CT), ya incluido en los días trabajados. No suma un haber aparte.</p>
+                )}
+              </div>
+              <div className="flex items-center">
+                <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text-primary)] mt-6">
+                  <input type="checkbox" name="montoRebajado" checked={form.montoRebajado} onChange={handleChange} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
+                  Montos brutos ya rebajados
+                </label>
+              </div>
+            </div>
+            {form.trabajadorId &&
+              ((form.diasLicencia ?? 0) > 0 || (form.diasPermisoSinGoce ?? 0) > 0 || (form.diasPermisoPagado ?? 0) > 0) && (
+                <div className="border border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] p-3 text-[12px] text-[var(--text-primary)]">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-info)]">Licencias y permisos del mes</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {describirAusenciasPeriodo({
+                      diasLicencia: form.diasLicencia ?? 0,
+                      diasSinGoce: form.diasPermisoSinGoce ?? 0,
+                      diasPermisoPagado: form.diasPermisoPagado ?? 0,
+                      diasNoRemunerados: 0,
+                      tramos: [],
+                    }).map((linea) => (
+                      <li key={linea}>{linea}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                    Los días trabajados ya los descuentan. Se registran en Recursos humanos → Licencias y permisos.
+                  </p>
+                </div>
+              )}
+            {form.diasSinCotizar > 0 && (
+              <div className="text-[11px] font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-md p-2">
+                ⚠️ Alerta Legal: Los {form.diasSinCotizar} días sin cotizar obligan al ajuste de los topes imponibles.
+              </div>
+            )}
+
+
+            {form.trabajadorId && form.periodo && organizationId && (
+              <TratosPeriodoPanel
+                organizationId={organizationId}
+                trabajadorId={form.trabajadorId}
+                trabajadorNombre={form.trabajadorNombre}
+                periodo={form.periodo}
+                sueldoBase={form.sueldoBase}
+                itemsActuales={form.itemsHaberesImponibles}
+                diasNoTrabajados={(form.diasLicencia ?? 0) + (form.diasPermisoSinGoce ?? 0)}
+                onAplicar={(items, ids) =>
+                  setForm((p) => ({ ...p, itemsHaberesImponibles: items, registrosProduccionIds: ids }))
+                }
+              />
+            )}
+
+            {form.trabajadorId && form.periodo && (
+              <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)]">
+                    <Satellite size={14} className="text-[var(--primary)]" />
+                    Asistencia real (marcaje GPS con respaldo legal)
+                  </div>
+                  <button
+                    type="button"
+                    onClick={consultarAsistenciaReal}
+                    disabled={asistenciaPeriodo.loading || !organizationId}
+                    title={organizationId ? "Trae el resumen del periodo desde los marcajes GPS (resumen_jornada)" : "Sesión sin organización resuelta"}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-all disabled:opacity-50"
+                  >
+                    {asistenciaPeriodo.loading ? <Loader2 size={13} className="animate-spin" /> : <Satellite size={13} />}
+                    Calcular desde asistencia real
+                  </button>
+                </div>
+
+                {asistenciaPeriodo.error && (
+                  <p className="text-[11px] font-semibold text-[var(--status-error)]">{asistenciaPeriodo.error}</p>
                 )}
 
-                {/* 1. TRABAJADOR Y PERIODO */}
-                <section className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <User size={16} className="text-[var(--status-info)]" />
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">1. Trabajador y Periodo</h3>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-5">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Seleccionar Trabajador</label>
-                        <select name="trabajadorId" value={form.trabajadorId} onChange={handleTrabajadorSelect} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium focus:border-[var(--status-info)] outline-none">
-                          <option value="">— Buscar Trabajador —</option>
-                          {trabajadores.map((t) => <option key={t.id} value={t.id}>{t.nombre} ({t.rut})</option>)}
-                        </select>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Mes / Año</label>
-                          <input type="month" name="periodo" value={form.periodo} onChange={handleChange} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
-                        </div>
-                        <div className="space-y-2">
-                          <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Estado</label>
-                          <div
-                            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)]"
-                            title="Se guarda como borrador. Emitir y marcar como pagada se hace desde la tabla de liquidaciones, para que el PDF oficial y su hash queden archivados."
-                          >
-                            Borrador
-                          </div>
-                        </div>
-                      </div>
+                {asistenciaPeriodo.resultado && (
+                  asistenciaPeriodo.resultado.diasConMarcaje === 0 ? (
+                    <div className="flex items-start gap-2 text-[11px] font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-md p-2.5">
+                      <ShieldAlert size={14} className="shrink-0 mt-0.5" />
+                      <span>
+                        Sin marcajes registrados para {form.trabajadorNombre || "este trabajador"} en {form.periodo}.
+                        No se modificó ningún valor — los días trabajados y horas extra siguen siendo los que ingreses a mano.
+                      </span>
                     </div>
-
-                    {form.trabajadorId && (
-                      <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 wrap-anywhere animate-in fade-in">
-                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Contrato</label><div className="text-sm font-bold">{form.tipoContrato.replace("_", " ")}</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">AFP</label><div className="text-sm font-bold">{form.afp || "No def"}</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}{form.planIsapreUF ? ` · plan ${form.planIsapreUF.toLocaleString("es-CL")} UF` : ""}</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Cesantía (Trabajador)</label><div className="text-sm font-bold">{(tasaCesantiaTrabajador * 100).toFixed(1)}%</div></div>
-                        <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Jornada</label><div className="text-sm font-bold">{form.jornadaSemanalHoras ? `${form.jornadaSemanalHoras} h/semana` : "Exenta (Art. 22)"}</div></div>
-                        {form.isapre?.toLowerCase() === "isapre" && (
-                          <div className="col-span-2 md:col-span-3">
-                            <label htmlFor="planIsapreUF" className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Plan Isapre pactado (UF)</label>
-                            <input
-                              id="planIsapreUF" type="number" name="planIsapreUF" min={0} step={0.01}
-                              value={form.planIsapreUF ?? ""}
-                              onChange={handleChange}
-                              placeholder="Sin plan informado: se descuenta el 7%"
-                              className="mt-1 w-full max-w-xs bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-1.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2 border-t border-[var(--border-subtle)]">
-                      <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5"><CalendarDays size={14}/> Días Trabajados</label>
-                        <input type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase text-[var(--status-error)]">Días sin cotizar</label>
-                        <input type="number" name="diasSinCotizar" min={0} max={30} value={form.diasSinCotizar} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-error)] text-[var(--status-error)]" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5">
-                          {loadingVacaciones ? <Loader2 size={13} className="animate-spin text-[var(--status-success)]" /> : <Umbrella size={13} className="text-[var(--status-success)]" />}
-                          Días Vacaciones <span className="text-[10px] normal-case font-normal text-[var(--text-muted)]">(Art. 71 CT)</span>
-                        </label>
-                        <input
-                          type="number"
-                          name="diasVacacionesPeriodo"
-                          min={0}
-                          max={30}
-                          value={form.diasVacacionesPeriodo}
-                          onChange={handleChange}
-                          title="Días de feriado legal aprobados en este período. Se carga automáticamente desde las vacaciones aprobadas. Art. 71 CT: goce de remuneración íntegra."
-                          className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] text-[var(--status-success)]"
-                        />
-                        {form.diasVacacionesPeriodo > 0 && (
-                          <p className="text-[10px] text-[var(--status-success)] font-semibold">Informativo: el feriado se paga como sueldo normal (Art. 71 CT), ya incluido en los días trabajados. No suma un haber aparte.</p>
-                        )}
-                      </div>
-                      <div className="flex items-center">
-                        <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text-primary)] mt-6">
-                          <input type="checkbox" name="montoRebajado" checked={form.montoRebajado} onChange={handleChange} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
-                          Montos brutos ya rebajados
-                        </label>
-                      </div>
-                    </div>
-                    {form.trabajadorId &&
-                      ((form.diasLicencia ?? 0) > 0 || (form.diasPermisoSinGoce ?? 0) > 0 || (form.diasPermisoPagado ?? 0) > 0) && (
-                        <div className="border border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] p-3 text-[12px] text-[var(--text-primary)]">
-                          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-info)]">Licencias y permisos del mes</p>
-                          <ul className="mt-1 space-y-0.5">
-                            {describirAusenciasPeriodo({
-                              diasLicencia: form.diasLicencia ?? 0,
-                              diasSinGoce: form.diasPermisoSinGoce ?? 0,
-                              diasPermisoPagado: form.diasPermisoPagado ?? 0,
-                              diasNoRemunerados: 0,
-                              tramos: [],
-                            }).map((linea) => (
-                              <li key={linea}>{linea}</li>
-                            ))}
-                          </ul>
-                          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                            Los días trabajados ya los descuentan. Se registran en Recursos humanos → Licencias y permisos.
-                          </p>
+                  ) : (
+                    <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-3 space-y-2.5">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-[11px]">
+                        <div>
+                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días con marcaje</span>
+                          <span className="font-mono font-bold">{asistenciaPeriodo.resultado.diasConMarcaje}</span>
                         </div>
+                        <div>
+                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días trabajados sugeridos</span>
+                          <span className="font-mono font-bold text-[var(--primary)]">{asistenciaPeriodo.resultado.diasTrabajadosSugeridos}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Horas extra sugeridas</span>
+                          <span className="font-mono font-bold text-[var(--primary)]">{asistenciaPeriodo.resultado.horasExtrasTotales} h</span>
+                        </div>
+                        <div>
+                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días con anomalías</span>
+                          <span className={`font-mono font-bold ${asistenciaPeriodo.resultado.diasConAnomalias > 0 ? "text-[var(--status-error)]" : ""}`}>
+                            {asistenciaPeriodo.resultado.diasConAnomalias}
+                          </span>
+                        </div>
+                      </div>
+                      {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.length > 0 && (
+                        <p className="text-[10.5px] font-bold text-[var(--status-error)] flex items-start gap-1.5">
+                          <ShieldAlert size={12} className="shrink-0 mt-0.5" />
+                          Marcajes fuera de geocerca en: {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.join(", ")} — revisa antes de aplicar.
+                        </p>
                       )}
-                    {form.diasSinCotizar > 0 && (
-                      <div className="text-[11px] font-bold text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-md p-2">
-                        ⚠️ Alerta Legal: Los {form.diasSinCotizar} días sin cotizar obligan al ajuste de los topes imponibles.
-                      </div>
-                    )}
-
-
-                    {form.trabajadorId && form.periodo && (
-                      <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                          <div className="flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)]">
-                            <Satellite size={14} className="text-[var(--primary)]" />
-                            Asistencia real (marcaje GPS con respaldo legal)
-                          </div>
-                          <button
-                            type="button"
-                            onClick={consultarAsistenciaReal}
-                            disabled={asistenciaPeriodo.loading || !organizationId}
-                            title={organizationId ? "Trae el resumen del periodo desde los marcajes GPS (resumen_jornada)" : "Sesión sin organización resuelta"}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-all disabled:opacity-50"
-                          >
-                            {asistenciaPeriodo.loading ? <Loader2 size={13} className="animate-spin" /> : <Satellite size={13} />}
-                            Calcular desde asistencia real
-                          </button>
-                        </div>
-
-                        {asistenciaPeriodo.error && (
-                          <p className="text-[11px] font-semibold text-[var(--status-error)]">{asistenciaPeriodo.error}</p>
-                        )}
-
-                        {asistenciaPeriodo.resultado && (
-                          asistenciaPeriodo.resultado.diasConMarcaje === 0 ? (
-                            <div className="flex items-start gap-2 text-[11px] font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-md p-2.5">
-                              <ShieldAlert size={14} className="shrink-0 mt-0.5" />
-                              <span>
-                                Sin marcajes registrados para {form.trabajadorNombre || "este trabajador"} en {form.periodo}.
-                                No se modificó ningún valor — los días trabajados y horas extra siguen siendo los que ingreses a mano.
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-3 space-y-2.5">
-                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-[11px]">
-                                <div>
-                                  <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días con marcaje</span>
-                                  <span className="font-mono font-bold">{asistenciaPeriodo.resultado.diasConMarcaje}</span>
-                                </div>
-                                <div>
-                                  <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días trabajados sugeridos</span>
-                                  <span className="font-mono font-bold text-[var(--primary)]">{asistenciaPeriodo.resultado.diasTrabajadosSugeridos}</span>
-                                </div>
-                                <div>
-                                  <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Horas extra sugeridas</span>
-                                  <span className="font-mono font-bold text-[var(--primary)]">{asistenciaPeriodo.resultado.horasExtrasTotales} h</span>
-                                </div>
-                                <div>
-                                  <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días con anomalías</span>
-                                  <span className={`font-mono font-bold ${asistenciaPeriodo.resultado.diasConAnomalias > 0 ? "text-[var(--status-error)]" : ""}`}>
-                                    {asistenciaPeriodo.resultado.diasConAnomalias}
-                                  </span>
-                                </div>
-                              </div>
-                              {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.length > 0 && (
-                                <p className="text-[10.5px] font-bold text-[var(--status-error)] flex items-start gap-1.5">
-                                  <ShieldAlert size={12} className="shrink-0 mt-0.5" />
-                                  Marcajes fuera de geocerca en: {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.join(", ")} — revisa antes de aplicar.
-                                </p>
-                              )}
-                              <button
-                                type="button"
-                                onClick={aplicarAsistenciaReal}
-                                className="text-[11px] font-bold text-[var(--status-success)] hover:underline"
-                              >
-                                Usar estos valores en el formulario ({asistenciaPeriodo.resultado.diasTrabajadosSugeridos} días · {asistenciaPeriodo.resultado.horasExtrasTotales}h extra)
-                              </button>
-                            </div>
-                          )
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </section>
-
-                {/* 2. HABERES */}
-                <section className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <DollarSign size={16} className="text-[var(--status-success)]" />
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">2. Haberes y Asignaciones</h3>
-                  </div>
-
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-6">
-                    <div>
-                      <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Haberes Imponibles</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-[var(--text-muted)]">Sueldo Base Mensual</label>
-                          <input type="number" name="sueldoBase" value={form.sueldoBase} onChange={handleChange} min={0} required className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-[var(--status-success)]" />
-                          {calc.proporcion < 1 && <span className="text-[10px] text-[var(--status-success)] font-bold block mt-1">Se pagará: {fmt(calc.sueldoBaseEfectivo)}</span>}
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-[var(--text-muted)]">Horas Extras Trabajadas</label>
-                          <input type="number" name="horasExtra" value={form.horasExtra} onChange={handleChange} min={0} step={0.5} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]" />
-                          {calc.horasExtra.horasExtras > 0 && (
-                            <span className={`text-[10px] font-bold block mt-1 ${calc.horasExtra.excedeTopeLegal ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
-                              {fmt(calc.horasExtra.valorHoraExtra)}/hr → {fmt(calc.horasExtra.monto)}
-                              {calc.horasExtra.excedeTopeLegal && ` · excede tope legal (${calc.horasExtra.topeHorasPeriodo}h, Art. 31 CT)`}
-                            </span>
-                          )}
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-[var(--text-muted)]">Gratificación Legal (Art 50) [Auto]</label>
-                          <div className="w-full bg-[var(--bg-base)]/50 border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm font-bold text-[var(--text-primary)] cursor-not-allowed">
-                            {fmt(calc.gratificacionLegal)}
-                          </div>
-                          <span className="text-[10px] text-[var(--text-muted)] block mt-1">25% tope: 4.75 IMM / 12</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-[var(--border-subtle)]">
-                      <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Otros Haberes Imponibles (bonos, tratos, etc.)</h4>
-                      <ListaItems
-                        items={form.itemsHaberesImponibles}
-                        onAdd={() => agregarItem("itemsHaberesImponibles", "haber_imponible")}
-                        onChange={(idx, n) => cambiarItem("itemsHaberesImponibles", idx, n)}
-                        onRemove={(idx) => quitarItem("itemsHaberesImponibles", idx)}
-                        colorAcento="var(--status-success)"
-                        etiquetaBoton="Agregar haber imponible"
-                      />
-                    </div>
-
-                    <div className="pt-4 border-t border-[var(--border-subtle)]">
-                      <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Haberes No Imponibles (N.I)</h4>
-                      <ListaItems
-                        items={form.itemsHaberesNoImponibles}
-                        onAdd={() => agregarItem("itemsHaberesNoImponibles", "haber_no_imponible")}
-                        onChange={(idx, n) => cambiarItem("itemsHaberesNoImponibles", idx, n)}
-                        onRemove={(idx) => quitarItem("itemsHaberesNoImponibles", idx)}
-                        colorAcento="var(--status-info)"
-                        etiquetaBoton="Agregar haber no imponible"
-                      />
-                    </div>
-                  </div>
-                </section>
-
-                {/* 3. DESCUENTOS Y TOPES */}
-                <section className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <TrendingDown size={16} className="text-[var(--status-error)]" />
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">3. Descuentos</h3>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
-                    <div className="grid grid-cols-1 gap-2">
-                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                        <div>
-                          <div className="text-sm font-bold text-[var(--text-primary)]">AFP {tasaAFPInfo ? `${tasaAFPInfo.nombre} ${(tasaAFPInfo.tasaTotal * 100).toFixed(2)}%` : '(No definida)'}</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
-                        </div>
-                        <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoAFP.monto)}</div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                        <div>
-                          <div className="text-sm font-bold text-[var(--text-primary)]">Salud {(TASA_SALUD_LEGAL * 100).toFixed(0)}%</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
-                        </div>
-                        <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSalud.monto)}</div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                        <div>
-                          <div className="text-sm font-bold text-[var(--text-primary)]">Seg. Cesantía AFC Trabajador {(tasaCesantiaTrabajador * 100).toFixed(1)}%</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFC)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_CESANTIA_UF)} UF)</div>
-                        </div>
-                        <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSeguroCesantia)}</div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
-                        <div>
-                          <div className="text-sm font-bold text-[var(--status-error)]">Impuesto Único (2da Cat.)</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">Base Trib: {fmt(calc.baseTributable)} (Tabla SII del período)</div>
-                        </div>
-                        <div className="text-base font-mono font-black text-[var(--status-error)]">-{fmt(calc.impuestoUnico)}</div>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-[var(--border-subtle)]">
-                      <label className="text-[11px] font-bold text-[var(--text-muted)] block mb-2">Descuentos adicionales (préstamos, anticipos, judiciales…)</label>
-                      <ListaItems
-                        items={form.itemsDescuentosAdicionales}
-                        onAdd={() => agregarItem("itemsDescuentosAdicionales", "descuento")}
-                        onChange={(idx, n) => cambiarItem("itemsDescuentosAdicionales", idx, n)}
-                        onRemove={(idx) => quitarItem("itemsDescuentosAdicionales", idx)}
-                        colorAcento="var(--status-error)"
-                        etiquetaBoton="Agregar descuento"
-                      />
-                      <button type="button" onClick={registrarAnticipo} className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--status-warning)] hover:underline">
-                        <Plus size={14} /> Registrar anticipo de hoy
+                      <button
+                        type="button"
+                        onClick={aplicarAsistenciaReal}
+                        className="text-[11px] font-bold text-[var(--status-success)] hover:underline"
+                      >
+                        Usar estos valores en el formulario ({asistenciaPeriodo.resultado.diasTrabajadosSugeridos} días · {asistenciaPeriodo.resultado.horasExtrasTotales}h extra)
                       </button>
                     </div>
-                  </div>
-                </section>
-
-                {/* 4. COSTO EMPLEADOR */}
-                <section className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <Building2 size={16} className="text-[var(--text-muted)]" />
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">4. Costo Empleador (no afecta el líquido del trabajador)</h3>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-[var(--text-muted)]">Tasa adicional Mutual (DS 67, %)</label>
-                        <input
-                          type="number" name="tasaMutualAdicional" min={0} max={3.4} step={0.01}
-                          value={Number((form.tasaMutualAdicional * 100).toFixed(2))}
-                          onChange={(e) => setForm((p) => ({ ...p, tasaMutualAdicional: Number(e.target.value) / 100 }))}
-                          className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
-                        />
-                        <span className="text-[10px] text-[var(--text-muted)] block">
-                          {empleador?.tasaMutualConocida
-                            ? "Tasa informada en el perfil de la empresa."
-                            : `Referencial construcción: ${(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — registra la tasa real de tu mutualidad en Empresa › Perfil.`}
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text-primary)]">
-                          <input type="checkbox" name="afiliadaCCAF" checked={form.afiliadaCCAF} onChange={handleChange} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
-                          Empresa afiliada a Caja de Compensación
-                        </label>
-                        {form.afiliadaCCAF && (
-                          <>
-                            <span className="text-[10px] text-[var(--text-muted)] block">
-                              Sin costo legal para la empresa: el 4,2% que recibe la Caja sale del 7% de salud de los trabajadores Fonasa.
-                            </span>
-                            <label className="text-[11px] font-bold text-[var(--text-muted)] block">Convenio pagado por la empresa (opcional, %)</label>
-                            <input
-                              type="number" name="tasaCCAF" min={0} step={0.01}
-                              value={Number((form.tasaCCAF * 100).toFixed(2))}
-                              onChange={(e) => setForm((p) => ({ ...p, tasaCCAF: Number(e.target.value) / 100 }))}
-                              placeholder="0"
-                              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
-                            />
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3 pt-3 border-t border-[var(--border-subtle)] text-center">
-                      <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">SIS</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.sis)}</div></div>
-                      <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Mutual ({(calc.costoEmpleador.tasaMutualTotal * 100).toFixed(2)}%)</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.mutual)}</div></div>
-                      <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">AFC Empleador</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.afcEmpleador)}</div></div>
-                      <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">CCAF</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.ccaf)}</div></div>
-                      <div><div className="text-[10px] uppercase font-bold text-[var(--primary)]">Costo Total</div><div className="text-sm font-mono font-black text-[var(--primary)]">{fmt(calc.costoEmpleador.costoTotalEmpleador)}</div></div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* 5. RESUMEN FINAL */}
-                <section className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-6 shadow-inner">
-                  <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] mb-6 flex items-center gap-2">
-                    <Calculator size={14} /> 5. Resumen Automático de Cálculo
-                  </h3>
-
-                  <div className="space-y-2.5 max-w-2xl">
-                    <div className="flex justify-between items-center text-sm"><span className="text-[var(--text-secondary)]">Total Imponible</span><span className="font-mono">{fmt(calc.totalImponible)}</span></div>
-                    <div className="flex justify-between items-center text-sm border-b border-[var(--primary)]/10 pb-2"><span className="text-[var(--text-secondary)]">Total Haberes N.I</span><span className="font-mono">{fmt(calc.totalNoImponible)}</span></div>
-                    <div className="flex justify-between items-center text-sm font-bold pt-1"><span className="text-[var(--text-primary)]">TOTAL HABERES</span><span className="font-mono">{fmt(calc.totalHaberes)}</span></div>
-
-                    <div className="flex justify-between items-center text-sm mt-4 text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">AFP, Salud y AFC</span><span className="font-mono">-{fmt(calc.descuentoAFP.monto + calc.descuentoSalud.monto + calc.descuentoSeguroCesantia)}</span></div>
-                    <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Impuesto Único</span><span className="font-mono">-{fmt(calc.impuestoUnico)}</span></div>
-                    {calc.totalDescuentosAdicionales > 0 && <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Descuentos Adicionales</span><span className="font-mono">-{fmt(calc.totalDescuentosAdicionales)}</span></div>}
-                    <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-[var(--primary)]/10 text-[var(--status-error)]"><span className="">TOTAL DESCUENTOS</span><span className="font-mono">-{fmt(calc.totalDescuentos)}</span></div>
-                  </div>
-
-                  <div className="mt-8 pt-6 border-t-2 border-[var(--primary)]/20 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4">
-                    <div>
-                      <span className="text-xl md:text-2xl font-black tracking-tight text-[var(--text-primary)]">LÍQUIDO A PAGAR</span>
-                      {valorUFEfectivo > 0 && <p className="text-[11px] font-bold text-[var(--text-muted)] mt-1">UF del período {form.periodo || "actual"}: {fmt(valorUFEfectivo)}</p>}
-                    </div>
-                    <span className="text-3xl sm:text-4xl font-black font-sora text-[var(--status-success)] tracking-tight tabular-nums break-all">{fmt(calc.alcanceLiquido)}</span>
-                  </div>
-                </section>
-
-              </div>
-            </form>
-
-            {/* FOOTER */}
-            <div className="px-4 sm:px-8 py-4 sm:py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-6 py-2.5 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border-subtle)] rounded-xl transition-colors"
-              >
-                Cancelar
-              </button>
-              
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                {!valorUFEfectivo && (
-                  <span className="text-xs font-semibold text-[var(--status-error)] mr-2 flex items-center gap-1">
-                    <ShieldAlert size={14} /> UF no disponible — recarga la página
-                  </span>
+                  )
                 )}
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={!puedeGuardar}
-                  className="px-8 py-2.5 bg-[var(--primary)] hover:brightness-110 disabled:opacity-50 text-[var(--bg-surface)] text-sm font-bold rounded-xl shadow-lg transition-all flex items-center gap-2"
-                >
-                  {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                  {saving ? "Guardando…" : "Guardar Liquidación"}
-                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 2. HABERES */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
+            <DollarSign size={16} className="text-[var(--status-success)]" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">2. Haberes y Asignaciones</h3>
+          </div>
+
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-6">
+            <div>
+              <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Haberes Imponibles</h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-[var(--text-muted)]">Sueldo Base Mensual</label>
+                  <input type="number" name="sueldoBase" value={form.sueldoBase} onChange={handleChange} min={0} required className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-[var(--status-success)]" />
+                  {calc.proporcion < 1 && <span className="text-[10px] text-[var(--status-success)] font-bold block mt-1">Se pagará: {fmt(calc.sueldoBaseEfectivo)}</span>}
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-[var(--text-muted)]">Horas Extras Trabajadas</label>
+                  <input type="number" name="horasExtra" value={form.horasExtra} onChange={handleChange} min={0} step={0.5} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]" />
+                  {calc.horasExtra.horasExtras > 0 && (
+                    <span className={`text-[10px] font-bold block mt-1 ${calc.horasExtra.excedeTopeLegal ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
+                      {fmt(calc.horasExtra.valorHoraExtra)}/hr → {fmt(calc.horasExtra.monto)}
+                      {calc.horasExtra.excedeTopeLegal && ` · excede tope legal (${calc.horasExtra.topeHorasPeriodo}h, Art. 31 CT)`}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-[var(--text-muted)]">Gratificación Legal (Art 50) [Auto]</label>
+                  <div className="w-full bg-[var(--bg-base)]/50 border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm font-bold text-[var(--text-primary)] cursor-not-allowed">
+                    {fmt(calc.gratificacionLegal)}
+                  </div>
+                  <span className="text-[10px] text-[var(--text-muted)] block mt-1">25% tope: 4.75 IMM / 12</span>
+                </div>
               </div>
             </div>
-          </motion.div>
+
+            <div className="pt-4 border-t border-[var(--border-subtle)]">
+              <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Otros Haberes Imponibles (bonos, tratos, etc.)</h4>
+              <ListaItems
+                items={form.itemsHaberesImponibles}
+                onAdd={() => agregarItem("itemsHaberesImponibles", "haber_imponible")}
+                onChange={(idx, n) => cambiarItem("itemsHaberesImponibles", idx, n)}
+                onRemove={(idx) => quitarItem("itemsHaberesImponibles", idx)}
+                colorAcento="var(--status-success)"
+                etiquetaBoton="Agregar haber imponible"
+              />
+            </div>
+
+            <div className="pt-4 border-t border-[var(--border-subtle)]">
+              <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Haberes No Imponibles (N.I)</h4>
+              <ListaItems
+                items={form.itemsHaberesNoImponibles}
+                onAdd={() => agregarItem("itemsHaberesNoImponibles", "haber_no_imponible")}
+                onChange={(idx, n) => cambiarItem("itemsHaberesNoImponibles", idx, n)}
+                onRemove={(idx) => quitarItem("itemsHaberesNoImponibles", idx)}
+                colorAcento="var(--status-info)"
+                etiquetaBoton="Agregar haber no imponible"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 3. DESCUENTOS Y TOPES */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
+            <TrendingDown size={16} className="text-[var(--status-error)]" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">3. Descuentos</h3>
+          </div>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
+            <div className="grid grid-cols-1 gap-2">
+              <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)]">AFP {tasaAFPInfo ? `${tasaAFPInfo.nombre} ${(tasaAFPInfo.tasaTotal * 100).toFixed(2)}%` : '(No definida)'}</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
+                </div>
+                <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoAFP.monto)}</div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)]">Salud {(TASA_SALUD_LEGAL * 100).toFixed(0)}%</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFP)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_UF)} UF)</div>
+                </div>
+                <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSalud.monto)}</div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)]">Seg. Cesantía AFC Trabajador {(tasaCesantiaTrabajador * 100).toFixed(1)}%</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Base: {fmt(calc.baseCotizableAFC)} (Tope {fmtTopeUF(TOPE_IMPONIBLE_CESANTIA_UF)} UF)</div>
+                </div>
+                <div className="shrink-0 whitespace-nowrap text-base font-mono font-bold text-[var(--status-error)]">-{fmt(calc.descuentoSeguroCesantia)}</div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
+                <div>
+                  <div className="text-sm font-bold text-[var(--status-error)]">Impuesto Único (2da Cat.)</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Base Trib: {fmt(calc.baseTributable)} (Tabla SII del período)</div>
+                </div>
+                <div className="text-base font-mono font-black text-[var(--status-error)]">-{fmt(calc.impuestoUnico)}</div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[var(--border-subtle)]">
+              <label className="text-[11px] font-bold text-[var(--text-muted)] block mb-2">Descuentos adicionales (préstamos, anticipos, judiciales…)</label>
+              <ListaItems
+                items={form.itemsDescuentosAdicionales}
+                onAdd={() => agregarItem("itemsDescuentosAdicionales", "descuento")}
+                onChange={(idx, n) => cambiarItem("itemsDescuentosAdicionales", idx, n)}
+                onRemove={(idx) => quitarItem("itemsDescuentosAdicionales", idx)}
+                colorAcento="var(--status-error)"
+                etiquetaBoton="Agregar descuento"
+              />
+              <button type="button" onClick={registrarAnticipo} className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--status-warning)] hover:underline">
+                <Plus size={14} /> Registrar anticipo de hoy
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. COSTO EMPLEADOR */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
+            <Building2 size={16} className="text-[var(--text-muted)]" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">4. Costo Empleador (no afecta el líquido del trabajador)</h3>
+          </div>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-[var(--text-muted)]">Tasa adicional Mutual (DS 67, %)</label>
+                <input
+                  type="number" name="tasaMutualAdicional" min={0} max={3.4} step={0.01}
+                  value={Number((form.tasaMutualAdicional * 100).toFixed(2))}
+                  onChange={(e) => setForm((p) => ({ ...p, tasaMutualAdicional: Number(e.target.value) / 100 }))}
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
+                />
+                <span className="text-[10px] text-[var(--text-muted)] block">
+                  {empleador?.tasaMutualConocida
+                    ? "Tasa informada en el perfil de la empresa."
+                    : `Referencial construcción: ${(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — registra la tasa real de tu mutualidad en Empresa › Perfil.`}
+                </span>
+              </div>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text-primary)]">
+                  <input type="checkbox" name="afiliadaCCAF" checked={form.afiliadaCCAF} onChange={handleChange} className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]" />
+                  Empresa afiliada a Caja de Compensación
+                </label>
+                {form.afiliadaCCAF && (
+                  <>
+                    <span className="text-[10px] text-[var(--text-muted)] block">
+                      Sin costo legal para la empresa: el 4,2% que recibe la Caja sale del 7% de salud de los trabajadores Fonasa.
+                    </span>
+                    <label className="text-[11px] font-bold text-[var(--text-muted)] block">Convenio pagado por la empresa (opcional, %)</label>
+                    <input
+                      type="number" name="tasaCCAF" min={0} step={0.01}
+                      value={Number((form.tasaCCAF * 100).toFixed(2))}
+                      onChange={(e) => setForm((p) => ({ ...p, tasaCCAF: Number(e.target.value) / 100 }))}
+                      placeholder="0"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 pt-3 border-t border-[var(--border-subtle)] text-center">
+              <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">SIS</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.sis)}</div></div>
+              <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Mutual ({(calc.costoEmpleador.tasaMutualTotal * 100).toFixed(2)}%)</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.mutual)}</div></div>
+              <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">AFC Empleador</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.afcEmpleador)}</div></div>
+              <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">CCAF</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.ccaf)}</div></div>
+              <div><div className="text-[10px] uppercase font-bold text-[var(--primary)]">Costo Total</div><div className="text-sm font-mono font-black text-[var(--primary)]">{fmt(calc.costoEmpleador.costoTotalEmpleador)}</div></div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. RESUMEN FINAL */}
+        <section className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-6 shadow-inner">
+          <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] mb-6 flex items-center gap-2">
+            <Calculator size={14} /> 5. Resumen Automático de Cálculo
+          </h3>
+
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="flex justify-between items-center text-sm"><span className="text-[var(--text-secondary)]">Total Imponible</span><span className="font-mono">{fmt(calc.totalImponible)}</span></div>
+            <div className="flex justify-between items-center text-sm border-b border-[var(--primary)]/10 pb-2"><span className="text-[var(--text-secondary)]">Total Haberes N.I</span><span className="font-mono">{fmt(calc.totalNoImponible)}</span></div>
+            <div className="flex justify-between items-center text-sm font-bold pt-1"><span className="text-[var(--text-primary)]">TOTAL HABERES</span><span className="font-mono">{fmt(calc.totalHaberes)}</span></div>
+
+            <div className="flex justify-between items-center text-sm mt-4 text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">AFP, Salud y AFC</span><span className="font-mono">-{fmt(calc.descuentoAFP.monto + calc.descuentoSalud.monto + calc.descuentoSeguroCesantia)}</span></div>
+            <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Impuesto Único</span><span className="font-mono">-{fmt(calc.impuestoUnico)}</span></div>
+            {calc.totalDescuentosAdicionales > 0 && <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Descuentos Adicionales</span><span className="font-mono">-{fmt(calc.totalDescuentosAdicionales)}</span></div>}
+            <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-[var(--primary)]/10 text-[var(--status-error)]"><span className="">TOTAL DESCUENTOS</span><span className="font-mono">-{fmt(calc.totalDescuentos)}</span></div>
+          </div>
+
+          <div className="mt-8 pt-6 border-t-2 border-[var(--primary)]/20 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4">
+            <div>
+              <span className="text-xl md:text-2xl font-black tracking-tight text-[var(--text-primary)]">LÍQUIDO A PAGAR</span>
+              {valorUFEfectivo > 0 && <p className="text-[11px] font-bold text-[var(--text-muted)] mt-1">UF del período {form.periodo || "actual"}: {fmt(valorUFEfectivo)}</p>}
+            </div>
+            <span className="text-3xl sm:text-4xl font-black font-sora text-[var(--status-success)] tracking-tight tabular-nums break-all">{fmt(calc.alcanceLiquido)}</span>
+          </div>
+        </section>
+
         </div>
-      )}
-    </AnimatePresence>,
-    document.body
+      </form>
+    </B2BModal>
   );
 }

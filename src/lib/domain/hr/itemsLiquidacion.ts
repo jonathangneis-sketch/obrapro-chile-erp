@@ -34,6 +34,13 @@ export interface ItemLiquidacion {
   tipo: TipoItemLiquidacion;
   /** Monto en CLP, siempre positivo — el signo/efecto lo determina `tipo`, no el monto. */
   monto: number;
+  /**
+   * Solo haberes imponibles: ¿entra a la base de la semana corrida (Art. 45 CT)?
+   * Ausente = sin clasificar (se sugiere por el nombre del concepto).
+   */
+  afectoSemanaCorrida?: boolean | "verificar";
+  /** Quién generó la línea: permite no duplicarla al recalcular. */
+  origen?: "trato" | "semana_corrida";
 }
 
 /** Suma los montos de los items de un tipo específico. Ignora montos negativos (dato corrupto, no se resta). */

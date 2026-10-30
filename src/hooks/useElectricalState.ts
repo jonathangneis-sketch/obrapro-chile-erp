@@ -35,8 +35,15 @@ const COPPER_RESISTIVITY = 0.0171 as const; // Ω·mm²/m — cobre a 20°C (est
 const DEMAND_THRESHOLD_W = 3000 as const;
 const DEMAND_FACTOR_BASE = 1.0 as const;
 const DEMAND_FACTOR_EXCESS = 0.35 as const;
+/**
+ * RIC N°03 5.1.3: cada tramo (alimentador, subalimentador o circuito) ≤ 3 % y
+ * total en el punto más desfavorable ≤ 5 %. RIC N°10 5.1.5.2 aplica ese punto
+ * a los circuitos finales. Antes el circuito se aceptaba hasta 5 % (el límite
+ * total), lo que dejaba sin margen al alimentador; la suma la verifica
+ * `verificarCaidaAcumulada` (src/lib/electrico/pliegos/caidaTension.ts).
+ */
 const MAX_VOLTAGE_DROP_SUPPLY_PCT = 3 as const;
-const MAX_VOLTAGE_DROP_CIRCUIT_PCT = 5 as const;
+const MAX_VOLTAGE_DROP_CIRCUIT_PCT = 3 as const;
 
 /** Ductos disponibles para selección — RIC N°04 Art. 8 */
 export const DUCTO_OPTIONS = [

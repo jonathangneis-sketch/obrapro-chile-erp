@@ -1,11 +1,11 @@
 import localforage from "localforage";
 import {
   collection,
-  addDoc,
   runTransaction,
   serverTimestamp,
   doc,
   getDoc,
+  type CollectionReference,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { auth } from "@/lib/firebase";
@@ -34,6 +34,8 @@ export interface QueuedAction {
   projectId: string;
   /** Número de intentos fallidos de sincronización (≥ MAX_RETRIES → abandonar) */
   retries?: number;
+  /** false cuando se escribe directo con señal (smartSave); por defecto true. */
+  wasOffline?: boolean;
 }
 
 // ── Payloads tipados ──────────────────────────────────────────────────────────
@@ -104,14 +106,32 @@ function resolveCollection(type: QueuedActionType, projectId: string) {
 }
 
 /**
+ * Escritura idempotente: el documento usa como id el de la acción en cola.
+ * Si una sincronización anterior alcanzó a escribir pero se cortó antes de
+ * sacar la acción de la cola (respuesta perdida, pestaña cerrada), el
+ * reintento encuentra el documento y no lo duplica.
+ */
+async function crearSiNoExiste(
+  col: CollectionReference,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<void> {
+  const ref = doc(col, id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) tx.set(ref, data);
+  });
+}
+
+/**
  * Sincroniza un avance de partida con OCC (Optimistic Concurrency Control).
  *
  * Estrategia de conflicto: si otro worker ya escribió una versión más reciente,
  * se toma el máximo de avanceReal (el trabajo en construcción sólo avanza).
  * Se registra un flag `_conflictResolved: true` para auditoría.
  *
- * La colección `avances_partida` siempre recibe un addDoc (historial inmutable).
- * Sólo el campo `avanceReal` del documento partida se actualiza con transacción.
+ * La colección `avances_partida` recibe el historial (inmutable) con el id de
+ * la acción, en la misma transacción que actualiza `avanceReal`.
  */
 async function syncAvancePartida(
   action: QueuedAction,
@@ -120,16 +140,9 @@ async function syncAvancePartida(
   const p = action.payload as AvancePartidaPayload;
   const col = resolveCollection("avance_partida", action.projectId);
 
-  // 1. Registro de historial — siempre addDoc, sin conflicto posible
-  await addDoc(col, {
-    ...(action.payload as object),
-    organizationId,
-    projectId: action.projectId,
-    syncedAt: serverTimestamp(),
-    wasOffline: true,
-  });
-
-  // 2. Actualización del campo avanceReal en la partida con OCC
+  // Historial y avance en UNA transacción, con el id de la acción: un
+  // reintento no duplica el historial ni vuelve a sumar el avance.
+  const historialRef = doc(col, action.id);
   const partidaRef = doc(
     db,
     "proyectos",
@@ -139,8 +152,17 @@ async function syncAvancePartida(
   );
 
   await runTransaction(db, async (tx) => {
+    const yaRegistrado = await tx.get(historialRef);
     const snap = await tx.get(partidaRef);
-    if (!snap.exists()) return; // partida eliminada concurrentemente, ignorar
+    if (yaRegistrado.exists()) return; // ya sincronizada en un intento anterior
+    tx.set(historialRef, {
+      ...(action.payload as object),
+      organizationId,
+      projectId: action.projectId,
+      syncedAt: serverTimestamp(),
+      wasOffline: action.wasOffline ?? true,
+    });
+    if (!snap.exists()) return; // partida eliminada concurrentemente: queda solo el historial
 
     const current = snap.data() as {
       avanceReal?: number;
@@ -231,10 +253,62 @@ export async function addToOfflineQueue(
     retries: 0,
   };
   await localforage.setItem(id, queued);
+  solicitarSyncDeFondo();
   return id;
 }
 
-export async function processOfflineQueue() {
+/**
+ * Pide al service worker un Background Sync («oprapro-outbox»): al volver la
+ * señal, el SW avisa a las pestañas abiertas y estas vacían la cola. Donde el
+ * navegador no lo soporta (Safari, Firefox) queda el evento «online».
+ */
+function solicitarSyncDeFondo(): void {
+  try {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.ready
+      .then((reg) => {
+        const sync = (reg as ServiceWorkerRegistration & {
+          sync?: { register: (tag: string) => Promise<void> };
+        }).sync;
+        return sync?.register("oprapro-outbox");
+      })
+      .catch(() => {
+        /* sin Background Sync: se sincroniza con el evento «online» */
+      });
+  } catch {
+    /* entorno sin service worker */
+  }
+}
+
+type ResultadoCola = { synced: number; failed: number; abandoned: number };
+let colaEnCurso: Promise<ResultadoCola> | null = null;
+
+/**
+ * Sincroniza la cola. Un solo proceso a la vez: si ya corre (evento «online»,
+ * mensaje del service worker, otra pestaña), se reutiliza el mismo en vez de
+ * leer la cola dos veces y enviar dos veces la misma acción. Entre pestañas se
+ * usa Web Locks cuando el navegador lo tiene.
+ */
+export function processOfflineQueue(): Promise<ResultadoCola> {
+  if (colaEnCurso) return colaEnCurso;
+  const locks =
+    typeof navigator !== "undefined"
+      ? (navigator as Navigator & { locks?: LockManager }).locks
+      : undefined;
+  // `locks.request` devuelve la promesa del callback ya desenvuelta; los
+  // tipos de lib.dom la declaran anidada, de ahí el paso por `unknown`.
+  const correr: Promise<ResultadoCola> = locks
+    ? (locks.request("obrapro-outbox", { ifAvailable: true }, (lock) =>
+        lock ? procesarCola() : Promise.resolve({ synced: 0, failed: 0, abandoned: 0 }),
+      ) as unknown as Promise<ResultadoCola>)
+    : procesarCola();
+  colaEnCurso = correr.finally(() => {
+    colaEnCurso = null;
+  });
+  return colaEnCurso;
+}
+
+async function procesarCola(): Promise<ResultadoCola> {
   const keys = await localforage.keys();
   if (keys.length === 0) return { synced: 0, failed: 0, abandoned: 0 };
 
@@ -275,8 +349,8 @@ export async function processOfflineQueue() {
       } else if (action.type === "parte_diario") {
         await syncParteDiario(action, organizationId);
       } else {
-        // Tipos append-only: no hay conflicto posible
-        await addDoc(col, {
+        // Tipos append-only: idempotentes por el id de la acción
+        await crearSiNoExiste(col, action.id, {
           ...(action.payload as object),
           organizationId,
           projectId: action.projectId,
@@ -318,6 +392,7 @@ export async function smartSave(
           id: crypto.randomUUID(),
           timestamp: Date.now(),
           retries: 0,
+          wasOffline: false,
         };
         await syncAvancePartida(tempAction, organizationId);
       } else if (action.type === "parte_diario") {
@@ -330,7 +405,7 @@ export async function smartSave(
         await syncParteDiario(tempAction, organizationId);
       } else {
         const col = resolveCollection(action.type, action.projectId);
-        await addDoc(col, {
+        await crearSiNoExiste(col, crypto.randomUUID(), {
           ...(action.payload as object),
           organizationId,
           projectId: action.projectId,

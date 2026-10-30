@@ -108,7 +108,7 @@ export default function ProyectosResultadosAntiguos() {
   }, []);
 
   return (
-    <B2BPanel marcas className="mb-8 flex flex-col gap-4 p-4 @xl:p-5">
+    <B2BPanel relleno="normal" marcas className="mb-8 flex flex-col gap-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <AlertTriangle

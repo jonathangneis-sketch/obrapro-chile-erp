@@ -76,6 +76,7 @@ const MODULO_POR_COLECCION: Record<string, ModuloPlan> = {
   rrhh_seguridad: "rrhh",
   rrhh_lre_exports: "rrhh",
   rrhh_tratos: "rrhh",
+  rrhh_produccion: "rrhh",
   sence_capacitaciones: "rrhh",
   documentos_empresa: "rrhh",
   rrhh_periodos_cerrados: "rrhh",

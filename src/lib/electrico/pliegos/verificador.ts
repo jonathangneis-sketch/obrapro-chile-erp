@@ -10,7 +10,19 @@
  * instalador responsable.
  */
 
-import { limiteTierraServicioOhm } from "./tierra";
+import {
+  evaluarTierraServicio,
+  type CondicionesTierraServicio,
+} from "./tierra";
+import {
+  detalleCaidaTotal,
+  detalleCaidaTramos,
+  FUENTE_CAIDA_TRAMO,
+  LIMITE_CAIDA_TRAMO_PCT,
+  LIMITE_CAIDA_TOTAL_PCT,
+  verificarCaidaAcumulada,
+  type CaidaCircuitoEntrada,
+} from "./caidaTension";
 import {
   verificarSubestacionRIC13,
   type DatosSubestacion,
@@ -82,6 +94,8 @@ export interface CircuitoProyecto {
   inA: number;
   seccionMm2: number;
   diferencial30mA: boolean;
+  /** Caída de tensión del circuito final (%), calculada por el motor del cuadro de cargas. */
+  caidaTensionPct?: number;
 }
 
 export interface RecintoProyecto {
@@ -123,6 +137,19 @@ export interface ProyectoRIC {
   caidaAlimentadorPct?: number;
   caidaDerivacionPct?: number;
   resistenciaTierraServicioOhm?: number;
+  /**
+   * Declaraciones para las excepciones de la tierra de servicio (RIC N°06
+   * 6.2). Sin declarar → «verificar»; la excepción nunca se da por acreditada.
+   */
+  tierraServicio?: Pick<
+    CondicionesTierraServicio,
+    | "esquemaNeutralizacion"
+    | "generalCorteOmnipolar"
+    | "diferencialAlimentadores300mA"
+    | "proteccionSobretension"
+  >;
+  /** Proyecto de un conjunto habitacional (RIC N°18 6.2.1.2), aunque el tipo sea vivienda. */
+  conjuntoHabitacional?: boolean;
   /** Hay horno o cocina eléctrica. */
   hornoCocinaElectrica?: boolean;
   circuitos: CircuitoProyecto[];
@@ -202,19 +229,68 @@ export function aplicaRicN14(p: ProyectoRIC): boolean {
   return p.nuevo;
 }
 
-/** ¿Se exige memoria explicativa? — RIC N°18 6.2.1. */
+export interface CriterioMemoria {
+  numeral: "6.2.1.1" | "6.2.1.2" | "6.2.1.3" | "6.2.1.4";
+  criterio: string;
+  aplica: boolean;
+  detalle: string;
+}
+
+/**
+ * RIC N°18 6.2.1 — los cuatro criterios que hacen obligatoria la memoria
+ * explicativa, evaluados uno por uno (no solo la potencia):
+ *  6.2.1.1 potencia declarada > 10 kW; 6.2.1.2 edificios y conjuntos
+ *  habitacionales, sin importar la potencia; 6.2.1.3 locales de reunión de
+ *  personas y ambientes explosivos; 6.2.1.4 empalme en media tensión.
+ */
+export function criteriosMemoriaExplicativa(p: ProyectoRIC): CriterioMemoria[] {
+  const edificio = p.tipo === "EDIFICIO_VIVIENDAS" || !!p.conjuntoHabitacional;
+  const reunion = p.tipo === "LOCAL_REUNION";
+  const explosivo = p.tipo === "AMBIENTE_EXPLOSIVO";
+  return [
+    {
+      numeral: "6.2.1.1",
+      criterio: "Potencia declarada superior a 10 kW",
+      aplica: p.potenciaInstaladaKw > 10,
+      detalle: `${p.potenciaInstaladaKw} kW declarados.`,
+    },
+    {
+      numeral: "6.2.1.2",
+      criterio: "Edificios y conjuntos habitacionales, sin importar la potencia",
+      aplica: edificio,
+      detalle: edificio
+        ? p.tipo === "EDIFICIO_VIVIENDAS"
+          ? "Edificio de viviendas."
+          : "Conjunto habitacional declarado."
+        : "No es edificio ni conjunto habitacional.",
+    },
+    {
+      numeral: "6.2.1.3",
+      criterio: "Locales de reunión de personas y ambientes explosivos",
+      aplica: reunion || explosivo,
+      detalle: reunion
+        ? "Local de reunión de personas."
+        : explosivo
+          ? "Ambiente explosivo."
+          : "No clasificado como tal.",
+    },
+    {
+      numeral: "6.2.1.4",
+      criterio: "Empalme en media tensión",
+      aplica: p.empalmeMT,
+      detalle: p.empalmeMT ? "Empalme MT declarado." : "Empalme en baja tensión.",
+    },
+  ];
+}
+
+/** ¿Se exige memoria explicativa? — RIC N°18 6.2.1 (delegado en los cuatro criterios). */
 export function exigeMemoriaExplicativa(p: ProyectoRIC): {
   exige: boolean;
   motivos: string[];
 } {
-  const m: string[] = [];
-  if (p.potenciaInstaladaKw > 10) m.push("6.2.1.1: potencia declarada > 10 kW");
-  if (p.tipo === "EDIFICIO_VIVIENDAS")
-    m.push("6.2.1.2: edificios y conjuntos habitacionales");
-  if (p.tipo === "LOCAL_REUNION")
-    m.push("6.2.1.3: local de reunión de personas");
-  if (p.tipo === "AMBIENTE_EXPLOSIVO") m.push("6.2.1.3: ambiente explosivo");
-  if (p.empalmeMT) m.push("6.2.1.4: empalme de media tensión");
+  const m = criteriosMemoriaExplicativa(p)
+    .filter((c) => c.aplica)
+    .map((c) => `${c.numeral}: ${c.criterio.toLowerCase()}`);
   return { exige: m.length > 0, motivos: m };
 }
 
@@ -628,20 +704,8 @@ export function verificarProyectoRIC(p: ProyectoRIC): HallazgoRIC[] {
         `${p.caidaAlimentadorPct.toFixed(2)} %.`,
       ),
     );
-    if (p.caidaDerivacionPct !== undefined) {
-      out.push(
-        h(
-          "N03-5.1.3-total",
-          "RIC N°03",
-          "5.1.3",
-          "bloqueante",
-          "Caída de tensión total en el punto más desfavorable ≤ 5 %",
-          p.caidaAlimentadorPct + p.caidaDerivacionPct <= 5,
-          `${(p.caidaAlimentadorPct + p.caidaDerivacionPct).toFixed(2)} %.`,
-        ),
-      );
-    }
   }
+  out.push(...hallazgosCaidaAcumulada(p, limAlim));
   if (n14 && p.caidaDerivacionPct !== undefined) {
     out.push(
       h(
@@ -670,27 +734,7 @@ export function verificarProyectoRIC(p: ProyectoRIC): HallazgoRIC[] {
   }
 
   // ── RIC N°06 — tierra ───────────────────────────────────────────────────
-  if (p.resistenciaTierraServicioOhm !== undefined) {
-    const lim = limiteTierraServicioOhm({
-      potenciaInstaladaKw: p.potenciaInstaladaKw,
-      esquemaNeutralizacion: p.esquemaTierra.startsWith("TN"),
-      generalOmnipolar: t.omnipolarGeneral,
-      diferencialAlimentadores300mA: false,
-      diferencialCircuitos30mA: p.circuitos.every((c) => c.diferencial30mA),
-      proteccionSobretension: false,
-    });
-    out.push(
-      h(
-        "N06-6.1",
-        "RIC N°06",
-        lim.referencia.replace("RIC N°06 ", ""),
-        "bloqueante",
-        `Resistencia de la puesta a tierra de servicio ≤ ${lim.ohm} Ω`,
-        p.resistenciaTierraServicioOhm <= lim.ohm,
-        `${p.resistenciaTierraServicioOhm} Ω medidos/calculados.`,
-      ),
-    );
-  }
+  out.push(hallazgoTierraServicio(p));
   if (p.esquemaTierra === "TN-C") {
     out.push(
       h(
@@ -773,6 +817,107 @@ export function verificarProyectoRIC(p: ProyectoRIC): HallazgoRIC[] {
   }
   out.push(...verificarPliegosEspeciales(p));
   return out;
+}
+
+function conEstado(
+  id: string,
+  pliego: string,
+  numeral: string,
+  severidad: Severidad,
+  exigencia: string,
+  estado: EstadoRegla,
+  detalle: string,
+): HallazgoRIC {
+  return { id, pliego, numeral, severidad, estado, exigencia, detalle };
+}
+
+/**
+ * RIC N°03 5.1.3 — caída de cada circuito final (≤ 3 %, RIC N°10 5.1.5.2
+ * remite a él) y caída total alimentador + circuito en el punto más
+ * desfavorable (≤ 5 %). Usa las caídas que el motor calculó por circuito; si
+ * no hay ninguna, la «ΔV derivación» declarada a mano.
+ */
+export function hallazgosCaidaAcumulada(
+  p: ProyectoRIC,
+  limiteAlimentadorPct = LIMITE_CAIDA_TRAMO_PCT,
+): HallazgoRIC[] {
+  const calculadas: CaidaCircuitoEntrada[] = p.circuitos
+    .filter((c) => typeof c.caidaTensionPct === "number")
+    .map((c) => ({ id: c.id, caidaPct: c.caidaTensionPct }));
+  const entradas: CaidaCircuitoEntrada[] =
+    calculadas.length > 0
+      ? calculadas
+      : p.caidaDerivacionPct !== undefined
+        ? [{ id: "Derivación declarada", caidaPct: p.caidaDerivacionPct }]
+        : [];
+  const r = verificarCaidaAcumulada({
+    caidaAlimentadorPct: p.caidaAlimentadorPct,
+    circuitos: entradas,
+    limiteAlimentadorPct,
+  });
+  const out: HallazgoRIC[] = [];
+  if (calculadas.length > 0) {
+    out.push(
+      conEstado(
+        "N10-5.1.5.2",
+        "RIC N°10",
+        "5.1.5.2 · RIC N°03 5.1.3",
+        "bloqueante",
+        `Caída de tensión de cada circuito final ≤ ${LIMITE_CAIDA_TRAMO_PCT} % (${FUENTE_CAIDA_TRAMO})`,
+        r.estadoTramos,
+        detalleCaidaTramos(r),
+      ),
+    );
+  }
+  out.push(
+    conEstado(
+      "N03-5.1.3-total",
+      "RIC N°03",
+      "5.1.3",
+      "bloqueante",
+      `Caída de tensión total (alimentador + circuito) en el punto más desfavorable ≤ ${LIMITE_CAIDA_TOTAL_PCT} %`,
+      r.estadoTotal,
+      detalleCaidaTotal(r),
+    ),
+  );
+  return out;
+}
+
+/**
+ * RIC N°06 6.1 / 6.2 — tierra de servicio con las excepciones completas. Las
+ * condiciones que el proyectista no declaró quedan «verificar».
+ */
+export function hallazgoTierraServicio(p: ProyectoRIC): HallazgoRIC {
+  const ts = p.tierraServicio ?? {};
+  const esquemaTN = p.esquemaTierra.startsWith("TN");
+  const r = evaluarTierraServicio({
+    resistenciaOhm: p.resistenciaTierraServicioOhm,
+    potenciaInstaladaKw: p.potenciaInstaladaKw,
+    condiciones: {
+      // RIC N°05 6.4: «Esquema TN – Neutralización». Un esquema TT o IT
+      // declarado descarta la excepción aunque se haya marcado lo contrario.
+      esquemaNeutralizacion: esquemaTN ? ts.esquemaNeutralizacion : false,
+      // El general omnipolar marcado en el tablero cuenta como declaración;
+      // sin marcar queda sin declarar (la casilla no distingue «no»).
+      generalCorteOmnipolar:
+        ts.generalCorteOmnipolar ?? (p.tablero.omnipolarGeneral ? true : undefined),
+      diferencialAlimentadores300mA: ts.diferencialAlimentadores300mA,
+      diferencialCircuitos30mA:
+        p.circuitos.length === 0
+          ? undefined
+          : p.circuitos.every((c) => c.diferencial30mA),
+      proteccionSobretension: ts.proteccionSobretension,
+    },
+  });
+  return conEstado(
+    "N06-6.1",
+    "RIC N°06",
+    r.numeral,
+    "bloqueante",
+    `Resistencia de la puesta a tierra de servicio ≤ ${r.limiteOhm} Ω`,
+    r.estado,
+    r.detalle,
+  );
 }
 
 function aviso(

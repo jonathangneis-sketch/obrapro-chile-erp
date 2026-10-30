@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import { CalendarDays, Download, FileText, Search } from "lucide-react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
 
@@ -364,15 +366,29 @@ export default function HistorialParteDiarioPage() {
         )}
       </section>
       {anotacion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg space-y-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
-            <h2 className="font-bold text-[var(--text-primary)]">
-              Anotación de corrección · {anotacion.fecha}
-            </h2>
+        <B2BModal
+          abierto={true}
+          onCerrar={() => setAnotacion(null)}
+          titulo={`Anotación de corrección · ${anotacion.fecha}`}
+          icono={FileText}
+          tamano="md"
+          cerrarAlClicFuera={false}
+          pie={
+            <>
+              <B2BButton type="button" variant="outline" onClick={() => setAnotacion(null)}>
+                Cancelar
+              </B2BButton>
+              <B2BButton type="button" variant="primary" onClick={() => void guardarAnotacion()}>
+                Agregar al registro
+              </B2BButton>
+            </>
+          }
+        >
+          <div className="space-y-3">
             <label className="block text-xs text-[var(--text-secondary)]">
               Motivo
               <input
-                className="mt-1 w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
+                className="mt-1 w-full border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
                 value={anotacion.motivo}
                 onChange={(e) =>
                   setAnotacion({ ...anotacion, motivo: e.target.value })
@@ -382,7 +398,7 @@ export default function HistorialParteDiarioPage() {
             <label className="block text-xs text-[var(--text-secondary)]">
               Texto
               <textarea
-                className="mt-1 w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
+                className="mt-1 w-full border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
                 rows={4}
                 value={anotacion.texto}
                 onChange={(e) =>
@@ -390,22 +406,8 @@ export default function HistorialParteDiarioPage() {
                 }
               />
             </label>
-            <div className="flex justify-end gap-2">
-              <button
-                className="px-3 py-2 text-xs text-[var(--text-secondary)]"
-                onClick={() => setAnotacion(null)}
-              >
-                Cancelar
-              </button>
-              <button
-                className="rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-bold text-[var(--bg-surface)]"
-                onClick={() => void guardarAnotacion()}
-              >
-                Agregar al registro
-              </button>
-            </div>
           </div>
-        </div>
+        </B2BModal>
       )}
     </main>
   );

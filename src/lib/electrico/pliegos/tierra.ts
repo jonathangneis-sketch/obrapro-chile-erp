@@ -54,6 +54,155 @@ export function limiteTierraServicioOhm(c: CondicionServicio80): { ohm: number; 
   return { ohm: 20, referencia: "RIC N°06 6.1" };
 }
 
+/** RIC N°06, 6.1 — límite general de la tierra de servicio (Ω). */
+export const LIMITE_TIERRA_SERVICIO_OHM = 20;
+/** RIC N°06, 6.2.1 y 6.2.2 — límite cuando se acredita una de las excepciones (Ω). */
+export const LIMITE_TIERRA_SERVICIO_EXCEPCION_OHM = 80;
+/** RIC N°06, 6.2.1 — potencia instalada máxima para la primera excepción (kW). */
+export const POTENCIA_MAX_EXCEPCION_TIERRA_KW = 10;
+
+/**
+ * Condiciones declaradas para las excepciones de RIC N°06 6.2. Cada campo es
+ * tri-estado: `true` declarado sí, `false` declarado no, `undefined` sin
+ * declarar (→ «verificar», nunca «cumple»).
+ */
+export interface CondicionesTierraServicio {
+  /** RIC N°05 6.4: esquema TN («neutralización»). */
+  esquemaNeutralizacion?: boolean;
+  /** Interruptor o disyuntor general que corta todos los activos, incluido el neutro. */
+  generalCorteOmnipolar?: boolean;
+  /** 6.2.1: todos los alimentadores con diferencial de 300 mA. */
+  diferencialAlimentadores300mA?: boolean;
+  /** 6.2.1: todos los circuitos con diferencial ≤ 30 mA. */
+  diferencialCircuitos30mA?: boolean;
+  /** 6.2.2: sobretensión permanente (UNE-EN 50550) y transitoria (IEC 61643-11) en todos los tableros. */
+  proteccionSobretension?: boolean;
+}
+
+export interface EntradaTierraServicio {
+  /** Resistencia medida o calculada (Ω); sin dato → «verificar». */
+  resistenciaOhm?: number;
+  potenciaInstaladaKw: number;
+  condiciones: CondicionesTierraServicio;
+}
+
+export interface ResultadoTierraServicio {
+  estado: "cumple" | "incumple" | "verificar";
+  /** Límite que aplica al resultado (20 Ω salvo excepción acreditada). */
+  limiteOhm: number;
+  /** Numeral que sostiene el resultado. */
+  numeral: "6.1" | "6.2.1" | "6.2.2";
+  detalle: string;
+  /** Condiciones de la excepción que faltan por declarar. */
+  pendientes: string[];
+}
+
+type Camino = { numeral: "6.2.1" | "6.2.2"; condiciones: [string, boolean | undefined][] };
+
+/**
+ * RIC N°06, 6.1 y 6.2 — evalúa la tierra de servicio con las excepciones
+ * completas. Texto del pliego, 6.2.1: P instalada ≤ 10 kW, esquema de
+ * neutralización (RIC N°05 6.4), interruptor general de corte omnipolar que
+ * corte todos los activos incluido el neutro, diferencial de 300 mA en todos
+ * los alimentadores y diferenciales ≤ 30 mA en todos los circuitos; entonces el
+ * límite sube a 80 Ω. 6.2.2: neutralización, disyuntor general omnipolar y
+ * protecciones de sobretensión en todos los tableros; límite 80 Ω.
+ *
+ * Una excepción solo se acepta con TODAS sus condiciones declaradas «sí».
+ */
+export function evaluarTierraServicio(e: EntradaTierraServicio): ResultadoTierraServicio {
+  const r = e.resistenciaOhm;
+  if (r === undefined || !Number.isFinite(r) || r < 0) {
+    return {
+      estado: "verificar",
+      limiteOhm: LIMITE_TIERRA_SERVICIO_OHM,
+      numeral: "6.1",
+      detalle: "Falta la resistencia medida o calculada de la tierra de servicio.",
+      pendientes: [],
+    };
+  }
+  if (r <= LIMITE_TIERRA_SERVICIO_OHM) {
+    return {
+      estado: "cumple",
+      limiteOhm: LIMITE_TIERRA_SERVICIO_OHM,
+      numeral: "6.1",
+      detalle: `${r} Ω ≤ ${LIMITE_TIERRA_SERVICIO_OHM} Ω.`,
+      pendientes: [],
+    };
+  }
+  if (r > LIMITE_TIERRA_SERVICIO_EXCEPCION_OHM) {
+    return {
+      estado: "incumple",
+      limiteOhm: LIMITE_TIERRA_SERVICIO_OHM,
+      numeral: "6.1",
+      detalle: `${r} Ω supera ${LIMITE_TIERRA_SERVICIO_OHM} Ω y también el máximo de ${LIMITE_TIERRA_SERVICIO_EXCEPCION_OHM} Ω de las excepciones de 6.2.`,
+      pendientes: [],
+    };
+  }
+
+  const c = e.condiciones;
+  const caminos: Camino[] = [];
+  if (e.potenciaInstaladaKw <= POTENCIA_MAX_EXCEPCION_TIERRA_KW) {
+    caminos.push({
+      numeral: "6.2.1",
+      condiciones: [
+        ["esquema de neutralización (TN)", c.esquemaNeutralizacion],
+        ["general de corte omnipolar con neutro", c.generalCorteOmnipolar],
+        ["diferencial 300 mA en alimentadores", c.diferencialAlimentadores300mA],
+        ["diferencial ≤ 30 mA en todos los circuitos", c.diferencialCircuitos30mA],
+      ],
+    });
+  }
+  caminos.push({
+    numeral: "6.2.2",
+    condiciones: [
+      ["esquema de neutralización (TN)", c.esquemaNeutralizacion],
+      ["general de corte omnipolar con neutro", c.generalCorteOmnipolar],
+      ["protecciones de sobretensión (UNE-EN 50550 e IEC 61643-11)", c.proteccionSobretension],
+    ],
+  });
+
+  const acreditado = caminos.find((k) => k.condiciones.every(([, v]) => v === true));
+  if (acreditado) {
+    return {
+      estado: "cumple",
+      limiteOhm: LIMITE_TIERRA_SERVICIO_EXCEPCION_OHM,
+      numeral: acreditado.numeral,
+      detalle: `${r} Ω ≤ ${LIMITE_TIERRA_SERVICIO_EXCEPCION_OHM} Ω con la excepción de ${acreditado.numeral} acreditada.`,
+      pendientes: [],
+    };
+  }
+  const abiertos = caminos.filter((k) => k.condiciones.every(([, v]) => v !== false));
+  if (abiertos.length > 0) {
+    const pendientes = Array.from(
+      new Set(
+        abiertos.flatMap((k) => k.condiciones.filter(([, v]) => v === undefined).map(([t]) => t)),
+      ),
+    );
+    return {
+      estado: "verificar",
+      limiteOhm: LIMITE_TIERRA_SERVICIO_OHM,
+      numeral: abiertos[0].numeral,
+      detalle: `${r} Ω supera ${LIMITE_TIERRA_SERVICIO_OHM} Ω: la excepción (${abiertos.map((k) => k.numeral).join(" o ")}) solo se acepta declarando ${pendientes.join(", ")}.`,
+      pendientes,
+    };
+  }
+  const motivos = caminos.map(
+    (k) =>
+      `${k.numeral}: no ${k.condiciones.filter(([, v]) => v === false).map(([t]) => t).join(", ")}`,
+  );
+  const sinPrimera = e.potenciaInstaladaKw > POTENCIA_MAX_EXCEPCION_TIERRA_KW
+    ? ` 6.2.1 no aplica (P ${e.potenciaInstaladaKw} kW > ${POTENCIA_MAX_EXCEPCION_TIERRA_KW} kW).`
+    : "";
+  return {
+    estado: "incumple",
+    limiteOhm: LIMITE_TIERRA_SERVICIO_OHM,
+    numeral: "6.1",
+    detalle: `${r} Ω supera ${LIMITE_TIERRA_SERVICIO_OHM} Ω y no se acredita excepción (${motivos.join("; ")}).${sinPrimera}`,
+    pendientes: [],
+  };
+}
+
 /** Tabla 6.3 — resistividad media aproximada (Ω·m). */
 export const RESISTIVIDAD_MEDIA_OHM_M = {
   TERRENO_FERTIL_HUMEDO: 50,

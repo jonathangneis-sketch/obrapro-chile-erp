@@ -134,7 +134,7 @@ export function LookaheadWorkspace({ proyectoId }: { proyectoId: string }) {
         <>
           <CifrasLookahead resumen={r.resumen} ejecutarYa={ejecutarYa.length} />
           {r.resumen.actividadesEnVentana === 0 && r.actividades.length === 0 ? (
-            <B2BPanel vacio className="p-6 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <B2BPanel relleno="amplio" vacio className="text-sm leading-relaxed text-[var(--text-secondary)]">
               El cronograma no tiene actividades que caigan en estas {r.semanasSolicitadas} semanas ({num(r.resumen.completadasOmitidas)} ya completadas, {num(r.resumen.fueraDeVentana)} fuera de la ventana). Prueba con una ventana más larga o revisa las fechas en Programación.
             </B2BPanel>
           ) : null}

@@ -51,3 +51,23 @@ export async function desregistrarServiceWorker(): Promise<void> {
     console.warn("[pwa] No se pudo desregistar el service worker:", error);
   }
 }
+
+/**
+ * Borra las páginas HTML guardadas por el service worker. Se llama al cerrar
+ * sesión: en un equipo compartido de faena, el siguiente usuario no debe ver
+ * sin conexión las pantallas del anterior. Los estáticos con hash se conservan.
+ */
+export async function limpiarPaginasGuardadas(): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: "OBRAPRO_LIMPIAR_PAGINAS" });
+    if ("caches" in window) {
+      const nombres = await caches.keys();
+      await Promise.all(
+        nombres.filter((n) => n.startsWith("obrapro-paginas-")).map((n) => caches.delete(n)),
+      );
+    }
+  } catch (error) {
+    console.warn("[pwa] No se pudieron borrar las páginas guardadas:", error);
+  }
+}

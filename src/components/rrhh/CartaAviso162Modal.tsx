@@ -10,7 +10,9 @@
  *  4. PDF se abre en nueva pestaña.
  */
 import { useState } from "react";
-import { X, Loader2, AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { useAuth } from "@/contexts/AuthContext";
@@ -136,230 +138,197 @@ export default function CartaAviso162Modal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--border-default)]">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-[var(--status-error)] rounded-lg flex items-center justify-center">
-              <AlertTriangle size={16} className="text-white" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
-                Carta de aviso — Art. 162 CT
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {trabajadorNombre}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition-colors"
+    <B2BModal
+      abierto
+      onCerrar={onClose}
+      titulo="Carta de aviso — Art. 162 CT"
+      descripcion={trabajadorNombre}
+      icono={AlertTriangle}
+      tamano="sm"
+      cerrarAlClicFuera={false}
+      pie={
+        <>
+          <B2BButton type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </B2BButton>
+          <B2BButton
+            type="submit"
+            form="carta-form"
+            variant="peligro"
+            icon={AlertTriangle}
+            cargando={guardando}
           >
-            <X size={15} />
-          </button>
+            {guardando ? "Generando PDF..." : "Emitir carta Art. 162"}
+          </B2BButton>
+        </>
+      }
+    >
+      <form id="carta-form" onSubmit={handleSubmit} className="space-y-5">
+        {/* Causal */}
+        <div>
+          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            Causal de término
+          </label>
+          <div className="relative">
+            <select
+              value={causal}
+              onChange={(e) => setCausal(e.target.value as CausalFiniquito)}
+              className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
+            >
+              {CAUSALES_CARTA.map((c) => (
+                <option key={c} value={c}>
+                  {CAUSAL_FINIQUITO_LABELS[c]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={14}
+              className="absolute right-3 top-3 text-[var(--text-secondary)] pointer-events-none"
+            />
+          </div>
         </div>
 
-        {/* Form */}
-        <form
-          id="carta-form"
-          onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-6 space-y-5"
-        >
-          {/* Causal */}
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-              Causal de término
-            </label>
-            <div className="relative">
-              <select
-                value={causal}
-                onChange={(e) => setCausal(e.target.value as CausalFiniquito)}
-                className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
-              >
-                {CAUSALES_CARTA.map((c) => (
-                  <option key={c} value={c}>
-                    {CAUSAL_FINIQUITO_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={14}
-                className="absolute right-3 top-3 text-[var(--text-secondary)] pointer-events-none"
-              />
-            </div>
-          </div>
+        {/* Hechos */}
+        <div>
+          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            Hechos en que se funda la causal{" "}
+            <span className="text-[var(--status-error)]">*</span>
+          </label>
+          <textarea
+            value={hechos}
+            onChange={(e) => setHechos(e.target.value)}
+            required
+            rows={5}
+            placeholder="Describe los hechos concretos que fundamentan la causal invocada..."
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
+          />
+          <p className="text-[11px] text-[var(--text-secondary)] mt-1">
+            Art. 162 inc. 1°: la carta debe indicar los hechos en que se funda
+            la causal. Sin esta descripción el despido puede ser declarado
+            injustificado.
+          </p>
+        </div>
 
-          {/* Hechos */}
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-              Hechos en que se funda la causal{" "}
-              <span className="text-[var(--status-error)]">*</span>
-            </label>
-            <textarea
-              value={hechos}
-              onChange={(e) => setHechos(e.target.value)}
-              required
-              rows={5}
-              placeholder="Describe los hechos concretos que fundamentan la causal invocada..."
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
-            />
-            <p className="text-[11px] text-[var(--text-secondary)] mt-1">
-              Art. 162 inc. 1°: la carta debe indicar los hechos en que se funda
-              la causal. Sin esta descripción el despido puede ser declarado
-              injustificado.
-            </p>
-          </div>
+        {/* Fecha de término */}
+        <div>
+          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            Fecha efectiva de término
+          </label>
+          <input
+            type="date"
+            value={fechaTermino}
+            onChange={(e) => setFechaTermino(e.target.value)}
+            required
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+          />
+        </div>
 
-          {/* Fecha de término */}
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-              Fecha efectiva de término
-            </label>
-            <input
-              type="date"
-              value={fechaTermino}
-              onChange={(e) => setFechaTermino(e.target.value)}
-              required
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
-            />
-          </div>
-
-          {/* Aviso previo / sustitutiva (solo Art. 161) */}
-          {requiereAviso && (
-            <div className="space-y-3">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
-                Aviso previo (Art. 162 inc. 4°)
-              </label>
-              <div className="flex gap-3">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    checked={pagaIndemnizacion}
-                    onChange={() => setPagaIndemnizacion(true)}
-                    className="accent-[var(--primary)]"
-                  />
-                  <span className="text-sm text-[var(--text-primary)]">
-                    Pagar indemnización sustitutiva
-                  </span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    checked={!pagaIndemnizacion}
-                    onChange={() => setPagaIndemnizacion(false)}
-                    className="accent-[var(--primary)]"
-                  />
-                  <span className="text-sm text-[var(--text-primary)]">
-                    Dar aviso de 30 días
-                  </span>
-                </label>
-              </div>
-              {pagaIndemnizacion && (
-                <div>
-                  <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-                    Monto sustitutiva ($)
-                  </label>
-                  <input
-                    type="number"
-                    value={montoSustitutiva}
-                    onChange={(e) => setMontoSustitutiva(e.target.value)}
-                    min={0}
-                    placeholder={sueldoBase?.toString() ?? "ej. 650000"}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Cotizaciones pagadas */}
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
-              Cotizaciones previsionales (Art. 162 inc. 5°)
+        {/* Aviso previo / sustitutiva (solo Art. 161) */}
+        {requiereAviso && (
+          <div className="space-y-3">
+            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Aviso previo (Art. 162 inc. 4°)
             </label>
             <div className="flex gap-3">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
-                  checked={cotizacionesPagadas}
-                  onChange={() => setCotizacionesPagadas(true)}
+                  checked={pagaIndemnizacion}
+                  onChange={() => setPagaIndemnizacion(true)}
                   className="accent-[var(--primary)]"
                 />
                 <span className="text-sm text-[var(--text-primary)]">
-                  Pagadas al día
+                  Pagar indemnización sustitutiva
                 </span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
-                  checked={!cotizacionesPagadas}
-                  onChange={() => setCotizacionesPagadas(false)}
+                  checked={!pagaIndemnizacion}
+                  onChange={() => setPagaIndemnizacion(false)}
                   className="accent-[var(--primary)]"
                 />
-                <span className="text-sm text-[var(--text-secondary)]">
-                  Con morosidad
+                <span className="text-sm text-[var(--text-primary)]">
+                  Dar aviso de 30 días
                 </span>
               </label>
             </div>
-            {!cotizacionesPagadas && (
-              <p className="text-[11px] text-[var(--status-error)] mt-1 font-bold">
-                ⚠ Con cotizaciones morosas el contrato no se da por terminado
-                hasta que el empleador acredite el pago (Art. 162 inc. 5°).
-              </p>
+            {pagaIndemnizacion && (
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                  Monto sustitutiva ($)
+                </label>
+                <input
+                  type="number"
+                  value={montoSustitutiva}
+                  onChange={(e) => setMontoSustitutiva(e.target.value)}
+                  min={0}
+                  placeholder={sueldoBase?.toString() ?? "ej. 650000"}
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                />
+              </div>
             )}
           </div>
+        )}
 
-          {/* Folio IT */}
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-              Folio Inspección del Trabajo{" "}
-              <span className="font-normal">(opc.)</span>
+        {/* Cotizaciones pagadas */}
+        <div>
+          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
+            Cotizaciones previsionales (Art. 162 inc. 5°)
+          </label>
+          <div className="flex gap-3">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                checked={cotizacionesPagadas}
+                onChange={() => setCotizacionesPagadas(true)}
+                className="accent-[var(--primary)]"
+              />
+              <span className="text-sm text-[var(--text-primary)]">
+                Pagadas al día
+              </span>
             </label>
-            <input
-              type="text"
-              value={folioInspeccion}
-              onChange={(e) => setFolioInspeccion(e.target.value)}
-              placeholder="ej. 1234-2026"
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
-            />
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                checked={!cotizacionesPagadas}
+                onChange={() => setCotizacionesPagadas(false)}
+                className="accent-[var(--primary)]"
+              />
+              <span className="text-sm text-[var(--text-secondary)]">
+                Con morosidad
+              </span>
+            </label>
           </div>
-
-          <p className="text-[11px] text-[var(--text-secondary)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-lg px-3 py-2">
-            La carta debe entregarse al trabajador y enviarse a la Inspección
-            del Trabajo dentro de los 3 días hábiles siguientes al despido (Art.
-            162 CT).
-          </p>
-        </form>
-
-        {/* Footer */}
-        <div className="p-6 border-t border-[var(--border-default)] flex gap-3 justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-lg transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            form="carta-form"
-            disabled={guardando}
-            className="inline-flex items-center gap-2 px-5 py-2 bg-[var(--status-error)] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
-          >
-            {guardando ? (
-              <>
-                <Loader2 size={14} className="animate-spin" /> Generando PDF...
-              </>
-            ) : (
-              <>
-                <AlertTriangle size={14} /> Emitir carta Art. 162
-              </>
-            )}
-          </button>
+          {!cotizacionesPagadas && (
+            <p className="text-[11px] text-[var(--status-error)] mt-1 font-bold">
+              ⚠ Con cotizaciones morosas el contrato no se da por terminado
+              hasta que el empleador acredite el pago (Art. 162 inc. 5°).
+            </p>
+          )}
         </div>
-      </div>
-    </div>
+
+        {/* Folio IT */}
+        <div>
+          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            Folio Inspección del Trabajo{" "}
+            <span className="font-normal">(opc.)</span>
+          </label>
+          <input
+            type="text"
+            value={folioInspeccion}
+            onChange={(e) => setFolioInspeccion(e.target.value)}
+            placeholder="ej. 1234-2026"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+          />
+        </div>
+
+        <p className="text-[11px] text-[var(--text-secondary)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-lg px-3 py-2">
+          La carta debe entregarse al trabajador y enviarse a la Inspección del
+          Trabajo dentro de los 3 días hábiles siguientes al despido (Art. 162
+          CT).
+        </p>
+      </form>
+    </B2BModal>
   );
 }

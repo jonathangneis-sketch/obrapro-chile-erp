@@ -9,7 +9,10 @@ import {
   type EstadoFlujoElectrico,
   type HallazgosResumen,
 } from "@/lib/electrico/flujo";
-import { verificarProyectoRIC } from "@/lib/electrico/pliegos/verificador";
+import {
+  exigeMemoriaExplicativa,
+  verificarProyectoRIC,
+} from "@/lib/electrico/pliegos/verificador";
 import { marcarVisitado } from "@/lib/ingenieria/flujo/flujo";
 import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
 
@@ -100,12 +103,12 @@ export function useHallazgosRIC(
           setResumen(null);
           return;
         }
-        const hallazgos = verificarProyectoRIC(
-          normalizarEstado(estado.data).proyecto,
-        );
+        const proyecto = normalizarEstado(estado.data).proyecto;
+        const hallazgos = verificarProyectoRIC(proyecto);
         setResumen({
           incumplen: hallazgos.filter((h) => h.estado === "incumple").length,
           verificar: hallazgos.filter((h) => h.estado === "verificar").length,
+          memoria: exigeMemoriaExplicativa(proyecto),
         });
       } catch {
         if (vigente) setResumen(null);

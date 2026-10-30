@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService as RRHHDocumentosService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { motion, AnimatePresence } from "framer-motion";
-import { B2BHeader, B2BButton, B2BTable, B2BTableHeader, B2BTableBody, B2BTableRow } from "@/components/b2b";
+import { motion } from "framer-motion";
+import { B2BHeader, B2BButton, B2BModal, B2BTable, B2BTableHeader, B2BTableBody, B2BTableRow } from "@/components/b2b";
 
 export default function VacacionesPage() {
   // Las solicitudes viven por organización (colección `vacaciones` con
@@ -265,80 +265,56 @@ export default function VacacionesPage() {
         </div>
 
         {/* Modal Nueva Solicitud */}
-        <AnimatePresence>
-          {modalOpen && (
-            <div className="fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-sm flex items-center justify-center p-4">
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
-              >
-                <div className="p-6 border-b border-[var(--text-primary)] flex items-center justify-between bg-[var(--bg-elevated)]">
-                  <h3 className="text-[13px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">NUEVA SOLICITUD</h3>
-                  <button onClick={() => setModalOpen(false)} className="shrink-0 h-9 w-9 -mr-2 flex items-center justify-center text-[var(--text-primary)] hover:text-[var(--text-muted)]">
-                    <XCircle size={20} />
-                  </button>
-                </div>
-                
-                <div className="p-6 sm:p-8 text-center">
-                  <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] flex items-center justify-center mx-auto mb-6">
-                    <AlertTriangle size={24} />
-                  </div>
-                  <h4 className="text-[13px] font-mono font-bold mb-3 text-[var(--text-primary)] uppercase tracking-widest">INGRESO POR PORTAL</h4>
-                  <p className="text-[11px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">
-                    LAS SOLICITUDES AHORA DEBEN SER INGRESADAS POR EL PROPIO TRABAJADOR DESDE SU <strong>PORTAL DEL TRABAJADOR</strong>. ESTO ASEGURA QUE LA FIRMA Y EL REGISTRO QUEDEN DEBIDAMENTE DOCUMENTADOS EN LA PLATAFORMA.
-                  </p>
-                </div>
-
-                <div className="p-6 border-t border-[var(--text-primary)] flex justify-end bg-[var(--bg-elevated)]">
-                  <B2BButton onClick={() => setModalOpen(false)} className="w-full">
-                    ENTENDIDO
-                  </B2BButton>
-                </div>
-              </motion.div>
+        <B2BModal
+          abierto={modalOpen}
+          onCerrar={() => setModalOpen(false)}
+          titulo="NUEVA SOLICITUD"
+          icono={CalendarIcon}
+          tamano="sm"
+          pie={
+            <B2BButton onClick={() => setModalOpen(false)} className="w-full">
+              ENTENDIDO
+            </B2BButton>
+          }
+        >
+          <div className="text-center">
+            <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] flex items-center justify-center mx-auto mb-6">
+              <AlertTriangle size={24} />
             </div>
-          )}
-        </AnimatePresence>
+            <h4 className="text-[13px] font-mono font-bold mb-3 text-[var(--text-primary)] uppercase tracking-widest">INGRESO POR PORTAL</h4>
+            <p className="text-[11px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">
+              LAS SOLICITUDES AHORA DEBEN SER INGRESADAS POR EL PROPIO TRABAJADOR DESDE SU <strong>PORTAL DEL TRABAJADOR</strong>. ESTO ASEGURA QUE LA FIRMA Y EL REGISTRO QUEDEN DEBIDAMENTE DOCUMENTADOS EN LA PLATAFORMA.
+            </p>
+          </div>
+        </B2BModal>
 
         {/* Modal de Confirmación */}
-        <AnimatePresence>
-          {confirmDialog.isOpen && (
-            <div className="fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--bg-surface)_80%,transparent)] backdrop-blur-sm flex items-center justify-center p-4">
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                className="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-2xl flex flex-col rounded-none"
+        <B2BModal
+          abierto={confirmDialog.isOpen}
+          onCerrar={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+          titulo={confirmDialog.title}
+          icono={AlertTriangle}
+          tamano="sm"
+          pie={
+            <>
+              <B2BButton variant="outline" onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))} className="flex-1">
+                CANCELAR
+              </B2BButton>
+              <B2BButton
+                variant={confirmDialog.type === 'approve' ? 'primary' : 'peligro'}
+                onClick={async () => {
+                  await confirmDialog.action();
+                  setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+                }}
+                className="flex-1"
               >
-                <div className="p-8 text-center flex flex-col items-center">
-                  <div className={`w-12 h-12 border border-[var(--text-primary)] flex items-center justify-center mb-6 ${
-                    confirmDialog.type === 'approve' ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                  }`}>
-                    <AlertTriangle size={20} />
-                  </div>
-                  <h3 className="text-[13px] font-mono font-black mb-3 text-[var(--text-primary)] uppercase tracking-widest">{confirmDialog.title}</h3>
-                  <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">{confirmDialog.message}</p>
-                </div>
-
-                <div className="p-6 border-t border-[var(--text-primary)] flex gap-4 bg-[var(--bg-elevated)]">
-                  <B2BButton variant="outline" onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))} className="flex-1">
-                    CANCELAR
-                  </B2BButton>
-                  <B2BButton 
-                    onClick={async () => {
-                      await confirmDialog.action();
-                      setConfirmDialog(prev => ({ ...prev, isOpen: false }));
-                    }}
-                    className="flex-1"
-                  >
-                    CONFIRMAR
-                  </B2BButton>
-                </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+                CONFIRMAR
+              </B2BButton>
+            </>
+          }
+        >
+          <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">{confirmDialog.message}</p>
+        </B2BModal>
 
       </motion.div>
     </div>

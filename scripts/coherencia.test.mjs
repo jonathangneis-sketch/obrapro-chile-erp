@@ -38,6 +38,20 @@ describe("medir coherencia del código", () => {
     expect(result.eslintDisable).toBe(1);
   });
 
+  it("mide modales, botones y tarjetas hechos a mano fuera del kit canónico", () => {
+    const pantalla = `<div className="fixed inset-0 bg-black/50"><button className="px-3">x</button></div>
+<B2BPanel className="p-6 grid gap-2" /><B2BPanel relleno="normal" />
+<div className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-4" />`;
+    const r = medir([
+      { path: "src/components/rrhh/MiModal.tsx", text: pantalla },
+      { path: "src/components/b2b/B2BModal.tsx", text: '<div className="fixed inset-0" /><button />' },
+    ]);
+    expect(r.modalesHechosAMano).toBe(1);
+    expect(r.botonesCrudos).toBe(1);
+    expect(r.panelesConRellenoSuelto).toBe(1);
+    expect(r.tarjetasAMano).toBe(1);
+  });
+
   it("omite carpetas de pruebas y tokens al medir", () => {
     const result = medir([
       { path: "src/lib/__tests__/fixture.tsx", text: "#fff rounded-lg" },

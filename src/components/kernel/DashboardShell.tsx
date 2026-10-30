@@ -263,8 +263,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       setSyncedCount(result.synced);
       setTimeout(() => setSyncedCount(null), 4000);
     }
-    setQueueLength(0);
-  }, []);
+    // Lo que falló o se abandonó sigue en cola: se muestra el número real.
+    await refreshQueueLength();
+  }, [refreshQueueLength]);
 
   const handleOffline = useCallback(() => {
     setIsOnline(false);
@@ -274,10 +275,19 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    // Background Sync: el service worker avisa cuando volvió la señal.
+    const alMensajeSW = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === "OPRAPRO_SYNC_PENDIENTE") {
+        void handleOnline();
+      }
+    };
+    const sw = typeof navigator !== "undefined" ? navigator.serviceWorker : undefined;
+    sw?.addEventListener("message", alMensajeSW);
     refreshQueueLength();
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      sw?.removeEventListener("message", alMensajeSW);
     };
   }, [handleOnline, handleOffline, refreshQueueLength]);
 

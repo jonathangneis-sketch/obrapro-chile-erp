@@ -69,7 +69,7 @@ export default function PasoTipoElectrico({
         </div>
       </fieldset>
 
-      <B2BPanel className="grid gap-3 p-4 @2xl:max-w-md">
+      <B2BPanel relleno="normal" className="grid gap-3 @2xl:max-w-md">
         <B2BField
           id="licencia-instalador"
           label="Clase de licencia del instalador"

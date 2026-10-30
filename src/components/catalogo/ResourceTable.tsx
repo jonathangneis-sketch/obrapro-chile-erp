@@ -9,10 +9,10 @@ import {
   ArchiveRestore,
   Trash2,
   AlertTriangle,
-  X,
 } from "lucide-react";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { toast } from "sonner";
+import { B2BButton, B2BModal } from "@/components/b2b";
 
 interface ResourceTableProps {
   resources: Resource[];
@@ -246,119 +246,62 @@ export default function ResourceTable({
         </tbody>
       </table>
 
-      <AnimatePresence>
-        {pending && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-            style={{
-              background: "rgba(0,0,0,0.5)",
-              backdropFilter: "blur(4px)",
-            }}
-            onClick={() => !confirming && setPending(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.175, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl overflow-hidden"
-              style={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-default)",
-                boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
-              }}
+      <B2BModal
+        abierto={pending !== null}
+        onCerrar={() => {
+          if (!confirming) setPending(null);
+        }}
+        icono={AlertTriangle}
+        tamano="sm"
+        titulo={
+          pending?.activo
+            ? "¿Archivar este recurso?"
+            : "¿Reactivar este recurso?"
+        }
+        pie={
+          <>
+            <B2BButton
+              type="button"
+              variant="outline"
+              onClick={() => setPending(null)}
+              disabled={confirming}
             >
-              <div className="p-5 flex items-start gap-3">
-                <div
-                  className="flex items-center justify-center rounded-xl shrink-0"
-                  style={{
-                    width: 40,
-                    height: 40,
-                    background: pending.activo
-                      ? "rgba(239,68,68,0.1)"
-                      : "rgba(16,185,129,0.1)",
-                  }}
-                >
-                  <AlertTriangle
-                    size={18}
-                    style={{ color: pending.activo ? "#ef4444" : "#10b981" }}
-                  />
-                </div>
-                <div className="flex-1 min-w-0 break-words">
-                  <h3
-                    className="font-semibold text-sm"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    {pending.activo
-                      ? "¿Archivar este recurso?"
-                      : "¿Reactivar este recurso?"}
-                  </h3>
-                  <p
-                    className="text-xs mt-1"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {pending.descripcion}{" "}
-                    <span style={{ color: "var(--text-muted)" }}>
-                      ({pending.codigo})
-                    </span>
-                  </p>
-                  {pending.activo && (
-                    <p
-                      className="text-xs mt-2"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      No se borra: queda disponible para reactivar cuando
-                      quieras.
-                    </p>
-                  )}
-                </div>
-                <button
-                  onClick={() => setPending(null)}
-                  className="p-2 rounded-full shrink-0"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <div
-                className="p-4 flex flex-wrap gap-2.5 justify-end"
-                style={{
-                  borderTop: "1px solid var(--border-subtle)",
-                  background: "var(--bg-elevated)",
-                }}
+              Cancelar
+            </B2BButton>
+            <B2BButton
+              type="button"
+              variant={pending?.activo ? "peligro" : "primary"}
+              onClick={confirmToggleStatus}
+              cargando={confirming}
+            >
+              {confirming
+                ? "Procesando..."
+                : pending?.activo
+                  ? "Archivar"
+                  : "Reactivar"}
+            </B2BButton>
+          </>
+        }
+      >
+        {pending && (
+          <div className="break-words">
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              {pending.descripcion}{" "}
+              <span style={{ color: "var(--text-muted)" }}>
+                ({pending.codigo})
+              </span>
+            </p>
+            {pending.activo && (
+              <p
+                className="text-xs mt-2"
+                style={{ color: "var(--text-muted)" }}
               >
-                <button
-                  onClick={() => setPending(null)}
-                  disabled={confirming}
-                  className="px-3.5 py-2 text-sm font-medium rounded-lg transition-colors"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={confirmToggleStatus}
-                  disabled={confirming}
-                  className="px-3.5 py-2 text-sm font-semibold rounded-lg transition-opacity disabled:opacity-60"
-                  style={{
-                    background: pending.activo ? "#ef4444" : "#10b981",
-                    color: "#fff",
-                  }}
-                >
-                  {confirming
-                    ? "Procesando..."
-                    : pending.activo
-                      ? "Archivar"
-                      : "Reactivar"}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+                No se borra: queda disponible para reactivar cuando quieras.
+              </p>
+            )}
+          </div>
         )}
-      </AnimatePresence>
+      </B2BModal>
     </div>
   );
 }

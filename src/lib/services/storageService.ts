@@ -279,3 +279,25 @@ export async function uploadOfertaDocumento(
 
   return downloadUrl;
 }
+
+/**
+ * Foto de la guía de despacho al recibir una OC (evidencia de la recepción).
+ * Ruta: obras/{organizationId}/{proyectoId}/recepciones/{YYYY-MM-DD}/{fotoId}.jpg
+ * Devuelve la RUTA (no la URL): el registro guarda la ruta y la URL se resuelve
+ * al mostrarla, igual que las fotos del parte diario.
+ */
+export async function uploadGuiaRecepcionFoto(
+  organizationId: string,
+  proyectoId: string,
+  fecha: string,
+  fotoId: string,
+  file: File,
+): Promise<string> {
+  if (!organizationId || !proyectoId || !fecha || !fotoId || !file) {
+    throw new Error("Faltan datos para subir la foto de la guía.");
+  }
+  const comprimida = await compressImageForUpload(file, "image/jpeg");
+  const ruta = `obras/${organizationId}/${proyectoId}/recepciones/${fecha}/${fotoId}.jpg`;
+  await uploadBytes(ref(storage, ruta), comprimida, { contentType: "image/jpeg" });
+  return ruta;
+}
