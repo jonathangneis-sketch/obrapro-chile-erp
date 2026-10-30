@@ -21,6 +21,13 @@ import {
   type useElectricalState,
 } from "@/hooks/useElectricalState";
 import type { ClaseLicencia } from "@/lib/ingenieria/licenciaSEC";
+import type { AlimentadorDeclarado } from "@/hooks/useAlimentadorState";
+import {
+  circuitosConIcuMenorQueGeneral,
+  CURVAS_DISPARO,
+  normalizarProteccion,
+  proteccionCompleta,
+} from "@/lib/electrico/protecciones";
 
 type Electrico = ReturnType<typeof useElectricalState>;
 
@@ -32,16 +39,75 @@ const fmt = (n: number, d = 1) =>
       })
     : "Sin registro";
 
+function CampoProteccion({
+  id,
+  etiqueta,
+  valor,
+  placeholder,
+  onChange,
+  inputMode,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: string;
+  placeholder: string;
+  onChange: (valor: string) => void;
+  inputMode?: "decimal";
+}) {
+  return (
+    <label htmlFor={id} className="grid min-w-0 gap-1">
+      <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        {etiqueta}
+      </span>
+      <input
+        id={id}
+        type="text"
+        inputMode={inputMode}
+        value={valor}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-11 w-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 font-mono text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
+      />
+    </label>
+  );
+}
+
 export default function PasoCalculoElectrico({
   projectId,
   licencia,
   electrico,
+  largoAlimentadorM = null,
 }: {
   projectId: string;
   licencia: ClaseLicencia;
   electrico: Electrico;
+  /** Largo declarado en «Datos»; null = falta (se avisa y se bloquean los documentos). */
+  largoAlimentadorM?: number | null;
 }) {
   const { summary, calculatedCircuits } = electrico;
+  const general = normalizarProteccion(electrico.proteccionGeneral, false);
+  const declaradoAlimentador: AlimentadorDeclarado = {
+    ...(largoAlimentadorM ? { longitudM: largoAlimentadorM } : {}),
+    ...(summary.totalInstalledW > 0
+      ? { potenciaTotalW: summary.totalInstalledW }
+      : {}),
+    fases: summary.systemType === "Trifásico" ? 3 : 1,
+  };
+  const debiles = circuitosConIcuMenorQueGeneral(
+    general,
+    electrico.rows.map((r) => ({
+      nombre: r.ubicacion?.trim() || r.type,
+      proteccion: normalizarProteccion(
+        {
+          marca: r.protMarca,
+          modelo: r.protModelo,
+          icuKA: r.protIcuKA,
+          curva: r.protCurva,
+        },
+        false,
+      ),
+    })),
+  );
   const [vista, setVista] = useState<"resumen" | "anexo">("resumen");
   if (calculatedCircuits.length === 0) {
     return (
@@ -137,12 +203,66 @@ export default function PasoCalculoElectrico({
         </B2BPanel>
       )}
 
+      {largoAlimentadorM === null && (
+        <B2BPanel relleno="normal" className="text-sm text-[var(--status-warning)]">
+          Falta el largo del alimentador. Decláralo en el paso «Datos»: sin él
+          no se verifica su caída de tensión y no se exportan la memoria ni el
+          unilineal.
+        </B2BPanel>
+      )}
+
+      <B2BPanel relleno="normal" className="grid gap-3">
+        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          Protección general · RIC N°18 6.3.15.3{" "}
+          <span className="font-normal text-[var(--text-muted)]">
+            {proteccionCompleta(general) ? "(declarada)" : "(por declarar)"}
+          </span>
+        </h3>
+        <div className="grid gap-3 @lg:grid-cols-3">
+          <CampoProteccion
+            id="ig-marca"
+            etiqueta="Marca"
+            valor={electrico.proteccionGeneral?.marca ?? ""}
+            placeholder="Por declarar"
+            onChange={(v) => electrico.handleUpdateProteccionGeneral("marca", v)}
+          />
+          <CampoProteccion
+            id="ig-modelo"
+            etiqueta="Modelo"
+            valor={electrico.proteccionGeneral?.modelo ?? ""}
+            placeholder="Por declarar"
+            onChange={(v) => electrico.handleUpdateProteccionGeneral("modelo", v)}
+          />
+          <CampoProteccion
+            id="ig-icu"
+            etiqueta="Icu (kA)"
+            inputMode="decimal"
+            valor={electrico.proteccionGeneral?.icuKA ?? ""}
+            placeholder="Por declarar"
+            onChange={(v) => electrico.handleUpdateProteccionGeneral("icuKA", v)}
+          />
+        </div>
+        <p className="text-xs text-[var(--text-muted)]">
+          Curvas disponibles: {CURVAS_DISPARO.join(", ")} (por circuito, en el
+          paso «Circuitos»). El poder de corte necesario depende de la Icc en el
+          punto de empalme, que entrega la distribuidora; aquí solo se registra
+          el Icu del equipo que declaras.
+        </p>
+        {debiles.length > 0 && (
+          <p className="text-xs text-[var(--status-warning)]">
+            Icu menor que el de la general en: {debiles.join(", ")}. Verifica la
+            coordinación (RIC N°02).
+          </p>
+        )}
+      </B2BPanel>
+
       <div className="grid gap-3">
         <DetallePlegable titulo="Ver cálculo detallado · Alimentador general (RIC N°03)">
           <MemoriaAlimentador
             projectId={projectId}
             licencia={licencia}
             embebido
+            declarado={declaradoAlimentador}
           />
         </DetallePlegable>
         <DetallePlegable titulo="Ver cálculo detallado · Puesta a tierra (RIC N°06)">

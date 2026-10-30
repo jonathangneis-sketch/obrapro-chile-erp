@@ -6,6 +6,7 @@ import {
   ductoNominalMm,
   factorAgrupamiento,
   factorTemperatura,
+  TEMPERATURA_MAX_TABULADA_C,
   ocupacionMaximaTuberiaPct,
   seccionPEProteccion,
   seleccionarEmpalme,
@@ -51,6 +52,17 @@ export interface RICCircuitInput {
   motorKw?: number;
   motorIn?: number;
   partida?: "Directa" | "Indirecta";
+
+  /**
+   * Condiciones de instalación (RIC N°04 Tablas 4.4/4.5, 4.6 y 4.7). Si no se
+   * declaran se usan los valores históricos del motor: 25 °C, familia 70 °C,
+   * método B1 y solo los conductores del propio circuito.
+   */
+  temperaturaAmbC?: number;
+  familiaAislacion?: FamiliaAislacion;
+  metodoInstalacion?: MetodoInstalacionRIC;
+  /** Conductores CON CARGA en el mismo ducto (suma de los circuitos agrupados). */
+  conductoresActivosDucto?: number;
 }
 
 export interface RICCircuitComputed extends RICCircuitInput {
@@ -85,12 +97,28 @@ export interface RICTableroComputed extends RICTableroInput {
   disyuntorGeneralAmp: number;
 }
 
+export interface CondicionesAmpacidad {
+  temperaturaAmbC: number;
+  familiaAislacion: FamiliaAislacion;
+  metodoInstalacion: MetodoInstalacionRIC;
+  /** Conductores con carga considerados para fn. */
+  conductoresActivos: number;
+  /** It — capacidad tabulada (A), RIC N°04 Tablas 4.4/4.5; null si no está tabulada. */
+  ampacidadTabuladaA: number | null;
+  /** ft — Tabla 4.7. */
+  factorTemperatura: number;
+  /** fn — Tabla 4.6. */
+  factorAgrupamiento: number;
+}
+
 export interface CircuitAuditResult {
   circuitId: string;
   isValid: boolean;
   voltageDropPercent: number;
   currentIn: number; // Id — corriente de diseño (A)
   cableAmpacityCorregida: number; // Iz_corr — ampacidad corregida (A)
+  /** Condiciones y factores con que se obtuvo Iz_corr (memoria 6.2.3.2.2). */
+  condicionesAmpacidad?: CondicionesAmpacidad;
   disyuntorAmpNominal: number; // In — nominal del disyuntor (A)
   ocupacionDuctoPct: number; // % ocupación del ducto interior
   ductoAreaInteriorMm2: number; // Área interior ducto seleccionado (mm²)
@@ -284,6 +312,57 @@ export class ElectricalEngine {
   }
 
   /**
+   * Condiciones de instalación efectivas de un circuito: lo declarado o, si
+   * falta, los valores históricos del motor. fn se calcula con los conductores
+   * con carga del propio circuito o los del ducto, el que sea mayor.
+   */
+  private static condiciones(input: RICCircuitInput): {
+    temperaturaAmbC: number;
+    familia: FamiliaAislacion;
+    metodo: MetodoInstalacionRIC;
+    conductoresActivos: number;
+  } {
+    const propios = input.phases === 3 ? 3 : 2;
+    const declarados = input.conductoresActivosDucto;
+    return {
+      temperaturaAmbC:
+        typeof input.temperaturaAmbC === "number" &&
+        Number.isFinite(input.temperaturaAmbC)
+          ? input.temperaturaAmbC
+          : this.TEMP_AMBIENTE_DEFAULT,
+      familia: input.familiaAislacion ?? "70C",
+      metodo: input.metodoInstalacion ?? "B1",
+      conductoresActivos:
+        typeof declarados === "number" && Number.isFinite(declarados)
+          ? Math.max(propios, Math.floor(declarados))
+          : propios,
+    };
+  }
+
+  /** Iz_corr = It × ft × fn (RIC N°04, 6.2.6) con las condiciones del circuito. */
+  private static ampacidadCircuito(
+    seccionMm2: number,
+    input: RICCircuitInput,
+  ): { izCorregida: number; detalle: CondicionesAmpacidad } {
+    const c = this.condiciones(input);
+    const tabulada = capacidadTabulada(seccionMm2, c.familia, c.metodo);
+    const ft = factorTemperatura(c.familia, c.metodo, c.temperaturaAmbC);
+    const fn = factorAgrupamiento(c.conductoresActivos);
+    return {
+      izCorregida: (tabulada ?? 0) * ft * fn,
+      detalle: {
+        temperaturaAmbC: c.temperaturaAmbC,
+        familiaAislacion: c.familia,
+        metodoInstalacion: c.metodo,
+        conductoresActivos: c.conductoresActivos,
+        ampacidadTabuladaA: tabulada,
+        factorTemperatura: ft,
+        factorAgrupamiento: fn,
+      },
+    };
+  }
+
+  /**
    * Demanda máxima según factores de demanda RIC N°03 Tabla 3.1.
    * @param installedWatts Potencia total instalada (W).
    * @param tipo Tipo de consumidor (por defecto casa habitación — uso residencial del módulo).
@@ -394,25 +473,21 @@ export class ElectricalEngine {
         : SECCION_MINIMA_MM2.ENCHUFES;
     // Conductores del circuito: fases + neutro (el de tierra se suma en el ducto).
     const numCond = input.phases === 3 ? 4 : 2;
-    // Conductores CON CARGA para el factor de agrupamiento (Tabla 4.6): en un
-    // circuito trifásico equilibrado el neutro no transporta corriente.
-    const numActivos = input.phases === 3 ? 3 : 2;
 
     let selectedBreaker = 10;
     let selectedSection = minSectionByType;
-    const conductorTipo = "H07Z1-K"; // Obligamos libre de halógenos enterprise
-    const familia: FamiliaAislacion = "70C"; // H07Z1: columna 70 °C de la Tabla 4.4
+    const cond = this.condiciones(input);
+    // H07Z1-K es de la familia 70 °C; en 90 °C se usa RZ1-K (Tabla 4.5).
+    const conductorTipo = cond.familia === "70C" ? "H07Z1-K" : "RZ1-K";
 
     // Encontrar el par (Breaker, Sección) que cumple
     for (const section of standardSections) {
       if (section < minSectionByType) continue;
 
-      // Tabla 4.4 (método B1) × ft (Tabla 4.7) × fn (Tabla 4.6)
-      const izBase = this.ampacidadB1(section, familia);
-      const izCorregido =
-        izBase *
-        this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT, familia) *
-        this.getAgrupamientoFactor(numActivos);
+      // Tabla 4.4/4.5 (método declarado) × ft (4.7) × fn (4.6). Una sección sin
+      // valor tabulado para ese método no se puede usar: se salta.
+      const izCorregido = this.ampacidadCircuito(section, input).izCorregida;
+      if (izCorregido <= 0) continue;
 
       const breaker = standardBreakers.find(
         (In) => In >= Id && In <= izCorregido,
@@ -554,10 +629,8 @@ export class ElectricalEngine {
       // ── Ampacidad corregida real (RIC N°4 Tabla 4.1) ────────────────────────
       // Tabla 4.4 (B1, familia 70 °C) × ft (4.7) × fn (4.6). El conductor de
       // tierra y el neutro de un circuito equilibrado no llevan carga.
-      const izBase = this.ampacidadB1(c.sectionMm2, "70C");
-      const fTemp = this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT, "70C");
-      const fAgrup = this.getAgrupamientoFactor(c.phases === 3 ? 3 : 2);
-      const izCorregida = izBase * fTemp * fAgrup;
+      const amp = this.ampacidadCircuito(c.sectionMm2, c);
+      const izCorregida = amp.izCorregida;
 
       // ── Caída de tensión (RIC N°3 Art. 5.1.3) ──────────────────────────────
       // ΔV = ρ · L · I · factor / S   (ρ=0.021 Ω·mm²/m para Cu)
@@ -592,6 +665,19 @@ export class ElectricalEngine {
       // ── Recolectar warnings con citas normativas ─────────────────────────────
       const warnings: string[] = [];
       const normativeRefs: string[] = [];
+
+      if (amp.detalle.ampacidadTabuladaA === null) {
+        warnings.push(
+          `VERIFICAR RIC N°04: la sección ${c.sectionMm2} mm² no tiene capacidad tabulada para el método ${amp.detalle.metodoInstalacion} (${amp.detalle.familiaAislacion === "70C" ? "70 °C" : "90 °C"}); no se puede afirmar la ampacidad.`,
+        );
+        normativeRefs.push("RIC N°04 Tablas 4.4/4.5 — método sin capacidad tabulada");
+      }
+      if (amp.detalle.temperaturaAmbC > TEMPERATURA_MAX_TABULADA_C || amp.detalle.temperaturaAmbC < 5) {
+        warnings.push(
+          `VERIFICAR RIC N°04 Tabla 4.7: ${amp.detalle.temperaturaAmbC} °C está fuera del rango tabulado (5 a ${TEMPERATURA_MAX_TABULADA_C} °C); ft = ${amp.detalle.factorTemperatura.toFixed(2)} es el del extremo.`,
+        );
+        normativeRefs.push("RIC N°04 Tabla 4.7 — temperatura fuera de rango");
+      }
 
       if (!reglaOroOk) {
         warnings.push(
@@ -632,6 +718,7 @@ export class ElectricalEngine {
         voltageDropPercent: vDropPct,
         currentIn: Id,
         cableAmpacityCorregida: izCorregida,
+        condicionesAmpacidad: amp.detalle,
         disyuntorAmpNominal: c.disyuntorAmp,
         ocupacionDuctoPct: ocupacionPct,
         ductoAreaInteriorMm2: ductoAreaInterior,

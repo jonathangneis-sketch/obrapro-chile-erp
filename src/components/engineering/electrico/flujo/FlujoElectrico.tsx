@@ -18,13 +18,20 @@ import {
   ComplianceStatus,
   createEmptyRow,
   CircuitType,
+  proteccionDeFila,
   useElectricalState,
 } from "@/hooks/useElectricalState";
 import { useDatosProyectoIng } from "@/hooks/useDatosProyectoIng";
 import { construirDatosRealesRIC } from "@/lib/electrico/semillaVerificacion";
 import { useFlujoElectrico, useHallazgosRIC } from "@/hooks/useFlujoElectrico";
 import { contarPropuestos } from "@/lib/electrico/propuestaCircuitos";
+import { AVISO_BORRADOR_LARGO } from "@/lib/electrico/avisoBorrador";
 import {
+  normalizarProteccion,
+  pendientesProtecciones,
+} from "@/lib/electrico/protecciones";
+import {
+  largoAlimentadorM,
   pendientesElectrico,
   PASOS_ELECTRICO,
   plantillaPorId,
@@ -72,6 +79,30 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
   const hallazgos = useHallazgosRIC(projectId, pasoActual);
   const plantilla = plantillaPorId(flujo.flujo.plantilla);
 
+  const largoAlimentador = largoAlimentadorM(flujo);
+  const proteccionesPorDeclarar = useMemo(() => {
+    // Solo circuitos que el motor pudo calcular: uno incompleto no tiene protección.
+    const completos = new Set(
+      electrico.calculatedCircuits
+        .filter((c) => c.validation.status !== ComplianceStatus.INCOMPLETE)
+        .map((c) => c.id),
+    );
+    if (completos.size === 0) return 0;
+    return pendientesProtecciones([
+      {
+        nombre: "General",
+        esGeneral: true,
+        proteccion: normalizarProteccion(electrico.proteccionGeneral, false),
+      },
+      ...electrico.rows
+        .filter((r) => completos.has(r.id))
+        .map((r) => ({
+          nombre: r.ubicacion?.trim() || r.type,
+          proteccion: proteccionDeFila(r),
+        })),
+    ]).length;
+  }, [electrico.calculatedCircuits, electrico.rows, electrico.proteccionGeneral]);
+
   const resumen: ResumenElectrico = useMemo(
     () => ({
       circuitos: electrico.rows.length,
@@ -86,8 +117,10 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
         (c) => c.validation.status === ComplianceStatus.CRITICAL,
       ).length,
       propuestos: contarPropuestos(electrico.rows),
+      proteccionesPorDeclarar,
     }),
     [
+      proteccionesPorDeclarar,
       electrico.rows,
       electrico.summary,
       electrico.calculatedCircuits,
@@ -144,9 +177,12 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
   const circuitosCompletos = resumen.circuitos - resumen.incompletos;
   const hayResultadoElectrico = circuitosCompletos > 0;
 
-  const bloqueoDocumentos = pendientes.some((p) => p.pasoId === "datos")
-    ? "Completa los datos del proyecto en el paso «Datos»: la memoria no se genera con datos faltantes."
-    : null;
+  const bloqueoDocumentos =
+    largoAlimentador === null
+      ? "Falta el largo del alimentador: declararlo en el paso «Datos». Sin él no se verifica su caída de tensión y no se genera la memoria."
+      : pendientes.some((p) => p.pasoId === "datos")
+        ? "Completa los datos del proyecto en el paso «Datos»: la memoria no se genera con datos faltantes."
+        : null;
 
   const agregarPlantilla = () => {
     if (!plantilla) return;
@@ -242,6 +278,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           projectId={projectId}
           licencia={flujo.licencia}
           electrico={electrico}
+          largoAlimentadorM={largoAlimentador}
         />
       )}
       {pasoActual === "revision" && (
@@ -250,6 +287,9 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           cortocircuitoVisible={plantilla?.cortocircuitoVisible ?? true}
           semilla={semillaRIC}
           audit={hayResultadoElectrico ? electrico.rawAudit : null}
+          rows={electrico.rows}
+          proteccionGeneral={electrico.proteccionGeneral}
+          alimentadorLargoM={largoAlimentador}
         />
       )}
       {pasoActual === "documentos" && (
@@ -261,7 +301,15 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
             vista="documentos"
             datosProyecto={datos}
             bloqueoDocumentos={bloqueoDocumentos}
+            alimentadorLargoM={largoAlimentador}
           />
+          <B2BPanel
+            relleno="normal"
+            role="note"
+            className="border-l-4 border-l-[var(--primary)] text-sm font-semibold text-[var(--text-primary)]"
+          >
+            {AVISO_BORRADOR_LARGO}
+          </B2BPanel>
           <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
               Qué presentar en la SEC

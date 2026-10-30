@@ -38,6 +38,28 @@ describe("Revisión eléctrica — vistas", () => {
     expect(html).toContain("Por verificar");
   });
 
+  it("sin largo del alimentador la exportación del unilineal queda bloqueada y se muestra el aviso", () => {
+    const html = renderToStaticMarkup(
+      <UnilinealTablero audit={audit} proyecto={null} />,
+    );
+    expect(html).toContain("Exportación bloqueada");
+    expect(html).toContain("largo del alimentador");
+    expect(html).toContain("no es e-Declarador");
+    expect(html.match(/disabled=""/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("con el largo declarado la exportación queda habilitada", () => {
+    const html = renderToStaticMarkup(
+      <UnilinealTablero
+        audit={audit}
+        proyecto={null}
+        alimentadorLargoM={8}
+      />,
+    );
+    expect(html).not.toContain("Exportación bloqueada");
+    expect(html).not.toContain('disabled=""');
+  });
+
   it("sin circuitos, unilineal y cubicación muestran el estado vacío", () => {
     expect(
       renderToStaticMarkup(<UnilinealTablero audit={null} proyecto={null} />),

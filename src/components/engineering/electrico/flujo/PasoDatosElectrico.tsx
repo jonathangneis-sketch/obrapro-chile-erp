@@ -8,6 +8,7 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 import PasoDatosComunes from "@/components/engineering/flujo/PasoDatosComunes";
 import {
   DATOS_REQUERIDOS_ELECTRICO,
+  largoAlimentadorM,
   type EstadoFlujoElectrico,
 } from "@/lib/electrico/flujo";
 import type { DatosProyectoIng } from "@/lib/ingenieria/datosProyecto";
@@ -65,6 +66,26 @@ export default function PasoDatosElectrico({
             <option value="monofasico">Monofásico 220 V</option>
             <option value="trifasico">Trifásico 380 V</option>
           </B2BSelect>
+        </B2BField>
+        <B2BField
+          id="el-alimentador-largo"
+          label="Largo del alimentador (m)"
+          required
+          help="Del empalme (medidor) al tablero. Obligatorio: con él se verifica la caída de tensión del alimentador y se habilitan la memoria, el DXF y el SVG."
+          error={
+            estado.alimentadorLargoM.trim() !== "" &&
+            largoAlimentadorM(estado) === null
+              ? "Indica un largo mayor que 0."
+              : undefined
+          }
+          className="@2xl:col-span-2"
+        >
+          <B2BInput
+            inputMode="decimal"
+            placeholder="Ej.: 8"
+            value={estado.alimentadorLargoM}
+            onChange={(e) => onEstado({ alimentadorLargoM: e.target.value })}
+          />
         </B2BField>
       </B2BPanel>
     </div>

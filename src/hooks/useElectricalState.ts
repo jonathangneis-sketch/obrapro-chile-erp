@@ -26,6 +26,16 @@ import {
   startTransition,
 } from "react";
 import { ElectricalEngine, RICTableroInput } from "@/lib/engines/electric";
+import type {
+  FamiliaAislacion,
+  MetodoInstalacionRIC,
+} from "@/lib/electrico/pliegos";
+import {
+  etiquetaIcu,
+  normalizarProteccion,
+  type ProteccionDeclarada,
+  type ProteccionGuardada,
+} from "@/lib/electrico/protecciones";
 
 // ─── Domain constants ────────────────────────────────────────────────────────
 
@@ -82,6 +92,8 @@ export interface ConductorSpec {
   conductorTipo?: string;
   canalizacionId?: string;
   diferencialLabel?: string;
+  /** Marca, modelo, Icu y curva declarados (o la curva por defecto). */
+  proteccion?: ProteccionDeclarada;
 }
 
 export interface VoltageDropResult {
@@ -118,6 +130,23 @@ export interface CircuitRow {
   motorKw?: string;
   motorIn?: string;
   partida?: "Directa" | "Indirecta";
+
+  // Condiciones de instalación (RIC N°04): vacías = valores por defecto del motor.
+  /** Temperatura ambiente (°C) para ft, Tabla 4.7. */
+  temperaturaAmbC?: string;
+  /** Familia de aislación: 70 °C (Tabla 4.4) o 90 °C (Tabla 4.5). */
+  familiaAislacion?: FamiliaAislacion;
+  /** Método de instalación de las Tablas 4.4/4.5. */
+  metodoInstalacion?: MetodoInstalacionRIC;
+
+  // Protección del circuito, declarada por el proyectista (RIC N°18 6.3.15.3).
+  protMarca?: string;
+  protModelo?: string;
+  /** Poder de ruptura Icu (kA). */
+  protIcuKA?: string;
+  /** Curva de disparo B/C/D; vacía = B en alumbrado, C en el resto. */
+  protCurva?: string;
+
   /**
    * Fila generada por «Proponer circuitos» o «Completar faltantes»: valores
    * ESTIMATIVOS que el profesional debe confirmar. Se limpia al editar
@@ -322,6 +351,26 @@ function circuitRowToFila(row: CircuitRow, original?: FilaCargas): FilaCargas {
   };
 }
 
+/** Temperatura escrita por el usuario; vacía o inválida = valor por defecto del motor. */
+function temperaturaDeclarada(raw: string | undefined): number | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const n = parseFloat(raw.replace(",", "."));
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** Protección declarada de una fila (curva por defecto B en alumbrado, C en el resto). */
+export function proteccionDeFila(r: CircuitRow): ProteccionDeclarada {
+  return normalizarProteccion(
+    {
+      marca: r.protMarca,
+      modelo: r.protModelo,
+      icuKA: r.protIcuKA,
+      curva: r.protCurva,
+    },
+    r.type === CircuitType.Iluminacion,
+  );
+}
+
 // ─── Row factory ─────────────────────────────────────────────────────────────
 
 let _rowCounter = 0;
@@ -383,6 +432,8 @@ import { useToolMigration } from "@/hooks/useToolMigration";
 export interface EstadoHerramientaElectrico {
   rows: CircuitRow[];
   projectInfo: ProjectInfo;
+  /** Interruptor general: marca, modelo e Icu declarados. */
+  proteccionGeneral?: ProteccionGuardada;
 }
 
 const DEFAULT_ESTADO: EstadoHerramientaElectrico = {
@@ -390,107 +441,17 @@ const DEFAULT_ESTADO: EstadoHerramientaElectrico = {
   projectInfo: DEFAULT_PROJECT_INFO,
 };
 
-export function useElectricalState(externalProjectId?: string) {
-  const projectId = externalProjectId || "demo";
-
-  // En modo sandbox/demo, pasamos "demo" para que degrade graceful a localStorage
-  const { estado, setEstado, metadata } =
-    useEstadoHerramienta<EstadoHerramientaElectrico>(
-      projectId,
-      "electrico",
-      DEFAULT_ESTADO,
-    );
-
-  // Migración automática desde la key de localStorage antigua (ej: obrapro_sec_cargas_legacy)
-  useToolMigration<EstadoHerramientaElectrico>(
-    projectId,
-    "electrico",
-    "obrapro_sec_cargas_legacy",
-    (migratedData) => {
-      setEstado(migratedData, "Migración automática desde localStorage");
-    },
-  );
-
-  const { rows = [], projectInfo = DEFAULT_PROJECT_INFO } = estado || {};
-
-  // ── Row mutations ─────────────────────────────────────────────────────────
-
-  const persistRows = (next: CircuitRow[]) => {
-    setEstado(
-      (prev) => ({ ...prev, rows: next }),
-      "Actualización masiva de circuitos",
-    );
-  };
-
-  const handleAddRow = () => {
-    setEstado(
-      (prev) => ({ ...prev, rows: [...prev.rows, createEmptyRow()] }),
-      "Nuevo circuito agregado",
-    );
-  };
-
-  const handleUpdateRow = (
-    id: string,
-    field: keyof CircuitRow,
-    value: string,
-  ) => {
-    setEstado(
-      (prev) => ({
-        ...prev,
-        rows: prev.rows.map((r) => {
-          if (r.id !== id) return r;
-          /**
-           * Un `<select>` entrega `"1"` o `"3"` (texto), pero `phases` es
-           * `1 | 3`. Antes el valor quedaba como string y las comparaciones
-           * `phases === 3` —incluida la que decide si el tablero es trifásico—
-           * eran siempre falsas. Se normaliza en el único punto de escritura.
-           */
-          if (field === "phases") {
-            return { ...r, phases: normalizarFase(value) };
-          }
-          // Editar un valor de cálculo equivale a revisarlo: deja de ser propuesta.
-          if (field === "powerW" || field === "quantity" || field === "lengthM") {
-            const { propuesta: _revisada, ...sinMarca } = r;
-            void _revisada;
-            return { ...sinMarca, [field]: value };
-          }
-          return { ...r, [field]: value };
-        }),
-      }),
-      `Actualización de circuito ${id.split("_").pop()}`,
-    );
-  };
-
-  const handleRemoveRow = (id: string) => {
-    setEstado(
-      (prev) => ({
-        ...prev,
-        rows: prev.rows.filter((r) => r.id !== id),
-      }),
-      "Eliminación de circuito",
-    );
-  };
-
-  const saveProjectInfo = (info: ProjectInfo) => {
-    setEstado(
-      (prev) => ({ ...prev, projectInfo: info }),
-      "Actualización de datos del proyecto",
-    );
-  };
-
-  // ── Deterministic computation (memoized) ──────────────────────────────────
-
-  const { calculatedCircuits, summary, rawAudit } = useMemo(() => {
-    // Determinar si hay algún circuito trifásico → sistema 380V
-    const hasTrifasico = rows.some((r) => normalizarFase(r.phases) === 3);
-    const systemVoltage = hasTrifasico
-      ? SYSTEM_VOLTAGE_TRI
-      : SYSTEM_VOLTAGE_MONO;
-    const systemType = hasTrifasico
-      ? ("Trifásico" as const)
-      : ("Monofásico" as const);
-
-    // Build engine input — tipado estricto sin cast
+/**
+ * Entrada del motor desde las filas del cuadro de cargas (pura, sin React).
+ * Una fila sin cantidad, potencia o largo no entra: antes entraba como
+ * -1 × -1 = 1 W y sumaba potencia que nadie declaró.
+ */
+export function entradaTableroDesdeFilas(rows: readonly CircuitRow[]): {
+  engineInput: RICTableroInput;
+  hasTrifasico: boolean;
+} {
+  const hasTrifasico = rows.some((r) => normalizarFase(r.phases) === 3);
+  // Build engine input — tipado estricto sin cast
     const engineInput: RICTableroInput = {
       id: "main-tablero",
       name: "Tablero Principal",
@@ -532,8 +493,138 @@ export function useElectricalState(externalProjectId?: string) {
           motorKw: parseInputSafe(r.motorKw || "0") || undefined,
           motorIn: parseInputSafe(r.motorIn || "0") || undefined,
           partida: r.partida,
+          temperaturaAmbC: temperaturaDeclarada(r.temperaturaAmbC),
+          familiaAislacion: r.familiaAislacion,
+          metodoInstalacion: r.metodoInstalacion,
+          conductoresActivosDucto: r.numConductoresAgrupados,
         })),
     };
+
+  return { engineInput, hasTrifasico };
+}
+
+export function useElectricalState(externalProjectId?: string) {
+  const projectId = externalProjectId || "demo";
+
+  // En modo sandbox/demo, pasamos "demo" para que degrade graceful a localStorage
+  const { estado, setEstado, metadata } =
+    useEstadoHerramienta<EstadoHerramientaElectrico>(
+      projectId,
+      "electrico",
+      DEFAULT_ESTADO,
+    );
+
+  // Migración automática desde la key de localStorage antigua (ej: obrapro_sec_cargas_legacy)
+  useToolMigration<EstadoHerramientaElectrico>(
+    projectId,
+    "electrico",
+    "obrapro_sec_cargas_legacy",
+    (migratedData) => {
+      setEstado(migratedData, "Migración automática desde localStorage");
+    },
+  );
+
+  const {
+    rows = [],
+    projectInfo = DEFAULT_PROJECT_INFO,
+    proteccionGeneral,
+  } = estado || {};
+
+  // ── Row mutations ─────────────────────────────────────────────────────────
+
+  const persistRows = (next: CircuitRow[]) => {
+    setEstado(
+      (prev) => ({ ...prev, rows: next }),
+      "Actualización masiva de circuitos",
+    );
+  };
+
+  const handleAddRow = () => {
+    setEstado(
+      (prev) => ({ ...prev, rows: [...prev.rows, createEmptyRow()] }),
+      "Nuevo circuito agregado",
+    );
+  };
+
+  const handleUpdateRow = (
+    id: string,
+    field: keyof CircuitRow,
+    value: string,
+  ) => {
+    setEstado(
+      (prev) => ({
+        ...prev,
+        rows: prev.rows.map((r) => {
+          if (r.id !== id) return r;
+          /**
+           * Un `<select>` entrega `"1"` o `"3"` (texto), pero `phases` es
+           * `1 | 3`. Antes el valor quedaba como string y las comparaciones
+           * `phases === 3` —incluida la que decide si el tablero es trifásico—
+           * eran siempre falsas. Se normaliza en el único punto de escritura.
+           */
+          if (field === "phases") {
+            return { ...r, phases: normalizarFase(value) };
+          }
+          if (field === "numConductoresAgrupados") {
+            const n = Math.floor(parseFloat(value));
+            return {
+              ...r,
+              numConductoresAgrupados: Number.isFinite(n) && n >= 1 ? n : 3,
+            };
+          }
+          // Editar un valor de cálculo equivale a revisarlo: deja de ser propuesta.
+          if (field === "powerW" || field === "quantity" || field === "lengthM") {
+            const { propuesta: _revisada, ...sinMarca } = r;
+            void _revisada;
+            return { ...sinMarca, [field]: value };
+          }
+          return { ...r, [field]: value };
+        }),
+      }),
+      `Actualización de circuito ${id.split("_").pop()}`,
+    );
+  };
+
+  const handleRemoveRow = (id: string) => {
+    setEstado(
+      (prev) => ({
+        ...prev,
+        rows: prev.rows.filter((r) => r.id !== id),
+      }),
+      "Eliminación de circuito",
+    );
+  };
+
+  const handleUpdateProteccionGeneral = (
+    campo: keyof ProteccionGuardada,
+    valor: string,
+  ) => {
+    setEstado(
+      (prev) => ({
+        ...prev,
+        proteccionGeneral: { ...(prev.proteccionGeneral ?? {}), [campo]: valor },
+      }),
+      "Protección general declarada",
+    );
+  };
+
+  const saveProjectInfo = (info: ProjectInfo) => {
+    setEstado(
+      (prev) => ({ ...prev, projectInfo: info }),
+      "Actualización de datos del proyecto",
+    );
+  };
+
+  // ── Deterministic computation (memoized) ──────────────────────────────────
+
+  const { calculatedCircuits, summary, rawAudit } = useMemo(() => {
+    const { engineInput, hasTrifasico } = entradaTableroDesdeFilas(rows);
+    const systemVoltage = hasTrifasico
+      ? SYSTEM_VOLTAGE_TRI
+      : SYSTEM_VOLTAGE_MONO;
+    const systemType = hasTrifasico
+      ? ("Trifásico" as const)
+      : ("Monofásico" as const);
 
     const audit = ElectricalEngine.auditTablero(engineInput);
 
@@ -586,6 +677,7 @@ export function useElectricalState(externalProjectId?: string) {
       const diff = audit.computedTablero.diferenciales.find((d) =>
         d.circuitIds.includes(r.id),
       );
+      const prot = proteccionDeFila(r);
 
       return {
         id: r.id,
@@ -597,10 +689,11 @@ export function useElectricalState(externalProjectId?: string) {
         currentA: res.currentIn,
         spec: {
           sectionMm2: comp.sectionMm2,
-          breakerLabel: `${normalizarFase(r.phases) === 3 ? "3" : "1"}x${comp.disyuntorAmp}A, C, 6kA`,
+          breakerLabel: `${normalizarFase(r.phases) === 3 ? "3" : "1"}x${comp.disyuntorAmp}A, ${prot.curva}, ${etiquetaIcu(prot)}`,
           breakerAmperes: comp.disyuntorAmp,
           conductorTipo: comp.conductorTipo,
           canalizacionId: comp.canalizacionId,
+          proteccion: prot,
           diferencialLabel: diff
             ? `${normalizarFase(r.phases) === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA`
             : "—",
@@ -672,6 +765,8 @@ export function useElectricalState(externalProjectId?: string) {
     handleUpdateRow,
     handleRemoveRow,
     saveProjectInfo,
+    proteccionGeneral,
+    handleUpdateProteccionGeneral,
     persistRows,
     computeCircuitVoltageDrop,
   };

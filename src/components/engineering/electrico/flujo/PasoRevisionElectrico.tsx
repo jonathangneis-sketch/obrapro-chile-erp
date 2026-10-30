@@ -14,6 +14,8 @@ import type { ProyectoRIC } from "@/lib/electrico/pliegos/verificador";
 import type { DatosRealesRIC } from "@/lib/electrico/semillaVerificacion";
 import { DetallePlegable } from "@/components/engineering/flujo/LineaConcepto";
 import { TrazabilidadNormativa } from "@/components/engineering/flujo/TrazabilidadNormativa";
+import type { CircuitRow } from "@/hooks/useElectricalState";
+import type { ProteccionGuardada } from "@/lib/electrico/protecciones";
 import CubicacionMateriales from "./CubicacionMateriales";
 import UnilinealTablero from "./UnilinealTablero";
 
@@ -22,12 +24,18 @@ export default function PasoRevisionElectrico({
   cortocircuitoVisible,
   semilla,
   audit,
+  rows,
+  proteccionGeneral,
+  alimentadorLargoM,
 }: {
   projectId: string;
   cortocircuitoVisible: boolean;
   semilla: DatosRealesRIC;
   /** Resultado del motor del cuadro de cargas (circuitos dimensionados). */
   audit: TableroAuditResult | null;
+  rows?: CircuitRow[];
+  proteccionGeneral?: ProteccionGuardada;
+  alimentadorLargoM?: number | null;
 }) {
   const [proyecto, setProyecto] = useState<ProyectoRIC | null>(null);
   return (
@@ -41,7 +49,13 @@ export default function PasoRevisionElectrico({
       </p>
       <div className="grid gap-3">
         <DetallePlegable titulo="Esquema unilineal del T.D.A. · RIC N°18 6.3.15">
-          <UnilinealTablero audit={audit} proyecto={proyecto} />
+          <UnilinealTablero
+            audit={audit}
+            proyecto={proyecto}
+            rows={rows}
+            proteccionGeneral={proteccionGeneral}
+            alimentadorLargoM={alimentadorLargoM}
+          />
         </DetallePlegable>
         <DetallePlegable titulo="Cubicación de materiales · RIC N°18 6.2.5">
           <CubicacionMateriales audit={audit} />

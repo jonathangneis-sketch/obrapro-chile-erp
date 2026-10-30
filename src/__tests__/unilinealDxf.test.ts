@@ -1,18 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { EntradaUnilineal } from "@/lib/electrico/unilineal";
 import { unilinealADxf } from "@/lib/electrico/unilinealDxf";
+import { normalizarProteccion } from "@/lib/electrico/protecciones";
+
+const P = normalizarProteccion(undefined, false);
 
 const base: EntradaUnilineal = {
   tablero: "T.D.A.",
   fases: 1,
   generalAmperes: 25,
   alimentadorSeccionMm2: 4,
+  alimentadorLargoM: 8,
+  proteccionGeneral: P,
   esquemaTierra: "TN-S",
   resistenciaTierraOhm: 12.2,
   diferenciales: [{ id: "d1", amperes: 40, sensibilidadMa: 30, circuitos: ["c1", "c2"] }],
   circuitos: [
-    { id: "c1", nombre: "Alumbrado", polos: 1, amperes: 10, seccionMm2: 1.5, peMm2: 1.5, ductoMm: 16, largoM: 18, potenciaW: 800 },
-    { id: "c2", nombre: "Enchufes", polos: 1, amperes: 16, seccionMm2: 2.5, peMm2: 2.5, ductoMm: 16, largoM: 16, potenciaW: 1750 },
+    { id: "c1", nombre: "Alumbrado", polos: 1, amperes: 10, seccionMm2: 1.5, peMm2: 1.5, ductoMm: 16, largoM: 18, potenciaW: 800, proteccion: P },
+    { id: "c2", nombre: "Enchufes", polos: 1, amperes: 16, seccionMm2: 2.5, peMm2: 2.5, ductoMm: 16, largoM: 16, potenciaW: 1750, proteccion: P },
   ],
 };
 

@@ -41,8 +41,13 @@ import {
   DUCTO_OPTIONS,
   type CircuitCalculated,
   type CircuitRow,
+  proteccionDeFila,
   type useElectricalState,
 } from "@/hooks/useElectricalState";
+import {
+  CURVAS_DISPARO,
+  proteccionCompleta,
+} from "@/lib/electrico/protecciones";
 import { cn } from "@/lib/utils";
 
 type Electrico = ReturnType<typeof useElectricalState>;
@@ -77,6 +82,9 @@ const ETIQUETA_CAMPO =
 
 const CAMPO =
   "h-11 w-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 font-mono text-sm tabular-nums text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]";
+
+/** Métodos de las Tablas 4.4/4.5; en 70 °C solo A1, B1 y E tienen capacidad tabulada. */
+const METODOS_INSTALACION = ["A1", "A2", "B1", "B2", "D1", "D2", "E", "F"] as const;
 
 const fmt = (n: number, decimales = 0) =>
   Number.isFinite(n)
@@ -194,6 +202,34 @@ function CampoNumero({
   );
 }
 
+function CampoTexto({
+  id,
+  etiqueta,
+  valor,
+  placeholder,
+  onChange,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: string;
+  placeholder: string;
+  onChange: (valor: string) => void;
+}) {
+  return (
+    <label htmlFor={id} className="grid min-w-0 gap-1">
+      <span className={ETIQUETA_CAMPO}>{etiqueta}</span>
+      <input
+        id={id}
+        type="text"
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={cn(CAMPO, "font-sans")}
+      />
+    </label>
+  );
+}
+
 function Resultado({
   etiqueta,
   valor,
@@ -248,6 +284,7 @@ function FichaCircuito({
   const caida = calc?.voltageDrop;
   const idBase = `cto-${row.id}`;
   const descripcion = row.ubicacion?.trim() || row.type;
+  const prot = proteccionDeFila(row);
 
   return (
     <article
@@ -420,6 +457,118 @@ function FichaCircuito({
               </div>
             </details>
           )}
+
+          <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
+            <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              Condiciones de instalación · RIC N°04{" "}
+              <span className="font-normal">(opcional)</span>
+            </summary>
+            <p className="mt-2 text-[11px] leading-snug text-[var(--text-muted)]">
+              Si no las declaras, el cálculo usa 25 °C, aislación 70 °C, método
+              B1 y solo los conductores del propio circuito. La ampacidad sale
+              de las Tablas 4.4/4.5 × ft (4.7) × fn (4.6).
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <CampoNumero
+                id={`${idBase}-temp`}
+                etiqueta="Temperatura ambiente"
+                unidad="°C"
+                valor={row.temperaturaAmbC ?? ""}
+                placeholder="25"
+                onChange={(valor) => onCambio("temperaturaAmbC", valor)}
+              />
+              <CampoNumero
+                id={`${idBase}-agrup`}
+                etiqueta="Conductores con carga en el ducto"
+                valor={String(row.numConductoresAgrupados ?? 3)}
+                placeholder="3"
+                min={1}
+                onChange={(valor) => onCambio("numConductoresAgrupados", valor)}
+              />
+              <label htmlFor={`${idBase}-aisl`} className="grid min-w-0 gap-1">
+                <span className={ETIQUETA_CAMPO}>Aislación</span>
+                <select
+                  id={`${idBase}-aisl`}
+                  value={row.familiaAislacion ?? "70C"}
+                  onChange={(e) => onCambio("familiaAislacion", e.target.value)}
+                  className={CAMPO}
+                >
+                  <option value="70C">70 °C (Tabla 4.4)</option>
+                  <option value="90C">90 °C (Tabla 4.5)</option>
+                </select>
+              </label>
+              <label htmlFor={`${idBase}-metodo`} className="grid min-w-0 gap-1">
+                <span className={ETIQUETA_CAMPO}>Método de instalación</span>
+                <select
+                  id={`${idBase}-metodo`}
+                  value={row.metodoInstalacion ?? "B1"}
+                  onChange={(e) => onCambio("metodoInstalacion", e.target.value)}
+                  className={CAMPO}
+                >
+                  {METODOS_INSTALACION.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <details
+            open={!proteccionCompleta(prot)}
+            className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3"
+          >
+            <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              Protección del circuito · RIC N°18 6.3.15.3{" "}
+              <span className="font-normal">
+                {proteccionCompleta(prot) ? "(declarada)" : "(por declarar)"}
+              </span>
+            </summary>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <CampoTexto
+                id={`${idBase}-marca`}
+                etiqueta="Marca"
+                valor={row.protMarca ?? ""}
+                placeholder="Por declarar"
+                onChange={(valor) => onCambio("protMarca", valor)}
+              />
+              <CampoTexto
+                id={`${idBase}-modelo`}
+                etiqueta="Modelo"
+                valor={row.protModelo ?? ""}
+                placeholder="Por declarar"
+                onChange={(valor) => onCambio("protModelo", valor)}
+              />
+              <CampoNumero
+                id={`${idBase}-icu`}
+                etiqueta="Poder de ruptura Icu"
+                unidad="kA"
+                valor={row.protIcuKA ?? ""}
+                placeholder="Por declarar"
+                onChange={(valor) => onCambio("protIcuKA", valor)}
+              />
+              <label htmlFor={`${idBase}-curva`} className="grid min-w-0 gap-1">
+                <span className={ETIQUETA_CAMPO}>Curva de disparo</span>
+                <select
+                  id={`${idBase}-curva`}
+                  value={prot.curva}
+                  onChange={(e) => onCambio("protCurva", e.target.value)}
+                  className={CAMPO}
+                >
+                  {CURVAS_DISPARO.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className="mt-2 text-[11px] leading-snug text-[var(--text-muted)]">
+              Marca, modelo e Icu los declaras tú; el sistema no los supone. La
+              curva parte en B (alumbrado) o C (resto) y es editable.
+            </p>
+          </details>
         </section>
 
         <section className="min-w-0 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 @lg:p-4 @2xl:border-t-0">

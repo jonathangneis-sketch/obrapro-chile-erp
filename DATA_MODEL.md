@@ -233,6 +233,7 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   `flujo-sanitario`, `flujo-termico`) — estado del flujo guiado:
   paso actual, pasos visitados, plantilla elegida, clase de licencia, distribuidora y
   tipo de empalme. `verificacion-ric` suma `sembrado` (se sembró con el cuadro de cargas).
+- `herramientas/flujo-electrico` suma `alimentadorLargoM` (texto; largo del alimentador declarado en «Datos», obligatorio para generar memoria, DXF y SVG). `herramientas/electrico` suma por fila `protMarca`, `protModelo`, `protIcuKA`, `protCurva` (protección declarada por el proyectista; nunca se supone) y las condiciones de instalación `temperaturaAmbC`, `familiaAislacion` (`70C`/`90C`), `metodoInstalacion` y `numConductoresAgrupados`; y a nivel de estado `proteccionGeneral` `{marca, modelo, icuKA}`. Estados anteriores sin estos campos se leen con los valores por defecto del motor (25 °C, 70 °C, método B1).
 - Gas, Sanitario y Eléctrico suman `propuesta: true` en las filas generadas y `propuestosCount`/`propuestos` en su resumen; se normalizan solo si son > 0.
 - `herramientas/{herramienta}` conserva `versionMotor` (nombre y versión
   semántica del motor que guardó el estado) junto con `actualizadoEn` y

@@ -95,8 +95,16 @@ describe("Caso maqueta — vivienda 72 m², 4 circuitos", () => {
     const u = dibujarUnilineal(
       entradaUnilinealDesdeAuditoria(audit, {
         alimentadorSeccionMm2: 6,
+        alimentadorLargoM: 8,
         esquemaTierra: "TN-S",
         resistenciaTierraOhm: 12.2,
+        proteccionGeneral: { marca: "Marca G", modelo: "G-1", icuKA: "6" },
+        protecciones: Object.fromEntries(
+          audit.computedTablero.circuits.map((c) => [
+            c.id,
+            { marca: "Marca X", modelo: "X-1", icuKA: "6" },
+          ]),
+        ),
       }),
     );
     expect(u.svg.startsWith("<svg")).toBe(true);

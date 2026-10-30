@@ -8,13 +8,28 @@
  * se inventa. DXF R12 es ASCII: se quitan tildes y «²» → «2».
  */
 
-import type { EntradaUnilineal } from "@/lib/electrico/unilineal";
+import {
+  bloqueosExportacion,
+  pendientesDeProtecciones,
+  type EntradaUnilineal,
+} from "@/lib/electrico/unilineal";
+import { AVISO_BORRADOR_ASCII } from "@/lib/electrico/avisoBorrador";
+import {
+  etiquetaCurvaIcu,
+  etiquetaMarcaModelo,
+} from "@/lib/electrico/protecciones";
 
 export interface UnilinealDxf {
   dxf: string;
   nombreArchivo: string;
   /** Datos sin declarar que el CAD deja como «por declarar». */
   pendientes: string[];
+  /**
+   * Lo que impide exportar (p. ej. falta el largo del alimentador). Con
+   * bloqueos, la pantalla no ofrece la descarga; el texto se arma igual para
+   * poder probarlo.
+   */
+  bloqueos: string[];
 }
 
 const PASO = 70;
@@ -56,8 +71,9 @@ export function unilinealADxf(e: EntradaUnilineal): UnilinealDxf {
     mx + 6,
     255,
     2.2,
-    `Cu ${e.alimentadorSeccionMm2 === undefined ? "por declarar" : `${val(e.alimentadorSeccionMm2)} mm2`} ${mono ? "F+N" : "3F+N"}`,
+    `Cu ${e.alimentadorSeccionMm2 === undefined ? "por declarar" : `${val(e.alimentadorSeccionMm2)} mm2`} ${mono ? "F+N" : "3F+N"} - L ${e.alimentadorLargoM ? `${val(e.alimentadorLargoM)} m` : "por declarar"}`,
   );
+  if (!e.alimentadorLargoM) pendientes.push("largo del alimentador");
 
   // Protección general
   if (e.generalAmperes === null) pendientes.push("interruptor general");
@@ -66,6 +82,8 @@ export function unilinealADxf(e: EntradaUnilineal): UnilinealDxf {
   L(mx, 210, mx + 8, 200);
   L(mx, 200, mx, 185);
   T(mx + 10, 205, 2.2, e.generalAmperes === null ? "IG por declarar" : `${mono ? 2 : 3}x${val(e.generalAmperes)}A`);
+  T(mx + 10, 198, 1.8, etiquetaMarcaModelo(e.proteccionGeneral));
+  T(mx + 10, 191, 1.8, etiquetaCurvaIcu(e.proteccionGeneral));
 
   // Caja del tablero y barra
   const bl = X0 - 15;
@@ -102,6 +120,8 @@ export function unilinealADxf(e: EntradaUnilineal): UnilinealDxf {
     T(cx, 56, 2.5, String(i + 1));
     T(cx, 42, 2, c.nombre.slice(0, 16));
     T(cx, 34, 1.8, `${val(c.seccionMm2)} mm2${c.ductoMm ? ` D${c.ductoMm}` : ""}`);
+    T(cx, 26, 1.8, etiquetaMarcaModelo(c.proteccion).slice(0, 30));
+    T(cx, 19, 1.8, etiquetaCurvaIcu(c.proteccion));
   });
 
   // Puesta a tierra
@@ -122,6 +142,10 @@ export function unilinealADxf(e: EntradaUnilineal): UnilinealDxf {
     `Rpt=${e.resistenciaTierraOhm === undefined ? "por medir" : `${val(e.resistenciaTierraOhm)} Ohm`} - ${e.esquemaTierra ?? "esquema por declarar"} - RIC N18 6.3.15`,
   );
 
+  T(X0, 1, 1.8, AVISO_BORRADOR_ASCII);
+  const protPend = pendientesDeProtecciones(e);
+  if (protPend.length > 0) pendientes.push("marca, modelo o Icu de las protecciones");
+
   let d = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n";
   d += "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n2\n0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n0\nLAYER\n2\nUNILINEAL\n70\n0\n62\n7\n6\nCONTINUOUS\n0\nENDTAB\n0\nENDSEC\n";
   d += "0\nSECTION\n2\nENTITIES\n";
@@ -136,5 +160,5 @@ export function unilinealADxf(e: EntradaUnilineal): UnilinealDxf {
   }
   d += "0\nENDSEC\n0\nEOF\n";
 
-  return { dxf: d, nombreArchivo: "Esquema_Unilineal_RIC18.dxf", pendientes: [...new Set(pendientes)] };
+  return { dxf: d, nombreArchivo: "Esquema_Unilineal_RIC18.dxf", pendientes: [...new Set(pendientes)], bloqueos: bloqueosExportacion(e) };
 }

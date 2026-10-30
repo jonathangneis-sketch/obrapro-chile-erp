@@ -2,7 +2,10 @@
 import { formatFechaConOpciones } from "@/lib/formato";
 
 import React from "react";
-import { useAlimentadorState } from "@/hooks/useAlimentadorState";
+import {
+  useAlimentadorState,
+  type AlimentadorDeclarado,
+} from "@/hooks/useAlimentadorState";
 import {
   Download,
   Zap,
@@ -19,13 +22,20 @@ export default function MemoriaAlimentador({
   projectId,
   licencia = "D",
   embebido = false,
+  declarado,
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
   /** En el flujo guiado: sin encabezado propio ni botón de PDF (los documentos salen del último paso). */
   embebido?: boolean;
+  /** Largo, potencia y fases ya declarados en el flujo: esos campos son de solo lectura. */
+  declarado?: AlimentadorDeclarado;
 }) {
-  const { input, result, handleUpdate } = useAlimentadorState(projectId);
+  const longitudDeclaradaM = declarado?.longitudM ?? null;
+  const { input, result, handleUpdate } = useAlimentadorState(
+    projectId,
+    declarado,
+  );
 
   const formatNumber = (val: number) =>
     Number.isFinite(val) ? val.toFixed(2) : "0.00";
@@ -151,6 +161,12 @@ export default function MemoriaAlimentador({
               </label>
               <input
                 type="number"
+                readOnly={!!declarado?.potenciaTotalW}
+                title={
+                  declarado?.potenciaTotalW
+                    ? "Suma del cuadro de cargas"
+                    : undefined
+                }
                 value={input.potenciaTotalW}
                 onChange={(e) =>
                   handleUpdate(
@@ -171,6 +187,12 @@ export default function MemoriaAlimentador({
                 <input
                   type="number"
                   value={input.longitudM}
+                  readOnly={!!longitudDeclaradaM}
+                  title={
+                    longitudDeclaradaM
+                      ? "Declarado en el paso «Datos»"
+                      : undefined
+                  }
                   onChange={(e) =>
                     handleUpdate("longitudM", parseFloat(e.target.value) || 0)
                   }
@@ -184,6 +206,7 @@ export default function MemoriaAlimentador({
                 </label>
                 <select
                   value={input.fases}
+                  disabled={!!declarado?.fases}
                   onChange={(e) =>
                     handleUpdate("fases", parseInt(e.target.value))
                   }

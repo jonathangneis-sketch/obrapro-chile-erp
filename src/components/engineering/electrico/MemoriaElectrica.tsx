@@ -55,6 +55,10 @@ import { estadoHerramientaService } from "@/lib/services/estadoHerramientaServic
 import { ElectricalEngine, AlimentadorInput } from "@/lib/engines/electric";
 import { GroundingEngine, GroundingInput } from "@/lib/engines/grounding";
 import SecImageUploader from "./SecImageUploader";
+import {
+  extrasMemoria,
+  tipoEdificioDesdeDestino,
+} from "@/lib/electrico/memoriaExtras";
 const STATUS_COLOR: Record<ComplianceStatus, string> = {
   [ComplianceStatus.OK]: "#10b981",
   [ComplianceStatus.WARNING]: "#f59e0b",
@@ -180,6 +184,7 @@ export function MemoriaElectricaVista({
   vista = "completo",
   datosProyecto,
   bloqueoDocumentos = null,
+  alimentadorLargoM = null,
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
@@ -189,6 +194,11 @@ export function MemoriaElectricaVista({
   datosProyecto?: DatosProyectoIng;
   /** Motivo por el que no se pueden generar documentos todavía (p. ej. datos comunes incompletos). */
   bloqueoDocumentos?: string | null;
+  /**
+   * Largo del alimentador declarado en «Datos». Es obligatorio: sin él no se
+   * genera la memoria ni el expediente (antes se calculaba con un largo fijo).
+   */
+  alimentadorLargoM?: number | null;
 }) {
   const { activeProject } = useProject();
   const {
@@ -285,6 +295,27 @@ export function MemoriaElectricaVista({
     }
   };
 
+  const faltaLargoAlimentador = !(alimentadorLargoM && alimentadorLargoM > 0);
+
+  /** Extras de la memoria desde lo declarado; null si falta el largo del alimentador. */
+  const extrasDeclarados = () =>
+    extrasMemoria({
+      audit: rawAudit,
+      largoAlimentadorM: alimentadorLargoM,
+      tipoEdificio: tipoEdificioDesdeDestino(datosProyecto?.destino),
+      filas: rows.map((r) => ({
+        id: r.id,
+        esAlumbrado: r.type === CircuitType.Iluminacion,
+        proteccion: {
+          marca: r.protMarca,
+          modelo: r.protModelo,
+          icuKA: r.protIcuKA,
+          curva: r.protCurva,
+        },
+      })),
+      proteccionGeneral: electrico.proteccionGeneral,
+    });
+
   const handleExportJSON = () => {
     if (!activeProject) return;
     const json = SecDeclaradorCompiler.compile(activeProject, rawAudit, {
@@ -308,6 +339,13 @@ export function MemoriaElectricaVista({
 
   const handleCompileZIP = async (steps: any[]) => {
     if (!activeProject) return;
+    const extras = extrasDeclarados();
+    if (!extras) {
+      toast.error(
+        "Falta el largo del alimentador: declararlo en el paso «Datos» antes de compilar el expediente.",
+      );
+      return;
+    }
 
     try {
       const zip = new JSZip();
@@ -347,6 +385,7 @@ export function MemoriaElectricaVista({
         },
         bomData: rawAudit.bom,
         hallazgosRIC,
+        ...extras,
       });
       const pdfBlob = doc.output("blob");
       zip.file(
@@ -362,12 +401,21 @@ export function MemoriaElectricaVista({
             "alimentador" as any,
           );
         if (alimEstado?.data) {
-          const alimResult = ElectricalEngine.auditAlimentador(alimEstado.data);
+          // El largo, la potencia y las fases mandan desde lo declarado en el flujo.
+          const alimInput: AlimentadorInput = {
+            ...alimEstado.data,
+            longitudM: extras.alimentadorLargoM ?? alimEstado.data.longitudM,
+            potenciaTotalW:
+              extras.alimentadorData?.potenciaTotalW ??
+              alimEstado.data.potenciaTotalW,
+            fases: extras.alimentadorData?.fases ?? alimEstado.data.fases,
+          };
+          const alimResult = ElectricalEngine.auditAlimentador(alimInput);
           const alimGen = new AlimentadorMemoGenerator();
           const alimDoc = alimGen.generate({
             projectName: activeProject.nombre,
             date: formatFechaConOpciones(new Date()),
-            input: alimEstado.data,
+            input: alimInput,
             result: alimResult,
           });
           zip.file(
@@ -444,6 +492,13 @@ export function MemoriaElectricaVista({
 
   const handleExportPDF = () => {
     if (!activeProject) return;
+    const extras = extrasDeclarados();
+    if (!extras) {
+      toast.error(
+        "Falta el largo del alimentador: declararlo en el paso «Datos» antes de generar la memoria.",
+      );
+      return;
+    }
 
     try {
       const generator = new ElectricalMemoGenerator();
@@ -469,6 +524,7 @@ export function MemoriaElectricaVista({
         },
         bomData: rawAudit.bom,
         hallazgosRIC,
+        ...extras,
       });
       doc.save(`Memoria_TE1_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`);
     } catch (err) {
@@ -540,7 +596,8 @@ export function MemoriaElectricaVista({
                   onClick={handleExportPDF}
                   disabled={
                     overall === ComplianceStatus.CRITICAL ||
-                    overall === ComplianceStatus.INCOMPLETE
+                    overall === ComplianceStatus.INCOMPLETE ||
+                    faltaLargoAlimentador
                   }
                   className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#111827] w-full"
                 >
@@ -600,7 +657,8 @@ export function MemoriaElectricaVista({
                 disabled={
                   overall === ComplianceStatus.CRITICAL ||
                   overall === ComplianceStatus.INCOMPLETE ||
-                  !!bloqueoDocumentos
+                  !!bloqueoDocumentos ||
+                  faltaLargoAlimentador
                 }
                 className="border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] disabled:opacity-40"
               >

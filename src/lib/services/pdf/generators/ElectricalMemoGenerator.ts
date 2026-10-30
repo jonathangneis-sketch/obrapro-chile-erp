@@ -17,6 +17,17 @@ import {
   verificarCaidaAcumulada,
 } from "@/lib/electrico/pliegos/caidaTension";
 import { cubicarTablero, FUENTE_CUBICACION } from "@/lib/electrico/cubicacion";
+import {
+  AVISO_BORRADOR_CORTO,
+  AVISO_BORRADOR_LARGO,
+} from "@/lib/electrico/avisoBorrador";
+import {
+  etiquetaIcu,
+  etiquetaMarcaModelo,
+  normalizarProteccion,
+  POR_DECLARAR,
+  type ProteccionDeclarada,
+} from "@/lib/electrico/protecciones";
 import { cuadroCargasAnexo184 } from "@/lib/electrico/cuadroAnexo184";
 
 // ── Payloads de cálculos complementarios ─────────────────────────────────────
@@ -98,6 +109,12 @@ export interface ElectricalMemoPayload {
     profesionalResponsable?: string;
   };
   unilinealDataUri?: string;
+  /** Largo del alimentador declarado (m). Sin él, el cuadro de alimentadores dice «por declarar». */
+  alimentadorLargoM?: number;
+  /** Interruptor general declarado (marca, modelo, Icu). */
+  proteccionGeneral?: ProteccionDeclarada;
+  /** Protección declarada por id de circuito del `auditResult`. */
+  protecciones?: Record<string, ProteccionDeclarada | undefined>;
   conductorData?: ConductorPdfData;
   caidaData?: CaidaPdfData;
   ilumData?: IlumPdfData;
@@ -159,6 +176,11 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     this.doc.setLineWidth(1);
     this.doc.line(20, 28, 190, 28);
     this.doc.setLineWidth(0.2); // reset
+    // Aviso de alcance en todas las páginas: es un borrador, no el e-Declarador.
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(7);
+    this.doc.text(AVISO_BORRADOR_CORTO.toUpperCase(), 20, 33);
+    this.doc.setFontSize(8);
   }
 
   private renderPortada(data: ElectricalMemoPayload) {
@@ -211,6 +233,17 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
         { align: "center" },
       );
     }
+
+    // Aviso fijo de alcance (borrador técnico, no e-Declarador).
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(0.6);
+    this.doc.rect(20, startY + 55, 170, 8);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(8);
+    this.doc.text(AVISO_BORRADOR_CORTO.toUpperCase(), 105, startY + 60, {
+      align: "center",
+    });
+    this.doc.setLineWidth(0.2);
 
     // Shadow for Brutalist box
     this.doc.setFillColor(17, 24, 39);
@@ -327,6 +360,13 @@ VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
 
     const lines = this.doc.splitTextToSize(indice, 170);
     this.doc.text(lines, 20, 60);
+
+    // Alcance del documento, en palabras completas.
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(8);
+    const aviso = this.doc.splitTextToSize(AVISO_BORRADOR_LARGO.toUpperCase(), 160);
+    this.doc.rect(20, 244, 170, aviso.length * 3.6 + 6);
+    this.doc.text(aviso, 24, 250);
   }
 
   private writeSection(
@@ -452,7 +492,7 @@ ${calcI}
 
 B) Selección de la Sección del Conductor por Capacidad de Transporte
 De acuerdo a la Tabla 4.4 del Pliego RIC N°04, se selecciona un conductor libre de halógenos de sección ${alim.seccionMm2} mm².
-Aplicando los factores de corrección por temperatura y agrupamiento, se obtiene una capacidad corregida (Iz) de ${alim.izCorregidaA.toFixed(2)} A.
+Aplicando los factores de corrección por temperatura${alim.factorTemperatura !== undefined ? ` (ft = ${alim.factorTemperatura.toFixed(2)}, Tabla 4.7)` : ""} y agrupamiento${alim.factorAgrupamiento !== undefined ? ` (fn = ${alim.factorAgrupamiento.toFixed(2)}, Tabla 4.6)` : ""}, se obtiene una capacidad corregida (Iz) de ${alim.izCorregidaA.toFixed(2)} A. Largo del alimentador declarado: ${data.alimentadorLargoM ?? "por declarar"} m.
 Evaluación: Iz (${alim.izCorregidaA.toFixed(2)} A) ${alim.izCorregidaA >= alim.corrienteA ? "≥" : "<"} Ib (${alim.corrienteA.toFixed(2)} A) → ${alim.izCorregidaA >= alim.corrienteA ? "CUMPLE" : "NO CUMPLE"}.`,
         y,
         true,
@@ -513,14 +553,16 @@ ${textoTotal}`,
       );
     }
 
-    if (data.sptData) {
-      y = this.writeSection(
-        "6.2.3.2.7 Poder de Corte de las Protecciones (pendiente de Icc real)",
-        `Las protecciones generales proyectadas se especifican con un poder de corte de 10 kA (curva C), un valor de diseño habitual para empalmes de baja potencia — NO constituye un cálculo verificado de corriente de cortocircuito (Icc) para este punto de suministro. Icc real depende de la impedancia de la red de la empresa distribuidora en el punto de empalme; dicho dato debe solicitarse a la distribuidora y, de ser mayor a 10 kA, debe reespecificarse el poder de corte de las protecciones antes de tramitar el TE-1.`,
-        y,
-        true,
-      );
+    y = this.asegurarEspacio(data, y, 60);
+    y = this.writeSection(
+      "6.2.3.2.7 Poder de Corte de las Protecciones (pendiente de Icc real)",
+      this.textoPoderDeCorte(data),
+      y,
+      true,
+    );
+    y = this.renderTablasProtecciones(data, y);
 
+    if (data.sptData) {
       y = this.writeSection(
         "Puesta a Tierra (RIC N°06; 6.2.3.2.8 si P > 20 kW o MT)",
         `Para este diseño, el terreno presenta una resistividad estimada de ${data.sptData.resistividad} Ω·m.
@@ -541,6 +583,131 @@ Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de 
         true,
       );
     }
+  }
+
+  /** Texto del 6.2.3.2.7 a partir de lo declarado: nunca se supone un Icu. */
+  private textoPoderDeCorte(data: ElectricalMemoPayload): string {
+    const g = data.proteccionGeneral;
+    const declaradas = Object.values(data.protecciones ?? {}).filter(
+      (p): p is ProteccionDeclarada => !!p && etiquetaIcu(p) !== `Icu ${POR_DECLARAR}`,
+    ).length;
+    const total = data.auditResult?.computedTablero.circuits.length ?? 0;
+    const lineaG = g
+      ? `• Interruptor general: ${etiquetaMarcaModelo(g)}, ${etiquetaIcu(g)}.`
+      : `• Interruptor general: marca, modelo e Icu ${POR_DECLARAR}.`;
+    return `El poder de corte (Icu) de cada protección lo declara el proyectista según el equipo que se instalará; esta memoria NO lo supone ni lo calcula.
+${lineaG}
+• Protecciones de circuitos con Icu declarado: ${declaradas} de ${total}.
+La corriente de cortocircuito (Icc) en el punto de empalme la informa la empresa distribuidora; si es mayor que el Icu declarado de cualquier protección, esa protección debe reespecificarse antes de tramitar el TE-1.`;
+  }
+
+  /** Tablas de ampacidad (RIC N°04) y de protecciones declaradas por circuito. */
+  private renderTablasProtecciones(
+    data: ElectricalMemoPayload,
+    yInicial: number,
+  ): number {
+    const audit = data.auditResult;
+    if (!audit || audit.computedTablero.circuits.length === 0) return yInicial;
+    let y = this.asegurarEspacio(data, yInicial, 50);
+    const nombre = (id: string) =>
+      audit.computedTablero.circuits.find((c) => c.id === id)?.name || id;
+    const estilo = {
+      font: "courier",
+      fontSize: 7,
+      cellPadding: 2,
+      lineWidth: 0.3,
+      lineColor: [0, 0, 0] as [number, number, number],
+      textColor: [0, 0, 0] as [number, number, number],
+    };
+    const cabeza = {
+      font: "courier",
+      fillColor: [0, 0, 0] as [number, number, number],
+      textColor: 255,
+      fontSize: 6.5,
+      fontStyle: "bold" as const,
+    };
+
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.text("PROTECCIONES DECLARADAS POR CIRCUITO (RIC N°18 6.3.15.3)", 20, y);
+    autoTable(this.doc, {
+      startY: y + 3,
+      head: [["CIRCUITO", "POLOS", "IN (A)", "CURVA", "ICU", "MARCA / MODELO"]],
+      body: [
+        (() => {
+          const g = data.proteccionGeneral ?? normalizarProteccion(undefined, false);
+          return [
+            "GENERAL",
+            audit.computedTablero.phases === 3 ? "4" : "2",
+            String(audit.computedTablero.disyuntorGeneralAmp),
+            "—",
+            etiquetaIcu(g).replace("Icu ", "").toUpperCase(),
+            etiquetaMarcaModelo(g).toUpperCase(),
+          ];
+        })(),
+        ...audit.computedTablero.circuits.map((c) => {
+          const p =
+            data.protecciones?.[c.id] ??
+            normalizarProteccion(undefined, c.type === "ALUMBRADO");
+          return [
+            nombre(c.id).toUpperCase(),
+            c.phases === 3 ? "3" : "1",
+            String(c.disyuntorAmp),
+            p.curva,
+            etiquetaIcu(p).replace("Icu ", "").toUpperCase(),
+            etiquetaMarcaModelo(p).toUpperCase(),
+          ];
+        }),
+      ],
+      theme: "grid",
+      styles: estilo,
+      headStyles: cabeza,
+    });
+    y =
+      (this.doc as unknown as { lastAutoTable: { finalY: number } })
+        .lastAutoTable.finalY + 8;
+
+    y = this.asegurarEspacio(data, y, 50);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.text(
+      "CAPACIDAD DE TRANSPORTE POR CIRCUITO — Iz = It × ft × fn (RIC N°04 6.2.6)",
+      20,
+      y,
+    );
+    const filas = audit.circuitResults.map((r) => {
+      const k = r.condicionesAmpacidad;
+      return [
+        nombre(r.circuitId).toUpperCase(),
+        k ? `${k.metodoInstalacion} / ${k.familiaAislacion === "70C" ? "70" : "90"} °C` : "—",
+        k ? String(k.temperaturaAmbC) : "—",
+        k?.ampacidadTabuladaA == null ? "VERIFICAR" : String(k.ampacidadTabuladaA),
+        k ? k.factorTemperatura.toFixed(2) : "—",
+        k ? `${k.factorAgrupamiento.toFixed(2)} (${k.conductoresActivos})` : "—",
+        r.cableAmpacityCorregida.toFixed(1),
+        r.reglaOroOk ? "CUMPLE" : "NO CUMPLE",
+      ];
+    });
+    autoTable(this.doc, {
+      startY: y + 3,
+      head: [["CIRCUITO", "MÉTODO / AISL.", "T (°C)", "It (A)", "ft", "fn (COND.)", "Iz (A)", "ID<IN≤IZ"]],
+      body: filas,
+      theme: "grid",
+      styles: estilo,
+      headStyles: cabeza,
+    });
+    y =
+      (this.doc as unknown as { lastAutoTable: { finalY: number } })
+        .lastAutoTable.finalY + 4;
+    y = this.asegurarEspacio(data, y, 24);
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(8);
+    const nota = this.doc.splitTextToSize(
+      "HIPÓTESIS: LAS CONDICIONES (TEMPERATURA, AISLACIÓN, MÉTODO Y CONDUCTORES CON CARGA EN EL DUCTO) SON LAS DECLARADAS POR EL PROYECTISTA; SI NO SE DECLARARON SE USÓ 25 °C, AISLACIÓN 70 °C, MÉTODO B1 Y SOLO LOS CONDUCTORES DEL CIRCUITO. It SALE DE LAS TABLAS 4.4/4.5, ft DE LA 4.7 Y fn DE LA 4.6 DEL RIC N°04.",
+      170,
+    );
+    this.doc.text(nota, 20, y + 3);
+    return y + 6 + nota.length * 3.4;
   }
 
   private renderCapitulo3(data: ElectricalMemoPayload) {
@@ -1023,9 +1190,18 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       if (secPhase > 16 && secPhase <= 35) secTierra = 16;
       if (secPhase > 35) secTierra = secPhase / 2;
 
-      const feederLength = 15; // default 15m
+      // Largo: el declarado por el proyectista. Sin él no se inventa uno.
+      const feederLength = data.alimentadorLargoM;
+      const alimDeclarado = data.alimentadorData;
+      const seccionFinal = alimDeclarado?.seccionMm2 ?? secPhase;
+      const tierraFinal = alimDeclarado?.seccionPEMm2 ?? secTierra;
       const K = tension === 380 ? 1.732 : 2;
-      const feederDropV = (K * 0.0171 * feederLength * current) / secPhase;
+      const feederDropV =
+        feederLength === undefined
+          ? null
+          : alimDeclarado
+            ? (alimDeclarado.voltageDropPct / 100) * tension
+            : (K * 0.021 * feederLength * current) / secPhase;
 
       autoTable(this.doc, {
         startY: y,
@@ -1085,14 +1261,14 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
             "Alimentador General",
             "Empalme",
             data.auditResult.computedTablero.name || "TDA",
-            String(secPhase),
-            String(secPhase),
-            String(secTierra),
+            String(seccionFinal),
+            String(seccionFinal),
+            String(tierraFinal),
             "EVA (Libre Halógenos)",
-            String(feederLength),
+            feederLength === undefined ? "POR DECLARAR" : String(feederLength),
             (totalW / 1000).toFixed(2),
             String(empalmeAmp),
-            feederDropV.toFixed(2),
+            feederDropV === null ? "POR DECLARAR" : feederDropV.toFixed(2),
           ],
         ],
         theme: "grid",

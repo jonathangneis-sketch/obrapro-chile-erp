@@ -11,12 +11,26 @@
  * cuadro de cargas ya dimensionó y `dibujarUnilineal` devuelve un SVG (texto)
  * que usa `currentColor`, de modo que hereda el color del tema donde se
  * inserte. Lo que no está declarado se rotula «verificar», nunca se inventa.
- * Marca, modelo, poder de ruptura y curva (6.3.15.3) no están en el cuadro de
- * cargas: el diagrama los deja al plano DWG del proyectista y lo dice.
+ * Marca, modelo, poder de ruptura (Icu) y curva (6.3.15.3) los declara el
+ * proyectista (módulo `protecciones`): el diagrama los rotula tal cual y, si no
+ * están, escribe «por declarar» y los lista como pendientes; nunca los supone.
+ * El largo del alimentador es obligatorio para exportar (`bloqueosExportacion`).
  */
 
 import type { TableroAuditResult } from "@/lib/engines/electric";
 import { seccionPEProteccion } from "@/lib/electrico/pliegos/conductores";
+import { AVISO_BORRADOR_CORTO } from "@/lib/electrico/avisoBorrador";
+import {
+  etiquetaCurvaIcu,
+  etiquetaCurvaIcuCorta,
+  etiquetaMarcaModelo,
+  etiquetaMarcaModeloCorta,
+  normalizarProteccion,
+  pendientesProtecciones,
+  proteccionCompleta,
+  type ProteccionDeclarada,
+  type ProteccionGuardada,
+} from "@/lib/electrico/protecciones";
 
 export const FUENTE_UNILINEAL = "RIC N°18 6.3.15";
 
@@ -31,6 +45,8 @@ export interface CircuitoUnilineal {
   ductoMm: number | null;
   largoM: number;
   potenciaW: number;
+  /** Marca, modelo, Icu y curva declarados; sin declarar = «por declarar». */
+  proteccion: ProteccionDeclarada;
 }
 
 export interface DiferencialUnilineal {
@@ -45,6 +61,10 @@ export interface EntradaUnilineal {
   fases: 1 | 3;
   generalAmperes: number | null;
   alimentadorSeccionMm2?: number;
+  /** Largo del alimentador (m); obligatorio para exportar. */
+  alimentadorLargoM?: number;
+  /** Interruptor general: marca, modelo, Icu. */
+  proteccionGeneral: ProteccionDeclarada;
   diferenciales: DiferencialUnilineal[];
   circuitos: CircuitoUnilineal[];
   esquemaTierra?: string;
@@ -61,7 +81,7 @@ export interface Unilineal {
 
 const ANCHO_COLUMNA = 96;
 const MARGEN = 24;
-const ALTO = 330;
+const ALTO = 384;
 
 const esc = (s: string) =>
   s
@@ -97,8 +117,16 @@ export function entradaUnilinealDesdeAuditoria(
   audit: Pick<TableroAuditResult, "computedTablero">,
   extra: Pick<
     EntradaUnilineal,
-    "alimentadorSeccionMm2" | "esquemaTierra" | "resistenciaTierraOhm"
-  > & { tablero?: string } = {},
+    | "alimentadorSeccionMm2"
+    | "alimentadorLargoM"
+    | "esquemaTierra"
+    | "resistenciaTierraOhm"
+  > & {
+    tablero?: string;
+    /** Protecciones declaradas por id de circuito. */
+    protecciones?: Record<string, ProteccionGuardada | undefined>;
+    proteccionGeneral?: ProteccionGuardada;
+  } = {},
 ): EntradaUnilineal {
   const t = audit.computedTablero;
   return {
@@ -106,6 +134,8 @@ export function entradaUnilinealDesdeAuditoria(
     fases: t.phases === 3 ? 3 : 1,
     generalAmperes: t.circuits.length > 0 ? t.disyuntorGeneralAmp : null,
     alimentadorSeccionMm2: extra.alimentadorSeccionMm2,
+    alimentadorLargoM: extra.alimentadorLargoM,
+    proteccionGeneral: normalizarProteccion(extra.proteccionGeneral, false),
     esquemaTierra: extra.esquemaTierra,
     resistenciaTierraOhm: extra.resistenciaTierraOhm,
     diferenciales: t.diferenciales.map((d) => ({
@@ -126,9 +156,33 @@ export function entradaUnilinealDesdeAuditoria(
         ductoMm: m ? Number(m[1]) : null,
         largoM: c.lengthMeters,
         potenciaW: c.powerWatts,
+        proteccion: normalizarProteccion(
+          extra.protecciones?.[c.id],
+          c.type === "ALUMBRADO",
+        ),
       };
     }),
   };
+}
+
+/** Lo que impide exportar el unilineal (SVG/DXF): vacío = se puede exportar. */
+export function bloqueosExportacion(e: EntradaUnilineal): string[] {
+  const out: string[] = [];
+  if (!(typeof e.alimentadorLargoM === "number" && e.alimentadorLargoM > 0)) {
+    out.push(
+      "Falta el largo del alimentador: declararlo en «Datos» (sin él no se verifica la caída de tensión del alimentador).",
+    );
+  }
+  if (e.circuitos.length === 0) out.push("No hay circuitos completos.");
+  return out;
+}
+
+/** Pendientes de protecciones declaradas (circuitos + general). */
+export function pendientesDeProtecciones(e: EntradaUnilineal): string[] {
+  return pendientesProtecciones([
+    { nombre: "General", proteccion: e.proteccionGeneral, esGeneral: true },
+    ...e.circuitos.map((c) => ({ nombre: c.nombre, proteccion: c.proteccion })),
+  ]);
 }
 
 /**
@@ -168,11 +222,30 @@ export function dibujarUnilineal(e: EntradaUnilineal): Unilineal {
   partes.push(linea(cx, 76, cx, 96));
   if (e.alimentadorSeccionMm2 === undefined)
     pendientes.push("Sección del alimentador");
+  if (!e.alimentadorLargoM) pendientes.push("Largo del alimentador");
+  const largoTxt = e.alimentadorLargoM
+    ? ` · ${num(e.alimentadorLargoM)} m`
+    : "";
   partes.push(
     `<text x="${cx + 8}" y="90" fill="currentColor" font-size="9">${esc(
       e.alimentadorSeccionMm2 === undefined
-        ? "Alimentador: sección por verificar"
-        : `Alimentador ${num(e.alimentadorSeccionMm2)} mm²`,
+        ? `Alimentador: sección por verificar${largoTxt}`
+        : `Alimentador ${num(e.alimentadorSeccionMm2)} mm²${largoTxt}`,
+    )}</text>`,
+  );
+  if (!e.alimentadorLargoM)
+    partes.push(
+      `<text x="${cx + 8}" y="80" fill="currentColor" font-size="9" font-weight="700">${esc(
+        "Largo del alimentador: por declarar",
+      )}</text>`,
+    );
+  // Protección general declarada (a la izquierda de la bajada).
+  partes.push(
+    `<text x="${cx - 12}" y="76" text-anchor="end" fill="currentColor" font-size="9">${esc(
+      `IG ${corto(etiquetaMarcaModelo(e.proteccionGeneral), 30)}`,
+    )}</text>`,
+    `<text x="${cx - 12}" y="86" text-anchor="end" fill="currentColor" font-size="9">${esc(
+      etiquetaCurvaIcu(e.proteccionGeneral),
     )}</text>`,
   );
   if (e.generalAmperes === null) pendientes.push("Protección general");
@@ -250,6 +323,10 @@ export function dibujarUnilineal(e: EntradaUnilineal): Unilineal {
       ),
     );
     partes.push(texto(x, 291, `${num(c.potenciaW)} W`, 'font-size="9"'));
+    partes.push(
+      texto(x, 304, etiquetaMarcaModeloCorta(c.proteccion), 'font-size="9"'),
+      texto(x, 317, etiquetaCurvaIcuCorta(c.proteccion), 'font-size="9"'),
+    );
   });
   if (!conDif.size && n > 0) pendientes.push("Protección diferencial");
 
@@ -260,13 +337,24 @@ export function dibujarUnilineal(e: EntradaUnilineal): Unilineal {
   if (e.resistenciaTierraOhm === undefined)
     pendientes.push("Resistencia de puesta a tierra");
   if (!e.esquemaTierra) pendientes.push("Esquema de conexión a tierra");
+  const protPend = pendientesDeProtecciones(e);
+  if (protPend.length > 0)
+    pendientes.push("Marca, modelo o Icu de las protecciones");
+  const pie = (y: number, t: string, extra = 'opacity="0.8"') =>
+    `<text x="${MARGEN}" y="${y}" fill="currentColor" font-size="9" ${extra}>${esc(t)}</text>`;
   partes.push(
-    `<text x="${MARGEN}" y="${ALTO - 24}" fill="currentColor" font-size="9" opacity="0.8">${esc(
+    pie(
+      ALTO - 42,
       `Tierra: ${e.esquemaTierra ?? "esquema por verificar"} · ${tierra}`,
-    )}</text>`,
-    `<text x="${MARGEN}" y="${ALTO - 10}" fill="currentColor" font-size="9" opacity="0.8">${esc(
-      "Marca, modelo, curva y ruptura: ver plano",
-    )}</text>`,
+    ),
+    pie(
+      ALTO - 28,
+      protPend.length === 0 &&
+        e.circuitos.every((c) => proteccionCompleta(c.proteccion))
+        ? "Protecciones: marca, modelo, curva e Icu declarados por el proyectista"
+        : "Protecciones: marca, modelo o Icu s/d (sin declarar) — ver «Cálculo»",
+    ),
+    pie(ALTO - 12, AVISO_BORRADOR_CORTO, 'font-weight="700"'),
   );
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${ALTO}" width="${ancho}" height="${ALTO}" font-family="ui-monospace, Menlo, monospace" font-size="10" role="img" aria-label="${esc(`Esquema unilineal ${e.tablero}`)}">${partes.join("")}</svg>`;

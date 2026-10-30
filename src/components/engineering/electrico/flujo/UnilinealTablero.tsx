@@ -15,10 +15,14 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 import type { TableroAuditResult } from "@/lib/engines/electric";
 import type { ProyectoRIC } from "@/lib/electrico/pliegos/verificador";
 import {
+  bloqueosExportacion,
   dibujarUnilineal,
   entradaUnilinealDesdeAuditoria,
 } from "@/lib/electrico/unilineal";
 import { unilinealADxf } from "@/lib/electrico/unilinealDxf";
+import { AVISO_BORRADOR_LARGO } from "@/lib/electrico/avisoBorrador";
+import type { ProteccionGuardada } from "@/lib/electrico/protecciones";
+import type { CircuitRow } from "@/hooks/useElectricalState";
 
 function descargar(contenido: string, nombre: string, tipo: string) {
   const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
@@ -34,20 +38,45 @@ function descargar(contenido: string, nombre: string, tipo: string) {
 export default function UnilinealTablero({
   audit,
   proyecto,
+  rows = [],
+  proteccionGeneral,
+  alimentadorLargoM,
 }: {
   audit: TableroAuditResult | null;
   proyecto: ProyectoRIC | null;
+  /** Filas del cuadro de cargas: de ahí salen marca, modelo, Icu y curva. */
+  rows?: CircuitRow[];
+  proteccionGeneral?: ProteccionGuardada;
+  /** Largo declarado en «Datos»; sin él no se exporta. */
+  alimentadorLargoM?: number | null;
 }) {
   const entrada = useMemo(
     () =>
       audit && audit.computedTablero.circuits.length > 0
         ? entradaUnilinealDesdeAuditoria(audit, {
             alimentadorSeccionMm2: proyecto?.alimentadorSeccionMm2,
+            alimentadorLargoM: alimentadorLargoM ?? undefined,
             esquemaTierra: proyecto?.esquemaTierra,
             resistenciaTierraOhm: proyecto?.resistenciaTierraServicioOhm,
+            proteccionGeneral,
+            protecciones: Object.fromEntries(
+              rows.map((r) => [
+                r.id,
+                {
+                  marca: r.protMarca,
+                  modelo: r.protModelo,
+                  icuKA: r.protIcuKA,
+                  curva: r.protCurva,
+                },
+              ]),
+            ),
           })
         : null,
-    [audit, proyecto],
+    [audit, proyecto, rows, proteccionGeneral, alimentadorLargoM],
+  );
+  const bloqueos = useMemo(
+    () => (entrada ? bloqueosExportacion(entrada) : []),
+    [entrada],
   );
   const unilineal = useMemo(
     () => (entrada ? dibujarUnilineal(entrada) : null),
@@ -81,8 +110,9 @@ export default function UnilinealTablero({
         <B2BButton
           variant="outline"
           icon={Download}
+          disabled={bloqueos.length > 0}
           onClick={() => {
-            if (entrada) {
+            if (entrada && bloqueos.length === 0) {
               const r = unilinealADxf(entrada);
               descargar(r.dxf, r.nombreArchivo, "application/dxf");
             }
@@ -93,7 +123,9 @@ export default function UnilinealTablero({
         <B2BButton
           variant="ghost"
           icon={Download}
+          disabled={bloqueos.length > 0}
           onClick={() =>
+            bloqueos.length === 0 &&
             descargar(
               `<?xml version="1.0" encoding="UTF-8"?>\n${unilineal.svg}`,
               "Esquema_Unilineal_RIC18.svg",
@@ -104,11 +136,24 @@ export default function UnilinealTablero({
           Descargar SVG
         </B2BButton>
       </div>
+      {bloqueos.length > 0 && (
+        <ul
+          role="alert"
+          className="grid gap-1 border border-[var(--status-warning)] p-3 text-xs text-[var(--status-warning)]"
+        >
+          {bloqueos.map((b) => (
+            <li key={b}>Exportación bloqueada: {b}</li>
+          ))}
+        </ul>
+      )}
       <p className="text-xs text-[var(--text-muted)]">
         Generado desde el cuadro de cargas. El esquema de tierra, la resistencia
         y la sección del alimentador salen de la verificación de abajo.
         {unilineal.pendientes.length > 0 &&
           ` Por verificar: ${unilineal.pendientes.join(", ").toLowerCase()}.`}
+      </p>
+      <p className="text-xs font-semibold text-[var(--text-secondary)]">
+        {AVISO_BORRADOR_LARGO}
       </p>
     </motion.div>
   );

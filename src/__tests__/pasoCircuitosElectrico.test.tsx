@@ -58,6 +58,8 @@ function estadoElectrico({
     handleAddRow: vi.fn(),
     handleUpdateRow: vi.fn(),
     handleRemoveRow: vi.fn(),
+    proteccionGeneral: undefined,
+    handleUpdateProteccionGeneral: vi.fn(),
     saveProjectInfo: vi.fn(),
     persistRows: vi.fn(),
     computeCircuitVoltageDrop: vi.fn(),

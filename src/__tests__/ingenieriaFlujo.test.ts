@@ -294,6 +294,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "Frontel",
       tipoEmpalme: "monofasico" as const,
+      alimentadorLargoM: "8",
     };
     estado.flujo = { ...estado.flujo, plantilla: "vivienda-nueva" };
     expect(
@@ -311,6 +312,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
+      alimentadorLargoM: "8",
     };
     estado.flujo = { ...estado.flujo, plantilla: "vivienda-nueva" };
     const pend = pendientesElectrico({
@@ -338,6 +340,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
+      alimentadorLargoM: "8",
     };
     estado.flujo = { ...estado.flujo, plantilla: "vivienda-nueva" };
     const pend = pendientesElectrico({
@@ -360,6 +363,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
+      alimentadorLargoM: "8",
     };
     estado.flujo = { ...estado.flujo, plantilla: "vivienda-nueva" };
     const pend = pendientesElectrico({

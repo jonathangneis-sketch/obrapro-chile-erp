@@ -58,6 +58,9 @@ export const PASOS_ELECTRICO: readonly DefinicionPaso[] = [
   },
 ];
 
+export const TEXTO_FALTA_LARGO_ALIMENTADOR =
+  "Falta el largo del alimentador (sin él no se verifica su caída de tensión)";
+
 /** Datos comunes que debe tener la memoria eléctrica antes de generarse. */
 export const DATOS_REQUERIDOS_ELECTRICO: readonly CampoDato[] = [
   "propietario",
@@ -127,6 +130,22 @@ export interface EstadoFlujoElectrico {
   licencia: ClaseLicencia;
   distribuidora: string;
   tipoEmpalme: "" | "monofasico" | "trifasico";
+  /**
+   * Largo del alimentador (m), del empalme al tablero. Texto para poder
+   * escribirlo; vacío = sin declarar. Sin él no hay caída de tensión del
+   * alimentador y no se exportan memoria, DXF ni SVG.
+   */
+  alimentadorLargoM: string;
+}
+
+/** Largo del alimentador como número > 0, o null si falta o es inválido. */
+export function largoAlimentadorM(
+  estado: Pick<EstadoFlujoElectrico, "alimentadorLargoM">,
+): number | null {
+  const n = parseFloat(
+    String(estado.alimentadorLargoM ?? "").replace(",", "."),
+  );
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 export function estadoElectricoInicial(): EstadoFlujoElectrico {
@@ -135,6 +154,7 @@ export function estadoElectricoInicial(): EstadoFlujoElectrico {
     licencia: "D",
     distribuidora: "",
     tipoEmpalme: "",
+    alimentadorLargoM: "",
   };
 }
 
@@ -151,6 +171,12 @@ export function normalizarEstadoElectrico(raw: unknown): EstadoFlujoElectrico {
     distribuidora: typeof r.distribuidora === "string" ? r.distribuidora : "",
     tipoEmpalme:
       empalme === "monofasico" || empalme === "trifasico" ? empalme : "",
+    alimentadorLargoM:
+      typeof r.alimentadorLargoM === "string"
+        ? r.alimentadorLargoM
+        : typeof r.alimentadorLargoM === "number"
+          ? String(r.alimentadorLargoM)
+          : "",
   };
 }
 
@@ -169,6 +195,8 @@ export interface ResumenElectrico {
   criticos: number;
   /** Circuitos con valores propuestos (estimativos) que aún no se confirman. */
   propuestos?: number;
+  /** Protecciones (circuitos + general) sin marca, modelo o Icu declarados. */
+  proteccionesPorDeclarar?: number;
 }
 
 export interface HallazgosResumen {
@@ -213,6 +241,13 @@ export function pendientesElectrico(entrada: {
       tipo: "falta",
     });
   }
+  if (largoAlimentadorM(estado) === null) {
+    pendientes.push({
+      texto: TEXTO_FALTA_LARGO_ALIMENTADOR,
+      pasoId: "datos",
+      tipo: "falta",
+    });
+  }
 
   if (resumen.circuitos === 0) {
     pendientes.push({
@@ -242,6 +277,14 @@ export function pendientesElectrico(entrada: {
         tipo: "problema",
       });
     }
+  }
+
+  if ((resumen.proteccionesPorDeclarar ?? 0) > 0) {
+    pendientes.push({
+      texto: `${resumen.proteccionesPorDeclarar} protección(es) sin marca, modelo o Icu declarados (RIC N°18 6.3.15.3)`,
+      pasoId: "calculo",
+      tipo: "falta",
+    });
   }
 
   const licencia = evaluarLicencia(
