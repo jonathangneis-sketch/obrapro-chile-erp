@@ -167,6 +167,8 @@ export interface ResumenElectrico {
   incompletos: number;
   /** Circuitos que incumplen (regla de oro, caída de tensión). */
   criticos: number;
+  /** Circuitos con valores propuestos (estimativos) que aún no se confirman. */
+  propuestos?: number;
 }
 
 export interface HallazgosResumen {
@@ -222,6 +224,13 @@ export function pendientesElectrico(entrada: {
     if (resumen.incompletos > 0) {
       pendientes.push({
         texto: `${resumen.incompletos} circuito(s) con datos incompletos`,
+        pasoId: "circuitos",
+        tipo: "falta",
+      });
+    }
+    if ((resumen.propuestos ?? 0) > 0) {
+      pendientes.push({
+        texto: `${resumen.propuestos} circuito(s) con valores propuestos (estimativos): confirma o corrige potencia y largo`,
         pasoId: "circuitos",
         tipo: "falta",
       });

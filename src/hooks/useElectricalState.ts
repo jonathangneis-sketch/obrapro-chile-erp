@@ -118,6 +118,12 @@ export interface CircuitRow {
   motorKw?: string;
   motorIn?: string;
   partida?: "Directa" | "Indirecta";
+  /**
+   * Fila generada por «Proponer circuitos» o «Completar faltantes»: valores
+   * ESTIMATIVOS que el profesional debe confirmar. Se limpia al editar
+   * potencia, cantidad o largo, o al confirmar la propuesta.
+   */
+  propuesta?: boolean;
 }
 
 export interface CircuitCalculated {
@@ -441,6 +447,12 @@ export function useElectricalState(externalProjectId?: string) {
            */
           if (field === "phases") {
             return { ...r, phases: normalizarFase(value) };
+          }
+          // Editar un valor de cálculo equivale a revisarlo: deja de ser propuesta.
+          if (field === "powerW" || field === "quantity" || field === "lengthM") {
+            const { propuesta: _revisada, ...sinMarca } = r;
+            void _revisada;
+            return { ...sinMarca, [field]: value };
           }
           return { ...r, [field]: value };
         }),

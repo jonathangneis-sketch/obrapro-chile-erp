@@ -23,6 +23,7 @@ import {
 import { useDatosProyectoIng } from "@/hooks/useDatosProyectoIng";
 import { construirDatosRealesRIC } from "@/lib/electrico/semillaVerificacion";
 import { useFlujoElectrico, useHallazgosRIC } from "@/hooks/useFlujoElectrico";
+import { contarPropuestos } from "@/lib/electrico/propuestaCircuitos";
 import {
   pendientesElectrico,
   PASOS_ELECTRICO,
@@ -84,8 +85,13 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       criticos: electrico.calculatedCircuits.filter(
         (c) => c.validation.status === ComplianceStatus.CRITICAL,
       ).length,
+      propuestos: contarPropuestos(electrico.rows),
     }),
-    [electrico.rows.length, electrico.summary, electrico.calculatedCircuits],
+    [
+      electrico.rows,
+      electrico.summary,
+      electrico.calculatedCircuits,
+    ],
   );
 
   const semillaRIC = useMemo(
@@ -223,6 +229,12 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           nombrePlantilla={plantilla?.nombre ?? null}
           cantidadPlantilla={plantilla?.circuitos.length ?? 0}
           onCargarPlantilla={agregarPlantilla}
+          superficieM2={datos.superficieM2}
+          pisos={datos.pisos}
+          exigeCocina={
+            flujo.flujo.plantilla === "vivienda-nueva" ||
+            flujo.flujo.plantilla === "ampliacion-vivienda"
+          }
         />
       )}
       {pasoActual === "calculo" && (

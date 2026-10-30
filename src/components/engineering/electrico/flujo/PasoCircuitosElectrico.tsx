@@ -22,9 +22,17 @@ import {
   Plus,
   ShieldAlert,
   Trash2,
+  Wand2,
   Zap,
 } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
+import {
+  casoEjemploHabitacional,
+  completarFaltantes,
+  confirmarPropuesta,
+  contarPropuestos,
+  proponerCircuitos,
+} from "@/lib/electrico/propuestaCircuitos";
 import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import {
@@ -498,12 +506,19 @@ export default function PasoCircuitosElectrico({
   nombrePlantilla,
   cantidadPlantilla = 0,
   onCargarPlantilla,
+  superficieM2 = null,
+  pisos = null,
+  exigeCocina = false,
 }: {
   projectId: string;
   electrico: Electrico;
   nombrePlantilla?: string | null;
   cantidadPlantilla?: number;
   onCargarPlantilla?: () => void;
+  superficieM2?: number | null;
+  pisos?: number | null;
+  /** Vivienda: RIC 10 pide circuito exclusivo de cocina/lavadero. */
+  exigeCocina?: boolean;
 }) {
   const {
     rows,
@@ -515,6 +530,22 @@ export default function PasoCircuitosElectrico({
     handleRemoveRow,
   } = electrico;
   const vacio = rows.length === 0;
+  const propuestos = contarPropuestos(rows);
+  const ctxPropuesta = { superficieM2, pisos };
+
+  const proponer = () => {
+    electrico.persistRows(proponerCircuitos(ctxPropuesta));
+  };
+  const cargarEjemplo = () => {
+    electrico.persistRows(casoEjemploHabitacional());
+  };
+  const completar = () => {
+    const { filas } = completarFaltantes(rows, ctxPropuesta, { exigeCocina });
+    electrico.persistRows(filas);
+  };
+  const confirmar = () => {
+    electrico.persistRows(confirmarPropuesta(rows));
+  };
 
   const calcById = useMemo(() => {
     const mapa = new Map<string, CircuitCalculated>();
@@ -564,15 +595,46 @@ export default function PasoCircuitosElectrico({
             </div>
           </div>
           {!vacio && (
-            <B2BButton
-              icon={Plus}
-              onClick={handleAddRow}
-              className="w-full justify-center @lg:w-auto"
-            >
-              Agregar circuito
-            </B2BButton>
+            <div className="flex w-full flex-wrap gap-2 @lg:w-auto">
+              <B2BButton
+                variant="outline"
+                icon={Wand2}
+                onClick={completar}
+                className="justify-center"
+              >
+                Completar faltantes
+              </B2BButton>
+              {propuestos > 0 && (
+                <B2BButton
+                  variant="outline"
+                  icon={CheckCircle2}
+                  onClick={confirmar}
+                  className="justify-center"
+                >
+                  Confirmar propuesta ({propuestos})
+                </B2BButton>
+              )}
+              <B2BButton
+                icon={Plus}
+                onClick={handleAddRow}
+                className="justify-center"
+              >
+                Agregar circuito
+              </B2BButton>
+            </div>
           )}
         </header>
+        {propuestos > 0 && (
+          <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-secondary)] @lg:px-4">
+            <strong className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-primary)]">
+              Estimativo
+            </strong>{" "}
+            · {propuestos} circuito{propuestos === 1 ? "" : "s"} con valores
+            propuestos por el sistema (densidad de carga y largos típicos por
+            superficie). No son exigencia normativa: corrígelos con el plano y
+            luego confirma.
+          </p>
+        )}
 
         {!vacio && (
           <dl className="grid grid-cols-2 gap-px border-b border-[var(--border-default)] bg-[var(--border-subtle)] @2xl:grid-cols-5">
@@ -620,7 +682,8 @@ export default function PasoCircuitosElectrico({
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
                 {conPlantilla ? (
                   <>
-                    Parte con los {cantidadPlantilla} circuitos típicos de «
+                    Genera los circuitos desde la superficie (en el paso «Datos»),
+                    parte con los {cantidadPlantilla} típicos de «
                     {nombrePlantilla}» o agrega uno en blanco. Completa
                     potencia, cantidad y largo: el motor calcula protecciones,
                     conductor, canalización y caída de tensión.
@@ -634,17 +697,29 @@ export default function PasoCircuitosElectrico({
                 )}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
+                {superficieM2 ? (
+                  <B2BButton icon={Wand2} onClick={proponer}>
+                    Generar circuitos automáticos ({superficieM2} m²)
+                  </B2BButton>
+                ) : null}
                 {conPlantilla && (
-                  <B2BButton icon={Plus} onClick={onCargarPlantilla}>
+                  <B2BButton
+                    variant={superficieM2 ? "outline" : "primary"}
+                    icon={Plus}
+                    onClick={onCargarPlantilla}
+                  >
                     Cargar plantilla ({cantidadPlantilla})
                   </B2BButton>
                 )}
                 <B2BButton
-                  variant={conPlantilla ? "outline" : "primary"}
+                  variant="outline"
                   icon={Plus}
                   onClick={handleAddRow}
                 >
                   Circuito en blanco
+                </B2BButton>
+                <B2BButton variant="ghost" icon={Zap} onClick={cargarEjemplo}>
+                  Caso de ejemplo 5,5 kW
                 </B2BButton>
               </div>
             </div>
