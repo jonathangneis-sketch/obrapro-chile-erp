@@ -16,6 +16,8 @@ import { DetallePlegable } from "@/components/engineering/flujo/LineaConcepto";
 import { TrazabilidadNormativa } from "@/components/engineering/flujo/TrazabilidadNormativa";
 import type { CircuitRow } from "@/hooks/useElectricalState";
 import type { ProteccionGuardada } from "@/lib/electrico/protecciones";
+import type { CajetinUnilineal } from "@/lib/electrico/cajetin";
+import type { EstimacionIcc } from "@/lib/electrico/iccTablero";
 import CubicacionMateriales from "./CubicacionMateriales";
 import UnilinealTablero from "./UnilinealTablero";
 
@@ -27,6 +29,8 @@ export default function PasoRevisionElectrico({
   rows,
   proteccionGeneral,
   alimentadorLargoM,
+  cajetin,
+  icc,
 }: {
   projectId: string;
   cortocircuitoVisible: boolean;
@@ -36,6 +40,8 @@ export default function PasoRevisionElectrico({
   rows?: CircuitRow[];
   proteccionGeneral?: ProteccionGuardada;
   alimentadorLargoM?: number | null;
+  cajetin?: CajetinUnilineal;
+  icc?: EstimacionIcc;
 }) {
   const [proyecto, setProyecto] = useState<ProyectoRIC | null>(null);
   return (
@@ -55,6 +61,8 @@ export default function PasoRevisionElectrico({
             rows={rows}
             proteccionGeneral={proteccionGeneral}
             alimentadorLargoM={alimentadorLargoM}
+            cajetin={cajetin}
+            icc={icc}
           />
         </DetallePlegable>
         <DetallePlegable titulo="Cubicación de materiales · RIC N°18 6.2.5">

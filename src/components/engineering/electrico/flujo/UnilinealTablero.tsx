@@ -12,6 +12,7 @@ import { Download } from "lucide-react";
 import { useMemo } from "react";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { DetallePlegable } from "@/components/engineering/flujo/LineaConcepto";
 import type { TableroAuditResult } from "@/lib/engines/electric";
 import type { ProyectoRIC } from "@/lib/electrico/pliegos/verificador";
 import {
@@ -22,6 +23,14 @@ import {
 import { unilinealADxf } from "@/lib/electrico/unilinealDxf";
 import { AVISO_BORRADOR_LARGO } from "@/lib/electrico/avisoBorrador";
 import type { ProteccionGuardada } from "@/lib/electrico/protecciones";
+import type { CajetinUnilineal } from "@/lib/electrico/cajetin";
+import type { EstimacionIcc } from "@/lib/electrico/iccTablero";
+import { NOTA_CRITERIO_PE, criterioPE, FUENTE_PE } from "@/lib/electrico/criterioPE";
+import {
+  FUENTE_SIMBOLOGIA,
+  NOTA_SIMBOLOGIA,
+  simbologiaUsada,
+} from "@/lib/electrico/simbologia";
 import type { CircuitRow } from "@/hooks/useElectricalState";
 
 function descargar(contenido: string, nombre: string, tipo: string) {
@@ -41,6 +50,8 @@ export default function UnilinealTablero({
   rows = [],
   proteccionGeneral,
   alimentadorLargoM,
+  cajetin,
+  icc,
 }: {
   audit: TableroAuditResult | null;
   proyecto: ProyectoRIC | null;
@@ -49,6 +60,8 @@ export default function UnilinealTablero({
   proteccionGeneral?: ProteccionGuardada;
   /** Largo declarado en «Datos»; sin él no se exporta. */
   alimentadorLargoM?: number | null;
+  cajetin?: CajetinUnilineal;
+  icc?: EstimacionIcc;
 }) {
   const entrada = useMemo(
     () =>
@@ -58,6 +71,8 @@ export default function UnilinealTablero({
             alimentadorLargoM: alimentadorLargoM ?? undefined,
             esquemaTierra: proyecto?.esquemaTierra,
             resistenciaTierraOhm: proyecto?.resistenciaTierraServicioOhm,
+            cajetin,
+            icc,
             proteccionGeneral,
             protecciones: Object.fromEntries(
               rows.map((r) => [
@@ -72,7 +87,7 @@ export default function UnilinealTablero({
             ),
           })
         : null,
-    [audit, proyecto, rows, proteccionGeneral, alimentadorLargoM],
+    [audit, proyecto, rows, proteccionGeneral, alimentadorLargoM, cajetin, icc],
   );
   const bloqueos = useMemo(
     () => (entrada ? bloqueosExportacion(entrada) : []),
@@ -146,6 +161,35 @@ export default function UnilinealTablero({
           ))}
         </ul>
       )}
+      <DetallePlegable titulo={`Simbología del esquema · ${FUENTE_SIMBOLOGIA}`}>
+        <ul className="grid gap-1 text-xs text-[var(--text-secondary)]">
+          {simbologiaUsada(entrada!).map((sm, i) => (
+            <li key={sm.id}>
+              <span className="font-mono font-bold text-[var(--text-primary)]">
+                {i + 1}. {sm.representacion}:
+              </span>{" "}
+              {sm.significado}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-[var(--text-muted)]">{NOTA_SIMBOLOGIA}</p>
+      </DetallePlegable>
+      <DetallePlegable titulo={`Conductor de protección (PE) por circuito · ${FUENTE_PE}`}>
+        <ul className="grid gap-1 text-xs text-[var(--text-secondary)]">
+          {entrada!.circuitos.map((c) => {
+            const k = criterioPE(c.seccionMm2);
+            return (
+              <li key={c.id}>
+                <span className="font-mono font-bold text-[var(--text-primary)]">
+                  {c.nombre}:
+                </span>{" "}
+                fase {k.faseMm2} mm² → PE {k.peMm2} mm² ({k.regla}) · verificar
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-xs text-[var(--text-muted)]">{NOTA_CRITERIO_PE}</p>
+      </DetallePlegable>
       <p className="text-xs text-[var(--text-muted)]">
         Generado desde el cuadro de cargas. El esquema de tierra, la resistencia
         y la sección del alimentador salen de la verificación de abajo.

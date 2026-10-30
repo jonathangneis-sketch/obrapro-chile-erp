@@ -22,6 +22,14 @@ import {
   useElectricalState,
 } from "@/hooks/useElectricalState";
 import { useDatosProyectoIng } from "@/hooks/useDatosProyectoIng";
+import { useProject } from "@/contexts/ProjectContext";
+import { formatFechaConOpciones } from "@/lib/formato";
+import type { CajetinUnilineal } from "@/lib/electrico/cajetin";
+import { iccDeclaradaKA } from "@/lib/electrico/iccTablero";
+import {
+  iccDelProyecto,
+  tipoEdificioDesdeDestino,
+} from "@/lib/electrico/memoriaExtras";
 import { construirDatosRealesRIC } from "@/lib/electrico/semillaVerificacion";
 import { useFlujoElectrico, useHallazgosRIC } from "@/hooks/useFlujoElectrico";
 import { contarPropuestos } from "@/lib/electrico/propuestaCircuitos";
@@ -31,6 +39,7 @@ import {
   pendientesProtecciones,
 } from "@/lib/electrico/protecciones";
 import {
+  condicionesAlimentador,
   largoAlimentadorM,
   pendientesElectrico,
   PASOS_ELECTRICO,
@@ -80,6 +89,45 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
   const plantilla = plantillaPorId(flujo.flujo.plantilla);
 
   const largoAlimentador = largoAlimentadorM(flujo);
+  const { activeProject } = useProject();
+  const fasesTablero = electrico.summary.systemType === "Trifásico" ? 3 : 1;
+  const condiciones = condicionesAlimentador(flujo, fasesTablero);
+  const { temperaturaAmbC, numCondDucto, declaradas } = condiciones;
+  const iccEmpalme = iccDeclaradaKA(flujo.iccEmpalmeKA);
+  const icc = useMemo(
+    () =>
+      iccDelProyecto({
+        audit: electrico.rawAudit,
+        largoAlimentadorM: largoAlimentador,
+        tipoEdificio: tipoEdificioDesdeDestino(datos.destino),
+        condiciones: { temperaturaAmbC, numCondDucto, declaradas },
+        iccEmpalmeKA: iccEmpalme,
+      }),
+    [
+      electrico.rawAudit,
+      largoAlimentador,
+      datos.destino,
+      temperaturaAmbC,
+      numCondDucto,
+      declaradas,
+      iccEmpalme,
+    ],
+  );
+  const profesional =
+    datos.profesionales.find((p) => p.nombre.trim() !== "") ??
+    datos.profesionales[0];
+  const cajetin: CajetinUnilineal = useMemo(
+    () => ({
+      proyecto: activeProject?.nombre,
+      propietario: datos.propietario,
+      profesional: profesional?.nombre,
+      registro:
+        profesional?.registro ||
+        (profesional?.licenciaClase ? `Clase ${profesional.licenciaClase}` : ""),
+      fecha: formatFechaConOpciones(new Date(), { dateStyle: "medium" }),
+    }),
+    [activeProject?.nombre, datos.propietario, profesional],
+  );
   const proteccionesPorDeclarar = useMemo(() => {
     // Solo circuitos que el motor pudo calcular: uno incompleto no tiene protección.
     const completos = new Set(
@@ -279,6 +327,11 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           licencia={flujo.licencia}
           electrico={electrico}
           largoAlimentadorM={largoAlimentador}
+          iccEmpalmeKA={flujo.iccEmpalmeKA}
+          onIccEmpalme={(valor) =>
+            actualizar({ iccEmpalmeKA: valor }, "Icc del empalme")
+          }
+          icc={icc}
         />
       )}
       {pasoActual === "revision" && (
@@ -290,6 +343,8 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           rows={electrico.rows}
           proteccionGeneral={electrico.proteccionGeneral}
           alimentadorLargoM={largoAlimentador}
+          cajetin={cajetin}
+          icc={icc}
         />
       )}
       {pasoActual === "documentos" && (
@@ -302,6 +357,8 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
             datosProyecto={datos}
             bloqueoDocumentos={bloqueoDocumentos}
             alimentadorLargoM={largoAlimentador}
+            iccEmpalmeKA={iccEmpalme}
+            condicionesAlimentador={condiciones}
           />
           <B2BPanel
             relleno="normal"

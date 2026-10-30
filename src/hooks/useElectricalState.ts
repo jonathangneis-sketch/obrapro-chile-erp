@@ -32,6 +32,7 @@ import type {
 } from "@/lib/electrico/pliegos";
 import {
   etiquetaIcu,
+  icuNumerico,
   normalizarProteccion,
   type ProteccionDeclarada,
   type ProteccionGuardada,
@@ -434,7 +435,19 @@ export interface EstadoHerramientaElectrico {
   projectInfo: ProjectInfo;
   /** Interruptor general: marca, modelo e Icu declarados. */
   proteccionGeneral?: ProteccionGuardada;
+  /** Declaraciones del tablero (RIC N°02); sin declarar = «por verificar». */
+  tableroDeclarado?: TableroDeclaradoGuardado;
 }
+
+/** Cada ítem: «si» / «no» / ausente (sin declarar). */
+export interface TableroDeclaradoGuardado {
+  omnipolar?: "si" | "no";
+  piloto?: "si" | "no";
+  instrumentos?: "si" | "no";
+}
+
+const aBooleano = (v: "si" | "no" | undefined): boolean | undefined =>
+  v === "si" ? true : v === "no" ? false : undefined;
 
 const DEFAULT_ESTADO: EstadoHerramientaElectrico = {
   rows: DEFAULT_ROWS,
@@ -446,7 +459,13 @@ const DEFAULT_ESTADO: EstadoHerramientaElectrico = {
  * Una fila sin cantidad, potencia o largo no entra: antes entraba como
  * -1 × -1 = 1 W y sumaba potencia que nadie declaró.
  */
-export function entradaTableroDesdeFilas(rows: readonly CircuitRow[]): {
+export function entradaTableroDesdeFilas(
+  rows: readonly CircuitRow[],
+  declaraciones: {
+    tablero?: TableroDeclaradoGuardado;
+    proteccionGeneral?: ProteccionGuardada;
+  } = {},
+): {
   engineInput: RICTableroInput;
   hasTrifasico: boolean;
 } {
@@ -456,6 +475,13 @@ export function entradaTableroDesdeFilas(rows: readonly CircuitRow[]): {
       id: "main-tablero",
       name: "Tablero Principal",
       phases: (hasTrifasico ? 3 : 1) as 1 | 3,
+      declarado: {
+        omnipolar: aBooleano(declaraciones.tablero?.omnipolar),
+        piloto: aBooleano(declaraciones.tablero?.piloto),
+        instrumentos: aBooleano(declaraciones.tablero?.instrumentos),
+        icuGeneralKA:
+          icuNumerico(declaraciones.proteccionGeneral?.icuKA) ?? undefined,
+      },
       // Una fila sin cantidad, potencia o largo no se calcula: antes entraba al
       // motor como -1 × -1 = 1 W y sumaba potencia que nadie declaró.
       circuits: rows
@@ -464,7 +490,7 @@ export function entradaTableroDesdeFilas(rows: readonly CircuitRow[]): {
             r.type !== CircuitType.Empalme &&
             parseInputSafe(r.quantity) >= 1 &&
             parseInputSafe(r.powerW) > 0 &&
-            parseInputSafe(r.lengthM) >= 0,
+            parseInputSafe(r.lengthM) > 0,
         )
         .map((r) => ({
           id: r.id,
@@ -481,7 +507,7 @@ export function entradaTableroDesdeFilas(rows: readonly CircuitRow[]): {
                     : ("ENCHUFES" as const),
           powerWatts:
             parseInputSafe(r.powerW) * (parseInputSafe(r.quantity) || 1),
-          lengthMeters: parseInputSafe(r.lengthM) || 10,
+          lengthMeters: parseInputSafe(r.lengthM),
           location: "INTERIOR" as const,
           phases: normalizarFase(r.phases),
           cantidadCentros: parseInputSafe(r.quantity) || 1,
@@ -528,6 +554,7 @@ export function useElectricalState(externalProjectId?: string) {
     rows = [],
     projectInfo = DEFAULT_PROJECT_INFO,
     proteccionGeneral,
+    tableroDeclarado,
   } = estado || {};
 
   // ── Row mutations ─────────────────────────────────────────────────────────
@@ -608,6 +635,19 @@ export function useElectricalState(externalProjectId?: string) {
     );
   };
 
+  const handleUpdateTableroDeclarado = (
+    campo: keyof TableroDeclaradoGuardado,
+    valor: "si" | "no" | undefined,
+  ) => {
+    setEstado(
+      (prev) => ({
+        ...prev,
+        tableroDeclarado: { ...(prev.tableroDeclarado ?? {}), [campo]: valor },
+      }),
+      "Declaración del tablero",
+    );
+  };
+
   const saveProjectInfo = (info: ProjectInfo) => {
     setEstado(
       (prev) => ({ ...prev, projectInfo: info }),
@@ -618,7 +658,10 @@ export function useElectricalState(externalProjectId?: string) {
   // ── Deterministic computation (memoized) ──────────────────────────────────
 
   const { calculatedCircuits, summary, rawAudit } = useMemo(() => {
-    const { engineInput, hasTrifasico } = entradaTableroDesdeFilas(rows);
+    const { engineInput, hasTrifasico } = entradaTableroDesdeFilas(rows, {
+      tablero: tableroDeclarado,
+      proteccionGeneral,
+    });
     const systemVoltage = hasTrifasico
       ? SYSTEM_VOLTAGE_TRI
       : SYSTEM_VOLTAGE_MONO;
@@ -632,7 +675,7 @@ export function useElectricalState(externalProjectId?: string) {
       const q = parseInputSafe(r.quantity);
       const p = parseInputSafe(r.powerW);
       const l = parseInputSafe(r.lengthM);
-      const invalid = q < 1 || p <= 0 || l < 0;
+      const invalid = q < 1 || p <= 0 || l <= 0;
 
       const comp = audit.computedTablero.circuits.find((c) => c.id === r.id);
       const res = audit.circuitResults.find((c) => c.circuitId === r.id);
@@ -736,7 +779,7 @@ export function useElectricalState(externalProjectId?: string) {
     };
 
     return { calculatedCircuits: calcCircs, summary, rawAudit: audit };
-  }, [rows]);
+  }, [rows, tableroDeclarado, proteccionGeneral]);
 
   // ─── Voltage drop helper (exposed for PDF / external use) ────────────────
   const computeCircuitVoltageDrop = useCallback(
@@ -767,6 +810,8 @@ export function useElectricalState(externalProjectId?: string) {
     saveProjectInfo,
     proteccionGeneral,
     handleUpdateProteccionGeneral,
+    tableroDeclarado,
+    handleUpdateTableroDeclarado,
     persistRows,
     computeCircuitVoltageDrop,
   };

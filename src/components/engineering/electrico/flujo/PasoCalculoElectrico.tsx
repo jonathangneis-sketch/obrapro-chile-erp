@@ -28,6 +28,16 @@ import {
   normalizarProteccion,
   proteccionCompleta,
 } from "@/lib/electrico/protecciones";
+import { B2BField } from "@/components/b2b/B2BField";
+import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
+import type { TableroDeclaradoGuardado } from "@/hooks/useElectricalState";
+import type { EstadoFlujoElectrico } from "@/lib/electrico/flujo";
+import {
+  contrastarIcu,
+  hayIcuInsuficiente,
+  iccDeclaradaKA,
+  type EstimacionIcc,
+} from "@/lib/electrico/iccTablero";
 
 type Electrico = ReturnType<typeof useElectricalState>;
 
@@ -72,17 +82,73 @@ function CampoProteccion({
   );
 }
 
+const OPCIONES_DECLARACION: { valor: "" | "si" | "no"; texto: string }[] = [
+  { valor: "", texto: "Sin declarar" },
+  { valor: "si", texto: "Sí, se instala" },
+  { valor: "no", texto: "No se instala" },
+];
+
+const DECLARACIONES_TABLERO: {
+  campo: keyof TableroDeclaradoGuardado;
+  etiqueta: string;
+  ref: string;
+}[] = [
+  { campo: "omnipolar", etiqueta: "Interruptor general omnipolar", ref: "RIC N°02 6.6.2" },
+  { campo: "piloto", etiqueta: "Luz piloto por fase", ref: "RIC N°02 6.2.14" },
+  { campo: "instrumentos", etiqueta: "Instrumentos de medida V e I", ref: "RIC N°02 6.2.13" },
+];
+
+function TableroDeclaraciones({ electrico }: { electrico: Electrico }) {
+  return (
+    <div className="grid gap-3 @lg:grid-cols-3">
+      {DECLARACIONES_TABLERO.map((d) => (
+        <B2BField
+          key={d.campo}
+          id={`el-tablero-${d.campo}`}
+          label={`${d.etiqueta} (${d.ref})`}
+        >
+          <B2BSelect
+            value={electrico.tableroDeclarado?.[d.campo] ?? ""}
+            onChange={(e) =>
+              electrico.handleUpdateTableroDeclarado(
+                d.campo,
+                e.target.value === "si" || e.target.value === "no"
+                  ? e.target.value
+                  : undefined,
+              )
+            }
+          >
+            {OPCIONES_DECLARACION.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.texto}
+              </option>
+            ))}
+          </B2BSelect>
+        </B2BField>
+      ))}
+    </div>
+  );
+}
+
 export default function PasoCalculoElectrico({
   projectId,
   licencia,
   electrico,
   largoAlimentadorM = null,
+  iccEmpalmeKA = "",
+  onIccEmpalme,
+  icc = null,
 }: {
   projectId: string;
   licencia: ClaseLicencia;
   electrico: Electrico;
   /** Largo declarado en «Datos»; null = falta (se avisa y se bloquean los documentos). */
   largoAlimentadorM?: number | null;
+  /** Icc del empalme (texto) que informa la distribuidora. */
+  iccEmpalmeKA?: EstadoFlujoElectrico["iccEmpalmeKA"];
+  onIccEmpalme?: (valor: string) => void;
+  /** Icc estimada en el tablero con lo declarado. */
+  icc?: EstimacionIcc | null;
 }) {
   const { summary, calculatedCircuits } = electrico;
   const general = normalizarProteccion(electrico.proteccionGeneral, false);
@@ -108,6 +174,25 @@ export default function PasoCalculoElectrico({
       ),
     })),
   );
+  const contraste = icc
+    ? contrastarIcu(icc, [
+        { nombre: "General", proteccion: general },
+        ...electrico.rows
+          .filter((r) => r.protIcuKA !== undefined)
+          .map((r) => ({
+            nombre: r.ubicacion?.trim() || r.type,
+            proteccion: normalizarProteccion(
+              {
+                marca: r.protMarca,
+                modelo: r.protModelo,
+                icuKA: r.protIcuKA,
+                curva: r.protCurva,
+              },
+              false,
+            ),
+          })),
+      ])
+    : [];
   const [vista, setVista] = useState<"resumen" | "anexo">("resumen");
   if (calculatedCircuits.length === 0) {
     return (
@@ -254,6 +339,49 @@ export default function PasoCalculoElectrico({
             coordinación (RIC N°02).
           </p>
         )}
+      </B2BPanel>
+
+      <B2BPanel relleno="normal" className="grid gap-3">
+        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          Cortocircuito · RIC N°18 6.2.3.2.7{" "}
+          <span className="font-normal text-[var(--text-muted)]">
+            {iccDeclaradaKA(iccEmpalmeKA) === null ? "(por declarar)" : "(estimación)"}
+          </span>
+        </h3>
+        <B2BField
+          id="el-icc-empalme"
+          label="Icc en el empalme (kA)"
+          help="La informa la empresa distribuidora. Con ella se estima la Icc en el tablero y se contrasta con el Icu de cada protección."
+          error={
+            iccEmpalmeKA.trim() !== "" && iccDeclaradaKA(iccEmpalmeKA) === null
+              ? "Indica un número mayor que 0."
+              : undefined
+          }
+        >
+          <B2BInput
+            inputMode="decimal"
+            placeholder="Por declarar"
+            value={iccEmpalmeKA}
+            onChange={(e) => onIccEmpalme?.(e.target.value)}
+          />
+        </B2BField>
+        {icc && (
+          <p className="text-xs text-[var(--text-secondary)]">{icc.descripcion}</p>
+        )}
+        {contraste
+          .filter((c) => c.estado === "insuficiente")
+          .map((c) => (
+            <p key={c.nombre} className="text-xs text-[var(--status-warning)]">
+              {c.mensaje}
+            </p>
+          ))}
+        {icc?.iccTableroKA != null && !hayIcuInsuficiente(contraste) && (
+          <p className="text-xs text-[var(--text-muted)]">
+            Los Icu declarados no son menores que la Icc estimada. Es una
+            estimación de apoyo: verifica con la Icc que informe la distribuidora.
+          </p>
+        )}
+        <TableroDeclaraciones electrico={electrico} />
       </B2BPanel>
 
       <div className="grid gap-3">

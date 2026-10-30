@@ -29,6 +29,19 @@ import {
   type ProteccionDeclarada,
 } from "@/lib/electrico/protecciones";
 import { cuadroCargasAnexo184 } from "@/lib/electrico/cuadroAnexo184";
+import { sanearParaPdf } from "@/lib/electrico/textoPdf";
+import { camposCajetin } from "@/lib/electrico/cajetin";
+import { criterioPE, FUENTE_PE, NOTA_CRITERIO_PE } from "@/lib/electrico/criterioPE";
+import {
+  contrastarIcu,
+  type EstimacionIcc,
+} from "@/lib/electrico/iccTablero";
+import {
+  FUENTE_SIMBOLOGIA,
+  NOTA_SIMBOLOGIA,
+  simbologiaUsada,
+} from "@/lib/electrico/simbologia";
+import { entradaUnilinealDesdeAuditoria } from "@/lib/electrico/unilineal";
 
 // ── Payloads de cálculos complementarios ─────────────────────────────────────
 
@@ -115,6 +128,15 @@ export interface ElectricalMemoPayload {
   proteccionGeneral?: ProteccionDeclarada;
   /** Protección declarada por id de circuito del `auditResult`. */
   protecciones?: Record<string, ProteccionDeclarada | undefined>;
+  /** Icc estimada en el tablero a partir de la Icc declarada del empalme. */
+  icc?: EstimacionIcc;
+  /** Condiciones con que se calculó el alimentador (RIC N°04). */
+  alimentadorCondiciones?: {
+    temperaturaAmbC: number;
+    numCondDucto: number;
+    /** false = no se declararon y se usaron los valores de partida. */
+    declaradas: boolean;
+  };
   conductorData?: ConductorPdfData;
   caidaData?: CaidaPdfData;
   ilumData?: IlumPdfData;
@@ -141,8 +163,32 @@ export interface ElectricalMemoPayload {
 
 export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayload> {
   private pageCount = 0;
+  /** Datos de la memoria en curso: lo usa `writeSection` para cortar página con encabezado. */
+  private datosActuales: ElectricalMemoPayload | null = null;
+
+  /**
+   * Las fuentes estándar de jsPDF no traen «≤», «≥», «→», «Ω»… y los dibujan
+   * como basura. Se sanea todo texto que pase por `text` y `splitTextToSize`
+   * (autoTable incluido), una sola vez por documento.
+   */
+  private sanearTextoDelDocumento() {
+    const doc = this.doc as unknown as {
+      text: (...a: unknown[]) => unknown;
+      splitTextToSize: (...a: unknown[]) => unknown;
+      __textoSaneado?: boolean;
+    };
+    if (doc.__textoSaneado) return;
+    doc.__textoSaneado = true;
+    const text = doc.text.bind(this.doc);
+    const dividir = doc.splitTextToSize.bind(this.doc);
+    doc.text = (t: unknown, ...resto: unknown[]) => text(sanearParaPdf(t), ...resto);
+    doc.splitTextToSize = (t: unknown, ...resto: unknown[]) =>
+      dividir(sanearParaPdf(t), ...resto);
+  }
 
   public generate(data: ElectricalMemoPayload): jsPDF {
+    this.sanearTextoDelDocumento();
+    this.datosActuales = data;
     this.renderPortada(data);
     this.renderIndice(data);
     this.renderCapitulo1(data);
@@ -375,16 +421,45 @@ VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
     yPos: number,
     isSub: boolean = false,
   ): number {
+    const LIMITE = 280;
+    const INTERLINEA = 4.5;
+    const data = this.datosActuales;
+    const nuevaPagina = (): number => {
+      this.doc.addPage();
+      if (data) this.drawHeader(data);
+      return 40;
+    };
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(10);
+    const lines: string[] = this.doc.splitTextToSize(content.toUpperCase(), 170);
+
+    let y = yPos;
+    // El título no queda huérfano: va con al menos 3 líneas de su texto.
+    const minimo = (isSub ? 10 : 12) + Math.min(lines.length, 3) * INTERLINEA;
+    if (data && y + minimo > LIMITE) y = nuevaPagina();
+
     this.doc.setFont("courier", "bold");
     this.doc.setFontSize(isSub ? 11 : 14);
-    this.doc.text(title.toUpperCase(), 20, yPos);
+    this.doc.text(title.toUpperCase(), 20, y);
     this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);
 
-    // Process markdown-like bold for formulas
-    const lines = this.doc.splitTextToSize(content.toUpperCase(), 170);
-    this.doc.text(lines, 20, yPos + (isSub ? 6 : 8));
-    return yPos + (isSub ? 10 : 12) + lines.length * 4.5;
+    let yTexto = y + (isSub ? 6 : 8);
+    let restantes = lines;
+    while (restantes.length > 0) {
+      const cabe = Math.max(1, Math.floor((LIMITE - yTexto) / INTERLINEA));
+      const tramo = restantes.slice(0, cabe);
+      this.doc.text(tramo, 20, yTexto);
+      restantes = restantes.slice(cabe);
+      if (restantes.length > 0 && data) {
+        yTexto = nuevaPagina();
+        this.doc.setFont("courier", "normal");
+        this.doc.setFontSize(10);
+      } else {
+        yTexto += tramo.length * INTERLINEA;
+      }
+    }
+    return yTexto + 4;
   }
 
   /** Salta de página si quedan menos de `alto` mm útiles. */
@@ -492,7 +567,7 @@ ${calcI}
 
 B) Selección de la Sección del Conductor por Capacidad de Transporte
 De acuerdo a la Tabla 4.4 del Pliego RIC N°04, se selecciona un conductor libre de halógenos de sección ${alim.seccionMm2} mm².
-Aplicando los factores de corrección por temperatura${alim.factorTemperatura !== undefined ? ` (ft = ${alim.factorTemperatura.toFixed(2)}, Tabla 4.7)` : ""} y agrupamiento${alim.factorAgrupamiento !== undefined ? ` (fn = ${alim.factorAgrupamiento.toFixed(2)}, Tabla 4.6)` : ""}, se obtiene una capacidad corregida (Iz) de ${alim.izCorregidaA.toFixed(2)} A. Largo del alimentador declarado: ${data.alimentadorLargoM ?? "por declarar"} m.
+Aplicando los factores de corrección por temperatura${alim.factorTemperatura !== undefined ? ` (ft = ${alim.factorTemperatura.toFixed(2)}, Tabla 4.7)` : ""} y agrupamiento${alim.factorAgrupamiento !== undefined ? ` (fn = ${alim.factorAgrupamiento.toFixed(2)}, Tabla 4.6)` : ""}, se obtiene una capacidad corregida (Iz) de ${alim.izCorregidaA.toFixed(2)} A. Largo del alimentador declarado: ${data.alimentadorLargoM ?? "por declarar"} m. Condiciones del cálculo: ${data.alimentadorCondiciones ? `${data.alimentadorCondiciones.temperaturaAmbC} °C y ${data.alimentadorCondiciones.numCondDucto} conductores con carga en el ducto${data.alimentadorCondiciones.declaradas ? " (declarados por el proyectista)" : " (valores de partida: no se declararon; verificar)"}` : "por declarar"}.
 Evaluación: Iz (${alim.izCorregidaA.toFixed(2)} A) ${alim.izCorregidaA >= alim.corrienteA ? "≥" : "<"} Ib (${alim.corrienteA.toFixed(2)} A) → ${alim.izCorregidaA >= alim.corrienteA ? "CUMPLE" : "NO CUMPLE"}.`,
         y,
         true,
@@ -555,7 +630,7 @@ ${textoTotal}`,
 
     y = this.asegurarEspacio(data, y, 60);
     y = this.writeSection(
-      "6.2.3.2.7 Poder de Corte de las Protecciones (pendiente de Icc real)",
+      "6.2.3.2.7 Poder de Corte de las Protecciones",
       this.textoPoderDeCorte(data),
       y,
       true,
@@ -585,7 +660,7 @@ Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de 
     }
   }
 
-  /** Texto del 6.2.3.2.7 a partir de lo declarado: nunca se supone un Icu. */
+  /** Texto del 6.2.3.2.7 a partir de lo declarado: nunca se supone un Icu ni una Icc. */
   private textoPoderDeCorte(data: ElectricalMemoPayload): string {
     const g = data.proteccionGeneral;
     const declaradas = Object.values(data.protecciones ?? {}).filter(
@@ -595,10 +670,33 @@ Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de 
     const lineaG = g
       ? `• Interruptor general: ${etiquetaMarcaModelo(g)}, ${etiquetaIcu(g)}.`
       : `• Interruptor general: marca, modelo e Icu ${POR_DECLARAR}.`;
-    return `El poder de corte (Icu) de cada protección lo declara el proyectista según el equipo que se instalará; esta memoria NO lo supone ni lo calcula.
+    const icc = data.icc;
+    const lineaIcc = !icc
+      ? "• Icc en el empalme: por declarar. La informa la empresa distribuidora; sin ella esta memoria no estima la Icc en el tablero."
+      : `• ${icc.descripcion}`;
+    let contraste = "";
+    if (icc && data.auditResult) {
+      const filas = [
+        { nombre: "General", proteccion: g ?? normalizarProteccion(undefined, false) },
+        ...data.auditResult.computedTablero.circuits.map((c) => ({
+          nombre: c.name || c.id,
+          proteccion:
+            data.protecciones?.[c.id] ??
+            normalizarProteccion(undefined, c.type === "ALUMBRADO"),
+        })),
+      ];
+      const malas = contrastarIcu(icc, filas).filter((x) => x.estado === "insuficiente");
+      if (malas.length > 0) {
+        contraste = `\n• Icu INSUFICIENTE según la estimación en: ${malas.map((m) => m.nombre).join(", ")}. Reespecificar o coordinar con la protección aguas arriba (filiación) antes de tramitar el TE-1.`;
+      } else if (icc.iccTableroKA !== null) {
+        contraste = "\n• Los Icu declarados no son menores que la Icc estimada; es una estimación de apoyo: verificar con la Icc que informe la distribuidora.";
+      }
+    }
+    return `El poder de corte (Icu) de cada protección lo declara el proyectista según el equipo que se instalará; esta memoria NO lo supone.
 ${lineaG}
 • Protecciones de circuitos con Icu declarado: ${declaradas} de ${total}.
-La corriente de cortocircuito (Icc) en el punto de empalme la informa la empresa distribuidora; si es mayor que el Icu declarado de cualquier protección, esa protección debe reespecificarse antes de tramitar el TE-1.`;
+${lineaIcc}${contraste}
+La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es mayor que el Icu declarado de cualquier protección, esa protección debe reespecificarse antes de tramitar el TE-1.`;
   }
 
   /** Tablas de ampacidad (RIC N°04) y de protecciones declaradas por circuito. */
@@ -708,6 +806,122 @@ La corriente de cortocircuito (Icc) en el punto de empalme la informa la empresa
     );
     this.doc.text(nota, 20, y + 3);
     return y + 6 + nota.length * 3.4;
+  }
+
+  /** Cajetín del unilineal: proyecto, propietario, profesional, lámina, fecha. */
+  private dibujarCajetin(data: ElectricalMemoPayload, y: number): number {
+    const campos = camposCajetin({
+      proyecto: data.projectName,
+      propietario: data.propietario?.nombre,
+      profesional: data.profesional?.nombre,
+      registro: data.profesional?.reg,
+      fecha: data.date,
+    });
+    const x0 = 20;
+    const ancho = 170;
+    const fh = 8;
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.rect(x0, y, ancho, fh * 3);
+    this.doc.line(x0 + ancho / 2, y, x0 + ancho / 2, y + fh * 3);
+    this.doc.line(x0, y + fh, x0 + ancho, y + fh);
+    this.doc.line(x0, y + fh * 2, x0 + ancho, y + fh * 2);
+    this.doc.setFontSize(7);
+    campos.forEach((c, i) => {
+      const col = i % 2;
+      const fila = Math.floor(i / 2);
+      this.doc.setFont("courier", "bold");
+      const etiqueta = `${c.etiqueta.toUpperCase()}: `;
+      const x = x0 + col * (ancho / 2) + 2;
+      const yt = y + fila * fh + 5;
+      this.doc.text(etiqueta, x, yt);
+      this.doc.setFont("courier", "normal");
+      const resto = this.doc.splitTextToSize(
+        c.valor.toUpperCase(),
+        ancho / 2 - 6 - this.doc.getTextWidth(etiqueta),
+      )[0];
+      this.doc.text(resto, x + this.doc.getTextWidth(etiqueta), yt);
+    });
+    return y + fh * 3 + 4;
+  }
+
+  /** Página de simbología y criterio del PE del unilineal (RIC N°18 6.3.9 / N°06). */
+  private renderSimbologiaYCriterios(data: ElectricalMemoPayload) {
+    const audit = data.auditResult;
+    if (!audit || audit.computedTablero.circuits.length === 0) return;
+    this.doc.addPage();
+    this.drawHeader(data);
+    let y = 40;
+    const entrada = entradaUnilinealDesdeAuditoria(audit, {});
+    const estilo = {
+      font: "courier",
+      fontSize: 7,
+      cellPadding: 2,
+      lineWidth: 0.3,
+      lineColor: [0, 0, 0] as [number, number, number],
+      textColor: [0, 0, 0] as [number, number, number],
+    };
+    const cabeza = {
+      font: "courier",
+      fillColor: [0, 0, 0] as [number, number, number],
+      textColor: 255,
+      fontSize: 6.5,
+      fontStyle: "bold" as const,
+    };
+
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.text(`SIMBOLOGÍA DEL ESQUEMA UNILINEAL (${FUENTE_SIMBOLOGIA})`, 20, y);
+    autoTable(this.doc, {
+      startY: y + 3,
+      head: [["SÍMBOLO", "REPRESENTACIÓN", "SIGNIFICADO"]],
+      body: simbologiaUsada(entrada).map((sm, i) => [
+        String(i + 1),
+        sm.representacion.toUpperCase(),
+        sm.significado.toUpperCase(),
+      ]),
+      theme: "grid",
+      styles: estilo,
+      headStyles: cabeza,
+      columnStyles: { 0: { cellWidth: 16 }, 1: { cellWidth: 52 } },
+    });
+    y =
+      (this.doc as unknown as { lastAutoTable: { finalY: number } })
+        .lastAutoTable.finalY + 3;
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(8);
+    const notaSim = this.doc.splitTextToSize(NOTA_SIMBOLOGIA.toUpperCase(), 170);
+    this.doc.text(notaSim, 20, y + 3);
+    y += 8 + notaSim.length * 3.4;
+
+    y = this.asegurarEspacio(data, y, 50);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.text(`CONDUCTOR DE PROTECCIÓN (PE) POR CIRCUITO (${FUENTE_PE})`, 20, y);
+    autoTable(this.doc, {
+      startY: y + 3,
+      head: [["CIRCUITO", "FASE (MM²)", "PE (MM²)", "CRITERIO", "ESTADO"]],
+      body: audit.computedTablero.circuits.map((c) => {
+        const k = criterioPE(c.sectionMm2);
+        return [
+          (c.name || c.id).toUpperCase(),
+          String(k.faseMm2),
+          String(k.peMm2),
+          k.regla.toUpperCase(),
+          "VERIFICAR",
+        ];
+      }),
+      theme: "grid",
+      styles: estilo,
+      headStyles: cabeza,
+    });
+    y =
+      (this.doc as unknown as { lastAutoTable: { finalY: number } })
+        .lastAutoTable.finalY + 3;
+    y = this.asegurarEspacio(data, y, 24);
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(8);
+    const notaPE = this.doc.splitTextToSize(NOTA_CRITERIO_PE.toUpperCase(), 170);
+    this.doc.text(notaPE, 20, y + 3);
   }
 
   private renderCapitulo3(data: ElectricalMemoPayload) {
@@ -1566,6 +1780,9 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
     this.doc.line(18, 233, 32, 233);
     this.doc.line(22, 236, 28, 236);
     this.doc.text("Puesta a Tierra", 10, 242);
+
+    this.dibujarCajetin(data, 250);
+    this.renderSimbologiaYCriterios(data);
   }
 
   /**

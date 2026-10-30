@@ -32,13 +32,19 @@ export interface RicRuleContext {
     tipo: string;
     ip: string;
     altura: number;
-    omnipolar: boolean;
-    piloto: boolean;
-    instrumentos: boolean;
+    /**
+     * Declaraciones del proyectista sobre el tablero. `undefined` = sin declarar:
+     * la regla queda «por verificar», nunca se da por cumplida.
+     */
+    omnipolar: boolean | undefined;
+    piloto: boolean | undefined;
+    instrumentos: boolean | undefined;
     itm_general: number;
-    icu_gen: number;
+    /** Icu del general declarado (kA); null = sin declarar (no se supone). */
+    icu_gen: number | null;
   };
-  empalme: { icc_valor: number; icc_origen: string };
+  /** Icc en el empalme informada por la distribuidora (kA); null = sin declarar. */
+  empalme: { icc_valor: number | null; icc_origen: string };
   sistema: { tipo_uso: string };
   meta: { tipo_trabajo: string; licencia: string };
 }
@@ -59,7 +65,8 @@ export const RIC_REGLAS: RicRule[] = [
       const reserva = Math.ceil(ctx.tot.n * 0.25);
       return {
         ok: true,
-        msg: `Reserva 25% exigida: prever ${reserva} módulo(s) libres en total.`,
+        warn: true,
+        msg: `Reserva 25% exigida: prever ${reserva} módulo(s) libres en total (se confirma en el armado del tablero).`,
         det: `RIC N°02 6.1.16.3: se debe dejar espacio libre disponible para futuras ampliaciones de al menos un 25%.`
       };
     }
@@ -76,8 +83,17 @@ export const RIC_REGLAS: RicRule[] = [
     eval: (ctx) => {
       const n = ctx.tot.n;
       if (n <= 3) return { ok: true, msg: `Tablero domiciliario de ${n} circuitos: omnipolar general no exigido (excepción ≤3 circuitos).`, det: "" };
+      if (ctx.tablero.omnipolar === undefined) {
+        return {
+          ok: true,
+          warn: true,
+          supuesto: true,
+          msg: `Interruptor general omnipolar por verificar: obligatorio con ${n}>3 circuitos y aún no se declara.`,
+          det: `Declararlo en «Cálculo». Excepción solo para domiciliarios hasta 3 circuitos.`
+        };
+      }
       return {
-        ok: !!ctx.tablero.omnipolar,
+        ok: ctx.tablero.omnipolar,
         msg: ctx.tablero.omnipolar ? `Interruptor general omnipolar declarado (corta todos los activos incl. neutro).` : `Falta interruptor general omnipolar. Obligatorio con ${n}>3 circuitos.`,
         det: `Excepción solo para domiciliarios hasta 3 circuitos.`
       };
@@ -95,8 +111,17 @@ export const RIC_REGLAS: RicRule[] = [
     eval: (ctx) => {
       const n = ctx.tot.n;
       if (n <= 3) return { ok: true, msg: `≤3 circuitos: luz piloto no exigida (excepción domiciliaria).`, det: "" };
+      if (ctx.tablero.piloto === undefined) {
+        return {
+          ok: true,
+          warn: true,
+          supuesto: true,
+          msg: `Luz piloto por fase por verificar: obligatoria con ${n}>3 circuitos y aún no se declara.`,
+          det: `Declararla en «Cálculo».`
+        };
+      }
       return {
-        ok: !!ctx.tablero.piloto,
+        ok: ctx.tablero.piloto,
         msg: ctx.tablero.piloto ? `Luz piloto de presencia de energía por fase declarada.` : `Falta indicador visual / luz piloto por fase. Obligatorio con ${n}>3 circuitos.`,
         det: ""
       };
@@ -132,8 +157,17 @@ export const RIC_REGLAS: RicRule[] = [
     eval: (ctx) => {
       const itmGeneral = ctx.tablero.itm_general || 0;
       if (itmGeneral < 100) return null;
+      if (ctx.tablero.instrumentos === undefined) {
+        return {
+          ok: true,
+          warn: true,
+          supuesto: true,
+          msg: `Instrumentos de medida (V e I por fase) por verificar: exigidos con general ≥100 A y aún no se declaran.`,
+          det: `Declararlos en «Cálculo».`
+        };
+      }
       return {
-        ok: !!ctx.tablero.instrumentos,
+        ok: ctx.tablero.instrumentos,
         msg: ctx.tablero.instrumentos ? `Instrumentos de medida (V e I por fase) declarados.` : `Tablero ≥100 A: deben instalarse instrumentos de medida de tensión y corriente por fase.`,
         det: ""
       };

@@ -30,8 +30,8 @@ describe("unilineal DXF (RIC 18 6.3.15)", () => {
     expect(dxf.endsWith("0\nENDSEC\n0\nEOF\n")).toBe(true);
     // Por circuito: 2 círculos (disyuntor y n°) + 1 de tierra + 1 del IG => 2*2+2 = 6
     expect(cuenta(dxf, "CIRCLE")).toBe(6);
-    // Por circuito 9 líneas (bajada, 4 del diferencial, bajada, 2 del disyuntor, bajada); fijas: título 1 + alimentador 1 + IG 3 + caja 4 + barra 1 + tierra 5 = 15
-    expect(cuenta(dxf, "LINE")).toBe(2 * 9 + 15);
+    // Por circuito 9 líneas (bajada, 4 del diferencial, bajada, 2 del disyuntor, bajada); fijas: título 1 + alimentador 1 + IG 3 + caja 4 + barra 1 + tierra 5 = 15; cajetín 7 (4 horizontales + 3 verticales)
+    expect(cuenta(dxf, "LINE")).toBe(2 * 9 + 15 + 7);
   });
 
   it("rotula con los valores recibidos: IG 2x25A, alimentador 4 mm2, 1x16A, 2.5 mm2 D16", () => {

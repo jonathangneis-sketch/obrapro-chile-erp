@@ -18,6 +18,7 @@ import {
   dibujarUnilineal,
   entradaUnilinealDesdeAuditoria,
 } from "@/lib/electrico/unilineal";
+import { estimarIccTablero } from "@/lib/electrico/iccTablero";
 
 const circuito = (
   id: string,
@@ -96,6 +97,12 @@ describe("Caso maqueta — vivienda 72 m², 4 circuitos", () => {
       entradaUnilinealDesdeAuditoria(audit, {
         alimentadorSeccionMm2: 6,
         alimentadorLargoM: 8,
+        icc: estimarIccTablero({
+          iccEmpalmeKA: 6,
+          alimentadorSeccionMm2: 6,
+          alimentadorLargoM: 8,
+          fases: audit.computedTablero.phases === 3 ? 3 : 1,
+        }),
         esquemaTierra: "TN-S",
         resistenciaTierraOhm: 12.2,
         proteccionGeneral: { marca: "Marca G", modelo: "G-1", icuKA: "6" },

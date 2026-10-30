@@ -185,6 +185,8 @@ export function MemoriaElectricaVista({
   datosProyecto,
   bloqueoDocumentos = null,
   alimentadorLargoM = null,
+  iccEmpalmeKA = null,
+  condicionesAlimentador,
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
@@ -199,6 +201,14 @@ export function MemoriaElectricaVista({
    * genera la memoria ni el expediente (antes se calculaba con un largo fijo).
    */
   alimentadorLargoM?: number | null;
+  /** Icc del empalme que informa la distribuidora (kA); null = sin declarar. */
+  iccEmpalmeKA?: number | null;
+  /** Temperatura y conductores del alimentador (RIC N°04), declarados o de partida. */
+  condicionesAlimentador?: {
+    temperaturaAmbC: number;
+    numCondDucto: number;
+    declaradas: boolean;
+  };
 }) {
   const { activeProject } = useProject();
   const {
@@ -314,6 +324,8 @@ export function MemoriaElectricaVista({
         },
       })),
       proteccionGeneral: electrico.proteccionGeneral,
+      iccEmpalmeKA,
+      condiciones: condicionesAlimentador,
     });
 
   const handleExportJSON = () => {

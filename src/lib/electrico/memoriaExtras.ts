@@ -18,6 +18,7 @@ import {
   type ProteccionDeclarada,
   type ProteccionGuardada,
 } from "@/lib/electrico/protecciones";
+import { estimarIccTablero, type EstimacionIcc } from "@/lib/electrico/iccTablero";
 import type {
   AlimentadorPdfData,
   ElectricalMemoPayload,
@@ -31,7 +32,12 @@ export interface FilaProteccion {
 
 export type ExtrasMemoria = Pick<
   ElectricalMemoPayload,
-  "alimentadorLargoM" | "alimentadorData" | "proteccionGeneral" | "protecciones"
+  | "alimentadorLargoM"
+  | "alimentadorData"
+  | "proteccionGeneral"
+  | "protecciones"
+  | "icc"
+  | "alimentadorCondiciones"
 >;
 
 /** Tipo de edificio del alimentador a partir del destino escrito en «Datos». */
@@ -54,6 +60,83 @@ const TIPOS_FUERZA = new Set([
   "EMERGENCIA",
 ]);
 
+/** Condiciones del alimentador (RIC N°04) con que se calcula. */
+export interface CondicionesAlimentadorCalculo {
+  temperaturaAmbC: number;
+  numCondDucto: number;
+  /** false = no se declararon y se usaron los valores de partida. */
+  declaradas: boolean;
+}
+
+/**
+ * Cálculo del alimentador con el largo declarado y la potencia real del cuadro
+ * de cargas. `null` si falta el largo (no se calcula con un largo supuesto).
+ */
+export function calcularAlimentadorDeclarado(entrada: {
+  audit: TableroAuditResult;
+  largoAlimentadorM: number | null;
+  tipoEdificio: TipoEdificio;
+  condiciones?: CondicionesAlimentadorCalculo;
+}): {
+  alimentadorData: AlimentadorPdfData;
+  condiciones: CondicionesAlimentadorCalculo;
+  fases: 1 | 3;
+} | null {
+  const { audit, largoAlimentadorM } = entrada;
+  if (!(typeof largoAlimentadorM === "number" && largoAlimentadorM > 0)) {
+    return null;
+  }
+  const t = audit.computedTablero;
+  const fases: 1 | 3 = t.phases === 3 ? 3 : 1;
+  const potenciaFuerzaW = t.circuits
+    .filter((c) => TIPOS_FUERZA.has(c.type))
+    .reduce((a, c) => a + c.powerWatts, 0);
+  const condiciones = entrada.condiciones ?? {
+    temperaturaAmbC: 25,
+    numCondDucto: fases === 3 ? 3 : 2,
+    declaradas: false,
+  };
+  const calculo = ElectricalEngine.calculateFeeder({
+    tipoEdificio: entrada.tipoEdificio,
+    potenciaTotalW: audit.potenciaTotalWatts,
+    potenciaFuerzaW,
+    longitudM: largoAlimentadorM,
+    fases,
+    temperaturaAmbC: condiciones.temperaturaAmbC,
+    numCondDucto: condiciones.numCondDucto,
+  });
+  return {
+    alimentadorData: {
+      ...calculo,
+      tipoEdificio: entrada.tipoEdificio,
+      potenciaTotalW: audit.potenciaTotalWatts,
+      fases,
+    },
+    condiciones,
+    fases,
+  };
+}
+
+/** Icc estimada en el tablero con lo declarado; sin Icc de empalme queda «por declarar». */
+export function iccDelProyecto(entrada: {
+  audit: TableroAuditResult | null;
+  largoAlimentadorM: number | null;
+  tipoEdificio: TipoEdificio;
+  condiciones?: CondicionesAlimentadorCalculo;
+  iccEmpalmeKA: number | null;
+}): EstimacionIcc {
+  const fases: 1 | 3 = entrada.audit?.computedTablero.phases === 3 ? 3 : 1;
+  const alim = entrada.audit
+    ? calcularAlimentadorDeclarado({ ...entrada, audit: entrada.audit })
+    : null;
+  return estimarIccTablero({
+    iccEmpalmeKA: entrada.iccEmpalmeKA,
+    alimentadorSeccionMm2: alim?.alimentadorData.seccionMm2 ?? null,
+    alimentadorLargoM: entrada.largoAlimentadorM,
+    fases,
+  });
+}
+
 /**
  * Extras de la memoria. Devuelve `null` si falta el largo del alimentador:
  * la memoria no se genera sin él.
@@ -64,39 +147,28 @@ export function extrasMemoria(entrada: {
   tipoEdificio: TipoEdificio;
   filas: readonly FilaProteccion[];
   proteccionGeneral?: ProteccionGuardada;
+  /** Icc del empalme que informa la distribuidora (kA); null = sin declarar. */
+  iccEmpalmeKA?: number | null;
+  /** Condiciones del alimentador; sin ellas, 25 °C y 2/3 conductores (se rotula). */
+  condiciones?: CondicionesAlimentadorCalculo;
 }): ExtrasMemoria | null {
-  const { audit, largoAlimentadorM } = entrada;
-  if (!(typeof largoAlimentadorM === "number" && largoAlimentadorM > 0)) {
-    return null;
-  }
-  const t = audit.computedTablero;
-  const fases: 1 | 3 = t.phases === 3 ? 3 : 1;
-  const potenciaFuerzaW = t.circuits
-    .filter((c) => TIPOS_FUERZA.has(c.type))
-    .reduce((a, c) => a + c.powerWatts, 0);
-  const calculo = ElectricalEngine.calculateFeeder({
-    tipoEdificio: entrada.tipoEdificio,
-    potenciaTotalW: audit.potenciaTotalWatts,
-    potenciaFuerzaW,
-    longitudM: largoAlimentadorM,
-    fases,
-    temperaturaAmbC: 25,
-    numCondDucto: fases === 3 ? 3 : 2,
-  });
-  const alimentadorData: AlimentadorPdfData = {
-    ...calculo,
-    tipoEdificio: entrada.tipoEdificio,
-    potenciaTotalW: audit.potenciaTotalWatts,
-    fases,
-  };
+  const alim = calcularAlimentadorDeclarado(entrada);
+  if (alim === null || entrada.largoAlimentadorM === null) return null;
   const protecciones: Record<string, ProteccionDeclarada> = {};
   for (const f of entrada.filas) {
     protecciones[f.id] = normalizarProteccion(f.proteccion, f.esAlumbrado);
   }
   return {
-    alimentadorLargoM: largoAlimentadorM,
-    alimentadorData,
+    alimentadorLargoM: entrada.largoAlimentadorM,
+    alimentadorData: alim.alimentadorData,
     proteccionGeneral: normalizarProteccion(entrada.proteccionGeneral, false),
     protecciones,
+    alimentadorCondiciones: alim.condiciones,
+    icc: estimarIccTablero({
+      iccEmpalmeKA: entrada.iccEmpalmeKA ?? null,
+      alimentadorSeccionMm2: alim.alimentadorData.seccionMm2,
+      alimentadorLargoM: entrada.largoAlimentadorM,
+      fases: alim.fases,
+    }),
   };
 }

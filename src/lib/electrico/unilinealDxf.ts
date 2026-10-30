@@ -14,6 +14,8 @@ import {
   type EntradaUnilineal,
 } from "@/lib/electrico/unilineal";
 import { AVISO_BORRADOR_ASCII } from "@/lib/electrico/avisoBorrador";
+import { camposCajetin } from "@/lib/electrico/cajetin";
+import { FUENTE_PE } from "@/lib/electrico/criterioPE";
 import {
   etiquetaCurvaIcu,
   etiquetaMarcaModelo,
@@ -41,6 +43,7 @@ function ascii(s: string): string {
     .replace(/[̀-ͯ]/g, "")
     .replace(/²/g, "2")
     .replace(/Ω/g, "Ohm")
+    .replace(/°/g, "")
     .replace(/[^\x20-\x7e]/g, "?")
     .replace(/\s+/g, " ")
     .trim();
@@ -143,6 +146,30 @@ export function unilinealADxf(e: EntradaUnilineal): UnilinealDxf {
   );
 
   T(X0, 1, 1.8, AVISO_BORRADOR_ASCII);
+
+  // Criterio del PE e Icc
+  T(X0, -4, 1.8, `PE por circuito: criterio ${FUENTE_PE} (propuesta, verificar RIC N06)`);
+  const iccKa = e.icc?.iccTableroKA ?? null;
+  T(X0, -9, 1.8, iccKa === null ? "Icc: por declarar (la informa la distribuidora)" : `Icc estimada en tablero ${val(iccKa)} kA (estimacion, verificar con la distribuidora)`);
+  if (iccKa === null) pendientes.push("Icc del empalme");
+
+  // Cajetin: 3 filas x 2 columnas bajo el tablero
+  const cx0 = bl;
+  const cw = br - bl;
+  const fh = 9;
+  const cy0 = -30;
+  L(cx0, cy0, cx0 + cw, cy0);
+  L(cx0, cy0 - fh, cx0 + cw, cy0 - fh);
+  L(cx0, cy0 - fh * 2, cx0 + cw, cy0 - fh * 2);
+  L(cx0, cy0 - fh * 3, cx0 + cw, cy0 - fh * 3);
+  L(cx0, cy0, cx0, cy0 - fh * 3);
+  L(cx0 + cw, cy0, cx0 + cw, cy0 - fh * 3);
+  L(cx0 + cw / 2, cy0, cx0 + cw / 2, cy0 - fh * 3);
+  camposCajetin(e.cajetin).forEach((c, i) => {
+    const fila = Math.floor(i / 2);
+    const col = i % 2;
+    T(cx0 + cw / 4 + col * (cw / 2), cy0 - fila * fh - 6, 1.8, `${c.etiqueta}: ${c.valor}`.slice(0, 48));
+  });
   const protPend = pendientesDeProtecciones(e);
   if (protPend.length > 0) pendientes.push("marca, modelo o Icu de las protecciones");
 

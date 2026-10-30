@@ -82,11 +82,27 @@ export interface RICDiferencial {
   circuitIds: string[];
 }
 
+/** Lo que el proyectista declara del tablero; `undefined` = sin declarar. */
+export interface TableroDeclarado {
+  /** Interruptor general omnipolar (RIC N°02 6.6.2). */
+  omnipolar?: boolean;
+  /** Luz piloto de presencia de energía por fase (RIC N°02 6.2.14). */
+  piloto?: boolean;
+  /** Instrumentos de medida V e I por fase (RIC N°02 6.2.13). */
+  instrumentos?: boolean;
+  /** Icu del interruptor general (kA). */
+  icuGeneralKA?: number;
+  /** Icc en el empalme informada por la distribuidora (kA). */
+  iccEmpalmeKA?: number;
+}
+
 export interface RICTableroInput {
   id: string;
   name: string;
   phases: 1 | 3;
   circuits: RICCircuitInput[];
+  /** Declaraciones del tablero; sin ellas las reglas quedan «por verificar». */
+  declarado?: TableroDeclarado;
 }
 
 export interface RICTableroComputed extends RICTableroInput {
@@ -800,13 +816,16 @@ export class ElectricalEngine {
         tipo: "distribucion",
         ip: "IP44",
         altura: 1.5,
-        omnipolar: computedCircuits.length >= 4,
-        piloto: computedCircuits.length >= 4,
-        instrumentos: corrienteTotalAmp >= 100,
+        omnipolar: input.declarado?.omnipolar,
+        piloto: input.declarado?.piloto,
+        instrumentos: input.declarado?.instrumentos,
         itm_general: empalmeAmp,
-        icu_gen: 6
+        icu_gen: input.declarado?.icuGeneralKA ?? null,
       },
-      empalme: { icc_valor: 6, icc_origen: "estimado" },
+      empalme: {
+        icc_valor: input.declarado?.iccEmpalmeKA ?? null,
+        icc_origen: input.declarado?.iccEmpalmeKA === undefined ? "sin declarar" : "distribuidora",
+      },
       sistema: { tipo_uso: "vivienda" },
       meta: { tipo_trabajo: "nueva", licencia: "D" }
     };

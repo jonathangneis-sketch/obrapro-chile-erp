@@ -19,6 +19,7 @@ import {
   evaluarLicencia,
   type ClaseLicencia,
 } from "@/lib/ingenieria/licenciaSEC";
+import { iccDeclaradaKA } from "@/lib/electrico/iccTablero";
 import {
   pendientesDatosProyecto,
   type CampoDato,
@@ -57,6 +58,9 @@ export const PASOS_ELECTRICO: readonly DefinicionPaso[] = [
     descripcion: "Memoria, cuadro de cargas y expediente.",
   },
 ];
+
+export const TEXTO_FALTA_ICC_EMPALME =
+  "Falta la Icc del empalme (la informa la distribuidora; sin ella no se contrasta el poder de corte)";
 
 export const TEXTO_FALTA_LARGO_ALIMENTADOR =
   "Falta el largo del alimentador (sin él no se verifica su caída de tensión)";
@@ -136,6 +140,31 @@ export interface EstadoFlujoElectrico {
    * alimentador y no se exportan memoria, DXF ni SVG.
    */
   alimentadorLargoM: string;
+  /**
+   * Icc trifásica (o fase-neutro en monofásico) en el empalme, en kA, que
+   * informa la distribuidora. Vacío = sin declarar: no se estima nada.
+   */
+  iccEmpalmeKA: string;
+  /** Temperatura ambiente del alimentador (°C). Vacío = valor de partida (25 °C). */
+  alimentadorTempC: string;
+  /** Conductores con carga en el ducto del alimentador. Vacío = valor de partida. */
+  alimentadorCondDucto: string;
+}
+
+/** Condiciones del alimentador (RIC N°04): lo declarado o el valor de partida. */
+export function condicionesAlimentador(
+  estado: Pick<EstadoFlujoElectrico, "alimentadorTempC" | "alimentadorCondDucto">,
+  fases: 1 | 3,
+): { temperaturaAmbC: number; numCondDucto: number; declaradas: boolean } {
+  const t = parseFloat(String(estado.alimentadorTempC ?? "").replace(",", "."));
+  const n = Math.floor(parseFloat(String(estado.alimentadorCondDucto ?? "")));
+  const tOk = Number.isFinite(t);
+  const nOk = Number.isFinite(n) && n >= 1;
+  return {
+    temperaturaAmbC: tOk ? t : 25,
+    numCondDucto: nOk ? n : fases === 3 ? 3 : 2,
+    declaradas: tOk && nOk,
+  };
 }
 
 /** Largo del alimentador como número > 0, o null si falta o es inválido. */
@@ -155,6 +184,9 @@ export function estadoElectricoInicial(): EstadoFlujoElectrico {
     distribuidora: "",
     tipoEmpalme: "",
     alimentadorLargoM: "",
+    iccEmpalmeKA: "",
+    alimentadorTempC: "",
+    alimentadorCondDucto: "",
   };
 }
 
@@ -177,7 +209,15 @@ export function normalizarEstadoElectrico(raw: unknown): EstadoFlujoElectrico {
         : typeof r.alimentadorLargoM === "number"
           ? String(r.alimentadorLargoM)
           : "",
+    iccEmpalmeKA: textoNumerico(r.iccEmpalmeKA),
+    alimentadorTempC: textoNumerico(r.alimentadorTempC),
+    alimentadorCondDucto: textoNumerico(r.alimentadorCondDucto),
   };
+}
+
+/** Acepta texto o número guardado y lo devuelve como texto editable. */
+function textoNumerico(v: unknown): string {
+  return typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
 }
 
 export type EstadoGlobalCircuitos =
@@ -277,6 +317,14 @@ export function pendientesElectrico(entrada: {
         tipo: "problema",
       });
     }
+  }
+
+  if (resumen.circuitos > 0 && iccDeclaradaKA(estado.iccEmpalmeKA) === null) {
+    pendientes.push({
+      texto: TEXTO_FALTA_ICC_EMPALME,
+      pasoId: "calculo",
+      tipo: "falta",
+    });
   }
 
   if ((resumen.proteccionesPorDeclarar ?? 0) > 0) {

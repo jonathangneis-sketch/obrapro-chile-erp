@@ -20,6 +20,9 @@
 import type { TableroAuditResult } from "@/lib/engines/electric";
 import { seccionPEProteccion } from "@/lib/electrico/pliegos/conductores";
 import { AVISO_BORRADOR_CORTO } from "@/lib/electrico/avisoBorrador";
+import { camposCajetin, type CajetinUnilineal } from "@/lib/electrico/cajetin";
+import { FUENTE_PE } from "@/lib/electrico/criterioPE";
+import type { EstimacionIcc } from "@/lib/electrico/iccTablero";
 import {
   etiquetaCurvaIcu,
   etiquetaCurvaIcuCorta,
@@ -69,6 +72,10 @@ export interface EntradaUnilineal {
   circuitos: CircuitoUnilineal[];
   esquemaTierra?: string;
   resistenciaTierraOhm?: number;
+  /** Cajetín: proyecto, propietario, profesional, lámina y fecha. */
+  cajetin?: CajetinUnilineal;
+  /** Icc estimada en el tablero (a partir de la Icc declarada del empalme). */
+  icc?: EstimacionIcc;
 }
 
 export interface Unilineal {
@@ -81,7 +88,9 @@ export interface Unilineal {
 
 const ANCHO_COLUMNA = 96;
 const MARGEN = 24;
-const ALTO = 384;
+const ALTO = 464;
+const Y_CAJETIN = 332;
+const ALTO_FILA_CAJETIN = 21;
 
 const esc = (s: string) =>
   s
@@ -121,6 +130,8 @@ export function entradaUnilinealDesdeAuditoria(
     | "alimentadorLargoM"
     | "esquemaTierra"
     | "resistenciaTierraOhm"
+    | "cajetin"
+    | "icc"
   > & {
     tablero?: string;
     /** Protecciones declaradas por id de circuito. */
@@ -138,6 +149,8 @@ export function entradaUnilinealDesdeAuditoria(
     proteccionGeneral: normalizarProteccion(extra.proteccionGeneral, false),
     esquemaTierra: extra.esquemaTierra,
     resistenciaTierraOhm: extra.resistenciaTierraOhm,
+    cajetin: extra.cajetin,
+    icc: extra.icc,
     diferenciales: t.diferenciales.map((d) => ({
       id: d.id,
       amperes: d.capacidadAmp,
@@ -340,19 +353,56 @@ export function dibujarUnilineal(e: EntradaUnilineal): Unilineal {
   const protPend = pendientesDeProtecciones(e);
   if (protPend.length > 0)
     pendientes.push("Marca, modelo o Icu de las protecciones");
+  const iccTxt = e.icc
+    ? e.icc.iccTableroKA === null
+      ? "Icc: por declarar"
+      : `Icc estimada en tablero ${num(e.icc.iccTableroKA)} kA`
+    : "Icc: por declarar";
+  if (!e.icc || e.icc.iccTableroKA === null)
+    pendientes.push("Icc del empalme (la informa la distribuidora)");
+
+  // Cajetín: 3 filas × 2 columnas, ancho completo.
+  const xCaj = MARGEN;
+  const wCaj = ancho - MARGEN * 2;
+  const campos = camposCajetin(e.cajetin);
+  partes.push(
+    `<rect x="${xCaj}" y="${Y_CAJETIN}" width="${wCaj}" height="${ALTO_FILA_CAJETIN * 3}" fill="none" stroke="currentColor" stroke-width="1.2"/>`,
+    linea(xCaj + wCaj / 2, Y_CAJETIN, xCaj + wCaj / 2, Y_CAJETIN + ALTO_FILA_CAJETIN * 3, 0.8),
+    linea(xCaj, Y_CAJETIN + ALTO_FILA_CAJETIN, xCaj + wCaj, Y_CAJETIN + ALTO_FILA_CAJETIN, 0.8),
+    linea(xCaj, Y_CAJETIN + ALTO_FILA_CAJETIN * 2, xCaj + wCaj, Y_CAJETIN + ALTO_FILA_CAJETIN * 2, 0.8),
+  );
+  const maxChars = Math.max(10, Math.floor((wCaj / 2 - 8) / 5.4) - 12);
+  campos.forEach((c, i) => {
+    const col = i % 2;
+    const fila = Math.floor(i / 2);
+    const x = xCaj + col * (wCaj / 2) + 6;
+    const y = Y_CAJETIN + fila * ALTO_FILA_CAJETIN + 14;
+    partes.push(
+      `<text x="${x}" y="${y}" fill="currentColor" font-size="9"><tspan font-weight="700">${esc(c.etiqueta)}: </tspan>${esc(corto(c.valor, maxChars))}</text>`,
+    );
+  });
+
   const pie = (y: number, t: string, extra = 'opacity="0.8"') =>
     `<text x="${MARGEN}" y="${y}" fill="currentColor" font-size="9" ${extra}>${esc(t)}</text>`;
+  const protOk =
+    protPend.length === 0 &&
+    e.circuitos.every((c) => proteccionCompleta(c.proteccion));
   partes.push(
     pie(
-      ALTO - 42,
+      ALTO - 52,
       `Tierra: ${e.esquemaTierra ?? "esquema por verificar"} · ${tierra}`,
     ),
     pie(
+      ALTO - 40,
+      `PE por circuito: criterio ${FUENTE_PE} (propuesta, verificar RIC N°06)`,
+    ),
+    pie(
       ALTO - 28,
-      protPend.length === 0 &&
-        e.circuitos.every((c) => proteccionCompleta(c.proteccion))
-        ? "Protecciones: marca, modelo, curva e Icu declarados por el proyectista"
-        : "Protecciones: marca, modelo o Icu s/d (sin declarar) — ver «Cálculo»",
+      `${iccTxt} · ${
+        protOk
+          ? "Protecciones: marca, modelo, curva e Icu declarados"
+          : "Protecciones: marca, modelo o Icu s/d (sin declarar)"
+      }`,
     ),
     pie(ALTO - 12, AVISO_BORRADOR_CORTO, 'font-weight="700"'),
   );

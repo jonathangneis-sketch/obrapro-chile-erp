@@ -87,6 +87,42 @@ export default function PasoDatosElectrico({
             onChange={(e) => onEstado({ alimentadorLargoM: e.target.value })}
           />
         </B2BField>
+        <B2BField
+          id="el-alimentador-temp"
+          label="Temperatura ambiente del alimentador (°C)"
+          help="Opcional. Si no la declaras se calcula con 25 °C y la memoria lo indica."
+          error={
+            estado.alimentadorTempC.trim() !== "" &&
+            !Number.isFinite(parseFloat(estado.alimentadorTempC.replace(",", ".")))
+              ? "Indica un número."
+              : undefined
+          }
+        >
+          <B2BInput
+            inputMode="decimal"
+            placeholder="25"
+            value={estado.alimentadorTempC}
+            onChange={(e) => onEstado({ alimentadorTempC: e.target.value })}
+          />
+        </B2BField>
+        <B2BField
+          id="el-alimentador-cond"
+          label="Conductores con carga en el ducto del alimentador"
+          help="Opcional. Sin declarar se usan 2 (monofásico) o 3 (trifásico); el de tierra no cuenta (RIC N°04 Tabla 4.6)."
+          error={
+            estado.alimentadorCondDucto.trim() !== "" &&
+            !(Math.floor(parseFloat(estado.alimentadorCondDucto)) >= 1)
+              ? "Indica un entero desde 1."
+              : undefined
+          }
+        >
+          <B2BInput
+            inputMode="numeric"
+            placeholder="2 o 3"
+            value={estado.alimentadorCondDucto}
+            onChange={(e) => onEstado({ alimentadorCondDucto: e.target.value })}
+          />
+        </B2BField>
       </B2BPanel>
     </div>
   );
