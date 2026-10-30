@@ -1492,4 +1492,424 @@ describe("ObraPro Firestore Security Rules", () => {
       );
     });
   });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // rrhh_produccion (Oleada 3) — Tratos por trabajador
+  //   * Coleccion plana en raiz de DB, tenancy por organizationId.
+  //   * Inmutabilidad parcial:
+  //       - Si liquidacionId != null -> allow update: if false
+  //       - Si validado == true      -> allow delete: if false
+  //   * Reglas en firestore.rules lineas 773-789.
+  // ───────────────────────────────────────────────────────────────────────────
+  describe("rrhh_produccion — tratos por trabajador (Oleada 3)", () => {
+    async function seedProduccion(
+      docId: string,
+      overrides: Record<string, unknown> = {},
+    ) {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("rrhh_produccion")
+          .doc(docId)
+          .set({ organizationId: ORG_A, trabajadorId: "t1", monto: 100000, ...overrides });
+      });
+    }
+
+    it("PERMITE a un editor crear un registro de produccion en su org", async () => {
+      await assertSucceeds(
+        ctxEditorA()
+          .collection("rrhh_produccion")
+          .doc("prod-new-1")
+          .set({ organizationId: ORG_A, trabajadorId: "t1", monto: 80000 }),
+      );
+    });
+
+    it("RECHAZA a un lector crear un registro de produccion", async () => {
+      await assertFails(
+        ctxLectorA()
+          .collection("rrhh_produccion")
+          .doc("prod-new-2")
+          .set({ organizationId: ORG_A, trabajadorId: "t1", monto: 80000 }),
+      );
+    });
+
+    it("RECHAZA a un outsider leer registros de produccion de ORG_A", async () => {
+      await seedProduccion("prod-outsider");
+      await assertFails(
+        ctxOutsider()
+          .collection("rrhh_produccion")
+          .doc("prod-outsider")
+          .get(),
+      );
+    });
+
+    it("PERMITE editar un registro NO liquidado", async () => {
+      await seedProduccion("prod-editable", { liquidacionId: null });
+      await assertSucceeds(
+        updateDoc(
+          doc(ctxEditorA(), "rrhh_produccion/prod-editable"),
+          { monto: 90000, organizationId: ORG_A },
+        ),
+      );
+    });
+
+    it("RECHAZA editar un registro YA liquidado (liquidacionId presente)", async () => {
+      await seedProduccion("prod-liquidado", { liquidacionId: "liq-oct-2026" });
+      await assertFails(
+        updateDoc(
+          doc(ctxEditorA(), "rrhh_produccion/prod-liquidado"),
+          { monto: 0, organizationId: ORG_A },
+        ),
+      );
+    });
+
+    it("PERMITE borrar un registro no validado", async () => {
+      await seedProduccion("prod-borrable", { validado: false });
+      await assertSucceeds(
+        ctxEditorA()
+          .collection("rrhh_produccion")
+          .doc("prod-borrable")
+          .delete(),
+      );
+    });
+
+    it("RECHAZA borrar un registro validado por el jefe de obra", async () => {
+      await seedProduccion("prod-validado", { validado: true });
+      await assertFails(
+        ctxEditorA()
+          .collection("rrhh_produccion")
+          .doc("prod-validado")
+          .delete(),
+      );
+    });
+
+    it("RECHAZA cross-tenant: editor de ORG_A no puede leer produccion de ORG_B", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("rrhh_produccion")
+          .doc("prod-org-b")
+          .set({ organizationId: ORG_B, trabajadorId: "t9", monto: 200000 });
+      });
+      await assertFails(
+        ctxEditorA()
+          .collection("rrhh_produccion")
+          .doc("prod-org-b")
+          .get(),
+      );
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // recepciones_oc (Oleada 3) — Recepcion de ordenes de compra
+  //   * Subcoleccion: proyectos/{proyectoId}/recepciones_oc/{id}
+  //   * Escritura SOLO via Admin SDK (procesarRecepcionOCAction):
+  //       allow write: if coleccion != 'recepciones_oc'
+  //   * Lectura: cualquier miembro de la org duena del proyecto.
+  //   * Reglas en firestore.rules lineas 844-856.
+  // ───────────────────────────────────────────────────────────────────────────
+  describe("recepciones_oc — recepcion de OC (Oleada 3)", () => {
+    const PROYECTO_REC_A = "proy-oc-a";
+    const PROYECTO_REC_B = "proy-oc-b";
+
+    async function seedRecepcion(proyectoId: string, docId: string, org: string) {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await db.collection("proyectos").doc(proyectoId).set({ organizationId: org });
+        await db
+          .collection("proyectos")
+          .doc(proyectoId)
+          .collection("recepciones_oc")
+          .doc(docId)
+          .set({
+            ocId: "oc-001",
+            fecha: "2026-10-30",
+            cantidadRecibida: 10,
+            organizationId: org,
+          });
+      });
+    }
+
+    it("PERMITE a un miembro leer una recepcion de su proyecto", async () => {
+      await seedRecepcion(PROYECTO_REC_A, "rec-1", ORG_A);
+      await assertSucceeds(
+        ctxLectorA()
+          .collection("proyectos")
+          .doc(PROYECTO_REC_A)
+          .collection("recepciones_oc")
+          .doc("rec-1")
+          .get(),
+      );
+    });
+
+    it("RECHAZA a un outsider leer recepciones del proyecto de ORG_A", async () => {
+      await seedRecepcion(PROYECTO_REC_A, "rec-2", ORG_A);
+      await assertFails(
+        ctxOutsider()
+          .collection("proyectos")
+          .doc(PROYECTO_REC_A)
+          .collection("recepciones_oc")
+          .doc("rec-2")
+          .get(),
+      );
+    });
+
+    it("RECHAZA crear una recepcion directamente desde el cliente (solo Admin SDK)", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx.firestore().collection("proyectos").doc(PROYECTO_REC_A).set({ organizationId: ORG_A });
+      });
+      await assertFails(
+        ctxEditorA()
+          .collection("proyectos")
+          .doc(PROYECTO_REC_A)
+          .collection("recepciones_oc")
+          .doc("rec-intento")
+          .set({ ocId: "oc-002", cantidadRecibida: 5, organizationId: ORG_A }),
+      );
+    });
+
+    it("RECHAZA editar una recepcion existente (solo Admin SDK)", async () => {
+      await seedRecepcion(PROYECTO_REC_A, "rec-3", ORG_A);
+      await assertFails(
+        updateDoc(
+          doc(ctxEditorA(), "proyectos/" + PROYECTO_REC_A + "/recepciones_oc/rec-3"),
+          { cantidadRecibida: 99 },
+        ),
+      );
+    });
+
+    it("RECHAZA borrar una recepcion (solo Admin SDK)", async () => {
+      await seedRecepcion(PROYECTO_REC_A, "rec-4", ORG_A);
+      await assertFails(
+        ctxEditorA()
+          .collection("proyectos")
+          .doc(PROYECTO_REC_A)
+          .collection("recepciones_oc")
+          .doc("rec-4")
+          .delete(),
+      );
+    });
+
+    it("RECHAZA cross-tenant: miembro de ORG_A no lee recepciones de proyecto de ORG_B", async () => {
+      await seedRecepcion(PROYECTO_REC_B, "rec-5", ORG_B);
+      await assertFails(
+        ctxEditorA()
+          .collection("proyectos")
+          .doc(PROYECTO_REC_B)
+          .collection("recepciones_oc")
+          .doc("rec-5")
+          .get(),
+      );
+    });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// rrhh_produccion (Oleada 3) — Tratos por trabajador
+//   • Colección plana en raíz de DB, tenancy por organizationId.
+//   • Inmutabilidad parcial:
+//       - Si liquidacionId != null → allow update: if false
+//       - Si validado == true      → allow delete: if false
+//   • Reglas en firestore.rules líneas 773-789.
+// ─────────────────────────────────────────────────────────────────────────────
+describe("rrhh_produccion — tratos por trabajador (Oleada 3)", () => {
+  async function seedProduccion(
+    docId: string,
+    overrides: Record<string, unknown> = {},
+  ) {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("rrhh_produccion")
+        .doc(docId)
+        .set({ organizationId: ORG_A, trabajadorId: "t1", monto: 100000, ...overrides });
+    });
+  }
+
+  it("PERMITE a un editor crear un registro de producción en su org", async () => {
+    await assertSucceeds(
+      ctxEditorA()
+        .collection("rrhh_produccion")
+        .doc("prod-new-1")
+        .set({ organizationId: ORG_A, trabajadorId: "t1", monto: 80000 }),
+    );
+  });
+
+  it("RECHAZA a un lector crear un registro de producción", async () => {
+    await assertFails(
+      ctxLectorA()
+        .collection("rrhh_produccion")
+        .doc("prod-new-2")
+        .set({ organizationId: ORG_A, trabajadorId: "t1", monto: 80000 }),
+    );
+  });
+
+  it("RECHAZA a un outsider leer registros de producción de ORG_A", async () => {
+    await seedProduccion("prod-outsider");
+    await assertFails(
+      ctxOutsider()
+        .collection("rrhh_produccion")
+        .doc("prod-outsider")
+        .get(),
+    );
+  });
+
+  it("PERMITE editar un registro NO liquidado", async () => {
+    await seedProduccion("prod-editable", { liquidacionId: null });
+    await assertSucceeds(
+      updateDoc(
+        doc(ctxEditorA(), "rrhh_produccion/prod-editable"),
+        { monto: 90000, organizationId: ORG_A },
+      ),
+    );
+  });
+
+  it("RECHAZA editar un registro YA liquidado (liquidacionId presente)", async () => {
+    await seedProduccion("prod-liquidado", { liquidacionId: "liq-oct-2026" });
+    await assertFails(
+      updateDoc(
+        doc(ctxEditorA(), "rrhh_produccion/prod-liquidado"),
+        { monto: 0, organizationId: ORG_A },
+      ),
+    );
+  });
+
+  it("PERMITE borrar un registro no validado", async () => {
+    await seedProduccion("prod-borrable", { validado: false });
+    await assertSucceeds(
+      ctxEditorA()
+        .collection("rrhh_produccion")
+        .doc("prod-borrable")
+        .delete(),
+    );
+  });
+
+  it("RECHAZA borrar un registro validado por el jefe de obra", async () => {
+    await seedProduccion("prod-validado", { validado: true });
+    await assertFails(
+      ctxEditorA()
+        .collection("rrhh_produccion")
+        .doc("prod-validado")
+        .delete(),
+    );
+  });
+
+  it("RECHAZA cross-tenant: editor de ORG_A no puede leer producción de ORG_B", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("rrhh_produccion")
+        .doc("prod-org-b")
+        .set({ organizationId: ORG_B, trabajadorId: "t9", monto: 200000 });
+    });
+    await assertFails(
+      ctxEditorA()
+        .collection("rrhh_produccion")
+        .doc("prod-org-b")
+        .get(),
+    );
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// recepciones_oc (Oleada 3) — Recepción de órdenes de compra
+//   • Subcolección: proyectos/{proyectoId}/recepciones_oc/{id}
+//   • Escritura SOLO vía Admin SDK (procesarRecepcionOCAction):
+//       allow write: if coleccion != 'recepciones_oc'
+//   • Lectura: cualquier miembro de la org dueña del proyecto.
+//   • Reglas en firestore.rules líneas 844-856.
+// ─────────────────────────────────────────────────────────────────────────────
+describe("recepciones_oc — recepción de OC (Oleada 3)", () => {
+  const PROYECTO_A = "proy-oc-a";
+  const PROYECTO_B = "proy-oc-b";
+
+  async function seedRecepcion(proyectoId: string, docId: string, org: string) {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.collection("proyectos").doc(proyectoId).set({ organizationId: org });
+      await db
+        .collection("proyectos")
+        .doc(proyectoId)
+        .collection("recepciones_oc")
+        .doc(docId)
+        .set({
+          ocId: "oc-001",
+          fecha: "2026-10-30",
+          cantidadRecibida: 10,
+          organizationId: org,
+        });
+    });
+  }
+
+  it("PERMITE a un miembro leer una recepción de su proyecto", async () => {
+    await seedRecepcion(PROYECTO_A, "rec-1", ORG_A);
+    await assertSucceeds(
+      ctxLectorA()
+        .collection("proyectos")
+        .doc(PROYECTO_A)
+        .collection("recepciones_oc")
+        .doc("rec-1")
+        .get(),
+    );
+  });
+
+  it("RECHAZA a un outsider leer recepciones del proyecto de ORG_A", async () => {
+    await seedRecepcion(PROYECTO_A, "rec-2", ORG_A);
+    await assertFails(
+      ctxOutsider()
+        .collection("proyectos")
+        .doc(PROYECTO_A)
+        .collection("recepciones_oc")
+        .doc("rec-2")
+        .get(),
+    );
+  });
+
+  it("RECHAZA crear una recepción directamente (solo Admin SDK)", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection("proyectos").doc(PROYECTO_A).set({ organizationId: ORG_A });
+    });
+    await assertFails(
+      ctxEditorA()
+        .collection("proyectos")
+        .doc(PROYECTO_A)
+        .collection("recepciones_oc")
+        .doc("rec-intento")
+        .set({ ocId: "oc-002", cantidadRecibida: 5, organizationId: ORG_A }),
+    );
+  });
+
+  it("RECHAZA editar una recepción existente (solo Admin SDK)", async () => {
+    await seedRecepcion(PROYECTO_A, "rec-3", ORG_A);
+    await assertFails(
+      updateDoc(
+        doc(ctxEditorA(), `proyectos/${PROYECTO_A}/recepciones_oc/rec-3`),
+        { cantidadRecibida: 99 },
+      ),
+    );
+  });
+
+  it("RECHAZA borrar una recepción (solo Admin SDK)", async () => {
+    await seedRecepcion(PROYECTO_A, "rec-4", ORG_A);
+    await assertFails(
+      ctxEditorA()
+        .collection("proyectos")
+        .doc(PROYECTO_A)
+        .collection("recepciones_oc")
+        .doc("rec-4")
+        .delete(),
+    );
+  });
+
+  it("RECHAZA cross-tenant: miembro de ORG_A no lee recepciones de proyecto de ORG_B", async () => {
+    await seedRecepcion(PROYECTO_B, "rec-5", ORG_B);
+    await assertFails(
+      ctxEditorA()
+        .collection("proyectos")
+        .doc(PROYECTO_B)
+        .collection("recepciones_oc")
+        .doc("rec-5")
+        .get(),
+    );
+  });
 });
