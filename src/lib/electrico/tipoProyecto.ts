@@ -23,6 +23,7 @@
  */
 
 import type { TipoEdificio } from "@/lib/engines/electric";
+import type { RiesgoDS92 } from "@/lib/electrico/licenciaInstalador";
 import {
   criteriosMemoriaExplicativa,
   type TipoInstalacion,
@@ -252,6 +253,32 @@ export const TIPOS_PROYECTO_ELECTRICO: readonly DefinicionTipoProyecto[] = [
     pliegosPropios: [],
   },
 ];
+
+/**
+ * ¿Aplica el tipo C del DS 92 art. 6° (riesgo de explosión o incendio, o
+ * espectáculos públicos o de diversión)? Determina desde qué clase de licencia
+ * se puede firmar. «posible» = depende del recinto concreto, que la app no
+ * conoce: el resultado queda por verificar, no se asume que no aplica.
+ * Exhaustivo a propósito: un tipo nuevo sin clasificar no compila.
+ */
+export const RIESGO_DS92: Record<TipoProyectoId, RiesgoDS92> = {
+  "vivienda-nueva": "no",
+  "ampliacion-vivienda": "no",
+  "conjunto-habitacional": "no",
+  "edificio-viviendas": "no",
+  oficina: "no",
+  "local-comercial": "no",
+  "local-reunion": "posible",
+  industrial: "posible",
+  "ambiente-explosivo": "si",
+  otro: "posible",
+};
+
+export function riesgoDS92DeTipo(id: string | null | undefined): RiesgoDS92 {
+  const tipo = tipoProyectoPorId(id);
+  // Sin tipo elegido no se sabe: no se asume que no hay riesgo.
+  return tipo ? RIESGO_DS92[tipo.id] : "posible";
+}
 
 export function tipoProyectoPorId(
   id: string | null | undefined,

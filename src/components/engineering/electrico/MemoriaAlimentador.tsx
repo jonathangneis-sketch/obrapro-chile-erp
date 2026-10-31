@@ -15,17 +15,18 @@ import {
   ShieldAlert,
   FileText,
 } from "lucide-react";
-import { evaluarLicencia } from "@/lib/ingenieria/licenciaSEC";
+import type { EvaluacionLicenciaElectrica } from "@/lib/electrico/licenciaInstalador";
 import { AlimentadorMemoGenerator } from "@/lib/services/pdf/generators/AlimentadorMemoGenerator";
 
 export default function MemoriaAlimentador({
   projectId,
-  licencia = "D",
+  evaluacionLicencia = null,
   embebido = false,
   declarado,
 }: {
   projectId?: string;
-  licencia?: "A" | "B" | "C" | "D";
+  /** Licencia del instalador evaluada en el flujo (DS 92); null = sin aviso. */
+  evaluacionLicencia?: EvaluacionLicenciaElectrica | null;
   /** En el flujo guiado: sin encabezado propio ni botón de PDF (los documentos salen del último paso). */
   embebido?: boolean;
   /** Largo, potencia y fases ya declarados en el flujo: esos campos son de solo lectura. */
@@ -40,9 +41,7 @@ export default function MemoriaAlimentador({
   const formatNumber = (val: number) =>
     Number.isFinite(val) ? val.toFixed(2) : "0.00";
 
-  const totalPowerKW = input.potenciaTotalW / 1000;
-  const evaluacionLicencia = evaluarLicencia(licencia, totalPowerKW);
-  const isOverLicense = evaluacionLicencia.estado === "excede";
+  const isOverLicense = evaluacionLicencia?.estado === "excede";
 
   const handleExportPDF = async () => {
     const generator = new AlimentadorMemoGenerator();
@@ -119,7 +118,7 @@ export default function MemoriaAlimentador({
                 </button>
                 {isOverLicense && (
                   <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full">
-                    {evaluacionLicencia.mensaje}
+                    {evaluacionLicencia?.mensaje}
                   </span>
                 )}
               </div>

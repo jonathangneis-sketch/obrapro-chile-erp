@@ -3,6 +3,7 @@
  * circuitos de partida y documentos. Trazable a RIC N°18 5.5, 6.1.1, 6.2.1,
  * 6.2.3.2.8, 6.2.6 y 6.4.1 (texto en el pliego).
  */
+import { evaluarLicenciaElectrica } from "@/lib/electrico/licenciaInstalador";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -334,9 +335,17 @@ describe("vistas", () => {
         plantilla="edificio-viviendas"
         potenciaKw={5}
         licencia="D"
-        evaluacion={{ estado: "ok", verificado: false, mensaje: "" } as never}
+        alimentadores=""
+        evaluacion={evaluarLicenciaElectrica({
+          clase: "D",
+          potenciaKw: 5,
+          mediaTension: false,
+          riesgo: "no",
+          alimentadores: null,
+        })}
         onPlantilla={() => {}}
         onLicencia={() => {}}
+        onAlimentadores={() => {}}
       />,
     );
     expect(html.match(/name="plantilla-electrica"/g)).toHaveLength(ids.length);

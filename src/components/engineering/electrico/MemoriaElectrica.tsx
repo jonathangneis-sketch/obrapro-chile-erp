@@ -41,7 +41,7 @@ import {
   type CircuitCalculated,
 } from "@/hooks/useElectricalState";
 import { useProject } from "@/contexts/ProjectContext";
-import { evaluarLicencia } from "@/lib/ingenieria/licenciaSEC";
+import type { EvaluacionLicenciaElectrica } from "@/lib/electrico/licenciaInstalador";
 import {
   payloadMemoriaElectrica,
   type DatosProyectoIng,
@@ -183,24 +183,16 @@ export type VistaMemoriaElectrica =
 
 export default function MemoriaElectrica({
   projectId,
-  licencia = "D",
 }: {
   projectId?: string;
-  licencia?: "A" | "B" | "C" | "D";
 }) {
   const electrico = useElectricalState(projectId);
-  return (
-    <MemoriaElectricaVista
-      projectId={projectId}
-      licencia={licencia}
-      electrico={electrico}
-    />
-  );
+  return <MemoriaElectricaVista projectId={projectId} electrico={electrico} />;
 }
 
 export function MemoriaElectricaVista({
   projectId,
-  licencia = "D",
+  evaluacionLicencia = null,
   electrico,
   vista = "completo",
   datosProyecto,
@@ -212,7 +204,8 @@ export function MemoriaElectricaVista({
   tipoProyectoId = null,
 }: {
   projectId?: string;
-  licencia?: "A" | "B" | "C" | "D";
+  /** Licencia del instalador evaluada en el flujo (DS 92); null = no aplica el aviso. */
+  evaluacionLicencia?: EvaluacionLicenciaElectrica | null;
   electrico: EstadoElectrico;
   vista?: VistaMemoriaElectrica;
   /** Datos comunes del paso «Datos»; si vienen, mandan sobre la ficha de la obra. */
@@ -293,10 +286,8 @@ export function MemoriaElectricaVista({
 
   const overall = summary.overallStatus;
 
-  // Licencia: límite único en lib/ingenieria/licenciaSEC (sin cotejar con la SEC).
-  const totalPowerKW = summary.totalInstalledW / 1000;
-  const evaluacionLicencia = evaluarLicencia(licencia, totalPowerKW);
-  const isOverLicense = evaluacionLicencia.estado === "excede";
+  // Licencia: una sola evaluación (lib/electrico/licenciaInstalador, DS 92).
+  const isOverLicense = evaluacionLicencia?.estado === "excede";
 
   const ver = {
     cabecera: vista === "completo",
@@ -674,7 +665,7 @@ export function MemoriaElectricaVista({
                 </button>
                 {isOverLicense && (
                   <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full border-2 border-[var(--status-error)]">
-                    {evaluacionLicencia.mensaje}
+                    {evaluacionLicencia?.mensaje}
                   </span>
                 )}
               </div>
@@ -738,7 +729,7 @@ export function MemoriaElectricaVista({
           )}
           {isOverLicense && (
             <p className="w-full text-xs text-[var(--status-warning)]">
-              {evaluacionLicencia.mensaje}
+              {evaluacionLicencia?.mensaje}
             </p>
           )}
           {bloqueoDocumentos && ver.acciones && (

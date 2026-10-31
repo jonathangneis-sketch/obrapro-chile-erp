@@ -46,6 +46,17 @@
 
 El motor de tierras (`tierra.ts`) debe citar **RIC N°6** para el cálculo de PAT.
 
+### 0.2b Licencias de instalador: DS 92/1983 arts. 6° y 7° (2026-10-31)
+
+El §1 de este documento describe las solicitudes (TE1…TC3), no las licencias. La
+clase de licencia **no** se define por un tope único de kW. El DS 92 clasifica la
+instalación (art. 6°: A, B, C1, C2, D, E, F, G) y dice qué clase puede proyectar,
+ejecutar o dirigir cada tipo (art. 7°): A todos; B los tipos B, C2, D, E, F y G; C los
+D, E, F y G; D solo F y G (alumbrado hasta 10 kW y calefacción y fuerza hasta 5 kW, sin
+alimentadores); la clase E solo ejecuta F y G. Implementado en
+`src/lib/electrico/licenciaInstalador.ts` (única fuente). Texto tomado del decreto
+publicado por la SEC; pendiente cotejar con la versión consolidada vigente (BCN).
+
 ### 0.3 RIC N°3: Confirmado correcto ✅
 
 RIC N°3 "Alimentadores y Demanda de una Instalación" ✅ — verificado contra el PDF oficial de SEC. Factores de demanda, caída de tensión (3% + 5%), sección mínima 4mm² alimentadores / 2.5mm² subalimentadores. Todo correcto en el motor actual.
@@ -77,80 +88,6 @@ Los pliegos emitidos son 18: N°1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 1
 | Contexto general | "DS244" | → **DS N°8/2019 + pliegos RIC vigentes** |
 
 ---
-
-## 0.1 Cuadros de carga — Anexo 18.4 (cotejado con el pliego, 31-oct-2026)
-
-Las figuras 18.4.1 a 18.4.5 se leyeron del PDF oficial de RIC N°18 (son
-imágenes: no salen al extraer el texto). Las columnas, sus rótulos y las
-agrupaciones están copiadas de ahí a `src/lib/electrico/cuadroAnexo184.ts`,
-que es la **fuente única**: la pantalla (`CuadroCargasAnexo184.tsx`) y la
-memoria PDF (`ElectricalMemoGenerator.renderCuadrosAnexo184`) dibujan desde
-esa misma función y no clasifican circuitos por su cuenta.
-
-| Figura | Cuadro | Primera columna | Particularidad |
-| --- | --- | --- | --- |
-| 18.4.1 | Alumbrado | `TDA` | PORT. / ENCH / OTROS / TOTAL CENTROS |
-| 18.4.2 | Fuerza | `TDF` | MOTOR N°, In A, TERM., H.P./KW., PARTIDA |
-| 18.4.3 | Calefacción | `TDA` | ARTEFACTOS + ENCH.; el pliego imprime «TDA» aquí aunque el resumen use «T.D.C.» |
-| 18.4.4 | Resumen de cargas | — | Tres bloques T.D.A./T.D.F./T.D.C.; exigible solo con más de un cuadro (6.3.17) |
-| 18.4.5 | Resumen de alimentadores | — | NOMBRE/DESDE/HASTA, FASE/NEUTRO/T.P. mm2, Vp (V), DUCTO/EPC. |
-
-**Qué cuadro le toca a cada circuito.** Alumbrado, enchufes y consumos
-especiales de uso doméstico van al 18.4.1. Al 18.4.2 solo van los circuitos
-de fuerza motriz: el tipo FUERZA e IRVE siempre, y un circuito especial
-(INDUSTRIAL) únicamente si declara datos de motor (H.P., kW, In o partida),
-porque sin ellos no puede llenar las columnas de esa figura. El proyectista
-puede corregir el cuadro con el campo `figuraAnexo` del circuito.
-
-**Qué se declara y qué no se inventa.** La designación de cada tablero
-(`tableroTDA`, `tableroTDF`, `tableroTDC` del estado del flujo) sale
-«Sin registro» si falta. La fase (`faseAsignada`), el MOTOR N°
-(`motorNumero`), el térmico (`termico`), In, H.P. y la partida salen
-«Por declarar» si no se declararon. El cuadro 18.4.5 va sin filas mientras
-no haya alimentador declarado.
-
-**Defectos que esto corrigió** (todos daban por declarado algo que nadie
-declaró): «Enchufes cocina» y cualquier otro circuito especial se presentaba
-en el cuadro de fuerza; todas las filas se rotulaban «T.D.A.», incluidas las
-de fuerza; «MOTOR N°» valía 1 en todas las filas y «TERM.» salía «-»; el
-resumen 18.4.4 agrupaba con una clasificación propia distinta de la de la
-pantalla; el cuadro 18.4.5 usaba una escalera de secciones inventada y una
-regla de conductor de protección que contradecía el Anexo 6.7; el cuadro
-18.4.3 no se imprimía en el PDF; la columna FASE mostraba la tensión.
-
-## 0.2 Tipo de proyecto eléctrico (31-oct-2026)
-
-`src/lib/electrico/tipoProyecto.ts` es la fuente única de la categoría del
-proyecto. Cada tipo declara: la clase de instalación que ve el verificador
-(`TipoInstalacion`), si es conjunto habitacional (RIC N°18 6.2.1.2), la
-categoría de demanda del alimentador (RIC N°03 Tabla 3.1), los circuitos de
-partida, si el cortocircuito se muestra, si el cuadro debe declarar cocina y
-si exige el detalle de montaje de empalmes (RIC N°18 5.5). Los documentos
-exigidos salen de `exigenciasDocumentales`, que delega los umbrales de la
-memoria en `criteriosMemoriaExplicativa` y no repite ninguna cifra.
-
-| Tipo | Clase del verificador | Pliegos que activa por tipo |
-| ---- | --------------------- | --------------------------- |
-| Vivienda nueva / ampliación | VIVIENDA | RIC N°10 5.2 |
-| Conjunto habitacional | VIVIENDA + conjunto | RIC N°10 5.2; memoria por 6.2.1.2 |
-| Edificio de viviendas | EDIFICIO_VIVIENDAS | Memoria por 6.2.1.2; montaje de empalmes (5.5) |
-| Oficina · local comercial | OFICINA · LOCAL_COMERCIAL | RIC N°10 5.3 |
-| Local de reunión | LOCAL_REUNION | RIC N°08; memoria por 6.2.1.3 |
-| Industrial | INDUSTRIAL | — |
-| Ambiente explosivo | AMBIENTE_EXPLOSIVO | RIC N°12; memoria por 6.2.1.3 |
-| Otro | OTRO | Ninguno; queda como pendiente |
-
-La columna «pliegos» se prueba contra `verificarProyectoRIC`: si el
-verificador cambia lo que activa por tipo, el test falla y esta tabla se
-corrige. El empalme en media tensión no se captura todavía en el flujo: los
-documentos que dependen de él (memoria por 6.2.1.4 y anexos 6.2.3.2.8) salen
-«Por confirmar», nunca «No exigible».
-
-Desde el 31-oct-2026 el paso «Datos» declara la **tensión del empalme**
-(baja o media) y de ahí sale `empalmeMT`. Mientras no se declare, el flujo lo
-deja como pendiente y los documentos que dependen de él salen «Por
-confirmar»; nunca se supone baja tensión. La casilla equivalente de la
-pestaña de verificación queda bloqueada cuando el flujo la fija.
 
 ## Resumen Ejecutivo
 

@@ -1,7 +1,12 @@
 /**
  * Límites de potencia por clase de licencia de instalador SEC.
  *
- * Una sola fuente para toda la ingeniería (antes estaba duplicada en
+ * SOLO para Gas y Sanitario. La ingeniería eléctrica usa
+ * `lib/electrico/licenciaInstalador.ts` (DS 92 arts. 6° y 7°), porque el
+ * decreto no define la licencia por un tope único en kW sino por tipo de
+ * instalación (alumbrado / fuerza, con o sin alimentadores, riesgo, tensión).
+ *
+ * Una sola fuente para la ingeniería no eléctrica (antes estaba duplicada en
  * `MemoriaElectrica` y `MemoriaAlimentador`, sin referencia).
  *
  * Los valores son los que el producto traía y NO se han cotejado con el texto

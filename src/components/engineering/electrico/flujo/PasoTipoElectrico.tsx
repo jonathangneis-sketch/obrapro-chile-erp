@@ -11,13 +11,18 @@ import {
   type GrupoTipoProyecto,
 } from "@/lib/electrico/tipoProyecto";
 import ExigenciasDocumentales from "./ExigenciasDocumentales";
+import AlcanceLicencia from "./AlcanceLicencia";
 import {
-  CLASES_LICENCIA,
-  etiquetaLicencia,
-  normalizarClaseLicencia,
-  type ClaseLicencia,
-  type EvaluacionLicencia,
-} from "@/lib/ingenieria/licenciaSEC";
+  CLASES_INSTALADOR,
+  etiquetaClaseInstalador,
+  normalizarClaseInstalador,
+  type ClaseInstalador,
+  type EvaluacionLicenciaElectrica,
+} from "@/lib/electrico/licenciaInstalador";
+import type { EstadoFlujoElectrico } from "@/lib/electrico/flujo";
+
+/** De mayor a menor alcance en la lista desplegable. */
+const CLASES_EN_LISTA: readonly ClaseInstalador[] = [...CLASES_INSTALADOR].reverse();
 
 const GRUPOS: readonly GrupoTipoProyecto[] = [
   "Vivienda",
@@ -32,10 +37,12 @@ interface Props {
   potenciaKw?: number;
   /** Empalme en media tensión declarado en «Datos»; null = sin declarar. */
   empalmeMT?: boolean | null;
-  licencia: ClaseLicencia;
-  evaluacion: EvaluacionLicencia;
+  licencia: ClaseInstalador;
+  alimentadores: EstadoFlujoElectrico["alimentadores"];
+  evaluacion: EvaluacionLicenciaElectrica;
   onPlantilla: (id: string) => void;
-  onLicencia: (clase: ClaseLicencia) => void;
+  onLicencia: (clase: ClaseInstalador) => void;
+  onAlimentadores: (valor: EstadoFlujoElectrico["alimentadores"]) => void;
 }
 
 export default function PasoTipoElectrico({
@@ -43,9 +50,11 @@ export default function PasoTipoElectrico({
   potenciaKw = 0,
   empalmeMT = null,
   licencia,
+  alimentadores,
   evaluacion,
   onPlantilla,
   onLicencia,
+  onAlimentadores,
 }: Props) {
   const tipoElegido = tipoProyectoPorId(plantilla);
   return (
@@ -114,36 +123,47 @@ export default function PasoTipoElectrico({
         empalmeMT={empalmeMT}
       />
 
-      <B2BPanel relleno="normal" className="grid gap-3 @2xl:max-w-md">
+      <B2BPanel relleno="normal" className="grid gap-4 @2xl:grid-cols-2">
         <B2BField
           id="licencia-instalador"
           label="Clase de licencia del instalador"
-          help="Define el límite de potencia que se avisa en el cuadro de cargas."
+          help="Quién firma el proyecto. Cada clase solo puede proyectar, ejecutar o dirigir ciertos tipos de instalación (DS 92 art. 7°)."
         >
           <B2BSelect
             value={licencia}
             onChange={(e) =>
-              onLicencia(normalizarClaseLicencia(e.target.value))
+              onLicencia(normalizarClaseInstalador(e.target.value))
             }
           >
-            {CLASES_LICENCIA.map((c) => (
+            {CLASES_EN_LISTA.map((c) => (
               <option key={c} value={c}>
-                {etiquetaLicencia(c)}
+                {etiquetaClaseInstalador(c)}
               </option>
             ))}
           </B2BSelect>
         </B2BField>
-        {!evaluacion.verificado && (
-          <p className="text-xs text-[var(--text-muted)]">
-            Límite por licencia: verificar con la SEC.
-          </p>
-        )}
-        {evaluacion.estado === "excede" && (
-          <p role="alert" className="text-xs text-[var(--status-warning)]">
-            {evaluacion.mensaje}
-          </p>
-        )}
+        <B2BField
+          id="alimentadores-instalacion"
+          label="Alimentadores o subalimentadores"
+          help="Sin alimentadores la instalación es tipo F o G (hasta 10 kW de alumbrado, 5 kW de calefacción y fuerza). Con ellos es tipo D o E."
+        >
+          <B2BSelect
+            value={alimentadores}
+            onChange={(e) =>
+              onAlimentadores(
+                e.target.value === "no" || e.target.value === "si"
+                  ? e.target.value
+                  : "",
+              )
+            }
+          >
+            <option value="">Por declarar</option>
+            <option value="no">Sin alimentadores (un solo tablero)</option>
+            <option value="si">Con alimentadores o subalimentadores</option>
+          </B2BSelect>
+        </B2BField>
       </B2BPanel>
+      <AlcanceLicencia licencia={licencia} evaluacion={evaluacion} />
     </div>
   );
 }

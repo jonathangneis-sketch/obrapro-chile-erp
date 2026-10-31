@@ -42,6 +42,7 @@ import {
 import {
   condicionesAlimentador,
   empalmeEnMediaTension,
+  evaluarLicenciaDelProyecto,
   largoAlimentadorM,
   pendientesElectrico,
   PASOS_ELECTRICO,
@@ -55,10 +56,6 @@ import {
   estadoEspecialidad,
   ETIQUETA_ESTADO_ESPECIALIDAD,
 } from "@/lib/ingenieria/flujo/flujo";
-import {
-  etiquetaLicencia,
-  evaluarLicencia,
-} from "@/lib/ingenieria/licenciaSEC";
 import PasoCalculoElectrico from "./PasoCalculoElectrico";
 import PasoDatosElectrico from "./PasoDatosElectrico";
 import PasoRevisionElectrico from "./PasoRevisionElectrico";
@@ -71,6 +68,27 @@ const TIPO_CIRCUITO: Record<TipoCircuitoPlantilla, CircuitType> = {
   especial: CircuitType.CircuitoEspecial,
   climatizacion: CircuitType.Climatizacion,
 };
+
+/** DS 92 art. 6°: alumbrado (con enchufes) y calefacción/fuerza motriz son tipos distintos. */
+const TIPOS_ALUMBRADO: readonly CircuitType[] = [
+  CircuitType.Iluminacion,
+  CircuitType.EnchufesNormales,
+];
+const TIPOS_FUERZA: readonly CircuitType[] = [
+  CircuitType.Climatizacion,
+  CircuitType.Fuerza,
+];
+
+function potenciaDeTipos(
+  circuitos: readonly { type: CircuitType; totalPowerW: number }[],
+  tipos: readonly CircuitType[],
+): number {
+  return (
+    circuitos
+      .filter((c) => tipos.includes(c.type))
+      .reduce((suma, c) => suma + c.totalPowerW, 0) / 1000
+  );
+}
 
 const ESTADO_GLOBAL: Record<ComplianceStatus, EstadoGlobalCircuitos> = {
   [ComplianceStatus.OK]: "ok",
@@ -196,6 +214,14 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
     () => ({
       circuitos: electrico.rows.length,
       potenciaInstaladaKw: electrico.summary.totalInstalledW / 1000,
+      potenciaAlumbradoKw: potenciaDeTipos(
+        electrico.calculatedCircuits,
+        TIPOS_ALUMBRADO,
+      ),
+      potenciaFuerzaKw: potenciaDeTipos(
+        electrico.calculatedCircuits,
+        TIPOS_FUERZA,
+      ),
       demandaMaximaKw: electrico.summary.maxDemandW / 1000,
       estadoGlobal: ESTADO_GLOBAL[electrico.summary.overallStatus],
       alertasActivas: electrico.summary.activeAlerts,
@@ -257,10 +283,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
     visitados: flujo.flujo.visitados,
     pendientes,
   });
-  const evaluacion = evaluarLicencia(
-    flujo.licencia,
-    resumen.potenciaInstaladaKw,
-  );
+  const evaluacion = evaluarLicenciaDelProyecto(flujo, resumen);
 
   // Un circuito incompleto no produce un resultado de motor confiable. Mientras
   // no haya al menos uno completo, las cifras del pie se muestran como "—" en
@@ -287,7 +310,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
   };
 
   const titulo = plantilla
-    ? `Eléctrico · ${plantilla.nombre} · ${etiquetaLicencia(flujo.licencia).split(" (")[0]}`
+    ? `Eléctrico · ${plantilla.nombre} · Clase ${flujo.licencia}`
     : "Ingeniería eléctrica";
 
   return (
@@ -336,10 +359,14 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           potenciaKw={resumen.potenciaInstaladaKw}
           empalmeMT={empalmeMT}
           licencia={flujo.licencia}
+          alimentadores={flujo.alimentadores}
           evaluacion={evaluacion}
           onPlantilla={elegirPlantilla}
           onLicencia={(licencia) =>
             actualizar({ licencia }, "Clase de licencia")
+          }
+          onAlimentadores={(alimentadores) =>
+            actualizar({ alimentadores }, "Alimentadores de la instalación")
           }
         />
       )}
@@ -366,7 +393,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       {pasoActual === "calculo" && (
         <PasoCalculoElectrico
           projectId={projectId}
-          licencia={flujo.licencia}
+          evaluacionLicencia={evaluacion}
           electrico={electrico}
           largoAlimentadorM={largoAlimentador}
           iccEmpalmeKA={flujo.iccEmpalmeKA}
@@ -395,7 +422,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
         <div className="grid gap-4">
           <MemoriaElectricaVista
             projectId={projectId}
-            licencia={flujo.licencia}
+            evaluacionLicencia={evaluacion}
             electrico={electrico}
             vista="documentos"
             datosProyecto={datos}

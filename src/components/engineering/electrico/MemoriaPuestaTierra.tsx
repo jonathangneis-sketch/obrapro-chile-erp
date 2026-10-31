@@ -15,11 +15,9 @@ import { GroundingMemoGenerator } from "@/lib/services/pdf/generators/GroundingM
 
 export default function MemoriaPuestaTierra({
   projectId,
-  licencia = "D",
   embebido = false,
 }: {
   projectId?: string;
-  licencia?: "A" | "B" | "C" | "D";
   /** En el flujo guiado: sin encabezado propio ni botón de PDF (los documentos salen del último paso). */
   embebido?: boolean;
 }) {

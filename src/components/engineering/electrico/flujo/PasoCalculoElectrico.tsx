@@ -24,7 +24,7 @@ import {
   ComplianceStatus,
   type useElectricalState,
 } from "@/hooks/useElectricalState";
-import type { ClaseLicencia } from "@/lib/ingenieria/licenciaSEC";
+import type { EvaluacionLicenciaElectrica } from "@/lib/electrico/licenciaInstalador";
 import type { AlimentadorDeclarado } from "@/hooks/useAlimentadorState";
 import {
   circuitosConIcuMenorQueGeneral,
@@ -136,7 +136,7 @@ function TableroDeclaraciones({ electrico }: { electrico: Electrico }) {
 
 export default function PasoCalculoElectrico({
   projectId,
-  licencia,
+  evaluacionLicencia,
   electrico,
   largoAlimentadorM = null,
   iccEmpalmeKA = "",
@@ -146,7 +146,8 @@ export default function PasoCalculoElectrico({
   alimentador,
 }: {
   projectId: string;
-  licencia: ClaseLicencia;
+  /** Licencia evaluada con DS 92 en el flujo; se muestra como aviso en las memorias. */
+  evaluacionLicencia: EvaluacionLicenciaElectrica;
   electrico: Electrico;
   /** Largo declarado en «Datos»; null = falta (se avisa y se bloquean los documentos). */
   largoAlimentadorM?: number | null;
@@ -400,7 +401,7 @@ export default function PasoCalculoElectrico({
         <DetallePlegable titulo="Ver cálculo detallado · Alimentador general (RIC N°03)">
           <MemoriaAlimentador
             projectId={projectId}
-            licencia={licencia}
+            evaluacionLicencia={evaluacionLicencia}
             embebido
             declarado={declaradoAlimentador}
           />
@@ -408,14 +409,13 @@ export default function PasoCalculoElectrico({
         <DetallePlegable titulo="Ver cálculo detallado · Puesta a tierra (RIC N°06)">
           <MemoriaPuestaTierra
             projectId={projectId}
-            licencia={licencia}
             embebido
           />
         </DetallePlegable>
         <DetallePlegable titulo="Ver auditoría normativa por circuito">
           <MemoriaElectricaVista
             projectId={projectId}
-            licencia={licencia}
+            evaluacionLicencia={evaluacionLicencia}
             electrico={electrico}
             vista="auditoria"
           />

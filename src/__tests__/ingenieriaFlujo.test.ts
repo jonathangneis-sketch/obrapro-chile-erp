@@ -260,6 +260,8 @@ describe("flujo eléctrico", () => {
   const resumenOk: ResumenElectrico = {
     circuitos: 3,
     potenciaInstaladaKw: 6,
+    potenciaAlumbradoKw: 4,
+    potenciaFuerzaKw: 2,
     demandaMaximaKw: 4,
     estadoGlobal: "ok",
     alertasActivas: 0,
@@ -292,6 +294,7 @@ describe("flujo eléctrico", () => {
   it("un proyecto completo no tiene pendientes", () => {
     const estado = {
       ...estadoElectricoInicial(),
+      alimentadores: "no" as const,
       distribuidora: "Frontel",
       tipoEmpalme: "monofasico" as const,
       tensionEmpalme: "baja" as const,
@@ -312,6 +315,7 @@ describe("flujo eléctrico", () => {
   it("circuitos incompletos o que no cumplen quedan como pendientes del paso Circuitos", () => {
     const estado = {
       ...estadoElectricoInicial(),
+      alimentadores: "no" as const,
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
       tensionEmpalme: "baja" as const,
@@ -342,6 +346,7 @@ describe("flujo eléctrico", () => {
   it("la potencia sobre la clase es un problema en «Tipo» pero no bloquea", () => {
     const estado = {
       ...estadoElectricoInicial(),
+      alimentadores: "no" as const,
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
       tensionEmpalme: "baja" as const,
@@ -352,12 +357,18 @@ describe("flujo eléctrico", () => {
     const pend = pendientesElectrico({
       estado,
       datos: datosCompletos,
-      resumen: { ...resumenOk, potenciaInstaladaKw: 14 },
+      resumen: {
+        ...resumenOk,
+        potenciaInstaladaKw: 14,
+        potenciaAlumbradoKw: 14,
+        potenciaFuerzaKw: 0,
+      },
       hallazgos: null,
     });
     expect(pend).toEqual([
       {
-        texto: "La potencia excede la clase de licencia",
+        texto:
+          "La licencia clase D no alcanza para este proyecto: requiere clase C o superior (DS 92 arts. 6° y 7°)",
         pasoId: "tipo",
         tipo: "problema",
       },
@@ -367,6 +378,7 @@ describe("flujo eléctrico", () => {
   it("los incumplimientos de los pliegos llevan al paso de revisión", () => {
     const estado = {
       ...estadoElectricoInicial(),
+      alimentadores: "no" as const,
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
       tensionEmpalme: "baja" as const,

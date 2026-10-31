@@ -15,13 +15,15 @@ import {
   type Pendiente,
 } from "@/lib/ingenieria/flujo/flujo";
 import {
-  normalizarClaseLicencia,
-  evaluarLicencia,
-  type ClaseLicencia,
-} from "@/lib/ingenieria/licenciaSEC";
+  evaluarLicenciaElectrica,
+  normalizarClaseInstalador,
+  type ClaseInstalador,
+  type EvaluacionLicenciaElectrica,
+} from "@/lib/electrico/licenciaInstalador";
 import { iccDeclaradaKA } from "@/lib/electrico/iccTablero";
 import {
   TIPOS_PROYECTO_ELECTRICO,
+  riesgoDS92DeTipo,
   tipoProyectoPorId,
   type DefinicionTipoProyecto,
 } from "@/lib/electrico/tipoProyecto";
@@ -100,7 +102,13 @@ export function plantillaPorId(
 
 export interface EstadoFlujoElectrico {
   flujo: EstadoFlujo;
-  licencia: ClaseLicencia;
+  licencia: ClaseInstalador;
+  /**
+   * ¿La instalación tiene alimentadores o subalimentadores (tableros
+   * secundarios)? Decide si es tipo F/G (sin alimentadores) o D/E del DS 92
+   * art. 6°. Vacío = sin declarar: la licencia queda «por verificar».
+   */
+  alimentadores: "" | "no" | "si";
   distribuidora: string;
   tipoEmpalme: "" | "monofasico" | "trifasico";
   /**
@@ -174,6 +182,7 @@ export function estadoElectricoInicial(): EstadoFlujoElectrico {
   return {
     flujo: estadoFlujoInicial(PASOS_ELECTRICO),
     licencia: "D",
+    alimentadores: "",
     distribuidora: "",
     tipoEmpalme: "",
     tensionEmpalme: "",
@@ -197,7 +206,11 @@ export function normalizarEstadoElectrico(raw: unknown): EstadoFlujoElectrico {
   const tension = r.tensionEmpalme;
   return {
     flujo: normalizarEstadoFlujo(r.flujo, PASOS_ELECTRICO),
-    licencia: normalizarClaseLicencia(r.licencia),
+    licencia: normalizarClaseInstalador(r.licencia),
+    alimentadores:
+      r.alimentadores === "no" || r.alimentadores === "si"
+        ? r.alimentadores
+        : "",
     distribuidora: typeof r.distribuidora === "string" ? r.distribuidora : "",
     tipoEmpalme:
       empalme === "monofasico" || empalme === "trifasico" ? empalme : "",
@@ -231,6 +244,10 @@ export interface ResumenElectrico {
   demandaMaximaKw: number;
   estadoGlobal: EstadoGlobalCircuitos;
   alertasActivas: number;
+  /** Alumbrado + enchufes (kW), para la clase de licencia (DS 92 art. 6°). */
+  potenciaAlumbradoKw?: number;
+  /** Climatización + fuerza (kW), para la clase de licencia. */
+  potenciaFuerzaKw?: number;
   /** Circuitos con cantidad, potencia o largo sin declarar. */
   incompletos: number;
   /** Circuitos que incumplen (regla de oro, caída de tensión). */
@@ -246,6 +263,40 @@ export interface HallazgosResumen {
   verificar: number;
   /** RIC N°18 6.2.1: si la memoria es obligatoria y por qué criterio(s). */
   memoria?: { exige: boolean; motivos: string[] };
+}
+
+/**
+ * Evaluación única de la licencia del instalador para este proyecto
+ * (DS 92 arts. 6° y 7°): la usan el paso «Tipo», los pendientes y las memorias.
+ */
+export function evaluarLicenciaDelProyecto(
+  estado: Pick<
+    EstadoFlujoElectrico,
+    "licencia" | "alimentadores" | "tensionEmpalme" | "flujo"
+  >,
+  resumen: Pick<
+    ResumenElectrico,
+    "potenciaInstaladaKw" | "potenciaAlumbradoKw" | "potenciaFuerzaKw"
+  >,
+): EvaluacionLicenciaElectrica {
+  return evaluarLicenciaElectrica({
+    clase: estado.licencia,
+    potenciaKw: resumen.potenciaInstaladaKw,
+    alumbradoKw: resumen.potenciaAlumbradoKw,
+    fuerzaKw: resumen.potenciaFuerzaKw,
+    mediaTension: empalmeEnMediaTension(estado),
+    riesgo: riesgoDS92DeTipo(estado.flujo.plantilla),
+    alimentadores:
+      estado.alimentadores === "" ? null : estado.alimentadores === "si",
+  });
+}
+
+function textoIncertidumbre(e: EvaluacionLicenciaElectrica): string {
+  if (e.incertidumbres.includes("alimentadores"))
+    return "si la instalación tiene alimentadores";
+  if (e.incertidumbres.includes("riesgo"))
+    return "si el recinto es de riesgo de explosión/incendio o de espectáculos";
+  return "la clasificación de los circuitos";
 }
 
 /** Todos los pendientes de la especialidad, cada uno con el paso que lo resuelve. */
@@ -352,15 +403,22 @@ export function pendientesElectrico(entrada: {
     });
   }
 
-  const licencia = evaluarLicencia(
-    estado.licencia,
-    resumen.potenciaInstaladaKw,
-  );
+  const licencia = evaluarLicenciaDelProyecto(estado, resumen);
   if (licencia.estado === "excede") {
     pendientes.push({
-      texto: "La potencia excede la clase de licencia",
+      texto: `La licencia clase ${estado.licencia} no alcanza para este proyecto: requiere clase ${licencia.claseMinima} o superior (DS 92 arts. 6° y 7°)`,
       pasoId: "tipo",
       tipo: "problema",
+    });
+  } else if (
+    licencia.estado === "verificar" &&
+    licencia.incertidumbres.some((i) => i !== "tension")
+  ) {
+    // Si solo falta la tensión del empalme, ya hay un pendiente propio en «Datos».
+    pendientes.push({
+      texto: `Licencia clase ${estado.licencia}: confirma ${textoIncertidumbre(licencia)} para saber si alcanza (DS 92 art. 6°)`,
+      pasoId: "tipo",
+      tipo: "falta",
     });
   }
 
