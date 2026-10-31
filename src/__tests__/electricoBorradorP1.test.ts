@@ -47,7 +47,8 @@ async function textoDelPdf(doc: jsPDF): Promise<string> {
   const buffer = Buffer.from(doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
   // El texto se parte en líneas al ajustar el ancho: se compara con espacios normalizados.
-  return (await pdfParse(buffer)).text.replace(/\s+/g, " ");
+  // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
+  return (await pdfParse(buffer)).text.replace(/\s+/g, " ").toUpperCase();
 }
 
 function filasDemo(): CircuitRow[] {

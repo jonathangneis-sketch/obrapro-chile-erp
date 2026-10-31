@@ -209,169 +209,135 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
 
   private drawHeader(data: ElectricalMemoPayload) {
     this.pageCount++;
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(10);
     this.doc.setTextColor(249, 115, 22); // #F97316
-    this.doc.text("OBRAPRO /", 20, 20);
+    this.doc.text("ObraPro", 20, 20);
     this.doc.setTextColor(0, 0, 0);
-    this.doc.text("MEMORIA EXPLICATIVA INSTALACIÓN ELÉCTRICA", 45, 20);
+    this.doc.text("Memoria explicativa · Instalación eléctrica", 38, 20);
 
-    this.doc.setFont("courier", "normal");
+    this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(8);
     this.doc.text(
-      `PROYECTO: ${data.projectName.substring(0, 50).toUpperCase()} | TRÁMITE: TE-1`,
+      `Proyecto: ${data.projectName.substring(0, 70)}  |  Trámite: declaración SEC TE-1`,
       20,
       25,
     );
-    this.doc.setFont("courier", "bold");
-    this.doc.text(`PAG. ${this.pageCount}`, 175, 20);
+    this.doc.text(`Página ${this.pageCount}`, 190, 20, { align: "right" });
     this.doc.setDrawColor(0, 0, 0);
-    this.doc.setLineWidth(1);
+    this.doc.setLineWidth(0.6);
     this.doc.line(20, 28, 190, 28);
     this.doc.setLineWidth(0.2); // reset
     // Aviso de alcance en todas las páginas: es un borrador, no el e-Declarador.
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(7);
-    this.doc.text(AVISO_BORRADOR_CORTO.toUpperCase(), 20, 33);
+    this.doc.text(AVISO_BORRADOR_CORTO, 20, 33);
     this.doc.setFontSize(8);
   }
 
   private renderPortada(data: ElectricalMemoPayload) {
     this.drawHeader(data);
 
-    let startY = 50;
+    let y = 52;
     if (data.empresaData?.logo) {
       try {
-        // Assume logo is a base64 string or URL, render centered
+        // El logo de la empresa, centrado sobre el título.
         this.doc.addImage(
           data.empresaData.logo,
           "PNG",
-          85,
-          30,
+          92,
           40,
-          40,
+          26,
+          26,
           undefined,
           "FAST",
         );
-        startY = 85;
+        y = 78;
       } catch (e) {
         console.warn("Failed to add company logo to PDF", e);
       }
     }
 
-    this.doc.setFontSize(16);
-    this.doc.setFont("courier", "bold");
-    this.doc.text(`PROYECTO: ${data.projectName.toUpperCase()}`, 105, startY, {
-      align: "center",
-    });
-    this.doc.setFontSize(12);
-    this.doc.text("TRÁMITE: DECLARACIÓN SEC TE-1", 105, startY + 10, {
-      align: "center",
-    });
-
-    this.doc.setFontSize(26);
     this.doc.setTextColor(0, 0, 0);
-    this.doc.text("MEMORIA EXPLICATIVA", 105, startY + 30, { align: "center" });
-    this.doc.text("INSTALACIÓN ELÉCTRICA", 105, startY + 40, {
+    this.doc.setFont("helvetica", "bold");
+    this.doc.setFontSize(24);
+    this.doc.text("Memoria explicativa", 105, y + 10, { align: "center" });
+    this.doc.setFontSize(16);
+    this.doc.setFont("helvetica", "normal");
+    this.doc.text("Instalación eléctrica", 105, y + 19, { align: "center" });
+
+    this.doc.setDrawColor(249, 115, 22);
+    this.doc.setLineWidth(0.8);
+    this.doc.line(85, y + 25, 125, y + 25);
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(0.2);
+
+    this.doc.setFont("helvetica", "bold");
+    this.doc.setFontSize(13);
+    const proyecto: string[] = this.doc.splitTextToSize(data.projectName, 150);
+    this.doc.text(proyecto, 105, y + 36, { align: "center" });
+    let yy = y + 36 + proyecto.length * 6;
+    this.doc.setFont("helvetica", "normal");
+    this.doc.setFontSize(10);
+    this.doc.text("Trámite: declaración de instalación eléctrica interior (SEC TE-1)", 105, yy + 2, {
       align: "center",
     });
-
+    yy += 6;
     if (data.empresaData?.razonSocial) {
-      this.doc.setFontSize(10);
-      this.doc.setFont("courier", "bold");
-      this.doc.text(
-        `ELABORADO POR: ${data.empresaData.razonSocial.toUpperCase()}`,
-        105,
-        startY + 52,
-        { align: "center" },
-      );
+      this.doc.text(`Elaborado por: ${data.empresaData.razonSocial}`, 105, yy + 2, {
+        align: "center",
+      });
+      yy += 6;
     }
 
     // Aviso fijo de alcance (borrador técnico, no e-Declarador).
-    this.doc.setDrawColor(0, 0, 0);
-    this.doc.setLineWidth(0.6);
-    this.doc.rect(20, startY + 55, 170, 8);
-    this.doc.setFont("courier", "bold");
+    yy += 8;
+    const aviso: string[] = this.doc.splitTextToSize(AVISO_BORRADOR_CORTO, 160);
+    this.doc.setDrawColor(120, 120, 120);
+    this.doc.setLineWidth(0.3);
+    this.doc.rect(20, yy, 170, aviso.length * 4 + 5);
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(8);
-    this.doc.text(AVISO_BORRADOR_CORTO.toUpperCase(), 105, startY + 60, {
-      align: "center",
-    });
+    this.doc.text(aviso, 105, yy + 5.5, { align: "center" });
     this.doc.setLineWidth(0.2);
-
-    // Shadow for Brutalist box
-    this.doc.setFillColor(17, 24, 39);
-    this.doc.rect(22, startY + 67, 170, 115, "F");
-
-    // Main Box
     this.doc.setDrawColor(0, 0, 0);
-    this.doc.setLineWidth(1);
-    this.doc.setFillColor(255, 255, 255);
-    this.doc.rect(20, startY + 65, 170, 115, "FD");
+    yy += aviso.length * 4 + 14;
 
-    this.doc.setFontSize(10);
-    this.doc.setFont("courier", "bold");
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFillColor(0, 0, 0);
-    this.doc.rect(20, startY + 65, 170, 8, "FD");
-    this.doc.text("ANTECEDENTES GENERALES", 25, startY + 71);
-    this.doc.setTextColor(0, 0, 0);
-
-    this.doc.setFont("courier", "bold");
-    this.doc.text("EMPLAZAMIENTO Y UBICACIÓN", 25, startY + 85);
-    this.doc.setFont("courier", "normal");
-    this.doc.text(
-      `Dirección: ${data.emplazamiento?.calle || data.location.address || "Sin registro"}`,
-      25,
-      startY + 97,
-    );
-    this.doc.text(
-      `Comuna: ${data.emplazamiento?.comuna || "Sin registro"} | Región: ${data.emplazamiento?.region || "Sin registro"}`,
-      25,
-      startY + 103,
-    );
-    this.doc.text(
-      `Coordenadas Geográficas (WGS84): Latitud: ${data.location.lat} | Longitud: ${data.location.lng}`,
-      25,
-      startY + 109,
-    );
-
-    this.doc.setFont("helvetica", "bold");
-    this.doc.text("DATOS DEL PROPIETARIO", 25, startY + 122);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.text(
-      `Nombre / Razón Social: ${data.propietario?.nombre || "Sin registro"}`,
-      25,
-      startY + 129,
-    );
-    this.doc.text(
-      `RUT: ${data.propietario?.rut || "Sin registro"}`,
-      25,
-      startY + 135,
-    );
-    this.doc.text(
-      `Contacto: ${data.propietario?.email || "Sin registro"} | Teléfono: ${data.propietario?.telefono || "Sin registro"}`,
-      25,
-      startY + 141,
-    );
-
-    this.doc.setFont("helvetica", "bold");
-    this.doc.text("INSTALADOR ELÉCTRICO AUTORIZADO", 25, startY + 154);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.text(
-      `Nombre: ${data.profesional?.nombre || "Sin registro"}`,
-      25,
-      startY + 161,
-    );
-    this.doc.text(
-      `RUT: ${data.profesional?.rut || "Sin registro"}`,
-      25,
-      startY + 167,
-    );
-    this.doc.text(
-      `Clase y N° Licencia SEC: ${data.profesional?.reg || "Sin registro"}`,
-      25,
-      startY + 173,
-    );
+    // Antecedentes generales: una tabla de dos columnas, como en un expediente.
+    const sr = "Sin registro";
+    const filas: RowInput[] = [
+      [{ content: "Antecedentes generales", colSpan: 2, styles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold" } }],
+      [{ content: "Emplazamiento y ubicación", colSpan: 2, styles: { fontStyle: "bold", fillColor: [243, 243, 243] } }],
+      ["Dirección", data.emplazamiento?.calle || data.location.address || sr],
+      ["Comuna / Región", `${data.emplazamiento?.comuna || sr} / ${data.emplazamiento?.region || sr}`],
+      ["Coordenadas (WGS84)", `Latitud ${data.location.lat} · Longitud ${data.location.lng}`],
+      [{ content: "Propietario", colSpan: 2, styles: { fontStyle: "bold", fillColor: [243, 243, 243] } }],
+      ["Nombre o razón social", data.propietario?.nombre || sr],
+      ["RUT", data.propietario?.rut || sr],
+      ["Contacto", `${data.propietario?.email || sr} · ${data.propietario?.telefono || sr}`],
+      [{ content: "Instalador eléctrico autorizado", colSpan: 2, styles: { fontStyle: "bold", fillColor: [243, 243, 243] } }],
+      ["Nombre", data.profesional?.nombre || sr],
+      ["RUT", data.profesional?.rut || sr],
+      ["Clase y N° de licencia SEC", data.profesional?.reg || sr],
+    ];
+    autoTable(this.doc, {
+      startY: yy,
+      body: filas,
+      theme: "grid",
+      margin: { left: 20, right: 20 },
+      styles: {
+        font: "helvetica",
+        fontSize: 9,
+        cellPadding: 2.2,
+        lineColor: [160, 160, 160],
+        lineWidth: 0.2,
+        textColor: [0, 0, 0],
+      },
+      columnStyles: {
+        0: { cellWidth: 52, textColor: [70, 70, 70] },
+        1: { cellWidth: 118 },
+      },
+    });
   }
 
   private renderIndice(data: ElectricalMemoPayload) {
@@ -380,16 +346,16 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
 
     this.doc.setFontSize(16);
     this.doc.setFont("helvetica", "bold");
-    this.doc.text("ÍNDICE", 20, 45);
+    this.doc.text("Índice", 20, 45);
 
     this.doc.setFontSize(11);
     this.doc.setFont("helvetica", "normal");
     // Numeración de la memoria = contenido obligatorio de RIC N°18 6.2
     // (6.1.1 son las cuatro partes del proyecto, no el contenido de la memoria).
-    const indice = `6.2.2 DESCRIPCIÓN DE LA OBRA
+    const indice = `6.2.2 Descripción de la obra
     a) Objetivo · b) Alcance · c) Destino · d) Suministro y empalme · e) Potencias
 
-6.2.3 CÁLCULOS JUSTIFICATIVOS
+6.2.3 Cálculos justificativos
     6.2.3.2.3 Alimentadores y conductores
     6.2.3.2.5 Caídas de tensión de alimentadores y circuitos finales
     6.2.3.2.2 Intensidades de corriente y protecciones
@@ -397,27 +363,27 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     6.2.3.2.7 Cortocircuito (nivel informado por la distribuidora)
     Puesta a tierra (RIC N°06; 6.2.3.2.8 si P > 20 kW o empalme MT)
 
-6.2.4 ESPECIFICACIONES TÉCNICAS
+6.2.4 Especificaciones técnicas
     a) Normativa · b) Materiales · c) Montaje · d) Ensayos
 
-6.2.3.2.1 ANÁLISIS DE CARGAS — CUADROS DEL ANEXO 18.4
-    Figuras 18.4.1, 18.4.2, 18.4.4 y 18.4.5
+6.2.3.2.1 Análisis de cargas — cuadros del Anexo 18.4
+    Figuras 18.4.1 a 18.4.5 (alumbrado, fuerza, calefacción, resumen de cargas y de alimentadores)
 
-6.2.5 CUBICACIÓN DE MATERIALES
+6.2.5 Cubicación de materiales
 
-DIAGRAMA UNILINEAL (RIC N°18 6.3.15) · FIRMA DEL INSTALADOR
+Diagrama unilineal (RIC N°18 6.3.15) · Firma del instalador
 
-VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
+Verificación de diseño contra los pliegos RIC
 
-6.2.6 INFORME DE VERIFICACIÓN INICIAL (se adjunta por separado, RIC N°19)`;
+6.2.6 Informe de verificación inicial (se adjunta por separado, RIC N°19)`;
 
     const lines = this.doc.splitTextToSize(indice, 170);
     this.doc.text(lines, 20, 60);
 
     // Alcance del documento, en palabras completas.
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(8);
-    const aviso = this.doc.splitTextToSize(AVISO_BORRADOR_LARGO.toUpperCase(), 160);
+    const aviso = this.doc.splitTextToSize(AVISO_BORRADOR_LARGO, 160);
     this.doc.rect(20, 244, 170, aviso.length * 3.6 + 6);
     this.doc.text(aviso, 24, 250);
   }
@@ -436,19 +402,19 @@ VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
       if (data) this.drawHeader(data);
       return 40;
     };
-    this.doc.setFont("courier", "normal");
+    this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(10);
-    const lines: string[] = this.doc.splitTextToSize(content.toUpperCase(), 170);
+    const lines: string[] = this.doc.splitTextToSize(content, 170);
 
     let y = yPos;
     // El título no queda huérfano: va con al menos 3 líneas de su texto.
     const minimo = (isSub ? 10 : 12) + Math.min(lines.length, 3) * INTERLINEA;
     if (data && y + minimo > LIMITE) y = nuevaPagina();
 
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(isSub ? 11 : 14);
-    this.doc.text(title.toUpperCase(), 20, y);
-    this.doc.setFont("courier", "normal");
+    this.doc.text(title, 20, y);
+    this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(10);
 
     let yTexto = y + (isSub ? 6 : 8);
@@ -460,7 +426,7 @@ VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
       restantes = restantes.slice(cabe);
       if (restantes.length > 0 && data) {
         yTexto = nuevaPagina();
-        this.doc.setFont("courier", "normal");
+        this.doc.setFont("helvetica", "normal");
         this.doc.setFontSize(10);
       } else {
         yTexto += tramo.length * INTERLINEA;
@@ -486,7 +452,7 @@ VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
     this.drawHeader(data);
 
     let y = 40;
-    y = this.writeSection("6.2.2 DESCRIPCIÓN DE LA OBRA (RIC N°18 6.2.2)", "", y);
+    y = this.writeSection("6.2.2 Descripción de la obra (RIC N°18 6.2.2)", "", y);
 
     y = this.writeSection(
       "6.2.2 a) Objetivo del Proyecto",
@@ -517,7 +483,7 @@ VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
       "6.2.2 d) Descripción del Suministro y Empalme",
       `El suministro será provisto desde la red de distribución pública en baja tensión.
 • Tensión y Fases: Sistema ${fases} a una frecuencia de 50 Hz.
-• Ubicación del Medidor: Se proyecta ubicado en la línea oficial de cierro para asegurar el libre acceso de la empresa distribuidora.`,
+• Ubicación del Medidor: Se proyecta ubicado en la línea oficial de cierre para asegurar el libre acceso de la empresa distribuidora.`,
       y,
       true,
     );
@@ -543,7 +509,7 @@ VERIFICACIÓN DE DISEÑO CONTRA LOS PLIEGOS RIC
     this.drawHeader(data);
 
     let y = 40;
-    y = this.writeSection("6.2.3 CÁLCULOS JUSTIFICATIVOS (RIC N°18 6.2.3)", "", y);
+    y = this.writeSection("6.2.3 Cálculos justificativos (RIC N°18 6.2.3)", "", y);
 
     if (data.alimentadorData) {
       const alim = data.alimentadorData;
@@ -698,7 +664,7 @@ Antes de tramitar el TE-1 se debe: (1) efectuar la medición de resistividad de 
       ];
       const malas = contrastarIcu(icc, filas).filter((x) => x.estado === "insuficiente");
       if (malas.length > 0) {
-        contraste = `\n• Icu INSUFICIENTE según la estimación en: ${malas.map((m) => m.nombre).join(", ")}. Reespecificar o coordinar con la protección aguas arriba (filiación) antes de tramitar el TE-1.`;
+        contraste = `\n• Icu insuficiente según la estimación en: ${malas.map((m) => m.nombre).join(", ")}. Reespecificar o coordinar con la protección aguas arriba (filiación) antes de tramitar el TE-1.`;
       } else if (icc.iccTableroKA !== null) {
         contraste = "\n• Los Icu declarados no son menores que la Icc estimada; es una estimación de apoyo: verificar con la Icc que informe la distribuidora.";
       }
@@ -721,7 +687,7 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
     const nombre = (id: string) =>
       audit.computedTablero.circuits.find((c) => c.id === id)?.name || id;
     const estilo = {
-      font: "courier",
+      font: "helvetica",
       fontSize: 7,
       cellPadding: 2,
       lineWidth: 0.3,
@@ -729,16 +695,16 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
       textColor: [0, 0, 0] as [number, number, number],
     };
     const cabeza = {
-      font: "courier",
+      font: "helvetica",
       fillColor: [0, 0, 0] as [number, number, number],
       textColor: 255,
       fontSize: 6.5,
       fontStyle: "bold" as const,
     };
 
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(10);
-    this.doc.text("PROTECCIONES DECLARADAS POR CIRCUITO (RIC N°18 6.3.15.3)", 20, y);
+    this.doc.text("Protecciones declaradas por circuito (RIC N°18 6.3.15.3)", 20, y);
     autoTable(this.doc, {
       startY: y + 3,
       head: [["CIRCUITO", "POLOS", "IN (A)", "CURVA", "ICU", "MARCA / MODELO"]],
@@ -750,8 +716,8 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
             audit.computedTablero.phases === 3 ? "4" : "2",
             String(audit.computedTablero.disyuntorGeneralAmp),
             "—",
-            etiquetaIcu(g).replace("Icu ", "").toUpperCase(),
-            etiquetaMarcaModelo(g).toUpperCase(),
+            etiquetaIcu(g).replace("Icu ", ""),
+            etiquetaMarcaModelo(g),
           ];
         })(),
         ...audit.computedTablero.circuits.map((c) => {
@@ -759,12 +725,12 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
             data.protecciones?.[c.id] ??
             normalizarProteccion(undefined, c.type === "ALUMBRADO");
           return [
-            nombre(c.id).toUpperCase(),
+            nombre(c.id),
             c.phases === 3 ? "3" : "1",
             String(c.disyuntorAmp),
             p.curva,
-            etiquetaIcu(p).replace("Icu ", "").toUpperCase(),
-            etiquetaMarcaModelo(p).toUpperCase(),
+            etiquetaIcu(p).replace("Icu ", ""),
+            etiquetaMarcaModelo(p),
           ];
         }),
       ],
@@ -777,17 +743,17 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
         .lastAutoTable.finalY + 8;
 
     y = this.asegurarEspacio(data, y, 50);
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(10);
     this.doc.text(
-      "CAPACIDAD DE TRANSPORTE POR CIRCUITO — Iz = It × ft × fn (RIC N°04 6.2.6)",
+      "Capacidad de transporte por circuito — Iz = It × ft × fn (RIC N°04 6.2.6)",
       20,
       y,
     );
     const filas = audit.circuitResults.map((r) => {
       const k = r.condicionesAmpacidad;
       return [
-        nombre(r.circuitId).toUpperCase(),
+        nombre(r.circuitId),
         k ? `${k.metodoInstalacion} / ${k.familiaAislacion === "70C" ? "70" : "90"} °C` : "—",
         k ? String(k.temperaturaAmbC) : "—",
         k?.ampacidadTabuladaA == null ? "VERIFICAR" : String(k.ampacidadTabuladaA),
@@ -809,10 +775,10 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
       (this.doc as unknown as { lastAutoTable: { finalY: number } })
         .lastAutoTable.finalY + 4;
     y = this.asegurarEspacio(data, y, 24);
-    this.doc.setFont("courier", "normal");
+    this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(8);
     const nota = this.doc.splitTextToSize(
-      "HIPÓTESIS: LAS CONDICIONES (TEMPERATURA, AISLACIÓN, MÉTODO Y CONDUCTORES CON CARGA EN EL DUCTO) SON LAS DECLARADAS POR EL PROYECTISTA; SI NO SE DECLARARON SE USÓ 25 °C, AISLACIÓN 70 °C, MÉTODO B1 Y SOLO LOS CONDUCTORES DEL CIRCUITO. It SALE DE LAS TABLAS 4.4/4.5, ft DE LA 4.7 Y fn DE LA 4.6 DEL RIC N°04.",
+      "Hipótesis: las condiciones (temperatura, aislación, método y conductores con carga en el ducto) son las declaradas por el proyectista; si no se declararon se usó 25 °C, AISLACIÓN 70 °C, MÉTODO B1 Y SOLO LOS CONDUCTORES DEL CIRCUITO. It SALE DE LAS TABLAS 4.4/4.5, ft DE LA 4.7 Y fn DE LA 4.6 DEL RIC N°04.",
       170,
     );
     this.doc.text(nota, 20, y + 3);
@@ -840,14 +806,14 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
     campos.forEach((c, i) => {
       const col = i % 2;
       const fila = Math.floor(i / 2);
-      this.doc.setFont("courier", "bold");
-      const etiqueta = `${c.etiqueta.toUpperCase()}: `;
+      this.doc.setFont("helvetica", "bold");
+      const etiqueta = `${c.etiqueta}: `;
       const x = x0 + col * (ancho / 2) + 2;
       const yt = y + fila * fh + 5;
       this.doc.text(etiqueta, x, yt);
-      this.doc.setFont("courier", "normal");
+      this.doc.setFont("helvetica", "normal");
       const resto = this.doc.splitTextToSize(
-        c.valor.toUpperCase(),
+        c.valor,
         ancho / 2 - 6 - this.doc.getTextWidth(etiqueta),
       )[0];
       this.doc.text(resto, x + this.doc.getTextWidth(etiqueta), yt);
@@ -864,7 +830,7 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
     let y = 40;
     const entrada = entradaUnilinealDesdeAuditoria(audit, {});
     const estilo = {
-      font: "courier",
+      font: "helvetica",
       fontSize: 7,
       cellPadding: 2,
       lineWidth: 0.3,
@@ -872,23 +838,23 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
       textColor: [0, 0, 0] as [number, number, number],
     };
     const cabeza = {
-      font: "courier",
+      font: "helvetica",
       fillColor: [0, 0, 0] as [number, number, number],
       textColor: 255,
       fontSize: 6.5,
       fontStyle: "bold" as const,
     };
 
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(10);
-    this.doc.text(`SIMBOLOGÍA DEL ESQUEMA UNILINEAL (${FUENTE_SIMBOLOGIA})`, 20, y);
+    this.doc.text(`Simbología del esquema unilineal (${FUENTE_SIMBOLOGIA})`, 20, y);
     autoTable(this.doc, {
       startY: y + 3,
       head: [["SÍMBOLO", "REPRESENTACIÓN", "SIGNIFICADO"]],
       body: simbologiaUsada(entrada).map((sm, i) => [
         String(i + 1),
-        sm.representacion.toUpperCase(),
-        sm.significado.toUpperCase(),
+        sm.representacion,
+        sm.significado,
       ]),
       theme: "grid",
       styles: estilo,
@@ -898,26 +864,26 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
     y =
       (this.doc as unknown as { lastAutoTable: { finalY: number } })
         .lastAutoTable.finalY + 3;
-    this.doc.setFont("courier", "normal");
+    this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(8);
-    const notaSim = this.doc.splitTextToSize(NOTA_SIMBOLOGIA.toUpperCase(), 170);
+    const notaSim = this.doc.splitTextToSize(NOTA_SIMBOLOGIA, 170);
     this.doc.text(notaSim, 20, y + 3);
     y += 8 + notaSim.length * 3.4;
 
     y = this.asegurarEspacio(data, y, 50);
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(10);
-    this.doc.text(`CONDUCTOR DE PROTECCIÓN (PE) POR CIRCUITO (${FUENTE_PE})`, 20, y);
+    this.doc.text(`Conductor de protección (PE) por circuito (${FUENTE_PE})`, 20, y);
     autoTable(this.doc, {
       startY: y + 3,
       head: [["CIRCUITO", "FASE (MM²)", "PE (MM²)", "CRITERIO", "ESTADO"]],
       body: audit.computedTablero.circuits.map((c) => {
         const k = criterioPE(c.sectionMm2);
         return [
-          (c.name || c.id).toUpperCase(),
+          (c.name || c.id),
           String(k.faseMm2),
           String(k.peMm2),
-          k.regla.toUpperCase(),
+          k.regla,
           "VERIFICAR",
         ];
       }),
@@ -929,9 +895,9 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
       (this.doc as unknown as { lastAutoTable: { finalY: number } })
         .lastAutoTable.finalY + 3;
     y = this.asegurarEspacio(data, y, 24);
-    this.doc.setFont("courier", "normal");
+    this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(8);
-    const notaPE = this.doc.splitTextToSize(NOTA_CRITERIO_PE.toUpperCase(), 170);
+    const notaPE = this.doc.splitTextToSize(NOTA_CRITERIO_PE, 170);
     this.doc.text(notaPE, 20, y + 3);
   }
 
@@ -941,7 +907,7 @@ La Icc oficial en el punto de empalme la informa la empresa distribuidora; si es
 
     let y = 40;
     y = this.writeSection(
-      "6.2.4 ESPECIFICACIONES TÉCNICAS (RIC N°18 6.2.4)",
+      "6.2.4 Especificaciones técnicas (RIC N°18 6.2.4)",
       "",
       y,
     );
@@ -1000,9 +966,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       !data.auditResult ||
       data.auditResult.computedTablero.circuits.length === 0
     ) {
-      this.doc.setFont("courier", "normal");
+      this.doc.setFont("helvetica", "normal");
       this.doc.setFontSize(10);
-      this.doc.text("NO SE HA DEFINIDO EL CUADRO DE CARGAS.", 20, y);
+      this.doc.text("No se ha definido el cuadro de cargas.", 20, y);
       return y + 15;
     }
 
@@ -1075,7 +1041,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
     for (const cuadro of cuadros.cuadros) {
       if (cuadro.filas.length === 0) continue;
       y = this.asegurarEspacio(data, y, 50);
-      this.doc.setFont("courier", "bold");
+      this.doc.setFont("helvetica", "bold");
       this.doc.setFontSize(11);
       this.doc.text(`${cuadro.titulo} (FIGURA ${cuadro.figura})`, 20, y);
       y += 5;
@@ -1105,7 +1071,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         head: cabecera(cuadro.encabezados, cuadro.columnaTablero),
         body: cuerpo,
         theme: "grid",
-        styles: { font: "courier", fontSize: 6, cellPadding: 1 },
+        styles: { font: "helvetica", fontSize: 6, cellPadding: 1 },
         headStyles: {
           fillColor: [255, 255, 255],
           textColor: [0, 0, 0],
@@ -1117,9 +1083,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       });
       y = finalY() + 4;
       if (cuadro.nota) {
-        this.doc.setFont("courier", "normal");
+        this.doc.setFont("helvetica", "normal");
         this.doc.setFontSize(7);
-        const nota = this.doc.splitTextToSize(cuadro.nota.toUpperCase(), 170);
+        const nota = this.doc.splitTextToSize(cuadro.nota, 170);
         this.doc.text(nota, 20, y);
         y += nota.length * 3 + 6;
       }
@@ -1127,17 +1093,17 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
 
     // Figura 18.4.4 — cuadro resumen de cargas.
     const resumen = cuadros.resumenCargas;
-    y = this.asegurarEspacio(data, y, 50);
-    this.doc.setFont("courier", "bold");
+    y = this.asegurarEspacio(data, y + 6, 50);
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(11);
     this.doc.text("CUADRO RESUMEN DE CARGAS (FIGURA 18.4.4)", 20, y);
     y += 5;
     if (!resumen.exigible) {
-      this.doc.setFont("courier", "normal");
+      this.doc.setFont("helvetica", "normal");
       this.doc.setFontSize(7);
       this.doc.text(
         this.doc.splitTextToSize(
-          "RIC N°18 6.3.17 lo exige cuando hay más de un cuadro de carga; aquí se incluye como referencia.".toUpperCase(),
+          "RIC N°18 6.3.17 lo exige cuando hay más de un cuadro de carga; aquí se incluye como referencia.",
           170,
         ),
         20,
@@ -1182,7 +1148,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       ],
       body: cuerpoResumen,
       theme: "grid",
-      styles: { font: "courier", fontSize: 6, cellPadding: 1 },
+      styles: { font: "helvetica", fontSize: 6, cellPadding: 1 },
       headStyles: {
         fillColor: [255, 255, 255],
         textColor: [0, 0, 0],
@@ -1193,7 +1159,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       bodyStyles: { lineColor: [0, 0, 0], lineWidth: 0.1 },
     });
     y = finalY() + 4;
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(9);
     this.doc.text(
       `POTENCIA TOTAL: ${resumen.potenciaTotalKw.toFixed(2)} kW`,
@@ -1205,15 +1171,15 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
     // Figura 18.4.5 — cuadro de resumen de alimentadores.
     const alimentadores = cuadros.resumenAlimentadores;
     y = this.asegurarEspacio(data, y, 40);
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(11);
     this.doc.text("CUADRO DE RESUMEN DE ALIMENTADORES (FIGURA 18.4.5)", 20, y);
     y += 5;
     if (alimentadores.filas.length === 0) {
-      this.doc.setFont("courier", "normal");
+      this.doc.setFont("helvetica", "normal");
       this.doc.setFontSize(8);
       this.doc.text(
-        "NO SE DECLARÓ EL ALIMENTADOR: DECLARAR SU LARGO Y SECCIONES PARA COMPLETAR ESTE CUADRO.",
+        "No se declaró el alimentador: declarar su largo y secciones para completar este cuadro.",
         20,
         y,
       );
@@ -1225,7 +1191,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       head: cabecera(alimentadores.encabezados),
       body: alimentadores.filas.map((f) => idsAlim.map((id) => f[id] ?? "")),
       theme: "grid",
-      styles: { font: "courier", fontSize: 6, cellPadding: 1 },
+      styles: { font: "helvetica", fontSize: 6, cellPadding: 1 },
       headStyles: {
         fillColor: [255, 255, 255],
         textColor: [0, 0, 0],
@@ -1244,7 +1210,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
 
     let y = 40;
     y = this.writeSection(
-      "6.2.3.2.1 ANÁLISIS DE CARGAS — ANEXO 18.4",
+      "6.2.3.2.1 Análisis de cargas — Anexo 18.4",
       "",
       y,
     );
@@ -1257,9 +1223,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       y = 40;
     }
 
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("6.2.5 CUBICACIÓN DE MATERIALES (RIC N°18 6.2.5)", 20, y);
+    this.doc.text("6.2.5 Cubicación de materiales (RIC N°18 6.2.5)", 20, y);
     y += 5;
 
     const cubicacion =
@@ -1304,13 +1270,13 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         body: filas,
         theme: "grid",
         headStyles: {
-          font: "courier",
+          font: "helvetica",
           fillColor: [0, 0, 0],
           textColor: 255,
           fontStyle: "bold",
         },
         styles: {
-          font: "courier",
+          font: "helvetica",
           fontSize: 8,
           lineWidth: 1,
           lineColor: [0, 0, 0],
@@ -1320,7 +1286,7 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       y =
         (this.doc as unknown as { lastAutoTable: { finalY: number } })
           .lastAutoTable.finalY + 6;
-      this.doc.setFont("courier", "normal");
+      this.doc.setFont("helvetica", "normal");
       this.doc.setFontSize(8);
       const nota = this.doc.splitTextToSize(
         `${FUENTE_CUBICACION}: cantidades sumadas desde los circuitos del cuadro de cargas, con los largos declarados y sin mermas. ${cubicacion.pendientes.join(" ")}`,
@@ -1342,13 +1308,13 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         body: tableData,
         theme: "grid",
         headStyles: {
-          font: "courier",
+          font: "helvetica",
           fillColor: [0, 0, 0],
           textColor: 255,
           fontStyle: "bold",
         },
         styles: {
-          font: "courier",
+          font: "helvetica",
           fontSize: 8,
           lineWidth: 1,
           lineColor: [0, 0, 0],
@@ -1359,9 +1325,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         (this.doc as unknown as { lastAutoTable: { finalY: number } })
           .lastAutoTable.finalY + 15;
     } else {
-      this.doc.setFont("courier", "bold");
+      this.doc.setFont("helvetica", "bold");
       this.doc.setFontSize(10);
-      this.doc.text("NO SE REGISTRARON MATERIALES EN EL PROYECTO.", 20, y);
+      this.doc.text("No se registraron materiales en el proyecto.", 20, y);
       y += 15;
     }
 
@@ -1371,9 +1337,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         this.drawHeader(data);
         y = 40;
       }
-      this.doc.setFont("courier", "bold");
+      this.doc.setFont("helvetica", "bold");
       this.doc.setFontSize(11);
-      this.doc.text("DIAGRAMA UNILINEAL (RIC N°18 6.3.15)", 20, y);
+      this.doc.text("Diagrama unilineal (RIC N°18 6.3.15)", 20, y);
       y += 10;
       this.doc.addImage(
         data.unilinealDataUri,
@@ -1394,22 +1360,22 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       y = 40;
     }
 
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("FIRMA DEL INSTALADOR", 20, y);
+    this.doc.text("Firma del instalador", 20, y);
     y += 10;
 
     const firma = `El instalador autorizado que suscribe declara que el diseño, los cálculos matemáticos y las especificaciones técnicas presentadas en esta memoria explicativa se ajustan estrictamente a las exigencias normativas vigentes en el territorio nacional.
 
 ______________________________________________
-${data.profesional?.nombre?.toUpperCase() || "Sin registro"}
+${data.profesional?.nombre || "Sin registro"}
 Instalador Eléctrico Autorizado SEC
 Licencia Clase y N°: ${data.profesional?.reg || "Sin registro"}
 RUT: ${data.profesional?.rut || "Sin registro"}`;
 
-    this.doc.setFont("courier", "normal");
+    this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(10);
-    this.doc.text(this.doc.splitTextToSize(firma.toUpperCase(), 170), 20, y);
+    this.doc.text(this.doc.splitTextToSize(firma, 170), 20, y);
 
     // Only generate if no custom image was provided
     if (!data.unilinealDataUri) {
@@ -1426,17 +1392,17 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
 
     this.doc.addPage();
     this.drawHeader(data);
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(12);
     this.doc.text(
-      "ANEXO 18.5: DIAGRAMA UNILINEAL (GENERADO AUTOMÁTICAMENTE)",
+      "Anexo 18.5: diagrama unilineal (generado automáticamente)",
       105,
       40,
       { align: "center" },
     );
 
     // Cajas y líneas principales
-    this.doc.setFont("courier", "bold");
+    this.doc.setFont("helvetica", "bold");
     this.doc.setFontSize(8);
     this.doc.rect(70, 50, 60, 50); // Empalme
     this.doc.text("EMPALME", 100, 55, { align: "center" });
@@ -1540,8 +1506,8 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
 
     let y = 40;
     y = this.writeSection(
-      "VERIFICACION CONTRA LOS PLIEGOS RIC (DISENO)",
-      `Se presentan ${hallazgos.length} exigencia(s) verificada(s) contra los pliegos RIC, cada una con su pliego y numeral. Las exigencias que NO CUMPLEN se muestran: quedan observaciones abiertas que deben resolverse antes de la declaracion. Las marcadas VERIFICAR no tienen datos declarados y no cuentan como cumplidas. Esta verificacion de diseno no reemplaza el informe de verificacion inicial de RIC N°18 6.2.6, que contiene los resultados de los ensayos de RIC N°19 y se adjunta por separado.`,
+      "Verificación contra los pliegos RIC (diseño)",
+      `Se presentan ${hallazgos.length} exigencia(s) verificada(s) contra los pliegos RIC, cada una con su pliego y numeral. Las exigencias que no cumplen se muestran: quedan observaciones abiertas que deben resolverse antes de la declaración. Las marcadas «verificar» no tienen datos declarados y no cuentan como cumplidas. Esta verificación de diseño no reemplaza el informe de verificacion inicial de RIC N°18 6.2.6, que contiene los resultados de los ensayos de RIC N°19 y se adjunta por separado.`,
       y,
     );
 
@@ -1570,12 +1536,12 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
     });
 
     if (hallazgos.length === 0) {
-      this.doc.setFont("courier", "normal");
+      this.doc.setFont("helvetica", "normal");
       this.doc.setFontSize(9);
       this.doc.setTextColor(90, 90, 90);
       this.doc.text(
         this.doc.splitTextToSize(
-          "NO SE REGISTRO UNA VERIFICACION CONTRA LOS PLIEGOS RIC EN ESTE PROYECTO. Este documento NO afirma cumplimiento normativo: la verificacion contra los pliegos es un paso previo y obligatorio, y su resultado forma parte de esta memoria.",
+          "No se registró una verificación contra los pliegos RIC en este proyecto. Este documento no afirma cumplimiento normativo: la verificación contra los pliegos es un paso previo y obligatorio, y su resultado forma parte de esta memoria.",
           170,
         ),
         20,
@@ -1595,7 +1561,7 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
 
     let y = 40;
     y = this.writeSection(
-      "ANEXOS: CÁLCULOS COMPLEMENTARIOS",
+      "Anexos: cálculos complementarios",
       "Cálculos auxiliares adjuntos de las memorias de cálculo individual de la plataforma.",
       y,
     );
@@ -1606,7 +1572,7 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
         this.drawHeader(data);
         y = 40;
       }
-      y = this.sec8Header("A.1 CONDUCTOR INDIVIDUAL — RIC N°4", y);
+      y = this.sec8Header("A.1 Conductor individual — RIC N°4", y);
       const rows: [string, string][] = [
         ["Descripción", conductorData.nombre],
         ["Sección seleccionada", `${conductorData.seccionMm2} mm²`],
@@ -1623,7 +1589,7 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
         this.drawHeader(data);
         y = 40;
       }
-      y = this.sec8Header("A.2 CAÍDA DE TENSIÓN — RIC N°3", y);
+      y = this.sec8Header("A.2 Caída de tensión — RIC N°3", y);
       const rows: [string, string][] = [
         ["Sección", `${caidaData.seccionMm2} mm²`],
         ["ΔV absoluta", `${caidaData.vDrop.toFixed(4)} V`],
@@ -1640,7 +1606,7 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
         this.drawHeader(data);
         y = 40;
       }
-      y = this.sec8Header("A.3 ILUMINACIÓN — DS 594 MINSAL", y);
+      y = this.sec8Header("A.3 Iluminación — DS 594 MINSAL", y);
       const rows: [string, string][] = [
         ["Recinto", ilumData.tipoRecinto],
         ["Superficie", `${ilumData.area.toFixed(1)} m²`],
@@ -1665,7 +1631,7 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
         this.drawHeader(data);
         y = 40;
       }
-      y = this.sec8Header("A.4 BANDEJA PORTACONDUCTORES (BPC) — RIC N°4", y);
+      y = this.sec8Header("A.4 Bandeja portaconductores (BPC) — RIC N°4", y);
       this.doc.setFont("helvetica", "normal");
       this.doc.setFontSize(10);
       this.doc.text(
@@ -1687,7 +1653,7 @@ RUT: ${data.profesional?.rut || "Sin registro"}`;
         this.drawHeader(data);
         y = 40;
       }
-      y = this.sec8Header("A.5 GRADO DE PROTECCIÓN IP — IEC 60529", y);
+      y = this.sec8Header("A.5 Grado de protección IP — IEC 60529", y);
       const rows: [string, string][] = [
         ["Código IP", ipData.codigo],
         ["Descripción", ipData.descripcion],

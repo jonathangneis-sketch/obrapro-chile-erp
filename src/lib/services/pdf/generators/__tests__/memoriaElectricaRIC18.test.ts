@@ -11,7 +11,8 @@ import { ElectricalEngine, type RICCircuitInput } from "@/lib/engines/electric";
 async function textoDelPdf(doc: jsPDF): Promise<string> {
   const buffer = Buffer.from(doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
-  return (await pdfParse(buffer)).text;
+  // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
+  return (await pdfParse(buffer)).text.toUpperCase();
 }
 
 const c = (
@@ -85,10 +86,10 @@ describe("Memoria eléctrica — numeración RIC N°18 6.2", () => {
     }
     expect(texto).not.toContain("CAPÍTULO 1");
     expect(texto).toContain("TABLA N°4.17");
-    expect(texto).toContain("Disyuntor termomagnético 1×10 A");
+    expect(texto).toContain("DISYUNTOR TERMOMAGNÉTICO 1×10 A");
     // Curva y poder de ruptura no están en el cuadro de cargas: no se suponen.
     expect(texto).not.toMatch(/6kA|10kA/);
-    expect(texto).toContain("Bomba de agua");
+    expect(texto).toContain("BOMBA DE AGUA");
   });
 
   it("caída acumulada: la conclusión sale del cálculo, no se afirma", async () => {
@@ -128,6 +129,6 @@ describe("Memoria eléctrica — numeración RIC N°18 6.2", () => {
       hallazgosRIC: [],
     });
     const texto = await textoDelPdf(doc);
-    expect(texto).toMatch(/= 5\.40\s*%\s*\(MÁX\. 5 %\): NO CUMPLE/);
+    expect(texto).toMatch(/=\s*5\.40\s*%\s*\(MÁX\.\s*5\s*%\)\s*:\s*NO\s+CUMPLE/);
   });
 });

@@ -86,7 +86,7 @@ describe("ElectricalMemoGenerator — seccion de verificacion RIC", () => {
     });
 
     const texto = await textoDelPdf(doc);
-    expect(texto).toContain("VERIFICACION CONTRA LOS PLIEGOS");
+    expect(texto).toMatch(/verificaci[oó]n contra los pliegos/i);
     expect(texto).toContain("RIC N°03");
     expect(texto).toContain("3.1.2");
     expect(texto).toContain("NO CUMPLE");
@@ -105,7 +105,7 @@ describe("ElectricalMemoGenerator — seccion de verificacion RIC", () => {
     });
 
     const texto = await textoDelPdf(doc);
-    expect(texto).toContain("NO SE REGISTRO UNA VERIFICACION");
-    expect(texto).toContain("NO afirma cumplimiento normativo");
+    expect(texto).toMatch(/no\s+se\s+registr[oó]\s+una\s+verificaci[oó]n/i);
+    expect(texto).toMatch(/no\s+afirma\s+cumplimiento\s+normativo/i);
   });
 });

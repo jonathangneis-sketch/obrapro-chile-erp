@@ -329,6 +329,6 @@ describe("memoria PDF: dibuja los cuadros desde la misma función", () => {
 
   it("sin circuitos lo dice, en vez de dibujar cuadros vacíos", async () => {
     const texto = await textoDelPdf(generar([]));
-    expect(texto).toContain("NO SE HA DEFINIDO EL CUADRO DE CARGAS");
+    expect(texto).toMatch(/no se ha definido el cuadro de cargas/i);
   });
 });

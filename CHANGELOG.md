@@ -24,6 +24,13 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
+- **Eléctrico — memoria explicativa con formato formal:** la memoria PDF deja la tipografía de
+  máquina de escribir y el texto todo en mayúsculas: ahora usa tipografía proporcional, texto en
+  minúsculas normales, encabezado y portada sobrios (antecedentes del emplazamiento, propietario
+  e instalador en una tabla) y títulos de sección en formato de título. El índice nombra las cinco
+  figuras del Anexo 18.4 (faltaba la 18.4.3), el cuadro resumen de cargas ya no queda pegado al de
+  calefacción y se corrige «cierro» → «cierre». Las cifras, los cuadros y las salvedades
+  («Por declarar», «Sin registro») no cambian.
 - **Eléctrico — licencia del instalador por clase (DS 92/1983 arts. 6° y 7°):** nuevo módulo
   único `lib/electrico/licenciaInstalador.ts` con los 8 tipos de instalación (A, B, C1, C2,
   D, E, F, G) y qué clase (A, B, C, D, E) puede proyectar, ejecutar o dirigir cada uno; la

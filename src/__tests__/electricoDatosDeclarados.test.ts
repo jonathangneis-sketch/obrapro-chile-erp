@@ -15,7 +15,8 @@ import type { ProyectoActivo } from "@/hooks/useProyectoActivo";
 async function textoDelPdf(doc: jsPDF): Promise<string> {
   const buffer = Buffer.from(doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
-  return (await pdfParse(buffer)).text.replace(/\s+/g, " ");
+  // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
+  return (await pdfParse(buffer)).text.replace(/\s+/g, " ").toUpperCase();
 }
 
 function auditoria() {
@@ -80,7 +81,7 @@ describe("memoria PDF: puesta a tierra sin valores inventados", () => {
     const t = await textoDelPdf(new ElectricalMemoGenerator().generate(base()));
     expect(t).toContain("PENDIENTE");
     expect(t).not.toMatch(/100 ohm/i);
-    expect(t).toContain("Sin registro");
+    expect(t).toContain("SIN REGISTRO");
   });
 
   it("con resistencia declarada y sin resistividad, no inventa la resistividad", async () => {

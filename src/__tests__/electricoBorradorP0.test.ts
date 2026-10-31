@@ -46,7 +46,8 @@ import { DATOS_PROYECTO_VACIOS } from "@/lib/ingenieria/datosProyecto";
 async function textoDelPdf(doc: jsPDF): Promise<string> {
   const buffer = Buffer.from(doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
-  return (await pdfParse(buffer)).text;
+  // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
+  return (await pdfParse(buffer)).text.toUpperCase();
 }
 
 /** Filas completas (la propuesta marca `propuesta`; aquí se confirman). */
