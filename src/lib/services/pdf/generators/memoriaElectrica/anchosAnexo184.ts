@@ -42,7 +42,7 @@ export const ANCHOS_1842: Record<string, number> = {
 export const ANCHOS_1843: Record<string, number> = {
   tablero: 45,
   cto: 40,
-  artefactos: 40,
+  artefactos: 46,
   ench: 40,
   totalCentros: 60,
   potenciaW: 60,
@@ -51,7 +51,7 @@ export const ANCHOS_1843: Record<string, number> = {
   disy: 65,
   cond: 60,
   ducto: 60,
-  ubicacion: 150,
+  ubicacion: 144,
 };
 
 export const ANCHOS_1845: Record<string, number> = {

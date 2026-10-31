@@ -71,6 +71,78 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
     filasBloques.push(resumen.bloques.slice(i, i + 3));
   }
 
+  const renderTablaBloques = (grupoBloques: BloqueResumenCargas[], gIdx: number) => {
+    const anchoGrupo = grupoBloques.length * 240;
+    return (
+      <View
+        key={gIdx}
+        style={[
+          S.tabla,
+          { width: anchoGrupo, alignSelf: "flex-start", marginBottom: 6 },
+        ]}
+        wrap={false}
+      >
+        <View style={[S.tablaCabeceraDosFilas, { width: anchoGrupo }]}>
+          {grupoBloques.map((b, bIdx) => (
+            <View key={bIdx} style={[S.tablaColumnaGrupo, { width: 240 }]}>
+              <View style={[S.tablaCeldaGrupoPadre, { width: 240 }]}>
+                <Text style={S.tablaTextoCabecera}>{` ${b.tablero} `}</Text>
+              </View>
+              <View style={[S.tablaFilaGrupoHijos, { width: 240 }]}>
+                <View style={[S.tablaCeldaGrupoHijo, { width: 85 }]}>
+                  <Text style={S.tablaTextoCabecera}> DESIGNACIÓN </Text>
+                </View>
+                <View style={[S.tablaCeldaGrupoHijo, { width: 95 }]}>
+                  <Text style={S.tablaTextoCabecera}>{` ${b.etiquetaCantidad} `}</Text>
+                </View>
+                <View style={[S.tablaCeldaGrupoHijo, { width: 60 }]}>
+                  <Text style={S.tablaTextoCabecera}> POTENCIA kW </Text>
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
+        {Array.from({ length: Math.max(1, ...grupoBloques.map((b) => b.filas.length)) }).map(
+          (_, rIdx) => (
+            <View key={rIdx} wrap={false} style={[S.tablaFila, { width: anchoGrupo }]}>
+              {grupoBloques.map((b, bIdx) => {
+                const f = b.filas[rIdx];
+                return (
+                  <React.Fragment key={bIdx}>
+                    <Text style={[S.tablaCelda, { width: 85 }]}>
+                      {f?.designacion ?? ""}
+                    </Text>
+                    <Text style={[S.tablaCelda, { width: 95, textAlign: "center" }]}>
+                      {f ? String(f.cantidad) : ""}
+                    </Text>
+                    <Text style={[S.tablaCelda, { width: 60, textAlign: "right" }]}>
+                      {f ? f.potenciaKw.toFixed(2) : ""}
+                    </Text>
+                  </React.Fragment>
+                );
+              })}
+            </View>
+          ),
+        )}
+        <View wrap={false} style={[S.tablaFilaTotal, { width: anchoGrupo }]}>
+          {grupoBloques.map((b, bIdx) => (
+            <React.Fragment key={bIdx}>
+              <Text style={[S.tablaCeldaTotal, { width: 85 }]}>
+                TOTALES
+              </Text>
+              <Text style={[S.tablaCeldaTotal, { width: 95, textAlign: "center" }]}>
+                {String(b.totales.cantidad)}
+              </Text>
+              <Text style={[S.tablaCeldaTotal, { width: 60, textAlign: "right" }]}>
+                {b.totales.potenciaKw.toFixed(2)}
+              </Text>
+            </React.Fragment>
+          ))}
+        </View>
+      </View>
+    );
+  };
+
   return (
     <View wrap>
       <Text minPresenceAhead={30} style={S.tituloNivel1}>
@@ -205,83 +277,26 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
 
       {/* Figura 18.4.4 — Cuadro Resumen de Cargas (agrupado en filas de hasta 3 bloques) */}
       <View wrap style={{ marginVertical: 6 }}>
-        <Text minPresenceAhead={30} style={S.tituloNivel2}>
-          CUADRO RESUMEN DE CARGAS (FIGURA 18.4.4)
-        </Text>
-        {!resumen.exigible ? (
-          <Text style={S.nota}>
-            RIC N°18 6.3.17 lo exige cuando hay más de un cuadro de carga; aquí se incluye como
-            referencia.
+        <View wrap={false}>
+          <Text style={S.tituloNivel2}>
+            CUADRO RESUMEN DE CARGAS (FIGURA 18.4.4)
           </Text>
-        ) : null}
-        {filasBloques.map((grupoBloques, gIdx) => (
-          <View key={gIdx} style={[S.tabla, { marginBottom: 6 }]} wrap>
-            <View fixed style={S.tablaCabeceraDosFilas}>
-              {grupoBloques.map((b, bIdx) => (
-                <View key={bIdx} style={[S.tablaColumnaGrupo, { width: 240 }]}>
-                  <View style={[S.tablaCeldaGrupoPadre, { width: 240 }]}>
-                    <Text style={S.tablaTextoCabecera}>{` ${b.tablero} `}</Text>
-                  </View>
-                  <View style={[S.tablaFilaGrupoHijos, { width: 240 }]}>
-                    <View style={[S.tablaCeldaGrupoHijo, { width: 85 }]}>
-                      <Text style={S.tablaTextoCabecera}> DESIGNACIÓN </Text>
-                    </View>
-                    <View style={[S.tablaCeldaGrupoHijo, { width: 95 }]}>
-                      <Text style={S.tablaTextoCabecera}>{` ${b.etiquetaCantidad} `}</Text>
-                    </View>
-                    <View style={[S.tablaCeldaGrupoHijo, { width: 60 }]}>
-                      <Text style={S.tablaTextoCabecera}> POTENCIA kW </Text>
-                    </View>
-                  </View>
-                </View>
-              ))}
-            </View>
-            {Array.from({ length: Math.max(1, ...grupoBloques.map((b) => b.filas.length)) }).map(
-              (_, rIdx) => (
-                <View key={rIdx} wrap={false} style={S.tablaFila}>
-                  {grupoBloques.map((b, bIdx) => {
-                    const f = b.filas[rIdx];
-                    return (
-                      <React.Fragment key={bIdx}>
-                        <Text style={[S.tablaCelda, { width: 85 }]}>
-                          {f?.designacion ?? ""}
-                        </Text>
-                        <Text style={[S.tablaCelda, { width: 95, textAlign: "center" }]}>
-                          {f ? String(f.cantidad) : ""}
-                        </Text>
-                        <Text style={[S.tablaCelda, { width: 60, textAlign: "right" }]}>
-                          {f ? f.potenciaKw.toFixed(2) : ""}
-                        </Text>
-                      </React.Fragment>
-                    );
-                  })}
-                </View>
-              ),
-            )}
-            <View wrap={false} style={S.tablaFilaTotal}>
-              {grupoBloques.map((b, bIdx) => (
-                <React.Fragment key={bIdx}>
-                  <Text style={[S.tablaCeldaTotal, { width: 85 }]}>
-                    {bIdx === 0 && gIdx === 0 ? "TOTALES" : ""}
-                  </Text>
-                  <Text style={[S.tablaCeldaTotal, { width: 95, textAlign: "center" }]}>
-                    {String(b.totales.cantidad)}
-                  </Text>
-                  <Text style={[S.tablaCeldaTotal, { width: 60, textAlign: "right" }]}>
-                    {b.totales.potenciaKw.toFixed(2)}
-                  </Text>
-                </React.Fragment>
-              ))}
-            </View>
-          </View>
-        ))}
+          {!resumen.exigible ? (
+            <Text style={S.nota}>
+              RIC N°18 6.3.17 lo exige cuando hay más de un cuadro de carga; aquí se incluye como
+              referencia.
+            </Text>
+          ) : null}
+          {filasBloques[0] ? renderTablaBloques(filasBloques[0], 0) : null}
+        </View>
+        {filasBloques.slice(1).map((grupoBloques, gIdx) => renderTablaBloques(grupoBloques, gIdx + 1))}
         <Text style={[S.tituloNivel2, { marginTop: 4 }]}>
           {`POTENCIA TOTAL: ${resumen.potenciaTotalKw.toFixed(2)} kW`}
         </Text>
       </View>
 
       {/* Figura 18.4.5 — Cuadro de Resumen de Alimentadores */}
-      <View wrap={false} style={{ marginVertical: 6 }}>
+      <View wrap={false} minPresenceAhead={70} style={{ marginVertical: 6 }}>
         <Text minPresenceAhead={60} style={S.tituloNivel2}>
           CUADRO DE RESUMEN DE ALIMENTADORES (FIGURA 18.4.5)
         </Text>
