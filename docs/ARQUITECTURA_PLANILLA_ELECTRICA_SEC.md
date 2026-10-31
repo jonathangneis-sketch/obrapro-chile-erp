@@ -78,6 +78,46 @@ Los pliegos emitidos son 18: N°1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 1
 
 ---
 
+## 0.1 Cuadros de carga — Anexo 18.4 (cotejado con el pliego, 31-oct-2026)
+
+Las figuras 18.4.1 a 18.4.5 se leyeron del PDF oficial de RIC N°18 (son
+imágenes: no salen al extraer el texto). Las columnas, sus rótulos y las
+agrupaciones están copiadas de ahí a `src/lib/electrico/cuadroAnexo184.ts`,
+que es la **fuente única**: la pantalla (`CuadroCargasAnexo184.tsx`) y la
+memoria PDF (`ElectricalMemoGenerator.renderCuadrosAnexo184`) dibujan desde
+esa misma función y no clasifican circuitos por su cuenta.
+
+| Figura | Cuadro | Primera columna | Particularidad |
+| --- | --- | --- | --- |
+| 18.4.1 | Alumbrado | `TDA` | PORT. / ENCH / OTROS / TOTAL CENTROS |
+| 18.4.2 | Fuerza | `TDF` | MOTOR N°, In A, TERM., H.P./KW., PARTIDA |
+| 18.4.3 | Calefacción | `TDA` | ARTEFACTOS + ENCH.; el pliego imprime «TDA» aquí aunque el resumen use «T.D.C.» |
+| 18.4.4 | Resumen de cargas | — | Tres bloques T.D.A./T.D.F./T.D.C.; exigible solo con más de un cuadro (6.3.17) |
+| 18.4.5 | Resumen de alimentadores | — | NOMBRE/DESDE/HASTA, FASE/NEUTRO/T.P. mm2, Vp (V), DUCTO/EPC. |
+
+**Qué cuadro le toca a cada circuito.** Alumbrado, enchufes y consumos
+especiales de uso doméstico van al 18.4.1. Al 18.4.2 solo van los circuitos
+de fuerza motriz: el tipo FUERZA e IRVE siempre, y un circuito especial
+(INDUSTRIAL) únicamente si declara datos de motor (H.P., kW, In o partida),
+porque sin ellos no puede llenar las columnas de esa figura. El proyectista
+puede corregir el cuadro con el campo `figuraAnexo` del circuito.
+
+**Qué se declara y qué no se inventa.** La designación de cada tablero
+(`tableroTDA`, `tableroTDF`, `tableroTDC` del estado del flujo) sale
+«Sin registro» si falta. La fase (`faseAsignada`), el MOTOR N°
+(`motorNumero`), el térmico (`termico`), In, H.P. y la partida salen
+«Por declarar» si no se declararon. El cuadro 18.4.5 va sin filas mientras
+no haya alimentador declarado.
+
+**Defectos que esto corrigió** (todos daban por declarado algo que nadie
+declaró): «Enchufes cocina» y cualquier otro circuito especial se presentaba
+en el cuadro de fuerza; todas las filas se rotulaban «T.D.A.», incluidas las
+de fuerza; «MOTOR N°» valía 1 en todas las filas y «TERM.» salía «-»; el
+resumen 18.4.4 agrupaba con una clasificación propia distinta de la de la
+pantalla; el cuadro 18.4.5 usaba una escalera de secciones inventada y una
+regla de conductor de protección que contradecía el Anexo 6.7; el cuadro
+18.4.3 no se imprimía en el PDF; la columna FASE mostraba la tensión.
+
 ## Resumen Ejecutivo
 
 ObraPro tiene la base del motor eléctrico lista (`src/lib/engines/electric.ts`) — auditoría de tableros, alimentadores, caída de tensión, IP/BPC. Lo que falta para una planilla eléctrica **SEC-certification-ready** son cinco módulos adicionales:

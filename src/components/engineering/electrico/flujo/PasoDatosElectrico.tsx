@@ -124,6 +124,31 @@ export default function PasoDatosElectrico({
           />
         </B2BField>
       </B2BPanel>
+
+      <B2BPanel relleno="normal" className="grid gap-4">
+        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          Designación de los tableros · Anexo 18.4
+        </h3>
+        <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+          Nombre con que cada tablero figura en los planos. Va en la primera
+          columna de los cuadros de carga. Sin declarar dice «Sin registro».
+        </p>
+        {(
+          [
+            ["tableroTDA", "el-tda", "Tablero de alumbrado (TDA)", "TDA-1"],
+            ["tableroTDF", "el-tdf", "Tablero de fuerza (TDF)", "TDF-1"],
+            ["tableroTDC", "el-tdc", "Tablero de calefacción (T.D.C.)", "TDC-1"],
+          ] as const
+        ).map(([campo, id, label, ejemplo]) => (
+          <B2BField key={campo} id={id} label={label} help="Opcional.">
+            <B2BInput
+              placeholder={ejemplo}
+              value={estado[campo]}
+              onChange={(e) => onEstado({ [campo]: e.target.value })}
+            />
+          </B2BField>
+        ))}
+      </B2BPanel>
     </div>
   );
 }

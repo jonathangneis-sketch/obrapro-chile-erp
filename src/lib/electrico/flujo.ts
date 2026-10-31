@@ -149,6 +149,13 @@ export interface EstadoFlujoElectrico {
   alimentadorTempC: string;
   /** Conductores con carga en el ducto del alimentador. Vacío = valor de partida. */
   alimentadorCondDucto: string;
+  /**
+   * Designación de los tableros para los cuadros del Anexo 18.4 (columnas
+   * TDA, TDF y T.D.C.). Vacías = «Sin registro»: no se inventa un nombre.
+   */
+  tableroTDA: string;
+  tableroTDF: string;
+  tableroTDC: string;
 }
 
 /** Condiciones del alimentador (RIC N°04): lo declarado o el valor de partida. */
@@ -187,6 +194,9 @@ export function estadoElectricoInicial(): EstadoFlujoElectrico {
     iccEmpalmeKA: "",
     alimentadorTempC: "",
     alimentadorCondDucto: "",
+    tableroTDA: "",
+    tableroTDF: "",
+    tableroTDC: "",
   };
 }
 
@@ -212,6 +222,9 @@ export function normalizarEstadoElectrico(raw: unknown): EstadoFlujoElectrico {
     iccEmpalmeKA: textoNumerico(r.iccEmpalmeKA),
     alimentadorTempC: textoNumerico(r.alimentadorTempC),
     alimentadorCondDucto: textoNumerico(r.alimentadorCondDucto),
+    tableroTDA: typeof r.tableroTDA === "string" ? r.tableroTDA : "",
+    tableroTDF: typeof r.tableroTDF === "string" ? r.tableroTDF : "",
+    tableroTDC: typeof r.tableroTDC === "string" ? r.tableroTDC : "",
   };
 }
 

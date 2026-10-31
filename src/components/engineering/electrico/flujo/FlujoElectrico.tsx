@@ -27,6 +27,7 @@ import { formatFechaConOpciones } from "@/lib/formato";
 import type { CajetinUnilineal } from "@/lib/electrico/cajetin";
 import { iccDeclaradaKA } from "@/lib/electrico/iccTablero";
 import {
+  alimentadorAnexo184,
   iccDelProyecto,
   tipoEdificioDesdeDestino,
 } from "@/lib/electrico/memoriaExtras";
@@ -111,6 +112,35 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       numCondDucto,
       declaradas,
       iccEmpalme,
+    ],
+  );
+  const tableros = useMemo(
+    () => ({
+      tda: flujo.tableroTDA,
+      tdf: flujo.tableroTDF,
+      tdc: flujo.tableroTDC,
+    }),
+    [flujo.tableroTDA, flujo.tableroTDF, flujo.tableroTDC],
+  );
+  const alimentadorCuadro = useMemo(
+    () =>
+      electrico.rawAudit
+        ? alimentadorAnexo184({
+            audit: electrico.rawAudit,
+            largoAlimentadorM: largoAlimentador,
+            tipoEdificio: tipoEdificioDesdeDestino(datos.destino),
+            condiciones: { temperaturaAmbC, numCondDucto, declaradas },
+            tableroDestino: flujo.tableroTDA,
+          })
+        : undefined,
+    [
+      electrico.rawAudit,
+      largoAlimentador,
+      datos.destino,
+      temperaturaAmbC,
+      numCondDucto,
+      declaradas,
+      flujo.tableroTDA,
     ],
   );
   const profesional =
@@ -332,6 +362,8 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
             actualizar({ iccEmpalmeKA: valor }, "Icc del empalme")
           }
           icc={icc}
+          tableros={tableros}
+          alimentador={alimentadorCuadro}
         />
       )}
       {pasoActual === "revision" && (
@@ -359,6 +391,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
             alimentadorLargoM={largoAlimentador}
             iccEmpalmeKA={iccEmpalme}
             condicionesAlimentador={condiciones}
+            tablerosAnexo184={tableros}
           />
           <B2BPanel
             relleno="normal"

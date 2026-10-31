@@ -8,6 +8,7 @@
  * de 15 m; aquí el largo es obligatorio (si falta, `null`: no se genera).
  */
 
+import type { AlimentadorAnexo184 } from "@/lib/electrico/cuadroAnexo184";
 import {
   ElectricalEngine,
   type TableroAuditResult,
@@ -170,5 +171,38 @@ export function extrasMemoria(entrada: {
       alimentadorLargoM: entrada.largoAlimentadorM,
       fases: alim.fases,
     }),
+  };
+}
+
+/**
+ * Alimentador en la forma que pide la figura 18.4.5 del Anexo 18.4. Lo que el
+ * cálculo no entrega (nombre, tramo, aislación o canalización declarados) se
+ * deja sin valor para que el cuadro lo muestre como «Por declarar».
+ */
+export function alimentadorAnexo184(entrada: {
+  audit: TableroAuditResult;
+  largoAlimentadorM: number | null;
+  tipoEdificio: TipoEdificio;
+  condiciones?: CondicionesAlimentadorCalculo;
+  /** Designación del tablero de destino, si se declaró. */
+  tableroDestino?: string;
+}): AlimentadorAnexo184 | undefined {
+  const alim = calcularAlimentadorDeclarado(entrada);
+  if (alim === null || entrada.largoAlimentadorM === null) return undefined;
+  const a = alim.alimentadorData;
+  return {
+    desde: "Empalme",
+    ...(entrada.tableroDestino?.trim()
+      ? { hasta: entrada.tableroDestino.trim() }
+      : {}),
+    seccionFaseMm2: a.seccionMm2,
+    seccionNeutroMm2: a.seccionMm2,
+    ...(a.seccionPEMm2 !== undefined ? { seccionPEMm2: a.seccionPEMm2 } : {}),
+    tipoAislacion: a.conductorTipo,
+    largoM: entrada.largoAlimentadorM,
+    potenciaKw: a.potenciaDemandadaW / 1000,
+    proteccionA: a.disyuntorAmp,
+    caidaV: (a.voltageDropPct / 100) * (alim.fases === 3 ? 380 : 220),
+    ...(a.ductoNominalMm != null ? { ducto: `Ø ${a.ductoNominalMm} mm` } : {}),
   };
 }

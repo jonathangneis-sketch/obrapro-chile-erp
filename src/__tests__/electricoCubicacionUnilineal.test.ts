@@ -11,8 +11,8 @@ import { describe, expect, it } from "vitest";
 import { ElectricalEngine, type RICCircuitInput } from "@/lib/engines/electric";
 import { cubicarTablero } from "@/lib/electrico/cubicacion";
 import {
-  cuadroCargasAnexo184,
-  figuraDeTipo,
+  cuadrosAnexo184,
+  figuraDeCircuito,
 } from "@/lib/electrico/cuadroAnexo184";
 import {
   dibujarUnilineal,
@@ -182,44 +182,71 @@ describe("Cuadro de cargas Anexo 18.4 (RIC N°18) — caso maqueta", () => {
     circuits: MAQUETA,
   });
 
+  const figura = (f: "18.4.1" | "18.4.2" | "18.4.3") =>
+    cuadrosAnexo184({ audit }).cuadros.find((c) => c.figura === f)!;
+
   it("separa por figura y numera 1..n en el orden del tablero", () => {
-    const cuadro = cuadroCargasAnexo184(audit);
-    // Alumbrado y enchufes → 18.4.1; la bomba (tipo INDUSTRIAL) → 18.4.2.
-    expect(cuadro.alumbrado.map((f) => [f.numero, f.nombre])).toEqual([
+    // Sin datos de motor, la bomba no puede llenar las columnas MOTOR N°, In,
+    // H.P. ni PARTIDA de la figura 18.4.2: se presenta en el cuadro 18.4.1.
+    expect(
+      figura("18.4.1").filas.map((f) => [f.numero, f.celdas.ubicacion]),
+    ).toEqual([
       [1, "Alumbrado"],
       [2, "Enchufes"],
       [3, "Enchufes cocina"],
-    ]);
-    expect(cuadro.fuerza.map((f) => [f.numero, f.nombre])).toEqual([
       [4, "Bomba de agua"],
     ]);
-    expect(cuadro.climatizacion).toEqual([]);
-    expect(cuadro.alumbrado[0]).toMatchObject({
-      potenciaW: 800,
-      tensionV: 220,
-      disyuntor: "1×10 A",
-      diferencial: "2×40 A 30 mA",
-      seccionMm2: 1.5,
-      ductoMm: 16,
+    expect(figura("18.4.2").filas).toEqual([]);
+    expect(figura("18.4.3").filas).toEqual([]);
+    expect(figura("18.4.1").filas[0].celdas).toMatchObject({
+      potenciaW: "800",
+      disy: "1×10 A",
+      dif: "2×40 A 30 mA",
+      cond: "1.5 H07Z1-K",
+      ducto: "PVC 16",
     });
   });
 
-  it("resumen 18.4.4: potencias por figura suman la instalada del motor", () => {
-    const { resumen } = cuadroCargasAnexo184(audit);
-    expect(resumen.porFigura.map((x) => x.potenciaInstaladaW)).toEqual([
-      4050, 1500, 0,
+  it("al declarar datos de motor, el circuito pasa al cuadro de fuerza", () => {
+    const conMotor = ElectricalEngine.auditTablero({
+      id: "tda",
+      name: "T.D.A.",
+      phases: 1,
+      circuits: MAQUETA.map((c) =>
+        c.id === "Bomba de agua"
+          ? { ...c, motorHp: 2, motorIn: 7.5, partida: "Directa" as const }
+          : c,
+      ),
+    });
+    const fuerza = cuadrosAnexo184({ audit: conMotor }).cuadros.find(
+      (c) => c.figura === "18.4.2",
+    )!;
+    expect(fuerza.filas.map((f) => f.celdas.ubicacion)).toEqual([
+      "Bomba de agua",
     ]);
-    expect(
-      resumen.porFigura.reduce((s, x) => s + x.potenciaInstaladaW, 0),
-    ).toBe(resumen.potenciaInstaladaW);
-    // Tabla 3.1 sobre alumbrado + enchufes (4050 W): 3000 + 1050·0,35 = 3367,5;
-    // la fuerza al 100 % → 4867,5 W.
-    expect(resumen.potenciaDemandadaW).toBeCloseTo(4867.5, 6);
+    expect(fuerza.filas[0].celdas).toMatchObject({
+      hp: "2.0",
+      inA: "7.5",
+      directa: "X",
+      indirecta: "",
+    });
   });
 
-  it("figuraDeTipo: climatización → 18.4.3; fuerza, industrial e IRVE → 18.4.2", () => {
-    expect(figuraDeTipo("CLIMATIZACION")).toBe("18.4.3");
-    expect(figuraDeTipo("IRVE")).toBe("18.4.2");
-    expect(figuraDeTipo("EMERGENCIA")).toBe("18.4.1");
+  it("el cuadro 18.4.1 totaliza centros y potencia", () => {
+    expect(figura("18.4.1").total).toMatchObject({ potenciaW: "5550" });
+  });
+
+  it("resumen 18.4.4: potencia total = instalada; exigible solo con más de un cuadro", () => {
+    const { resumenCargas } = cuadrosAnexo184({ audit });
+    expect(resumenCargas.potenciaTotalKw).toBeCloseTo(5.55, 6);
+    expect(resumenCargas.exigible).toBe(false);
+  });
+
+  it("figuraDeCircuito: climatización → 18.4.3; fuerza e IRVE → 18.4.2", () => {
+    expect(figuraDeCircuito({ type: "CLIMATIZACION" })).toBe("18.4.3");
+    expect(figuraDeCircuito({ type: "IRVE" })).toBe("18.4.2");
+    expect(figuraDeCircuito({ type: "EMERGENCIA" })).toBe("18.4.1");
+    expect(figuraDeCircuito({ type: "INDUSTRIAL" })).toBe("18.4.1");
+    expect(figuraDeCircuito({ type: "INDUSTRIAL", motorHp: 1 })).toBe("18.4.2");
   });
 });

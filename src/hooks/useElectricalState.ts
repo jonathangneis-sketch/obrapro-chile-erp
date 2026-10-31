@@ -131,6 +131,14 @@ export interface CircuitRow {
   motorKw?: string;
   motorIn?: string;
   partida?: "Directa" | "Indirecta";
+  /** Columna «FASE» del Anexo 18.4 (R, S, T o R-S-T). Vacía = por declarar. */
+  faseAsignada?: "R" | "S" | "T" | "R-S-T";
+  /** Columna «MOTOR N°» de la figura 18.4.2. Vacía = por declarar. */
+  motorNumero?: string;
+  /** Columna «TERM.» de la figura 18.4.2. Vacía = por declarar. */
+  termico?: string;
+  /** Cuadro del Anexo 18.4 elegido por el proyectista (corrige el de oficio). */
+  figuraAnexo?: "18.4.1" | "18.4.2" | "18.4.3";
 
   // Condiciones de instalación (RIC N°04): vacías = valores por defecto del motor.
   /** Temperatura ambiente (°C) para ft, Tabla 4.7. */
@@ -519,6 +527,10 @@ export function entradaTableroDesdeFilas(
           motorKw: parseInputSafe(r.motorKw || "0") || undefined,
           motorIn: parseInputSafe(r.motorIn || "0") || undefined,
           partida: r.partida,
+          faseAsignada: r.faseAsignada,
+          motorNumero: r.motorNumero?.trim() || undefined,
+          termico: r.termico?.trim() || undefined,
+          figuraAnexo: r.figuraAnexo,
           temperaturaAmbC: temperaturaDeclarada(r.temperaturaAmbC),
           familiaAislacion: r.familiaAislacion,
           metodoInstalacion: r.metodoInstalacion,
@@ -598,6 +610,25 @@ export function useElectricalState(externalProjectId?: string) {
               ...r,
               numConductoresAgrupados: Number.isFinite(n) && n >= 1 ? n : 3,
             };
+          }
+          /**
+           * Un `<select>` con la opción «Por declarar» entrega `""`. Guardarlo
+           * tal cual dejaba el campo como una cadena vacía que no es ninguno
+           * de sus valores válidos: `partida: ""` llegaba a contar como
+           * declarada y mandaba el circuito al cuadro de fuerza. Sin valor =
+           * sin declarar.
+           */
+          if (
+            field === "partida" ||
+            field === "faseAsignada" ||
+            field === "figuraAnexo"
+          ) {
+            if (value === "") {
+              const { [field]: _vacio, ...sinCampo } = r;
+              void _vacio;
+              return sinCampo as CircuitRow;
+            }
+            return { ...r, [field]: value };
           }
           // Editar un valor de cálculo equivale a revisarlo: deja de ser propuesta.
           if (field === "powerW" || field === "quantity" || field === "lengthM") {

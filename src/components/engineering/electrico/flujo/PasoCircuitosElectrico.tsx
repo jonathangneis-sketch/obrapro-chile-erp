@@ -442,14 +442,43 @@ function FichaCircuito({
                   placeholder="1,5"
                   onChange={(valor) => onCambio("motorHp", valor)}
                 />
+                <CampoNumero
+                  id={`${idBase}-motor-in`}
+                  etiqueta="Corriente"
+                  unidad="A"
+                  valor={row.motorIn ?? ""}
+                  placeholder="7,5"
+                  onChange={(valor) => onCambio("motorIn", valor)}
+                />
+                <label htmlFor={`${idBase}-motor-n`} className="grid min-w-0 gap-1">
+                  <span className={ETIQUETA_CAMPO}>Motor N°</span>
+                  <input
+                    id={`${idBase}-motor-n`}
+                    value={row.motorNumero ?? ""}
+                    placeholder="Por declarar"
+                    onChange={(e) => onCambio("motorNumero", e.target.value)}
+                    className={CAMPO}
+                  />
+                </label>
+                <label htmlFor={`${idBase}-term`} className="grid min-w-0 gap-1">
+                  <span className={ETIQUETA_CAMPO}>Térmico</span>
+                  <input
+                    id={`${idBase}-term`}
+                    value={row.termico ?? ""}
+                    placeholder="Por declarar"
+                    onChange={(e) => onCambio("termico", e.target.value)}
+                    className={CAMPO}
+                  />
+                </label>
                 <label htmlFor={`${idBase}-partida`} className="grid min-w-0 gap-1">
                   <span className={ETIQUETA_CAMPO}>Partida</span>
                   <select
                     id={`${idBase}-partida`}
-                    value={row.partida ?? "Directa"}
+                    value={row.partida ?? ""}
                     onChange={(e) => onCambio("partida", e.target.value)}
                     className={CAMPO}
                   >
+                    <option value="">Por declarar</option>
                     <option value="Directa">Directa</option>
                     <option value="Indirecta">Indirecta</option>
                   </select>
@@ -457,6 +486,44 @@ function FichaCircuito({
               </div>
             </details>
           )}
+
+          <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
+            <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              Cuadro de cargas · Anexo 18.4{" "}
+              <span className="font-normal">(opcional)</span>
+            </summary>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <label htmlFor={`${idBase}-fase`} className="grid min-w-0 gap-1">
+                <span className={ETIQUETA_CAMPO}>Fase</span>
+                <select
+                  id={`${idBase}-fase`}
+                  value={row.faseAsignada ?? ""}
+                  onChange={(e) => onCambio("faseAsignada", e.target.value)}
+                  className={CAMPO}
+                >
+                  <option value="">Por declarar</option>
+                  <option value="R">R</option>
+                  <option value="S">S</option>
+                  <option value="T">T</option>
+                  <option value="R-S-T">R-S-T</option>
+                </select>
+              </label>
+              <label htmlFor={`${idBase}-figura`} className="grid min-w-0 gap-1">
+                <span className={ETIQUETA_CAMPO}>Cuadro</span>
+                <select
+                  id={`${idBase}-figura`}
+                  value={row.figuraAnexo ?? ""}
+                  onChange={(e) => onCambio("figuraAnexo", e.target.value)}
+                  className={CAMPO}
+                >
+                  <option value="">Según el tipo</option>
+                  <option value="18.4.1">18.4.1 · Alumbrado</option>
+                  <option value="18.4.2">18.4.2 · Fuerza</option>
+                  <option value="18.4.3">18.4.3 · Calefacción</option>
+                </select>
+              </label>
+            </div>
+          </details>
 
           <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
             <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">

@@ -16,6 +16,10 @@ import { useState } from "react";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import CuadroCargasAnexo184 from "./CuadroCargasAnexo184";
+import type {
+  AlimentadorAnexo184,
+  DesignacionTableros,
+} from "@/lib/electrico/cuadroAnexo184";
 import {
   ComplianceStatus,
   type useElectricalState,
@@ -138,6 +142,8 @@ export default function PasoCalculoElectrico({
   iccEmpalmeKA = "",
   onIccEmpalme,
   icc = null,
+  tableros,
+  alimentador,
 }: {
   projectId: string;
   licencia: ClaseLicencia;
@@ -149,6 +155,10 @@ export default function PasoCalculoElectrico({
   onIccEmpalme?: (valor: string) => void;
   /** Icc estimada en el tablero con lo declarado. */
   icc?: EstimacionIcc | null;
+  /** Designación de los tableros para los cuadros del Anexo 18.4. */
+  tableros?: DesignacionTableros;
+  /** Alimentador declarado o calculado, para la figura 18.4.5. */
+  alimentador?: AlimentadorAnexo184;
 }) {
   const { summary, calculatedCircuits } = electrico;
   const general = normalizarProteccion(electrico.proteccionGeneral, false);
@@ -243,6 +253,8 @@ export default function PasoCalculoElectrico({
       {vista === "anexo" ? (
         <CuadroCargasAnexo184
           audit={hayCompletos ? electrico.rawAudit : null}
+          tableros={tableros}
+          alimentador={alimentador}
         />
       ) : (
         <B2BPanel className="px-4">

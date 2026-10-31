@@ -90,7 +90,26 @@ describe("Revisión eléctrica — vistas", () => {
     const html = renderToStaticMarkup(<CuadroCargasAnexo184 audit={audit} />);
     expect(html).toContain("Figura 18.4.1");
     expect(html).toContain("Figura 18.4.4");
+    // Sin circuitos de fuerza, el cuadro 18.4.2 no se dibuja.
     expect(html).not.toContain("Figura 18.4.2");
-    expect(html).toContain("PVC Ø 16");
+    expect(html).toContain("PVC 16");
+    // Columnas del anexo, no las de una tabla propia.
+    for (const col of [
+      "TDA",
+      "CTO N°",
+      "PORT.",
+      "TOTAL CENTROS",
+      "POTENCIA W",
+      "FASE",
+      "PROTECCIONES",
+      "COND. mm",
+      "DUCTO Ø",
+      "UBICACION",
+    ]) {
+      expect(html).toContain(col);
+    }
+    // El tablero no declarado no se inventa, y la fase tampoco.
+    expect(html).toContain("Sin registro");
+    expect(html).toContain("Por declarar");
   });
 });

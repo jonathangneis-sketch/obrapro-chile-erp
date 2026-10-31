@@ -52,6 +52,14 @@ export interface RICCircuitInput {
   motorKw?: number;
   motorIn?: number;
   partida?: "Directa" | "Indirecta";
+  /** Columna «FASE» del Anexo 18.4: fase a la que se conecta el circuito. */
+  faseAsignada?: "R" | "S" | "T" | "R-S-T";
+  /** Columna «MOTOR N°» de la figura 18.4.2. */
+  motorNumero?: string;
+  /** Columna «TERM.» de la figura 18.4.2: protección térmica del comando. */
+  termico?: string;
+  /** Figura del Anexo 18.4 elegida por el proyectista, si corrige la de oficio. */
+  figuraAnexo?: "18.4.1" | "18.4.2" | "18.4.3";
 
   /**
    * Condiciones de instalación (RIC N°04 Tablas 4.4/4.5, 4.6 y 4.7). Si no se

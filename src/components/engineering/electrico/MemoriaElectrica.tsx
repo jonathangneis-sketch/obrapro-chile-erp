@@ -1,4 +1,5 @@
 "use client";
+import type { DesignacionTableros } from "@/lib/electrico/cuadroAnexo184";
 import { formatFechaConOpciones } from "@/lib/formato";
 
 /**
@@ -207,6 +208,7 @@ export function MemoriaElectricaVista({
   alimentadorLargoM = null,
   iccEmpalmeKA = null,
   condicionesAlimentador,
+  tablerosAnexo184,
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
@@ -229,6 +231,8 @@ export function MemoriaElectricaVista({
     numCondDucto: number;
     declaradas: boolean;
   };
+  /** Designación de los tableros para los cuadros del Anexo 18.4. */
+  tablerosAnexo184?: DesignacionTableros;
 }) {
   const { activeProject } = useProject();
   const {
@@ -416,6 +420,7 @@ export function MemoriaElectricaVista({
         ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
+        tablerosAnexo184,
         // Solo si el proyectista declaró la resistencia; la resistividad del
         // terreno no se inventa (antes se imprimía 100 Ω·m «referencial»).
         sptData:
@@ -559,6 +564,7 @@ export function MemoriaElectricaVista({
         ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
+        tablerosAnexo184,
         // Solo si el proyectista declaró la resistencia; la resistividad del
         // terreno no se inventa (antes se imprimía 100 Ω·m «referencial»).
         sptData:
