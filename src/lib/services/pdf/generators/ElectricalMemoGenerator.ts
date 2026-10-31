@@ -149,7 +149,8 @@ export interface ElectricalMemoPayload {
   };
   sptData?: {
     tipo: string;
-    resistividad: number;
+    /** Solo si se midió o declaró; si falta, la memoria no la imprime. */
+    resistividad?: number;
     resistenciaEsperada: number;
   };
   /**
@@ -640,9 +641,13 @@ ${textoTotal}`,
     if (data.sptData) {
       y = this.writeSection(
         "Puesta a Tierra (RIC N°06; 6.2.3.2.8 si P > 20 kW o MT)",
-        `Para este diseño, el terreno presenta una resistividad estimada de ${data.sptData.resistividad} Ω·m.
+        `${
+          data.sptData.resistividad === undefined
+            ? "La resistividad del terreno no se registró en la plataforma: debe medirse en terreno."
+            : `Resistividad del terreno declarada: ${data.sptData.resistividad} Ω·m.`
+        }
 Se proyecta un SPT del tipo "${data.sptData.tipo}".
-Valor de Resistencia de Puesta a Tierra esperado: ${data.sptData.resistenciaEsperada} Ω.
+Valor de resistencia de puesta a tierra declarado por el proyectista: ${data.sptData.resistenciaEsperada} Ω (no es una medición verificada).
 Límite de la tierra de servicio: 20 ohm (RIC N°06 6.1); hasta 80 ohm solo con una excepción de 6.2 acreditada (6.2.1: potencia instalada hasta 10 kW, neutralización, general omnipolar con neutro, 300 mA en alimentadores y 30 mA o menos en circuitos). El resultado de esa verificación figura en la sección de verificación de diseño.
 Nota: El valor final quedará condicionado a la medición instrumental obligatoria en terreno mediante telurómetro, adjuntada en el protocolo de pruebas SEC.`,
         y,

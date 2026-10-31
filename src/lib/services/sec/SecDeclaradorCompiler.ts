@@ -26,11 +26,14 @@ export class SecDeclaradorCompiler {
         direccion: project.direccion || "NO DECLARADA",
         comuna: project.comuna || "NO DECLARADA",
         region: project.region || "NO DECLARADA",
-        coordenadas_wgs84: coordenadasWgs84 || {
-          lat: 0.0,
-          lng: 0.0,
-          observacion: "ADVERTENCIA: Coordenadas obligatorias según RIC 18 Art 6.3.5 faltantes"
-        }
+        coordenadas_wgs84: coordenadasWgs84
+          ? { lat: coordenadasWgs84.lat, lng: coordenadasWgs84.lng }
+          : {
+              lat: null,
+              lng: null,
+              observacion:
+                "ADVERTENCIA: Coordenadas obligatorias según RIC 18 Art 6.3.5 sin declarar",
+            },
       },
 
       // Art. 6.2.3.2.1
@@ -48,10 +51,16 @@ export class SecDeclaradorCompiler {
 
       // Art 6.2.3.2.8.3 y RIC 06
       sistema_puesta_a_tierra: {
-        resistencia_medida_ohms: puestaTierraOhms || null,
-        metodo_medicion: metodoPuestaTierra || "Schlumberger",
-        cumple_normativa: (puestaTierraOhms ?? 999) <= 20, // Típicamente 20 Ohms o menor para baja tensión
-        observacion: puestaTierraOhms ? "Conforme" : "Falta medición RIC 06 / RIC 19"
+        resistencia_medida_ohms: puestaTierraOhms ?? null,
+        // Sin método declarado no se asume ninguno.
+        metodo_medicion: metodoPuestaTierra ?? null,
+        // Sin medición no hay veredicto: null, nunca true.
+        cumple_normativa:
+          puestaTierraOhms === undefined ? null : puestaTierraOhms <= 20,
+        observacion:
+          puestaTierraOhms === undefined
+            ? "Falta medición RIC 06 / RIC 19"
+            : "Valor declarado por el proyectista; verificar contra RIC N°06 y el protocolo de medición con telurómetro",
       },
 
       // Art 6.3.16 / Figuras 18.4.1 y 18.4.2

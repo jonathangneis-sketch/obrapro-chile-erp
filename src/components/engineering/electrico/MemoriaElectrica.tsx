@@ -81,6 +81,26 @@ const fmt = (n: number, d = 0) =>
       })
     : "—";
 
+/**
+ * Número declarado por el proyectista: texto vacío, no numérico o fuera de
+ * rango = «sin declarar» (undefined). Nunca se sustituye por 0 ni por un valor
+ * de ejemplo.
+ */
+function numeroEnRango(
+  texto: string,
+  min: number,
+  max: number,
+  exclusivoMin = false,
+): number | undefined {
+  const t = texto.trim().replace(",", ".");
+  if (t === "") return undefined;
+  const n = Number(t);
+  if (!Number.isFinite(n)) return undefined;
+  if (exclusivoMin ? n <= min : n < min) return undefined;
+  if (n > max) return undefined;
+  return n;
+}
+
 function KpiCard({
   label,
   value,
@@ -284,9 +304,17 @@ export function MemoriaElectricaVista({
   };
 
   // RIC 18 y RIC 06 Obligatorios
-  const [lat, setLat] = React.useState<number>(0);
-  const [lng, setLng] = React.useState<number>(0);
-  const [puestaTierraOhms, setPuestaTierraOhms] = React.useState<number>(20);
+  // Datos que declara el proyectista. Vacío = «sin declarar»: nunca se
+  // rellenan con 0 ni con 20 Ω, porque salen en el JSON del e-Declarador y en
+  // la memoria como si fueran una medición real.
+  const [latTxt, setLatTxt] = React.useState("");
+  const [lngTxt, setLngTxt] = React.useState("");
+  const [ohmsTxt, setOhmsTxt] = React.useState("");
+  const lat = numeroEnRango(latTxt, -90, 90);
+  const lng = numeroEnRango(lngTxt, -180, 180);
+  const puestaTierraOhms = numeroEnRango(ohmsTxt, 0, Infinity, true);
+  const coordenadasDeclaradas =
+    lat !== undefined && lng !== undefined ? { lat, lng } : undefined;
   const [syncingBOM, setSyncingBOM] = React.useState(false);
 
   const handleSyncBOM = async () => {
@@ -331,9 +359,8 @@ export function MemoriaElectricaVista({
   const handleExportJSON = () => {
     if (!activeProject) return;
     const json = SecDeclaradorCompiler.compile(activeProject, rawAudit, {
-      coordenadasWgs84: { lat, lng },
+      coordenadasWgs84: coordenadasDeclaradas,
       puestaTierraOhms,
-      metodoPuestaTierra: "Schlumberger",
     });
 
     const blob = new Blob([JSON.stringify(json, null, 2)], {
@@ -364,9 +391,8 @@ export function MemoriaElectricaVista({
 
       // 1. Añadir JSON e-Declarador
       const json = SecDeclaradorCompiler.compile(activeProject, rawAudit, {
-        coordenadasWgs84: { lat, lng },
+        coordenadasWgs84: coordenadasDeclaradas,
         puestaTierraOhms,
-        metodoPuestaTierra: "Schlumberger",
       });
       zip.file(
         `TE1_${activeProject.nombre.replace(/\s+/g, "_")}.json`,
@@ -380,8 +406,8 @@ export function MemoriaElectricaVista({
         projectName: activeProject.nombre,
         clientName: activeProject.cliente || "Cliente sin registrar",
         location: {
-          lat: String(lat),
-          lng: String(lng),
+          lat: lat === undefined ? "Sin registro" : String(lat),
+          lng: lng === undefined ? "Sin registro" : String(lng),
           address:
             datosProyecto?.direccion ||
             activeProject.direccion ||
@@ -390,11 +416,15 @@ export function MemoriaElectricaVista({
         ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
-        sptData: {
-          tipo: "Malla o Electrodo (según terreno)",
-          resistividad: 100, // Valor referencial, se debe medir con telurómetro
-          resistenciaEsperada: puestaTierraOhms,
-        },
+        // Solo si el proyectista declaró la resistencia; la resistividad del
+        // terreno no se inventa (antes se imprimía 100 Ω·m «referencial»).
+        sptData:
+          puestaTierraOhms === undefined
+            ? undefined
+            : {
+                tipo: "Malla o Electrodo (según terreno)",
+                resistenciaEsperada: puestaTierraOhms,
+              },
         bomData: rawAudit.bom,
         hallazgosRIC,
         ...extras,
@@ -519,8 +549,8 @@ export function MemoriaElectricaVista({
         projectName: activeProject.nombre,
         clientName: activeProject.cliente || "Cliente sin registrar",
         location: {
-          lat: String(lat || "0"),
-          lng: String(lng || "0"),
+          lat: lat === undefined ? "Sin registro" : String(lat),
+          lng: lng === undefined ? "Sin registro" : String(lng),
           address:
             datosProyecto?.direccion ||
             activeProject.direccion ||
@@ -529,11 +559,15 @@ export function MemoriaElectricaVista({
         ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
-        sptData: {
-          tipo: "Malla o Electrodo (según terreno)",
-          resistividad: 100, // Valor referencial, se debe medir con telurómetro
-          resistenciaEsperada: puestaTierraOhms,
-        },
+        // Solo si el proyectista declaró la resistencia; la resistividad del
+        // terreno no se inventa (antes se imprimía 100 Ω·m «referencial»).
+        sptData:
+          puestaTierraOhms === undefined
+            ? undefined
+            : {
+                tipo: "Malla o Electrodo (según terreno)",
+                resistenciaEsperada: puestaTierraOhms,
+              },
         bomData: rawAudit.bom,
         hallazgosRIC,
         ...extras,
@@ -809,8 +843,8 @@ export function MemoriaElectricaVista({
               </label>
               <input
                 type="number"
-                value={lat}
-                onChange={(e) => setLat(parseFloat(e.target.value) || 0)}
+                value={latTxt}
+                onChange={(e) => setLatTxt(e.target.value)}
                 className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
                 placeholder="-33.4489"
               />
@@ -821,8 +855,8 @@ export function MemoriaElectricaVista({
               </label>
               <input
                 type="number"
-                value={lng}
-                onChange={(e) => setLng(parseFloat(e.target.value) || 0)}
+                value={lngTxt}
+                onChange={(e) => setLngTxt(e.target.value)}
                 className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
                 placeholder="-70.6693"
               />
@@ -834,10 +868,8 @@ export function MemoriaElectricaVista({
               <div className="flex items-center border-2 border-[var(--text-primary)] focus-within:border-[var(--primary)]">
                 <input
                   type="number"
-                  value={puestaTierraOhms}
-                  onChange={(e) =>
-                    setPuestaTierraOhms(parseFloat(e.target.value) || 0)
-                  }
+                  value={ohmsTxt}
+                  onChange={(e) => setOhmsTxt(e.target.value)}
                   className="w-full p-2 font-mono text-sm outline-none border-none rounded-none"
                   placeholder="15.5"
                 />
