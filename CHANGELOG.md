@@ -24,6 +24,11 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
+- **Ingeniería — optimización responsive a 360 px y 390 px:** se corrigen detalles de
+  presentación móvil en el flujo guiado de ingeniería: tipografía mínima en fichas de circuito
+  elevada a 9.5 px canónico (`text-[9.5px]`), área táctil accesible en el resumen de pendientes
+  de la barra fija, tablas contenidas en scroll horizontal (`overflow-x-auto`) y suite de
+  pruebas automatizadas para pantallas angostas.
 - **Diseño y coherencia — eliminación total de paneles con relleno suelto:** se migran los
   últimos paneles con clases de relleno sueltas (`B2BKpi`, `CubicacionMateriales`,
   `PasoCalculoElectrico`) al relleno canónico de `B2BPanel` (`relleno="normal"`), reduciendo el

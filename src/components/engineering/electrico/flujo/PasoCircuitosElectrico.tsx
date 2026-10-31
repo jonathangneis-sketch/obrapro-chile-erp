@@ -300,7 +300,7 @@ function FichaCircuito({
           aria-hidden="true"
           className="flex h-11 w-12 shrink-0 flex-col items-center justify-center self-start bg-[var(--text-primary)] text-[var(--bg-surface)] @2xl:self-end"
         >
-          <span className="font-mono text-[8px] font-bold uppercase tracking-widest opacity-70">
+          <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest opacity-70">
             CTO
           </span>
           <span className="font-mono text-base font-black leading-none tabular-nums">

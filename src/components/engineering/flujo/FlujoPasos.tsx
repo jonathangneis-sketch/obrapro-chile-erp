@@ -272,7 +272,7 @@ export function FlujoPasos({
               <B2BBadge tono="ok">Sin pendientes</B2BBadge>
             ) : (
               <details className="relative">
-                <summary className="flex cursor-pointer list-none items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-warning)]">
+                <summary className="flex cursor-pointer list-none items-center gap-2 py-1.5 px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-warning)]">
                   <AlertTriangle size={14} aria-hidden />
                   {pendientes.length} pendiente
                   {pendientes.length === 1 ? "" : "s"}
