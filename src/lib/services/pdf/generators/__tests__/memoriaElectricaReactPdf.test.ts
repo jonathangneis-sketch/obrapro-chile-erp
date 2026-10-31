@@ -11,7 +11,7 @@ import { ElectricalEngine, type RICCircuitInput } from "@/lib/engines/electric";
 import { AVISO_BORRADOR_CORTO } from "@/lib/electrico/avisoBorrador";
 import { casoEjemploHabitacional } from "@/lib/electrico/propuestaCircuitos";
 import { entradaTableroDesdeFilas } from "@/hooks/useElectricalState";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 async function parsearPdf(doc: any) {
@@ -89,7 +89,9 @@ describe("Memoria Explicativa Eléctrica (react-pdf) — Verificación de Marca 
     // 4. Escribir archivo de muestra para inspección visual
     const rutaMuestra = join(process.cwd(), "public", "Memoria_Explicativa_Muestra_72m2.pdf");
     try {
-      writeFileSync(rutaMuestra, buffer);
+      if (!existsSync(rutaMuestra) || process.env.GENERAR_MUESTRA_PDF === "1") {
+        writeFileSync(rutaMuestra, buffer);
+      }
     } catch {
       // Si public no existe o permiso restringido, escribir en carpeta temporal
     }
