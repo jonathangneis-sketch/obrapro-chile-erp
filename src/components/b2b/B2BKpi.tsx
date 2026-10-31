@@ -33,9 +33,9 @@ export function B2BKpi({
   className,
 }: B2BKpiProps) {
   return (
-    <B2BPanel
+    <B2BPanel relleno="normal"
       className={cn(
-        "p-5",
+        
         alerta && "border-[var(--primary)]",
         className,
       )}

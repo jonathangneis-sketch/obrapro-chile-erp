@@ -26,7 +26,7 @@ function Bloque({
   children: React.ReactNode;
 }) {
   return (
-    <B2BPanel className="px-4 pt-3">
+    <B2BPanel relleno="normal">
       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {titulo}
       </p>

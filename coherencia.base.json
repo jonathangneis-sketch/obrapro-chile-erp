@@ -1,13 +1,13 @@
 {
-  "coloresHexEnTsx": 1042,
+  "coloresHexEnTsx": 1037,
   "coloresTailwindEstaticos": 169,
-  "clasesRounded": 1441,
-  "sombrasArbitrarias": 91,
-  "transitionAll": 233,
-  "paginasDashboardSinEncabezado": 47,
+  "clasesRounded": 1391,
+  "sombrasArbitrarias": 89,
+  "transitionAll": 228,
+  "paginasDashboardSinEncabezado": 44,
   "tsxSobre800Lineas": 41,
   "tsxSobre400Lineas": 120,
-  "archivosImportanJsPdf": 14,
+  "archivosImportanJsPdf": 13,
   "archivosImportanReactPdf": 26,
   "importacionesJsPdfFueraCapaPdf": 3,
   "anyExplicitos": 233,
@@ -19,7 +19,7 @@
   "marcadoresDeProduccion": 196,
   "importacionesFirestoreEnUi": 13,
   "modalesHechosAMano": 6,
-  "botonesCrudos": 742,
-  "panelesConRellenoSuelto": 4,
-  "tarjetasAMano": 485
+  "botonesCrudos": 730,
+  "panelesConRellenoSuelto": 0,
+  "tarjetasAMano": 476
 }

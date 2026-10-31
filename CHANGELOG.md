@@ -24,6 +24,10 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
+- **Diseño y coherencia — eliminación total de paneles con relleno suelto:** se migran los
+  últimos paneles con clases de relleno sueltas (`B2BKpi`, `CubicacionMateriales`,
+  `PasoCalculoElectrico`) al relleno canónico de `B2BPanel` (`relleno="normal"`), reduciendo el
+  indicador `panelesConRellenoSuelto` a 0 en la línea base de coherencia visual.
 - **Eléctrico — memoria explicativa técnica migrada a `@react-pdf/renderer`:** la memoria
   explicativa eléctrica (RIC N°18) se migra íntegramente de jsPDF a `@react-pdf/renderer` con el
   sistema de marca canónico de ObraPro (`src/lib/pdf/marca/`). Mantiene la fidelidad normativa de los

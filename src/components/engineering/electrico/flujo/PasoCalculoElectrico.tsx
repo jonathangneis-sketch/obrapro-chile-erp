@@ -258,7 +258,7 @@ export default function PasoCalculoElectrico({
           alimentador={alimentador}
         />
       ) : (
-        <B2BPanel className="px-4">
+        <B2BPanel relleno="normal">
           <ul>
             <LineaConcepto
               concepto="Potencia instalada"
