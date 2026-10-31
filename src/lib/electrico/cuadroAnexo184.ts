@@ -293,6 +293,15 @@ export interface DesignacionTableros {
   tda?: string;
   tdf?: string;
   tdc?: string;
+  adicionales?: Array<{
+    tablero: string;
+    etiquetaCantidad?: string;
+    filas: Array<{
+      designacion: string;
+      cantidad: number;
+      potenciaKw: number;
+    }>;
+  }>;
 }
 
 /** Datos del alimentador ya calculados o declarados. */
@@ -532,19 +541,20 @@ export function cuadrosAnexo184(entrada: EntradaCuadros): CuadrosAnexo184 {
 
   return {
     cuadros,
-    resumenCargas: resumenDeCargas(cuadros, audit),
+    resumenCargas: resumenDeCargas(cuadros, audit, tableros),
     resumenAlimentadores: resumenDeAlimentadores(alimentador),
   };
 }
 
 /**
- * Figura 18.4.4. Un bloque por tablero (T.D.A., T.D.F., T.D.C.) con la
+ * Figura 18.4.4. Un bloque por tablero (T.D.A., T.D.F., T.D.C. y adicionales) con la
  * designación, la cantidad y la potencia de cada grupo de circuitos. La
  * potencia total es la instalada del tablero.
  */
 function resumenDeCargas(
   cuadros: CuadroFigura[],
   audit: EntradaCuadros["audit"],
+  tableros?: DesignacionTableros,
 ): ResumenCargas {
   const de = (f: FiguraCuadro) => cuadros.find((c) => c.figura === f)!;
   const kwDe = (c: CuadroFigura, id: "potenciaW" | "totalKw") =>
@@ -577,7 +587,7 @@ function resumenDeCargas(
     };
   };
 
-  const bloques = [
+  const bloques: BloqueResumenCargas[] = [
     bloque("T.D.A.", "CANTIDAD CTOS.", alumbrado, kwDe(alumbrado, "potenciaW")),
     bloque(
       "T.D.F.",
@@ -588,11 +598,30 @@ function resumenDeCargas(
     bloque("T.D.C.", "CANTIDAD CTOS.", clima, kwDe(clima, "potenciaW")),
   ];
 
-  const conCuadros = cuadros.filter((c) => c.filas.length > 0).length;
+  if (tableros?.adicionales) {
+    for (const ad of tableros.adicionales) {
+      const potenciaKw = ad.filas.reduce((s, f) => s + f.potenciaKw, 0);
+      const cantidad = ad.filas.reduce((s, f) => s + f.cantidad, 0);
+      bloques.push({
+        tablero: ad.tablero,
+        etiquetaCantidad: ad.etiquetaCantidad || "CANTIDAD CTOS.",
+        filas: ad.filas,
+        totales: { cantidad, potenciaKw },
+      });
+    }
+  }
+
+  const conCuadros =
+    cuadros.filter((c) => c.filas.length > 0).length +
+    (tableros?.adicionales?.length ?? 0);
+  const potenciaAdicionalKw = (tableros?.adicionales ?? []).reduce(
+    (acc, ad) => acc + ad.filas.reduce((s, f) => s + f.potenciaKw, 0),
+    0,
+  );
 
   return {
     bloques,
-    potenciaTotalKw: audit.potenciaTotalWatts / 1000,
+    potenciaTotalKw: audit.potenciaTotalWatts / 1000 + potenciaAdicionalKw,
     exigible: conCuadros > 1,
     nota: NOTA_RESUMEN_CARGAS,
   };
