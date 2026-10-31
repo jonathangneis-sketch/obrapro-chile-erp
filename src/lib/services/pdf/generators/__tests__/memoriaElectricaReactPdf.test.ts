@@ -7,15 +7,25 @@
  */
 import { describe, expect, it } from "vitest";
 import { ElectricalMemoGenerator, type ElectricalMemoPayload } from "../ElectricalMemoGenerator";
-import { ElectricalEngine, type RICCircuitInput } from "@/lib/engines/electric";
+import { ElectricalEngine } from "@/lib/engines/electric";
 import { AVISO_BORRADOR_CORTO } from "@/lib/electrico/avisoBorrador";
 import { casoEjemploHabitacional } from "@/lib/electrico/propuestaCircuitos";
 import { entradaTableroDesdeFilas } from "@/hooks/useElectricalState";
-import { existsSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-async function parsearPdf(doc: any) {
-  const buffer = Buffer.from(await doc.output("arraybuffer"));
+export interface DocPdfSalida {
+  output(tipo: string): Promise<ArrayBuffer | Blob | Buffer> | ArrayBuffer | Buffer | string;
+}
+
+async function parsearPdf(doc: DocPdfSalida) {
+  const out = await doc.output("arraybuffer");
+  const buffer = Buffer.isBuffer(out)
+    ? out
+    : out instanceof ArrayBuffer
+      ? Buffer.from(out)
+      : Buffer.from(await (out as Blob).arrayBuffer());
   const pdfParse = (await import("pdf-parse")).default;
   const resultado = await pdfParse(buffer);
   return {
@@ -86,14 +96,14 @@ describe("Memoria Explicativa Eléctrica (react-pdf) — Verificación de Marca 
     expect(textoMayusc).not.toMatch(/100 OHM/);
     expect(textoMayusc).not.toMatch(/6KA|10KA/);
 
-    // 4. Escribir archivo de muestra para inspección visual
-    const rutaMuestra = join(process.cwd(), "public", "Memoria_Explicativa_Muestra_72m2.pdf");
-    try {
-      if (!existsSync(rutaMuestra) || process.env.GENERAR_MUESTRA_PDF === "1") {
+    // 4. Escribir archivo de muestra solo si GENERAR_MUESTRA_PDF === "1", en directorio temporal
+    if (process.env.GENERAR_MUESTRA_PDF === "1") {
+      const rutaMuestra = join(tmpdir(), "Memoria_Explicativa_Muestra_72m2.pdf");
+      try {
         writeFileSync(rutaMuestra, buffer);
+      } catch {
+        // Ignorar si el entorno restringe escritura temporal
       }
-    } catch {
-      // Si public no existe o permiso restringido, escribir en carpeta temporal
     }
   });
 });

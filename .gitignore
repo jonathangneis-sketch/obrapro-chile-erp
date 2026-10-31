@@ -52,6 +52,8 @@ check_*.mjs
 screenshot_*.mjs
 
 # Artefactos locales (no versionar)
+public/*.pdf
+public/Memoria_Explicativa_Muestra_72m2.pdf
 *.docx
 docs/normativa/ric/*.pdf
 firestore-debug.log
