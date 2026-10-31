@@ -24,6 +24,18 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
+- **Eléctrico — formato apaisado y encabezados de doble fila para el Anexo 18.4 (RIC N°18):**
+  se actualiza la generación de la Memoria Explicativa Eléctrica en `@react-pdf/renderer`
+  para renderizar la sección del Anexo 18.4 en páginas horizontales dedicadas (`size="LETTER" orientation="landscape"`),
+  permitiendo que las tablas de 17 columnas (Figura 18.4.2) y los cuadros 18.4.1 a 18.4.5 calcen
+  exactamente en el ancho imprimible de 720 pt sin reducir la tipografía bajo 6.5 pt ni desbordar
+  márgenes. Los encabezados de tabla implementan la estructura oficial de dos filas: celdas simples
+  de altura completa (28 pt) y grupos («PROTECCIONES», «CANALIZACIÓN», «POTENCIA», «PARTIDA»,
+  «CONDUCTORES», «ALIMENTADOR») divididos con celda padre superior e hijos inferiores, eliminando
+  repeticiones y concatenaciones en el flujo de texto. Se unifica la jerarquía tipográfica (título nivel 1
+  con subtítulo nivel 2 y protección contra títulos huérfanos `minPresenceAhead={30}`), se retira el artefacto
+  de muestra del repositorio redirigiendo las salidas de prueba a `os.tmpdir()` mediante la variable
+  `GENERAR_MUESTRA_PDF === "1"`, y se erradica el tipado `any` en los extractores de prueba.
 - **Ingeniería — optimización responsive a 360 px y 390 px:** se corrigen detalles de
   presentación móvil en el flujo guiado de ingeniería: tipografía mínima en fichas de circuito
   elevada a 9.5 px canónico (`text-[9.5px]`), área táctil accesible en el resumen de pendientes

@@ -20,6 +20,10 @@ import {
 import { ElectricalEngine, type RICCircuitInput } from "@/lib/engines/electric";
 import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 
+interface DocPdfSalida {
+  output(tipo: string): Promise<ArrayBuffer | Blob | Buffer> | ArrayBuffer | Buffer | string;
+}
+
 const circuito = (
   id: string,
   type: RICCircuitInput["type"],
@@ -45,8 +49,13 @@ const rotulos = (encabezados: Encabezado[]): string[] =>
     e.tipo === "simple" ? [e.titulo] : [e.titulo, ...e.hijos.map((h) => h.titulo)],
   );
 
-async function textoDelPdf(doc: any): Promise<string> {
-  const buffer = Buffer.from(await doc.output("arraybuffer"));
+async function textoDelPdf(doc: DocPdfSalida): Promise<string> {
+  const out = await doc.output("arraybuffer");
+  const buffer = Buffer.isBuffer(out)
+    ? out
+    : out instanceof ArrayBuffer
+      ? Buffer.from(out)
+      : Buffer.from(await (out as Blob).arrayBuffer());
   const pdfParse = (await import("pdf-parse")).default;
   return (await pdfParse(buffer)).text.replace(/\s+/g, " ");
 }
@@ -329,5 +338,77 @@ describe("memoria PDF: dibuja los cuadros desde la misma función", () => {
   it("sin circuitos lo dice, en vez de dibujar cuadros vacíos", async () => {
     const texto = await textoDelPdf(generar([]));
     expect(texto).toMatch(/no se ha definido el cuadro de cargas/i);
+  });
+
+  it("encabezados de 2 filas: cada rótulo aparece sin repeticiones ni concatenaciones pegadas", async () => {
+    const alim = ElectricalEngine.calculateFeeder({
+      tipoEdificio: "VIVIENDA",
+      potenciaTotalW: 4000,
+      potenciaFuerzaW: 1500,
+      longitudM: 15,
+      fases: 1,
+      temperaturaAmbC: 30,
+      numCondDucto: 2,
+    });
+    const memo = new ElectricalMemoGenerator().generate({
+      projectName: "Obra Completa Anexo 18.4",
+      clientName: "Mandante Demo",
+      location: { lat: "-33.45", lng: "-70.60", address: "Av. Industrial 100" },
+      date: "2026-10-31",
+      auditResult: auditar([
+        circuito("Luz 1", "ALUMBRADO", { centrosPort: 6, powerWatts: 800 }),
+        circuito("Bomba 1", "FUERZA", { motorHp: 2, powerWatts: 1500 }),
+        circuito("Clima 1", "CLIMATIZACION", { centrosEnch: 2, powerWatts: 1700 }),
+      ]),
+      alimentadorLargoM: 15,
+      alimentadorData: {
+        ...alim,
+        tipoEdificio: "VIVIENDA",
+        potenciaTotalW: 4000,
+        fases: 1,
+      },
+      bomData: [],
+      hallazgosRIC: [],
+      tablerosAnexo184: { tda: "TDA-P", tdf: "TDF-P", tdc: "TDC-P" },
+    });
+
+    const texto = await textoDelPdf(memo);
+
+    // 1. Cero concatenaciones pegadas o duplicadas en el texto
+    expect(texto).not.toMatch(/CANALIZACI[OÓ]NCANALIZACI[OÓ]N/i);
+    expect(texto).not.toMatch(/PROTECCIONESPROTECCIONES/i);
+    expect(texto).not.toMatch(/POTENCIAPOTENCIA/i);
+    expect(texto).not.toMatch(/PARTIDAPARTIDA/i);
+    expect(texto).not.toMatch(/CONDUCTORESCONDUCTORES/i);
+
+    // 2. Títulos de figuras presentes
+    expect(texto).toContain("CUADRO DE CARGAS DE ALUMBRADO (FIGURA 18.4.1)");
+    expect(texto).toContain("CUADRO DE CARGAS DE FUERZA (FIGURA 18.4.2)");
+    expect(texto).toContain("CUADRO DE CARGAS DE CALEFACCION (FIGURA 18.4.3)");
+    expect(texto).toContain("CUADRO RESUMEN DE CARGAS (FIGURA 18.4.4)");
+    expect(texto).toContain("CUADRO DE RESUMEN DE ALIMENTADORES (FIGURA 18.4.5)");
+
+    // 3. Rótulos de columnas específicas en 18.4.2
+    expect(texto).toContain("TAB. DE COMANDOS PROTEC.");
+    expect(texto).toContain("MOTOR N°");
+    expect(texto).toContain("IN A");
+    expect(texto).toContain("DIRECTA");
+    expect(texto).toContain("INDIRECTA");
+
+    // 4. Rótulos de columnas en 18.4.5
+    expect(texto).toContain("ALIMENTADOR O SUB ALIMENTADOR");
+    expect(texto).toContain("CONDUCTORES");
+    expect(texto).toContain("TIPO AISLACION");
+    expect(texto).toContain("LONG. (MTS)");
+    expect(texto).toContain("POTENCIA (KW)");
+    expect(texto).toContain("PROTECCION ASIGNADA (A)");
+    expect(texto).toContain("Vp (V)".toUpperCase());
+
+    // 5. Rótulos de 18.4.4
+    expect(texto).toContain("T.D.A.");
+    expect(texto).toContain("T.D.F.");
+    expect(texto).toContain("T.D.C.");
+    expect(texto).toContain("CANTIDAD CTOS.");
+    expect(texto).toContain("CANTIDAD MOTORES U OTROS");
   });
 });

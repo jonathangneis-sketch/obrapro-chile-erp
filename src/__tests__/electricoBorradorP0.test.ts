@@ -42,8 +42,17 @@ import { extrasMemoria } from "@/lib/electrico/memoriaExtras";
 import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 import { DATOS_PROYECTO_VACIOS } from "@/lib/ingenieria/datosProyecto";
 
-async function textoDelPdf(doc: any): Promise<string> {
-  const buffer = Buffer.from(await doc.output("arraybuffer"));
+interface DocPdfSalida {
+  output(tipo: string): Promise<ArrayBuffer | Blob | Buffer> | ArrayBuffer | Buffer | string;
+}
+
+async function textoDelPdf(doc: DocPdfSalida): Promise<string> {
+  const out = await doc.output("arraybuffer");
+  const buffer = Buffer.isBuffer(out)
+    ? out
+    : out instanceof ArrayBuffer
+      ? Buffer.from(out)
+      : Buffer.from(await (out as Blob).arrayBuffer());
   const pdfParse = (await import("pdf-parse")).default;
   // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
   return (await pdfParse(buffer)).text.toUpperCase();
@@ -134,12 +143,12 @@ describe("protecciones declaradas (marca, modelo, Icu, curva)", () => {
     const rows = filasDemo().map((r, i) =>
       i === 0
         ? {
-            ...r,
-            protMarca: "Marca X",
-            protModelo: "MX-16",
-            protIcuKA: "6",
-            protCurva: "C",
-          }
+          ...r,
+          protMarca: "Marca X",
+          protModelo: "MX-16",
+          protIcuKA: "6",
+          protCurva: "C",
+        }
         : r,
     );
     const audit = auditar(rows);

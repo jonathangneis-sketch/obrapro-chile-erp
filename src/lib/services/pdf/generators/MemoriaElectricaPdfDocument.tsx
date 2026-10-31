@@ -243,9 +243,19 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
             </Text>
           </BloqueSeccion>
         </BloqueSeccion>
+        <PieMemoria />
+      </Page>
 
-        {/* 6.2.3.2.1 Cuadros del Anexo 18.4 */}
+      {/* ── PÁGINAS HORIZONTALES: 6.2.3.2.1 ANÁLISIS DE CARGAS (ANEXO 18.4) ── */}
+      <Page size="LETTER" orientation="landscape" wrap style={S.pageLandscape}>
+        <EncabezadoMemoria projectName={data.projectName} />
         <SeccionAnexo184 data={data} />
+        <PieMemoria />
+      </Page>
+
+      {/* ── PÁGINAS VERTICALES POST-ANEXO: CUBICACIÓN, UNILINEAL Y VERIFICACIÓN ── */}
+      <Page size="LETTER" wrap style={S.page}>
+        <EncabezadoMemoria projectName={data.projectName} />
 
         {/* 6.2.5 Cubicación de materiales */}
         <BloqueSeccion titulo="6.2.5 Cubicación de materiales (RIC N°18 6.2.5)">
@@ -400,6 +410,19 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
               y obligatorio, y su resultado forma parte de esta memoria.
             </Text>
           )}
+        </BloqueSeccion>
+
+        {/* 6.2.6 Informe de verificación inicial */}
+        <BloqueSeccion titulo="6.2.6 Informe de verificación inicial (se adjunta por separado, RIC N°19)">
+          <Text style={S.parrafo}>
+            De conformidad con lo dispuesto en el Pliego Técnico Normativo RIC N°18 6.2.6, los
+            resultados cuantitativos de las pruebas y ensayos reglamentarios exigidos por el
+            Pliego RIC N°19 (continuidad de conductores de protección, resistencia de aislamiento
+            bajo tensión, tiempo y corriente de disparo instrumental de protecciones diferenciales,
+            y medición de resistencia del sistema de puesta a tierra) forman parte del informe de
+            verificación inicial emitido por el instalador eléctrico autorizado, el cual se adjunta
+            por separado al presente expediente para su ingreso en la plataforma e-Declarador de la SEC.
+          </Text>
         </BloqueSeccion>
 
         {/* Anexos: Cálculos complementarios */}

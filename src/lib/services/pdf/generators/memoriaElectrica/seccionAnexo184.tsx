@@ -1,17 +1,22 @@
 /**
  * Análisis de cargas — Cuadros del Anexo 18.4 (RIC N°18 6.2.3.2.1).
  * Figuras 18.4.1 a 18.4.5.
+ *
+ * Renderizado en orientación horizontal (Landscape, ancho 720 pt).
+ * Encabezados de doble fila con celdas simples de altura completa (28 pt)
+ * y columnas de grupo con celda superior padre y celdas inferiores hijas.
+ * Sin repeticiones ni concatenaciones de rótulos.
  */
 import React from "react";
 import { View, Text } from "@/lib/pdf/marca/componentes";
 import { COLOR_DOC as C } from "@/lib/pdf/marca/tokens";
 import { ESTILOS_MEMORIA as S } from "./estilos";
-import { BloqueSeccion } from "./componentesPdf";
 import type { ElectricalMemoPayload } from "../ElectricalMemoGenerator";
 import {
   cuadrosAnexo184,
   type Encabezado,
 } from "@/lib/electrico/cuadroAnexo184";
+import { ANCHOS_1845, obtenerMapaAnchos } from "./anchosAnexo184";
 
 export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
   const audit = data.auditResult;
@@ -19,9 +24,10 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
   if (!audit || audit.computedTablero.circuits.length === 0) {
     return (
       <View wrap={false} style={S.seccion}>
-        <BloqueSeccion titulo="6.2.3.2.1 Análisis de cargas — Anexo 18.4">
-          <Text style={S.parrafo}>No se ha definido el cuadro de cargas.</Text>
-        </BloqueSeccion>
+        <Text minPresenceAhead={30} style={S.tituloNivel1}>
+          6.2.3.2.1 Análisis de cargas — Cuadros del Anexo 18.4 (RIC N°18 6.2.3.2.1)
+        </Text>
+        <Text style={S.parrafo}>No se ha definido el cuadro de cargas.</Text>
       </View>
     );
   }
@@ -55,48 +61,75 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
 
   return (
     <View wrap>
-      <BloqueSeccion titulo="6.2.3.2.1 Análisis de cargas — Anexo 18.4" />
+      <Text minPresenceAhead={30} style={S.tituloNivel1}>
+        6.2.3.2.1 Análisis de cargas — Cuadros del Anexo 18.4 (RIC N°18 6.2.3.2.1)
+      </Text>
 
       {/* Cuadros por figura (18.4.1, 18.4.2, 18.4.3) */}
       {cuadros.cuadros.map((cuadro) => {
         if (cuadro.filas.length === 0) return null;
+        const anchos = obtenerMapaAnchos(cuadro.figura);
         const columnas = ids(cuadro.encabezados);
+
         return (
           <View key={cuadro.figura} wrap={false} style={{ marginVertical: 6 }}>
-            <Text style={S.subseccionTitulo}>
+            <Text minPresenceAhead={30} style={S.tituloNivel2}>
               {`${cuadro.titulo} (FIGURA ${cuadro.figura})`}
             </Text>
             <View style={S.tabla}>
-              {/* Cabecera */}
-              <View style={S.tablaCabecera}>
+              {/* Cabecera de dos filas: simple ocupa 28 pt, grupos se dividen en 14 pt + 14 pt */}
+              <View style={S.tablaCabeceraDosFilas}>
                 {cuadro.columnaTablero ? (
-                  <Text style={[S.tablaCeldaCabecera, { width: 44 }]}>
-                    {cuadro.columnaTablero}
-                  </Text>
+                  <View style={[S.tablaCeldaCabeceraSimple, { width: anchos.tablero }]}>
+                    <Text style={S.tablaTextoCabecera}>{` ${cuadro.columnaTablero} `}</Text>
+                  </View>
                 ) : null}
-                {cuadro.encabezados.map((e, idx) =>
-                  e.tipo === "simple" ? (
-                    <Text key={idx} style={[S.tablaCeldaCabecera, { flex: 1 }]}>
-                      {e.titulo}
-                    </Text>
-                  ) : (
-                    e.hijos.map((h, hIdx) => (
-                      <Text key={`${idx}-${hIdx}`} style={[S.tablaCeldaCabecera, { flex: 1 }]}>
-                        {`${e.titulo} ${h.titulo}`}
-                      </Text>
-                    ))
-                  ),
-                )}
+
+                {cuadro.encabezados.map((e, idx) => {
+                  if (e.tipo === "simple") {
+                    return (
+                      <View key={e.id} style={[S.tablaCeldaCabeceraSimple, { width: anchos[e.id] }]}>
+                        <Text style={S.tablaTextoCabecera}>{` ${e.titulo} `}</Text>
+                      </View>
+                    );
+                  }
+                  const anchoGrupo = e.hijos.reduce(
+                    (sum, h) => sum + (anchos[h.id] ?? 0),
+                    0,
+                  );
+                  return (
+                    <View key={idx} style={[S.tablaColumnaGrupo, { width: anchoGrupo }]}>
+                      <View style={[S.tablaCeldaGrupoPadre, { width: anchoGrupo }]}>
+                        <Text style={S.tablaTextoCabecera}>{` ${e.titulo} `}</Text>
+                      </View>
+                      <View style={[S.tablaFilaGrupoHijos, { width: anchoGrupo }]}>
+                        {e.hijos.map((h) => (
+                          <View
+                            key={h.id}
+                            style={[S.tablaCeldaGrupoHijo, { width: anchos[h.id] }]}
+                          >
+                            <Text style={S.tablaTextoCabecera}>{` ${h.titulo} `}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  );
+                })}
               </View>
 
-              {/* Filas */}
+              {/* Filas de datos */}
               {cuadro.filas.map((f, fIdx) => (
                 <View key={fIdx} style={S.tablaFila}>
                   {fIdx === 0 && cuadro.columnaTablero ? (
                     <Text
                       style={[
                         S.tablaCelda,
-                        { width: 44, fontWeight: 700, backgroundColor: C.papel },
+                        {
+                          width: anchos.tablero,
+                          fontWeight: 700,
+                          backgroundColor: C.papel,
+                          textAlign: "center",
+                        },
                       ]}
                     >
                       {cuadro.designacion}
@@ -105,14 +138,23 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
                     <Text
                       style={[
                         S.tablaCelda,
-                        { width: 44, backgroundColor: C.papel, color: "transparent" },
+                        { width: anchos.tablero, backgroundColor: C.papel, color: "transparent" },
                       ]}
                     >
                       {" "}
                     </Text>
                   ) : null}
                   {columnas.map((colId) => (
-                    <Text key={colId} style={[S.tablaCelda, { flex: 1 }]}>
+                    <Text
+                      key={colId}
+                      style={[
+                        S.tablaCelda,
+                        {
+                          width: anchos[colId],
+                          textAlign: colId === "ubicacion" ? "left" : "center",
+                        },
+                      ]}
+                    >
                       {f.celdas[colId] ?? ""}
                     </Text>
                   ))}
@@ -122,10 +164,21 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
               {/* Fila Total */}
               <View style={S.tablaFilaTotal}>
                 {cuadro.columnaTablero ? (
-                  <Text style={[S.tablaCeldaTotal, { width: 44 }]}>TOTAL</Text>
+                  <Text style={[S.tablaCeldaTotal, { width: anchos.tablero, textAlign: "center" }]}>
+                    TOTAL
+                  </Text>
                 ) : null}
                 {columnas.map((colId, cIdx) => (
-                  <Text key={colId} style={[S.tablaCeldaTotal, { flex: 1 }]}>
+                  <Text
+                    key={colId}
+                    style={[
+                      S.tablaCeldaTotal,
+                      {
+                        width: anchos[colId],
+                        textAlign: colId === "ubicacion" ? "left" : "center",
+                      },
+                    ]}
+                  >
                     {!cuadro.columnaTablero && cIdx === 0
                       ? "TOTAL"
                       : cuadro.total[colId] ?? ""}
@@ -140,7 +193,9 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
 
       {/* Figura 18.4.4 — Cuadro Resumen de Cargas */}
       <View wrap={false} style={{ marginVertical: 6 }}>
-        <Text style={S.subseccionTitulo}>CUADRO RESUMEN DE CARGAS (FIGURA 18.4.4)</Text>
+        <Text minPresenceAhead={30} style={S.tituloNivel2}>
+          CUADRO RESUMEN DE CARGAS (FIGURA 18.4.4)
+        </Text>
         {!resumen.exigible ? (
           <Text style={S.nota}>
             RIC N°18 6.3.17 lo exige cuando hay más de un cuadro de carga; aquí se incluye como
@@ -148,15 +203,24 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
           </Text>
         ) : null}
         <View style={S.tabla}>
-          <View style={S.tablaCabecera}>
+          <View style={S.tablaCabeceraDosFilas}>
             {resumen.bloques.map((b, bIdx) => (
-              <React.Fragment key={bIdx}>
-                <Text style={[S.tablaCeldaCabecera, { flex: 1 }]}>
-                  {`${b.tablero} DESIGNACIÓN`}
-                </Text>
-                <Text style={[S.tablaCeldaCabecera, { width: 55 }]}>{b.etiquetaCantidad}</Text>
-                <Text style={[S.tablaCeldaCabecera, { width: 65 }]}>POTENCIA kW</Text>
-              </React.Fragment>
+              <View key={bIdx} style={[S.tablaColumnaGrupo, { width: 240 }]}>
+                <View style={[S.tablaCeldaGrupoPadre, { width: 240 }]}>
+                  <Text style={S.tablaTextoCabecera}>{` ${b.tablero} `}</Text>
+                </View>
+                <View style={[S.tablaFilaGrupoHijos, { width: 240 }]}>
+                  <View style={[S.tablaCeldaGrupoHijo, { width: 85 }]}>
+                    <Text style={S.tablaTextoCabecera}> DESIGNACIÓN </Text>
+                  </View>
+                  <View style={[S.tablaCeldaGrupoHijo, { width: 95 }]}>
+                    <Text style={S.tablaTextoCabecera}>{` ${b.etiquetaCantidad} `}</Text>
+                  </View>
+                  <View style={[S.tablaCeldaGrupoHijo, { width: 60 }]}>
+                    <Text style={S.tablaTextoCabecera}> POTENCIA kW </Text>
+                  </View>
+                </View>
+              </View>
             ))}
           </View>
           {Array.from({ length: Math.max(1, ...resumen.bloques.map((b) => b.filas.length)) }).map(
@@ -166,11 +230,13 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
                   const f = b.filas[rIdx];
                   return (
                     <React.Fragment key={bIdx}>
-                      <Text style={[S.tablaCelda, { flex: 1 }]}>{f?.designacion ?? ""}</Text>
-                      <Text style={[S.tablaCelda, { width: 55 }]}>
+                      <Text style={[S.tablaCelda, { width: 85 }]}>
+                        {f?.designacion ?? ""}
+                      </Text>
+                      <Text style={[S.tablaCelda, { width: 95, textAlign: "center" }]}>
                         {f ? String(f.cantidad) : ""}
                       </Text>
-                      <Text style={[S.tablaCelda, { width: 65 }]}>
+                      <Text style={[S.tablaCelda, { width: 60, textAlign: "right" }]}>
                         {f ? f.potenciaKw.toFixed(2) : ""}
                       </Text>
                     </React.Fragment>
@@ -182,27 +248,27 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
           <View style={S.tablaFilaTotal}>
             {resumen.bloques.map((b, bIdx) => (
               <React.Fragment key={bIdx}>
-                <Text style={[S.tablaCeldaTotal, { flex: 1 }]}>
+                <Text style={[S.tablaCeldaTotal, { width: 85 }]}>
                   {bIdx === 0 ? "TOTALES" : ""}
                 </Text>
-                <Text style={[S.tablaCeldaTotal, { width: 55 }]}>
+                <Text style={[S.tablaCeldaTotal, { width: 95, textAlign: "center" }]}>
                   {String(b.totales.cantidad)}
                 </Text>
-                <Text style={[S.tablaCeldaTotal, { width: 65 }]}>
+                <Text style={[S.tablaCeldaTotal, { width: 60, textAlign: "right" }]}>
                   {b.totales.potenciaKw.toFixed(2)}
                 </Text>
               </React.Fragment>
             ))}
           </View>
         </View>
-        <Text style={[S.subseccionTitulo, { marginTop: 4 }]}>
+        <Text style={[S.tituloNivel2, { marginTop: 4 }]}>
           {`POTENCIA TOTAL: ${resumen.potenciaTotalKw.toFixed(2)} kW`}
         </Text>
       </View>
 
       {/* Figura 18.4.5 — Cuadro de Resumen de Alimentadores */}
       <View wrap={false} style={{ marginVertical: 6 }}>
-        <Text style={S.subseccionTitulo}>
+        <Text minPresenceAhead={30} style={S.tituloNivel2}>
           CUADRO DE RESUMEN DE ALIMENTADORES (FIGURA 18.4.5)
         </Text>
         {alimentadores.filas.length === 0 ? (
@@ -211,25 +277,48 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
           </Text>
         ) : (
           <View style={S.tabla}>
-            <View style={S.tablaCabecera}>
-              {alimentadores.encabezados.map((e, idx) =>
-                e.tipo === "simple" ? (
-                  <Text key={idx} style={[S.tablaCeldaCabecera, { flex: 1 }]}>
-                    {e.titulo}
-                  </Text>
-                ) : (
-                  e.hijos.map((h, hIdx) => (
-                    <Text key={`${idx}-${hIdx}`} style={[S.tablaCeldaCabecera, { flex: 1 }]}>
-                      {`${e.titulo} ${h.titulo}`}
-                    </Text>
-                  ))
-                ),
-              )}
+            <View style={S.tablaCabeceraDosFilas}>
+              {alimentadores.encabezados.map((e, idx) => {
+                if (e.tipo === "simple") {
+                  return (
+                    <View
+                      key={e.id}
+                      style={[S.tablaCeldaCabeceraSimple, { width: ANCHOS_1845[e.id] }]}
+                    >
+                      <Text style={S.tablaTextoCabecera}>{` ${e.titulo} `}</Text>
+                    </View>
+                  );
+                }
+                const anchoGrupo = e.hijos.reduce(
+                  (sum, h) => sum + (ANCHOS_1845[h.id] ?? 0),
+                  0,
+                );
+                return (
+                  <View key={idx} style={[S.tablaColumnaGrupo, { width: anchoGrupo }]}>
+                    <View style={[S.tablaCeldaGrupoPadre, { width: anchoGrupo }]}>
+                      <Text style={S.tablaTextoCabecera}>{` ${e.titulo} `}</Text>
+                    </View>
+                    <View style={[S.tablaFilaGrupoHijos, { width: anchoGrupo }]}>
+                      {e.hijos.map((h) => (
+                        <View
+                          key={h.id}
+                          style={[S.tablaCeldaGrupoHijo, { width: ANCHOS_1845[h.id] }]}
+                        >
+                          <Text style={S.tablaTextoCabecera}>{` ${h.titulo} `}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
             </View>
             {alimentadores.filas.map((f, rIdx) => (
               <View key={rIdx} style={S.tablaFila}>
                 {ids(alimentadores.encabezados).map((colId) => (
-                  <Text key={colId} style={[S.tablaCelda, { flex: 1 }]}>
+                  <Text
+                    key={colId}
+                    style={[S.tablaCelda, { width: ANCHOS_1845[colId], textAlign: "center" }]}
+                  >
                     {f[colId] ?? ""}
                   </Text>
                 ))}

@@ -12,9 +12,18 @@ import { renderTablaHallazgos } from "../tablaHallazgos";
 import { ElectricalMemoGenerator } from "../ElectricalMemoGenerator";
 import type { HallazgoRIC } from "@/lib/electrico/pliegos/verificador";
 
-/** Extrae el texto de un PDF generado con jsPDF. */
-async function textoDelPdf(doc: any): Promise<string> {
-  const buffer = Buffer.from(await doc.output("arraybuffer"));
+interface DocPdfSalida {
+  output(tipo: string): Promise<ArrayBuffer | Blob | Buffer> | ArrayBuffer | Buffer | string;
+}
+
+/** Extrae el texto de un PDF generado con jsPDF o react-pdf. */
+async function textoDelPdf(doc: DocPdfSalida): Promise<string> {
+  const out = await doc.output("arraybuffer");
+  const buffer = Buffer.isBuffer(out)
+    ? out
+    : out instanceof ArrayBuffer
+      ? Buffer.from(out)
+      : Buffer.from(await (out as Blob).arrayBuffer());
   const pdfParse = (await import("pdf-parse")).default;
   const resultado = await pdfParse(buffer);
   return resultado.text;

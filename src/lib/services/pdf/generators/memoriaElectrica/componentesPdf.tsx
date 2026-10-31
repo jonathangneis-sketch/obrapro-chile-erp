@@ -54,14 +54,21 @@ export function BloqueSeccion({
   titulo,
   children,
   esSubseccion = false,
+  wrap = true,
 }: {
   titulo: string;
   children?: React.ReactNode;
   esSubseccion?: boolean;
+  wrap?: boolean;
 }) {
   return (
-    <View style={S.seccion} wrap={false}>
-      <Text style={esSubseccion ? S.subseccionTitulo : S.seccionTitulo}>{titulo}</Text>
+    <View style={S.seccion} wrap={wrap}>
+      <Text
+        minPresenceAhead={30}
+        style={esSubseccion ? S.tituloNivel2 : S.tituloNivel1}
+      >
+        {titulo}
+      </Text>
       {children}
     </View>
   );
