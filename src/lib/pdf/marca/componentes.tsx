@@ -18,12 +18,36 @@ import {
   Image,
   Svg,
   Rect,
+  Line,
+  Circle,
+  G,
+  Path,
   StyleSheet,
+  pdf,
+  renderToBuffer,
 } from "@react-pdf/renderer";
+
+export {
+  Document,
+  Page,
+  View,
+  Text,
+  Image,
+  Svg,
+  Rect,
+  Line,
+  Circle,
+  G,
+  Path,
+  StyleSheet,
+  pdf,
+  renderToBuffer,
+};
 import { COLOR_DOC as C, FUENTE as F } from "./tokens";
 import { formatCLP } from "@/lib/formato";
 import { registrarFuentesObraPro } from "./fuentes";
 import { LOGO_OBRAPRO_PNG } from "./logoObraPro.generated";
+export { LOGO_OBRAPRO_PNG };
 import type { EmpresaDocumento } from "./empresaDocumento";
 import { matrizARectangulos } from "@/lib/utils/qrMatrix";
 

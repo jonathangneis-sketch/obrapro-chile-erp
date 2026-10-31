@@ -431,7 +431,7 @@ export function MemoriaElectricaVista({
         hallazgosRIC,
         ...extras,
       });
-      const pdfBlob = doc.output("blob");
+      const pdfBlob = (await doc.output("blob")) as Blob;
       zip.file(
         `Memoria_TE1_Cargas_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`,
         pdfBlob,
@@ -534,7 +534,7 @@ export function MemoriaElectricaVista({
     }
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (!activeProject) return;
     const extras = extrasDeclarados();
     if (!extras) {
@@ -575,7 +575,7 @@ export function MemoriaElectricaVista({
         hallazgosRIC,
         ...extras,
       });
-      doc.save(`Memoria_TE1_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`);
+      await doc.save(`Memoria_TE1_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`);
     } catch (err) {
       console.error("Error generating PDF:", err);
       toast.error("Hubo un error al generar el PDF.");

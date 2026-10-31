@@ -4,7 +4,6 @@
  * memoria sin cuadros vacíos y ida y vuelta por JSON.
  */
 import { describe, expect, it } from "vitest";
-import type { jsPDF } from "jspdf";
 import {
   CircuitType,
   createEmptyRow,
@@ -43,8 +42,8 @@ import { extrasMemoria } from "@/lib/electrico/memoriaExtras";
 import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 import { DATOS_PROYECTO_VACIOS } from "@/lib/ingenieria/datosProyecto";
 
-async function textoDelPdf(doc: jsPDF): Promise<string> {
-  const buffer = Buffer.from(doc.output("arraybuffer"));
+async function textoDelPdf(doc: any): Promise<string> {
+  const buffer = Buffer.from(await doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
   // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
   return (await pdfParse(buffer)).text.toUpperCase();

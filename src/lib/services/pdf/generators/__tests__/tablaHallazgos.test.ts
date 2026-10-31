@@ -13,8 +13,8 @@ import { ElectricalMemoGenerator } from "../ElectricalMemoGenerator";
 import type { HallazgoRIC } from "@/lib/electrico/pliegos/verificador";
 
 /** Extrae el texto de un PDF generado con jsPDF. */
-async function textoDelPdf(doc: jsPDF): Promise<string> {
-  const buffer = Buffer.from(doc.output("arraybuffer"));
+async function textoDelPdf(doc: any): Promise<string> {
+  const buffer = Buffer.from(await doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
   const resultado = await pdfParse(buffer);
   return resultado.text;

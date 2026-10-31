@@ -4,7 +4,6 @@
  * rellenan con 0, 20 Ω o 100 Ω·m (antes salían como si fueran mediciones).
  */
 import { describe, expect, it } from "vitest";
-import type { jsPDF } from "jspdf";
 import { casoEjemploHabitacional } from "@/lib/electrico/propuestaCircuitos";
 import { ElectricalEngine } from "@/lib/engines/electric";
 import { entradaTableroDesdeFilas, type CircuitRow } from "@/hooks/useElectricalState";
@@ -12,8 +11,8 @@ import { SecDeclaradorCompiler } from "@/lib/services/sec/SecDeclaradorCompiler"
 import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 import type { ProyectoActivo } from "@/hooks/useProyectoActivo";
 
-async function textoDelPdf(doc: jsPDF): Promise<string> {
-  const buffer = Buffer.from(doc.output("arraybuffer"));
+async function textoDelPdf(doc: any): Promise<string> {
+  const buffer = Buffer.from(await doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
   // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
   return (await pdfParse(buffer)).text.replace(/\s+/g, " ").toUpperCase();

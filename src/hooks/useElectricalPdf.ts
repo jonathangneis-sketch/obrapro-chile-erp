@@ -258,11 +258,11 @@ export function useElectricalPdf({
   /**
    * Abre la memoria explicativa en una pestaña nueva (previsualización).
    */
-  const handlePreviewMemoria = useCallback(() => {
+  const handlePreviewMemoria = useCallback(async () => {
     try {
       const generator = new ElectricalMemoGenerator();
       const doc = generator.generate(buildMemoPayload());
-      const blob = doc.output("blob");
+      const blob = (await doc.output("blob")) as Blob;
       const url = URL.createObjectURL(blob);
       window.open(url, "_blank");
     } catch (err) {
@@ -273,14 +273,14 @@ export function useElectricalPdf({
   /**
    * Descarga la memoria explicativa como PDF.
    */
-  const handleExportMemoria = useCallback(() => {
+  const handleExportMemoria = useCallback(async () => {
     try {
       const generator = new ElectricalMemoGenerator();
       const doc = generator.generate(buildMemoPayload());
       const filename = `Memoria_Explicativa_SEC_${
         projectInfo.nombre.replace(/\s+/g, "_") || "PROY"
       }.pdf`;
-      doc.save(filename);
+      await doc.save(filename);
     } catch (err) {
       console.error("[useElectricalPdf] Error exportando memoria PDF:", err);
     }

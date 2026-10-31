@@ -4,7 +4,6 @@
  * reglas del tablero sin autodeclararse cumplidas y paginación de la memoria.
  */
 import { describe, expect, it } from "vitest";
-import type { jsPDF } from "jspdf";
 import {
   CircuitType,
   entradaTableroDesdeFilas,
@@ -43,8 +42,8 @@ import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/Electrica
 import { DATOS_PROYECTO_VACIOS } from "@/lib/ingenieria/datosProyecto";
 import { sanearParaPdf, textoPdfSeguro } from "@/lib/electrico/textoPdf";
 
-async function textoDelPdf(doc: jsPDF): Promise<string> {
-  const buffer = Buffer.from(doc.output("arraybuffer"));
+async function textoDelPdf(doc: any): Promise<string> {
+  const buffer = Buffer.from(await doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
   // El texto se parte en líneas al ajustar el ancho: se compara con espacios normalizados.
   // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.

@@ -8,7 +8,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { jsPDF } from "jspdf";
 import {
   columnasDeFigura,
   cuadrosAnexo184,
@@ -46,8 +45,8 @@ const rotulos = (encabezados: Encabezado[]): string[] =>
     e.tipo === "simple" ? [e.titulo] : [e.titulo, ...e.hijos.map((h) => h.titulo)],
   );
 
-async function textoDelPdf(doc: jsPDF): Promise<string> {
-  const buffer = Buffer.from(doc.output("arraybuffer"));
+async function textoDelPdf(doc: any): Promise<string> {
+  const buffer = Buffer.from(await doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
   return (await pdfParse(buffer)).text.replace(/\s+/g, " ");
 }

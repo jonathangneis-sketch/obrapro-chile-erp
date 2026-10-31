@@ -8,8 +8,8 @@ import type { jsPDF } from "jspdf";
 import { ElectricalMemoGenerator } from "../ElectricalMemoGenerator";
 import { ElectricalEngine, type RICCircuitInput } from "@/lib/engines/electric";
 
-async function textoDelPdf(doc: jsPDF): Promise<string> {
-  const buffer = Buffer.from(doc.output("arraybuffer"));
+async function textoDelPdf(doc: any): Promise<string> {
+  const buffer = Buffer.from(await doc.output("arraybuffer"));
   const pdfParse = (await import("pdf-parse")).default;
   // La memoria se imprime en minúsculas normales: se compara sin distinguir mayúsculas.
   return (await pdfParse(buffer)).text.toUpperCase();

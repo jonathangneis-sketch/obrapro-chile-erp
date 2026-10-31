@@ -24,7 +24,14 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
-- **Eléctrico — memoria explicativa con formato formal:** la memoria PDF deja la tipografía de
+- **Eléctrico — memoria explicativa técnica migrada a `@react-pdf/renderer`:** la memoria
+  explicativa eléctrica (RIC N°18) se migra íntegramente de jsPDF a `@react-pdf/renderer` con el
+  sistema de marca canónico de ObraPro (`src/lib/pdf/marca/`). Mantiene la fidelidad normativa de los
+  numerales 6.2.2 a 6.2.6, cuadros completos del Anexo 18.4 (18.4.1 a 18.4.5), diagrama unilineal
+  esquemático con cajetín reglamentario, simbología RIC 6.3.9 y firmas de instalador y propietario.
+  Incorpora numeración de página canónica «Pág. X de Y» y cintillo de advertencia («BORRADOR TÉCNICO ·
+  no es e-Declarador · verificar en sec.cl») en todas las páginas, conservando la regla de honestidad
+  estricta: datos faltantes se rotulan «Sin registro» o «Por declarar», sin inventar valores.
   máquina de escribir y el texto todo en mayúsculas: ahora usa tipografía proporcional, texto en
   minúsculas normales, encabezado y portada sobrios (antecedentes del emplazamiento, propietario
   e instalador en una tabla) y títulos de sección en formato de título. El índice nombra las cinco
