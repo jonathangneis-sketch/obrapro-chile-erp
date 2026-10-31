@@ -177,6 +177,34 @@ export default function VerificacionRIC({
     }, "Verificación sembrada con los datos del proyecto");
   }, [cargando, estado.sembrado, datosSemilla, setEstado]);
 
+  // El tipo de instalación lo fija el paso «Tipo» del flujo: se sincroniza solo
+  // (no es una declaración del tablero) para que el verificador no use una
+  // clase distinta de la que eligió el proyectista.
+  const tipoFlujo = semilla?.tipo ?? null;
+  const conjuntoFlujo = semilla?.conjuntoHabitacional;
+  useEffect(() => {
+    if (!tipoFlujo || cargando || estado.sembrado !== true) return;
+    const p0 = estado.proyecto;
+    if (
+      p0.tipo === tipoFlujo &&
+      (conjuntoFlujo === undefined ||
+        !!p0.conjuntoHabitacional === conjuntoFlujo)
+    )
+      return;
+    setEstado((prev) => {
+      const actual = normalizarEstado(prev);
+      return {
+        ...actual,
+        proyecto: {
+          ...actual.proyecto,
+          tipo: tipoFlujo,
+          conjuntoHabitacional:
+            conjuntoFlujo ?? actual.proyecto.conjuntoHabitacional,
+        },
+      };
+    }, "Tipo de instalación sincronizado con el paso «Tipo»");
+  }, [tipoFlujo, conjuntoFlujo, cargando, estado.sembrado, estado.proyecto, setEstado]);
+
   const cuadroCambio =
     !!semilla &&
     estado.sembrado === true &&
@@ -292,6 +320,12 @@ export default function VerificacionRIC({
           <Campo etiqueta="Tipo de instalación">
             <B2BSelect
               value={p.tipo}
+              disabled={!!tipoFlujo}
+              title={
+                tipoFlujo
+                  ? "Lo fija el tipo de proyecto elegido en el paso «Tipo»"
+                  : undefined
+              }
               onChange={(e) => set("tipo", e.target.value as TipoInstalacion)}
             >
               {TIPOS_INSTALACION.map((t) => (

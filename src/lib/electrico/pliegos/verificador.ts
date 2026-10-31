@@ -229,6 +229,12 @@ export function aplicaRicN14(p: ProyectoRIC): boolean {
   return p.nuevo;
 }
 
+/** Lo mínimo del proyecto que usa RIC N°18 6.2.1 (permite evaluarlo antes de tener todo el proyecto). */
+export type EntradaMemoriaExplicativa = Pick<
+  ProyectoRIC,
+  "tipo" | "potenciaInstaladaKw" | "empalmeMT" | "conjuntoHabitacional"
+>;
+
 export interface CriterioMemoria {
   numeral: "6.2.1.1" | "6.2.1.2" | "6.2.1.3" | "6.2.1.4";
   criterio: string;
@@ -243,7 +249,9 @@ export interface CriterioMemoria {
  *  habitacionales, sin importar la potencia; 6.2.1.3 locales de reunión de
  *  personas y ambientes explosivos; 6.2.1.4 empalme en media tensión.
  */
-export function criteriosMemoriaExplicativa(p: ProyectoRIC): CriterioMemoria[] {
+export function criteriosMemoriaExplicativa(
+  p: EntradaMemoriaExplicativa,
+): CriterioMemoria[] {
   const edificio = p.tipo === "EDIFICIO_VIVIENDAS" || !!p.conjuntoHabitacional;
   const reunion = p.tipo === "LOCAL_REUNION";
   const explosivo = p.tipo === "AMBIENTE_EXPLOSIVO";
@@ -284,7 +292,7 @@ export function criteriosMemoriaExplicativa(p: ProyectoRIC): CriterioMemoria[] {
 }
 
 /** ¿Se exige memoria explicativa? — RIC N°18 6.2.1 (delegado en los cuatro criterios). */
-export function exigeMemoriaExplicativa(p: ProyectoRIC): {
+export function exigeMemoriaExplicativa(p: EntradaMemoriaExplicativa): {
   exige: boolean;
   motivos: string[];
 } {

@@ -118,6 +118,34 @@ pantalla; el cuadro 18.4.5 usaba una escalera de secciones inventada y una
 regla de conductor de protección que contradecía el Anexo 6.7; el cuadro
 18.4.3 no se imprimía en el PDF; la columna FASE mostraba la tensión.
 
+## 0.2 Tipo de proyecto eléctrico (31-oct-2026)
+
+`src/lib/electrico/tipoProyecto.ts` es la fuente única de la categoría del
+proyecto. Cada tipo declara: la clase de instalación que ve el verificador
+(`TipoInstalacion`), si es conjunto habitacional (RIC N°18 6.2.1.2), la
+categoría de demanda del alimentador (RIC N°03 Tabla 3.1), los circuitos de
+partida, si el cortocircuito se muestra, si el cuadro debe declarar cocina y
+si exige el detalle de montaje de empalmes (RIC N°18 5.5). Los documentos
+exigidos salen de `exigenciasDocumentales`, que delega los umbrales de la
+memoria en `criteriosMemoriaExplicativa` y no repite ninguna cifra.
+
+| Tipo | Clase del verificador | Pliegos que activa por tipo |
+| ---- | --------------------- | --------------------------- |
+| Vivienda nueva / ampliación | VIVIENDA | RIC N°10 5.2 |
+| Conjunto habitacional | VIVIENDA + conjunto | RIC N°10 5.2; memoria por 6.2.1.2 |
+| Edificio de viviendas | EDIFICIO_VIVIENDAS | Memoria por 6.2.1.2; montaje de empalmes (5.5) |
+| Oficina · local comercial | OFICINA · LOCAL_COMERCIAL | RIC N°10 5.3 |
+| Local de reunión | LOCAL_REUNION | RIC N°08; memoria por 6.2.1.3 |
+| Industrial | INDUSTRIAL | — |
+| Ambiente explosivo | AMBIENTE_EXPLOSIVO | RIC N°12; memoria por 6.2.1.3 |
+| Otro | OTRO | Ninguno; queda como pendiente |
+
+La columna «pliegos» se prueba contra `verificarProyectoRIC`: si el
+verificador cambia lo que activa por tipo, el test falla y esta tabla se
+corrige. El empalme en media tensión no se captura todavía en el flujo: los
+documentos que dependen de él (memoria por 6.2.1.4 y anexos 6.2.3.2.8) salen
+«Por confirmar», nunca «No exigible».
+
 ## Resumen Ejecutivo
 
 ObraPro tiene la base del motor eléctrico lista (`src/lib/engines/electric.ts`) — auditoría de tableros, alimentadores, caída de tensión, IP/BPC. Lo que falta para una planilla eléctrica **SEC-certification-ready** son cinco módulos adicionales:

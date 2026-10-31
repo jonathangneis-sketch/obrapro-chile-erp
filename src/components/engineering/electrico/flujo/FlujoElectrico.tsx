@@ -29,7 +29,7 @@ import { iccDeclaradaKA } from "@/lib/electrico/iccTablero";
 import {
   alimentadorAnexo184,
   iccDelProyecto,
-  tipoEdificioDesdeDestino,
+  tipoEdificioDeProyecto,
 } from "@/lib/electrico/memoriaExtras";
 import { construirDatosRealesRIC } from "@/lib/electrico/semillaVerificacion";
 import { useFlujoElectrico, useHallazgosRIC } from "@/hooks/useFlujoElectrico";
@@ -62,6 +62,7 @@ import PasoCalculoElectrico from "./PasoCalculoElectrico";
 import PasoDatosElectrico from "./PasoDatosElectrico";
 import PasoRevisionElectrico from "./PasoRevisionElectrico";
 import PasoTipoElectrico from "./PasoTipoElectrico";
+import ExigenciasDocumentales from "./ExigenciasDocumentales";
 
 const TIPO_CIRCUITO: Record<TipoCircuitoPlantilla, CircuitType> = {
   iluminacion: CircuitType.Iluminacion,
@@ -78,7 +79,7 @@ const ESTADO_GLOBAL: Record<ComplianceStatus, EstadoGlobalCircuitos> = {
 };
 
 const INTRO =
-  "Elige el tipo de instalación, completa los pasos en orden y al final descargas los documentos. Lo que falte aparece como pendiente abajo.";
+  "Elige el tipo de proyecto, completa los pasos en orden y al final descargas los documentos. Lo que falte aparece como pendiente abajo.";
 
 export default function FlujoElectrico({ projectId }: { projectId: string }) {
   const { flujo, actualizar, irA, elegirPlantilla, cerrarIntro, guardando } =
@@ -100,7 +101,10 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       iccDelProyecto({
         audit: electrico.rawAudit,
         largoAlimentadorM: largoAlimentador,
-        tipoEdificio: tipoEdificioDesdeDestino(datos.destino),
+        tipoEdificio: tipoEdificioDeProyecto(
+          flujo.flujo.plantilla,
+          datos.destino,
+        ),
         condiciones: { temperaturaAmbC, numCondDucto, declaradas },
         iccEmpalmeKA: iccEmpalme,
       }),
@@ -108,6 +112,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       electrico.rawAudit,
       largoAlimentador,
       datos.destino,
+      flujo.flujo.plantilla,
       temperaturaAmbC,
       numCondDucto,
       declaradas,
@@ -128,7 +133,10 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
         ? alimentadorAnexo184({
             audit: electrico.rawAudit,
             largoAlimentadorM: largoAlimentador,
-            tipoEdificio: tipoEdificioDesdeDestino(datos.destino),
+            tipoEdificio: tipoEdificioDeProyecto(
+          flujo.flujo.plantilla,
+          datos.destino,
+        ),
             condiciones: { temperaturaAmbC, numCondDucto, declaradas },
             tableroDestino: flujo.tableroTDA,
           })
@@ -137,6 +145,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       electrico.rawAudit,
       largoAlimentador,
       datos.destino,
+      flujo.flujo.plantilla,
       temperaturaAmbC,
       numCondDucto,
       declaradas,
@@ -320,6 +329,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       {pasoActual === "tipo" && (
         <PasoTipoElectrico
           plantilla={flujo.flujo.plantilla}
+          potenciaKw={resumen.potenciaInstaladaKw}
           licencia={flujo.licencia}
           evaluacion={evaluacion}
           onPlantilla={elegirPlantilla}
@@ -345,10 +355,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           onCargarPlantilla={agregarPlantilla}
           superficieM2={datos.superficieM2}
           pisos={datos.pisos}
-          exigeCocina={
-            flujo.flujo.plantilla === "vivienda-nueva" ||
-            flujo.flujo.plantilla === "ampliacion-vivienda"
-          }
+          exigeCocina={plantilla?.exigeCocina ?? false}
         />
       )}
       {pasoActual === "calculo" && (
@@ -392,6 +399,11 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
             iccEmpalmeKA={iccEmpalme}
             condicionesAlimentador={condiciones}
             tablerosAnexo184={tableros}
+            tipoProyectoId={flujo.flujo.plantilla}
+          />
+          <ExigenciasDocumentales
+            tipoId={flujo.flujo.plantilla}
+            potenciaKw={resumen.potenciaInstaladaKw}
           />
           <B2BPanel
             relleno="normal"

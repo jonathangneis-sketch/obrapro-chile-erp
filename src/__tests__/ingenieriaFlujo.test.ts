@@ -397,8 +397,12 @@ describe("flujo eléctrico", () => {
     expect(plantillaPorId("vivienda-nueva")?.cortocircuitoVisible).toBe(false);
     expect(plantillaPorId("local-comercial")?.cortocircuitoVisible).toBe(true);
     expect(plantillaPorId("otra")).toBeNull();
-    for (const p of PLANTILLAS_ELECTRICAS)
-      expect(p.circuitos.length).toBeGreaterThan(0);
+    // Ambiente explosivo y «otro» no proponen circuitos: no hay plantilla honesta.
+    for (const p of PLANTILLAS_ELECTRICAS) {
+      if (p.id === "ambiente-explosivo" || p.id === "otro")
+        expect(p.circuitos).toHaveLength(0);
+      else expect(p.circuitos.length).toBeGreaterThan(0);
+    }
   });
 });
 

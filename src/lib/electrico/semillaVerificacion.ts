@@ -8,6 +8,11 @@
  * cargas) y las declaraciones del tablero parten SIN declarar.
  */
 
+import {
+  esConjuntoHabitacional,
+  tipoInstalacionDeTipo,
+  tipoProyectoPorId,
+} from "@/lib/electrico/tipoProyecto";
 import type {
   CircuitoProyecto,
   ProyectoRIC,
@@ -27,6 +32,8 @@ export interface CircuitoReal {
 
 export interface DatosRealesRIC {
   tipo: TipoInstalacion | null;
+  /** Conjunto habitacional (RIC N°18 6.2.1.2); undefined = sin tipo elegido. */
+  conjuntoHabitacional?: boolean;
   superficieM2: number | null;
   potenciaKw: number;
   circuitos: CircuitoReal[];
@@ -53,6 +60,8 @@ export function actualizarDesdeCuadroDeCargas(
   return {
     ...proyecto,
     tipo: reales.tipo ?? proyecto.tipo,
+    conjuntoHabitacional:
+      reales.conjuntoHabitacional ?? proyecto.conjuntoHabitacional,
     superficieM2: reales.superficieM2 ?? proyecto.superficieM2,
     potenciaInstaladaKw: redondear(reales.potenciaKw),
     circuitos,
@@ -80,16 +89,10 @@ export function sembrarProyectoRIC(
   };
 }
 
-const TIPO_PLANTILLA: Record<string, TipoInstalacion> = {
-  "vivienda-nueva": "VIVIENDA",
-  "ampliacion-vivienda": "VIVIENDA",
-  "local-comercial": "LOCAL_COMERCIAL",
-};
-
 export function tipoInstalacionDePlantilla(
   plantillaId: string | null | undefined,
 ): TipoInstalacion | null {
-  return (plantillaId && TIPO_PLANTILLA[plantillaId]) || null;
+  return tipoInstalacionDeTipo(plantillaId);
 }
 
 /** Un circuito del cuadro de cargas, en la forma mínima que necesita la semilla. */
@@ -135,6 +138,9 @@ export function construirDatosRealesRIC(entrada: {
     }));
   return {
     tipo: tipoInstalacionDePlantilla(entrada.plantillaId),
+    ...(tipoProyectoPorId(entrada.plantillaId)
+      ? { conjuntoHabitacional: esConjuntoHabitacional(entrada.plantillaId) }
+      : {}),
     superficieM2: entrada.superficieM2,
     potenciaKw: entrada.potenciaKw,
     circuitos,

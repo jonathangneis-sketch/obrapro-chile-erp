@@ -58,7 +58,7 @@ import { GroundingEngine, GroundingInput } from "@/lib/engines/grounding";
 import SecImageUploader from "./SecImageUploader";
 import {
   extrasMemoria,
-  tipoEdificioDesdeDestino,
+  tipoEdificioDeProyecto,
 } from "@/lib/electrico/memoriaExtras";
 const STATUS_COLOR: Record<ComplianceStatus, string> = {
   [ComplianceStatus.OK]: "#10b981",
@@ -209,6 +209,7 @@ export function MemoriaElectricaVista({
   iccEmpalmeKA = null,
   condicionesAlimentador,
   tablerosAnexo184,
+  tipoProyectoId = null,
 }: {
   projectId?: string;
   licencia?: "A" | "B" | "C" | "D";
@@ -233,6 +234,8 @@ export function MemoriaElectricaVista({
   };
   /** Designación de los tableros para los cuadros del Anexo 18.4. */
   tablerosAnexo184?: DesignacionTableros;
+  /** Tipo de proyecto elegido en el paso «Tipo»; fija el tipo de edificio del alimentador. */
+  tipoProyectoId?: string | null;
 }) {
   const { activeProject } = useProject();
   const {
@@ -344,7 +347,10 @@ export function MemoriaElectricaVista({
     extrasMemoria({
       audit: rawAudit,
       largoAlimentadorM: alimentadorLargoM,
-      tipoEdificio: tipoEdificioDesdeDestino(datosProyecto?.destino),
+      tipoEdificio: tipoEdificioDeProyecto(
+        tipoProyectoId,
+        datosProyecto?.destino,
+      ),
       filas: rows.map((r) => ({
         id: r.id,
         esAlumbrado: r.type === CircuitType.Iluminacion,

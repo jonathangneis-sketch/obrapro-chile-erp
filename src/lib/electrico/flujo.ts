@@ -21,6 +21,11 @@ import {
 } from "@/lib/ingenieria/licenciaSEC";
 import { iccDeclaradaKA } from "@/lib/electrico/iccTablero";
 import {
+  TIPOS_PROYECTO_ELECTRICO,
+  tipoProyectoPorId,
+  type DefinicionTipoProyecto,
+} from "@/lib/electrico/tipoProyecto";
+import {
   pendientesDatosProyecto,
   type CampoDato,
   type DatosProyectoIng,
@@ -74,59 +79,20 @@ export const DATOS_REQUERIDOS_ELECTRICO: readonly CampoDato[] = [
   "profesional",
 ];
 
-export type TipoCircuitoPlantilla =
-  "iluminacion" | "enchufes" | "especial" | "climatizacion";
+export type { TipoCircuitoPlantilla } from "@/lib/electrico/tipoProyecto";
 
-export interface PlantillaElectrica {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  /** Circuitos de partida; vacíos de potencia y largo. */
-  circuitos: { tipo: TipoCircuitoPlantilla; ubicacion: string }[];
-  /** En vivienda el cortocircuito queda en «avanzado»; en local comercial se muestra. */
-  cortocircuitoVisible: boolean;
-}
-
-export const PLANTILLAS_ELECTRICAS: readonly PlantillaElectrica[] = [
-  {
-    id: "vivienda-nueva",
-    nombre: "Vivienda unifamiliar nueva",
-    descripcion:
-      "Tablero único con alumbrado, enchufes y un circuito especial.",
-    circuitos: [
-      { tipo: "iluminacion", ubicacion: "Alumbrado" },
-      { tipo: "enchufes", ubicacion: "Enchufes" },
-      { tipo: "especial", ubicacion: "Cocina / calefón" },
-    ],
-    cortocircuitoVisible: false,
-  },
-  {
-    id: "ampliacion-vivienda",
-    nombre: "Ampliación de vivienda",
-    descripcion: "Circuitos nuevos que se suman a un tablero existente.",
-    circuitos: [
-      { tipo: "iluminacion", ubicacion: "Alumbrado ampliación" },
-      { tipo: "enchufes", ubicacion: "Enchufes ampliación" },
-    ],
-    cortocircuitoVisible: false,
-  },
-  {
-    id: "local-comercial",
-    nombre: "Local comercial pequeño",
-    descripcion: "Alumbrado, enchufes y climatización.",
-    circuitos: [
-      { tipo: "iluminacion", ubicacion: "Alumbrado" },
-      { tipo: "enchufes", ubicacion: "Enchufes" },
-      { tipo: "climatizacion", ubicacion: "Climatización" },
-    ],
-    cortocircuitoVisible: true,
-  },
-];
+/**
+ * Las «plantillas» del flujo son los tipos de proyecto: una sola lista
+ * (`tipoProyecto.ts`) gobierna circuitos de partida, verificador y documentos.
+ */
+export type PlantillaElectrica = DefinicionTipoProyecto;
+export const PLANTILLAS_ELECTRICAS: readonly PlantillaElectrica[] =
+  TIPOS_PROYECTO_ELECTRICO;
 
 export function plantillaPorId(
   id: string | null | undefined,
 ): PlantillaElectrica | null {
-  return PLANTILLAS_ELECTRICAS.find((p) => p.id === id) ?? null;
+  return tipoProyectoPorId(id);
 }
 
 export interface EstadoFlujoElectrico {
@@ -269,9 +235,17 @@ export function pendientesElectrico(entrada: {
   const { estado, datos, resumen, hallazgos } = entrada;
   const pendientes: Pendiente[] = [];
 
-  if (!estado.flujo.plantilla) {
+  const tipoProyecto = tipoProyectoPorId(estado.flujo.plantilla);
+  if (!tipoProyecto) {
     pendientes.push({
-      texto: "Elige el tipo de instalación",
+      texto: "Elige el tipo de proyecto",
+      pasoId: "tipo",
+      tipo: "falta",
+    });
+  } else if (tipoProyecto.instalacion === "OTRO") {
+    pendientes.push({
+      texto:
+        "Clasifica el proyecto: «Otro» no activa ningún pliego específico ni su memoria por tipo",
       pasoId: "tipo",
       tipo: "falta",
     });

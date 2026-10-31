@@ -14,6 +14,7 @@ import {
   type TableroAuditResult,
   type TipoEdificio,
 } from "@/lib/engines/electric";
+import { tipoEdificioDeTipo } from "@/lib/electrico/tipoProyecto";
 import {
   normalizarProteccion,
   type ProteccionDeclarada,
@@ -41,7 +42,22 @@ export type ExtrasMemoria = Pick<
   | "alimentadorCondiciones"
 >;
 
-/** Tipo de edificio del alimentador a partir del destino escrito en «Datos». */
+/**
+ * Tipo de edificio del alimentador (RIC N°03 Tabla 3.1). Manda el tipo de
+ * proyecto elegido en el paso «Tipo»; solo si no hay tipo se recurre a la
+ * lectura del destino escrito a mano.
+ */
+export function tipoEdificioDeProyecto(
+  tipoProyectoId: string | null | undefined,
+  destino: string | undefined,
+): TipoEdificio {
+  return tipoEdificioDeTipo(tipoProyectoId) ?? tipoEdificioDesdeDestino(destino);
+}
+
+/**
+ * Lectura aproximada del destino escrito en «Datos». Es el respaldo de un
+ * proyecto sin tipo elegido: no la uses cuando exista `tipoProyectoId`.
+ */
 export function tipoEdificioDesdeDestino(
   destino: string | undefined,
 ): TipoEdificio {
