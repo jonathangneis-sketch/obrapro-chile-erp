@@ -34,6 +34,8 @@ export interface DatosRealesRIC {
   tipo: TipoInstalacion | null;
   /** Conjunto habitacional (RIC N°18 6.2.1.2); undefined = sin tipo elegido. */
   conjuntoHabitacional?: boolean;
+  /** Empalme en media tensión declarado en «Datos»; undefined = sin declarar. */
+  empalmeMT?: boolean;
   superficieM2: number | null;
   potenciaKw: number;
   circuitos: CircuitoReal[];
@@ -62,6 +64,7 @@ export function actualizarDesdeCuadroDeCargas(
     tipo: reales.tipo ?? proyecto.tipo,
     conjuntoHabitacional:
       reales.conjuntoHabitacional ?? proyecto.conjuntoHabitacional,
+    empalmeMT: reales.empalmeMT ?? proyecto.empalmeMT,
     superficieM2: reales.superficieM2 ?? proyecto.superficieM2,
     potenciaInstaladaKw: redondear(reales.potenciaKw),
     circuitos,
@@ -123,6 +126,8 @@ export function construirDatosRealesRIC(entrada: {
   superficieM2: number | null;
   potenciaKw: number;
   circuitos: CircuitoCuadro[];
+  /** Empalme en media tensión; null = sin declarar (no se siembra nada). */
+  empalmeMT?: boolean | null;
 }): DatosRealesRIC {
   const circuitos: CircuitoReal[] = entrada.circuitos
     .filter((c) => c.completo && TIPO_CUADRO[c.tipo] !== undefined)
@@ -140,6 +145,9 @@ export function construirDatosRealesRIC(entrada: {
     tipo: tipoInstalacionDePlantilla(entrada.plantillaId),
     ...(tipoProyectoPorId(entrada.plantillaId)
       ? { conjuntoHabitacional: esConjuntoHabitacional(entrada.plantillaId) }
+      : {}),
+    ...(typeof entrada.empalmeMT === "boolean"
+      ? { empalmeMT: entrada.empalmeMT }
       : {}),
     superficieM2: entrada.superficieM2,
     potenciaKw: entrada.potenciaKw,

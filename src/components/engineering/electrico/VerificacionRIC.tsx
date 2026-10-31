@@ -97,16 +97,27 @@ function Casilla({
   etiqueta,
   valor,
   onChange,
+  bloqueada = false,
+  titulo,
 }: {
   etiqueta: string;
   valor: boolean;
   onChange: (v: boolean) => void;
+  /** Lo declara el flujo guiado: aquí no se edita para no tener dos verdades. */
+  bloqueada?: boolean;
+  titulo?: string;
 }) {
   return (
-    <label className="flex items-center gap-2 text-[11px] text-[var(--text-primary)]">
+    <label
+      title={titulo}
+      className={`flex items-center gap-2 text-[11px] ${
+        bloqueada ? "text-[var(--text-muted)]" : "text-[var(--text-primary)]"
+      }`}
+    >
       <input
         type="checkbox"
         checked={valor}
+        disabled={bloqueada}
         onChange={(e) => onChange(e.target.checked)}
         className="h-3.5 w-3.5 accent-[var(--primary)]"
       />
@@ -182,13 +193,15 @@ export default function VerificacionRIC({
   // clase distinta de la que eligió el proyectista.
   const tipoFlujo = semilla?.tipo ?? null;
   const conjuntoFlujo = semilla?.conjuntoHabitacional;
+  const empalmeMTFlujo = semilla?.empalmeMT;
   useEffect(() => {
     if (!tipoFlujo || cargando || estado.sembrado !== true) return;
     const p0 = estado.proyecto;
     if (
       p0.tipo === tipoFlujo &&
       (conjuntoFlujo === undefined ||
-        !!p0.conjuntoHabitacional === conjuntoFlujo)
+        !!p0.conjuntoHabitacional === conjuntoFlujo) &&
+      (empalmeMTFlujo === undefined || p0.empalmeMT === empalmeMTFlujo)
     )
       return;
     setEstado((prev) => {
@@ -200,10 +213,19 @@ export default function VerificacionRIC({
           tipo: tipoFlujo,
           conjuntoHabitacional:
             conjuntoFlujo ?? actual.proyecto.conjuntoHabitacional,
+          empalmeMT: empalmeMTFlujo ?? actual.proyecto.empalmeMT,
         },
       };
-    }, "Tipo de instalación sincronizado con el paso «Tipo»");
-  }, [tipoFlujo, conjuntoFlujo, cargando, estado.sembrado, estado.proyecto, setEstado]);
+    }, "Tipo y empalme sincronizados con el flujo guiado");
+  }, [
+    tipoFlujo,
+    conjuntoFlujo,
+    empalmeMTFlujo,
+    cargando,
+    estado.sembrado,
+    estado.proyecto,
+    setEstado,
+  ]);
 
   const cuadroCambio =
     !!semilla &&
@@ -425,6 +447,12 @@ export default function VerificacionRIC({
           <Casilla
             etiqueta="Empalme en media tensión"
             valor={p.empalmeMT}
+            bloqueada={empalmeMTFlujo !== undefined}
+            titulo={
+              empalmeMTFlujo !== undefined
+                ? "Lo fija la tensión del empalme declarada en el paso «Datos»"
+                : undefined
+            }
             onChange={(v) => set("empalmeMT", v)}
           />
           <Casilla

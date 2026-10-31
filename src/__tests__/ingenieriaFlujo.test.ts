@@ -294,6 +294,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "Frontel",
       tipoEmpalme: "monofasico" as const,
+      tensionEmpalme: "baja" as const,
       alimentadorLargoM: "8",
       iccEmpalmeKA: "6",
     };
@@ -313,6 +314,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
+      tensionEmpalme: "baja" as const,
       alimentadorLargoM: "8",
       iccEmpalmeKA: "6",
     };
@@ -342,6 +344,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
+      tensionEmpalme: "baja" as const,
       alimentadorLargoM: "8",
       iccEmpalmeKA: "6",
     };
@@ -366,6 +369,7 @@ describe("flujo eléctrico", () => {
       ...estadoElectricoInicial(),
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,
+      tensionEmpalme: "baja" as const,
       alimentadorLargoM: "8",
       iccEmpalmeKA: "6",
     };

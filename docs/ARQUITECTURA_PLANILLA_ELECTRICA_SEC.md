@@ -146,6 +146,12 @@ corrige. El empalme en media tensión no se captura todavía en el flujo: los
 documentos que dependen de él (memoria por 6.2.1.4 y anexos 6.2.3.2.8) salen
 «Por confirmar», nunca «No exigible».
 
+Desde el 31-oct-2026 el paso «Datos» declara la **tensión del empalme**
+(baja o media) y de ahí sale `empalmeMT`. Mientras no se declare, el flujo lo
+deja como pendiente y los documentos que dependen de él salen «Por
+confirmar»; nunca se supone baja tensión. La casilla equivalente de la
+pestaña de verificación queda bloqueada cuando el flujo la fija.
+
 ## Resumen Ejecutivo
 
 ObraPro tiene la base del motor eléctrico lista (`src/lib/engines/electric.ts`) — auditoría de tableros, alimentadores, caída de tensión, IP/BPC. Lo que falta para una planilla eléctrica **SEC-certification-ready** son cinco módulos adicionales:

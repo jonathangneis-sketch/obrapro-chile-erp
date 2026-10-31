@@ -30,6 +30,8 @@ interface Props {
   plantilla: string | null;
   /** Potencia instalada del cuadro de cargas (kW), para los documentos exigibles. */
   potenciaKw?: number;
+  /** Empalme en media tensión declarado en «Datos»; null = sin declarar. */
+  empalmeMT?: boolean | null;
   licencia: ClaseLicencia;
   evaluacion: EvaluacionLicencia;
   onPlantilla: (id: string) => void;
@@ -39,6 +41,7 @@ interface Props {
 export default function PasoTipoElectrico({
   plantilla,
   potenciaKw = 0,
+  empalmeMT = null,
   licencia,
   evaluacion,
   onPlantilla,
@@ -105,7 +108,11 @@ export default function PasoTipoElectrico({
         )}
       </fieldset>
 
-      <ExigenciasDocumentales tipoId={plantilla} potenciaKw={potenciaKw} />
+      <ExigenciasDocumentales
+        tipoId={plantilla}
+        potenciaKw={potenciaKw}
+        empalmeMT={empalmeMT}
+      />
 
       <B2BPanel relleno="normal" className="grid gap-3 @2xl:max-w-md">
         <B2BField

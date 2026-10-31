@@ -67,6 +67,9 @@ export const PASOS_ELECTRICO: readonly DefinicionPaso[] = [
 export const TEXTO_FALTA_ICC_EMPALME =
   "Falta la Icc del empalme (la informa la distribuidora; sin ella no se contrasta el poder de corte)";
 
+export const TEXTO_FALTA_TENSION_EMPALME =
+  "Falta la tensión del empalme (baja o media): de ella depende si la memoria explicativa es obligatoria por RIC N°18 6.2.1.4 y si se exigen los anexos de 6.2.3.2.8";
+
 export const TEXTO_FALTA_LARGO_ALIMENTADOR =
   "Falta el largo del alimentador (sin él no se verifica su caída de tensión)";
 
@@ -100,6 +103,11 @@ export interface EstadoFlujoElectrico {
   licencia: ClaseLicencia;
   distribuidora: string;
   tipoEmpalme: "" | "monofasico" | "trifasico";
+  /**
+   * Tensión del empalme. Vacío = sin declarar: no se supone baja tensión, los
+   * documentos que dependen de ella quedan «por confirmar» (RIC N°18 6.2.1.4).
+   */
+  tensionEmpalme: "" | "baja" | "media";
   /**
    * Largo del alimentador (m), del empalme al tablero. Texto para poder
    * escribirlo; vacío = sin declarar. Sin él no hay caída de tensión del
@@ -140,6 +148,18 @@ export function condicionesAlimentador(
   };
 }
 
+/**
+ * ¿El empalme es en media tensión? `null` mientras no se declare: quien lo
+ * reciba debe tratarlo como «por confirmar», nunca como baja tensión.
+ */
+export function empalmeEnMediaTension(
+  estado: Pick<EstadoFlujoElectrico, "tensionEmpalme">,
+): boolean | null {
+  return estado.tensionEmpalme === ""
+    ? null
+    : estado.tensionEmpalme === "media";
+}
+
 /** Largo del alimentador como número > 0, o null si falta o es inválido. */
 export function largoAlimentadorM(
   estado: Pick<EstadoFlujoElectrico, "alimentadorLargoM">,
@@ -156,6 +176,7 @@ export function estadoElectricoInicial(): EstadoFlujoElectrico {
     licencia: "D",
     distribuidora: "",
     tipoEmpalme: "",
+    tensionEmpalme: "",
     alimentadorLargoM: "",
     iccEmpalmeKA: "",
     alimentadorTempC: "",
@@ -173,12 +194,14 @@ export function normalizarEstadoElectrico(raw: unknown): EstadoFlujoElectrico {
     unknown
   >;
   const empalme = r.tipoEmpalme;
+  const tension = r.tensionEmpalme;
   return {
     flujo: normalizarEstadoFlujo(r.flujo, PASOS_ELECTRICO),
     licencia: normalizarClaseLicencia(r.licencia),
     distribuidora: typeof r.distribuidora === "string" ? r.distribuidora : "",
     tipoEmpalme:
       empalme === "monofasico" || empalme === "trifasico" ? empalme : "",
+    tensionEmpalme: tension === "baja" || tension === "media" ? tension : "",
     alimentadorLargoM:
       typeof r.alimentadorLargoM === "string"
         ? r.alimentadorLargoM
@@ -264,6 +287,13 @@ export function pendientesElectrico(entrada: {
   if (!estado.distribuidora.trim()) {
     pendientes.push({
       texto: "Falta la distribuidora",
+      pasoId: "datos",
+      tipo: "falta",
+    });
+  }
+  if (empalmeEnMediaTension(estado) === null) {
+    pendientes.push({
+      texto: TEXTO_FALTA_TENSION_EMPALME,
       pasoId: "datos",
       tipo: "falta",
     });

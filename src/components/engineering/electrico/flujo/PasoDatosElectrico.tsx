@@ -68,6 +68,28 @@ export default function PasoDatosElectrico({
           </B2BSelect>
         </B2BField>
         <B2BField
+          id="el-empalme-tension"
+          label="Tensión del empalme"
+          required
+          help="En media tensión la memoria explicativa es obligatoria (RIC N°18 6.2.1.4) y se exigen los anexos de 6.2.3.2.8, cualquiera sea la potencia."
+        >
+          <B2BSelect
+            value={estado.tensionEmpalme}
+            onChange={(e) =>
+              onEstado({
+                tensionEmpalme:
+                  e.target.value === "baja" || e.target.value === "media"
+                    ? e.target.value
+                    : "",
+              })
+            }
+          >
+            <option value="">Sin indicar</option>
+            <option value="baja">Baja tensión</option>
+            <option value="media">Media tensión</option>
+          </B2BSelect>
+        </B2BField>
+        <B2BField
           id="el-alimentador-largo"
           label="Largo del alimentador (m)"
           required

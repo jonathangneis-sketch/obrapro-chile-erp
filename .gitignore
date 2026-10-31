@@ -131,3 +131,10 @@ _legacy_rrhh_stubs/
 capture*.mjs
 *.bundle
 vitest.config.ts.timestamp-*.mjs
+
+# ── Parches de transporte entre equipos (oct-2026) ───────────────────────
+# `docs/archivo/parches-antiguos/*.patch` son el medio para mover un cambio
+# desde un entorno de trabajo a `C:\Estudios MVP`, no conocimiento del
+# proyecto: cada parche es exactamente el commit que ya está en el historial.
+# Versionarlos duplicaría el mismo cambio en dos lugares.
+docs/archivo/parches-antiguos/

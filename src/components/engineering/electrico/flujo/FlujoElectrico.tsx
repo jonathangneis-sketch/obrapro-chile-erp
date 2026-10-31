@@ -41,6 +41,7 @@ import {
 } from "@/lib/electrico/protecciones";
 import {
   condicionesAlimentador,
+  empalmeEnMediaTension,
   largoAlimentadorM,
   pendientesElectrico,
   PASOS_ELECTRICO,
@@ -91,6 +92,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
   const plantilla = plantillaPorId(flujo.flujo.plantilla);
 
   const largoAlimentador = largoAlimentadorM(flujo);
+  const empalmeMT = empalmeEnMediaTension(flujo);
   const { activeProject } = useProject();
   const fasesTablero = electrico.summary.systemType === "Trifásico" ? 3 : 1;
   const condiciones = condicionesAlimentador(flujo, fasesTablero);
@@ -220,6 +222,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
         plantillaId: flujo.flujo.plantilla,
         superficieM2: datos.superficieM2,
         potenciaKw: resumen.potenciaInstaladaKw,
+        empalmeMT,
         circuitos: electrico.calculatedCircuits.map((c, i) => ({
           id: c.id,
           nombre: electrico.rows[i]?.ubicacion ?? "",
@@ -235,6 +238,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
       flujo.flujo.plantilla,
       datos.superficieM2,
       resumen.potenciaInstaladaKw,
+      empalmeMT,
       electrico.calculatedCircuits,
       electrico.rows,
     ],
@@ -330,6 +334,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
         <PasoTipoElectrico
           plantilla={flujo.flujo.plantilla}
           potenciaKw={resumen.potenciaInstaladaKw}
+          empalmeMT={empalmeMT}
           licencia={flujo.licencia}
           evaluacion={evaluacion}
           onPlantilla={elegirPlantilla}
@@ -404,6 +409,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           <ExigenciasDocumentales
             tipoId={flujo.flujo.plantilla}
             potenciaKw={resumen.potenciaInstaladaKw}
+            empalmeMT={empalmeMT}
           />
           <B2BPanel
             relleno="normal"

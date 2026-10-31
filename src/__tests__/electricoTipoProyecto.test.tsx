@@ -27,7 +27,10 @@ import {
 import { tipoEdificioDeProyecto } from "@/lib/electrico/memoriaExtras";
 import {
   PLANTILLAS_ELECTRICAS,
+  TEXTO_FALTA_TENSION_EMPALME,
+  empalmeEnMediaTension,
   estadoElectricoInicial,
+  normalizarEstadoElectrico,
   pendientesElectrico,
 } from "@/lib/electrico/flujo";
 import { construirEstadoInicial } from "@/lib/electrico/estadoVerificacionRIC";
@@ -352,11 +355,87 @@ describe("vistas", () => {
     expect(html).not.toContain("Exigible");
   });
 
-  it("con empalme sin declarar rotula el supuesto de baja tensión", () => {
-    const html = renderToStaticMarkup(
-      <ExigenciasDocumentales tipoId="vivienda-nueva" potenciaKw={5} />,
-    );
-    expect(html).toContain("empalme en baja tensión supuesto");
-    expect(html).toContain("Por confirmar");
+});
+
+describe("tensión del empalme — RIC N°18 6.2.1.4", () => {
+  it("sin declarar es null; declarada es booleana (nunca se supone baja tensión)", () => {
+    expect(empalmeEnMediaTension({ tensionEmpalme: "" })).toBeNull();
+    expect(empalmeEnMediaTension({ tensionEmpalme: "baja" })).toBe(false);
+    expect(empalmeEnMediaTension({ tensionEmpalme: "media" })).toBe(true);
+  });
+
+  it("un estado guardado sin el campo (o con basura) queda sin declarar", () => {
+    expect(estadoElectricoInicial().tensionEmpalme).toBe("");
+    expect(normalizarEstadoElectrico({ licencia: "B" }).tensionEmpalme).toBe("");
+    expect(
+      normalizarEstadoElectrico({ tensionEmpalme: "alta" }).tensionEmpalme,
+    ).toBe("");
+    expect(
+      normalizarEstadoElectrico({ tensionEmpalme: "media" }).tensionEmpalme,
+    ).toBe("media");
+  });
+
+  it("falta la tensión del empalme como pendiente del paso «Datos»", () => {
+    const estado = estadoElectricoInicial();
+    const pend = pendientesElectrico({
+      estado,
+      datos: DATOS_PROYECTO_VACIOS,
+      resumen: {
+        circuitos: 0,
+        potenciaInstaladaKw: 0,
+        demandaMaximaKw: 0,
+        estadoGlobal: "incompleto",
+        alertasActivas: 0,
+        incompletos: 0,
+        criticos: 0,
+      },
+      hallazgos: null,
+    });
+    const falta = pend.find((p) => p.texto === TEXTO_FALTA_TENSION_EMPALME);
+    expect(falta).toEqual({
+      texto: TEXTO_FALTA_TENSION_EMPALME,
+      pasoId: "datos",
+      tipo: "falta",
+    });
+    expect(TEXTO_FALTA_TENSION_EMPALME).toContain("6.2.1.4");
+  });
+
+  it("declarada, viaja a la verificación; sin declarar no pisa lo que hubiera", () => {
+    const base = { ...construirEstadoInicial().proyecto, empalmeMT: true };
+    const con = (empalmeMT: boolean | null) =>
+      construirDatosRealesRIC({
+        plantillaId: "local-comercial",
+        superficieM2: 50,
+        potenciaKw: 4,
+        circuitos: [],
+        empalmeMT,
+      });
+    expect(con(true).empalmeMT).toBe(true);
+    expect(con(false).empalmeMT).toBe(false);
+    expect(con(null).empalmeMT).toBeUndefined();
+    expect(actualizarDesdeCuadroDeCargas(base, con(false)).empalmeMT).toBe(false);
+    expect(actualizarDesdeCuadroDeCargas(base, con(null)).empalmeMT).toBe(true);
+  });
+
+  it("media tensión hace obligatoria la memoria y sus anexos en cualquier tipo y potencia", () => {
+    for (const id of ids) {
+      expect(exigencia(id, 1, true, "memoria").estado).toBe("exigible");
+      expect(exigencia(id, 1, true, "memoria").motivo).toContain("6.2.1.4");
+      expect(exigencia(id, 1, true, "anexos-memoria").estado).toBe("exigible");
+      expect(exigencia(id, 1, true, "informe-imagenes").estado).toBe("exigible");
+    }
+  });
+
+  it("el panel dice qué empalme se usó y no lo supone", () => {
+    const con = (mt: boolean | null) =>
+      renderToStaticMarkup(
+        <ExigenciasDocumentales tipoId="vivienda-nueva" potenciaKw={5} empalmeMT={mt} />,
+      );
+    expect(con(null)).toContain("Falta declarar la tensión del empalme");
+    expect(con(null)).toContain("Por confirmar");
+    expect(con(false)).toContain("el empalme en baja tensión");
+    expect(con(false)).not.toContain("Por confirmar");
+    expect(con(true)).toContain("el empalme en media tensión");
+    expect(con(true)).not.toContain("Por confirmar");
   });
 });

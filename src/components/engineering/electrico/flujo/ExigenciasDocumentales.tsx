@@ -54,8 +54,12 @@ export default function ExigenciasDocumentales({
         </p>
         <p className="mt-1 text-xs text-[var(--text-muted)]">
           Según RIC N°18 con la potencia declarada
-          {empalmeMT === null ? " y empalme en baja tensión supuesto" : ""}. No
-          reemplaza la revisión del instalador.
+          {empalmeMT === null
+            ? ". Falta declarar la tensión del empalme en el paso «Datos»: lo que depende de ella queda «Por confirmar»"
+            : empalmeMT
+              ? " y el empalme en media tensión"
+              : " y el empalme en baja tensión"}
+          . No reemplaza la revisión del instalador.
         </p>
       </div>
       <ul className="grid gap-3">
