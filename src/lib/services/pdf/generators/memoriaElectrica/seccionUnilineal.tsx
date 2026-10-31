@@ -137,12 +137,12 @@ export function SeccionUnilineal({ data }: { data: ElectricalMemoPayload }) {
 
       {/* 4. Conductor de protección (PE) por circuito */}
       {circuits.length > 0 ? (
-        <View wrap={false} style={{ marginVertical: 6 }}>
-          <Text style={S.subseccionTitulo}>
+        <View wrap style={{ marginVertical: 6 }}>
+          <Text minPresenceAhead={40} style={S.subseccionTitulo}>
             {`Conductor de protección (PE) por circuito (${FUENTE_PE})`}
           </Text>
-          <View style={S.tabla}>
-            <View style={S.tablaCabecera}>
+          <View style={S.tabla} wrap>
+            <View fixed style={S.tablaCabecera}>
               <Text style={[S.tablaCeldaCabecera, { flex: 1 }]}>CIRCUITO</Text>
               <Text style={[S.tablaCeldaCabecera, { width: 70 }]}>FASE (MM²)</Text>
               <Text style={[S.tablaCeldaCabecera, { width: 70 }]}>PE (MM²)</Text>
@@ -152,7 +152,7 @@ export function SeccionUnilineal({ data }: { data: ElectricalMemoPayload }) {
             {circuits.map((c) => {
               const k = criterioPE(c.sectionMm2);
               return (
-                <View key={c.id} style={S.tablaFila}>
+                <View key={c.id} wrap={false} style={S.tablaFila}>
                   <Text style={[S.tablaCelda, { flex: 1 }]}>{c.name || c.id}</Text>
                   <Text style={[S.tablaCelda, { width: 70 }]}>{String(k.faseMm2)}</Text>
                   <Text style={[S.tablaCelda, { width: 70 }]}>{String(k.peMm2)}</Text>

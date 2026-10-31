@@ -281,8 +281,8 @@ export function SeccionAnexo184({ data }: { data: ElectricalMemoPayload }) {
       </View>
 
       {/* Figura 18.4.5 — Cuadro de Resumen de Alimentadores */}
-      <View wrap style={{ marginVertical: 6 }}>
-        <Text minPresenceAhead={30} style={S.tituloNivel2}>
+      <View wrap={false} style={{ marginVertical: 6 }}>
+        <Text minPresenceAhead={60} style={S.tituloNivel2}>
           CUADRO DE RESUMEN DE ALIMENTADORES (FIGURA 18.4.5)
         </Text>
         {alimentadores.filas.length === 0 ? (

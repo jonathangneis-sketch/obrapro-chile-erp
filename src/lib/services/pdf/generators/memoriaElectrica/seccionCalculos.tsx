@@ -165,12 +165,12 @@ ${textoTotal}`;
 
       {/* Tablas de protecciones declaradas y ampacidad */}
       {audit && audit.computedTablero.circuits.length > 0 ? (
-        <View wrap={false} style={{ marginVertical: 6 }}>
-          <Text style={S.subseccionTitulo}>
+        <View wrap style={{ marginVertical: 6 }}>
+          <Text minPresenceAhead={40} style={S.subseccionTitulo}>
             Protecciones declaradas por circuito (RIC N°18 6.3.15.3)
           </Text>
-          <View style={S.tabla}>
-            <View style={S.tablaCabecera}>
+          <View style={S.tabla} wrap>
+            <View fixed style={S.tablaCabecera}>
               <Text style={[S.tablaCeldaCabecera, { width: 75 }]}>CIRCUITO</Text>
               <Text style={[S.tablaCeldaCabecera, { width: 40 }]}>POLOS</Text>
               <Text style={[S.tablaCeldaCabecera, { width: 50 }]}>IN (A)</Text>
@@ -182,7 +182,7 @@ ${textoTotal}`;
             {(() => {
               const g = data.proteccionGeneral ?? normalizarProteccion(undefined, false);
               return (
-                <View style={S.tablaFila}>
+                <View wrap={false} style={S.tablaFila}>
                   <Text style={[S.tablaCelda, { width: 75, fontWeight: 700 }]}>GENERAL</Text>
                   <Text style={[S.tablaCelda, { width: 40 }]}>
                     {audit.computedTablero.phases === 3 ? "4" : "2"}
@@ -204,7 +204,7 @@ ${textoTotal}`;
                 data.protecciones?.[c.id] ??
                 normalizarProteccion(undefined, c.type === "ALUMBRADO");
               return (
-                <View key={c.id} style={S.tablaFila}>
+                <View key={c.id} wrap={false} style={S.tablaFila}>
                   <Text style={[S.tablaCelda, { width: 75 }]}>{nombreCircuito(c.id)}</Text>
                   <Text style={[S.tablaCelda, { width: 40 }]}>
                     {c.phases === 3 ? "3" : "1"}
@@ -224,12 +224,12 @@ ${textoTotal}`;
 
       {/* Capacidad de transporte por circuito */}
       {audit && audit.circuitResults.length > 0 ? (
-        <View wrap={false} style={{ marginVertical: 6 }}>
-          <Text style={S.subseccionTitulo}>
+        <View wrap style={{ marginVertical: 6 }}>
+          <Text minPresenceAhead={40} style={S.subseccionTitulo}>
             Capacidad de transporte por circuito — Iz = It × ft × fn (RIC N°04 6.2.6)
           </Text>
-          <View style={S.tabla}>
-            <View style={S.tablaCabecera}>
+          <View style={S.tabla} wrap>
+            <View fixed style={S.tablaCabecera}>
               <Text style={[S.tablaCeldaCabecera, { width: 85 }]}>CIRCUITO</Text>
               <Text style={[S.tablaCeldaCabecera, { width: 90 }]}>MÉTODO / AISL.</Text>
               <Text style={[S.tablaCeldaCabecera, { width: 40 }]}>T (°C)</Text>
@@ -242,7 +242,7 @@ ${textoTotal}`;
             {audit.circuitResults.map((r) => {
               const k = r.condicionesAmpacidad;
               return (
-                <View key={r.circuitId} style={S.tablaFila}>
+                <View key={r.circuitId} wrap={false} style={S.tablaFila}>
                   <Text style={[S.tablaCelda, { width: 85 }]}>
                     {nombreCircuito(r.circuitId)}
                   </Text>
