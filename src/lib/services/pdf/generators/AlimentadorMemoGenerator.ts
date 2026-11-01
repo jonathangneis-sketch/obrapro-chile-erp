@@ -44,7 +44,7 @@ export class AlimentadorMemoGenerator extends BasePdfGenerator {
       styles: { font: "courier", fontSize: 10, cellPadding: 3, lineWidth: 1, lineColor: [0,0,0], textColor: [0,0,0] },
     });
 
-    let y = (this.doc as any).lastAutoTable.finalY + 15;
+    let y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
 
     // 3. RESULTADOS
     this.doc.setFont("courier", "bold");
@@ -68,7 +68,7 @@ export class AlimentadorMemoGenerator extends BasePdfGenerator {
       styles: { font: "courier", fontSize: 10, cellPadding: 3, lineWidth: 1, lineColor: [0,0,0], textColor: [0,0,0] },
     });
 
-    y = (this.doc as any).lastAutoTable.finalY + 15;
+    y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
 
     // 4. CONCLUSIÓN
     this.doc.setFont("courier", "bold");
@@ -121,7 +121,7 @@ export class AlimentadorMemoGenerator extends BasePdfGenerator {
   }
 
   private drawFooter() {
-    const pageCount = (this.doc as any).internal.getNumberOfPages();
+    const pageCount = (this.doc as unknown as { internal: { getNumberOfPages: () => number } }).internal.getNumberOfPages();
     this.doc.setFont("courier", "bold");
     this.doc.setFontSize(8);
     for (let i = 1; i <= pageCount; i++) {

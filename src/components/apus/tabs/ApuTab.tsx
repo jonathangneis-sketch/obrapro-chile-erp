@@ -17,25 +17,25 @@ export function ApuTab() {
             <Field
               label="Nº ítem"
               value={store.apuCod}
-              onChange={(v: any) => store.setField("apuCod", v)}
+              onChange={(v: string | number) => store.setField("apuCod", String(v))}
               placeholder="Ej: 1.1.1.-"
             />
             <Field
               label="Partida"
               value={store.apuDesc}
-              onChange={(v: any) => store.setField("apuDesc", v)}
+              onChange={(v: string | number) => store.setField("apuDesc", String(v))}
               placeholder="Nombre de la partida"
             />
             <Field
               label="Unidad"
               value={store.apuUnd}
-              onChange={(v: any) => store.setField("apuUnd", v)}
+              onChange={(v: string | number) => store.setField("apuUnd", String(v))}
               placeholder="M2, M3, KG..."
             />
             <Field
               label="Leyes sociales %"
               value={store.apuLeyes}
-              onChange={(v: any) => store.setField("apuLeyes", Number(v))}
+              onChange={(v: string | number) => store.setField("apuLeyes", Number(v))}
               type="number"
             />
           </div>
@@ -62,20 +62,20 @@ export function ApuTab() {
             <Field
               label="Pérdidas materiales %"
               value={store.apuPerd}
-              onChange={(v: any) => store.setField("apuPerd", Number(v))}
+              onChange={(v: string | number) => store.setField("apuPerd", Number(v))}
               type="number"
             />
             <Field
               label="Factor de ajuste obra"
               value={store.apuAjuste}
-              onChange={(v: any) => store.setField("apuAjuste", Number(v))}
+              onChange={(v: string | number) => store.setField("apuAjuste", Number(v))}
               type="number"
               step="0.01"
             />
             <Field
               label="Justificación ajuste"
               value={store.apuAjusteNota}
-              onChange={(v: any) => store.setField("apuAjusteNota", v)}
+              onChange={(v: string | number) => store.setField("apuAjusteNota", String(v))}
             />
           </div>
 

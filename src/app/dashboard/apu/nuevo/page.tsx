@@ -19,7 +19,7 @@ import {
   getResourcesAction,
   createApuAction,
 } from "@/lib/services/apuClientService";
-import { Resource, APU, APUDetail } from "@/types/apu";
+import { Resource, APU, APUDetail, ResourceSnapshot } from "@/types/apu";
 import {
   APUEngine,
   APUDetallado,
@@ -161,7 +161,7 @@ export default function NuevoApuEditorPage() {
             categoria: "MATERIAL",
             unidad: m.unidad,
             precioSnapshot: m.precioComercial,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: m.consumo,
           factorAjuste: 1,
           subtotal: m.costoUnitario || 0,
@@ -175,7 +175,7 @@ export default function NuevoApuEditorPage() {
             categoria: "MANO_OBRA",
             unidad: "día",
             precioSnapshot: mo.sueldoDiarioCLP || 0,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: mo.rendimientoHD || 0,
           factorAjuste: 1 + leyesSociales,
           subtotal: mo.costoUnitario || 0,

@@ -31,11 +31,11 @@ export interface MPLicitacionItem {
   CodigoEstado: number;
   Estado: string;
   FechaCierre?: string;
-  Adjudicacion?: any;
+  Adjudicacion?: unknown;
   MontoEstimado?: number;
   Comprador?: {
     NombreOrganismo: string;
     RegionUnidad: string;
   };
-  [key: string]: any;
+  [key: string]: unknown;
 }

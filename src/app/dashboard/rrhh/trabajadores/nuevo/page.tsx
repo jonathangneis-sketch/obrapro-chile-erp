@@ -12,6 +12,7 @@ import { Timestamp } from "firebase/firestore";
 import { validarRut, formatearRut } from "@/lib/utils";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import type { Proyecto } from "@/lib/domain/proyectos/models";
+import type { Trabajador, EstadoTrabajador } from "@/types/rrhh";
 import {
   B2BHeader,
   B2BButton,
@@ -72,9 +73,9 @@ export default function NuevoTrabajadorPage() {
     contactoEmergNombre: "", contactoEmergTelefono: "",
 
     // Contrato
-    cargoId: "", tipoContrato: "indefinido" as any, sueldoBase: "",
+    cargoId: "", tipoContrato: "indefinido" as Trabajador["tipoContrato"], sueldoBase: "",
     colacion: "0", movilizacion: "0",
-    fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as any,
+    fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as EstadoTrabajador,
     proyectoId: "", 
     
     // Previsión e Instituciones
@@ -166,7 +167,7 @@ export default function NuevoTrabajadorPage() {
 
         datosBancarios: {
           banco: formData.banco,
-          tipoCuenta: formData.tipoCuenta as any,
+          tipoCuenta: formData.tipoCuenta as NonNullable<Trabajador["datosBancarios"]>["tipoCuenta"],
           numeroCuenta: formData.numeroCuenta
         },
 
@@ -174,11 +175,11 @@ export default function NuevoTrabajadorPage() {
         alergiasEnfermedades: formData.alergiasEnfermedades
       };
 
-      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, dataToSave as any);
+      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, dataToSave as unknown as Omit<Trabajador, "id" | "organizationId">);
       toast.success("Trabajador registrado exitosamente");
       router.push("/dashboard/rrhh/trabajadores");
       router.refresh(); 
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error("No se pudo registrar al trabajador", {
         description: mensajeErrorUsuario(err),
       });

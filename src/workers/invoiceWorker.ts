@@ -57,7 +57,7 @@ app.post('/', async (req, res) => {
 
     const texto = rawBody.toString('utf8');
     // Cloud Tasks puede entregar el cuerpo en base64 o como JSON directo.
-    let payload: any;
+    let payload: { tenantId?: string; invoiceId?: string; [key: string]: unknown };
     try {
       payload = JSON.parse(texto);
     } catch {
@@ -80,7 +80,7 @@ app.post('/', async (req, res) => {
     // que va a volver a fallar igual. El motivo ya quedó registrado en la
     // factura por `processInvoiceTask`.
     return res.status(200).send(`Permanent error (${result.reason ?? 'unknown'}) - ack`);
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Solo los errores transitorios llegan hasta acá: 500 hace que Cloud Tasks
     // reintente con backoff.
     console.error('[dte-worker] Error transitorio:', err);

@@ -21,7 +21,7 @@ import {
   getResourcesAction,
   createApuAction,
 } from "@/lib/services/apuClientService";
-import { Resource, APU, APUDetail } from "@/types/apu";
+import { Resource, APU, APUDetail, ResourceSnapshot } from "@/types/apu";
 import {
   APUEngine,
   APUDetallado,
@@ -385,10 +385,10 @@ export default function NuevaPartidaAPUModal({
   const actualizarMaterial = (
     idx: number,
     campo: keyof MaterialAPU,
-    valor: any,
+    valor: unknown,
   ) => {
     const nuevo = [...apuCore.materiales];
-    nuevo[idx] = { ...nuevo[idx], [campo]: valor };
+    nuevo[idx] = { ...nuevo[idx], [campo]: valor as never };
     setApuCore((prev) => ({ ...prev, materiales: nuevo }));
   };
 
@@ -401,10 +401,10 @@ export default function NuevaPartidaAPUModal({
   const actualizarManoObra = (
     idx: number,
     campo: keyof ManoObraAPU,
-    valor: any,
+    valor: unknown,
   ) => {
     const nuevo = [...apuCore.manoObra];
-    nuevo[idx] = { ...nuevo[idx], [campo]: valor };
+    nuevo[idx] = { ...nuevo[idx], [campo]: valor as never };
     setApuCore((prev) => ({ ...prev, manoObra: nuevo }));
   };
 
@@ -432,10 +432,10 @@ export default function NuevaPartidaAPUModal({
   const actualizarHerramienta = (
     idx: number,
     campo: keyof HerramientaAPU,
-    valor: any,
+    valor: unknown,
   ) => {
     const nuevo = [...apuCore.herramientas];
-    nuevo[idx] = { ...nuevo[idx], [campo]: valor };
+    nuevo[idx] = { ...nuevo[idx], [campo]: valor as never };
     setApuCore((prev) => ({ ...prev, herramientas: nuevo }));
   };
 
@@ -484,7 +484,7 @@ export default function NuevaPartidaAPUModal({
             categoria: "MATERIAL",
             unidad: m.unidad,
             precioSnapshot: m.precioComercial,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: m.consumo,
           factorAjuste: 1,
           subtotal: m.costoUnitario || 0,
@@ -498,7 +498,7 @@ export default function NuevaPartidaAPUModal({
             categoria: "MANO_OBRA",
             unidad: "día",
             precioSnapshot: mo.sueldoDiarioCLP || 0,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: mo.rendimientoHD || 0,
           factorAjuste: 1 + leyesSociales,
           subtotal: mo.costoUnitario || 0,
@@ -512,7 +512,7 @@ export default function NuevaPartidaAPUModal({
             categoria: "EQUIPO",
             unidad: "un",
             precioSnapshot: h.precioHerramienta || 0,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: h.factorDesgaste || 0,
           factorAjuste: 1,
           subtotal: h.costoUnitario || 0,
@@ -526,7 +526,7 @@ export default function NuevaPartidaAPUModal({
             categoria: "SUBCONTRATO",
             unidad: s.unidad || "gl",
             precioSnapshot: s.precioUnitario || 0,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: s.cantidad || 0,
           factorAjuste: 1,
           subtotal: s.costoUnitario || 0,

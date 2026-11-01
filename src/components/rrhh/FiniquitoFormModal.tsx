@@ -467,7 +467,7 @@ export default function FiniquitoFormModal({
                     : "Incluye gratificación y bonos mensuales"
                 }
                 onChange={(e) => setRemuneracionArt172(e.target.value)}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
               />
               {baseSugerida === "solo_sueldo_base" &&
                 trabajador &&
@@ -494,7 +494,7 @@ export default function FiniquitoFormModal({
               value={feriadoPendiente}
               placeholder="0"
               onChange={(e) => setFeriadoPendiente(e.target.value)}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
 
@@ -512,7 +512,7 @@ export default function FiniquitoFormModal({
                     Math.max(0, Math.round(Number(e.target.value) || 0)),
                   )
                 }
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
               />
             </div>
             <div className="space-y-1.5">
@@ -528,7 +528,7 @@ export default function FiniquitoFormModal({
                     Math.max(0, Math.round(Number(e.target.value) || 0)),
                   )
                 }
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
               />
             </div>
             <div className="space-y-1.5">
@@ -542,7 +542,7 @@ export default function FiniquitoFormModal({
                 onChange={(e) =>
                   setAviso(Math.max(0, Math.round(Number(e.target.value) || 0)))
                 }
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
               />
             </div>
             <div className="space-y-1.5">
@@ -557,7 +557,7 @@ export default function FiniquitoFormModal({
                     Math.max(0, Math.round(Number(e.target.value) || 0)),
                   )
                 }
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
           </div>
@@ -590,7 +590,7 @@ export default function FiniquitoFormModal({
                       ),
                     )
                   }
-                  className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] focus:outline-none focus:border-[var(--primary)]"
+                  className="min-w-0 bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] focus:outline-none focus:border-[var(--primary)]"
                 />
                 <input
                   type="number"
@@ -606,34 +606,38 @@ export default function FiniquitoFormModal({
                       ),
                     )
                   }
-                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] font-mono focus:outline-none focus:border-[var(--primary)]"
+                  className="bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] font-mono focus:outline-none focus:border-[var(--primary)]"
                 />
-                <button
+                <B2BButton
                   type="button"
+                  variant="outline"
+                  tamano="sm"
                   onClick={() =>
                     setPagosPendientes((prev) =>
                       prev.filter((_, i) => i !== index),
                     )
                   }
                   aria-label={`Quitar pago pendiente ${index + 1}`}
-                  className="px-3 py-2 text-[11px] font-bold text-[var(--status-error)] border border-[var(--border-subtle)] rounded-lg"
+                  className="text-[11px] font-bold text-[var(--status-error)] border-[var(--border-subtle)]"
                 >
                   Quitar
-                </button>
+                </B2BButton>
               </div>
             ))}
-            <button
+            <B2BButton
               type="button"
+              variant="outline"
+              tamano="sm"
               onClick={() =>
                 setPagosPendientes((prev) => [
                   ...prev,
                   { concepto: "", monto: "" },
                 ])
               }
-              className="px-3 py-2 text-[11px] font-bold text-[var(--primary)] border border-[var(--border-subtle)] rounded-lg"
+              className="text-[11px] font-bold text-[var(--primary)] border-[var(--border-subtle)]"
             >
               + Agregar pago pendiente
-            </button>
+            </B2BButton>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-4">
               <div className="space-y-1.5">
@@ -649,7 +653,7 @@ export default function FiniquitoFormModal({
                   onChange={(e) =>
                     setDiasCompensacionHorasExtraPendientes(e.target.value)
                   }
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -664,7 +668,7 @@ export default function FiniquitoFormModal({
                   onChange={(e) =>
                     setMontoCompensacionHorasExtraPendientes(e.target.value)
                   }
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
                 />
                 <p className="text-[10.5px] leading-relaxed text-[var(--text-muted)]">
                   Ingresa el monto revisado por nómina; el sistema no estima el

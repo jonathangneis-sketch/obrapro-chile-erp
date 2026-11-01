@@ -29,12 +29,12 @@ export async function GET(
   let organizationId: string | null = null;
 
   if (authStaff.ok) {
-    organizationId = (authStaff as any).sesion.organizationId;
+    organizationId = (authStaff as unknown as { sesion: { organizationId: string } }).sesion.organizationId;
   } else {
     // Intento portal
     const { verificarSesionPortal } = await import("@/lib/auth/apiSession");
     const authPortal = await verificarSesionPortal(request).catch(() => ({ ok: false }));
-    if (authPortal.ok) organizationId = (authPortal as any).sesion.organizationId;
+    if (authPortal.ok) organizationId = (authPortal as unknown as { sesion: { organizationId: string } }).sesion.organizationId;
   }
 
   if (!organizationId) {

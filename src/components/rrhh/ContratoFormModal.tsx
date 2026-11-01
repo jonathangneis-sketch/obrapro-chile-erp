@@ -653,7 +653,7 @@ export default function ContratoFormModal({
                 </label>
                 <select
                   value={tipoContrato}
-                  onChange={(e) => setTipoContrato(e.target.value as any)}
+                  onChange={(e) => setTipoContrato(e.target.value as Trabajador["tipoContrato"])}
                   className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 >
                   {TIPO_CONTRATO_OPTS.map((o) => (
@@ -1194,7 +1194,7 @@ export default function ContratoFormModal({
             <div className="w-64">
               <select
                 value={estadoContrato}
-                onChange={(e) => setEstadoContrato(e.target.value as any)}
+                onChange={(e) => setEstadoContrato(e.target.value as ContratoTrabajo["estadoContrato"])}
                 className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
               >
                 <option value="borrador">Borrador / Por Firmar</option>

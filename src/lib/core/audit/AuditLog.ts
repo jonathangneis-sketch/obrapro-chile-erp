@@ -19,8 +19,8 @@ export interface AuditLogEntry {
   readonly entityType: 'INVOICE' | 'PURCHASE_ORDER' | 'BUDGET' | 'ACTUAL_COST' | 'PAYABLE' | 'CASHFLOW';
   readonly changes?: {
     field: string;
-    oldValue: any;
-    newValue: any;
+    oldValue: unknown;
+    newValue: unknown;
   }[];
   readonly reason?: string;
   readonly correlationId?: string; // Para agrupar logs desencadenados por el mismo evento

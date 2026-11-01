@@ -58,22 +58,21 @@ export async function callSiiApi(signedXml: string, tenantConfig: TenantConfig) 
       return { ok: true, result };
     } else if (res.status >= 500) {
       // transient
-      const err = new Error('SII transient error');
-      (err as any).transient = true;
+      const err = new Error('SII transient error') as Error & { transient?: boolean };
+      err.transient = true;
       throw err;
     } else {
       // permanent
       return { ok: false, result };
     }
-  } catch (err: any) {
-    // Si es timeout o 5xx, marcar como transient para reintento
-    const isTransient = err.code === 'ECONNABORTED' || (err.response && err.response.status >= 500);
+  } catch (err: unknown) {
+    const errorObj = err as { code?: string; response?: { status?: number; data?: unknown }; message?: string };
+    const isTransient = errorObj.code === 'ECONNABORTED' || (errorObj.response && (errorObj.response.status ?? 0) >= 500);
     if (isTransient) {
-      const e = new Error('Transient SII error');
-      (e as any).transient = true;
+      const e = new Error('Transient SII error') as Error & { transient?: boolean };
+      e.transient = true;
       throw e;
     }
-    // Permanent error
     throw err;
   }
 }

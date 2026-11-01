@@ -4,6 +4,7 @@ import { Save, Calculator, User, DollarSign, CalendarDays, TrendingDown, Loader2
 import { useEffect, useRef, useState } from "react";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 import {
   getTasaAFP,
   TASA_SALUD_LEGAL,
@@ -232,9 +233,16 @@ function FilaItem({ item, onChange, onRemove, colorAcento }: {
         className="w-36 bg-[var(--bg-base)] border rounded-lg px-3 py-2 text-sm font-bold outline-none text-right"
         style={{ borderColor: colorAcento }}
       />
-      <button type="button" onClick={onRemove} className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all shrink-0" title="Quitar ítem">
+      <B2BButton
+        type="button"
+        variant="ghost"
+        tamano="sm"
+        onClick={onRemove}
+        className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all shrink-0 h-auto min-h-0"
+        title="Quitar ítem"
+      >
         <Trash2 size={14} />
-      </button>
+      </B2BButton>
     </div>
   );
 }
@@ -253,14 +261,16 @@ function ListaItems({ items, onAdd, onChange, onRemove, colorAcento, etiquetaBot
       {items.map((item, idx) => (
         <FilaItem key={item.id} item={item} onChange={(n) => onChange(idx, n)} onRemove={() => onRemove(idx)} colorAcento={colorAcento} />
       ))}
-      <button
+      <B2BButton
         type="button"
+        variant="ghost"
+        tamano="sm"
         onClick={onAdd}
-        className="flex items-center gap-1.5 text-xs font-bold hover:underline"
+        className="flex items-center gap-1.5 text-xs font-bold hover:underline p-0 h-auto min-h-0"
         style={{ color: colorAcento }}
       >
         <Plus size={14} /> {etiquetaBoton}
-      </button>
+      </B2BButton>
     </div>
   );
 }
@@ -540,7 +550,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
             <User size={16} className="text-[var(--status-info)]" />
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">1. Trabajador y Periodo</h3>
           </div>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-5">
+          <B2BPanel relleno="normal" className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Seleccionar Trabajador</label>
@@ -672,16 +682,18 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     <Satellite size={14} className="text-[var(--primary)]" />
                     Asistencia real (marcaje GPS con respaldo legal)
                   </div>
-                  <button
+                  <B2BButton
                     type="button"
+                    variant="ghost"
+                    tamano="sm"
                     onClick={consultarAsistenciaReal}
                     disabled={asistenciaPeriodo.loading || !organizationId}
                     title={organizationId ? "Trae el resumen del periodo desde los marcajes GPS (resumen_jornada)" : "Sesión sin organización resuelta"}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-all disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-all disabled:opacity-50 h-auto min-h-0"
                   >
                     {asistenciaPeriodo.loading ? <Loader2 size={13} className="animate-spin" /> : <Satellite size={13} />}
                     Calcular desde asistencia real
-                  </button>
+                  </B2BButton>
                 </div>
 
                 {asistenciaPeriodo.error && (
@@ -725,19 +737,21 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           Marcajes fuera de geocerca en: {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.join(", ")} — revisa antes de aplicar.
                         </p>
                       )}
-                      <button
+                      <B2BButton
                         type="button"
+                        variant="ghost"
+                        tamano="sm"
                         onClick={aplicarAsistenciaReal}
-                        className="text-[11px] font-bold text-[var(--status-success)] hover:underline"
+                        className="text-[11px] font-bold text-[var(--status-success)] hover:underline p-0 h-auto min-h-0"
                       >
                         Usar estos valores en el formulario ({asistenciaPeriodo.resultado.diasTrabajadosSugeridos} días · {asistenciaPeriodo.resultado.horasExtrasTotales}h extra)
-                      </button>
+                      </B2BButton>
                     </div>
                   )
                 )}
               </div>
             )}
-          </div>
+          </B2BPanel>
         </section>
 
         {/* 2. HABERES */}
@@ -747,7 +761,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">2. Haberes y Asignaciones</h3>
           </div>
 
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-6">
+          <B2BPanel relleno="normal" className="space-y-6">
             <div>
               <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Haberes Imponibles</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -799,7 +813,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 etiquetaBoton="Agregar haber no imponible"
               />
             </div>
-          </div>
+          </B2BPanel>
         </section>
 
         {/* 3. DESCUENTOS Y TOPES */}
@@ -808,7 +822,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
             <TrendingDown size={16} className="text-[var(--status-error)]" />
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">3. Descuentos</h3>
           </div>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="grid grid-cols-1 gap-2">
               <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                 <div>
@@ -853,11 +867,17 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 colorAcento="var(--status-error)"
                 etiquetaBoton="Agregar descuento"
               />
-              <button type="button" onClick={registrarAnticipo} className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--status-warning)] hover:underline">
+              <B2BButton
+                type="button"
+                variant="ghost"
+                tamano="sm"
+                onClick={registrarAnticipo}
+                className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--status-warning)] hover:underline p-0 h-auto min-h-0"
+              >
                 <Plus size={14} /> Registrar anticipo de hoy
-              </button>
+              </B2BButton>
             </div>
-          </div>
+          </B2BPanel>
         </section>
 
         {/* 4. COSTO EMPLEADOR */}
@@ -866,7 +886,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
             <Building2 size={16} className="text-[var(--text-muted)]" />
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">4. Costo Empleador (no afecta el líquido del trabajador)</h3>
           </div>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-4">
+          <B2BPanel relleno="normal" className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-[var(--text-muted)]">Tasa adicional Mutual (DS 67, %)</label>
@@ -911,7 +931,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
               <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">CCAF</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.ccaf)}</div></div>
               <div><div className="text-[10px] uppercase font-bold text-[var(--primary)]">Costo Total</div><div className="text-sm font-mono font-black text-[var(--primary)]">{fmt(calc.costoEmpleador.costoTotalEmpleador)}</div></div>
             </div>
-          </div>
+          </B2BPanel>
         </section>
 
         {/* 5. RESUMEN FINAL */}
