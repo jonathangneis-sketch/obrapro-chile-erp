@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useState } from "react";
@@ -36,13 +37,13 @@ function FilaRevision({ r, trabajando, onAbrir, onEliminar }: { r: ResumenRevisi
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
-        <button type="button" className={botonPrimarioClase} disabled={trabajando} onClick={() => void onAbrir(r.id)}>
+        <B2BButton type="button" className={botonPrimarioClase} disabled={trabajando} onClick={() => void onAbrir(r.id)}>
           Abrir
-        </button>
+        </B2BButton>
         {confirmar ? (
           <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={`Confirmar eliminación de ${r.titulo}`}>
             <span className="text-xs text-[var(--text-secondary)]">¿Eliminar la revisión y el texto guardado de sus documentos?</span>
-            <button
+            <B2BButton
               type="button"
               className={botonPrimarioClase}
               disabled={trabajando}
@@ -52,15 +53,15 @@ function FilaRevision({ r, trabajando, onAbrir, onEliminar }: { r: ResumenRevisi
               }}
             >
               Sí, eliminar
-            </button>
-            <button type="button" className={botonMiniClase} onClick={() => setConfirmar(false)}>
+            </B2BButton>
+            <B2BButton type="button" className={botonMiniClase} onClick={() => setConfirmar(false)}>
               Cancelar
-            </button>
+            </B2BButton>
           </div>
         ) : (
-          <button type="button" className={botonMiniClase} disabled={trabajando} onClick={() => setConfirmar(true)}>
+          <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => setConfirmar(true)}>
             <Trash2 size={14} aria-hidden /> Eliminar
-          </button>
+          </B2BButton>
         )}
       </div>
     </motion.li>
@@ -97,10 +98,10 @@ export function ListaRevisiones({ revisiones, trabajando, error, onCrear, onAbri
             </label>
             <div className="flex flex-col gap-2 @md:flex-row">
               <input id="rc-titulo" className={inputClase} value={titulo} maxLength={160} onChange={(e) => setTitulo(e.target.value)} placeholder="Ej.: Licitación Hospital Regional — bases y adenda 1" disabled={trabajando} />
-              <button type="submit" className={`${botonPrimarioClase} shrink-0`} disabled={trabajando || !titulo.trim()}>
+              <B2BButton type="submit" className={`${botonPrimarioClase} shrink-0`} disabled={trabajando || !titulo.trim()}>
                 {trabajando ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <FilePlus2 size={14} aria-hidden />}
                 Crear revisión
-              </button>
+              </B2BButton>
             </div>
           </div>
         </form>

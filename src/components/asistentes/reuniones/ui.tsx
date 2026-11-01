@@ -1,3 +1,4 @@
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 "use client";
 
 /**
@@ -28,7 +29,7 @@ export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; childre
 
 export function Panel({ titulo, nota, acciones, children }: { titulo: string; nota?: ReactNode; acciones?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]">
+    <B2BPanel className="border-[var(--border-default)]">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-3">
         <div className="min-w-0">
           <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--text-primary)]">{titulo}</h2>
@@ -37,7 +38,7 @@ export function Panel({ titulo, nota, acciones, children }: { titulo: string; no
         {acciones ? <div className="flex flex-wrap items-center gap-2">{acciones}</div> : null}
       </header>
       <div className="p-4">{children}</div>
-    </section>
+    </B2BPanel>
   );
 }
 

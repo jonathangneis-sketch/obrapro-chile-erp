@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { motion } from "framer-motion";
@@ -66,17 +67,17 @@ export function PanelConflictos({ conflictos, documentos, proyectoId, revisionId
             {editable && (
               <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3">
                 {descartado ? (
-                  <button type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(c.id, "pendiente")}>
+                  <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(c.id, "pendiente")}>
                     <RotateCcw size={14} aria-hidden /> Restaurar
-                  </button>
+                  </B2BButton>
                 ) : (
                   <>
-                    <button type="button" className={botonMiniClase} disabled={trabajando || c.estado === "revisado"} onClick={() => onCambiar(c.id, "revisado")}>
+                    <B2BButton type="button" className={botonMiniClase} disabled={trabajando || c.estado === "revisado"} onClick={() => onCambiar(c.id, "revisado")}>
                       <Check size={14} aria-hidden /> Marcar revisado
-                    </button>
-                    <button type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(c.id, "descartado")}>
+                    </B2BButton>
+                    <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(c.id, "descartado")}>
                       <Trash2 size={14} aria-hidden /> Descartar
-                    </button>
+                    </B2BButton>
                   </>
                 )}
               </div>

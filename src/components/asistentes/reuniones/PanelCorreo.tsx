@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 import { formatFechaConOpciones } from "@/lib/formato";
 
@@ -99,7 +100,7 @@ export function PanelCorreo({
       titulo="Correo de seguimiento"
       nota="Es solo un borrador armado con el acta. No se envía nada hasta que lo confirmes."
       acciones={
-        <button
+        <B2BButton
           type="button"
           className={BTN_SEC}
           onClick={preparar}
@@ -107,7 +108,7 @@ export function PanelCorreo({
         >
           <Mail size={14} aria-hidden />{" "}
           {borrador ? "Rehacer borrador" : "Preparar borrador"}
-        </button>
+        </B2BButton>
       }
     >
       {!borrador ? (
@@ -156,9 +157,9 @@ export function PanelCorreo({
           </Campo>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={BTN_MINI} onClick={copiar}>
+            <B2BButton type="button" className={BTN_MINI} onClick={copiar}>
               <Copy size={13} aria-hidden /> Copiar borrador
-            </button>
+            </B2BButton>
           </div>
 
           <div className="border-t border-[var(--border-subtle)] pt-3">
@@ -181,7 +182,7 @@ export function PanelCorreo({
                     destinatario{lista.length === 1 ? "" : "s"}.
                   </span>
                 </label>
-                <button
+                <B2BButton
                   type="button"
                   className={`${BTN} mt-2`}
                   onClick={enviar}
@@ -195,7 +196,7 @@ export function PanelCorreo({
                   }
                 >
                   {enviando ? "Enviando…" : "Enviar correo"}
-                </button>
+                </B2BButton>
               </>
             )}
           </div>

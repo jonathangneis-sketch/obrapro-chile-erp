@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useState } from "react";
@@ -33,22 +34,22 @@ export function CitaBadge({
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
         <Etiqueta tono={cita.verificada ? "ok" : "alerta"}>{cita.verificada ? "Verificada" : "No verificada"}</Etiqueta>
-        <button
+        <B2BButton
           type="button"
           onClick={() => setAbierta((v) => !v)}
           aria-expanded={abierta}
           className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
         >
           {abierta ? "Ocultar cita" : "Ver cita"}
-        </button>
+        </B2BButton>
         {onVerSegmento ? (
-          <button
+          <B2BButton
             type="button"
             onClick={() => onVerSegmento(cita.segmento)}
             className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
           >
             Segmento {cita.segmento}
-          </button>
+          </B2BButton>
         ) : (
           <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Segmento {cita.segmento}</span>
         )}

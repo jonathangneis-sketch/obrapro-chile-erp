@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useState } from "react";
@@ -133,12 +134,12 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
             La cita y su verificación no se pueden editar. Si la cita está mal, descarta este riesgo.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={botonPrimarioClase} disabled={trabajando || !titulo.trim() || !descripcion.trim()}>
+            <B2BButton type="submit" className={botonPrimarioClase} disabled={trabajando || !titulo.trim() || !descripcion.trim()}>
               Guardar cambios
-            </button>
-            <button type="button" className={botonSecundarioClase} onClick={() => setEditando(false)}>
+            </B2BButton>
+            <B2BButton type="button" className={botonSecundarioClase} onClick={() => setEditando(false)}>
               Cancelar
-            </button>
+            </B2BButton>
           </div>
         </form>
       ) : (
@@ -183,27 +184,27 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
           {editable && (
             <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3">
               {descartado ? (
-                <button type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "pendiente" })}>
+                <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "pendiente" })}>
                   <RotateCcw size={14} aria-hidden /> Restaurar
-                </button>
+                </B2BButton>
               ) : (
                 <>
                   {riesgo.estado !== "revisado" && (
-                    <button type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "revisado" })}>
+                    <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "revisado" })}>
                       <Check size={14} aria-hidden /> Marcar revisado
-                    </button>
+                    </B2BButton>
                   )}
                   {riesgo.estado === "revisado" && (
-                    <button type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "pendiente" })}>
+                    <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "pendiente" })}>
                       <RotateCcw size={14} aria-hidden /> Volver a pendiente
-                    </button>
+                    </B2BButton>
                   )}
-                  <button type="button" className={botonMiniClase} disabled={trabajando} onClick={abrirEdicion}>
+                  <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={abrirEdicion}>
                     <Pencil size={14} aria-hidden /> Editar
-                  </button>
-                  <button type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "descartado" })}>
+                  </B2BButton>
+                  <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "descartado" })}>
                     <Trash2 size={14} aria-hidden /> Descartar
-                  </button>
+                  </B2BButton>
                 </>
               )}
             </div>

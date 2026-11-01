@@ -281,13 +281,13 @@ export default function RecepcionOCModal({
                   {it.partidaId ? " · imputa a partida" : " · sin partida"}
                   {recibido > 0 && recibido < pendiente ? " · recepción parcial" : ""}
                 </div>
-                <button
+                <B2BButton
                   type="button"
                   onClick={() => setAbiertas((p) => ({ ...p, [it.id]: !abierta }))}
                   className="mt-1 text-[10.5px] font-semibold text-[var(--text-secondary)] underline underline-offset-2"
                 >
                   {abierta ? "Ocultar novedad" : "Llegó dañado o de más"}
-                </button>
+                </B2BButton>
               </div>
               <div className="text-right font-mono text-[12px] text-[var(--text-secondary)]">{pendiente}</div>
               <input

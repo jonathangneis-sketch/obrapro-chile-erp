@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useMemo, useState } from "react";
@@ -68,7 +69,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
           <span className={etiquetaClase} id="rc-filtro-sev">Severidad</span>
           <div className="grid grid-cols-4 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1" role="radiogroup" aria-labelledby="rc-filtro-sev">
             {opciones.map((o) => (
-              <button
+              <B2BButton
                 key={o.valor}
                 type="button"
                 role="radio"
@@ -79,7 +80,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
                 }`}
               >
                 {o.etiqueta} <span className="tabular-nums">({o.n})</span>
-              </button>
+              </B2BButton>
             ))}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -69,7 +70,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
     return (
       <div className="space-y-3">
         <Aviso tono="alerta">{error}</Aviso>
-        <button type="button" className={BTN_SEC} onClick={() => void recargar()}>Reintentar</button>
+        <B2BButton type="button" className={BTN_SEC} onClick={() => void recargar()}>Reintentar</B2BButton>
       </div>
     );
   }
@@ -152,25 +153,25 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
         </div>
         <div className="flex flex-wrap gap-2">
           {reunion.acta ? (
-            <button type="button" className={BTN_SEC} onClick={() => void pdf()}>
+            <B2BButton type="button" className={BTN_SEC} onClick={() => void pdf()}>
               <FileDown size={14} aria-hidden /> PDF del acta
-            </button>
+            </B2BButton>
           ) : null}
           {reunion.estado === "borrador" ? (
-            <button type="button" className={BTN} disabled={!reunion.acta || trabajando} onClick={() => ((resumenCitas?.noVerificadas ?? 0) > 0 ? setConfirmando("revisar") : void cambiarEstado("revisado"))}>
+            <B2BButton type="button" className={BTN} disabled={!reunion.acta || trabajando} onClick={() => ((resumenCitas?.noVerificadas ?? 0) > 0 ? setConfirmando("revisar") : void cambiarEstado("revisado"))}>
               Marcar como revisada
-            </button>
+            </B2BButton>
           ) : null}
           {reunion.estado === "revisado" ? (
             <>
-              <button type="button" className={BTN} disabled={trabajando} onClick={() => setConfirmando("emitir")}>Emitir acta</button>
-              <button type="button" className={BTN_SEC} disabled={trabajando} onClick={() => void cambiarEstado("borrador")}>Volver a borrador</button>
+              <B2BButton type="button" className={BTN} disabled={trabajando} onClick={() => setConfirmando("emitir")}>Emitir acta</B2BButton>
+              <B2BButton type="button" className={BTN_SEC} disabled={trabajando} onClick={() => void cambiarEstado("borrador")}>Volver a borrador</B2BButton>
             </>
           ) : null}
           {reunion.estado !== "emitido" ? (
-            <button type="button" className={BTN_SEC} disabled={trabajando} onClick={() => setConfirmando("eliminar")} aria-label="Eliminar reunión">
+            <B2BButton type="button" className={BTN_SEC} disabled={trabajando} onClick={() => setConfirmando("eliminar")} aria-label="Eliminar reunión">
               <Trash2 size={14} aria-hidden />
-            </button>
+            </B2BButton>
           ) : null}
         </div>
       </header>
@@ -185,8 +186,8 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
             El acta tiene {resumenCitas?.noVerificadas} cita(s) que el sistema no pudo verificar contra la transcripción. Revísalas en la pestaña Acta antes de continuar; si aun así quieres marcarla como revisada, confirma.
           </Aviso>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN} disabled={trabajando} onClick={() => void cambiarEstado("revisado", true)}>Confirmar: marcar como revisada</button>
-            <button type="button" className={BTN_SEC} onClick={() => setConfirmando(null)}>Cancelar</button>
+            <B2BButton type="button" className={BTN} disabled={trabajando} onClick={() => void cambiarEstado("revisado", true)}>Confirmar: marcar como revisada</B2BButton>
+            <B2BButton type="button" className={BTN_SEC} onClick={() => setConfirmando(null)}>Cancelar</B2BButton>
           </div>
         </div>
       ) : null}
@@ -194,8 +195,8 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
         <div className="space-y-2">
           <Aviso tono="alerta">Una acta emitida ya no se puede editar. ¿Emitirla?</Aviso>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN} disabled={trabajando} onClick={() => void cambiarEstado("emitido")}>Sí, emitir</button>
-            <button type="button" className={BTN_SEC} onClick={() => setConfirmando(null)}>Cancelar</button>
+            <B2BButton type="button" className={BTN} disabled={trabajando} onClick={() => void cambiarEstado("emitido")}>Sí, emitir</B2BButton>
+            <B2BButton type="button" className={BTN_SEC} onClick={() => setConfirmando(null)}>Cancelar</B2BButton>
           </div>
         </div>
       ) : null}
@@ -203,8 +204,8 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
         <div className="space-y-2">
           <Aviso tono="alerta">Se elimina la reunión, su transcripción y el acta. Los compromisos manuales se conservan. Esto no se puede deshacer.</Aviso>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN} disabled={trabajando} onClick={() => void eliminar()}>Sí, eliminar</button>
-            <button type="button" className={BTN_SEC} onClick={() => setConfirmando(null)}>Cancelar</button>
+            <B2BButton type="button" className={BTN} disabled={trabajando} onClick={() => void eliminar()}>Sí, eliminar</B2BButton>
+            <B2BButton type="button" className={BTN_SEC} onClick={() => setConfirmando(null)}>Cancelar</B2BButton>
           </div>
         </div>
       ) : null}
@@ -217,7 +218,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
 
       <div role="tablist" aria-label="Secciones de la reunión" className="-mx-4 flex overflow-x-auto border-b border-[var(--border-default)] px-4 @md:mx-0 @md:px-0">
         {TABS.map((t) => (
-          <button
+          <B2BButton
             key={t.id}
             id={`tab-${t.id}`}
             role="tab"
@@ -230,7 +231,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
             }`}
           >
             {t.titulo}
-          </button>
+          </B2BButton>
         ))}
       </div>
 

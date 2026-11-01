@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
@@ -490,7 +491,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
             <TrendingUp size={15} aria-hidden="true" />
             Generar desde avance
           </Link>
-          <button
+          <B2BButton
             onClick={() => {
               setShowModal(true);
               setForm(emptyForm);
@@ -512,7 +513,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           >
             <Plus size={15} />
             Nuevo EDP
-          </button>
+          </B2BButton>
         </div>
       </motion.div>
 
@@ -656,7 +657,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       {stepCfg?.label}
                     </span>
                     {siguiente && (
-                      <button
+                      <B2BButton
                         onClick={() => avanzarEstado(edp)}
                         disabled={advancingId === edp.id}
                         style={{
@@ -682,7 +683,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                             Avanzar
                           </>
                         )}
-                      </button>
+                      </B2BButton>
                     )}
                   </div>
                 </div>
@@ -877,7 +878,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     IVA y retención calculados automáticamente
                   </p>
                 </div>
-                <button
+                <B2BButton
                   onClick={() => setShowModal(false)}
                   className="h-9 w-9 shrink-0 flex items-center justify-center"
                   style={{
@@ -888,7 +889,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   }}
                 >
                   <X size={18} />
-                </button>
+                </B2BButton>
               </div>
               <form
                 onSubmit={handleSave}
@@ -1124,7 +1125,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     marginTop: "auto",
                   }}
                 >
-                  <button
+                  <B2BButton
                     type="button"
                     onClick={() => setShowModal(false)}
                     style={{
@@ -1139,8 +1140,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     }}
                   >
                     Cancelar
-                  </button>
-                  <button
+                  </B2BButton>
+                  <B2BButton
                     type="submit"
                     disabled={saving}
                     style={{
@@ -1157,7 +1158,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     }}
                   >
                     {saving ? "Guardando…" : "Crear EDP"}
-                  </button>
+                  </B2BButton>
                 </div>
               </form>
             </motion.div>

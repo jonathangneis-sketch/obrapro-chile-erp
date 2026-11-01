@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useState } from "react";
@@ -51,14 +52,14 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
               </span>
             </label>
           )}
-          <button
+          <B2BButton
             type="button"
             className={botonPrimarioClase}
             disabled={trabajando || bloqueado || (noVerificadas > 0 && !reconoce)}
             onClick={() => onEstado("revisado", noVerificadas > 0 ? reconoce : undefined)}
           >
             Marcar como revisado
-          </button>
+          </B2BButton>
           {desactualizada && <p className="text-xs text-[var(--text-secondary)]">Actualiza el análisis antes de marcarlo como revisado.</p>}
         </div>
       )}
@@ -68,31 +69,31 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
           {confirmarEmitir ? (
             <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Confirmar emisión">
               <span className="text-xs text-[var(--text-secondary)]">Emitir es definitivo: el informe queda sin cambios.</span>
-              <button type="button" className={botonPrimarioClase} disabled={trabajando} onClick={() => onEstado("emitido")}>
+              <B2BButton type="button" className={botonPrimarioClase} disabled={trabajando} onClick={() => onEstado("emitido")}>
                 Sí, emitir
-              </button>
-              <button type="button" className={botonSecundarioClase} onClick={() => setConfirmarEmitir(false)}>
+              </B2BButton>
+              <B2BButton type="button" className={botonSecundarioClase} onClick={() => setConfirmarEmitir(false)}>
                 Cancelar
-              </button>
+              </B2BButton>
             </div>
           ) : (
             <>
-              <button type="button" className={botonPrimarioClase} disabled={trabajando || bloqueado} onClick={() => setConfirmarEmitir(true)}>
+              <B2BButton type="button" className={botonPrimarioClase} disabled={trabajando || bloqueado} onClick={() => setConfirmarEmitir(true)}>
                 Emitir informe
-              </button>
-              <button type="button" className={botonSecundarioClase} disabled={trabajando} onClick={() => onEstado("borrador")}>
+              </B2BButton>
+              <B2BButton type="button" className={botonSecundarioClase} disabled={trabajando} onClick={() => onEstado("borrador")}>
                 Volver a borrador
-              </button>
+              </B2BButton>
             </>
           )}
         </div>
       )}
 
       <div className="border-t border-[var(--border-subtle)] pt-3">
-        <button type="button" className={botonSecundarioClase} disabled={generandoPdf || trabajando} onClick={onInforme}>
+        <B2BButton type="button" className={botonSecundarioClase} disabled={generandoPdf || trabajando} onClick={onInforme}>
           {generandoPdf ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <FileDown size={14} aria-hidden />}
           Informe PDF
-        </button>
+        </B2BButton>
         <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
           El PDF lleva la marca ObraPro, el logo de tu empresa, el aviso de IA y de que no es asesoría legal. Un borrador sale marcado como «no emitido».
         </p>

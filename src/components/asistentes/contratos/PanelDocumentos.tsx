@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useRef, useState } from "react";
@@ -44,9 +45,9 @@ function FilaSubida({ s, onDescartar }: { s: SubidaEnCurso; onDescartar: (clave:
       <div className="flex min-w-0 items-center justify-between gap-2">
         <p className="min-w-0 break-all text-[13px] font-semibold text-[var(--text-primary)]">{s.nombre}</p>
         {s.estado === "error" || s.estado === "listo" ? (
-          <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]" onClick={() => onDescartar(s.clave)} aria-label={`Quitar aviso de ${s.nombre}`}>
+          <B2BButton type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]" onClick={() => onDescartar(s.clave)} aria-label={`Quitar aviso de ${s.nombre}`}>
             <X size={16} aria-hidden />
-          </button>
+          </B2BButton>
         ) : null}
       </div>
       <p className={`mt-1 flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider ${s.estado === "error" ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
@@ -124,7 +125,7 @@ function TarjetaDocumento({
           {confirmar ? (
             <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={`Confirmar que se quita ${doc.nombre}`}>
               <span className="text-xs text-[var(--text-secondary)]">¿Quitar este documento y su texto?</span>
-              <button
+              <B2BButton
                 type="button"
                 className={botonPrimarioClase}
                 disabled={trabajando}
@@ -134,15 +135,15 @@ function TarjetaDocumento({
                 }}
               >
                 Sí, quitar
-              </button>
-              <button type="button" className={botonMiniClase} onClick={() => setConfirmar(false)}>
+              </B2BButton>
+              <B2BButton type="button" className={botonMiniClase} onClick={() => setConfirmar(false)}>
                 Cancelar
-              </button>
+              </B2BButton>
             </div>
           ) : (
-            <button type="button" className={botonMiniClase} onClick={() => setConfirmar(true)} disabled={trabajando}>
+            <B2BButton type="button" className={botonMiniClase} onClick={() => setConfirmar(true)} disabled={trabajando}>
               <Trash2 size={14} aria-hidden /> Quitar
-            </button>
+            </B2BButton>
           )}
         </div>
       )}
@@ -216,7 +217,7 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
 
             <div className="grid grid-cols-2 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @md:w-fit" role="tablist" aria-label="Forma de agregar el documento">
               {(["archivos", "texto"] as const).map((m) => (
-                <button
+                <B2BButton
                   key={m}
                   type="button"
                   role="tab"
@@ -230,7 +231,7 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
                   }`}
                 >
                   {m === "archivos" ? "Subir archivos" : "Pegar texto"}
-                </button>
+                </B2BButton>
               ))}
             </div>
 
@@ -294,10 +295,10 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
             )}
 
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className={botonPrimarioClase} disabled={subiendo || trabajando || cupo <= 0 || (modo === "archivos" ? archivos.length === 0 : texto.trim().length === 0)}>
+              <B2BButton type="submit" className={botonPrimarioClase} disabled={subiendo || trabajando || cupo <= 0 || (modo === "archivos" ? archivos.length === 0 : texto.trim().length === 0)}>
                 {subiendo ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Upload size={14} aria-hidden />}
                 {subiendo ? "Subiendo…" : modo === "archivos" ? "Subir" : "Agregar texto"}
-              </button>
+              </B2BButton>
             </div>
             {cupo <= 0 && <p className={avisoClase}>La revisión ya tiene {MAX_DOCUMENTOS} documentos. Quita alguno para agregar otro.</p>}
           </form>

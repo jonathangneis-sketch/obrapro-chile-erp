@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 import { formatFechaConOpciones } from "@/lib/formato";
 
@@ -192,7 +193,7 @@ export function TabPpc({
         nota="Lunes a domingo. De lunes a miércoles se propone la semana anterior; de jueves a domingo, la actual. Puedes cambiarla."
         acciones={
           <div className="flex items-center gap-2">
-            <button
+            <B2BButton
               type="button"
               className={BTN_MINI}
               aria-label="Semana anterior"
@@ -200,11 +201,11 @@ export function TabPpc({
               disabled={cargando}
             >
               <ChevronLeft size={14} aria-hidden />
-            </button>
+            </B2BButton>
             <span className="min-w-44 text-center font-mono text-[12px]">
               {fechaCL(semana.inicio)} al {fechaCL(semana.fin)}
             </span>
-            <button
+            <B2BButton
               type="button"
               className={BTN_MINI}
               aria-label="Semana siguiente"
@@ -212,7 +213,7 @@ export function TabPpc({
               disabled={cargando}
             >
               <ChevronRight size={14} aria-hidden />
-            </button>
+            </B2BButton>
           </div>
         }
       >
@@ -387,14 +388,14 @@ export function TabPpc({
             )}
             {!emitida && incumplidas.length > 0 ? (
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button
+                <B2BButton
                   type="button"
                   className={BTN}
                   onClick={confirmar}
                   disabled={guardando || cargando}
                 >
                   {guardando ? "Confirmando…" : "Confirmar PPC y causas"}
-                </button>
+                </B2BButton>
                 {sinCausa > 0 ? (
                   <span className="text-[12.5px] text-[var(--text-secondary)]">
                     {sinCausa} actividad(es) quedarán sin causa registrada.
@@ -403,14 +404,14 @@ export function TabPpc({
               </div>
             ) : null}
             {!emitida && incumplidas.length === 0 ? (
-              <button
+              <B2BButton
                 type="button"
                 className={`${BTN} mt-4`}
                 onClick={confirmar}
                 disabled={guardando || cargando}
               >
                 {guardando ? "Confirmando…" : "Confirmar PPC"}
-              </button>
+              </B2BButton>
             ) : null}
           </Panel>
 

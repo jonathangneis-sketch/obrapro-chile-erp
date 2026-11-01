@@ -1,3 +1,4 @@
+import { B2BButton } from "@/components/b2b/B2BButton";
 "use client";
 
 import { useState } from "react";
@@ -52,13 +53,13 @@ export function CitaContrato({
         <p className="mt-1 text-xs text-[var(--text-muted)]">Esto es lo que citó el asistente; el servidor no pudo comprobarlo en el documento. Contrástalo con el original antes de usarlo.</p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" className={botonMiniClase} onClick={() => alternar(cita.pagina)} aria-expanded={verPagina === cita.pagina}>
+        <B2BButton type="button" className={botonMiniClase} onClick={() => alternar(cita.pagina)} aria-expanded={verPagina === cita.pagina}>
           <Eye size={14} aria-hidden /> {verPagina === cita.pagina ? "Ocultar" : "Ver"} {palabraPagina} {cita.pagina}
-        </button>
+        </B2BButton>
         {alternativa && (
-          <button type="button" className={botonMiniClase} onClick={() => alternar(alternativa)} aria-expanded={verPagina === alternativa}>
+          <B2BButton type="button" className={botonMiniClase} onClick={() => alternar(alternativa)} aria-expanded={verPagina === alternativa}>
             <Eye size={14} aria-hidden /> {verPagina === alternativa ? "Ocultar" : "Ver"} {palabraPagina} {alternativa}
-          </button>
+          </B2BButton>
         )}
       </div>
       {verPagina !== null && (
