@@ -17,6 +17,8 @@
  */
 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -226,12 +228,14 @@ export default function RatPage() {
             className="flex flex-wrap items-center gap-3 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm"
           >
             {errorCarga}
-            <button
+            <B2BButton
+              variant="outline"
+              tamano="sm"
               onClick={() => void cargar()}
-              className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold"
+              className="ml-auto text-xs"
             >
               Reintentar
-            </button>
+            </B2BButton>
           </div>
         ) : !rat ? (
           <p className="text-sm text-[var(--text-muted)]">Sin datos del RAT.</p>
@@ -288,40 +292,41 @@ export default function RatPage() {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 mb-6">
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4">
+              <B2BPanel relleno="normal">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
                   Actividades
                 </span>
                 <p className="text-2xl font-black">{rat.actividades.length}</p>
-              </div>
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
                   Con datos sensibles
                 </span>
                 <p className="text-2xl font-black">{sensibles}</p>
-              </div>
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
                   Versión
                 </span>
                 <p className="text-2xl font-black">{rat.version}</p>
-              </div>
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
                   Generado
                 </span>
                 <p className="text-sm font-bold mt-1">
                   {formatFechaCL(rat.generadoEn)}
                 </p>
-              </div>
+              </B2BPanel>
             </div>
 
             {/* Exportación */}
             <div className="flex flex-wrap gap-2 mb-6">
-              <button
+              <B2BButton
+                variant="primary"
                 onClick={() => void descargar("csv")}
                 disabled={exportando !== null}
-                className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                className="text-sm font-bold"
               >
                 {exportando === "csv" ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -329,11 +334,12 @@ export default function RatPage() {
                   <Download size={15} />
                 )}
                 Descargar CSV
-              </button>
-              <button
+              </B2BButton>
+              <B2BButton
+                variant="outline"
                 onClick={() => void descargar("txt")}
                 disabled={exportando !== null}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                className="text-sm font-bold"
               >
                 {exportando === "txt" ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -341,27 +347,29 @@ export default function RatPage() {
                   <FileText size={15} />
                 )}
                 Descargar texto
-              </button>
-              <button
+              </B2BButton>
+              <B2BButton
+                variant="outline"
                 onClick={() => void copiarTexto()}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 py-2.5 text-sm font-bold"
+                className="text-sm font-bold"
               >
                 <Copy size={15} />
                 Copiar
-              </button>
-              <button
+              </B2BButton>
+              <B2BButton
+                variant="outline"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 py-2.5 text-sm font-bold"
+                className="text-sm font-bold"
               >
                 <Printer size={15} />
                 Imprimir
-              </button>
+              </B2BButton>
             </div>
 
             {/* Declaración de campos faltantes */}
             <form
               onSubmit={guardarDeclaracion}
-              className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5 mb-6"
+              className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5 mb-6"
             >
               <div className="flex items-center gap-2 mb-1">
                 <Lock size={15} className="text-[var(--text-muted)]" />
@@ -402,14 +410,15 @@ export default function RatPage() {
                 )}
               </div>
               <div className="flex justify-end mt-4">
-                <button
+                <B2BButton
                   type="submit"
+                  variant="primary"
                   disabled={guardando}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                  className="text-sm font-bold"
                 >
                   {guardando && <Loader2 size={15} className="animate-spin" />}
                   Guardar declaración
-                </button>
+                </B2BButton>
               </div>
             </form>
 
@@ -418,7 +427,7 @@ export default function RatPage() {
               {rat.actividades.map((a) => (
                 <article
                   key={a.categoria}
-                  className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5"
+                  className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5"
                 >
                   <div className="flex flex-wrap items-center gap-2 mb-3">
                     <span className="text-[11px] font-black text-[var(--text-muted)]">
@@ -492,7 +501,7 @@ export default function RatPage() {
             </div>
 
             {/* Encargado y subencargados */}
-            <div className="mt-6 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5">
+            <B2BPanel relleno="normal" className="mt-6">
               <h2 className="text-sm font-bold mb-1">
                 Encargado del tratamiento
               </h2>
@@ -507,10 +516,10 @@ export default function RatPage() {
                   <li key={s}>{s}</li>
                 ))}
               </ul>
-            </div>
+            </B2BPanel>
 
             {/* Advertencia legal */}
-            <div className="mt-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+            <B2BPanel relleno="normal" className="mt-6">
               <div className="flex items-start gap-3">
                 <AlertTriangle
                   size={18}
@@ -520,7 +529,7 @@ export default function RatPage() {
                   {rat.advertencia}
                 </p>
               </div>
-            </div>
+            </B2BPanel>
           </>
         )}
       </div>

@@ -18,6 +18,8 @@
  */
 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -249,10 +251,7 @@ export default function DerechosArcopRRHHPage() {
               cfg: SEVERIDAD_CFG.ok,
             },
           ].map(({ key, label, cfg }) => (
-            <div
-              key={key}
-              className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4"
-            >
+            <B2BPanel key={key} relleno="normal">
               <div className="flex items-center gap-2 mb-1">
                 <span className={`w-2 h-2 rounded-full ${cfg.punto}`} />
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -262,16 +261,16 @@ export default function DerechosArcopRRHHPage() {
               <p className="text-2xl font-black text-[var(--text-primary)]">
                 {kpis[key]}
               </p>
-            </div>
+            </B2BPanel>
           ))}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4">
+          <B2BPanel relleno="normal">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
               Abiertas
             </span>
             <p className="text-2xl font-black text-[var(--text-primary)]">
               {kpis.total}
             </p>
-          </div>
+          </B2BPanel>
         </div>
 
         {/* Filtros */}
@@ -286,26 +285,24 @@ export default function DerechosArcopRRHHPage() {
               placeholder="Buscar trabajador, RUT o detalle..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg py-2 pl-9 pr-4 text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 pl-9 pr-4 text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {(["abiertas", "cerradas", "todas"] as FiltroEstado[]).map((f) => (
-              <button
+              <B2BButton
                 key={f}
+                variant={filtroEstado === f ? "primary" : "outline"}
+                tamano="sm"
                 onClick={() => setFiltroEstado(f)}
-                className={`text-[11px] font-bold uppercase tracking-wide rounded-lg px-3 py-2 border transition-colors ${
-                  filtroEstado === f
-                    ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)]"
-                    : "border-[var(--border-default)] text-[var(--text-secondary)]"
-                }`}
+                className="text-[11px] font-bold uppercase tracking-wide"
               >
                 {f === "abiertas"
                   ? "Abiertas"
                   : f === "cerradas"
                     ? "Resueltas"
                     : "Todas"}
-              </button>
+              </B2BButton>
             ))}
           </div>
         </div>
@@ -323,12 +320,14 @@ export default function DerechosArcopRRHHPage() {
             className="flex flex-wrap items-center gap-3 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm"
           >
             {errorCarga}
-            <button
+            <B2BButton
+              variant="outline"
+              tamano="sm"
               onClick={() => void cargar()}
-              className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold"
+              className="ml-auto text-xs"
             >
               Reintentar
-            </button>
+            </B2BButton>
           </div>
         ) : filtradas.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-[var(--border-default)] rounded-xl text-center">
@@ -416,15 +415,17 @@ export default function DerechosArcopRRHHPage() {
                         {s.plazoTexto}
                       </span>
                       {!cerrado && (
-                        <button
+                        <B2BButton
+                          variant="ghost"
+                          tamano="sm"
                           onClick={() => {
                             setExpandidaId(expandida ? null : s.id);
                             setRespuesta("");
                           }}
-                          className="text-[11px] font-bold text-[var(--primary)] hover:underline"
+                          className="text-[11px] font-bold text-[var(--primary)] hover:underline p-0 h-auto"
                         >
                           {expandida ? "Cerrar" : "Responder"}
-                        </button>
+                        </B2BButton>
                       )}
                     </div>
                   </div>
@@ -436,31 +437,37 @@ export default function DerechosArcopRRHHPage() {
                         onChange={(e) => setRespuesta(e.target.value)}
                         rows={3}
                         placeholder="Explica al trabajador qué decidiste y por qué — este texto le llega por correo."
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--primary)] resize-none"
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--primary)] resize-none"
                       />
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
+                        <B2BButton
+                          variant="outline"
+                          tamano="sm"
                           onClick={() => void accionar(s.id, "responder")}
                           disabled={procesando}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] disabled:opacity-50"
+                          className="text-[11px] font-bold uppercase tracking-wide text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]"
                         >
                           <CheckCircle2 size={13} /> Acoger
-                        </button>
-                        <button
+                        </B2BButton>
+                        <B2BButton
+                          variant="outline"
+                          tamano="sm"
                           onClick={() => void accionar(s.id, "rechazar")}
                           disabled={procesando}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] disabled:opacity-50"
+                          className="text-[11px] font-bold uppercase tracking-wide text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]"
                         >
                           <X size={13} /> Rechazar
-                        </button>
+                        </B2BButton>
                         {s.puedeProrrogarse && (
-                          <button
+                          <B2BButton
+                            variant="outline"
+                            tamano="sm"
                             onClick={() => void accionar(s.id, "prorrogar")}
                             disabled={procesando}
-                            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] disabled:opacity-50 ml-auto"
+                            className="text-[11px] font-bold uppercase tracking-wide text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] ml-auto"
                           >
                             <Send size={13} /> Prorrogar 30 días
-                          </button>
+                          </B2BButton>
                         )}
                       </div>
                       {s.derecho === "rectificacion" && (

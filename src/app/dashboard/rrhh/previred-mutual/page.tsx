@@ -2,6 +2,8 @@
 
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
@@ -350,7 +352,7 @@ export default function PreviredMutualPage() {
         descripcion="Cotizaciones AFP/ISAPRE · Acreditación F30-1 · Ley 20.123"
         acciones={
           <>
-            <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-4 py-2.5 shadow-sm">
+            <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-4 py-2.5 shadow-sm">
               <Calendar size={18} aria-hidden className="text-[var(--text-secondary)]" />
               <input
                 type="month"
@@ -414,14 +416,14 @@ export default function PreviredMutualPage() {
       </div>
 
       {!summary || summary.totalTrabajadores === 0 ? (
-        <div className="p-8 @md:p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none flex flex-col items-center">
+        <B2BPanel vacio relleno="amplio" className="text-center flex flex-col items-center">
           <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
             <ShieldAlert aria-hidden size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
           </div>
           <p className="text-[var(--text-muted)] text-[14px] font-bold">
             No hay trabajadores activos ni liquidaciones emitidas en este período.
           </p>
-        </div>
+        </B2BPanel>
       ) : (
         <div className="flex flex-col gap-8">
           {summary && summary.trabajadoresAfpNoReconocida > 0 && (
@@ -445,7 +447,7 @@ export default function PreviredMutualPage() {
           <div className="grid grid-cols-1 @5xl:grid-cols-3 gap-6">
             <div className="@5xl:col-span-2 space-y-6 min-w-0">
               {/* Panel Principal */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-4 @md:p-8 shadow-sm">
+              <B2BPanel relleno="amplio">
                 <div className="flex flex-wrap justify-between items-center gap-3 mb-8">
                   <h2 className="text-[16px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-3">
                     <TrendingUp aria-hidden size={20} strokeWidth={2.5} /> Resumen Periodo
@@ -492,12 +494,12 @@ export default function PreviredMutualPage() {
                     <span className="text-[22px] font-black font-sora tracking-tight whitespace-nowrap tabular-nums">{formatCLP(summary.totalAPagar)}</span>
                   </div>
                 </div>
-              </div>
+              </B2BPanel>
             </div>
 
             <div className="space-y-6">
               {/* Mutual Card */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 shadow-sm">
+              <B2BPanel relleno="amplio">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--status-warning)] mb-4 flex items-center gap-2">
                   <ShieldAlert aria-hidden size={16} strokeWidth={2.5} /> Detalle Mutual
                 </h3>
@@ -530,10 +532,10 @@ export default function PreviredMutualPage() {
                     Tasa actual: {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% + {(tasaMutualAdicional * 100).toFixed(2)}%
                   </span>
                 </div>
-              </div>
+              </B2BPanel>
 
               {/* Pasos Card */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 shadow-sm">
+              <B2BPanel relleno="amplio">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-4">
                   Instrucciones
                 </h3>
@@ -552,10 +554,10 @@ export default function PreviredMutualPage() {
                     el sistema no registra CUÁL Isapre, solo si es Isapre o Fonasa. Complétala a mano antes de subir el archivo.
                   </span>
                 </div>
-              </div>
+              </B2BPanel>
 
               {/* Actividad Económica SII */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 shadow-sm">
+              <B2BPanel relleno="amplio">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-3">
                   Actividad Económica (SII)
                 </h3>
@@ -575,12 +577,12 @@ export default function PreviredMutualPage() {
                   Informativo: el archivo Previred de 105 columnas no tiene un campo para este dato (verificado contra el
                   layout oficial), así que no se incluye en el TXT descargado.
                 </p>
-              </div>
+              </B2BPanel>
             </div>
           </div>
 
           {/* Tabla de Detalle de Trabajadores */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mt-8">
+          <B2BPanel className="overflow-hidden shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mt-8">
             <div className="px-4 @md:px-8 py-6 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[var(--bg-elevated)]">
               <h3 className="text-[15px] font-black tracking-tight text-[var(--text-primary)] font-sora">
                 Detalle por Trabajador
@@ -635,7 +637,7 @@ export default function PreviredMutualPage() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </B2BPanel>
         </div>
       )}
     </div>

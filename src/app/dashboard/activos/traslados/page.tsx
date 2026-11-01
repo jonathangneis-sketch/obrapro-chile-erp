@@ -11,6 +11,8 @@ import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { MapPin, Search, Plus, X, Loader2, Truck, PackageCheck } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -208,7 +210,7 @@ function TrasladosModule() {
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="grid grid-cols-1 @2xl:grid-cols-3 gap-4 @xl:gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        <B2BPanel relleno="amplio">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center">
               <MapPin size={24} aria-hidden />
@@ -218,8 +220,8 @@ function TrasladosModule() {
               <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
             </div>
           </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        </B2BPanel>
+        <B2BPanel relleno="amplio">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <PackageCheck size={24} aria-hidden />
@@ -229,8 +231,8 @@ function TrasladosModule() {
               <p className="text-3xl font-black tracking-tight mt-1">{loading ? "—" : kpis.enFaena}</p>
             </div>
           </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
+        </B2BPanel>
+        <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Truck size={24} aria-hidden />
@@ -240,7 +242,7 @@ function TrasladosModule() {
               <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.enTransito}</p>
             </div>
           </div>
-        </div>
+        </B2BPanel>
       </div>
 
       <div className="flex flex-col @xl:flex-row gap-4 items-start @xl:items-center justify-between">
@@ -268,7 +270,7 @@ function TrasladosModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
+          className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div>
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Máquina / Equipo</label>
@@ -384,7 +386,7 @@ function TrasladosModule() {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden "
+        className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden "
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left">

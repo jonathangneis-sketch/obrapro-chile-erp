@@ -23,6 +23,7 @@ import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { Building2, Search, Filter, Loader2, Info, Download, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { B2BPanel, B2BButton } from "@/components/b2b";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const hrRepo = new HRRepository();
@@ -207,12 +208,9 @@ export default function CostosPorObraPage() {
         titulo="Costos de cotizaciones por obra"
         descripcion="Desglose de aportes patronales y retenciones a trabajadores por centro de costo."
         acciones={
-          <button
-            onClick={handleExportarPDF}
-            className="flex items-center justify-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all"
-          >
+          <B2BButton variant="outline" onClick={handleExportarPDF}>
             <Download size={16} aria-hidden /> Exportar Reporte
-          </button>
+          </B2BButton>
         }
       >
         <p className="mt-3 inline-flex items-center gap-1.5 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] font-mono text-xs font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
@@ -221,7 +219,7 @@ export default function CostosPorObraPage() {
       </EncabezadoPagina>
 
       {/* FILTROS */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-wrap gap-2 justify-between items-center shadow-sm">
+      <B2BPanel relleno="compacto" className="rounded-2xl flex flex-wrap gap-2 justify-between items-center shadow-sm">
         <div className="flex items-center gap-3 w-full @md:w-auto">
           <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
             <Filter size={14} aria-hidden className="text-[var(--text-muted)]"/>
@@ -243,7 +241,7 @@ export default function CostosPorObraPage() {
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl pl-10 pr-4 py-2 text-sm font-medium focus:outline-none focus:border-[var(--primary)]" 
           />
         </div>
-      </div>
+      </B2BPanel>
 
       {/* INFO CARD */}
       <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 flex gap-4">
@@ -269,21 +267,26 @@ export default function CostosPorObraPage() {
       ) : errorCarga ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
           <AlertTriangle size={18} aria-hidden /> {errorCarga}
-          <button onClick={() => void cargar()} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
+          <B2BButton variant="outline" tamano="sm" onClick={() => void cargar()} className="ml-auto">
             Reintentar
-          </button>
+          </B2BButton>
         </div>
       ) : filtered.length === 0 ? (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <B2BPanel vacio>
+            <div className="px-4 @md:px-10 py-20 text-center">
           <Building2 size={48} aria-hidden className="text-[var(--text-muted)] opacity-50 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">No hay datos para {filtroPeriodo}</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
             Asegúrate de que haya liquidaciones en estado &quot;Emitida&quot; o &quot;Pagada&quot; para este período.
             Las liquidaciones en estado &quot;Borrador&quot; no se contabilizan en este reporte.
           </p>
+            </div>
+          </B2BPanel>
         </motion.div>
       ) : (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-sm">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+          <B2BPanel relleno="ninguno" className="overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] text-left border-collapse tabular-nums [&_.font-mono]:whitespace-nowrap">
               <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
@@ -334,6 +337,7 @@ export default function CostosPorObraPage() {
               </tfoot>
             </table>
           </div>
+          </B2BPanel>
         </motion.div>
       )}
     </div>

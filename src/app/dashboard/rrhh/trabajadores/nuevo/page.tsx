@@ -18,6 +18,7 @@ import {
   B2BButton,
   B2BInput,
   B2BSelect,
+  B2BPanel,
 } from "@/components/b2b";
 
 // ── Catálogos previsionales Chile 2025 ─────────────────────────────────────
@@ -216,7 +217,7 @@ export default function NuevoTrabajadorPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           
           {/* IDENTIFICACIÓN */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={UserPlus} title="1. IDENTIFICACIÓN BÁSICA" />
             
             <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
@@ -259,10 +260,10 @@ export default function NuevoTrabajadorPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </B2BPanel>
 
           {/* CONTACTO */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={Phone} title="2. INFORMACIÓN DE CONTACTO" />
             
             <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
@@ -309,10 +310,10 @@ export default function NuevoTrabajadorPage() {
                 <B2BInput name="contactoEmergNombre" placeholder="NOMBRE COMPLETO" value={formData.contactoEmergNombre} onChange={handleChange} />
               </div>
             </div>
-          </div>
+          </B2BPanel>
 
           {/* DATOS CONTRACTUALES */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={Briefcase} title="3. DATOS CONTRACTUALES" />
             
             <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
@@ -361,11 +362,11 @@ export default function NuevoTrabajadorPage() {
                 </B2BSelect>
               </div>
             </div>
-          </div>
+          </B2BPanel>
 
           <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
             {/* BANCARIO */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+            <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
               <SectionTitle icon={CreditCard} title="4. INFO BANCARIA" />
               <div className="space-y-4">
                 <div>
@@ -389,10 +390,10 @@ export default function NuevoTrabajadorPage() {
                   <B2BInput name="numeroCuenta" value={formData.numeroCuenta} onChange={handleChange} />
                 </div>
               </div>
-            </div>
+            </B2BPanel>
 
             {/* PREVISIÓN */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+            <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
               <SectionTitle icon={HeartPulse} title="5. PREVISIÓN Y SALUD" />
               <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
                 <div className="min-w-0">
@@ -437,11 +438,11 @@ export default function NuevoTrabajadorPage() {
                   <B2BInput type="number" name="numeroCargas" value={formData.numeroCargas} onChange={handleChange} />
                 </div>
               </div>
-            </div>
+            </B2BPanel>
           </div>
 
           {/* ADICIONAL */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={FileText} title="6. INFO ADICIONAL" />
             <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-6">
               <div>
@@ -465,7 +466,7 @@ export default function NuevoTrabajadorPage() {
                 />
               </div>
             </div>
-          </div>
+          </B2BPanel>
           
           <div className="flex flex-wrap justify-end gap-4 pt-4">
             <Link href="/dashboard/rrhh/trabajadores">

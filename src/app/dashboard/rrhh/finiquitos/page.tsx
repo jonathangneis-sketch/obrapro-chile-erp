@@ -8,6 +8,7 @@ import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosA
 import type { Finiquito } from "@/types/rrhh";
 import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2, Mail } from "lucide-react";
 import { motion } from "framer-motion";
+import { B2BPanel, B2BButton } from "@/components/b2b";
 import FiniquitoFormModal from "@/components/rrhh/FiniquitoFormModal";
 import FiniquitoMasivoModal from "@/components/rrhh/FiniquitoMasivoModal";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
@@ -144,7 +145,7 @@ function FiniquitosModule() {
 
       {/* HEADER BENTO KPIs — reales, sobre finiquitos cargados */}
       <div className="grid grid-cols-1 @5xl:grid-cols-3 gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+        <B2BPanel relleno="amplio" className="border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
               <UserMinus size={24} />
@@ -153,10 +154,10 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Finiquitos Este Mes</p>
               <p className="text-2xl @6xl:text-3xl font-black tracking-tight mt-1 text-[var(--text-primary)] tabular-nums truncate">{loading ? "—" : kpis.esteMes}</p>
             </div>
-          </div>
-        </div>
+          </div>
+        </B2BPanel>
 
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
+        <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <HandCoins size={24} />
@@ -165,10 +166,10 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Indemnizaciones Totales</p>
               <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-2xl @6xl:text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
             </div>
-          </div>
-        </div>
+          </div>
+        </B2BPanel>
 
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
+        <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <FileWarning size={24} />
@@ -177,8 +178,8 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">Pendientes de Firma</p>
               <p className="text-2xl @6xl:text-3xl font-black text-[var(--status-error)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : kpis.pendientesFirma}</p>
             </div>
-          </div>
-        </div>
+          </div>
+        </B2BPanel>
       </div>
 
       <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">
@@ -193,31 +194,28 @@ function FiniquitosModule() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button
+          <B2BButton
+            variant="outline"
             onClick={() => setShowMasivo(true)}
             disabled={!organizationId}
             title="Finiquita de una vez a toda la dotación activa de una obra que está cerrando"
-            className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] disabled:opacity-50 text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-sm transition-all"
           >
             <UserMinus size={16} />
             Finiquito Masivo por Obra
-          </button>
-          <button
+          </B2BButton>
+          <B2BButton
+            variant="primary"
             onClick={() => setShowForm(true)}
             disabled={!organizationId}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--status-info)] disabled:opacity-50 text-[var(--bg-surface)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
           >
             <Plus size={16} strokeWidth={3} />
             Calcular Finiquito
-          </button>
+          </B2BButton>
         </div>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
-      >
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <B2BPanel relleno="ninguno" className="overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
@@ -326,6 +324,7 @@ function FiniquitosModule() {
             </div>
           )}
         </div>
+        </B2BPanel>
       </motion.div>
 
       <FiniquitoFormModal
