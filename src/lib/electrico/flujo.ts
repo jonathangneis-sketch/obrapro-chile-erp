@@ -102,7 +102,7 @@ export function plantillaPorId(
 
 export interface EstadoFlujoElectrico {
   flujo: EstadoFlujo;
-  licencia: ClaseInstalador;
+  licencia: ClaseInstalador | "";
   /**
    * ¿La instalación tiene alimentadores o subalimentadores (tableros
    * secundarios)? Decide si es tipo F/G (sin alimentadores) o D/E del DS 92
@@ -181,7 +181,7 @@ export function largoAlimentadorM(
 export function estadoElectricoInicial(): EstadoFlujoElectrico {
   return {
     flujo: estadoFlujoInicial(PASOS_ELECTRICO),
-    licencia: "D",
+    licencia: "",
     alimentadores: "",
     distribuidora: "",
     tipoEmpalme: "",

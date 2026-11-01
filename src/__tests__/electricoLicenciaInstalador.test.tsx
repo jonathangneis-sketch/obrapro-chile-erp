@@ -71,10 +71,8 @@ describe("DS 92 art. 7° — qué clase puede cada tipo", () => {
     expect(puedeActuar("D", "D", "ejecutar")).toBe(false);
     expect(puedeActuar("D", "E", "proyectar")).toBe(false);
   });
-  it("clase E: ejecuta F y G, pero no proyecta ni dirige", () => {
-    expect(tiposPermitidos("E", "ejecutar")).toEqual(["F", "G"]);
-    expect(tiposPermitidos("E", "proyectar")).toEqual([]);
-    expect(tiposPermitidos("E", "dirigir")).toEqual([]);
+  it("no existe la clase E en Chile: normalizarClaseInstalador('E') devuelve ''", () => {
+    expect(normalizarClaseInstalador("E")).toBe("");
   });
   it("las clases A a D están anidadas: cada una incluye a la siguiente", () => {
     const orden: ClaseInstalador[] = ["A", "B", "C", "D"];
@@ -84,13 +82,13 @@ describe("DS 92 art. 7° — qué clase puede cada tipo", () => {
         expect(mayor).toContain(t);
     }
   });
-  it("la matriz cubre los 8 tipos y las 5 clases", () => {
+  it("la matriz cubre las 4 clases reglamentarias A, B, C y D", () => {
     const m = matrizAlcance();
-    expect(m.map((f) => f.tipo.id)).toEqual(TIPOS_INSTALACION.map((t) => t.id));
+    expect(m).toHaveLength(4);
+    expect(m.map((f) => f.clase)).toEqual(["A", "B", "C", "D"]);
+    expect(CLASES_INSTALADOR).toHaveLength(4);
+    expect(CLASES_INSTALADOR).toEqual(["D", "C", "B", "A"]);
     expect(TIPOS_INSTALACION).toHaveLength(8);
-    expect(CLASES_INSTALADOR).toHaveLength(5);
-    expect(m.find((f) => f.tipo.id === "F")?.ejecuta.E).toBe(true);
-    expect(m.find((f) => f.tipo.id === "F")?.proyecta.E).toBe(false);
   });
 });
 
@@ -209,17 +207,10 @@ describe("evaluación del proyecto — art. 6° (ejemplos manuales)", () => {
     expect(r.estado).toBe("excede");
   });
 
-  it("la clase E nunca firma un proyecto: no proyecta ni dirige", () => {
-    const r = evaluar({ clase: "E" });
-    expect(r.estado).toBe("excede");
-    expect(r.mensaje).toContain("no puede proyectarlas ni dirigirlas");
-  });
-
-  it("la clase E ejecutando una instalación F/G está dentro; ejecutando una D/E no", () => {
-    expect(evaluar({ clase: "E", rol: "ejecutar" }).estado).toBe("dentro");
-    expect(
-      evaluar({ clase: "E", rol: "ejecutar", alimentadores: true }).estado,
-    ).toBe("excede");
+  it("si la clase viene vacía o inexistente se evalúa como sin datos y pide declarar A, B, C o D", () => {
+    const r = evaluar({ clase: normalizarClaseInstalador("E") });
+    expect(r.estado).toBe("sin-datos");
+    expect(r.mensaje).toContain("Declara la clase de licencia (A, B, C o D)");
   });
 });
 
@@ -361,10 +352,10 @@ describe("invariantes", () => {
       }
   });
 
-  it("una clase guardada desconocida cae en D", () => {
-    expect(normalizarClaseInstalador("Z")).toBe("D");
-    expect(normalizarClaseInstalador(undefined)).toBe("D");
-    expect(normalizarClaseInstalador("E")).toBe("E");
+  it("una clase guardada desconocida o inexistente se normaliza a vacía", () => {
+    expect(normalizarClaseInstalador("Z")).toBe("");
+    expect(normalizarClaseInstalador(undefined)).toBe("");
+    expect(normalizarClaseInstalador("E")).toBe("");
   });
 });
 
@@ -385,6 +376,7 @@ describe("tipo de proyecto → riesgo del tipo C", () => {
 describe("flujo eléctrico y licencia", () => {
   const estadoBase = () => {
     const e = estadoElectricoInicial();
+    e.licencia = "D";
     e.flujo = { ...e.flujo, plantilla: "vivienda-nueva" };
     e.tensionEmpalme = "baja";
     return e;
@@ -439,7 +431,7 @@ describe("flujo eléctrico y licencia", () => {
     expect(pendientesTipo(e)).toEqual([]);
   });
 
-  it("estados guardados sin el campo quedan «sin declarar»; la clase E se conserva", () => {
+  it("estados guardados sin el campo quedan «sin declarar»; la clase E inexistente se normaliza a vacía", () => {
     expect(normalizarEstadoElectrico({ licencia: "C" }).alimentadores).toBe("");
     expect(normalizarEstadoElectrico({ alimentadores: "si" }).alimentadores).toBe(
       "si",
@@ -447,7 +439,7 @@ describe("flujo eléctrico y licencia", () => {
     expect(normalizarEstadoElectrico({ alimentadores: "x" }).alimentadores).toBe(
       "",
     );
-    expect(normalizarEstadoElectrico({ licencia: "E" }).licencia).toBe("E");
+    expect(normalizarEstadoElectrico({ licencia: "E" }).licencia).toBe("");
   });
 
   it("ambiente explosivo exige clase B como mínimo", () => {
@@ -475,9 +467,9 @@ describe("panel de alcance", () => {
     expect(html).toContain("Licencia del instalador");
     expect(html).toContain("No alcanza");
     expect(html).toContain("clase C");
-    expect(html).toContain("Tipo G");
-    expect(html).toContain("Solo ejecuta");
+    expect(html).toContain("Clase D");
     expect(html).toContain("DS 92");
+    expect(html).not.toContain("Clase E");
   });
 
   it("sin potencia no afirma ningún requerimiento", () => {
@@ -488,6 +480,18 @@ describe("panel de alcance", () => {
       />,
     );
     expect(html).not.toContain("exige como mínimo");
-    expect(html).toContain("Sin potencia declarada");
+    expect(html).toContain("Por declarar");
+  });
+
+  it("con licencia vacía muestra mensaje informativo sin error", () => {
+    const html = renderToStaticMarkup(
+      <AlcanceLicencia
+        licencia=""
+        evaluacion={evaluarLicenciaElectrica({ ...base, clase: "" })}
+      />,
+    );
+    expect(html).toContain("Declara la clase de licencia");
+    expect(html).toContain("Por declarar");
+    expect(html).not.toContain("Clase E");
   });
 });

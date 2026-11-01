@@ -1,18 +1,11 @@
 /**
  * Licencia del instalador eléctrico: qué clase puede proyectar, ejecutar o
- * dirigir cada tipo de instalación (DS 92/1983, Reglamento de Instaladores
- * Eléctricos y de Electricistas de Recintos de Espectáculos Públicos).
+ * dirigir cada tipo de instalación (DS 92/1983 arts. 6° y 7°; DS 8/2019 art. 8°;
+ * RIC N°18 numeral 5.2 y RIC N°19 numeral 9.1.4).
  *
- * Lógica pura y única fuente para la pantalla, los avisos de las memorias y los
- * pendientes del flujo.
+ * En Chile solo existen las clases A, B, C y D (verificado en la SEC el 1-nov-2026).
  *
- * FUENTE (arts. 6° y 7°): texto del decreto publicado por la SEC
- * (sec.cl, transparencia activa). Está transcrito aquí tal cual lo entrega esa
- * publicación; falta cotejarlo con el texto consolidado vigente (BCN / Diario
- * Oficial). Por eso toda salida lleva `FUENTE_LICENCIA` y, cuando algo depende
- * de un dato que la app no tiene, el resultado es «verificar», nunca «dentro».
- *
- * Clasificación del art. 6° (instalaciones):
+ * Clasificación del art. 6° (tipos de instalación):
  *   A  alta y baja tensión, sin límite de potencia.
  *   B  baja tensión, hasta 500 kW de potencia instalada.
  *   C  con riesgo de explosión o incendio, o para espectáculos públicos o de
@@ -25,18 +18,19 @@
  *   G  calefacción y fuerza motriz en baja tensión, hasta 5 kW totales, sin
  *      alimentadores.
  *
- * Art. 7° (quién puede proyectar, ejecutar o dirigir):
- *   clase A → todos; B → B, C2, D, E, F, G; C → D, E, F, G; D → F, G;
- *   clase E → solo ejecutar F y G (no proyecta ni dirige).
+ * Art. 7° (alcance por clase para proyectar, ejecutar o dirigir):
+ *   clase A → todos (A, B, C1, C2, D, E, F, G);
+ *   clase B → B, C2, D, E, F, G;
+ *   clase C → D, E, F, G;
+ *   clase D → F, G.
  */
 
-export type ClaseInstalador = "A" | "B" | "C" | "D" | "E";
+export type ClaseInstalador = "A" | "B" | "C" | "D";
 export type TipoInstalacionSEC = "A" | "B" | "C1" | "C2" | "D" | "E" | "F" | "G";
 export type RolInstalador = "proyectar" | "ejecutar" | "dirigir";
 
-/** Mayor a menor alcance; la E queda al final: solo ejecuta F y G. */
+/** Mayor a menor alcance: D, C, B, A. */
 export const CLASES_INSTALADOR: readonly ClaseInstalador[] = [
-  "E",
   "D",
   "C",
   "B",
@@ -44,11 +38,10 @@ export const CLASES_INSTALADOR: readonly ClaseInstalador[] = [
 ];
 
 export const FUENTE_LICENCIA =
-  "DS 92/1983, arts. 6° y 7° (texto publicado por la SEC; cotejar con la versión consolidada vigente)";
+  "Clases A, B, C y D según la SEC (verificado el 1-nov-2026) y DS 92/1983 arts. 6° y 7°; DS 8/2019 art. 8°, RIC N°18 5.2 y RIC N°19 9.1.4 remiten a ellas. Cotejar con el texto consolidado de la BCN.";
 
 export interface DefinicionTipoInstalacion {
   id: TipoInstalacionSEC;
-  /** Nombre corto para tablas. */
   nombre: string;
   descripcion: string;
 }
@@ -108,18 +101,13 @@ const PROYECTA: Record<ClaseInstalador, readonly TipoInstalacionSEC[]> = {
   B: ["B", "C2", "D", "E", "F", "G"],
   C: ["D", "E", "F", "G"],
   D: ["F", "G"],
-  E: [],
 };
 
-/** La clase E solo ejecuta; el resto ejecuta lo mismo que proyecta. */
-const EJECUTA: Record<ClaseInstalador, readonly TipoInstalacionSEC[]> = {
-  ...PROYECTA,
-  E: ["F", "G"],
-};
+const EJECUTA: Record<ClaseInstalador, readonly TipoInstalacionSEC[]> = PROYECTA;
 
 export function tiposPermitidos(
   clase: ClaseInstalador,
-  rol: RolInstalador,
+  rol: RolInstalador = "proyectar",
 ): readonly TipoInstalacionSEC[] {
   return rol === "ejecutar" ? EJECUTA[clase] : PROYECTA[clase];
 }
@@ -127,20 +115,19 @@ export function tiposPermitidos(
 export function puedeActuar(
   clase: ClaseInstalador,
   tipo: TipoInstalacionSEC,
-  rol: RolInstalador,
+  rol: RolInstalador = "proyectar",
 ): boolean {
   return tiposPermitidos(clase, rol).includes(tipo);
 }
 
-/** Lee una clase guardada; cualquier otro valor cae en la más restrictiva que firma proyectos (D). */
-export function normalizarClaseInstalador(valor: unknown): ClaseInstalador {
-  return valor === "A" ||
-    valor === "B" ||
-    valor === "C" ||
-    valor === "D" ||
-    valor === "E"
+/**
+ * Normaliza una clase de instalador: solo A, B, C o D.
+ * Cualquier otro valor (incluyendo la inexistente clase E) retorna "" (sin declarar).
+ */
+export function normalizarClaseInstalador(valor: unknown): ClaseInstalador | "" {
+  return valor === "A" || valor === "B" || valor === "C" || valor === "D"
     ? valor
-    : "D";
+    : "";
 }
 
 const ALCANCE_CORTO: Record<ClaseInstalador, string> = {
@@ -148,37 +135,42 @@ const ALCANCE_CORTO: Record<ClaseInstalador, string> = {
   B: "baja tensión hasta 500 kW (incluye riesgo de explosión o incendio y espectáculos en baja tensión)",
   C: "alumbrado hasta 100 kW y calefacción y fuerza motriz hasta 50 kW, en baja tensión",
   D: "alumbrado hasta 10 kW y calefacción y fuerza motriz hasta 5 kW, en baja tensión, sin alimentadores",
-  E: "solo ejecutar alumbrado hasta 10 kW y calefacción y fuerza hasta 5 kW, sin alimentadores; no proyecta ni dirige",
 };
 
 export function alcanceClase(clase: ClaseInstalador): string {
   return ALCANCE_CORTO[clase];
 }
 
+const ETIQUETA_OPCION: Record<ClaseInstalador, string> = {
+  A: "Clase A · Proyecta, ejecuta y dirige en alta y baja tensión sin límite de potencia",
+  B: "Clase B · Baja tensión hasta 500 kW",
+  C: "Clase C · Baja tensión hasta 100 kW alumbrado y 50 kW fuerza/clima",
+  D: "Clase D · Alumbrado hasta 10 kW y fuerza/clima hasta 5 kW sin alimentadores",
+};
+
 export function etiquetaClaseInstalador(clase: ClaseInstalador): string {
-  return `Clase ${clase} · ${ALCANCE_CORTO[clase]}`;
+  return ETIQUETA_OPCION[clase];
 }
+
+export const REQUISITO_TITULO: Record<ClaseInstalador, string> = {
+  A: "Ingeniero Civil Electricista o Ingeniero de Ejecución Electricista (o equivalente)",
+  B: "Técnico Electricista (o equivalente)",
+  C: "Técnico Electricista (o equivalente)",
+  D: "Técnico medio en electricidad o capacitación calificada (DS 92 art. 8°)",
+};
 
 // ─── Evaluación del proyecto ─────────────────────────────────────────────────
 
-/** ¿Hay riesgo de explosión o incendio / espectáculos públicos (tipo C)? */
 export type RiesgoDS92 = "si" | "posible" | "no";
 
 export interface EntradaLicencia {
-  clase: ClaseInstalador;
-  /** Potencia instalada total (kW). */
+  clase: ClaseInstalador | "";
   potenciaKw: number;
-  /** Alumbrado y enchufes (kW); `undefined` = sin desglose. */
   alumbradoKw?: number;
-  /** Calefacción y fuerza motriz (kW); `undefined` = sin desglose. */
   fuerzaKw?: number;
-  /** Empalme en media tensión; `null` = sin declarar. */
   mediaTension: boolean | null;
-  /** Desde el tipo de proyecto. */
   riesgo: RiesgoDS92;
-  /** ¿La instalación tiene alimentadores o subalimentadores? `null` = sin declarar. */
   alimentadores: boolean | null;
-  /** Por defecto, el proyecto lo firma quien proyecta o dirige. */
   rol?: RolInstalador;
 }
 
@@ -190,36 +182,28 @@ export type IncertidumbreLicencia =
 
 export interface EvaluacionLicenciaElectrica {
   estado: EstadoLicenciaElectrica;
-  /** Clase mínima que firma el proyecto en el mejor de los casos posibles (null sin datos). */
   claseMinima: ClaseInstalador | null;
-  /** Clase mínima si los datos por confirmar resultan en contra (igual a `claseMinima` si no hay dudas). */
   claseMaxima: ClaseInstalador | null;
-  /** Tipos de instalación (art. 6°) que resultan con lo declarado. */
   tipos: TipoInstalacionSEC[];
   incertidumbres: IncertidumbreLicencia[];
-  /** Hechos de la evaluación, uno por línea, para mostrar el razonamiento. */
   detalle: string[];
-  /** Supuestos que la app hizo porque el dato no existe. */
   supuestos: string[];
-  /** Texto corto para junto al resultado; vacío si no hay nada que avisar. */
   mensaje: string;
   fuente: string;
 }
 
-/** Clase mínima (entre A–D) que proyecta un tipo. */
-const CLASE_MINIMA_DE_TIPO: Record<TipoInstalacionSEC, "A" | "B" | "C" | "D"> =
-  {
-    A: "A",
-    C1: "A",
-    B: "B",
-    C2: "B",
-    D: "C",
-    E: "C",
-    F: "D",
-    G: "D",
-  };
+const CLASE_MINIMA_DE_TIPO: Record<TipoInstalacionSEC, ClaseInstalador> = {
+  A: "A",
+  C1: "A",
+  B: "B",
+  C2: "B",
+  D: "C",
+  E: "C",
+  F: "D",
+  G: "D",
+};
 
-const ORDEN_CLASE: Record<"A" | "B" | "C" | "D", number> = {
+const ORDEN_CLASE: Record<ClaseInstalador, number> = {
   D: 0,
   C: 1,
   B: 2,
@@ -228,8 +212,8 @@ const ORDEN_CLASE: Record<"A" | "B" | "C" | "D", number> = {
 
 function claseMinimaDeTipos(
   tipos: readonly TipoInstalacionSEC[],
-): "A" | "B" | "C" | "D" {
-  return tipos.reduce<"A" | "B" | "C" | "D">((acc, t) => {
+): ClaseInstalador {
+  return tipos.reduce<ClaseInstalador>((acc, t) => {
     const c = CLASE_MINIMA_DE_TIPO[t];
     return ORDEN_CLASE[c] > ORDEN_CLASE[acc] ? c : acc;
   }, "D");
@@ -245,11 +229,9 @@ interface Escenario {
   mediaTension: boolean;
   riesgo: boolean;
   alimentadores: boolean;
-  /** Dónde se cuenta la potencia sin clasificar (`ninguno` = no hay). */
   residuo: "alumbrado" | "fuerza" | "ninguno";
 }
 
-/** Tipos de instalación que resultan en un escenario concreto (sin dudas). */
 function tiposDeEscenario(
   e: Escenario,
   potenciaKw: number,
@@ -267,7 +249,6 @@ function tiposDeEscenario(
   const alumbradoFueraDeD = a > KW_D_MAX;
   const fuerzaFueraDeE = f > KW_E_MAX;
   if (alumbradoFueraDeD || fuerzaFueraDeE) {
-    // Pasa de los topes de D o E: es una instalación de baja tensión tipo B.
     return ["B"];
   }
   if (a > 0) tipos.push(a <= KW_F_MAX && !e.alimentadores ? "F" : "D");
@@ -286,7 +267,6 @@ function combinaciones(
     entrada.riesgo === "posible" ? [false, true] : [entrada.riesgo === "si"];
   const alim =
     entrada.alimentadores === null ? [false, true] : [entrada.alimentadores];
-  // La potencia sin clasificar siempre pertenece a alguna de las dos categorías.
   const residuo: Escenario["residuo"][] = hayResiduo
     ? ["alumbrado", "fuerza"]
     : ["ninguno"];
@@ -301,18 +281,9 @@ function combinaciones(
 
 const TOLERANCIA_KW = 0.05;
 
-/**
- * Evalúa si la clase elegida puede proyectar (o ejecutar) el proyecto.
- *
- * Calcula todos los casos compatibles con lo declarado y toma el mínimo y el
- * máximo de clase exigida: si la clase elegida cubre el peor caso es «dentro»;
- * si no cubre ni el mejor, «excede»; en medio, «verificar». Nunca da «dentro»
- * apoyándose en un supuesto.
- */
 export function evaluarLicenciaElectrica(
   entrada: EntradaLicencia,
 ): EvaluacionLicenciaElectrica {
-  const rol = entrada.rol ?? "proyectar";
   if (!Number.isFinite(entrada.potenciaKw) || entrada.potenciaKw <= 0) {
     return {
       estado: "sin-datos",
@@ -352,7 +323,6 @@ export function evaluarLicenciaElectrica(
   if (entrada.alimentadores === null) incertidumbres.push("alimentadores");
   if (hayResiduo) incertidumbres.push("circuitos-sin-clasificar");
 
-  // Tipos "representativos": los del caso más exigente (el que fija `max`).
   const peor = resultados.find((r) => r.clase === max) ?? resultados[0];
   const tipos = peor.tipos;
 
@@ -390,25 +360,26 @@ export function evaluarLicenciaElectrica(
     );
   }
 
+  if (!entrada.clase) {
+    return {
+      estado: "sin-datos",
+      claseMinima: min,
+      claseMaxima: max,
+      tipos,
+      incertidumbres,
+      detalle,
+      supuestos,
+      mensaje: "Declara la clase de licencia (A, B, C o D).",
+      fuente: FUENTE_LICENCIA,
+    };
+  }
+
   let estado: EstadoLicenciaElectrica;
   let mensaje = "";
-  const claseOrden = (c: ClaseInstalador): number =>
-    c === "E" ? -1 : ORDEN_CLASE[c];
 
-  if (entrada.clase === "E" && rol !== "ejecutar") {
-    estado = "excede";
-    mensaje = `La clase E solo puede ejecutar instalaciones tipo F y G; no puede proyectarlas ni dirigirlas (DS 92 art. 7°). Este proyecto requiere como mínimo clase ${min}${max !== min ? ` y hasta clase ${max}` : ""}.`;
-  } else if (rol === "ejecutar" && entrada.clase === "E") {
-    // La E ejecuta F y G: vale si todos los casos posibles son F/G.
-    const todosFG = resultados.every((r) => r.tipos.every((t) => t === "F" || t === "G"));
-    const algunoFG = resultados.some((r) => r.tipos.every((t) => t === "F" || t === "G"));
-    estado = todosFG ? "dentro" : algunoFG ? "verificar" : "excede";
-    if (estado === "excede") {
-      mensaje = `La clase E solo ejecuta tipos F y G; este proyecto requiere clase ${min} o superior.`;
-    }
-  } else if (claseOrden(entrada.clase) >= ORDEN_CLASE[max]) {
+  if (ORDEN_CLASE[entrada.clase] >= ORDEN_CLASE[max]) {
     estado = "dentro";
-  } else if (claseOrden(entrada.clase) < ORDEN_CLASE[min]) {
+  } else if (ORDEN_CLASE[entrada.clase] < ORDEN_CLASE[min]) {
     estado = "excede";
     mensaje = `Con ${fmt(potencia)} kW el proyecto requiere como mínimo licencia clase ${min}${max !== min ? ` (hasta ${max} según lo que falta declarar)` : ""}; la clase ${entrada.clase} solo puede proyectar ${listaTipos(PROYECTA[entrada.clase])} (DS 92 arts. 6° y 7°).`;
   } else {
@@ -455,22 +426,23 @@ function condicionFavorable(
     : `lo declarado se mantiene (clase ${entrada.clase})`;
 }
 
-// ─── Matriz de alcance, para mostrar el cuadro completo ──────────────────────
+// ─── Matriz de alcance (4 clases: A, B, C, D) ──────────────────────────────
 
 export interface FilaAlcance {
-  tipo: DefinicionTipoInstalacion;
-  proyecta: Record<ClaseInstalador, boolean>;
-  ejecuta: Record<ClaseInstalador, boolean>;
+  clase: ClaseInstalador;
+  nombre: string;
+  tipos: readonly TipoInstalacionSEC[];
+  alcance: string;
+  requisito: string;
 }
 
 export function matrizAlcance(): FilaAlcance[] {
-  return TIPOS_INSTALACION.map((tipo) => ({
-    tipo,
-    proyecta: Object.fromEntries(
-      CLASES_INSTALADOR.map((c) => [c, PROYECTA[c].includes(tipo.id)]),
-    ) as Record<ClaseInstalador, boolean>,
-    ejecuta: Object.fromEntries(
-      CLASES_INSTALADOR.map((c) => [c, EJECUTA[c].includes(tipo.id)]),
-    ) as Record<ClaseInstalador, boolean>,
+  const clases: ClaseInstalador[] = ["A", "B", "C", "D"];
+  return clases.map((clase) => ({
+    clase,
+    nombre: `Clase ${clase}`,
+    tipos: PROYECTA[clase],
+    alcance: ALCANCE_CORTO[clase],
+    requisito: REQUISITO_TITULO[clase],
   }));
 }
