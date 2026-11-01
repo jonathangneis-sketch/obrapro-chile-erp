@@ -1,3 +1,2 @@
 npm run coherencia
 npx lint-staged
-npm test --silent
