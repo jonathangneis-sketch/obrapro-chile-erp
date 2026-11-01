@@ -70,7 +70,7 @@ export default function PasoDocumentosGas({
           profesional: datosProyecto.profesionales[0]?.nombre || "Proyectista",
           bomData: [],
         });
-        doc.save(`Memoria_Gas_DS66_${projectId}.pdf`);
+        await doc.save(`Memoria_Gas_DS66_${projectId}.pdf`);
         toast.success("Memoria técnica generada localmente");
       }
     } catch (err) {

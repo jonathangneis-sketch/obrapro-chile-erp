@@ -100,10 +100,11 @@ export function construirFilasAP(ap?: RedAPResult | null): string[][] {
   return (ap?.tramoResults ?? []).map((t) => {
     const tramo = typeof t.tramo === "object" && t.tramo ? t.tramo : ({} as Record<string, unknown>);
     const nombre = String(tramo.nombre ?? (typeof t.tramo === "string" ? t.tramo : "Tramo"));
-    const long = tramo.longitudM ?? (t as Record<string, unknown>).longitudM;
-    const diam = tramo.diametroInteriorMm ?? (t as Record<string, unknown>).diametroInteriorMm;
-    const mat = String(tramo.material ?? (t as Record<string, unknown>).material ?? "-");
-    const qmp = tramo.qmpLmin ?? (t as Record<string, unknown>).qmpLmin;
+    const recT = t as unknown as Record<string, unknown>;
+    const long = tramo.longitudM ?? recT.longitudM;
+    const diam = tramo.diametroInteriorMm ?? recT.diametroInteriorMm;
+    const mat = String(tramo.material ?? recT.material ?? "-");
+    const qmp = tramo.qmpLmin ?? recT.qmpLmin;
     return [
       nombre,
       fNum(long, 1),

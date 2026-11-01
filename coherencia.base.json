@@ -7,7 +7,7 @@
   "paginasDashboardSinEncabezado": 44,
   "tsxSobre800Lineas": 41,
   "tsxSobre400Lineas": 120,
-  "archivosImportanJsPdf": 13,
+  "archivosImportanJsPdf": 9,
   "archivosImportanReactPdf": 26,
   "importacionesJsPdfFueraCapaPdf": 3,
   "anyExplicitos": 171,
@@ -16,10 +16,10 @@
   "fechasConToLocaleDateString": 0,
   "pantallasConMarcadoresDemo": 32,
   "textoProveedorIaEnUi": 0,
-  "marcadoresDeProduccion": 196,
+  "marcadoresDeProduccion": 193,
   "importacionesFirestoreEnUi": 13,
   "modalesHechosAMano": 6,
-  "botonesCrudos": 571,
+  "botonesCrudos": 568,
   "panelesConRellenoSuelto": 0,
   "tarjetasAMano": 375
 }
