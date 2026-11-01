@@ -850,10 +850,47 @@ service cloud.firestore {
       // dentro de la transacción: es la traza de auditoría y no se edita.
       allow write: if coleccion != 'partes_diarios'
         && coleccion != 'recepciones_oc'
+        && coleccion != 'adicionales'
         && !coleccion.matches('asistente_.*')
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
+    }
+
+    // Adicionales de obra pactados con el mandante (Oleada 4):
+    // Solo pasan a 'aprobado' si el usuario tiene rol administrador o director de obra.
+    match /proyectos/{proyectoId}/adicionales/{adicionalId} {
+      allow read: if isMiembro(
+        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+      );
+      allow create: if esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+      ) && (
+        request.resource.data.estado != 'aprobado' ||
+        tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'administrador', 'director_obra'])
+      );
+      allow update: if esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+      ) && (
+        request.resource.data.estado == resource.data.estado ||
+        request.resource.data.estado != 'aprobado' ||
+        tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'administrador', 'director_obra'])
+      );
+      allow delete: if esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+      ) && resource.data.estado != 'aprobado';
+    }
+
+    // Historial append-only de precios unitarios de presupuestos (Oleada 4):
+    // Nadie edita ni borra documentos de historialPrecios (solo create).
+    match /presupuestos/{presupuestoId}/historialPrecios/{historialId} {
+      allow read: if isMiembro(
+        get(/databases/$(database)/documents/presupuestos/$(presupuestoId)).data.organizationId
+      );
+      allow create: if esOwnerOEditor(
+        get(/databases/$(database)/documents/presupuestos/$(presupuestoId)).data.organizationId
+      );
+      allow update, delete: if false;
     }
 
     // Parte diario: lectura transversal por organizationId para collectionGroup;

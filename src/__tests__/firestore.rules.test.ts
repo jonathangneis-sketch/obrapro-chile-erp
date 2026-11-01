@@ -1702,4 +1702,255 @@ describe("ObraPro Firestore Security Rules", () => {
       );
     });
   });
+
+  describe("Trazabilidad de precios unitarios y adicionales (Oleada 4)", () => {
+    const PROY_A = "proy-oleada4-a";
+    const PRES_A = "pres-oleada4-a";
+
+    beforeEach(async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx.firestore().collection("proyectos").doc(PROY_A).set({
+          nombre: "Edificio Horizonte",
+          organizationId: ORG_A,
+        });
+        await ctx.firestore().collection("presupuestos").doc(PRES_A).set({
+          nombre: "Presupuesto Inicial Horizonte",
+          organizationId: ORG_A,
+        });
+      });
+    });
+
+    describe("presupuestos/{id}/historialPrecios — append-only", () => {
+      it("permite a editor crear un registro de cambio de precio", async () => {
+        await assertSucceeds(
+          ctxEditorA()
+            .collection("presupuestos")
+            .doc(PRES_A)
+            .collection("historialPrecios")
+            .doc("hist-1")
+            .set({
+              partidaId: "part-1",
+              precioAnterior: 50000,
+              precioNuevo: 55000,
+              fecha: "2026-10-30T10:00:00Z",
+              usuarioId: EDITOR_A,
+              motivo: "Reajuste contractual IPC",
+            }),
+        );
+      });
+
+      it("permite a miembro leer el historial de precios", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("presupuestos")
+            .doc(PRES_A)
+            .collection("historialPrecios")
+            .doc("hist-1")
+            .set({
+              partidaId: "part-1",
+              precioAnterior: 50000,
+              precioNuevo: 55000,
+              fecha: "2026-10-30T10:00:00Z",
+              usuarioId: EDITOR_A,
+              motivo: "Reajuste contractual IPC",
+            });
+        });
+
+        await assertSucceeds(
+          ctxLectorA()
+            .collection("presupuestos")
+            .doc(PRES_A)
+            .collection("historialPrecios")
+            .doc("hist-1")
+            .get(),
+        );
+      });
+
+      it("RECHAZA modificar (update) un registro de historial (append-only inmutable)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("presupuestos")
+            .doc(PRES_A)
+            .collection("historialPrecios")
+            .doc("hist-1")
+            .set({
+              partidaId: "part-1",
+              precioAnterior: 50000,
+              precioNuevo: 55000,
+              fecha: "2026-10-30T10:00:00Z",
+              usuarioId: EDITOR_A,
+              motivo: "Reajuste original",
+            });
+        });
+
+        await assertFails(
+          updateDoc(
+            doc(ctxEditorA(), "presupuestos/" + PRES_A + "/historialPrecios/hist-1"),
+            { motivo: "Motivo alterado" },
+          ),
+        );
+      });
+
+      it("RECHAZA borrar (delete) un registro de historial (append-only inmutable)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("presupuestos")
+            .doc(PRES_A)
+            .collection("historialPrecios")
+            .doc("hist-1")
+            .set({
+              partidaId: "part-1",
+              precioAnterior: 50000,
+              precioNuevo: 55000,
+              fecha: "2026-10-30T10:00:00Z",
+              usuarioId: EDITOR_A,
+              motivo: "Reajuste",
+            });
+        });
+
+        await assertFails(
+          ctxEditorA()
+            .collection("presupuestos")
+            .doc(PRES_A)
+            .collection("historialPrecios")
+            .doc("hist-1")
+            .delete(),
+        );
+      });
+    });
+
+    describe("proyectos/{id}/adicionales — aprobacion restringida", () => {
+      const ctxJefeTerreno = () =>
+        testEnv
+          .authenticatedContext("user-jt", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "JEFE_TERRENO",
+          })
+          .firestore();
+
+      const ctxDirectorObra = () =>
+        testEnv
+          .authenticatedContext("user-do", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "GERENTE_PROYECTO",
+          })
+          .firestore();
+
+      it("permite a jefe de terreno registrar un adicional en estado solicitado", async () => {
+        await assertSucceeds(
+          ctxJefeTerreno()
+            .collection("proyectos")
+            .doc(PROY_A)
+            .collection("adicionales")
+            .doc("ad-1")
+            .set({
+              numero: 1,
+              descripcion: "Ampliación de vereda norte",
+              montoNeto: 3500000,
+              fechaPactada: "2026-10-28",
+              estado: "solicitado",
+            }),
+        );
+      });
+
+      it("RECHAZA a jefe de terreno crear un adicional directamente en estado aprobado", async () => {
+        await assertFails(
+          ctxJefeTerreno()
+            .collection("proyectos")
+            .doc(PROY_A)
+            .collection("adicionales")
+            .doc("ad-auto-aprobado")
+            .set({
+              numero: 2,
+              descripcion: "Auto aprobado sin autorización",
+              montoNeto: 5000000,
+              fechaPactada: "2026-10-28",
+              estado: "aprobado",
+            }),
+        );
+      });
+
+      it("RECHAZA a jefe de terreno pasar un adicional solicitado a aprobado", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("proyectos")
+            .doc(PROY_A)
+            .collection("adicionales")
+            .doc("ad-solicitado")
+            .set({
+              numero: 3,
+              descripcion: "Muro perimetral adicional",
+              montoNeto: 7000000,
+              fechaPactada: "2026-10-28",
+              estado: "solicitado",
+            });
+        });
+
+        await assertFails(
+          updateDoc(
+            doc(ctxJefeTerreno(), "proyectos/" + PROY_A + "/adicionales/ad-solicitado"),
+            { estado: "aprobado" },
+          ),
+        );
+      });
+
+      it("PERMITE a director de obra o admin pasar un adicional a aprobado", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("proyectos")
+            .doc(PROY_A)
+            .collection("adicionales")
+            .doc("ad-para-aprobar")
+            .set({
+              numero: 4,
+              descripcion: "Portón corredizo motorizado",
+              montoNeto: 2800000,
+              fechaPactada: "2026-10-28",
+              estado: "solicitado",
+            });
+        });
+
+        await assertSucceeds(
+          updateDoc(
+            doc(ctxDirectorObra(), "proyectos/" + PROY_A + "/adicionales/ad-para-aprobar"),
+            { estado: "aprobado", aprobadoPor: "user-do" },
+          ),
+        );
+      });
+
+      it("RECHAZA borrar un adicional que ya fue aprobado", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("proyectos")
+            .doc(PROY_A)
+            .collection("adicionales")
+            .doc("ad-aprobado-firme")
+            .set({
+              numero: 5,
+              descripcion: "Cámara desgrasadora adicional",
+              montoNeto: 1800000,
+              fechaPactada: "2026-10-28",
+              estado: "aprobado",
+            });
+        });
+
+        await assertFails(
+          ctxDirectorObra()
+            .collection("proyectos")
+            .doc(PROY_A)
+            .collection("adicionales")
+            .doc("ad-aprobado-firme")
+            .delete(),
+        );
+      });
+    });
+  });
 });

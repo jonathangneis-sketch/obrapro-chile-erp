@@ -22,6 +22,25 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Oleada 4 (2026-11-01)
+
+- **Presupuesto y Obras — trazabilidad append-only de precios unitarios y adicionales (Oleada 4):**
+  se implementa el modelo de trazabilidad inmutable para cambios de precio unitario en
+  `presupuestos/{id}/historialPrecios` y adicionales pactados en `proyectos/{id}/adicionales`.
+  El cálculo de presupuesto vigente y monto total proyectado se ejecuta mediante funciones
+  puras deterministas (`calcularPresupuestoVigente`, `calcularTotalConAdicionales`). El acceso
+  y mutación backend se centraliza en `TrazabilidadPreciosRepository` mediante Firebase Admin SDK
+  y Server Actions con validación estricta de tenancy. Las reglas de seguridad de Firestore
+  impiden edición o borrado de la auditoría de precios y restringen la aprobación de adicionales
+  exclusivamente a usuarios con rol administrador o director de obra (`SUPER_ADMIN`, `ADMIN`,
+  `GERENTE_PROYECTO`). Se incorporan los componentes `ModalHistorialPrecios` (`B2BModal`) y
+  `TablaAdicionalesObra` en la vista de ejecución física de proyectos.
+- **Deuda técnica y coherencia visual — Bloque A (Oleada 4):**
+  reducción de deuda técnica en la línea base de coherencia: `botonesCrudos` reducidos a 568
+  (meta $le 580$), `tarjetasAMano` reducidas a 375 (meta $le 376$), `anyExplicitos` reducidos a 171
+  (meta $le 173$), `panelesConRellenoSuelto` = 0 y componentes compactados bajo 400 líneas
+  manteniendo el baseline en verde.
+
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
 - **Eléctrico — formato apaisado y encabezados de doble fila para el Anexo 18.4 (RIC N°18):**

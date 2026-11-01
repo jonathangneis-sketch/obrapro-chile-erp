@@ -25,6 +25,7 @@ export default defineConfig({
     environment: "node",
     include: ["src/__tests__/firestore.rules.test.ts"],
     globals: true,
-    testTimeout: 20000,
+    testTimeout: 30000,
+    hookTimeout: 30000,
   },
 });

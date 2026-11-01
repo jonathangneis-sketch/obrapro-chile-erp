@@ -240,6 +240,23 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   `herramientas/{herramienta}/alertas_motor/{tipoAviso}` con `descartadoPor` y
   `descartadoEn`; descartar un aviso no modifica el resultado guardado.
 
+- `presupuestos/{id}/historialPrecios` — trazabilidad append-only de modificaciones
+  en precios unitarios de partidas (Oleada 4). Campos: `partidaId`, `precioAnterior`,
+  `precioNuevo`, `fecha` (ISO-8601), `usuarioId`, `motivo` (mínimo 5 caracteres de
+  justificación contractual) y `respaldoUrl?` (enlace al PDF de respaldo o adenda).
+  **Invariante de integridad:** nadie edita ni borra documentos de esta subcolección
+  (`allow update, delete: if false`). Solo se muta vía Firebase Admin SDK o create directo.
+  El presupuesto vigente se deriva determinísticamente aplicando el historial cronológico
+  sobre las partidas base.
+- `proyectos/{id}/adicionales` — registro de obras extraordinarias y adicionales pactados
+  con el mandante (Oleada 4). Campos: `numero` (entero secuencial positivo), `descripcion`,
+  `montoNeto` ($ CLP), `fechaPactada` (ISO-8601), `estado` (`solicitado` | `aprobado` | `rechazado`),
+  `actaPdfUrl?` y `aprobadoPor?`.
+  **Regla de gobernanza:** los adicionales solo pueden pasar a estado `aprobado` si el
+  usuario autenticado posee rol `administrador` o `director_obra` (`SUPER_ADMIN`, `ADMIN` o
+  `GERENTE_PROYECTO`). Un adicional aprobado no puede ser eliminado desde el cliente.
+  Solo los adicionales en estado `aprobado` computan al monto neto total contractual de la obra.
+
 **Excepción pragmática documentada:** `proyectos/{id}` vive en raíz (no bajo
 `organizaciones/`) con campo `organizationId`. Migrar sus ~27 puntos de uso no
 paga el costo. Es la segunda raíz de agregado del sistema y la única excepción.
