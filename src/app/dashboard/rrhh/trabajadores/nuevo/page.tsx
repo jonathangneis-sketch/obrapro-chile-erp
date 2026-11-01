@@ -118,14 +118,14 @@ export default function NuevoTrabajadorPage() {
     try {
       const afpSeleccionada = AFPS.find(a => a.value === formData.afp);
 
-      const dataToSave = {
+      const dataToSave: Omit<Trabajador, "id" | "organizationId"> = {
         rut: formData.rut,
         nombres: formData.nombres.trim(),
         apellidos: formData.apellidos.trim(),
-        fechaNacimiento: formData.fechaNacimiento || null,
+        ...(formData.fechaNacimiento ? { fechaNacimiento: Timestamp.fromDate(new Date(`${formData.fechaNacimiento}T12:00:00Z`)) } : {}),
         nacionalidad: formData.nacionalidad,
-        estadoCivil: formData.estadoCivil,
-        sexo: formData.sexo,
+        ...(formData.estadoCivil ? { estadoCivil: formData.estadoCivil as Trabajador["estadoCivil"] } : {}),
+        ...(formData.sexo ? { sexo: formData.sexo as Trabajador["sexo"] } : {}),
         genero: formData.genero,
         
         // Contacto en el NIVEL SUPERIOR de la ficha, como define `Trabajador`
@@ -152,19 +152,16 @@ export default function NuevoTrabajadorPage() {
         cargoId: formData.cargoId,
         tipoContrato: formData.tipoContrato,
         sueldoBase: Number(formData.sueldoBase) || 0,
-        colacion: Number(formData.colacion) || 0,
-        movilizacion: Number(formData.movilizacion) || 0,
-        fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
+                        fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
         estado: formData.estado,
 
         afp: formData.afp,
-        tasaAfp: afpSeleccionada?.tasa ?? 11.27,
-        prevision: formData.prevision,
-        mutual: formData.mutual,
+                prevision: formData.prevision as Trabajador["prevision"],
+        mutual: formData.mutual as Trabajador["mutual"],
         planSalud: formData.prevision === "isapre" ? (formData.nombreIsapre || "Isapre") : "Fonasa",
         valorPlanSalud: Number(formData.valorPlanSalud) || 0,
         asignacionFamiliar: { tramo: "NO", numeroCargas: Number(formData.numeroCargas) || 0 },
-        proyectoId: formData.proyectoId || null,
+        ...(formData.proyectoId.trim() ? { proyectoId: formData.proyectoId.trim() } : {}),
 
         datosBancarios: {
           banco: formData.banco,
@@ -172,11 +169,12 @@ export default function NuevoTrabajadorPage() {
           numeroCuenta: formData.numeroCuenta
         },
 
+        seguridad: { tieneODI: false, eppEntregado: false },
         acercaDe: formData.acercaDe,
         alergiasEnfermedades: formData.alergiasEnfermedades
       };
 
-      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, dataToSave as unknown as Omit<Trabajador, "id" | "organizationId">);
+      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, dataToSave);
       toast.success("Trabajador registrado exitosamente");
       router.push("/dashboard/rrhh/trabajadores");
       router.refresh(); 

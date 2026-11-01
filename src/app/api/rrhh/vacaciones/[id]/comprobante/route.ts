@@ -74,14 +74,9 @@ export async function GET(
         rut: org.rut,
         razonSocial: org.razonSocial,
         giro: org.giro,
-        direccion: org.direccion,
-        comuna: org.comuna,
-        telefono: org.telefono,
-        email: org.email,
-        representante: org.representante,
-        rutRepresentante: org.rutRepresentante,
-        cargoRepresentante: org.cargoRepresentante,
-        logo: org.logo,
+        representanteLegal: org.representanteLegal,
+        rutRepresentanteLegal: org.rutRepresentanteLegal,
+        cargoRL: org.cargoRL,
         logoDocumento: org.logoDocumento,
       } : null);
       const aprobadoFecha = toDate(data.aprobadoEn);

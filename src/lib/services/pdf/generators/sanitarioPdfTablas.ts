@@ -98,13 +98,12 @@ export const colsConcl: ColumnaTabla[] = [
 
 export function construirFilasAP(ap?: RedAPResult | null): string[][] {
   return (ap?.tramoResults ?? []).map((t) => {
-    const tramo = typeof t.tramo === "object" && t.tramo ? t.tramo : ({} as Record<string, unknown>);
-    const nombre = String(tramo.nombre ?? (typeof t.tramo === "string" ? t.tramo : "Tramo"));
-    const recT = t as unknown as Record<string, unknown>;
-    const long = tramo.longitudM ?? recT.longitudM;
-    const diam = tramo.diametroInteriorMm ?? recT.diametroInteriorMm;
-    const mat = String(tramo.material ?? recT.material ?? "-");
-    const qmp = tramo.qmpLmin ?? recT.qmpLmin;
+    const tramo = t.tramo;
+    const nombre = tramo?.nombre ?? "Tramo";
+    const long = tramo?.longitudM;
+    const diam = tramo?.diametroInteriorMm;
+    const mat = tramo?.material ?? "-";
+    const qmp = tramo?.qmpLmin;
     return [
       nombre,
       fNum(long, 1),

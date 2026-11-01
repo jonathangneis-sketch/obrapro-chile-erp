@@ -19,19 +19,26 @@ import {
   validarCambioPrecio,
 } from "@/lib/domain/precios/trazabilidadPrecios";
 
-/** Convierte Timestamps de Firestore a ISO para que el JSON sea serializable. */
-function serializar<T>(valor: T): T {
+function tieneToDate(v: object): v is { toDate: () => Date } {
+  return "toDate" in v && typeof (v as { toDate?: unknown }).toDate === "function";
+}
+
+/** Convierte Timestamps de Firestore a ISO para que el objeto sea serializable en JSON. */
+function serializarValor(valor: unknown): unknown {
   if (valor === null || typeof valor !== "object") return valor;
-  if (Array.isArray(valor)) return valor.map(serializar) as unknown as T;
-  const maybeTs = valor as unknown as { toDate?: () => Date };
-  if (typeof maybeTs.toDate === "function") {
-    return maybeTs.toDate().toISOString() as unknown as T;
+  if (Array.isArray(valor)) return valor.map(serializarValor);
+  if (tieneToDate(valor)) {
+    return valor.toDate().toISOString();
   }
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(valor as Record<string, unknown>)) {
-    out[k] = serializar(v);
+  for (const [k, v] of Object.entries(valor)) {
+    out[k] = serializarValor(v);
   }
-  return out as T;
+  return out;
+}
+
+function serializarItem<T>(datos: Record<string, unknown>): T {
+  return serializarValor(datos) as T;
 }
 
 export class TrazabilidadPreciosRepository {
@@ -109,7 +116,7 @@ export class TrazabilidadPreciosRepository {
     const snap = await q.get();
     return snap.docs.map((d) => ({
       id: d.id,
-      ...serializar(d.data()),
+      ...serializarItem<Omit<HistorialPrecioItem, "id">>(d.data()),
     })) as HistorialPrecioItem[];
   }
 
@@ -222,7 +229,7 @@ export class TrazabilidadPreciosRepository {
     const snap = await proyectoRef.collection("adicionales").orderBy("numero", "asc").get();
     return snap.docs.map((d) => ({
       id: d.id,
-      ...serializar(d.data()),
+      ...serializarItem<Omit<AdicionalObra, "id">>(d.data()),
     })) as AdicionalObra[];
   }
 }
