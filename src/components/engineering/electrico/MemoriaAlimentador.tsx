@@ -45,12 +45,13 @@ export default function MemoriaAlimentador({
 
   const handleExportPDF = async () => {
     const generator = new AlimentadorMemoGenerator();
-    await generator.generate({
-      projectName: projectId ? `Proyecto ${projectId.toUpperCase()}` : "DEMO",
+    const doc = generator.generate({
+      projectName: projectId ? `Proyecto ${projectId.toUpperCase()}` : "Proyecto General",
       date: formatFechaConOpciones(new Date()),
       input: input,
       result: result,
     });
+    await doc.save(`Memoria_Alimentador_${projectId || "PROY"}.pdf`);
   };
 
   return (
