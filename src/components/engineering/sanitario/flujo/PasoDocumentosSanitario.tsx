@@ -70,7 +70,7 @@ export default function PasoDocumentosSanitario({
           date: formatFechaCL(new Date()),
           bomData: [],
         });
-        doc.save(`Memoria_Sanitaria_RIDAA_${projectId}.pdf`);
+        await doc.save(`Memoria_Sanitaria_RIDAA_${projectId}.pdf`);
         toast.success("Memoria sanitaria generada localmente");
       }
     } catch (err) {

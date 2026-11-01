@@ -12,8 +12,9 @@ import {
   filaCuadroVacia,
 } from "@/lib/sanitario/ridaa";
 
-async function textoDelPdf(doc: jsPDF): Promise<string> {
-  const buffer = Buffer.from(doc.output("arraybuffer"));
+async function textoDelPdf(doc: { output: (type: string) => Promise<ArrayBuffer | Blob | Buffer> | ArrayBuffer }): Promise<string> {
+  const out = await doc.output("arraybuffer");
+  const buffer = Buffer.isBuffer(out) ? out : Buffer.from(out as ArrayBuffer);
   const pdfParse = (await import("pdf-parse")).default;
   return (await pdfParse(buffer)).text;
 }
