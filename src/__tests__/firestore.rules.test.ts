@@ -1952,5 +1952,50 @@ describe("ObraPro Firestore Security Rules", () => {
         );
       });
     });
+
+    describe("Colecciones estrictamente protegidas a nivel de servidor (Admin SDK)", () => {
+      it("RECHAZA lectura y escritura directa de denuncias_karin para cualquier usuario cliente", async () => {
+        // Bloqueo total desde el cliente para proteger la confidencialidad de la Ley Karin (Ley 21.643)
+        await assertFails(
+          ctxOwnerA()
+            .collection("denuncias_karin")
+            .doc("denuncia-123")
+            .set({
+              organizationId: ORG_A,
+              denunciante: "Confidencial",
+              motivo: "Acoso",
+            }),
+        );
+
+        await assertFails(
+          ctxOwnerA()
+            .collection("denuncias_karin")
+            .doc("denuncia-123")
+            .get(),
+        );
+
+        await assertFails(
+          ctxOutsider()
+            .collection("denuncias_karin")
+            .doc("denuncia-999")
+            .set({
+              organizationId: "otra-org",
+            }),
+        );
+      });
+
+      it("RECHAZA escritura de uso_ia desde el cliente (solo el servidor puede actualizar consumo IA)", async () => {
+        await assertFails(
+          ctxOwnerA()
+            .collection("organizaciones")
+            .doc(ORG_A)
+            .collection("uso_ia")
+            .doc("mes_actual")
+            .set({
+              tokens: 5000,
+            }),
+        );
+      });
+    });
   });
 });
