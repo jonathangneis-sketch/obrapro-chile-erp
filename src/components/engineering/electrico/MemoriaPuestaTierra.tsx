@@ -28,13 +28,14 @@ export default function MemoriaPuestaTierra({
 
   const handleExportPDF = async () => {
     const generator = new GroundingMemoGenerator();
-    await generator.generate({
-      projectName: projectId ? `Proyecto ${projectId.toUpperCase()}` : "DEMO",
-      clientName: "N/A",
+    const doc = generator.generate({
+      projectName: projectId ? `Proyecto ${projectId.toUpperCase()}` : "Proyecto General",
+      clientName: "Cliente sin registrar",
       date: formatFechaConOpciones(new Date()),
       input: input,
       result: result,
     });
+    await doc.save(`Memoria_Puesta_Tierra_${projectId || "PROY"}.pdf`);
   };
 
   return (
