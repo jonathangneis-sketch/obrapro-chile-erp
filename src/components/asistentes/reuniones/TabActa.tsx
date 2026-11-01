@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
-"use client";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { FileText, Plus, Save, Sparkles, Trash2 } from "lucide-react";

@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
-"use client";
 
 import { useState } from "react";
 import { Eye } from "lucide-react";

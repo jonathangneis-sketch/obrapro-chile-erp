@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
-"use client";
 import { formatFechaConOpciones } from "@/lib/formato";
 
 import { useCallback, useEffect, useMemo, useState } from "react";

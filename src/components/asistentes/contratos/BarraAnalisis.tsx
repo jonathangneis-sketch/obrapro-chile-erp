@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
-"use client";
 
 import { useEffect, useState } from "react";
 import { Loader2, ScanSearch } from "lucide-react";

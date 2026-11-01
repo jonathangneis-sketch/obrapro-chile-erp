@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
-"use client";
 
 /**
  * Primitivas visuales del asistente de reuniones. Sobrio: tinta, papel y grises;

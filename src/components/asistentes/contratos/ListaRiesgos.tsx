@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
-"use client";
 
 import { useMemo, useState } from "react";
 import { B2BPanel } from "@/components/b2b";

@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
-"use client";
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";

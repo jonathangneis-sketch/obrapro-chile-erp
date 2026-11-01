@@ -1,5 +1,5 @@
+﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
-"use client";
 
 import { motion } from "framer-motion";
 import { Check, RotateCcw, Trash2 } from "lucide-react";

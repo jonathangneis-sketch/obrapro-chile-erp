@@ -15,6 +15,7 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       ".claude/**",
+      ".worktrees/**",
       ".next/**",
       "_to_delete/**",
       // Playwright: se corren con `npm run test:e2e`, no con Vitest.
