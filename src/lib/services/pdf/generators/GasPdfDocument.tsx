@@ -19,6 +19,7 @@ import {
 } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import { COLOR_DOC as C } from "@/lib/pdf/marca/tokens";
+import { leyendaNormativaEspecialidad } from "@/lib/normativa/registroVigencias";
 import { LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII } from "@/lib/engines/gas";
 import type { GasMemoPayload } from "./GasMemoGenerator";
 import {
@@ -138,6 +139,7 @@ export function GasPdfDocument({
       numero={docCode}
       empresa={empresa}
       borrador={false}
+      leyendaNormativa={leyendaNormativaEspecialidad("gas")}
     >
       {/* 1. ANTECEDENTES Y BASES DE DISEÑO */}
       <Seccion numero="1" titulo="Antecedentes y bases de diseño" style={sCompact}>

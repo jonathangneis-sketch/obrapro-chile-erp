@@ -1,0 +1,512 @@
+/**
+ * Registro de vigencias y trazabilidad de normas legales — ObraPro Chile
+ *
+ * Fuente única de verdad sobre las normas técnicas, reglamentarias y laborales
+ * citadas en el sistema.
+ *
+ * Regla de honestidad del producto:
+ * - Una norma solo tiene estado 'vigente' si fue contrastada formalmente contra
+ *   el texto consolidado oficial (BCN LeyChile, SEC, MINVU, DT) a la fecha de última
+ *   verificación.
+ * - Toda norma no contrastada queda en estado 'verificar'.
+ * - Ninguna cifra o exigencia normativa se inventa ni se rellena con supuestos.
+ */
+
+export type TipoNormaLegal =
+  | "ley"
+  | "decreto"
+  | "pliego_ric"
+  | "norma_chilena"
+  | "ordenanza";
+
+export type EstadoNormaLegal =
+  | "vigente"
+  | "derogada"
+  | "por_entrar_en_vigencia"
+  | "verificar";
+
+export type EspecialidadNorma =
+  | "electrica"
+  | "rrhh"
+  | "sanitaria"
+  | "gas"
+  | "termica"
+  | "general";
+
+export interface ArticuloCitado {
+  readonly articulo: string;
+  readonly uso: string;
+}
+
+export interface NormaLegal {
+  readonly id: string;
+  readonly tipo: TipoNormaLegal;
+  readonly denominacionOficial: string;
+  readonly numeroAnio: string;
+  readonly organismoEmisor: string;
+  readonly fechaPublicacion: string; // AAAA-MM-DD
+  readonly fechaVigencia: string; // AAAA-MM-DD
+  readonly estado: EstadoNormaLegal;
+  readonly ultimaVerificacion: string; // AAAA-MM-DD
+  readonly urlFuenteOficial: string;
+  readonly articulosCitados: readonly ArticuloCitado[];
+  readonly especialidad: EspecialidadNorma;
+}
+
+export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
+  // ─── 1. DS 92/1983 (Minería / SEC) ──────────────────────────────────────────
+  {
+    id: "ds-92-1983",
+    tipo: "decreto",
+    denominacionOficial:
+      "Reglamento de Instaladores Eléctricos y de Electricistas de Recintos de Espectáculos Públicos",
+    numeroAnio: "DS N°92/1983",
+    organismoEmisor: "Ministerio de Minería / SEC",
+    fechaPublicacion: "1983-11-22",
+    fechaVigencia: "1983-11-22",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=12140",
+    articulosCitados: [
+      {
+        articulo: "Art. 6°",
+        uso: "Clasificación de instalaciones eléctricas de consumo en tipos A, B, C1, C2, D, E, F y G según tensión, potencia y recintos.",
+      },
+      {
+        articulo: "Art. 7°",
+        uso: "Alcance y atribuciones por clase de instalador (A, B, C y D) para proyectar, ejecutar o dirigir cada tipo de instalación.",
+      },
+      {
+        articulo: "Art. 8°",
+        uso: "Requisitos de titulación profesional o técnica exigidos para la obtención de licencias clases A, B, C y D.",
+      },
+    ],
+    especialidad: "electrica",
+  },
+
+  // ─── 2. DS 8/2019 (Energía) ─────────────────────────────────────────────────
+  {
+    id: "ds-8-2019",
+    tipo: "decreto",
+    denominacionOficial:
+      "Reglamento de Seguridad de las Instalaciones de Consumo de Energía Eléctrica",
+    numeroAnio: "DS N°8/2019",
+    organismoEmisor: "Ministerio de Energía",
+    fechaPublicacion: "2020-03-05",
+    fechaVigencia: "2021-07-12",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1143003",
+    articulosCitados: [
+      {
+        articulo: "Art. 8°",
+        uso: "Exigencia de que el diseño y ejecución sean realizados por instaladores autorizados por la SEC según la clase de la instalación.",
+      },
+    ],
+    especialidad: "electrica",
+  },
+
+  // ─── 3. Pliegos Técnicos Normativos RIC N°01 a RIC N°19 ──────────────────────
+  {
+    id: "ric-01-19",
+    tipo: "pliego_ric",
+    denominacionOficial:
+      "Pliegos Técnicos Normativos RIC N°01 a RIC N°19 (Reglamento de Seguridad de Instalaciones de Consumo)",
+    numeroAnio: "Res. Exenta N°33.877/2020",
+    organismoEmisor: "Superintendencia de Electricidad y Combustibles (SEC)",
+    fechaPublicacion: "2020-12-30",
+    fechaVigencia: "2021-07-12",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial:
+      "https://www.sec.cl/normativas/electricidad/pliegos-tecnicos-normativos-ric/",
+    articulosCitados: [
+      {
+        articulo: "RIC N°01 a RIC N°19",
+        uso: "Diseño, empalmes, alimentadores, protecciones, puesta a tierra y verificación de instalaciones eléctricas.",
+      },
+      {
+        articulo: "RIC N°18 5.2",
+        uso: "Remisión obligatoria a las clases de licencia de instalador autorizadas.",
+      },
+      {
+        articulo: "RIC N°18 6.2 y Anexo 18.4",
+        uso: "Requisitos de la memoria explicativa y formatos de cuadros de carga y resumen.",
+      },
+      {
+        articulo: "RIC N°19 9.1.4",
+        uso: "Puesta en servicio y responsabilidades profesionales del instalador.",
+      },
+    ],
+    especialidad: "electrica",
+  },
+
+  // ─── 4. Ley 21.830 (Ingreso Mínimo Mensual) ──────────────────────────────────
+  {
+    id: "ley-21830",
+    tipo: "ley",
+    denominacionOficial:
+      "Reajuste del Ingreso Mínimo Mensual, asignaciones familiar y maternal, y subsidio familiar",
+    numeroAnio: "Ley N°21.830",
+    organismoEmisor: "Ministerio del Trabajo y Previsión Social",
+    fechaPublicacion: "2025-06-30",
+    fechaVigencia: "2026-11-01",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1214300",
+    articulosCitados: [
+      {
+        articulo: "Art. 1°",
+        uso: "Ingreso mínimo mensual de $553.553 vigente a partir del 1 de noviembre de 2026 (base de cálculo de gratificación legal art. 50 Código del Trabajo).",
+      },
+    ],
+    especialidad: "rrhh",
+  },
+
+  // ─── 5. Ley 21.735 (Reforma Previsional - Cotización 3,5%) ───────────────────
+  {
+    id: "ley-21735",
+    tipo: "ley",
+    denominacionOficial:
+      "Reforma al Sistema de Pensiones y creación del Fondo Previsional de Seguridad Social",
+    numeroAnio: "Ley N°21.735",
+    organismoEmisor: "Ministerio del Trabajo y Previsión Social",
+    fechaPublicacion: "2025-01-28",
+    fechaVigencia: "2026-08-01",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1210000",
+    articulosCitados: [
+      {
+        articulo: "Cotización de cargo empleador",
+        uso: "Cotización adicional previsional del 3,5% cargo del empleador en vigencia desde agosto 2026.",
+      },
+    ],
+    especialidad: "rrhh",
+  },
+
+  // ─── 6. Ley 21.561 (Jornada 42 horas) ───────────────────────────────────────
+  {
+    id: "ley-21561",
+    tipo: "ley",
+    denominacionOficial:
+      "Modifica el Código del Trabajo con el objeto de reducir la jornada laboral ordinaria a 40 horas semanales",
+    numeroAnio: "Ley N°21.561",
+    organismoEmisor: "Ministerio del Trabajo y Previsión Social",
+    fechaPublicacion: "2023-04-26",
+    fechaVigencia: "2024-04-26",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1191060",
+    articulosCitados: [
+      {
+        articulo: "Art. 22",
+        uso: "Jornada ordinaria máxima semanal fijada en 42 horas en el régimen transitorio aplicable al año 2026.",
+      },
+    ],
+    especialidad: "rrhh",
+  },
+
+  // ─── 7. Ley 21.719 (Protección de Datos Personales) ──────────────────────────
+  {
+    id: "ley-21719",
+    tipo: "ley",
+    denominacionOficial:
+      "Regula la protección y el tratamiento de los datos personales y crea la Agencia de Protección de Datos Personales",
+    numeroAnio: "Ley N°21.719",
+    organismoEmisor: "Ministerio de Hacienda",
+    fechaPublicacion: "2024-09-12",
+    fechaVigencia: "2026-12-01",
+    estado: "por_entrar_en_vigencia",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1206120",
+    articulosCitados: [
+      {
+        articulo: "Título II y III",
+        uso: "Principios de minimización, exactitud, conservación restringida y derechos ARCOP (acceso, rectificación, cancelación, oposición).",
+      },
+    ],
+    especialidad: "general",
+  },
+
+  // ─── 8. Normas adicionales citadas en el repo (Estado: verificar) ───────────
+  {
+    id: "oguc-ds-47-1992",
+    tipo: "ordenanza",
+    denominacionOficial:
+      "Ordenanza General de Urbanismo y Construcciones (OGUC)",
+    numeroAnio: "DS N°47/1992",
+    organismoEmisor: "Ministerio de Vivienda y Urbanismo (MINVU)",
+    fechaPublicacion: "1992-05-19",
+    fechaVigencia: "1992-05-19",
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=8201",
+    articulosCitados: [
+      {
+        articulo: "Art. 4.1.10",
+        uso: "Exigencias de acondicionamiento térmico de la envolvente en viviendas.",
+      },
+    ],
+    especialidad: "termica",
+  },
+  {
+    id: "ridaa-ds-50-2002",
+    tipo: "decreto",
+    denominacionOficial:
+      "Reglamento de Instalaciones Domiciliarias de Agua Potable y de Alcantarillado (RIDAA)",
+    numeroAnio: "DS N°50/2002",
+    organismoEmisor: "Ministerio de Obras Públicas (MOP)",
+    fechaPublicacion: "2003-01-28",
+    fechaVigencia: "2003-01-28",
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+    articulosCitados: [
+      {
+        articulo: "Título V",
+        uso: "Cálculo de gastos instalados y máximos probables de agua potable y unidades de equivalencia hidráulica de alcantarillado.",
+      },
+    ],
+    especialidad: "sanitaria",
+  },
+  {
+    id: "ds-66-2007",
+    tipo: "decreto",
+    denominacionOficial:
+      "Reglamento de Instalaciones Interiores y Medidores de Gas",
+    numeroAnio: "DS N°66/2007",
+    organismoEmisor: "Ministerio de Economía, Fomento y Reconstrucción / SEC",
+    fechaPublicacion: "2007-11-13",
+    fechaVigencia: "2008-05-13",
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=266555",
+    articulosCitados: [
+      {
+        articulo: "Título III y IV",
+        uso: "Trazado, dimensionamiento de tuberías, ventilación y evacuación de productos de la combustión.",
+      },
+    ],
+    especialidad: "gas",
+  },
+  {
+    id: "nch-853-2007",
+    tipo: "norma_chilena",
+    denominacionOficial:
+      "Acondicionamiento térmico - Envolvente térmica de edificios - Cálculo de resistencias y transmitancias térmicas",
+    numeroAnio: "NCh853:2007",
+    organismoEmisor: "Instituto Nacional de Normalización (INN)",
+    fechaPublicacion: "2007-06-20",
+    fechaVigencia: "2007-06-20",
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.inn.cl",
+    articulosCitados: [
+      {
+        articulo: "Cláusulas 5 y 6",
+        uso: "Fórmulas de cálculo de transmitancia térmica U para elementos constructivos complejos.",
+      },
+    ],
+    especialidad: "termica",
+  },
+  {
+    id: "nch-1079-2008",
+    tipo: "norma_chilena",
+    denominacionOficial:
+      "Arquitectura y construcción - Zonificación climático habitacional para Chile y recomendaciones para el diseño arquitectónico",
+    numeroAnio: "NCh1079:2008",
+    organismoEmisor: "Instituto Nacional de Normalización (INN)",
+    fechaPublicacion: "2008-10-15",
+    fechaVigencia: "2008-10-15",
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.inn.cl",
+    articulosCitados: [
+      {
+        articulo: "Zonas climáticas 1 a 9",
+        uso: "Determinación de la zona térmica según la comuna del proyecto.",
+      },
+    ],
+    especialidad: "termica",
+  },
+  {
+    id: "nch-2485-2000",
+    tipo: "norma_chilena",
+    denominacionOficial:
+      "Instalaciones domiciliarias de agua potable - Diseño y cálculo",
+    numeroAnio: "NCh2485:2000",
+    organismoEmisor: "Instituto Nacional de Normalización (INN)",
+    fechaPublicacion: "2000-08-30",
+    fechaVigencia: "2000-08-30",
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.inn.cl",
+    articulosCitados: [
+      {
+        articulo: "Cláusula 6",
+        uso: "Velocidades máximas, pérdidas de carga y presión mínima en artefactos desfavorables.",
+      },
+    ],
+    especialidad: "sanitaria",
+  },
+  {
+    id: "nch-1105-1999",
+    tipo: "norma_chilena",
+    denominacionOficial:
+      "Ingeniería sanitaria - Alcantarillado de aguas residuales - Diseño y cálculo de redes",
+    numeroAnio: "NCh1105:1999",
+    organismoEmisor: "Instituto Nacional de Normalización (INN)",
+    fechaPublicacion: "1999-12-28",
+    fechaVigencia: "1999-12-28",
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-01",
+    urlFuenteOficial: "https://www.inn.cl",
+    articulosCitados: [
+      {
+        articulo: "Cláusula 5",
+        uso: "Pendientes mínimas, diámetros y autolimpieza en colectores sanitarios.",
+      },
+    ],
+    especialidad: "sanitaria",
+  },
+];
+
+export interface NormaPorEntrarEnVigencia extends NormaLegal {
+  readonly diasRestantes: number;
+}
+
+export interface ReporteVigencias {
+  readonly fechaReferencia: string;
+  readonly vigentesAlDia: readonly NormaLegal[];
+  readonly porEntrarEnVigencia: readonly NormaPorEntrarEnVigencia[];
+  readonly pendientesVerificacion: readonly NormaLegal[];
+  readonly derogadas: readonly NormaLegal[];
+  readonly resumen: {
+    readonly total: number;
+    readonly vigentes: number;
+    readonly porEntrar: number;
+    readonly verificar: number;
+    readonly derogadas: number;
+  };
+  readonly especialidades: Record<
+    EspecialidadNorma,
+    {
+      readonly todasVerificadas: boolean;
+      readonly estadoGlobal: "verificada" | "por_verificar";
+      readonly leyendaPie: string;
+    }
+  >;
+}
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+
+function parsearFechaUTC(iso: string): Date {
+  const [anio, mes, dia] = iso.split("-").map(Number);
+  return new Date(Date.UTC(anio, (mes ?? 1) - 1, dia ?? 1));
+}
+
+function formatearFechaDDMMAAAA(iso: string): string {
+  const [anio, mes, dia] = iso.split("-");
+  return `${dia}-${mes}-${anio}`;
+}
+
+/**
+ * Función pura que audita y categoriza el registro de normas legales contra una fecha de referencia.
+ */
+export function verificarRegistro(
+  fechaReferencia: string = "2026-11-01",
+  normas: readonly NormaLegal[] = REGISTRO_NORMAS_VIGENTES,
+): ReporteVigencias {
+  const refTime = parsearFechaUTC(fechaReferencia).getTime();
+
+  const vigentesAlDia: NormaLegal[] = [];
+  const porEntrarEnVigencia: NormaPorEntrarEnVigencia[] = [];
+  const pendientesVerificacion: NormaLegal[] = [];
+  const derogadas: NormaLegal[] = [];
+
+  for (const n of normas) {
+    if (n.estado === "verificar") {
+      pendientesVerificacion.push(n);
+      continue;
+    }
+    if (n.estado === "derogada") {
+      derogadas.push(n);
+      continue;
+    }
+    const vigenciaTime = parsearFechaUTC(n.fechaVigencia).getTime();
+    if (vigenciaTime > refTime || n.estado === "por_entrar_en_vigencia") {
+      const diasRestantes = Math.max(
+        0,
+        Math.ceil((vigenciaTime - refTime) / MS_POR_DIA),
+      );
+      porEntrarEnVigencia.push({ ...n, diasRestantes });
+    } else {
+      vigentesAlDia.push(n);
+    }
+  }
+
+  const especialidadesKeys: EspecialidadNorma[] = [
+    "electrica",
+    "rrhh",
+    "sanitaria",
+    "gas",
+    "termica",
+    "general",
+  ];
+
+  const especialidades = {} as Record<
+    EspecialidadNorma,
+    {
+      readonly todasVerificadas: boolean;
+      readonly estadoGlobal: "verificada" | "por_verificar";
+      readonly leyendaPie: string;
+    }
+  >;
+
+  for (const esp of especialidadesKeys) {
+    const normasEsp = normas.filter((n) => n.especialidad === esp);
+    const tienePendientes = normasEsp.some(
+      (n) => n.estado === "verificar" || n.estado === "por_entrar_en_vigencia",
+    );
+    const todasVerificadas = normasEsp.length > 0 && !tienePendientes;
+    const estadoGlobal = todasVerificadas ? "verificada" : "por_verificar";
+    const leyendaPie = todasVerificadas
+      ? `Normativa verificada al ${formatearFechaDDMMAAAA(fechaReferencia)}`
+      : "Normativa por verificar";
+
+    especialidades[esp] = {
+      todasVerificadas,
+      estadoGlobal,
+      leyendaPie,
+    };
+  }
+
+  return {
+    fechaReferencia,
+    vigentesAlDia,
+    porEntrarEnVigencia,
+    pendientesVerificacion,
+    derogadas,
+    resumen: {
+      total: normas.length,
+      vigentes: vigentesAlDia.length,
+      porEntrar: porEntrarEnVigencia.length,
+      verificar: pendientesVerificacion.length,
+      derogadas: derogadas.length,
+    },
+    especialidades,
+  };
+}
+
+/**
+ * Devuelve la leyenda para el pie de página o portada de un documento según su especialidad.
+ */
+export function leyendaNormativaEspecialidad(
+  especialidad: EspecialidadNorma,
+  fechaReferencia: string = "2026-11-01",
+): string {
+  const reporte = verificarRegistro(fechaReferencia);
+  return reporte.especialidades[especialidad]?.leyendaPie ?? "Normativa por verificar";
+}
+

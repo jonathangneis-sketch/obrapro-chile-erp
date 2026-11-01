@@ -19,6 +19,7 @@ import {
 } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import { COLOR_DOC as C } from "@/lib/pdf/marca/tokens";
+import { leyendaNormativaEspecialidad } from "@/lib/normativa/registroVigencias";
 import type { SanitarioMemoPayload } from "./SanitarioMemoGenerator";
 import {
   fNum,
@@ -150,6 +151,7 @@ export function SanitarioPdfDocument({
       numero={docCode}
       empresa={empresa}
       borrador={false}
+      leyendaNormativa={leyendaNormativaEspecialidad("sanitaria")}
     >
       {/* 1. ANTECEDENTES */}
       <Seccion numero="1" titulo="Antecedentes de diseño y entorno" style={sCompact}>

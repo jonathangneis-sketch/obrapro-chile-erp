@@ -25,6 +25,8 @@
  *   clase D → F, G.
  */
 
+import { REGISTRO_NORMAS_VIGENTES } from "@/lib/normativa/registroVigencias";
+
 export type ClaseInstalador = "A" | "B" | "C" | "D";
 export type TipoInstalacionSEC = "A" | "B" | "C1" | "C2" | "D" | "E" | "F" | "G";
 export type RolInstalador = "proyectar" | "ejecutar" | "dirigir";
@@ -36,6 +38,8 @@ export const CLASES_INSTALADOR: readonly ClaseInstalador[] = [
   "B",
   "A",
 ];
+
+export const NORMAS_LICENCIA_IDS = ["ds-92-1983", "ds-8-2019", "ric-01-19"] as const;
 
 export const FUENTE_LICENCIA =
   "Clases A, B, C y D según la SEC (verificado el 1-nov-2026) y DS 92/1983 arts. 6° y 7°; DS 8/2019 art. 8°, RIC N°18 5.2 y RIC N°19 9.1.4 remiten a ellas. Cotejar con el texto consolidado de la BCN.";

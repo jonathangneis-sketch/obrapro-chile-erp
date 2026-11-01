@@ -17,6 +17,7 @@ import {
 } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import { COLOR_DOC as C } from "@/lib/pdf/marca/tokens";
+import { leyendaNormativaEspecialidad } from "@/lib/normativa/registroVigencias";
 import type { BOMItemV1 } from "@/types/engineering";
 import type { ThermalNetworkResult } from "@/lib/domain/thermal/types";
 import type { ThermalAuditResult } from "@/lib/engines/thermal";
@@ -145,6 +146,7 @@ export function TermicoPdfDocument({
       numero={docCode}
       empresa={empresa}
       borrador={false}
+      leyendaNormativa={leyendaNormativaEspecialidad("termica")}
     >
       {/* 1. ANTECEDENTES Y BASES DE DISEÑO */}
       <Seccion numero="1" titulo="Antecedentes y bases de diseño térmico" style={sCompact}>

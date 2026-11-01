@@ -12,22 +12,20 @@ import {
   Tabla,
   Parrafo,
   Aviso,
+  Destacado,
   Firmas,
   type DatoDoc,
   type ColumnaTabla,
-  View,
-  Text,
 } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
-import { COLOR_DOC as C, FUENTE as F } from "@/lib/pdf/marca/tokens";
+import { COLOR_DOC as C } from "@/lib/pdf/marca/tokens";
+import { leyendaNormativaEspecialidad } from "@/lib/normativa/registroVigencias";
 import type { AlimentadorMemoPayload } from "./AlimentadorMemoGenerator";
 
 export interface AlimentadorPdfDocumentProps {
   data: AlimentadorMemoPayload;
   empresa?: EmpresaDocumento;
 }
-
-const seccionCompacta = { marginTop: 6, marginBottom: 2 };
 
 export function AlimentadorPdfDocument({
   data,
@@ -37,25 +35,25 @@ export function AlimentadorPdfDocument({
   const sinRegistro = "Sin registro";
   const porDeclarar = "Por declarar";
 
-  // 1. Datos base (4 columnas para optimizar espacio vertical)
+  // 1. Datos base
   const datosBase: DatoDoc[] = [
     { etiqueta: "PROYECTO", valor: data.projectName || sinRegistro, span: 2 },
     { etiqueta: "FECHA", valor: data.date || sinRegistro },
     { etiqueta: "DESTINO / EDIFICIO", valor: input.tipoEdificio || porDeclarar },
     {
-      etiqueta: "POTENCIA INSTALADA",
-      valor: `${input.potenciaTotalW.toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} W`,
+      etiqueta: "POTENCIA TOTAL INSTALADA",
+      valor: `${input.potenciaTotalW.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} W`,
     },
     {
-      etiqueta: "POTENCIA FUERZA",
+      etiqueta: "POTENCIA FUERZA / CLIMA",
       valor:
         typeof input.potenciaFuerzaW === "number"
-          ? `${input.potenciaFuerzaW.toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} W`
-          : "Sin reg. (100% alum.)",
+          ? `${input.potenciaFuerzaW.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} W`
+          : "Sin registro (100% alumbrado)",
     },
     {
       etiqueta: "LONGITUD DECLARADA",
-      valor: `${input.longitudM.toFixed(1)} m`,
+      valor: `${input.longitudM.toFixed(2)} m`,
     },
     {
       etiqueta: "SISTEMA Y FASES",
@@ -64,21 +62,19 @@ export function AlimentadorPdfDocument({
     {
       etiqueta: "TEMPERATURA AMBIENTE",
       valor: `${input.temperaturaAmbC} °C`,
-      span: 2,
     },
     {
       etiqueta: "CONDUCTORES EN DUCTO",
       valor: `${input.numCondDucto ?? 2} conductores`,
-      span: 2,
     },
   ];
 
   // 2. Columnas y filas de resultados
   const colsResultados: ColumnaTabla[] = [
     { titulo: "VARIABLE CALCULADA", ancho: 2.2 },
-    { titulo: "RESULTADO", ancho: 1.4, mono: true },
-    { titulo: "UNIDAD", ancho: 0.8, alinear: "center", mono: true },
-    { titulo: "CRITERIO / REFERENCIA NORMATIVA", ancho: 2.3 },
+    { titulo: "RESULTADO", ancho: 1.5, mono: true },
+    { titulo: "UNIDAD", ancho: 0.9, alinear: "center", mono: true },
+    { titulo: "CRITERIO / REFERENCIA NORMATIVA", ancho: 2.2 },
   ];
 
   const filasResultados: React.ReactNode[][] = [
@@ -110,7 +106,7 @@ export function AlimentadorPdfDocument({
       "Ampacidad corregida (Iz)",
       result.izCorregidaA.toFixed(2),
       "A",
-      "Regla de Oro: Id <= In <= Iz",
+      "Regla de Oro: Id ≤ In ≤ Iz",
     ],
     [
       "Sección conductor requerida",
@@ -125,7 +121,7 @@ export function AlimentadorPdfDocument({
       result.normRef || "RIC N°04 Tabla 4.4",
     ],
     [
-      "Caída de tensión calculada",
+      "Caída de tensión calculada (ΔV)",
       `${result.voltageDropPct.toFixed(2)}%`,
       "%",
       "RIC N°03 (Máx. 3,0 % en alimentador)",
@@ -151,39 +147,37 @@ export function AlimentadorPdfDocument({
       numero={data.projectName.toUpperCase()}
       empresa={empresa}
       borrador={data.borrador ?? false}
+      leyendaNormativa={leyendaNormativaEspecialidad("electrica")}
     >
       {/* 1. OBJETIVO */}
-      <Seccion numero="1" titulo="Objetivo y alcance" style={seccionCompacta}>
+      <Seccion numero="1" titulo="Objetivo y alcance">
         <Parrafo>
-          Respaldar el dimensionamiento del alimentador general para el proyecto
-          «{data.projectName.toUpperCase()}» conforme a los Pliegos Técnicos Normativos RIC N°03 y RIC N°04 de la SEC.
+          Respaldar el cálculo y dimensionamiento técnico del alimentador general para el proyecto
+          «{data.projectName.toUpperCase()}». Se verifica la capacidad admisible de corriente
+          corregida por temperatura ambiente y agrupamiento, la selección de la protección termomagnética
+          bajo la Regla de Oro (Id ≤ In ≤ Iz) y la limitación estricta de caída de tensión conforme al
+          Pliego Técnico Normativo RIC N°03 de la Superintendencia de Electricidad y Combustibles (SEC).
         </Parrafo>
       </Seccion>
 
       {/* 2. PARÁMETROS BASE */}
-      <Seccion numero="2" titulo="Parámetros de diseño" style={seccionCompacta}>
-        <Datos items={datosBase} columnas={4} />
+      <Seccion numero="2" titulo="Parámetros de diseño">
+        <Datos items={datosBase} columnas={3} />
       </Seccion>
 
       {/* 3. RESULTADOS DE DIMENSIONAMIENTO */}
-      <Seccion numero="3" titulo="Dimensionamiento y verificación de capacidad" style={seccionCompacta}>
+      <Seccion numero="3" titulo="Dimensionamiento y verificación de capacidad">
         <Tabla columnas={colsResultados} filas={filasResultados} />
       </Seccion>
 
       {/* 4. CONCLUSIÓN DE CUMPLIMIENTO */}
-      <Seccion numero="4" titulo="Conclusión y estado de cumplimiento" style={seccionCompacta}>
+      <Seccion numero="4" titulo="Conclusión y estado de cumplimiento">
         {cumple ? (
-          <View style={{ backgroundColor: C.tinta, padding: 5, marginTop: 2, marginBottom: 2 }} wrap={false}>
-            <Text style={{ fontFamily: F.mono, fontSize: 6.2, color: C.naranja, letterSpacing: 0.8, textTransform: "uppercase" }}>
-              ESTADO NORMATIVO: CUMPLE
-            </Text>
-            <Text style={{ fontFamily: F.titulo, fontWeight: 700, fontSize: 10, color: C.blanco, marginTop: 1 }}>
-              Caída de tensión = {result.voltageDropPct.toFixed(2)} % (Límite reglamentario: 3.00 %)
-            </Text>
-            <Text style={{ fontSize: 6.5, color: C.grisClaro, marginTop: 1 }}>
-              Regla de Oro: Id ({result.corrienteA.toFixed(2)} A) &lt;= In ({result.disyuntorAmp} A) &lt;= Iz ({result.izCorregidaA.toFixed(2)} A). Cumple RIC N°03 y RIC N°04.
-            </Text>
-          </View>
+          <Destacado
+            etiqueta="ESTADO NORMATIVO: CUMPLE"
+            valor={`ΔV = ${result.voltageDropPct.toFixed(2)}% · Id = ${result.corrienteA.toFixed(2)} A ≤ In = ${result.disyuntorAmp} A ≤ Iz = ${result.izCorregidaA.toFixed(2)} A`}
+            nota="El alimentador general satisface plenamente las exigencias del RIC N°03 y RIC N°04 de la SEC para la carga y longitud declaradas."
+          />
         ) : (
           <Aviso titulo="NO CUMPLE NORMATIVA / OBSERVACIONES TÉCNICAS">
             {result.warnings.map((w, idx) => (
@@ -196,13 +190,12 @@ export function AlimentadorPdfDocument({
       </Seccion>
 
       {/* NOTA PROFESIONAL Y FIRMA */}
-      <Parrafo style={{ fontSize: 6.2, color: C.gris, marginTop: 2, marginBottom: 2 }}>
+      <Parrafo style={{ fontSize: 7, color: C.gris, marginTop: 12 }}>
         Herramienta de cálculo profesional ObraPro Chile. Los resultados deben ser validados por el
         Instalador Autorizado SEC o Proyectista responsable de la declaración TE-1 ante la SEC.
       </Parrafo>
 
       <Firmas
-        style={{ marginTop: 4 }}
         firmas={[
           {
             nombre: data.profesional?.nombre ?? porDeclarar,

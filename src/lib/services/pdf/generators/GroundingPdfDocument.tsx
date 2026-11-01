@@ -20,6 +20,7 @@ import {
 } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import { COLOR_DOC as C, FUENTE as F } from "@/lib/pdf/marca/tokens";
+import { leyendaNormativaEspecialidad } from "@/lib/normativa/registroVigencias";
 import type { GroundingMemoPayload } from "./GroundingMemoGenerator";
 
 export interface GroundingPdfDocumentProps {
@@ -136,6 +137,7 @@ export function GroundingPdfDocument({
       numero={data.projectName.toUpperCase()}
       empresa={empresa}
       borrador={data.borrador ?? false}
+      leyendaNormativa={leyendaNormativaEspecialidad("electrica")}
     >
       {/* 1. OBJETIVO */}
       <Seccion numero="1" titulo="Objetivo y alcance" style={seccionCompacta}>
