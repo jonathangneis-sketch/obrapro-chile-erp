@@ -346,6 +346,7 @@ describe("flujo eléctrico", () => {
   it("la potencia sobre la clase es un problema en «Tipo» pero no bloquea", () => {
     const estado = {
       ...estadoElectricoInicial(),
+      licencia: "D" as const,
       alimentadores: "no" as const,
       distribuidora: "F",
       tipoEmpalme: "monofasico" as const,

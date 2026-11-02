@@ -111,7 +111,7 @@ export interface ApuPptoState {
   recursos: CtrlRecurso[];
 
   // Acciones (setters genéricos y métodos de negocio)
-  setField: (field: string, value: any) => void;
+  setField: (field: string, value: unknown) => void;
 
   addApuResource: (type: "mat" | "eq" | "mo" | "va") => void;
   updateApuResource: (
@@ -123,11 +123,11 @@ export interface ApuPptoState {
   removeApuResource: (type: "mat" | "eq" | "mo" | "va", id: string) => void;
 
   addPptoRow: (type: "C" | "S" | "P") => void;
-  updatePptoRow: (id: string, field: keyof PptoRow, value: any) => void;
+  updatePptoRow: (id: string, field: keyof PptoRow, value: unknown) => void;
   removePptoRow: (id: string) => void;
 
   addGgItem: () => void;
-  updateGgItem: (id: string, field: keyof GgItem, value: any) => void;
+  updateGgItem: (id: string, field: keyof GgItem, value: unknown) => void;
   removeGgItem: (id: string) => void;
 
   syncEpFromPpto: () => void;

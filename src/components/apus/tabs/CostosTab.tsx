@@ -46,21 +46,21 @@ export function CostosTab() {
             <Field
               label="GG %"
               value={store.ggPct}
-              onChange={(v: any) => store.setField("ggPct", Number(v))}
+              onChange={(v: string | number) => store.setField("ggPct", Number(v))}
               type="number"
               step="0.1"
             />
             <Field
               label="Utilidad %"
               value={store.utilPct}
-              onChange={(v: any) => store.setField("utilPct", Number(v))}
+              onChange={(v: string | number) => store.setField("utilPct", Number(v))}
               type="number"
               step="0.1"
             />
             <Field
               label="IVA %"
               value={store.ivaPct}
-              onChange={(v: any) => store.setField("ivaPct", Number(v))}
+              onChange={(v: string | number) => store.setField("ivaPct", Number(v))}
               type="number"
               step="1"
             />
@@ -181,7 +181,7 @@ function Kpi({ label, value }: { label: string; value: number }) {
   );
 }
 
-function Field({ label, value, onChange, type = "text", step }: any) {
+function Field({ label, value, onChange, type = "text", step }: { label: string; value: string | number; onChange: (v: string) => void; type?: string; step?: string | number }) {
   return (
     <div className="flex flex-col gap-1">
       <label className="font-oswald text-[10px] font-bold text-[#5c5138] uppercase tracking-wider">

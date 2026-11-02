@@ -12,11 +12,13 @@ import { Timestamp } from "firebase/firestore";
 import { validarRut, formatearRut } from "@/lib/utils";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import type { Proyecto } from "@/lib/domain/proyectos/models";
+import type { Trabajador, EstadoTrabajador } from "@/types/rrhh";
 import {
   B2BHeader,
   B2BButton,
   B2BInput,
   B2BSelect,
+  B2BPanel,
 } from "@/components/b2b";
 
 // ── Catálogos previsionales Chile 2025 ─────────────────────────────────────
@@ -72,9 +74,9 @@ export default function NuevoTrabajadorPage() {
     contactoEmergNombre: "", contactoEmergTelefono: "",
 
     // Contrato
-    cargoId: "", tipoContrato: "indefinido" as any, sueldoBase: "",
+    cargoId: "", tipoContrato: "indefinido" as Trabajador["tipoContrato"], sueldoBase: "",
     colacion: "0", movilizacion: "0",
-    fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as any,
+    fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as EstadoTrabajador,
     proyectoId: "", 
     
     // Previsión e Instituciones
@@ -116,14 +118,14 @@ export default function NuevoTrabajadorPage() {
     try {
       const afpSeleccionada = AFPS.find(a => a.value === formData.afp);
 
-      const dataToSave = {
+      const dataToSave: Omit<Trabajador, "id" | "organizationId"> = {
         rut: formData.rut,
         nombres: formData.nombres.trim(),
         apellidos: formData.apellidos.trim(),
-        fechaNacimiento: formData.fechaNacimiento || null,
+        ...(formData.fechaNacimiento ? { fechaNacimiento: Timestamp.fromDate(new Date(`${formData.fechaNacimiento}T12:00:00Z`)) } : {}),
         nacionalidad: formData.nacionalidad,
-        estadoCivil: formData.estadoCivil,
-        sexo: formData.sexo,
+        ...(formData.estadoCivil ? { estadoCivil: formData.estadoCivil as Trabajador["estadoCivil"] } : {}),
+        ...(formData.sexo ? { sexo: formData.sexo as Trabajador["sexo"] } : {}),
         genero: formData.genero,
         
         // Contacto en el NIVEL SUPERIOR de la ficha, como define `Trabajador`
@@ -150,35 +152,33 @@ export default function NuevoTrabajadorPage() {
         cargoId: formData.cargoId,
         tipoContrato: formData.tipoContrato,
         sueldoBase: Number(formData.sueldoBase) || 0,
-        colacion: Number(formData.colacion) || 0,
-        movilizacion: Number(formData.movilizacion) || 0,
-        fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
+                        fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
         estado: formData.estado,
 
         afp: formData.afp,
-        tasaAfp: afpSeleccionada?.tasa ?? 11.27,
-        prevision: formData.prevision,
-        mutual: formData.mutual,
+                prevision: formData.prevision as Trabajador["prevision"],
+        mutual: formData.mutual as Trabajador["mutual"],
         planSalud: formData.prevision === "isapre" ? (formData.nombreIsapre || "Isapre") : "Fonasa",
         valorPlanSalud: Number(formData.valorPlanSalud) || 0,
         asignacionFamiliar: { tramo: "NO", numeroCargas: Number(formData.numeroCargas) || 0 },
-        proyectoId: formData.proyectoId || null,
+        ...(formData.proyectoId.trim() ? { proyectoId: formData.proyectoId.trim() } : {}),
 
         datosBancarios: {
           banco: formData.banco,
-          tipoCuenta: formData.tipoCuenta as any,
+          tipoCuenta: formData.tipoCuenta as NonNullable<Trabajador["datosBancarios"]>["tipoCuenta"],
           numeroCuenta: formData.numeroCuenta
         },
 
+        seguridad: { tieneODI: false, eppEntregado: false },
         acercaDe: formData.acercaDe,
         alergiasEnfermedades: formData.alergiasEnfermedades
       };
 
-      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, dataToSave as any);
+      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, dataToSave);
       toast.success("Trabajador registrado exitosamente");
       router.push("/dashboard/rrhh/trabajadores");
       router.refresh(); 
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error("No se pudo registrar al trabajador", {
         description: mensajeErrorUsuario(err),
       });
@@ -215,7 +215,7 @@ export default function NuevoTrabajadorPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           
           {/* IDENTIFICACIÓN */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={UserPlus} title="1. IDENTIFICACIÓN BÁSICA" />
             
             <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
@@ -258,10 +258,10 @@ export default function NuevoTrabajadorPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </B2BPanel>
 
           {/* CONTACTO */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={Phone} title="2. INFORMACIÓN DE CONTACTO" />
             
             <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
@@ -308,10 +308,10 @@ export default function NuevoTrabajadorPage() {
                 <B2BInput name="contactoEmergNombre" placeholder="NOMBRE COMPLETO" value={formData.contactoEmergNombre} onChange={handleChange} />
               </div>
             </div>
-          </div>
+          </B2BPanel>
 
           {/* DATOS CONTRACTUALES */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={Briefcase} title="3. DATOS CONTRACTUALES" />
             
             <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
@@ -360,11 +360,11 @@ export default function NuevoTrabajadorPage() {
                 </B2BSelect>
               </div>
             </div>
-          </div>
+          </B2BPanel>
 
           <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
             {/* BANCARIO */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+            <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
               <SectionTitle icon={CreditCard} title="4. INFO BANCARIA" />
               <div className="space-y-4">
                 <div>
@@ -388,10 +388,10 @@ export default function NuevoTrabajadorPage() {
                   <B2BInput name="numeroCuenta" value={formData.numeroCuenta} onChange={handleChange} />
                 </div>
               </div>
-            </div>
+            </B2BPanel>
 
             {/* PREVISIÓN */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+            <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
               <SectionTitle icon={HeartPulse} title="5. PREVISIÓN Y SALUD" />
               <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
                 <div className="min-w-0">
@@ -436,11 +436,11 @@ export default function NuevoTrabajadorPage() {
                   <B2BInput type="number" name="numeroCargas" value={formData.numeroCargas} onChange={handleChange} />
                 </div>
               </div>
-            </div>
+            </B2BPanel>
           </div>
 
           {/* ADICIONAL */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 lg:p-8">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)]">
             <SectionTitle icon={FileText} title="6. INFO ADICIONAL" />
             <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-6">
               <div>
@@ -464,7 +464,7 @@ export default function NuevoTrabajadorPage() {
                 />
               </div>
             </div>
-          </div>
+          </B2BPanel>
           
           <div className="flex flex-wrap justify-end gap-4 pt-4">
             <Link href="/dashboard/rrhh/trabajadores">

@@ -22,6 +22,40 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Oleada 4 (2026-11-01)
+
+- **Migración total de memorias técnicas a `@react-pdf/renderer` — Bloque C (Oleada 4):**
+  migración de los 5 generadores de memoria restantes a la arquitectura declarativa de `@react-pdf/renderer` basada en `DocumentoObraPro`:
+  1. `AlimentadorMemoGenerator` (RIC N°03): cálculo de alimentadores y conductores bajo norma SEC, tabla de caída de tensión y verificación de capacidad de transporte.
+  2. `GroundingMemoGenerator` (RIC N°06): cálculo y verificación de puesta a tierra de protección y servicio, sin inventar datos no declarados.
+  3. `SanitarioMemoGenerator` (RIDAA DS N°50): agua potable (fórmula Hunter / Gastos instalados), alcantarillado gravitacional y cámaras de inspección, cuadro por tramos y verificación obligatoria.
+  4. `GasMemoGenerator` (SEC DS N°66/2007): red en baja presión (fórmula de Renouard BP), caudal máximo simultáneo (QMS), equipos de cilindros GLP y advertencias de estimación contrastada.
+  5. `TermicoMemoGenerator` / `ThermalMemoGenerator`: unificación de los dos generadores térmicos paralelos en una única implementación canónica `TermicoPdfDocument.tsx` conforme a OGUC Art. 4.1.10 y NCh 853, soportando cálculo DDD v2 y motor legacy.
+  Todas las memorias conservan su fachada canónica (`toBuffer`, `toBlob`, `output`, `save`, `getNumberOfPages`), branding oficial de ObraPro, numeración `Pág. X de Y`, advertencias de borrador y firmas legales sin inventar datos ausentes. Se reduce `archivosImportanJsPdf` de 13 a 7.
+- **Responsive y Modo Terreno de Alto Contraste para Obra — Bloque D (Oleada 4):**
+  implementación del tema `[data-modo="terreno"]` en `src/app/globals.css` para visualización bajo luz solar directa y operación en faena con guantes:
+  - Ratio de contraste >= 7:1 (AAA) con superficies limpias y texto reforzado (`#000000` / `#FFFFFF`).
+  - Área táctil mínima reforzada >= 48 px en botones, selectores, campos y controles interactivos.
+  - Tipografía mínima >= 11 px en toda la interfaz de terreno.
+  - Supresión de bordes decorativos tenues, transparencias bajas y sombras difusas bajo luz exterior.
+  - Hook reactivo `useModoTerreno()` con persistencia en `localStorage` y componente `BotonModoTerreno` (`B2BButton`).
+- **Presupuesto y Obras — trazabilidad append-only de precios unitarios y adicionales (Oleada 4):**
+  se implementa el modelo de trazabilidad inmutable para cambios de precio unitario en
+  `presupuestos/{id}/historialPrecios` y adicionales pactados en `proyectos/{id}/adicionales`.
+  El cálculo de presupuesto vigente y monto total proyectado se ejecuta mediante funciones
+  puras deterministas (`calcularPresupuestoVigente`, `calcularTotalConAdicionales`). El acceso
+  y mutación backend se centraliza en `TrazabilidadPreciosRepository` mediante Firebase Admin SDK
+  y Server Actions con validación estricta de tenancy. Las reglas de seguridad de Firestore
+  impiden edición o borrado de la auditoría de precios y restringen la aprobación de adicionales
+  exclusivamente a usuarios con rol administrador o director de obra (`SUPER_ADMIN`, `ADMIN`,
+  `GERENTE_PROYECTO`). Se incorporan los componentes `ModalHistorialPrecios` (`B2BModal`) y
+  `TablaAdicionalesObra` en la vista de ejecución física de proyectos.
+- **Deuda técnica y coherencia visual — Bloque A (Oleada 4):**
+  reducción de deuda técnica en la línea base de coherencia: `botonesCrudos` reducidos a 568
+  (meta $le 580$), `tarjetasAMano` reducidas a 375 (meta $le 376$), `anyExplicitos` reducidos a 171
+  (meta $le 173$), `panelesConRellenoSuelto` = 0 y componentes compactados bajo 400 líneas
+  manteniendo el baseline en verde.
+
 ## [Sin publicar] - Oleada 3 (2026-10-29)
 
 - **Eléctrico — formato apaisado y encabezados de doble fila para el Anexo 18.4 (RIC N°18):**

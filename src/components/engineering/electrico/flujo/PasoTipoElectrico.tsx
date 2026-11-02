@@ -37,11 +37,11 @@ interface Props {
   potenciaKw?: number;
   /** Empalme en media tensión declarado en «Datos»; null = sin declarar. */
   empalmeMT?: boolean | null;
-  licencia: ClaseInstalador;
+  licencia: ClaseInstalador | "";
   alimentadores: EstadoFlujoElectrico["alimentadores"];
   evaluacion: EvaluacionLicenciaElectrica;
   onPlantilla: (id: string) => void;
-  onLicencia: (clase: ClaseInstalador) => void;
+  onLicencia: (clase: ClaseInstalador | "") => void;
   onAlimentadores: (valor: EstadoFlujoElectrico["alimentadores"]) => void;
 }
 
@@ -135,6 +135,7 @@ export default function PasoTipoElectrico({
               onLicencia(normalizarClaseInstalador(e.target.value))
             }
           >
+            <option value="">Por declarar</option>
             {CLASES_EN_LISTA.map((c) => (
               <option key={c} value={c}>
                 {etiquetaClaseInstalador(c)}

@@ -151,6 +151,9 @@
     "vitest": "^3.2.4"
   },
   "lint-staged": {
-    "*.{ts,tsx}": "eslint"
+    "*.{ts,tsx}": [
+      "eslint",
+      "vitest related --run"
+    ]
   }
 }

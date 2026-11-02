@@ -10,6 +10,7 @@ import {
   TrendingDown,
   CheckCircle2,
   BookOpen,
+  FileText,
   Camera,
   BarChart3
 } from "lucide-react";
@@ -26,9 +27,13 @@ import {
 } from "recharts";
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel, B2BButton } from "@/components/b2b";
+import { MacroPartidasCard } from "@/components/obra/MacroPartidasCard";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
 import { QuickObservation } from "@/components/obra/QuickObservation";
 import { evmService, EVMKpis } from "@/lib/services/evmService";
+import { useAuth } from "@/contexts/AuthContext";
+import { TablaAdicionalesObra } from "@/components/proyectos/TablaAdicionalesObra";
 
 export default function EjecucionFisicaPage() {
   const params = useParams();
@@ -36,6 +41,11 @@ export default function EjecucionFisicaPage() {
   const projectId = params?.id as string;
   const [loading, setLoading] = useState(true);
   const [kpis, setKpis] = useState<EVMKpis | null>(null);
+  const { sesion } = useAuth();
+  const puedeAprobar =
+    sesion?.rolTenancy === "owner" ||
+    (Boolean(sesion?.rolAplicacion) &&
+      ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO"].includes(sesion?.rolAplicacion as string));
 
   // Tab state: 'dashboard', 'rdo', 'punchlist'
   const [activeTab, setActiveTab] = useState(searchParams?.get("tab") || "dashboard");
@@ -102,33 +112,30 @@ export default function EjecucionFisicaPage() {
           descripcion="Módulo de control en terreno y Earned Value Management (EVM). Alineado a estándares OGUC/LGUC."
           acciones={
             <div className="hidden md:flex gap-3 min-w-0 max-w-full overflow-x-auto">
-              <button 
+              <B2BButton
+                variant={activeTab === "dashboard" ? "primary" : "outline"}
                 onClick={() => setActiveTab("dashboard")}
-                className={cn(
-                  "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                  activeTab === "dashboard" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
-                )}
               >
-                <BarChart3 size={16} /> Dashboards EVM
-              </button>
-              <button 
+                <BarChart3 size={16} className="mr-1" /> Dashboards EVM
+              </B2BButton>
+              <B2BButton
+                variant={activeTab === "rdo" ? "primary" : "outline"}
                 onClick={() => setActiveTab("rdo")}
-                className={cn(
-                  "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                  activeTab === "rdo" ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
-                )}
               >
-                <BookOpen size={16} /> Libro de Obra (RDO)
-              </button>
-              <button 
+                <BookOpen size={16} className="mr-1" /> Libro de Obra (RDO)
+              </B2BButton>
+              <B2BButton
+                variant={activeTab === "adicionales" ? "primary" : "outline"}
+                onClick={() => setActiveTab("adicionales")}
+              >
+                <FileText size={16} className="mr-1" /> Adicionales
+              </B2BButton>
+              <B2BButton
+                variant={activeTab === "punchlist" ? "primary" : "outline"}
                 onClick={() => setActiveTab("punchlist")}
-                className={cn(
-                  "h-12 px-6 shrink-0 whitespace-nowrap font-mono font-black text-xs uppercase flex items-center gap-2 border-2 transition-colors",
-                  activeTab === "punchlist" ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]" : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)] hover:bg-[var(--bg-base)]"
-                )}
               >
-                <Camera size={16} /> Punchlist
-              </button>
+                <Camera size={16} className="mr-1" /> Punchlist
+              </B2BButton>
             </div>
           }
         />
@@ -150,7 +157,7 @@ export default function EjecucionFisicaPage() {
             <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-6 mb-8">
               
               {/* Main KPI: Avance Real */}
-              <div className="@xl:col-span-2 min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between relative">
+              <B2BPanel relleno="amplio" className="@xl:col-span-2 min-w-0 border-2 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between relative">
                 <div>
                   <div className="flex items-center gap-2 mb-4">
                     <div className="w-3 h-3 bg-[var(--primary)] animate-pulse" />
@@ -179,10 +186,10 @@ export default function EjecucionFisicaPage() {
                       : `${(planeadoActual - realActual).toFixed(1)}% ATRASADO`}
                   </span>
                 </div>
-              </div>
+              </B2BPanel>
 
               {/* SPI */}
-              <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+              <B2BPanel relleno="amplio" className="border-2 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
                 <div>
                   <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block" title="Schedule Performance Index">SPI (CRONOGRAMA)</span>
                   <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(spi) >= 1 ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
@@ -193,10 +200,10 @@ export default function EjecucionFisicaPage() {
                   {Number(spi) >= 1 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
                   {Number(spi) >= 1 ? "A RITMO" : "ATRASO CRÍTICO"}
                 </div>
-              </div>
+              </B2BPanel>
 
               {/* CPI */}
-              <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
+              <B2BPanel relleno="amplio" className="border-2 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
                 <div>
                   <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block" title="Cost Performance Index">CPI (COSTO)</span>
                   <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(cpi) >= 1 ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
@@ -207,14 +214,14 @@ export default function EjecucionFisicaPage() {
                   {Number(cpi) >= 1 ? <CheckCircle2 size={16} /> : <AlertOctagon size={16} />}
                   {Number(cpi) >= 1 ? "BAJO PPT" : "SOBRECOSTO"}
                 </div>
-              </div>
+              </B2BPanel>
             </div>
 
             {/* ── CHARTS & PARTIDAS GRID ── */}
             <div className="grid grid-cols-1 @5xl:grid-cols-3 gap-6">
               
               {/* Curva S Chart */}
-              <div className="@5xl:col-span-2 min-w-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-4 @md:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+              <B2BPanel relleno="amplio" className="@5xl:col-span-2 min-w-0 border-2 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-8 border-b-2 border-[var(--text-primary)] pb-4">
                   <div>
                     <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">CURVA S (EVM)</h3>
@@ -291,50 +298,20 @@ export default function EjecucionFisicaPage() {
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
-              </div>
+              </B2BPanel>
 
               {/* Breakdown Partidas */}
-              <div className="bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-4 @md:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col min-w-0">
-                <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">MACRO PARTIDAS</h3>
-                <p className="text-[10px] font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-1 mb-6 border-b-2 border-[var(--text-primary)] pb-4">DESGLOSE DE AVANCE</p>
-                
-                <div className="flex-1 space-y-6 overflow-y-auto">
-                  {partidasData.length === 0 && (
-                    <p className="font-mono text-xs text-[var(--text-muted)] uppercase text-center py-8">
-                      Sin partidas de presupuesto cargadas.
-                    </p>
-                  )}
-                  {partidasData.map((partida) => (
-                    <div key={partida.id} className="group">
-                      <div className="flex justify-between items-end gap-3 mb-2">
-                        <div className="min-w-0">
-                          <h4 className="font-mono text-xs font-black uppercase text-[var(--text-primary)] break-words">{partida.nombre}</h4>
-                          <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] uppercase">PESO: {partida.peso}%</span>
-                        </div>
-                        <span className="text-lg font-black font-mono text-[var(--text-primary)] shrink-0 tabular-nums">{partida.avance}%</span>
-                      </div>
-                      <div className="h-4 w-full bg-[var(--bg-base)] border border-[var(--text-primary)] relative">
-                        <div 
-                          style={{ width: `${partida.avance}%` }}
-                          className={cn(
-                            "absolute top-0 left-0 h-full border-r border-[var(--text-primary)]",
-                            partida.estado === "success" ? "bg-[var(--status-success)]" :
-                            partida.estado === "warning" ? "bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)]" : "bg-[var(--status-error)]"
-                          )}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              <MacroPartidasCard projectId={projectId} partidas={partidasData} />
 
-                <Link
-                  href={`/dashboard/proyectos/${projectId}/presupuesto`}
-                  className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] font-mono font-black uppercase text-xs hover:bg-[var(--bg-base)] transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-                >
-                  VER PRESUPUESTO COMPLETO <ChevronRight size={16} />
-                </Link>
-              </div>
+            </div>
 
+            {/* Adicionales de obra pactados con el mandante */}
+            <div className="mt-8">
+              <TablaAdicionalesObra
+                proyectoId={projectId}
+                presupuestoBaseTotal={kpis?.presupuestoTotal || 0}
+                puedeAprobar={puedeAprobar}
+              />
             </div>
           </div>
         )}
@@ -346,7 +323,7 @@ export default function EjecucionFisicaPage() {
             OS" (2026-09-30). */}
         {activeTab === "rdo" && (
           <div className="animate-in fade-in slide-in-from-bottom-4 pt-4">
-            <div className="w-full max-w-lg mx-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-6 @md:p-8 text-center space-y-4">
+            <B2BPanel relleno="amplio" className="w-full max-w-lg mx-auto border border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-center space-y-4">
               <BookOpen size={40} className="mx-auto text-[var(--text-primary)]" />
               <h3 className="font-mono font-black text-lg uppercase text-[var(--text-primary)]">
                 Libro de Obra (RDO)
@@ -361,7 +338,18 @@ export default function EjecucionFisicaPage() {
               >
                 Ir al Parte Diario <ChevronRight size={16} />
               </Link>
-            </div>
+            </B2BPanel>
+          </div>
+        )}
+
+        {/* ADICIONALES TAB */}
+        {activeTab === "adicionales" && (
+          <div className="animate-in fade-in slide-in-from-bottom-4 pt-4">
+            <TablaAdicionalesObra
+              proyectoId={projectId}
+              presupuestoBaseTotal={kpis?.presupuestoTotal || 0}
+              puedeAprobar={puedeAprobar}
+            />
           </div>
         )}
 

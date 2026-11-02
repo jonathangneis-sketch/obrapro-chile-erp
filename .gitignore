@@ -40,8 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Claude worktrees
+# Claude / agent worktrees
 .claude/worktrees/
+.worktrees/
 
 
 # Playwright / testing artifacts

@@ -89,8 +89,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const generator = new TermicoMemoGenerator().conEmpresa(
       empresaDocumentoDesdeOrganizacion(orgSnap?.exists ? (orgSnap.data() as Record<string, unknown>) : null),
     );
-    generator.generate(payload);
-    const buffer = generator.outputBuffer();
+    const doc = generator.generate(payload);
+    const buffer = await doc.toBuffer();
 
     const safeName = payload.projectName
       .replace(/[^a-zA-Z0-9_\-áéíóúñÁÉÍÓÚÑ ]/g, "")

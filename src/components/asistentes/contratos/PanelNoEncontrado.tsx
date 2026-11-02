@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useState } from "react";
 import { Eye } from "lucide-react";
@@ -21,9 +22,9 @@ function Aparicion({ a, documentos, proyectoId, revisionId }: { a: NoEncontradoC
   const palabra = documentos.find((d) => d.id === a.documentoId)?.origen === "texto" ? "sección" : "p.";
   return (
     <li>
-      <button type="button" className={botonMiniClase} onClick={() => setVer((v) => !v)} aria-expanded={ver}>
+      <B2BButton type="button" className={botonMiniClase} onClick={() => setVer((v) => !v)} aria-expanded={ver}>
         <Eye size={14} aria-hidden /> {a.documento}, {palabra} {a.pagina}
-      </button>
+      </B2BButton>
       {ver && <VisorPaginaContrato proyectoId={proyectoId} revisionId={revisionId} documentoId={a.documentoId} pagina={a.pagina} />}
     </li>
   );

@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useState } from "react";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
@@ -64,9 +65,9 @@ function PanelDatos({
       titulo="Datos y asistentes"
       nota="Los correos de los asistentes se usan para sugerir destinatarios del seguimiento."
       acciones={
-        <button type="button" className={BTN} onClick={guardar} disabled={guardando || bloqueada}>
+        <B2BButton type="button" className={BTN} onClick={guardar} disabled={guardando || bloqueada}>
           {guardando ? "Guardando…" : "Guardar datos"}
-        </button>
+        </B2BButton>
       }
     >
       <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
@@ -111,17 +112,17 @@ function PanelDatos({
                   <input type="checkbox" className="h-5 w-5" checked={a.presente} onChange={(e) => cambiarAsistente(i, { presente: e.target.checked })} disabled={bloqueada} />
                   Asistió
                 </label>
-                <button type="button" className={BTN_MINI} aria-label={`Quitar a ${a.nombre || "asistente"}`} onClick={() => setAsistentes((l) => l.filter((_, j) => j !== i))} disabled={bloqueada}>
+                <B2BButton type="button" className={BTN_MINI} aria-label={`Quitar a ${a.nombre || "asistente"}`} onClick={() => setAsistentes((l) => l.filter((_, j) => j !== i))} disabled={bloqueada}>
                   <Trash2 size={14} aria-hidden />
-                </button>
+                </B2BButton>
               </div>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" className={`${BTN_SEC} mt-3`} onClick={() => setAsistentes((l) => [...l, { nombre: "", presente: true }])} disabled={bloqueada}>
+      <B2BButton type="button" className={`${BTN_SEC} mt-3`} onClick={() => setAsistentes((l) => [...l, { nombre: "", presente: true }])} disabled={bloqueada}>
         <Plus size={14} aria-hidden /> Agregar asistente
-      </button>
+      </B2BButton>
     </Panel>
   );
 }
@@ -185,9 +186,9 @@ export function TabAgenda({
             : "Armada por el sistema con compromisos, restricciones y partidas atrasadas."
         }
         acciones={
-          <button type="button" className={BTN_SEC} onClick={regenerar} disabled={regenerando || bloqueada}>
+          <B2BButton type="button" className={BTN_SEC} onClick={regenerar} disabled={regenerando || bloqueada}>
             <RefreshCw size={14} aria-hidden className={regenerando ? "animate-spin" : ""} /> Actualizar agenda
-          </button>
+          </B2BButton>
         }
       >
         {generados.length === 0 ? (
@@ -231,9 +232,9 @@ export function TabAgenda({
             {manuales.map((m) => (
               <li key={m.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0 break-words text-[13.5px]">{m.titulo}</span>
-                <button type="button" className={BTN_MINI} aria-label={`Quitar tema ${m.titulo}`} onClick={() => void guardarManuales(manuales.filter((x) => x.id !== m.id))} disabled={bloqueada}>
+                <B2BButton type="button" className={BTN_MINI} aria-label={`Quitar tema ${m.titulo}`} onClick={() => void guardarManuales(manuales.filter((x) => x.id !== m.id))} disabled={bloqueada}>
                   <Trash2 size={14} aria-hidden />
-                </button>
+                </B2BButton>
               </li>
             ))}
           </ul>
@@ -248,9 +249,9 @@ export function TabAgenda({
             onKeyDown={(e) => e.key === "Enter" && agregarTema()}
             disabled={bloqueada}
           />
-          <button type="button" className={BTN} onClick={agregarTema} disabled={bloqueada || !tema.trim()}>
+          <B2BButton type="button" className={BTN} onClick={agregarTema} disabled={bloqueada || !tema.trim()}>
             <Plus size={14} aria-hidden /> Agregar
-          </button>
+          </B2BButton>
         </div>
       </Panel>
 

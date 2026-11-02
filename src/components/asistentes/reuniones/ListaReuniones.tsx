@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
     return (
       <div className="space-y-3">
         <Aviso tono="alerta">{error}</Aviso>
-        <button type="button" className={BTN_SEC} onClick={() => void cargar()}>Reintentar</button>
+        <B2BButton type="button" className={BTN_SEC} onClick={() => void cargar()}>Reintentar</B2BButton>
       </div>
     );
   }
@@ -82,9 +83,9 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
         titulo="Compromisos de la obra"
         nota="Suma de todas las reuniones y los agregados a mano. «Vencido» se calcula por la fecha."
         acciones={
-          <button type="button" className={BTN} onClick={() => setNueva((v) => !v)} aria-expanded={nueva}>
+          <B2BButton type="button" className={BTN} onClick={() => setNueva((v) => !v)} aria-expanded={nueva}>
             <Plus size={14} aria-hidden /> Nueva reunión
-          </button>
+          </B2BButton>
         }
       >
         <p className="flex flex-wrap gap-2">
@@ -110,8 +111,8 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className={BTN} onClick={crear} disabled={creando || !fecha}>{creando ? "Creando…" : "Crear reunión"}</button>
-            <button type="button" className={BTN_SEC} onClick={() => setNueva(false)}>Cancelar</button>
+            <B2BButton type="button" className={BTN} onClick={crear} disabled={creando || !fecha}>{creando ? "Creando…" : "Crear reunión"}</B2BButton>
+            <B2BButton type="button" className={BTN_SEC} onClick={() => setNueva(false)}>Cancelar</B2BButton>
           </div>
         </Panel>
       ) : null}

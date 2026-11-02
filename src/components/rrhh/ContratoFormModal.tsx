@@ -551,7 +551,7 @@ export default function ContratoFormModal({
                 value={trabajadorId}
                 onChange={(e) => setTrabajadorId(e.target.value)}
                 disabled={loadingOpts}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm font-medium focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-all outline-none"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm font-medium focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-all outline-none"
               >
                 <option value="">
                   Selecciona al Trabajador (Buscar por RUT o Nombre)
@@ -653,8 +653,8 @@ export default function ContratoFormModal({
                 </label>
                 <select
                   value={tipoContrato}
-                  onChange={(e) => setTipoContrato(e.target.value as any)}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  onChange={(e) => setTipoContrato(e.target.value as Trabajador["tipoContrato"])}
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 >
                   {TIPO_CONTRATO_OPTS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -673,7 +673,7 @@ export default function ContratoFormModal({
                   value={proyectoId}
                   onChange={(e) => setProyectoId(e.target.value)}
                   disabled={loadingOpts}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 >
                   <option value="">Seleccionar obra asignada</option>
                   {proyectos.map((p) => (
@@ -694,7 +694,7 @@ export default function ContratoFormModal({
                   placeholder="Ej. Av. Los Conquistadores 1234, Providencia"
                   value={direccionObra}
                   onChange={(e) => setDireccionObra(e.target.value)}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 />
               </div>
               <div className="space-y-2">
@@ -712,7 +712,7 @@ export default function ContratoFormModal({
                     required
                     value={fechaInicio}
                     onChange={(e) => setFechaInicio(e.target.value)}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
@@ -842,7 +842,7 @@ export default function ContratoFormModal({
                   value={cargo}
                   onChange={(e) => setCargo(e.target.value)}
                   placeholder="Ej. Capataz"
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
@@ -855,7 +855,7 @@ export default function ContratoFormModal({
                   onChange={(e) => setFunciones(e.target.value)}
                   placeholder="Describa de manera precisa las labores a desarrollar según el perfil de cargo..."
                   rows={2}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"
                 ></textarea>
               </div>
             </div>
@@ -883,7 +883,7 @@ export default function ContratoFormModal({
                   onChange={(e) =>
                     setJornadaTipo(e.target.value as TipoJornadaContrato)
                   }
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 >
                   <option value="ordinaria">
                     Ordinaria · {jornadaMaximaLegal} h
@@ -901,7 +901,7 @@ export default function ContratoFormModal({
                     value={horasParcial}
                     onChange={(e) => setHorasParcial(e.target.value)}
                     aria-label="Horas semanales de la jornada parcial"
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                   />
                 )}
                 <p className="text-[10px] text-[var(--text-muted)]">
@@ -922,7 +922,7 @@ export default function ContratoFormModal({
                       id="distribucionDias"
                       value={distribucionDias}
                       onChange={(e) => setDistribucionDias(e.target.value)}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                     >
                       <option value="lunes_a_viernes">
                         Lunes a Viernes (5 días)
@@ -957,7 +957,7 @@ export default function ContratoFormModal({
                       value={horario}
                       onChange={(e) => setHorario(e.target.value)}
                       placeholder={sugerenciaHorario || "Ej. 08:00 a 16:00"}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                     />
                     {sugerenciaHorario &&
                       horario.trim() !== sugerenciaHorario && (
@@ -983,7 +983,7 @@ export default function ContratoFormModal({
                       min={30}
                       value={tiempoColacion}
                       onChange={(e) => setTiempoColacion(e.target.value)}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                     />
                     <p className="text-[10px] text-[var(--text-muted)]">
                       Mínimo 30 min, no imputable a la jornada (Art. 34).
@@ -1034,7 +1034,7 @@ export default function ContratoFormModal({
                     min={1}
                     value={sueldoBase}
                     onChange={(e) => setSueldoBase(e.target.value)}
-                    className="w-full bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl pl-8 pr-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] focus:ring-1 focus:ring-[var(--status-success)]"
+                    className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl pl-8 pr-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] focus:ring-1 focus:ring-[var(--status-success)]"
                   />
                 </div>
               </div>
@@ -1050,7 +1050,7 @@ export default function ContratoFormModal({
                     type="number"
                     value={bonoColacion}
                     onChange={(e) => setBonoColacion(e.target.value)}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
@@ -1066,7 +1066,7 @@ export default function ContratoFormModal({
                     type="number"
                     value={bonoMovilizacion}
                     onChange={(e) => setBonoMovilizacion(e.target.value)}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
@@ -1082,7 +1082,7 @@ export default function ContratoFormModal({
                     type="number"
                     value={viaticos}
                     onChange={(e) => setViaticos(e.target.value)}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
@@ -1093,7 +1093,7 @@ export default function ContratoFormModal({
                 <select
                   value={formaPago}
                   onChange={(e) => setFormaPago(e.target.value)}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 >
                   <option>Transferencia electrónica</option>
                   <option>Depósito en cuenta</option>
@@ -1114,7 +1114,7 @@ export default function ContratoFormModal({
                       >,
                     )
                   }
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 >
                   <option value="mensual">Mensual</option>
                   <option value="quincenal">Quincenal</option>
@@ -1133,7 +1133,7 @@ export default function ContratoFormModal({
                   placeholder="Ej. 01"
                   value={codigoPrevired}
                   onChange={(e) => setCodigoPrevired(e.target.value)}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
                 />
               </div>
             </div>
@@ -1194,8 +1194,8 @@ export default function ContratoFormModal({
             <div className="w-64">
               <select
                 value={estadoContrato}
-                onChange={(e) => setEstadoContrato(e.target.value as any)}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
+                onChange={(e) => setEstadoContrato(e.target.value as ContratoTrabajo["estadoContrato"])}
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
               >
                 <option value="borrador">Borrador / Por Firmar</option>
                 <option value="vigente">Vigente (Aprobado)</option>

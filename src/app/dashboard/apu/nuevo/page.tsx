@@ -15,11 +15,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import {
   getResourcesAction,
   createApuAction,
 } from "@/lib/services/apuClientService";
-import { Resource, APU, APUDetail } from "@/types/apu";
+import { Resource, APU, APUDetail, ResourceSnapshot } from "@/types/apu";
 import {
   APUEngine,
   APUDetallado,
@@ -161,7 +163,7 @@ export default function NuevoApuEditorPage() {
             categoria: "MATERIAL",
             unidad: m.unidad,
             precioSnapshot: m.precioComercial,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: m.consumo,
           factorAjuste: 1,
           subtotal: m.costoUnitario || 0,
@@ -175,7 +177,7 @@ export default function NuevoApuEditorPage() {
             categoria: "MANO_OBRA",
             unidad: "día",
             precioSnapshot: mo.sueldoDiarioCLP || 0,
-          } as any,
+          } as ResourceSnapshot,
           rendimiento: mo.rendimientoHD || 0,
           factorAjuste: 1 + leyesSociales,
           subtotal: mo.costoUnitario || 0,
@@ -236,7 +238,7 @@ export default function NuevoApuEditorPage() {
                   {formatMoney(apuCore.precioUnitario || 0)}
                 </p>
               </div>
-              <button
+              <B2BButton
                 onClick={guardarAPU}
                 disabled={saving || !apuCore.descripcion}
                 className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 disabled:bg-[var(--border-strong)] text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] text-sm"
@@ -250,7 +252,7 @@ export default function NuevoApuEditorPage() {
                   <Save size={16} aria-hidden />
                 )}
                 ENSAMBLAR APU
-              </button>
+              </B2BButton>
             </>
           }
         />
@@ -258,7 +260,7 @@ export default function NuevoApuEditorPage() {
         <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-8">
           {/* COLUMNA IZQUIERDA: CONFIGURACIÓN GENERAL */}
           <div className="@4xl:col-span-1 min-w-0 space-y-6">
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 shadow-sm">
+            <B2BPanel relleno="amplio">
               <h2 className="text-sm font-bold flex items-center gap-2 border-b border-[var(--border-subtle)] pb-4 mb-4">
                 <Settings
                   size={16}
@@ -340,9 +342,9 @@ export default function NuevoApuEditorPage() {
                   </p>
                 </div>
               </div>
-            </div>
+            </B2BPanel>
 
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 shadow-sm">
+            <B2BPanel relleno="amplio">
               <h2 className="text-sm font-bold flex items-center gap-2 border-b border-[var(--border-subtle)] pb-4 mb-4">
                 <Database
                   size={16}
@@ -353,7 +355,7 @@ export default function NuevoApuEditorPage() {
               </h2>
               <div className="max-h-[300px] overflow-y-auto pr-2 space-y-2">
                 {recursosDisponibles.map((r) => (
-                  <button
+                  <B2BButton
                     key={r.id}
                     onClick={() => agregarRecurso(r.id)}
                     className="w-full text-left p-3 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors flex justify-between items-center group"
@@ -374,16 +376,16 @@ export default function NuevoApuEditorPage() {
                       aria-hidden
                       className="shrink-0 text-[var(--text-muted)] group-hover:text-[var(--status-info)]"
                     />
-                  </button>
+                  </B2BButton>
                 ))}
               </div>
-            </div>
+            </B2BPanel>
           </div>
 
           {/* COLUMNA DERECHA: ENSAMBLAJE DEL APU */}
           <div className="@4xl:col-span-2 min-w-0 space-y-6">
             {/* MATERIALES */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm">
+            <B2BPanel className="overflow-hidden">
               <div className="p-4 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] flex flex-wrap justify-between items-center gap-2">
                 <h2 className="text-sm font-bold text-[var(--status-warning)] uppercase tracking-wider">
                   A. Materiales
@@ -434,7 +436,7 @@ export default function NuevoApuEditorPage() {
                                   Number(e.target.value),
                                 )
                               }
-                              className="w-20 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-2 py-1 text-xs text-center font-mono mx-auto block"
+                              className="w-20 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-xs text-center font-mono mx-auto block"
                             />
                           </td>
                           <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap tabular-nums">
@@ -444,13 +446,13 @@ export default function NuevoApuEditorPage() {
                             {formatMoney(m.costoUnitario || 0)}
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <button
+                            <B2BButton
                               onClick={() => eliminarMaterial(idx)}
                               aria-label={`Quitar ${m.descripcion}`}
                               className="text-[var(--status-error)] hover:text-[var(--status-error)]"
                             >
                               <Trash2 size={14} aria-hidden />
-                            </button>
+                            </B2BButton>
                           </td>
                         </tr>
                       ))}
@@ -458,10 +460,10 @@ export default function NuevoApuEditorPage() {
                   </table>
                 </div>
               )}
-            </div>
+            </B2BPanel>
 
             {/* MANO DE OBRA */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm">
+            <B2BPanel className="overflow-hidden">
               <div className="p-4 bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] border-b border-[color-mix(in_srgb,var(--primary)_30%,transparent)] flex flex-wrap justify-between items-center gap-2">
                 <h2 className="text-sm font-bold text-[var(--primary)] uppercase tracking-wider">
                   B. Mano de Obra (Inc. {leyesSociales * 100}% LS)
@@ -510,13 +512,13 @@ export default function NuevoApuEditorPage() {
                             {formatMoney(mo.costoUnitario || 0)}
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <button
+                            <B2BButton
                               onClick={() => eliminarManoObra(idx)}
                               aria-label={`Quitar ${mo.cargo}`}
                               className="text-[var(--status-error)] hover:text-[var(--status-error)]"
                             >
                               <Trash2 size={14} aria-hidden />
-                            </button>
+                            </B2BButton>
                           </td>
                         </tr>
                       ))}
@@ -524,7 +526,7 @@ export default function NuevoApuEditorPage() {
                   </table>
                 </div>
               )}
-            </div>
+            </B2BPanel>
 
             {/* TOTALIZADOR */}
             <div className="bg-[var(--primary)] rounded-2xl p-6 text-[var(--bg-surface)] shadow-xl shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] flex flex-col @2xl:flex-row items-center justify-between gap-6">

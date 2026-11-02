@@ -20,6 +20,8 @@
  * liquidación es peor que un aviso molesto.
  */
 
+import type { NormaLegal } from "@/lib/normativa/registroVigencias";
+
 /** Cadencia real con que cada fuente publica cambios. */
 export const REVISION = {
   /** Previred publica indicadores todos los meses. */
@@ -47,6 +49,8 @@ export interface IndicadorVigencia {
    * revisar aunque no se haya cumplido `revisarCadaDias`.
    */
   cambiaPorCalendarioEl?: string;
+  /** Identificador de la norma legal de respaldo en el registro maestro. */
+  normaLegalId?: NormaLegal["id"];
 }
 
 /**
@@ -76,6 +80,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   },
   {
     clave: "imm",
+    normaLegalId: "ley-21830",
     descripcion: "Ingreso mínimo mensual (base de la gratificación legal)",
     verificadoEl: "2026-10-22",
     fuente: "https://www.dt.gob.cl/portal/1628/w3-article-60141.html",
@@ -99,6 +104,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   },
   {
     clave: "reforma_ley_21735",
+    normaLegalId: "ley-21735",
     descripcion:
       "Cotización del empleador de la reforma previsional (3,5% desde agosto 2026)",
     verificadoEl: "2026-10-22",
@@ -121,6 +127,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   },
   {
     clave: "jornada_ley_21561",
+    normaLegalId: "ley-21561",
     descripcion: "Jornada ordinaria semanal máxima (45 → 44 → 42 → 40 horas)",
     // Minisitio oficial de la Dirección del Trabajo sobre la gradualidad de la Ley 21.561.
     verificadoEl: "2026-10-23",

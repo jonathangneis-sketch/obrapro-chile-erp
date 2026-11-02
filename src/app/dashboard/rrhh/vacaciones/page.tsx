@@ -28,7 +28,7 @@ export default function VacacionesPage() {
     isOpen: false,
     title: "",
     message: "",
-    action: async () => {},
+    action: async () => { },
     type: "approve",
   });
 
@@ -37,7 +37,7 @@ export default function VacacionesPage() {
     setCargando(true);
     try {
       const data = await RRHHDocumentosService.listVacaciones(orgId);
-      
+
       const ordenadas = data.sort((a: any, b: any) => {
         const timeA = a.creadoEn?.seconds || 0;
         const timeB = b.creadoEn?.seconds || 0;
@@ -69,7 +69,7 @@ export default function VacacionesPage() {
 
   const handleAprobar = async (id: string) => {
     if (!orgId) return;
-    
+
     confirmAction(
       "APROBAR SOLICITUD",
       "¿SEGURO QUE DESEAS APROBAR ESTA SOLICITUD? SE DESCONTARÁN LOS DÍAS DEL SALDO DEL TRABAJADOR.",
@@ -87,15 +87,15 @@ export default function VacacionesPage() {
               "Content-Type": "application/json"
             }
           });
-          
+
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || "Error al aprobar la solicitud");
 
           toast.success(data.mensaje || "Solicitud aprobada correctamente.");
-          cargarSolicitudes(); 
-        } catch (error: any) {
+          cargarSolicitudes();
+        } catch (error: unknown) {
           console.error(error);
-          toast.error(error.message || "Error al aprobar la solicitud.");
+          toast.error(error instanceof Error ? error.message : "Error al procesar la solicitud.");
         }
       },
       "approve"
@@ -121,15 +121,15 @@ export default function VacacionesPage() {
               "Content-Type": "application/json"
             }
           });
-          
+
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || "Error al rechazar");
 
           toast.success("Solicitud rechazada.");
           cargarSolicitudes();
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error(error);
-          toast.error(error.message || "Error al rechazar la solicitud.");
+          toast.error(error instanceof Error ? error.message : "Error al rechazar la solicitud.");
         }
       },
       "reject"
@@ -140,7 +140,7 @@ export default function VacacionesPage() {
   const pendientes = solicitudes.filter(s => s.estado === "Pendiente").length;
 
   const getTipoLabel = (tipo: string) => {
-    switch(tipo) {
+    switch (tipo) {
       case "licencia": return "LICENCIA MÉDICA";
       case "permiso_sin_goce": return "PERMISO SIN GOCE";
       case "permiso_con_goce": return "PERMISO CON GOCE";
@@ -150,13 +150,13 @@ export default function VacacionesPage() {
 
   return (
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-7xl mx-auto px-4 sm:px-6 pt-10"
       >
-        <B2BHeader 
-          title="VACACIONES Y PERMISOS" 
+        <B2BHeader
+          title="VACACIONES Y PERMISOS"
           subtitle="GESTIÓN DE FERIADO LEGAL Y PERMISOS ESPECIALES DE LOS TRABAJADORES."
           className="mb-8"
         >
@@ -206,7 +206,7 @@ export default function VacacionesPage() {
               <div className="col-span-2 text-center">ESTADO</div>
               <div className="col-span-1 text-right">ACCIONES</div>
             </B2BTableHeader>
-            
+
             <B2BTableBody>
               {cargando ? (
                 <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">CARGANDO SOLICITUDES...</div>

@@ -487,6 +487,8 @@ export interface DocumentoObraProProps {
   empresa: EmpresaDocumento;
   /** Código de verificación que se repite en el pie de cada página. */
   codigo?: string;
+  /** Leyenda trazable de vigencia normativa en el pie. */
+  leyendaNormativa?: string;
   autor?: string;
   orientacion?: "portrait" | "landscape";
   borrador?: boolean;
@@ -506,6 +508,7 @@ export function DocumentoObraPro({
   numero,
   empresa,
   codigo,
+  leyendaNormativa,
   autor,
   orientacion = "portrait",
   borrador = false,
@@ -540,7 +543,7 @@ export function DocumentoObraPro({
             </View>
             <PortadaDocumento {...portada} />
           </View>
-          <PieDocumento codigo={codigo} />
+          <PieDocumento codigo={codigo} leyendaNormativa={leyendaNormativa} />
         </Page>
       ) : null}
       <Page size="LETTER" orientation={orientacion} style={S.page}>
@@ -575,7 +578,7 @@ export function DocumentoObraPro({
           </Text>
         ) : null}
         {children}
-        <PieDocumento codigo={codigo} />
+        <PieDocumento codigo={codigo} leyendaNormativa={leyendaNormativa} />
       </Page>
     </Document>
   );
@@ -624,7 +627,13 @@ export function PortadaDocumento({
   );
 }
 
-function PieDocumento({ codigo }: { codigo?: string }) {
+function PieDocumento({
+  codigo,
+  leyendaNormativa,
+}: {
+  codigo?: string;
+  leyendaNormativa?: string;
+}) {
   return (
     <View fixed style={S.pie}>
       {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image no tiene alt */}
@@ -632,6 +641,7 @@ function PieDocumento({ codigo }: { codigo?: string }) {
       <Text style={S.pieTexto}>
         Documento emitido con ObraPro
         {codigo ? `  ·  Verificación ${codigo}` : ""}
+        {leyendaNormativa ? `  ·  ${leyendaNormativa}` : ""}
       </Text>
       <Text
         style={S.piePagina}

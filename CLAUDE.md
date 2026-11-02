@@ -199,6 +199,7 @@ Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.
 - Un dato faltante, una tabla no cotejada o un método fuera de alcance se etiqueta `verificar`; nunca se interpreta como cumplimiento.
 - Los tests incluyen ejemplos manuales trazables a una norma o referencia técnica y pruebas de invariantes (límites, monotonía, conservación y datos inválidos).
 - Cada estado guardado conserva la versión del motor que lo produjo (`versionMotor`); las migraciones no reescriben documentos legales emitidos.
+- **Registro de vigencias (`src/lib/normativa/registroVigencias.ts`)**: Ninguna norma legal (ley, decreto, pliego RIC, norma chilena u ordenanza) entra al repo sin su ficha en `registroVigencias.ts`. Cada norma declara su identificador, tipo, denominación oficial, organismo emisor, vigencia, última verificación, URL oficial y artículos citados. Si una norma no ha sido contrastada contra el texto consolidado oficial de la BCN, su estado debe ser `'verificar'`. Todas las memorias técnicas en react-pdf deben incluir en su pie la leyenda trazable de vigencia normada.
 
 ### Estado resumido de motores (corte 0.31.0)
 

@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import {
   formatFechaConOpciones,
   formatCLP as formatCLPCanonical,
@@ -444,10 +445,10 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
             automatizadas.
           </p>
         </div>
-        <button onClick={() => setShowModal(true)} style={sty.primaryBtn}>
+        <B2BButton onClick={() => setShowModal(true)} style={sty.primaryBtn}>
           <Plus size={16} />
           Ingresar Factura / EDP
-        </button>
+        </B2BButton>
       </div>
 
       {/* Alerta bloqueo compliance */}
@@ -473,7 +474,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
             >
               <strong>Bloqueo de Compliance —</strong> {blockAlert}
             </div>
-            <button
+            <B2BButton
               onClick={() => setBlockAlert(null)}
               className="h-9 w-9 shrink-0 flex items-center justify-center"
               style={{
@@ -484,7 +485,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
               }}
             >
               <X size={16} />
-            </button>
+            </B2BButton>
           </motion.div>
         )}
       </AnimatePresence>
@@ -644,7 +645,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                             )}
                           </div>
                           {nextCol && (
-                            <button
+                            <B2BButton
                               onClick={() =>
                                 !isBlocked && void moveCard(card.id, nextCol.id)
                               }
@@ -653,7 +654,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                             >
                               <span>Avanzar a {nextCol.title}</span>
                               <ArrowRight size={14} />
-                            </button>
+                            </B2BButton>
                           )}
                         </motion.div>
                       );
@@ -688,7 +689,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                 <span style={{ minWidth: 0 }}>
                   Ingresar Factura / EDP Subcontrato
                 </span>
-                <button
+                <B2BButton
                   onClick={() => setShowModal(false)}
                   className="h-9 w-9 shrink-0 flex items-center justify-center"
                   style={{
@@ -699,7 +700,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                   }}
                 >
                   <X size={20} />
-                </button>
+                </B2BButton>
               </div>
 
               {subcList.length === 0 ? (
@@ -775,7 +776,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                       gap: "0.75rem",
                     }}
                   >
-                    <button
+                    <B2BButton
                       onClick={() => setShowModal(false)}
                       style={{
                         padding: "0.5rem 1rem",
@@ -788,8 +789,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                       }}
                     >
                       Cancelar
-                    </button>
-                    <button
+                    </B2BButton>
+                    <B2BButton
                       onClick={() => void handleSubmit()}
                       disabled={
                         saving || !form.subcontratoId || !form.montoNetoCobrado
@@ -810,7 +811,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                         <Plus size={16} />
                       )}
                       Ingresar
-                    </button>
+                    </B2BButton>
                   </div>
                 </>
               )}

@@ -25,8 +25,8 @@ export async function createWorkspaceAction(
     throw new Error("El nombre de la organización es obligatorio.");
 
   try {
-    // 1. Verificar el token y extraer UID de forma segura en el servidor
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    // 1. Verificar el token y extraer UID de forma segura en el servidor (con verificación de revocación)
+    const decodedToken = await adminAuth().verifyIdToken(idToken, true);
     const uid = decodedToken.uid;
 
     const orgId = orgPersonalId(uid);

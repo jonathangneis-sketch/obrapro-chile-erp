@@ -127,9 +127,9 @@ export default function TrabajadorDetailPage() {
 
   // formatFechaCL/aFechaLocal anclan los "YYYY-MM-DD" al día local: con
   // new Date("YYYY-MM-DD") (UTC) Chile mostraba el día anterior.
-  const getFecha = (t: any) => formatFechaCL(t);
+  const getFecha = (t: Parameters<typeof formatFechaCL>[0]) => formatFechaCL(t);
 
-  const getMesDia = (t: any) => {
+  const getMesDia = (t: Parameters<typeof aFechaLocal>[0]) => {
     const date = aFechaLocal(t);
     if (!date) return "—";
     return formatFechaConOpciones(date, { day: "numeric", month: "long" });

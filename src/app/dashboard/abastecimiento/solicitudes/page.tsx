@@ -49,6 +49,7 @@ import {
 import { TelemetryCard } from "@/components/kernel/BaseElements";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { useProject } from "@/contexts/ProjectContext";
 import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
@@ -467,7 +468,7 @@ export default function SolicitudesMaterialesPage() {
               }`
         }
         acciones={
-          <button
+          <B2BButton
             onClick={() => setModalOpen(true)}
             disabled={sinProyecto || !puedeEscribir}
             title={
@@ -485,7 +486,7 @@ export default function SolicitudesMaterialesPage() {
             }}
           >
             <Plus size={14} aria-hidden /> Nueva Solicitud
-          </button>
+          </B2BButton>
         }
       />
 
@@ -645,9 +646,9 @@ export default function SolicitudesMaterialesPage() {
                   : "Esta obra todavía no registra solicitudes de material."}
               </p>
               {puedeEscribir && !fEstado && !fPrioridad && (
-                <button onClick={() => setModalOpen(true)} style={btnPrimSt}>
+                <B2BButton onClick={() => setModalOpen(true)} style={btnPrimSt}>
                   Crear la primera
-                </button>
+                </B2BButton>
               )}
             </div>
           ) : (
@@ -768,7 +769,7 @@ export default function SolicitudesMaterialesPage() {
                               const cfg = ACCIONES_UI[destino]!;
                               const Icon = cfg.icon;
                               return (
-                                <button
+                                <B2BButton
                                   key={destino}
                                   disabled={ocupado}
                                   onClick={() =>
@@ -802,7 +803,7 @@ export default function SolicitudesMaterialesPage() {
                                     <Icon size={11} />
                                   )}
                                   {cfg.label}
-                                </button>
+                                </B2BButton>
                               );
                             })}
                           </div>
@@ -909,14 +910,14 @@ export default function SolicitudesMaterialesPage() {
                 }}
               >
                 <p style={{ ...labelSt, margin: 0 }}>Materiales solicitados *</p>
-                <button
+                <B2BButton
                   type="button"
                   onClick={() => setFilas((f) => [...f, filaVacia()])}
                   style={{ ...btnSecSt, padding: "5px 10px", fontSize: 11 }}
                 >
                   <Plus size={11} style={{ verticalAlign: "-1px" }} /> Agregar
                   ítem
-                </button>
+                </B2BButton>
               </div>
 
               <div
@@ -983,7 +984,7 @@ export default function SolicitudesMaterialesPage() {
                             style={{ ...inputSt, marginTop: 3 }}
                           />
                         </div>
-                        <button
+                        <B2BButton
                           type="button"
                           onClick={() =>
                             setFilas((f) =>
@@ -1006,7 +1007,7 @@ export default function SolicitudesMaterialesPage() {
                           }}
                         >
                           <Trash2 size={13} />
-                        </button>
+                        </B2BButton>
                       </div>
 
                       <input
@@ -1092,10 +1093,10 @@ export default function SolicitudesMaterialesPage() {
             )}
 
             <DialogFooter>
-              <button type="button" onClick={cerrarModal} style={btnSecSt}>
+              <B2BButton type="button" onClick={cerrarModal} style={btnSecSt}>
                 Cancelar
-              </button>
-              <button type="submit" disabled={saving} style={btnPrimSt}>
+              </B2BButton>
+              <B2BButton type="submit" disabled={saving} style={btnPrimSt}>
                 {saving ? (
                   <Loader2
                     size={14}
@@ -1105,7 +1106,7 @@ export default function SolicitudesMaterialesPage() {
                   <Plus size={14} />
                 )}
                 {saving ? "Guardando…" : "Crear Solicitud"}
-              </button>
+              </B2BButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1142,7 +1143,7 @@ export default function SolicitudesMaterialesPage() {
             </p>
           </div>
           <DialogFooter>
-            <button
+            <B2BButton
               type="button"
               onClick={() => {
                 setRechazando(null);
@@ -1151,14 +1152,14 @@ export default function SolicitudesMaterialesPage() {
               style={btnSecSt}
             >
               Cancelar
-            </button>
-            <button
+            </B2BButton>
+            <B2BButton
               type="button"
               onClick={confirmarRechazo}
               style={{ ...btnPrimSt, background: "var(--status-error)" }}
             >
               <XCircle size={14} /> Rechazar
-            </button>
+            </B2BButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1459,7 +1460,7 @@ export default function SolicitudesMaterialesPage() {
                       const cfg = ACCIONES_UI[destino]!;
                       const Icon = cfg.icon;
                       return (
-                        <button
+                        <B2BButton
                           key={destino}
                           disabled={transicionandoId === detalle.id}
                           onClick={() =>
@@ -1482,7 +1483,7 @@ export default function SolicitudesMaterialesPage() {
                           }}
                         >
                           <Icon size={12} /> {cfg.label}
-                        </button>
+                        </B2BButton>
                       );
                     })}
                   </div>

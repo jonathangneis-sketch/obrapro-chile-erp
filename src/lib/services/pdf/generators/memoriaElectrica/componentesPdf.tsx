@@ -37,11 +37,16 @@ export function EncabezadoMemoria({ projectName }: { projectName: string }) {
   );
 }
 
+import { leyendaNormativaEspecialidad } from "@/lib/normativa/registroVigencias";
+
 export function PieMemoria() {
+  const leyenda = leyendaNormativaEspecialidad("electrica");
   return (
     <View fixed style={S.pieFijo}>
       <Image src={LOGO_OBRAPRO_PNG} style={S.pieLogo} />
-      <Text style={S.pieTexto}>Documento emitido con ObraPro · Memoria explicativa SEC TE-1</Text>
+      <Text style={S.pieTexto}>
+        Documento emitido con ObraPro · Memoria explicativa SEC TE-1 · {leyenda}
+      </Text>
       <Text
         style={S.piePagina}
         render={({ pageNumber, totalPages }) => `Pág. ${pageNumber} de ${totalPages}`}

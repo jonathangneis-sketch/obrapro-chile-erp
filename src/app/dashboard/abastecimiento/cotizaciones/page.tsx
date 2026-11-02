@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCotizaciones } from "@/hooks/useCotizaciones";
 import { useSolicitudes } from "@/hooks/useSolicitudes";
@@ -407,17 +408,17 @@ function ModalNuevaCotizacion({
           </Field>
 
           <DialogFooter>
-            <button type="button" onClick={onCerrar} style={btnSecSt}>
+            <B2BButton type="button" onClick={onCerrar} style={btnSecSt}>
               Cancelar
-            </button>
-            <button type="submit" disabled={guardando} style={btnPrimSt}>
+            </B2BButton>
+            <B2BButton type="submit" disabled={guardando} style={btnPrimSt}>
               {guardando ? (
                 <Loader2 size={14} style={{ animation: "spin 1s linear infinite" }} />
               ) : (
                 <Send size={14} />
               )}
               {guardando ? "Abriendo…" : "Abrir cotización"}
-            </button>
+            </B2BButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -819,7 +820,7 @@ function ModalRegistrarOferta({
                 {archivo ? archivo.name : "Sin documento adjunto (opcional)"}
               </span>
               {archivo && (
-                <button
+                <B2BButton
                   type="button"
                   onClick={() => setArchivo(null)}
                   style={{
@@ -833,7 +834,7 @@ function ModalRegistrarOferta({
                   }}
                 >
                   Quitar
-                </button>
+                </B2BButton>
               )}
             </div>
             <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
@@ -844,17 +845,17 @@ function ModalRegistrarOferta({
           </Field>
 
           <DialogFooter>
-            <button type="button" onClick={onCerrar} style={btnSecSt}>
+            <B2BButton type="button" onClick={onCerrar} style={btnSecSt}>
               Cancelar
-            </button>
-            <button type="submit" disabled={guardando} style={btnPrimSt}>
+            </B2BButton>
+            <B2BButton type="submit" disabled={guardando} style={btnPrimSt}>
               {guardando ? (
                 <Loader2 size={14} style={{ animation: "spin 1s linear infinite" }} />
               ) : (
                 <Plus size={14} />
               )}
               {guardando ? "Guardando…" : "Registrar oferta"}
-            </button>
+            </B2BButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -974,10 +975,10 @@ function ModalAdjudicar({
           )}
 
           <DialogFooter>
-            <button type="button" onClick={onCerrar} style={btnSecSt}>
+            <B2BButton type="button" onClick={onCerrar} style={btnSecSt}>
               Cancelar
-            </button>
-            <button
+            </B2BButton>
+            <B2BButton
               type="button"
               onClick={confirmar}
               disabled={guardando || (exige && !texto.trim())}
@@ -993,7 +994,7 @@ function ModalAdjudicar({
                 <Gavel size={14} />
               )}
               {guardando ? "Adjudicando…" : "Adjudicar y generar OC"}
-            </button>
+            </B2BButton>
           </DialogFooter>
         </div>
       </DialogContent>
@@ -1383,7 +1384,7 @@ function CuadroComparativo({
                         borderRight: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
                       }}
                     >
-                      <button
+                      <B2BButton
                         type="button"
                         disabled={!puedeEscribir || cerrada}
                         onClick={() => onAdjudicar(o)}
@@ -1396,7 +1397,7 @@ function CuadroComparativo({
                         }}
                       >
                         <Gavel size={12} /> Adjudicar
-                      </button>
+                      </B2BButton>
                     </td>
                   );
                 })}
@@ -1541,7 +1542,7 @@ function PanelCotizacion({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <button
+        <B2BButton
           type="button"
           onClick={onRegistrarOferta}
           disabled={!puedeEscribir || !puedeRecibirOfertas || !solicitud}
@@ -1556,9 +1557,9 @@ function PanelCotizacion({
           }}
         >
           <Plus size={13} /> Registrar oferta
-        </button>
+        </B2BButton>
         {puedeRecibirOfertas && (
-          <button
+          <B2BButton
             type="button"
             onClick={onDeclararDesierta}
             disabled={!puedeEscribir}
@@ -1571,7 +1572,7 @@ function PanelCotizacion({
             }}
           >
             Declarar desierta
-          </button>
+          </B2BButton>
         )}
         {!solicitud && (
           <span style={{ fontSize: 11, color: COLOR_ALERTA }}>
@@ -1806,7 +1807,7 @@ export default function CotizacionesPage() {
                 </option>
               ))}
             </select>
-            <button
+            <B2BButton
               onClick={() => setModalNueva(true)}
               disabled={!puedeEscribir}
               style={{
@@ -1816,7 +1817,7 @@ export default function CotizacionesPage() {
               }}
             >
               <Plus size={14} aria-hidden /> Nueva cotización
-            </button>
+            </B2BButton>
           </>
         }
       />
@@ -1862,9 +1863,9 @@ export default function CotizacionesPage() {
             Una cotización se abre desde una solicitud de materiales aprobada.
           </p>
           {puedeEscribir && (
-            <button onClick={() => setModalNueva(true)} style={btnPrimSt}>
+            <B2BButton onClick={() => setModalNueva(true)} style={btnPrimSt}>
               <Plus size={14} /> Abrir la primera
-            </button>
+            </B2BButton>
           )}
         </div>
       ) : (

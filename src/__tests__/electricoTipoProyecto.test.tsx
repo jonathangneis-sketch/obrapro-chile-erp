@@ -3,7 +3,12 @@
  * circuitos de partida y documentos. Trazable a RIC N°18 5.5, 6.1.1, 6.2.1,
  * 6.2.3.2.8, 6.2.6 y 6.4.1 (texto en el pliego).
  */
-import { evaluarLicenciaElectrica } from "@/lib/electrico/licenciaInstalador";
+import {
+  evaluarLicenciaElectrica,
+  matrizAlcance,
+  normalizarClaseInstalador,
+  CLASES_INSTALADOR,
+} from "@/lib/electrico/licenciaInstalador";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -446,5 +451,62 @@ describe("tensión del empalme — RIC N°18 6.2.1.4", () => {
     expect(con(false)).not.toContain("Por confirmar");
     expect(con(true)).toContain("el empalme en media tensión");
     expect(con(true)).not.toContain("Por confirmar");
+  });
+
+  describe("licencias de instalador SEC en el flujo", () => {
+    it("matrizAlcance() tiene exactamente 4 filas: A, B, C y D", () => {
+      const matriz = matrizAlcance();
+      expect(matriz).toHaveLength(4);
+      expect(matriz.map((m) => m.clase)).toEqual(["A", "B", "C", "D"]);
+      expect(CLASES_INSTALADOR).toHaveLength(4);
+    });
+
+    it("alcance reglamentario intacto para A, B, C y D", () => {
+      const matriz = matrizAlcance();
+      const a = matriz.find((m) => m.clase === "A");
+      const b = matriz.find((m) => m.clase === "B");
+      const c = matriz.find((m) => m.clase === "C");
+      const d = matriz.find((m) => m.clase === "D");
+
+      expect(a?.tipos).toEqual(["A", "B", "C1", "C2", "D", "E", "F", "G"]);
+      expect(b?.tipos).toEqual(["B", "C2", "D", "E", "F", "G"]);
+      expect(c?.tipos).toEqual(["D", "E", "F", "G"]);
+      expect(d?.tipos).toEqual(["F", "G"]);
+    });
+
+    it("normalizarClaseInstalador('E') === '' (la clase E no existe)", () => {
+      expect(normalizarClaseInstalador("E")).toBe("");
+      expect(normalizarClaseInstalador("e")).toBe("");
+      expect(normalizarClaseInstalador(null)).toBe("");
+    });
+
+    it("PasoTipoElectrico no contiene ningún texto con 'Clase E'", () => {
+      const evaluacion = evaluarLicenciaElectrica({
+        clase: "B",
+        potenciaKw: 10,
+        mediaTension: false,
+        riesgo: "no",
+        alimentadores: false,
+      });
+      const html = renderToStaticMarkup(
+        <PasoTipoElectrico
+          plantilla="vivienda-nueva"
+          potenciaKw={10}
+          empalmeMT={false}
+          licencia="B"
+          alimentadores="no"
+          evaluacion={evaluacion}
+          onPlantilla={() => {}}
+          onLicencia={() => {}}
+          onAlimentadores={() => {}}
+        />,
+      );
+      expect(html).not.toContain("Clase E");
+      expect(html).not.toContain("clase E");
+      expect(html).toContain("Clase A");
+      expect(html).toContain("Clase B");
+      expect(html).toContain("Clase C");
+      expect(html).toContain("Clase D");
+    });
   });
 });

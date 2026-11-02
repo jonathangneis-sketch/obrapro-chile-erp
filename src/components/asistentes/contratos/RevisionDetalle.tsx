@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useState } from "react";
 import { ArrowLeft, Pencil } from "lucide-react";
@@ -27,9 +28,9 @@ function TituloEditable({ titulo, editable, trabajando, onGuardar }: { titulo: s
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <h2 className="min-w-0 break-words font-display text-2xl font-semibold leading-tight text-[var(--text-primary)]">{titulo}</h2>
         {editable && (
-          <button type="button" className={botonMiniClase} onClick={() => { setValor(titulo); setEditando(true); }} aria-label="Cambiar el nombre de la revisión">
+          <B2BButton type="button" className={botonMiniClase} onClick={() => { setValor(titulo); setEditando(true); }} aria-label="Cambiar el nombre de la revisión">
             <Pencil size={14} aria-hidden /> Renombrar
-          </button>
+          </B2BButton>
         )}
       </div>
     );
@@ -46,8 +47,8 @@ function TituloEditable({ titulo, editable, trabajando, onGuardar }: { titulo: s
     >
       <input className={inputClase} value={valor} maxLength={160} onChange={(e) => setValor(e.target.value)} aria-label="Nombre de la revisión" autoFocus />
       <div className="flex gap-2">
-        <button type="submit" className={botonPrimarioClase} disabled={trabajando || !valor.trim()}>Guardar</button>
-        <button type="button" className={botonSecundarioClase} onClick={() => setEditando(false)}>Cancelar</button>
+        <B2BButton type="submit" className={botonPrimarioClase} disabled={trabajando || !valor.trim()}>Guardar</B2BButton>
+        <B2BButton type="button" className={botonSecundarioClase} onClick={() => setEditando(false)}>Cancelar</B2BButton>
       </div>
     </form>
   );
@@ -91,9 +92,9 @@ export function RevisionDetalle({ proyectoId, x }: { proyectoId: string; x: Esta
   return (
     <div className="space-y-5">
       <div className="space-y-3">
-        <button type="button" className={botonMiniClase} onClick={() => void x.cerrar()}>
+        <B2BButton type="button" className={botonMiniClase} onClick={() => void x.cerrar()}>
           <ArrowLeft size={14} aria-hidden /> Todas las revisiones
-        </button>
+        </B2BButton>
         <TituloEditable titulo={rev.titulo} editable={editable} trabajando={x.trabajando} onGuardar={x.renombrar} />
         <div className="flex flex-wrap items-center gap-1.5">
           <B2BBadge tono={rev.estado === "borrador" ? "neutro" : "ok"}>{rev.estado === "borrador" ? "Borrador" : rev.estado === "revisado" ? "Revisado" : "Emitido"}</B2BBadge>
@@ -133,7 +134,7 @@ export function RevisionDetalle({ proyectoId, x }: { proyectoId: string; x: Esta
         {pestanas.map(({ id, etiqueta }) => {
           const sel = activa === id;
           return (
-            <button
+            <B2BButton
               key={id}
               type="button"
               role="tab"
@@ -147,7 +148,7 @@ export function RevisionDetalle({ proyectoId, x }: { proyectoId: string; x: Esta
             >
               {etiqueta}
               {sel && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--primary)]" aria-hidden />}
-            </button>
+            </B2BButton>
           );
         })}
       </div>

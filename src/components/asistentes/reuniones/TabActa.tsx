@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { FileText, Plus, Save, Sparkles, Trash2 } from "lucide-react";
@@ -160,14 +161,14 @@ function CitaEditor({
       )}
       {!disabled ? (
         <div className="mt-1">
-          <button
+          <B2BButton
             type="button"
             className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
             onClick={() => (valor ? setEditando((v) => !v) : (onChange({ segmento: 1, cita: "" }), setEditando(true)))}
             aria-expanded={editando}
           >
             {valor ? (editando ? "Cerrar edición de cita" : "Editar cita") : "Agregar cita"}
-          </button>
+          </B2BButton>
           {editando && valor ? (
             <div className="space-y-2 border-l-2 border-[var(--border-default)] pl-3">
               <div className="grid grid-cols-[6rem_1fr] gap-2">
@@ -186,11 +187,11 @@ function CitaEditor({
               </div>
               <div className="flex flex-wrap gap-2">
                 {guardada?.motivo === "otra_pagina" && guardada.segmentoEncontrado ? (
-                  <button type="button" className={BTN_MINI} onClick={() => onChange({ ...valor, segmento: guardada.segmentoEncontrado! })}>
+                  <B2BButton type="button" className={BTN_MINI} onClick={() => onChange({ ...valor, segmento: guardada.segmentoEncontrado! })}>
                     Usar segmento {guardada.segmentoEncontrado}
-                  </button>
+                  </B2BButton>
                 ) : null}
-                <button
+                <B2BButton
                   type="button"
                   className={BTN_MINI}
                   onClick={() => {
@@ -199,7 +200,7 @@ function CitaEditor({
                   }}
                 >
                   Quitar cita
-                </button>
+                </B2BButton>
               </div>
             </div>
           ) : null}
@@ -215,9 +216,9 @@ function Fila({ children, onQuitar, disabled, etiquetaQuitar }: { children: Reac
       {children}
       {!disabled ? (
         <div className="flex justify-end">
-          <button type="button" className={BTN_MINI} onClick={onQuitar} aria-label={etiquetaQuitar}>
+          <B2BButton type="button" className={BTN_MINI} onClick={onQuitar} aria-label={etiquetaQuitar}>
             <Trash2 size={14} aria-hidden /> Quitar
-          </button>
+          </B2BButton>
         </div>
       ) : null}
     </li>
@@ -246,9 +247,9 @@ function Seccion({
       titulo={`${titulo} (${cantidad})`}
       acciones={
         !disabled ? (
-          <button type="button" className={BTN_MINI} onClick={onAgregar}>
+          <B2BButton type="button" className={BTN_MINI} onClick={onAgregar}>
             <Plus size={13} aria-hidden /> {etiquetaAgregar}
-          </button>
+          </B2BButton>
         ) : undefined
       }
     >
@@ -345,14 +346,14 @@ export function TabActa({
   }
 
   const botonGenerar = (
-    <button
+    <B2BButton
       type="button"
       className={acta ? BTN_SEC : BTN}
       disabled={!puedeGenerar || trabajando !== null}
       onClick={() => (acta?.editadaPorPersona ? setConfirmarReemplazo(true) : void generar(false))}
     >
       <Sparkles size={14} aria-hidden /> {trabajando === "generar" ? "Generando…" : acta ? "Generar de nuevo" : "Generar acta"}
-    </button>
+    </B2BButton>
   );
 
   const motivoSinGenerar = !tieneTranscripcion
@@ -373,9 +374,9 @@ export function TabActa({
           </Vacio>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {botonGenerar}
-            <button type="button" className={BTN_SEC} onClick={empezarEnBlanco} disabled={trabajando !== null || emitida}>
+            <B2BButton type="button" className={BTN_SEC} onClick={empezarEnBlanco} disabled={trabajando !== null || emitida}>
               <FileText size={14} aria-hidden /> Empezar en blanco
-            </button>
+            </B2BButton>
           </div>
           {motivoSinGenerar ? <p className="mt-2 text-[12.5px] text-[var(--text-secondary)]">{motivoSinGenerar}</p> : null}
         </Panel>
@@ -394,9 +395,9 @@ export function TabActa({
         acciones={
           <>
             {botonGenerar}
-            <button type="button" className={BTN} onClick={guardar} disabled={trabajando !== null || emitida || !sucio}>
+            <B2BButton type="button" className={BTN} onClick={guardar} disabled={trabajando !== null || emitida || !sucio}>
               <Save size={14} aria-hidden /> {trabajando === "guardar" ? "Guardando…" : "Guardar acta"}
-            </button>
+            </B2BButton>
           </>
         }
       >
@@ -415,12 +416,12 @@ export function TabActa({
           <div className="mt-3 space-y-2">
             <Aviso tono="alerta">Generar de nuevo reemplaza el acta, incluidas tus ediciones, y consume una consulta de tu plan. ¿Continuar?</Aviso>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={BTN} onClick={() => void generar(true)}>
+              <B2BButton type="button" className={BTN} onClick={() => void generar(true)}>
                 Sí, reemplazar el acta
-              </button>
-              <button type="button" className={BTN_SEC} onClick={() => setConfirmarReemplazo(false)}>
+              </B2BButton>
+              <B2BButton type="button" className={BTN_SEC} onClick={() => setConfirmarReemplazo(false)}>
                 Cancelar
-              </button>
+              </B2BButton>
             </div>
           </div>
         ) : null}
@@ -509,17 +510,17 @@ export function TabActa({
             <li key={i} className="flex gap-2">
               <input aria-label={`No encontrado ${i + 1}`} className={INPUT} value={n} maxLength={300} disabled={emitida} onChange={(e) => cambiar("noEncontrado", (l) => l.map((x, j) => (j === i ? e.target.value : x)))} />
               {!emitida ? (
-                <button type="button" className={BTN_MINI} aria-label="Quitar" onClick={() => cambiar("noEncontrado", (l) => l.filter((_, j) => j !== i))}>
+                <B2BButton type="button" className={BTN_MINI} aria-label="Quitar" onClick={() => cambiar("noEncontrado", (l) => l.filter((_, j) => j !== i))}>
                   <Trash2 size={14} aria-hidden />
-                </button>
+                </B2BButton>
               ) : null}
             </li>
           ))}
         </ul>
         {!emitida ? (
-          <button type="button" className={`${BTN_MINI} mt-3`} onClick={() => cambiar("noEncontrado", (l) => [...l, ""])}>
+          <B2BButton type="button" className={`${BTN_MINI} mt-3`} onClick={() => cambiar("noEncontrado", (l) => [...l, ""])}>
             <Plus size={13} aria-hidden /> Agregar
-          </button>
+          </B2BButton>
         ) : null}
       </Panel>
 

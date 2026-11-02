@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useRef, useState } from "react";
 import { FileText, Upload } from "lucide-react";
@@ -81,9 +82,9 @@ export function TabTranscripcion({
                 placeholder={"[00:01:10] Lucía Vera: Me comprometo a entregar los planos el viernes…"}
                 disabled={enviando}
               />
-              <button type="button" className={`${BTN} mt-2`} disabled={enviando || !texto.trim()} onClick={() => void ejecutar(() => api.pegarTexto(reunion.id, texto), "Transcripción cargada")}>
+              <B2BButton type="button" className={`${BTN} mt-2`} disabled={enviando || !texto.trim()} onClick={() => void ejecutar(() => api.pegarTexto(reunion.id, texto), "Transcripción cargada")}>
                 {enviando ? "Procesando…" : "Usar este texto"}
-              </button>
+              </B2BButton>
             </div>
           </div>
         )}

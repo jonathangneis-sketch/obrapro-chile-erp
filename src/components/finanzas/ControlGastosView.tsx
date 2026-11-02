@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -413,7 +414,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             del proyecto
           </p>
         </div>
-        <button
+        <B2BButton
           onClick={() => {
             setShowModal(true);
             setForm(emptyForm);
@@ -434,7 +435,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
           }}
         >
           <Plus size={15} /> Nuevo Gasto
-        </button>
+        </B2BButton>
       </motion.div>
 
       {/* KPIs */}
@@ -515,7 +516,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             />
           </div>
           {search && (
-            <button
+            <B2BButton
               onClick={() => setSearch("")}
               className="h-9 w-9 shrink-0 flex items-center justify-center"
               style={{
@@ -526,7 +527,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
               }}
             >
               <X size={14} />
-            </button>
+            </B2BButton>
           )}
           <span
             style={{
@@ -831,7 +832,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     IVA calculado automáticamente al 19%
                   </p>
                 </div>
-                <button
+                <B2BButton
                   onClick={() => setShowModal(false)}
                   className="h-9 w-9 shrink-0 flex items-center justify-center"
                   style={{
@@ -842,7 +843,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                   }}
                 >
                   <X size={18} />
-                </button>
+                </B2BButton>
               </div>
 
               <form
@@ -1128,7 +1129,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     marginTop: "auto",
                   }}
                 >
-                  <button
+                  <B2BButton
                     type="button"
                     onClick={() => setShowModal(false)}
                     style={{
@@ -1143,8 +1144,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     }}
                   >
                     Cancelar
-                  </button>
-                  <button
+                  </B2BButton>
+                  <B2BButton
                     type="submit"
                     disabled={saving}
                     style={{
@@ -1172,7 +1173,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                         <CheckCircle2 size={13} /> Registrar Gasto
                       </>
                     )}
-                  </button>
+                  </B2BButton>
                 </div>
               </form>
             </motion.div>

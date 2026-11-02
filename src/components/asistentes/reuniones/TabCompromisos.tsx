@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useMemo, useState } from "react";
 import { Check, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -67,7 +68,7 @@ function Fila({
           </div>
           <Campo etiqueta="Nota"><input className={INPUT} value={nota} maxLength={500} onChange={(e) => setNota(e.target.value)} /></Campo>
           <div className="flex flex-wrap gap-2">
-            <button
+            <B2BButton
               type="button"
               className={BTN}
               disabled={ocupado || !descripcion.trim() || !responsable.trim()}
@@ -79,8 +80,8 @@ function Fila({
               }
             >
               Guardar
-            </button>
-            <button type="button" className={BTN_SEC} onClick={() => setEditando(false)}>Cancelar</button>
+            </B2BButton>
+            <B2BButton type="button" className={BTN_SEC} onClick={() => setEditando(false)}>Cancelar</B2BButton>
           </div>
         </div>
       ) : (
@@ -95,21 +96,21 @@ function Fila({
           {editable ? (
             <div className="flex flex-wrap gap-2">
               {c.estado === "abierto" ? (
-                <button type="button" className={BTN_MINI} disabled={ocupado} onClick={() => void ejecutar(() => api.editarCompromiso(c.id, { estado: "cumplido" }), "Marcado como cumplido")}>
+                <B2BButton type="button" className={BTN_MINI} disabled={ocupado} onClick={() => void ejecutar(() => api.editarCompromiso(c.id, { estado: "cumplido" }), "Marcado como cumplido")}>
                   <Check size={13} aria-hidden /> Marcar cumplido
-                </button>
+                </B2BButton>
               ) : (
-                <button type="button" className={BTN_MINI} disabled={ocupado} onClick={() => void ejecutar(() => api.editarCompromiso(c.id, { estado: "abierto" }), "Compromiso reabierto")}>
+                <B2BButton type="button" className={BTN_MINI} disabled={ocupado} onClick={() => void ejecutar(() => api.editarCompromiso(c.id, { estado: "abierto" }), "Compromiso reabierto")}>
                   <RotateCcw size={13} aria-hidden /> Reabrir
-                </button>
+                </B2BButton>
               )}
-              <button type="button" className={BTN_MINI} disabled={ocupado} onClick={() => setEditando(true)}>
+              <B2BButton type="button" className={BTN_MINI} disabled={ocupado} onClick={() => setEditando(true)}>
                 <Pencil size={13} aria-hidden /> Editar
-              </button>
+              </B2BButton>
               {c.origen === "manual" ? (
-                <button type="button" className={BTN_MINI} disabled={ocupado} aria-label="Eliminar compromiso" onClick={() => void ejecutar(() => api.eliminarCompromiso(c.id), "Compromiso eliminado")}>
+                <B2BButton type="button" className={BTN_MINI} disabled={ocupado} aria-label="Eliminar compromiso" onClick={() => void ejecutar(() => api.eliminarCompromiso(c.id), "Compromiso eliminado")}>
                   <Trash2 size={13} aria-hidden /> Eliminar
-                </button>
+                </B2BButton>
               ) : null}
             </div>
           ) : null}
@@ -148,9 +149,9 @@ function FormularioNuevo({ reunionId, api, onCambio }: { reunionId: string | nul
         <Campo etiqueta="Responsable"><input className={INPUT} value={responsable} maxLength={120} onChange={(e) => setResponsable(e.target.value)} /></Campo>
         <Campo etiqueta="Fecha comprometida (opcional)"><input type="date" className={INPUT} value={fecha} onChange={(e) => setFecha(e.target.value)} /></Campo>
       </div>
-      <button type="button" className={BTN} onClick={crear} disabled={guardando || !descripcion.trim() || !responsable.trim()}>
+      <B2BButton type="button" className={BTN} onClick={crear} disabled={guardando || !descripcion.trim() || !responsable.trim()}>
         <Plus size={14} aria-hidden /> {guardando ? "Agregando…" : "Agregar compromiso"}
-      </button>
+      </B2BButton>
     </div>
   );
 }
@@ -231,9 +232,9 @@ export function TabCompromisos({
                 ["todos", "Todos de la obra"],
               ] as const
             ).map(([f, t]) => (
-              <button key={f} type="button" aria-pressed={filtro === f} className={filtro === f ? BTN : BTN_SEC} onClick={() => void cambiarFiltro(f)}>
+              <B2BButton key={f} type="button" aria-pressed={filtro === f} className={filtro === f ? BTN : BTN_SEC} onClick={() => void cambiarFiltro(f)}>
                 {t}
-              </button>
+              </B2BButton>
             ))}
           </div>
         }

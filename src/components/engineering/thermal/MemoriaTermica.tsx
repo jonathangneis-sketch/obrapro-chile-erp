@@ -105,7 +105,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
 
   const ZONAS_LETRAS = ["A", "B", "C", "D", "E", "F", "G", "H", "I"] as const;
 
-  const exportPDF = useCallback(() => {
+  const exportPDF = useCallback(async () => {
     if (!resultado) {
       toast.warning("Ejecuta el cálculo primero.");
       return;
@@ -120,7 +120,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
       resultado,
       projectId,
     });
-    doc.save(`memoria-termica-${zonaTermica}.pdf`);
+    await doc.save(`memoria-termica-${zonaTermica}.pdf`);
   }, [resultado, zonaTermica, comuna, projectId]);
 
   if (cargando)

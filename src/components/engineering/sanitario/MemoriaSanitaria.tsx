@@ -896,7 +896,7 @@ export default function MemoriaSanitaria({
       const generator = new SanitarioMemoGenerator();
       const payload = armarPayloadSanitario();
       const doc = generator.generate(payload);
-      const blob = doc.output("blob");
+      const blob = await doc.toBlob();
       window.open(URL.createObjectURL(blob), "_blank");
     } catch (err) {
       console.error("Error previsualizando PDF de Sanitario:", err);
@@ -909,8 +909,8 @@ export default function MemoriaSanitaria({
         await import("@/lib/services/pdf/generators/SanitarioMemoGenerator");
       const generator = new SanitarioMemoGenerator();
       const payload = armarPayloadSanitario();
-      generator.generate(payload);
-      generator.save(
+      const doc = generator.generate(payload);
+      await doc.save(
         `Memoria_SANITARIA_RIDAA_${isToolMode ? "TOOL" : effectiveProjectId}.pdf`,
       );
     } catch (err) {

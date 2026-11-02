@@ -1682,7 +1682,7 @@ function LiquidacionesInner() {
           <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
             <select
               value={filtroEstado}
-              onChange={(e) => setFiltroEstado(e.target.value as any)}
+              onChange={(e) => setFiltroEstado(e.target.value as "todas" | EstadoLiquidacion)}
               className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none appearance-none pr-2"
             >
               <option value="todas">Estado: Todas</option>

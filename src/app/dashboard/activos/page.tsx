@@ -29,6 +29,7 @@ import {
 } from "recharts";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { activosRepository } from "@/lib/repositories/ActivosRepository";
 import {
@@ -214,7 +215,7 @@ export default function ActivosHubPage() {
         {/* ── ROW 2: Métricas (KPIs Brutalistas de Alta Gama) ── */}
         <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
           {/* Equipos Operativos + Escudo de Disponibilidad */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-wrap items-center justify-between gap-4 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-wrap items-center justify-between gap-4 group hover:bg-[var(--text-primary)] transition-colors duration-300">
             <div className="flex flex-col gap-2 min-w-0">
               <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
                 <Tractor size={14} aria-hidden /> Flota de Maquinaria
@@ -245,18 +246,18 @@ export default function ActivosHubPage() {
                 </div>
               )}
             </div>
-          </div>
+          </B2BPanel>
 
           {/* Mantenimientos Pendientes */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300">
             <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
               Mantenimiento
             </span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
+            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-elevated)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
               <Wrench size={14} aria-hidden />{" "}
               {loading ? "…" : mantencionesPendientes} Servicios Programados
             </div>
-          </div>
+          </B2BPanel>
 
           {/* Equipos en Faena / Despliegue */}
           <div className="bg-[var(--text-primary)] border border-[var(--text-primary)] p-6 flex items-center gap-6 @xl:col-span-2 @4xl:col-span-1">
@@ -365,7 +366,7 @@ export default function ActivosHubPage() {
         {/* ── ROW 4: Gráficos (Brutalist Executive Style) ── */}
         <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
           {/* Gráfico 1: Estado Operativo de la Flota */}
-          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 flex flex-col min-h-[350px] min-w-0">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-col min-h-[350px] min-w-0">
             <div className="flex items-center gap-3 mb-8 border-b border-[var(--text-primary)] pb-4">
               <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
                 <TrendingUp size={20} aria-hidden />
@@ -436,10 +437,10 @@ export default function ActivosHubPage() {
                 </ResponsiveContainer>
               )}
             </div>
-          </div>
+          </B2BPanel>
 
           {/* Gráfico 2: Composición por Tipo de Maquinaria */}
-          <div className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 flex flex-col @6xl:flex-row items-center gap-8 min-h-[350px] min-w-0">
+          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-col @6xl:flex-row items-center gap-8 min-h-[350px] min-w-0">
             <div className="w-full @6xl:w-1/3 flex flex-col gap-6 min-w-0">
               <div className="flex items-center gap-3 border-b border-[var(--text-primary)] pb-4">
                 <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
@@ -514,7 +515,7 @@ export default function ActivosHubPage() {
                 </ResponsiveContainer>
               )}
             </div>
-          </div>
+          </B2BPanel>
         </div>
       </div>
     </div>

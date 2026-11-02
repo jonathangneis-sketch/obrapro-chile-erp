@@ -37,17 +37,17 @@ export function EstadosPagoTab() {
             <Field
               label="Nº estado de pago"
               value={store.epNum}
-              onChange={(v: any) => store.setField("epNum", v)}
+              onChange={(v: string | number) => store.setField("epNum", String(v))}
             />
             <Field
               label="Periodo"
               value={store.epPeriodo}
-              onChange={(v: any) => store.setField("epPeriodo", v)}
+              onChange={(v: string | number) => store.setField("epPeriodo", String(v))}
             />
             <Field
               label="% retención"
               value={store.epRet}
-              onChange={(v: any) => store.setField("epRet", Number(v))}
+              onChange={(v: string | number) => store.setField("epRet", Number(v))}
               type="number"
               step="0.5"
             />
@@ -167,7 +167,7 @@ export function EstadosPagoTab() {
   );
 }
 
-function Field({ label, value, onChange, type = "text", step }: any) {
+function Field({ label, value, onChange, type = "text", step }: { label: string; value: string | number; onChange: (v: string) => void; type?: string; step?: string | number }) {
   return (
     <div className="flex flex-col gap-1">
       <label className="font-oswald text-[10px] font-bold text-[#5c5138] uppercase tracking-wider">

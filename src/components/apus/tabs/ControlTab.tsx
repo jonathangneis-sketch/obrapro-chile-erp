@@ -34,7 +34,7 @@ export function ControlTab() {
             <Field
               label="Factor de ajuste global"
               value={store.ctrlAjuste}
-              onChange={(v: any) => store.setField("ctrlAjuste", Number(v))}
+              onChange={(v: string | number) => store.setField("ctrlAjuste", Number(v))}
               type="number"
               step="0.01"
             />
@@ -170,7 +170,19 @@ export function ControlTab() {
   );
 }
 
-function Field({ label, value, onChange, type = "text", step }: any) {
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  step,
+}: {
+  label: string;
+  value: string | number;
+  onChange: (v: string) => void;
+  type?: string;
+  step?: string | number;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <label className="font-oswald text-[10px] font-bold text-[#5c5138] uppercase tracking-wider">

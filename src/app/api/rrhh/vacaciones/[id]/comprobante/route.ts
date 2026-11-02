@@ -7,7 +7,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { verificarSesionStaff, verificarSesionPortal, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { leerPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import { generarYSubirComprobanteFeriado } from "@/lib/services/pdf/comprobanteFeriadoPdfService";
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
@@ -24,17 +24,19 @@ export async function GET(
   const { id } = await params;
 
   // Permitir acceso desde el panel de RRHH (staff) o desde el portal del trabajador
-  // Intentamos autenticación de staff primero; si falla, intentamos portal.
-  const authStaff = await verificarSesionStaff(request, ROLES_NOMINA).catch(() => ({ ok: false }));
+  const authStaff = await verificarSesionStaff(request, ROLES_NOMINA);
   let organizationId: string | null = null;
+  let trabajadorIdPortal: string | null = null;
 
   if (authStaff.ok) {
-    organizationId = (authStaff as any).sesion.organizationId;
+    organizationId = authStaff.sesion.organizationId;
   } else {
     // Intento portal
-    const { verificarSesionPortal } = await import("@/lib/auth/apiSession");
-    const authPortal = await verificarSesionPortal(request).catch(() => ({ ok: false }));
-    if (authPortal.ok) organizationId = (authPortal as any).sesion.organizationId;
+    const authPortal = await verificarSesionPortal(request);
+    if (authPortal.ok) {
+      organizationId = authPortal.sesion.organizationId;
+      trabajadorIdPortal = authPortal.sesion.trabajadorId;
+    }
   }
 
   if (!organizationId) {
@@ -49,6 +51,12 @@ export async function GET(
     if (data.organizationId !== organizationId) {
       return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
     }
+
+    // Si la sesión es de portal, solo puede descargar el comprobante de su propia solicitud
+    if (trabajadorIdPortal && data.trabajadorId !== trabajadorIdPortal) {
+      return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+    }
+
     if (!data.comprobantePath && data.estado !== "Aprobado") {
       return NextResponse.json({ error: "El comprobante PDF aún no ha sido generado." }, { status: 409 });
     }
@@ -61,7 +69,16 @@ export async function GET(
         liquidacionAdminRepository.getTrabajador(data.trabajadorId as string, organizationId),
         liquidacionAdminRepository.getOrganizacionCompleta(organizationId),
       ]);
-      const empresaDoc = empresaDocumentoDesdeOrganizacion((org ?? {}) as unknown as Record<string, unknown>);
+      const empresaDoc = empresaDocumentoDesdeOrganizacion(org ? {
+        nombre: org.nombre,
+        rut: org.rut,
+        razonSocial: org.razonSocial,
+        giro: org.giro,
+        representanteLegal: org.representanteLegal,
+        rutRepresentanteLegal: org.rutRepresentanteLegal,
+        cargoRL: org.cargoRL,
+        logoDocumento: org.logoDocumento,
+      } : null);
       const aprobadoFecha = toDate(data.aprobadoEn);
       const regenerado = await generarYSubirComprobanteFeriado({
         organizationId,
@@ -84,14 +101,14 @@ export async function GET(
       });
       buffer = regenerado.buffer;
     }
-    const nombre   = `ComprobanteFeriado_${id.slice(-8).toUpperCase()}.pdf`;
+    const nombre = `ComprobanteFeriado_${id.slice(-8).toUpperCase()}.pdf`;
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
-        "Content-Type":           "application/pdf",
-        "Content-Disposition":    `inline; filename="${nombre}"`,
-        "Cache-Control":          "private, no-store, max-age=0",
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${nombre}"`,
+        "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },
     });

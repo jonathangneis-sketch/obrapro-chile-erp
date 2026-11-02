@@ -744,9 +744,9 @@ export default function MemoriaGas({
               : null,
         });
         if (isPreview) {
-          window.open(URL.createObjectURL(doc.output("blob")), "_blank");
+          window.open(URL.createObjectURL(await doc.toBlob()), "_blank");
         } else {
-          doc.save(
+          await doc.save(
             `Calculo-Gas-DS66-${isToolMode ? "TOOL" : effectiveProjectId}.pdf`,
           );
         }

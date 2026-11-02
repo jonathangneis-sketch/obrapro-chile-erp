@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 import { useEffect, useState } from "react";
 import { Loader2, ScanSearch } from "lucide-react";
@@ -55,15 +56,15 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
         </div>
         <div className="flex flex-wrap gap-2">
           {!upToDate && (
-            <button type="button" className={botonPrimarioClase} disabled={!puedeAnalizar || analizando || emitido} onClick={() => onAnalizar(false)}>
+            <B2BButton type="button" className={botonPrimarioClase} disabled={!puedeAnalizar || analizando || emitido} onClick={() => onAnalizar(false)}>
               {analizando ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <ScanSearch size={14} aria-hidden />}
               {analizando ? "Analizando…" : analizada ? "Actualizar análisis" : "Analizar documentos"}
-            </button>
+            </B2BButton>
           )}
           {upToDate && !emitido && !confirmarForzar && (
-            <button type="button" className={botonSecundarioClase} disabled={analizando} onClick={() => setConfirmarForzar(true)}>
+            <B2BButton type="button" className={botonSecundarioClase} disabled={analizando} onClick={() => setConfirmarForzar(true)}>
               Volver a analizar
-            </button>
+            </B2BButton>
           )}
         </div>
       </div>
@@ -73,7 +74,7 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-[var(--text-secondary)]">
             Se generará un análisis nuevo y <strong>se perderán las ediciones y descartes</strong> que hiciste a los riesgos. Consume una consulta del plan.
           </p>
-          <button
+          <B2BButton
             type="button"
             className={botonPrimarioClase}
             disabled={analizando}
@@ -83,10 +84,10 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
             }}
           >
             Sí, analizar de nuevo
-          </button>
-          <button type="button" className={botonSecundarioClase} onClick={() => setConfirmarForzar(false)}>
+          </B2BButton>
+          <B2BButton type="button" className={botonSecundarioClase} onClick={() => setConfirmarForzar(false)}>
             Cancelar
-          </button>
+          </B2BButton>
         </div>
       )}
 

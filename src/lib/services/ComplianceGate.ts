@@ -202,7 +202,12 @@ export async function liquidarConGate(params: {
   trabajadorId: string;
   organizationId: string;
   userId: string;
-  liquidacionData: any; // Mantener momentáneamente si no tenemos LiquidacionInput exportado, pero user sí
+  liquidacionData: Parameters<HRRepository["saveLiquidacion"]>[0] & {
+    id?: string;
+    obraId?: string;
+    costoEmpresa?: number;
+    liquido?: number;
+  };
   user: User; // Usuario autenticado de Firebase
 }) {
   const { trabajadorId, organizationId, userId, liquidacionData, user } =

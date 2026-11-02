@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * Licencia del instalador (DS 92 arts. 6° y 7°): qué clase exige este proyecto
- * y qué puede hacer cada clase. Todo sale de `lib/electrico/licenciaInstalador`;
- * la pantalla no decide nada por su cuenta.
+ * Licencia del instalador (DS 92 arts. 6°, 7° y 8°): qué clase exige este
+ * proyecto y qué puede proyectar/ejecutar cada clase. Todo sale de
+ * `lib/electrico/licenciaInstalador`; la pantalla no decide nada por su cuenta.
+ * En Chile solo existen las clases A, B, C y D (verificado en la SEC).
  */
 
 import { B2BBadge, type B2BBadgeTono } from "@/components/b2b/B2BBadge";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import {
-  CLASES_INSTALADOR,
   matrizAlcance,
   type ClaseInstalador,
   type EstadoLicenciaElectrica,
@@ -20,7 +20,7 @@ const ETIQUETA_ESTADO: Record<EstadoLicenciaElectrica, string> = {
   dentro: "Alcanza",
   excede: "No alcanza",
   verificar: "Por verificar",
-  "sin-datos": "Sin potencia declarada",
+  "sin-datos": "Por declarar",
 };
 
 const TONO_ESTADO: Record<EstadoLicenciaElectrica, B2BBadgeTono> = {
@@ -30,11 +30,8 @@ const TONO_ESTADO: Record<EstadoLicenciaElectrica, B2BBadgeTono> = {
   "sin-datos": "neutro",
 };
 
-/** De mayor a menor alcance, como se lee el decreto. */
-const ORDEN_COLUMNAS: readonly ClaseInstalador[] = [...CLASES_INSTALADOR].reverse();
-
 interface Props {
-  licencia: ClaseInstalador;
+  licencia: ClaseInstalador | "";
   evaluacion: EvaluacionLicenciaElectrica;
 }
 
@@ -49,25 +46,45 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
 
   return (
     <B2BPanel relleno="normal" className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
-          Licencia del instalador
-        </p>
-        <B2BBadge tono={TONO_ESTADO[evaluacion.estado]}>
-          {ETIQUETA_ESTADO[evaluacion.estado]}
-        </B2BBadge>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+            Licencia del instalador (DS 92 / SEC)
+          </p>
+          <B2BBadge tono={licencia ? TONO_ESTADO[evaluacion.estado] : "neutro"}>
+            {licencia ? ETIQUETA_ESTADO[evaluacion.estado] : "Por declarar"}
+          </B2BBadge>
+        </div>
       </div>
 
-      {requerida && (
+      {!licencia ? (
         <p className="text-sm text-[var(--text-secondary)]">
-          Este proyecto exige como mínimo licencia{" "}
-          <strong className="text-[var(--text-primary)]">{requerida}</strong>
-          {evaluacion.tipos.length > 0 && (
-            <> (tipo {evaluacion.tipos.join(" y ")} del art. 6°)</>
+          Declara la clase de licencia del profesional (A, B, C o D) para contrastar
+          con las exigencias del proyecto.
+          {requerida && (
+            <>
+              {" "}Este proyecto exige como mínimo{" "}
+              <strong className="text-[var(--text-primary)]">{requerida}</strong>
+              {evaluacion.tipos.length > 0 && (
+                <> (tipo {evaluacion.tipos.join(" y ")} del art. 6°)</>
+              )}
+              .
+            </>
           )}
-          . Elegiste la clase {licencia}.
         </p>
+      ) : (
+        requerida && (
+          <p className="text-sm text-[var(--text-secondary)]">
+            Este proyecto exige como mínimo licencia{" "}
+            <strong className="text-[var(--text-primary)]">{requerida}</strong>
+            {evaluacion.tipos.length > 0 && (
+              <> (tipo {evaluacion.tipos.join(" y ")} del art. 6°)</>
+            )}
+            . Elegiste la clase {licencia}.
+          </p>
+        )
       )}
+
       {evaluacion.mensaje && (
         <p
           role={evaluacion.estado === "excede" ? "alert" : undefined}
@@ -86,69 +103,61 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] border-collapse text-xs">
+        <table className="w-full min-w-[540px] border-collapse text-xs">
           <caption className="pb-2 text-left text-[var(--text-muted)]">
-            Quién puede proyectar, ejecutar o dirigir cada tipo de instalación
-            (art. 7°). La clase E solo ejecuta tipos F y G.
+            Alcance reglamentario por clase de instalador (DS 92/1983 arts. 6°, 7° y 8°).
           </caption>
           <thead>
             <tr className="border-b border-[var(--border-default)] text-[var(--text-muted)]">
-              <th scope="col" className="py-1 pr-3 text-left font-semibold">
-                Instalación (art. 6°)
+              <th scope="col" className="py-2 pr-3 text-left font-semibold">
+                Clase
               </th>
-              {ORDEN_COLUMNAS.map((c) => (
-                <th
-                  key={c}
-                  scope="col"
-                  className={`px-2 py-1 text-center font-mono ${
-                    c === licencia
-                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                      : ""
-                  }`}
-                >
-                  {c}
-                </th>
-              ))}
+              <th scope="col" className="py-2 px-3 text-left font-semibold">
+                Alcance y tipos permitidos (art. 6° y 7°)
+              </th>
+              <th scope="col" className="py-2 pl-3 text-left font-semibold">
+                Requisito de titulación (art. 8°)
+              </th>
             </tr>
           </thead>
           <tbody>
             {filas.map((f) => {
-              const exigido = evaluacion.tipos.includes(f.tipo.id);
+              const esSeleccionada = f.clase === licencia;
+              const esMinima = f.clase === evaluacion.claseMinima;
               return (
                 <tr
-                  key={f.tipo.id}
-                  className="border-b border-[var(--border-subtle)]"
+                  key={f.clase}
+                  className={`border-b border-[var(--border-subtle)] transition-colors ${
+                    esSeleccionada
+                      ? "bg-[var(--bg-elevated)]"
+                      : "hover:bg-[var(--bg-elevated)]/50"
+                  }`}
                 >
                   <th
                     scope="row"
-                    className="py-1.5 pr-3 text-left font-normal text-[var(--text-secondary)]"
+                    className="py-2 pr-3 text-left font-mono font-bold text-[var(--text-primary)]"
                   >
-                    <span
-                      className={`font-mono font-bold ${
-                        exigido ? "text-[var(--text-primary)]" : ""
-                      }`}
-                    >
-                      {f.tipo.nombre}
-                    </span>
-                    {exigido && " · el de este proyecto"}
-                    <span className="block text-[var(--text-muted)]">
-                      {f.tipo.descripcion}
-                    </span>
+                    <span>{f.nombre}</span>
+                    {esSeleccionada && (
+                      <span className="ml-1.5 inline-block text-[10px] font-normal text-[var(--text-muted)]">
+                        (seleccionada)
+                      </span>
+                    )}
+                    {esMinima && !esSeleccionada && (
+                      <span className="ml-1.5 inline-block text-[10px] font-normal text-[var(--text-secondary)]">
+                        (mínima exigida)
+                      </span>
+                    )}
                   </th>
-                  {ORDEN_COLUMNAS.map((c) => (
-                    <td
-                      key={c}
-                      className={`px-2 py-1 text-center font-mono ${
-                        c === licencia ? "bg-[var(--bg-elevated)]" : ""
-                      }`}
-                    >
-                      {f.proyecta[c]
-                        ? "Sí"
-                        : f.ejecuta[c]
-                          ? "Solo ejecuta"
-                          : "—"}
-                    </td>
-                  ))}
+                  <td className="py-2 px-3 text-[var(--text-secondary)]">
+                    <p className="font-medium text-[var(--text-primary)]">{f.alcance}</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Tipos de instalación: {f.tipos.join(", ")}
+                    </p>
+                  </td>
+                  <td className="py-2 pl-3 text-[var(--text-muted)]">
+                    {f.requisito}
+                  </td>
                 </tr>
               );
             })}
@@ -158,7 +167,7 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
 
       <details className="text-xs text-[var(--text-muted)]">
         <summary className="cursor-pointer font-semibold text-[var(--text-secondary)]">
-          Supuestos y fuente
+          Supuestos y fuente legal
         </summary>
         <ul className="mt-2 grid list-disc gap-1 pl-4">
           {evaluacion.supuestos.map((s) => (

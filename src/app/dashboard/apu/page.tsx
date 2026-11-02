@@ -18,6 +18,7 @@ import {
 } from "@/lib/services/apuClientService";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { Resource, APU } from "@/types/apu";
 
 export default function APUMaestroPage() {
@@ -73,7 +74,7 @@ export default function APUMaestroPage() {
           <>
             <Link
               href="/dashboard/apu/recursos/nuevo"
-              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold px-4 py-2.5 transition-all text-sm whitespace-nowrap"
+              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold px-4 py-2.5 transition-all text-sm whitespace-nowrap"
             >
               <Plus size={16} aria-hidden /> NUEVO RECURSO
             </Link>
@@ -95,7 +96,7 @@ export default function APUMaestroPage() {
 
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-4">
         {/* KPI Cards */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
+        <B2BPanel relleno="normal" className="flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
             <Box size={24} aria-hidden />
           </div>
@@ -107,8 +108,8 @@ export default function APUMaestroPage() {
               Materiales
             </p>
           </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
+        </B2BPanel>
+        <B2BPanel relleno="normal" className="flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center shrink-0">
             <Hammer size={24} aria-hidden />
           </div>
@@ -120,8 +121,8 @@ export default function APUMaestroPage() {
               Mano de Obra
             </p>
           </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
+        </B2BPanel>
+        <B2BPanel relleno="normal" className="flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
             <Truck size={24} aria-hidden />
           </div>
@@ -133,7 +134,7 @@ export default function APUMaestroPage() {
               Equipos/Maq.
             </p>
           </div>
-        </div>
+        </B2BPanel>
         <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0">
             <LayoutGrid size={24} aria-hidden />
@@ -151,7 +152,7 @@ export default function APUMaestroPage() {
 
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 @6xl:grid-cols-2 gap-8">
         {/* Catálogo de Recursos (Base) */}
-        <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-sm overflow-hidden flex flex-col">
+        <B2BPanel className="overflow-hidden flex flex-col">
           <div className="p-5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
             <h2 className="text-sm font-bold flex items-center gap-2">
               <Database
@@ -220,10 +221,10 @@ export default function APUMaestroPage() {
               </table>
             )}
           </div>
-        </div>
+        </B2BPanel>
 
         {/* Listado de APUs (Ensamblados) */}
-        <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-sm overflow-hidden flex flex-col">
+        <B2BPanel className="overflow-hidden flex flex-col">
           <div className="p-5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)]">
             <h2 className="text-sm font-bold flex items-center gap-2 text-[var(--status-info)]">
               <LayoutGrid
@@ -297,7 +298,7 @@ export default function APUMaestroPage() {
               </table>
             )}
           </div>
-        </div>
+        </B2BPanel>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { XMLParser } from 'fast-xml-parser';
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_' });
 
-export type SiiResult = { ok: boolean; transient?: boolean; data?: any; error?: any };
+export type SiiResult = { ok: boolean; transient?: boolean; data?: unknown; error?: unknown };
 
 /**
  * callSiiRecepcionDTE
@@ -48,12 +48,11 @@ export async function callSiiRecepcionDTE(signedXml: string, tenantConfig: { sii
 
     // 4xx -> permanent
     return { ok: false, transient: false, error: res.data };
-  } catch (err: any) {
-    // Timeout or network errors -> transient
-    if (err.code === 'ECONNABORTED' || (err.response && err.response.status >= 500)) {
-      return { ok: false, transient: true, error: err.message || err.response?.data };
+  } catch (err: unknown) {
+    const errorObj = err as { code?: string; response?: { status?: number; data?: unknown }; message?: string };
+    if (errorObj.code === 'ECONNABORTED' || (errorObj.response && (errorObj.response.status ?? 0) >= 500)) {
+      return { ok: false, transient: true, error: errorObj.message || errorObj.response?.data };
     }
-    // Otherwise permanent
-    return { ok: false, transient: false, error: err.message || err.response?.data };
+    return { ok: false, transient: false, error: errorObj.message || errorObj.response?.data };
   }
 }
