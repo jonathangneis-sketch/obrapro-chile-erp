@@ -294,3 +294,34 @@ Lo encontrado:
 - `coloresHexEnTsx`: presentes en `ejecucion/page.tsx` y `ingenieria/page.tsx`
 - `botonesCrudos`: `abastecimiento/aprobaciones` usa Shadcn `Button` en vez de `B2BButton`
 - `tarjetasAMano`: `finanzas/page.tsx` construye tarjetas con `p-6 @md:p-8` sueltos
+
+---
+
+## Estado de implementación (2026-11-02, rama `feat/ficha-obra-full`)
+
+- **Bloque 1 — Resumen**: tablero con avance físico/financiero/programado,
+  margen proyectado y alertas de obra (`2947d9b0`).
+- **Bloque 2.4 — Abastecimiento**: cotización pública por token y radar de
+  precios históricos de OC (`b72e6a51`).
+- **Bloque 3.1 — EDP → DTE**: borrador DTE 33/34 desde EDP aprobado, idempotente,
+  con emisión al SII como segundo paso explícito (`8a42fbdf`). Corrige el
+  hallazgo «conexión EDP→DTE completamente ausente».
+- **Bloque 3.2 — Retenciones de garantía**: resumen de retenido/devuelto/pendiente,
+  KPI «Retención por devolver» y registro manual auditado de la devolución al
+  cierre (`retencionDevuelta`, `fechaDevolucionRetencion`, `devueltaPor`).
+  No fija plazos ni genera el acta: exige respaldo documental y confirmación.
+- **Build**: `src/app/globals.css` ahora usa `@import "tailwindcss" source(none)`
+  + `@source "../**/*.{ts,tsx}"`; el auto-scan de Tailwind v4 subía a carpetas
+  hermanas y rompía el build con `Cannot read properties of undefined (reading 'kind')`.
+
+### Responsive — límite de esta sesión
+
+`npm run test:responsive` no pudo validar las pantallas protegidas de Finanzas:
+no existe `.env.e2e` ni `playwright/.auth/e2e-user.json`, y no se deben inventar
+credenciales ni crear usuarios en la base real. Las rutas afectadas
+(`/dashboard/finanzas/edp`, `/dashboard/finanzas/facturacion`,
+`/dashboard/finanzas/cxc`, `/dashboard/finanzas/cxp`,
+`/dashboard/finanzas/flujo-caja`) quedan **sin auditoría visual automatizada**
+en esta sesión; el resto de las compuertas (tsc, Vitest, ESLint, coherencia y
+build) sí se ejecutaron.
+

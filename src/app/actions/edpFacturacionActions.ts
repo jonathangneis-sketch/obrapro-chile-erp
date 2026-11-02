@@ -8,6 +8,7 @@ import {
   type ReceptorMandanteInput,
   type BorradorDteEdp,
 } from "@/lib/domain/finanzas/edpDte";
+import { validarFechaDevolucion } from "@/lib/domain/finanzas/retencionesGarantia";
 import type { EstadoDePago } from "@/types/finanzas";
 
 /**
@@ -184,6 +185,85 @@ export async function generarFacturaDesdeEdpAction(
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Error desconocido al generar la factura.",
+    };
+  }
+}
+
+export interface DevolverRetencionEdpResultado {
+  ok: boolean;
+  yaDevuelta?: boolean;
+  fechaDevolucion?: string;
+  error?: string;
+}
+
+/**
+ * Registra la devolución de la retención de garantía de un EDP facturado.
+ *
+ * No calcula plazos ni genera el documento legal: solo deja el hecho
+ * auditado (fecha, UID) para que CxC y la ficha de obra no sigan mostrando
+ * como retenido un dinero que ya se devolvió. La transacción impide registrar
+ * dos veces la misma devolución.
+ */
+export async function devolverRetencionEdpAction(
+  idToken: string,
+  projectId: string,
+  edpId: string,
+  fechaDevolucion: string,
+): Promise<DevolverRetencionEdpResultado> {
+  try {
+    if (!idToken) throw new Error("No autorizado: falta token de sesión.");
+    if (!projectId || !edpId) throw new Error("Parámetros de proyecto o EDP inválidos.");
+    if (!validarFechaDevolucion(fechaDevolucion)) {
+      throw new Error("La fecha de devolución no es válida (usa una fecha real YYYY-MM-DD).");
+    }
+
+    const sesion = await assertAccesoProyecto(idToken, projectId, ROLES_FACTURACION);
+    const db = adminDb();
+    const edpRef = db
+      .collection("proyectos")
+      .doc(projectId)
+      .collection("estados_de_pago")
+      .doc(edpId);
+
+    const resultado = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(edpRef);
+      if (!snap.exists) throw new Error("El estado de pago no existe en este proyecto.");
+
+      const edp = snap.data() as EstadoDePago;
+      if (edp.organizationId && edp.organizationId !== sesion.organizationId) {
+        throw new Error("El estado de pago pertenece a otra organización.");
+      }
+      if (!edp.facturado) {
+        throw new Error("Solo un EDP facturado puede registrar la devolución de su retención.");
+      }
+      const retenido = Number(edp.montoRetencionGarantia) || 0;
+      if (retenido <= 0) {
+        throw new Error("Este estado de pago no registra retención de garantía.");
+      }
+      if (edp.retencionDevuelta === true) {
+        return { yaDevuelta: true, fecha: edp.fechaDevolucionRetencion ?? fechaDevolucion };
+      }
+
+      tx.update(edpRef, {
+        retencionDevuelta: true,
+        fechaDevolucionRetencion: fechaDevolucion,
+        devueltaPor: sesion.uid,
+        actualizadoEn: new Date(),
+      });
+
+      return { yaDevuelta: false, fecha: fechaDevolucion };
+    });
+
+    return {
+      ok: true,
+      yaDevuelta: resultado.yaDevuelta,
+      fechaDevolucion: resultado.fecha,
+    };
+  } catch (err) {
+    console.error("[devolverRetencionEdpAction]", err);
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Error desconocido al registrar la devolución.",
     };
   }
 }

@@ -138,6 +138,12 @@ admin/Cloud Functions.
     `numeroFactura` es `EDP-{n}`. La emisión es un segundo paso explícito del
     usuario desde el mismo modal o desde Facturación (botón «Emitir DTE»), que
     llama a `/api/integraciones/sii-dte` con `facturaId` y la misma clave.
+  - **Retención de garantía del EDP**: `montoRetencionGarantia` se descuenta del
+    líquido, no de la base de IVA. La devolución al cierre se registra manualmente
+    desde el EDP (roles de facturación) en `retencionDevuelta`,
+    `fechaDevolucionRetencion` (YYYY-MM-DD) y `devueltaPor` (UID), con
+    `devolverRetencionEdpAction` (transaccional e idempotente). ObraPro no fija
+    plazos ni genera el acta: solo deja el hecho auditado.
 - **Cuota mensual de IA de los Asistentes de obra** (oct-2026):
   `organizaciones/{orgId}/uso_ia/{yyyy-mm}` (el id es el mes calendario en hora de
   Chile, `America/Santiago`). Es el medidor del límite `iaConsultasMes` de

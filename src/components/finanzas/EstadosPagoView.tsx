@@ -1,5 +1,6 @@
 "use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BModal } from "@/components/b2b/B2BModal";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -30,9 +31,18 @@ import {
   ArrowRight,
   Calendar,
   Building,
+  Undo2,
 } from "lucide-react";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { ModalFacturarEdp } from "./ModalFacturarEdp";
+import { useAuthToken } from "@/hooks/useAuthToken";
+import { devolverRetencionEdpAction } from "@/app/actions/edpFacturacionActions";
+import {
+  puedeRegistrarDevolucionRetencion,
+  resumenRetencionesGarantia,
+  validarFechaDevolucion,
+} from "@/lib/domain/finanzas/retencionesGarantia";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
 // ─── Flujo de estados EDP ─────────────────────────────────────────────────────
 type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado";
@@ -250,6 +260,7 @@ function KpiCard({
 // ─── Componente principal ─────────────────────────────────────────────────────
 export function EstadosPagoView({ projectId }: { projectId: string }) {
   const { user, sesion } = useAuth();
+  const getAuthToken = useAuthToken();
   const repo = new FinanzasRepository();
 
   const [edps, setEdps] = useState<EdpConFlujo[]>([]);
@@ -258,6 +269,9 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   const [saving, setSaving] = useState(false);
   const [advancingId, setAdvancingId] = useState<string | null>(null);
   const [edpAFacturar, setEdpAFacturar] = useState<EdpConFlujo | null>(null);
+  const [edpADevolver, setEdpADevolver] = useState<EdpConFlujo | null>(null);
+  const [fechaDevolucion, setFechaDevolucion] = useState("");
+  const [devolviendo, setDevolviendo] = useState(false);
 
   const emptyForm = {
     nombreCorto: "",
@@ -426,6 +440,58 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     (e) =>
       e.flujoEstado === "aprobado_mandante" || e.flujoEstado === "facturado",
   ).length;
+  const puedeFacturar =
+    !!sesion && ROLES_FACTURACION.includes(sesion.rolAplicacion);
+  const retenciones = resumenRetencionesGarantia(edps);
+
+  const abrirDevolucion = (edp: EdpConFlujo) => {
+    setEdpADevolver(edp);
+    setFechaDevolucion(fechaISOLocal());
+  };
+
+  const registrarDevolucion = async () => {
+    if (!edpADevolver) return;
+    if (!validarFechaDevolucion(fechaDevolucion)) {
+      toast.error("Indica una fecha de devolución válida.");
+      return;
+    }
+    setDevolviendo(true);
+    try {
+      const token = await getAuthToken();
+      const res = await devolverRetencionEdpAction(
+        token,
+        projectId,
+        edpADevolver.id,
+        fechaDevolucion,
+      );
+      if (!res.ok) throw new Error(res.error ?? "No se pudo registrar la devolución.");
+      setEdps((prev) =>
+        prev.map((e) =>
+          e.id === edpADevolver.id
+            ? {
+                ...e,
+                retencionDevuelta: true,
+                fechaDevolucionRetencion: res.fechaDevolucion ?? fechaDevolucion,
+              }
+            : e,
+        ),
+      );
+      toast.success(
+        res.yaDevuelta
+          ? "La retención ya estaba registrada como devuelta."
+          : "Devolución de retención registrada.",
+      );
+      setEdpADevolver(null);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "No se pudo registrar la devolución. El estado no cambió.",
+      );
+    } finally {
+      setDevolviendo(false);
+    }
+  };
 
   if (loading)
     return (
@@ -522,7 +588,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       </motion.div>
 
       <div
-        className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3"
+        className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4"
         style={{
           gap: 12,
           marginBottom: 20,
@@ -548,6 +614,13 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           icon={CheckCircle2}
           color="var(--accent)"
           delay={0.15}
+        />
+        <KpiCard
+          label="Retención por devolver"
+          value={fmt(retenciones.saldoPendiente)}
+          icon={Undo2}
+          color="var(--status-warning)"
+          delay={0.2}
         />
       </div>
 
@@ -801,6 +874,49 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         {edp.porcentajeAvanceAcumulado}%
                       </div>
                     </div>
+                    {(edp.montoRetencionGarantia || 0) > 0 && (
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: 9.5,
+                            color: "var(--text-muted)",
+                            fontWeight: 700,
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          Retención garantía
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: edp.retencionDevuelta
+                              ? "var(--status-success)"
+                              : "var(--status-warning)",
+                          }}
+                        >
+                          {edp.retencionDevuelta
+                            ? `Devuelta${
+                                edp.fechaDevolucionRetencion
+                                  ? ` · ${formatFechaCL(edp.fechaDevolucionRetencion)}`
+                                  : ""
+                              }`
+                            : "Pendiente de devolución"}
+                        </div>
+                        {puedeFacturar &&
+                          puedeRegistrarDevolucionRetencion(edp) && (
+                            <B2BButton
+                              variant="outline"
+                              tamano="sm"
+                              icon={Undo2}
+                              onClick={() => abrirDevolucion(edp)}
+                              style={{ marginTop: 6 }}
+                            >
+                              Registrar devolución
+                            </B2BButton>
+                          )}
+                      </div>
+                    )}
                     <div
                       style={{
                         display: "flex",
@@ -1193,6 +1309,89 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           </>
         )}
       </AnimatePresence>
+      {edpADevolver && (
+        <B2BModal
+          abierto
+          onCerrar={() => {
+            if (!devolviendo) setEdpADevolver(null);
+          }}
+          titulo={`Registrar devolución de retención — EDP N° ${edpADevolver.numeroEdp}`}
+          descripcion="Solo se registra el hecho: ObraPro no genera el acta de recepción ni libera la garantía ante el mandante."
+          tamano="sm"
+          cerrarAlClicFuera={!devolviendo}
+          pie={
+            <>
+              <B2BButton
+                variant="ghost"
+                tamano="md"
+                onClick={() => setEdpADevolver(null)}
+                disabled={devolviendo}
+              >
+                Cancelar
+              </B2BButton>
+              <B2BButton
+                variant="primary"
+                tamano="md"
+                icon={Undo2}
+                cargando={devolviendo}
+                disabled={devolviendo}
+                onClick={() => void registrarDevolucion()}
+              >
+                Registrar devolución
+              </B2BButton>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <div
+              style={{
+                padding: 12,
+                border: "1px solid var(--border-subtle)",
+                background: "var(--bg-elevated)",
+                borderRadius: 8,
+              }}
+            >
+              <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>
+                Monto retenido
+              </div>
+              <div
+                style={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 20,
+                  fontWeight: 700,
+                  color: "var(--status-warning)",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {fmt(edpADevolver.montoRetencionGarantia || 0)}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+                {edpADevolver.porcentajeRetencionGarantia}% del neto · EDP N° {edpADevolver.numeroEdp}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="fecha-devolucion-retencion" style={labelSt}>
+                Fecha de devolución
+              </label>
+              <input
+                id="fecha-devolucion-retencion"
+                type="date"
+                value={fechaDevolucion}
+                onChange={(e) => setFechaDevolucion(e.target.value)}
+                style={inputSt}
+                disabled={devolviendo}
+              />
+            </div>
+
+            <p style={{ fontSize: 12, color: "var(--text-secondary)", margin: 0, lineHeight: 1.5 }}>
+              Confirma que la retención fue devuelta y que existe respaldo documental
+              (acta de recepción, finiquito o liberación de garantía). Si no tienes el
+              respaldo, deja la retención como pendiente.
+            </p>
+          </div>
+        </B2BModal>
+      )}
       {edpAFacturar && (
         <ModalFacturarEdp
           abierto={!!edpAFacturar}
