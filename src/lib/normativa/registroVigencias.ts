@@ -38,6 +38,11 @@ export interface ArticuloCitado {
   readonly uso: string;
 }
 
+export interface ProximoCambioNorma {
+  readonly fecha: string; // AAAA-MM-DD
+  readonly descripcion: string;
+}
+
 export interface NormaLegal {
   readonly id: string;
   readonly tipo: TipoNormaLegal;
@@ -51,6 +56,10 @@ export interface NormaLegal {
   readonly urlFuenteOficial: string;
   readonly articulosCitados: readonly ArticuloCitado[];
   readonly especialidad: EspecialidadNorma;
+  readonly proximoCambio?: {
+    readonly fecha: string;
+    readonly descripcion: string;
+  };
 }
 
 export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
@@ -161,6 +170,11 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       },
     ],
     especialidad: "rrhh",
+    proximoCambio: {
+      fecha: "2027-01-01",
+      descripcion:
+        "Reajuste por IPC mayo-diciembre 2026; decreto a más tardar el 15-01-2027.",
+    },
   },
 
   // ─── 5. Ley 21.735 (Reforma Previsional - Cotización 3,5%) ───────────────────
@@ -183,6 +197,11 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       },
     ],
     especialidad: "rrhh",
+    proximoCambio: {
+      fecha: "2027-07-01",
+      descripcion:
+        "Termina el tramo del 3,5%; comienza el alza gradual hacia 8,5% (vigente desde agosto de 2033).",
+    },
   },
 
   // ─── 6. Ley 21.561 (Jornada 42 horas) ───────────────────────────────────────
@@ -205,6 +224,10 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       },
     ],
     especialidad: "rrhh",
+    proximoCambio: {
+      fecha: "2028-04-26",
+      descripcion: "La jornada ordinaria baja de 42 a 40 horas semanales.",
+    },
   },
 
   // ─── 7. Ley 21.719 (Protección de Datos Personales) ──────────────────────────
@@ -382,12 +405,15 @@ export interface ReporteVigencias {
   readonly porEntrarEnVigencia: readonly NormaPorEntrarEnVigencia[];
   readonly pendientesVerificacion: readonly NormaLegal[];
   readonly derogadas: readonly NormaLegal[];
+  readonly desactualizadas: readonly NormaLegal[];
+  readonly conCambioProximo: readonly NormaPorEntrarEnVigencia[];
   readonly resumen: {
     readonly total: number;
     readonly vigentes: number;
     readonly porEntrar: number;
     readonly verificar: number;
     readonly derogadas: number;
+    readonly desactualizadas: number;
   };
   readonly especialidades: Record<
     EspecialidadNorma,
@@ -424,8 +450,18 @@ export function verificarRegistro(
   const porEntrarEnVigencia: NormaPorEntrarEnVigencia[] = [];
   const pendientesVerificacion: NormaLegal[] = [];
   const derogadas: NormaLegal[] = [];
+  const desactualizadas: NormaLegal[] = [];
+  const conCambioProximo: NormaPorEntrarEnVigencia[] = [];
 
   for (const n of normas) {
+    if (n.proximoCambio?.fecha) {
+      const cambioTime = parsearFechaUTC(n.proximoCambio.fecha).getTime();
+      const diasRestantes = Math.ceil((cambioTime - refTime) / MS_POR_DIA);
+      if (diasRestantes >= 0 && diasRestantes <= 30) {
+        conCambioProximo.push({ ...n, diasRestantes });
+      }
+    }
+
     if (n.estado === "verificar") {
       pendientesVerificacion.push(n);
       continue;
@@ -442,7 +478,13 @@ export function verificarRegistro(
       );
       porEntrarEnVigencia.push({ ...n, diasRestantes });
     } else {
-      vigentesAlDia.push(n);
+      const ultimaVerifTime = parsearFechaUTC(n.ultimaVerificacion).getTime();
+      const diasDesdeVerif = Math.round((refTime - ultimaVerifTime) / MS_POR_DIA);
+      if (diasDesdeVerif > 90) {
+        desactualizadas.push(n);
+      } else {
+        vigentesAlDia.push(n);
+      }
     }
   }
 
@@ -466,9 +508,24 @@ export function verificarRegistro(
 
   for (const esp of especialidadesKeys) {
     const normasEsp = normas.filter((n) => n.especialidad === esp);
-    const tienePendientes = normasEsp.some(
-      (n) => n.estado === "verificar" || n.estado === "por_entrar_en_vigencia",
-    );
+    const tienePendientes = normasEsp.some((n) => {
+      if (n.estado === "verificar" || n.estado === "por_entrar_en_vigencia") {
+        return true;
+      }
+      const vigenciaTime = parsearFechaUTC(n.fechaVigencia).getTime();
+      if (vigenciaTime > refTime) {
+        return true;
+      }
+      if (n.estado === "vigente") {
+        const diasDesdeVerif = Math.round(
+          (refTime - parsearFechaUTC(n.ultimaVerificacion).getTime()) / MS_POR_DIA,
+        );
+        if (diasDesdeVerif > 90) {
+          return true;
+        }
+      }
+      return false;
+    });
     const todasVerificadas = normasEsp.length > 0 && !tienePendientes;
     const estadoGlobal = todasVerificadas ? "verificada" : "por_verificar";
     const leyendaPie = todasVerificadas
@@ -488,12 +545,15 @@ export function verificarRegistro(
     porEntrarEnVigencia,
     pendientesVerificacion,
     derogadas,
+    desactualizadas,
+    conCambioProximo,
     resumen: {
       total: normas.length,
       vigentes: vigentesAlDia.length,
       porEntrar: porEntrarEnVigencia.length,
       verificar: pendientesVerificacion.length,
       derogadas: derogadas.length,
+      desactualizadas: desactualizadas.length,
     },
     especialidades,
   };

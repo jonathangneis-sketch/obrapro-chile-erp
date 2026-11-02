@@ -3,6 +3,7 @@ import {
   REGISTRO_NORMAS_VIGENTES,
   leyendaNormativaEspecialidad,
   verificarRegistro,
+  type NormaLegal,
 } from "../registroVigencias";
 
 describe("Registro de vigencias y trazabilidad de normas legales", () => {
@@ -83,6 +84,139 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
     expect(leyendaNormativaEspecialidad("gas", "2026-11-01")).toBe(
       "Normativa por verificar",
     );
+  });
+
+  it("prueba de vigencia a 90 días: norma con >90 días cae en 'desactualizadas' y no en 'vigentesAlDia'", () => {
+    const fechaRef = "2026-11-01";
+    // 91 días antes del 2026-11-01 -> 2026-08-02
+    const norma91: NormaLegal = {
+      id: "test-norma-91d",
+      tipo: "decreto",
+      denominacionOficial: "Norma de prueba 91 días",
+      numeroAnio: "DS N°99/2020",
+      organismoEmisor: "Ministerio de Prueba",
+      fechaPublicacion: "2020-01-01",
+      fechaVigencia: "2020-01-01",
+      estado: "vigente",
+      ultimaVerificacion: "2026-08-02",
+      urlFuenteOficial: "https://www.bcn.cl",
+      articulosCitados: [{ articulo: "Art. 1", uso: "Prueba" }],
+      especialidad: "electrica",
+    };
+
+    // 89 días antes del 2026-11-01 -> 2026-08-04
+    const norma89: NormaLegal = {
+      id: "test-norma-89d",
+      tipo: "decreto",
+      denominacionOficial: "Norma de prueba 89 días",
+      numeroAnio: "DS N°98/2020",
+      organismoEmisor: "Ministerio de Prueba",
+      fechaPublicacion: "2020-01-01",
+      fechaVigencia: "2020-01-01",
+      estado: "vigente",
+      ultimaVerificacion: "2026-08-04",
+      urlFuenteOficial: "https://www.bcn.cl",
+      articulosCitados: [{ articulo: "Art. 1", uso: "Prueba" }],
+      especialidad: "electrica",
+    };
+
+    const reporte = verificarRegistro(fechaRef, [norma91, norma89]);
+    expect(reporte.desactualizadas).toHaveLength(1);
+    expect(reporte.desactualizadas[0].id).toBe("test-norma-91d");
+    expect(reporte.resumen.desactualizadas).toBe(1);
+
+    expect(reporte.vigentesAlDia).toHaveLength(1);
+    expect(reporte.vigentesAlDia[0].id).toBe("test-norma-89d");
+    expect(reporte.resumen.vigentes).toBe(1);
+
+    // En especialidades, una norma desactualizada cuenta como no verificada
+    const reporteSolo91 = verificarRegistro(fechaRef, [norma91]);
+    expect(reporteSolo91.especialidades.electrica.todasVerificadas).toBe(false);
+    expect(reporteSolo91.especialidades.electrica.estadoGlobal).toBe("por_verificar");
+    expect(reporteSolo91.especialidades.electrica.leyendaPie).toBe("Normativa por verificar");
+  });
+
+  it("aviso de próximo cambio: normas con proximoCambio dentro de 30 días entran a conCambioProximo", () => {
+    const fechaRef = "2026-11-01";
+    // 30 días después del 2026-11-01 -> 2026-12-01
+    const norma30d: NormaLegal = {
+      id: "test-cambio-30d",
+      tipo: "ley",
+      denominacionOficial: "Norma con cambio a 30 días",
+      numeroAnio: "Ley N°29.001",
+      organismoEmisor: "Ministerio de Prueba",
+      fechaPublicacion: "2025-01-01",
+      fechaVigencia: "2025-01-01",
+      estado: "vigente",
+      ultimaVerificacion: "2026-11-01",
+      urlFuenteOficial: "https://www.bcn.cl",
+      articulosCitados: [{ articulo: "Art. 1", uso: "Prueba" }],
+      especialidad: "rrhh",
+      proximoCambio: {
+        fecha: "2026-12-01",
+        descripcion: "Modificación legal en 30 días.",
+      },
+    };
+
+    // 31 días después del 2026-11-01 -> 2026-12-02
+    const norma31d: NormaLegal = {
+      id: "test-cambio-31d",
+      tipo: "ley",
+      denominacionOficial: "Norma con cambio a 31 días",
+      numeroAnio: "Ley N°29.002",
+      organismoEmisor: "Ministerio de Prueba",
+      fechaPublicacion: "2025-01-01",
+      fechaVigencia: "2025-01-01",
+      estado: "vigente",
+      ultimaVerificacion: "2026-11-01",
+      urlFuenteOficial: "https://www.bcn.cl",
+      articulosCitados: [{ articulo: "Art. 1", uso: "Prueba" }],
+      especialidad: "rrhh",
+      proximoCambio: {
+        fecha: "2026-12-02",
+        descripcion: "Modificación legal en 31 días.",
+      },
+    };
+
+    const reporte = verificarRegistro(fechaRef, [norma30d, norma31d]);
+    expect(reporte.conCambioProximo).toHaveLength(1);
+    expect(reporte.conCambioProximo[0].id).toBe("test-cambio-30d");
+    expect(reporte.conCambioProximo[0].diasRestantes).toBe(30);
+    expect(reporte.conCambioProximo[0].proximoCambio?.descripcion).toBe(
+      "Modificación legal en 30 días.",
+    );
+  });
+
+  it("registra los próximos cambios conocidos en Leyes 21.830, 21.735 y 21.561", () => {
+    const mapaNormas = new Map(REGISTRO_NORMAS_VIGENTES.map((n) => [n.id, n]));
+
+    const ley21830 = mapaNormas.get("ley-21830");
+    expect(ley21830?.proximoCambio).toEqual({
+      fecha: "2027-01-01",
+      descripcion:
+        "Reajuste por IPC mayo-diciembre 2026; decreto a más tardar el 15-01-2027.",
+    });
+
+    const ley21735 = mapaNormas.get("ley-21735");
+    expect(ley21735?.proximoCambio).toEqual({
+      fecha: "2027-07-01",
+      descripcion:
+        "Termina el tramo del 3,5%; comienza el alza gradual hacia 8,5% (vigente desde agosto de 2033).",
+    });
+
+    const ley21561 = mapaNormas.get("ley-21561");
+    expect(ley21561?.proximoCambio).toEqual({
+      fecha: "2028-04-26",
+      descripcion: "La jornada ordinaria baja de 42 a 40 horas semanales.",
+    });
+
+    // A 15 días del cambio de la Ley 21.830 (2026-12-17), debe figurar en conCambioProximo
+    const reporteDiciembre = verificarRegistro("2026-12-17");
+    const cambio21830 = reporteDiciembre.conCambioProximo.find(
+      (n) => n.id === "ley-21830",
+    );
+    expect(cambio21830).toBeDefined();
+    expect(cambio21830?.diasRestantes).toBe(15);
   });
 });
 

@@ -1,11 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, ExternalLink, ShieldCheck, Filter } from "lucide-react";
+import { ExternalLink, ShieldCheck, Filter } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   B2BBadge,
-  B2BButton,
   B2BPanel,
   B2BKpi,
   B2BSelect,
@@ -15,7 +14,6 @@ import {
   verificarRegistro,
   type EspecialidadNorma,
   type EstadoNormaLegal,
-  type NormaLegal,
 } from "@/lib/normativa/registroVigencias";
 
 const TONO_ESTADO: Record<EstadoNormaLegal, "ok" | "alerta" | "neutro"> = {
@@ -65,11 +63,11 @@ export default function NormativaVigenciasPage() {
         icono={ShieldCheck}
         seccion="Configuración / Sistema"
         titulo="Normativa y vigencias"
-        descripcion="Trazabilidad y respaldo oficial de leyes, decretos, pliegos RIC y normas técnicas citadas en ObraPro Chile. Auditoría legal de referencia al 01-11-2026."
+        descripcion="Trazabilidad y respaldo oficial de leyes, decretos, pliegos RIC y normas técnicas citadas en ObraPro Chile. Auditoría legal de referencia al día."
       />
 
       {/* Tarjetas KPI de Estado */}
-      <div className="grid grid-cols-2 gap-4 @lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 @lg:grid-cols-5">
         <B2BKpi
           etiqueta="Normas registradas"
           valor={reporte.resumen.total.toString()}
@@ -83,8 +81,14 @@ export default function NormativaVigenciasPage() {
         <B2BKpi
           etiqueta="Por entrar en vigencia"
           valor={reporte.resumen.porEntrar.toString()}
-          nota="Ley 21.719 (30 días restantes)"
-          alerta
+          nota="Vigencia futura"
+          alerta={reporte.resumen.porEntrar > 0}
+        />
+        <B2BKpi
+          etiqueta="Desactualizadas"
+          valor={reporte.resumen.desactualizadas.toString()}
+          nota="Verificación >90 días"
+          alerta={reporte.resumen.desactualizadas > 0}
         />
         <B2BKpi
           etiqueta="Por verificar"
@@ -92,6 +96,64 @@ export default function NormativaVigenciasPage() {
           nota="Pendiente cotejo BCN"
         />
       </div>
+
+      {/* Normas por entrar en vigencia */}
+      {reporte.porEntrarEnVigencia.length > 0 && (
+        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--status-alerta)] space-y-3">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            Por entrar en vigencia
+          </h2>
+          <div className="space-y-2">
+            {reporte.porEntrarEnVigencia.map((norma) => (
+              <div
+                key={norma.id}
+                className="flex flex-col @sm:flex-row @sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 last:border-b-0 last:pb-0"
+              >
+                <div>
+                  <span className="font-mono font-bold text-xs text-[var(--text-primary)] mr-2">
+                    {norma.numeroAnio}
+                  </span>
+                  <span className="text-xs text-[var(--text-secondary)]">
+                    {norma.denominacionOficial}
+                  </span>
+                </div>
+                <div className="font-mono text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
+                  Rige: {norma.fechaVigencia} ({norma.diasRestantes} días restantes)
+                </div>
+              </div>
+            ))}
+          </div>
+        </B2BPanel>
+      )}
+
+      {/* Normas con cambio próximo programado */}
+      {reporte.conCambioProximo.length > 0 && (
+        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--primary)] space-y-3">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            Próximo cambio programado (&le; 30 días)
+          </h2>
+          <div className="space-y-2">
+            {reporte.conCambioProximo.map((norma) => (
+              <div
+                key={norma.id}
+                className="flex flex-col @sm:flex-row @sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 last:border-b-0 last:pb-0"
+              >
+                <div>
+                  <span className="font-mono font-bold text-xs text-[var(--text-primary)] mr-2">
+                    {norma.numeroAnio}
+                  </span>
+                  <span className="text-xs text-[var(--text-secondary)]">
+                    {norma.proximoCambio?.descripcion}
+                  </span>
+                </div>
+                <div className="font-mono text-[11px] text-[var(--primary)] whitespace-nowrap">
+                  Fecha: {norma.proximoCambio?.fecha} ({norma.diasRestantes} días)
+                </div>
+              </div>
+            ))}
+          </div>
+        </B2BPanel>
+      )}
 
       {/* Filtros */}
       <B2BPanel relleno="compacto" className="flex flex-wrap items-center justify-between gap-4">
@@ -111,6 +173,7 @@ export default function NormativaVigenciasPage() {
               <option value="vigente">Vigente</option>
               <option value="por_entrar_en_vigencia">Por entrar en vigencia</option>
               <option value="verificar">Por verificar</option>
+              <option value="derogada">Derogada</option>
             </B2BSelect>
           </div>
 
@@ -191,6 +254,12 @@ export default function NormativaVigenciasPage() {
                             <strong className="text-[var(--text-primary)]">{art.articulo}:</strong> {art.uso}
                           </p>
                         ))}
+                      </div>
+                    )}
+                    {norma.proximoCambio && (
+                      <div className="mt-1.5 border-t border-[var(--border-subtle)] pt-1 text-[10px] text-[var(--primary)] font-mono">
+                        <strong>Próximo cambio ({norma.proximoCambio.fecha}):</strong>{" "}
+                        {norma.proximoCambio.descripcion}
                       </div>
                     )}
                   </td>
