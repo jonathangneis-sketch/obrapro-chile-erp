@@ -40,6 +40,7 @@ import {
   formatFechaCL,
 } from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BButton } from "@/components/b2b";
 
 /**
  * La emisión electrónica de DTE se hace vía un PROVEEDOR EXTERNO certificado
@@ -880,6 +881,8 @@ export default function FacturacionPage() {
                             <span className="text-[var(--text-muted)]">
                               Sin folio
                             </span>
+                          ) : item.origen === "edp" && !item.estadoDTE ? (
+                            <>{item.numeroFactura}</>
                           ) : (
                             <>F-{item.numeroFactura}</>
                           )}
@@ -924,6 +927,13 @@ export default function FacturacionPage() {
                             >
                               <FileText size={12} aria-hidden /> Archivo adjunto
                             </a>
+                          )}
+                          {item.origen === "edp" && !item.estadoDTE && (
+                            <div className="mt-1">
+                              <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                                Borrador EDP · sin emitir
+                              </span>
+                            </div>
                           )}
                           {item.estadoDTE && (
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -998,7 +1008,22 @@ export default function FacturacionPage() {
                         </td>
                         <td className="px-6 py-4">
                           {item.estado === "Pendiente" ? (
-                            <div className="flex items-center gap-2 whitespace-nowrap">
+                            <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
+                              {dteDisponible &&
+                                item.tipo.includes("Emitida") &&
+                                item.origen === "edp" &&
+                                !item.estadoDTE && (
+                                  <B2BButton
+                                    variant="outline"
+                                    tamano="sm"
+                                    icon={FileText}
+                                    cargando={dteOcupado === item.id}
+                                    disabled={dteOcupado === item.id}
+                                    onClick={() => void reintentarEmision(item)}
+                                  >
+                                    Emitir DTE
+                                  </B2BButton>
+                                )}
                               <button
                                 onClick={() => updateEstado(item, "Pagada")}
                                 className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"

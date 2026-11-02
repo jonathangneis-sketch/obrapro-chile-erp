@@ -372,7 +372,7 @@ export async function emitirFactura(s: SolicitudFactura, deps: DepsEmision): Pro
       return respuestaDeDoc("factura", id, actual, true);
     }
     const rec = actual.receptorDTE as ReceptorEntrada | undefined;
-    if (!rec || actual.estadoDTE === undefined) {
+    if (!rec || (actual.estadoDTE === undefined && actual.origen !== "edp")) {
       throw new DteConflictoError(
         "Esta factura fue registrada manualmente: no se puede emitir electrónicamente desde ObraPro.",
       );
@@ -437,7 +437,9 @@ export async function emitirFactura(s: SolicitudFactura, deps: DepsEmision): Pro
       ahora: deps.ahora(),
       claveProveedor,
       datosNuevos,
-      permiteSinEstado: false,
+      // Un facturaId solo llega aquí si es un reintento (emitiendo/error) o un
+      // borrador de EDP creado por ObraPro (origen "edp"); ambos pueden emitirse.
+      permiteSinEstado: s.facturaId !== undefined,
       etiqueta: "la factura",
     }),
   );

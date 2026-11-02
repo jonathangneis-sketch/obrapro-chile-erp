@@ -72,8 +72,10 @@ admin/Cloud Functions.
 - `trabajadores.aniosTrabajoPrevios` (0-10) y `aniosTrabajoPreviosRespaldo`:
   años acreditados con otros empleadores para el feriado progresivo (Art. 68).
 - Finanzas: `finanzas_facturacion` (facturas emitidas y recibidas; `origen` distingue
-  factura real, CxP provisoria de recepción de OC `recepcion_oc` y obligaciones de
-  nómina `nomina` — estas dos últimas nunca entran al Libro de Compras),
+  factura real, CxP provisoria de recepción de OC `recepcion_oc`, obligaciones de
+  nómina `nomina` — estas dos últimas nunca entran al Libro de Compras — y borradores
+  de factura de venta creados desde un EDP aprobado `edp`, cuyo `estadoDTE` queda
+  ausente hasta que el usuario confirma la emisión electrónica),
   `finanzas_notas_dte` (notas de crédito/débito DTE 61/56, campo `ambito`
   `compras|ventas` derivado de la factura referenciada; nunca se borran, solo se
   anulan), `cuentas_por_cobrar`, `finanzas_cuentas_bancarias`,
@@ -129,6 +131,13 @@ admin/Cloud Functions.
     tercero. Anular en ObraPro NO anula el DTE ante el SII: se hace con una nota
     de crédito. Si la emisión es incierta (timeout) el documento queda `emitiendo`
     y se reintenta con la MISMA clave.
+  - **EDP aprobado → borrador de factura**: `edpFacturacionActions.ts` crea el
+    documento `finanzas_facturacion/dte_edp_{projectId}_{edpId}` en una transacción
+    (idempotente: dos clics no duplican), marca el EDP `facturado` y guarda el
+    borrador completo en `borradorDTE`. **No emite**: `estadoDTE` queda ausente y
+    `numeroFactura` es `EDP-{n}`. La emisión es un segundo paso explícito del
+    usuario desde el mismo modal o desde Facturación (botón «Emitir DTE»), que
+    llama a `/api/integraciones/sii-dte` con `facturaId` y la misma clave.
 - **Cuota mensual de IA de los Asistentes de obra** (oct-2026):
   `organizaciones/{orgId}/uso_ia/{yyyy-mm}` (el id es el mes calendario en hora de
   Chile, `America/Santiago`). Es el medidor del límite `iaConsultasMes` de

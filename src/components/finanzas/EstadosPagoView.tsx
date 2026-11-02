@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
@@ -32,10 +32,13 @@ import {
   Building,
 } from "lucide-react";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { ModalFacturarEdp } from "./ModalFacturarEdp";
 
 // ─── Flujo de estados EDP ─────────────────────────────────────────────────────
 type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado";
 
+/** Mismos roles que exige la Server Action y la emisión DTE. */
+const ROLES_FACTURACION: readonly string[] = ["SUPER_ADMIN", "ADMIN", "CONTADOR"];
 const FLUJO_STEPS: {
   id: FlujoEdp;
   label: string;
@@ -254,6 +257,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [advancingId, setAdvancingId] = useState<string | null>(null);
+  const [edpAFacturar, setEdpAFacturar] = useState<EdpConFlujo | null>(null);
 
   const emptyForm = {
     nombreCorto: "",
@@ -685,6 +689,30 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         )}
                       </B2BButton>
                     )}
+                    {edp.flujoEstado === "aprobado_mandante" &&
+                      !edp.facturado &&
+                      sesion &&
+                      ROLES_FACTURACION.includes(sesion.rolAplicacion) && (
+                        <B2BButton
+                          onClick={() => setEdpAFacturar(edp)}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 5,
+                            background: "var(--ink)",
+                            border: "none",
+                            borderRadius: 6,
+                            padding: "5px 10px",
+                            fontSize: 11,
+                            fontWeight: 600,
+                            color: "var(--text-inverse)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <FileText size={11} />
+                          Facturar
+                        </B2BButton>
+                      )}
                   </div>
                 </div>
                 <div
@@ -1165,6 +1193,18 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           </>
         )}
       </AnimatePresence>
+      {edpAFacturar && (
+        <ModalFacturarEdp
+          abierto={!!edpAFacturar}
+          onCerrar={() => setEdpAFacturar(null)}
+          edp={edpAFacturar}
+          projectId={projectId}
+          onFacturaGenerada={(num) => {
+            setEdps(p => p.map(e => e.id === edpAFacturar!.id ? { ...e, facturado: true, flujoEstado: "facturado" as const } : e));
+            toast.success(`Borrador N°${num} creado en Facturación.`);
+          }}
+        />
+      )}
     </div>
   );
 }

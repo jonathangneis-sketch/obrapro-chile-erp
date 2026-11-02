@@ -46,8 +46,11 @@ export interface FacturaFinanzas extends CamposDTE {
    *   - `"nomina"`: obligación generada por una liquidación (sueldo líquido,
    *     Previred). Es una cuenta por pagar, no una compra con IVA: jamás entra
    *     al Libro de Compras ni al crédito fiscal.
+   *   - `"edp"`: borrador de factura de VENTA creado desde un EDP aprobado
+   *     (`edpFacturacionActions.ts`). Aún no es un DTE emitido: `estadoDTE`
+   *     queda ausente hasta que el usuario confirma la emisión electrónica.
    */
-  origen?: "manual" | "recepcion_oc" | "nomina";
+  origen?: "manual" | "recepcion_oc" | "nomina" | "edp";
   /** Periodo YYYY-MM de la obligación (solo `origen: "nomina"`). */
   periodo?: string;
   /**
