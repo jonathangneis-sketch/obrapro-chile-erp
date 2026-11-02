@@ -1,0 +1,96 @@
+/**
+ * OBRAPRO CHILE — API: Radar de Precios de Insumos
+ *
+ * GET /api/abastecimiento/radar-precios?recursoId=...&recursoCodigo=...&descripcion=...
+ *
+ * Obtiene el precio de compra real en las últimas 3 OCs aprobadas de la organización.
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import {
+  extraerRadarPreciosInsumo,
+  type RadarPreciosInsumo,
+} from "@/lib/domain/abastecimiento/radarPrecios";
+import type { OrdenCompra, EstadoOC } from "@/types/abastecimiento";
+
+function toDate(val: unknown): Date {
+  if (!val) return new Date();
+  if (val instanceof Date) return val;
+  if (typeof val === "object" && "toDate" in (val as Record<string, unknown>)) {
+    return (val as { toDate: () => Date }).toDate();
+  }
+  if (typeof val === "string" || typeof val === "number") {
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? new Date() : d;
+  }
+  return new Date();
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const auth = await verifyRequestAuth(req);
+    if (auth.error !== null) return auth.error;
+
+    const { searchParams } = new URL(req.url);
+    const recursoId = searchParams.get("recursoId") || undefined;
+    const recursoCodigo = searchParams.get("recursoCodigo") || undefined;
+    const descripcion = searchParams.get("descripcion") || undefined;
+
+    if (!recursoId && !recursoCodigo && !descripcion) {
+      return NextResponse.json(
+        { error: "Debe proveer recursoId, recursoCodigo o descripcion para consultar el radar." },
+        { status: 400 },
+      );
+    }
+
+    const db = adminDb();
+    const snap = await db
+      .collection("ordenes_compra")
+      .where("organizationId", "==", auth.organizationId)
+      .get();
+
+    const ocs: OrdenCompra[] = snap.docs.map((docSnap) => {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        organizationId: (data.organizationId ?? "") as string,
+        proyectoId: (data.proyectoId ?? "") as string,
+        proveedorId: (data.proveedorId ?? "") as string,
+        proveedorNombre: (data.proveedorNombre ?? "Proveedor") as string,
+        numero: (data.numero ?? docSnap.id) as string,
+        estado: (data.estado ?? "BORRADOR") as EstadoOC,
+        items: (data.items ?? []) as OrdenCompra["items"],
+        subtotal: (data.subtotal ?? 0) as number,
+        iva: (data.iva ?? 0) as number,
+        total: (data.total ?? 0) as number,
+        moneda: (data.moneda ?? "CLP") as OrdenCompra["moneda"],
+        condicionesPago: (data.condicionesPago ?? "") as string,
+        fechaEntregaEsperada: data.fechaEntregaEsperada ? toDate(data.fechaEntregaEsperada) : null,
+        observaciones: (data.observaciones ?? "") as string,
+        aprobadoPor: (data.aprobadoPor ?? null) as string | null,
+        creadoPor: (data.creadoPor ?? "") as string,
+        creadoEn: toDate(data.creadoEn),
+        actualizadoEn: toDate(data.actualizadoEn),
+      };
+    });
+
+    const radar: RadarPreciosInsumo | null = extraerRadarPreciosInsumo(
+      { recursoId, recursoCodigo, descripcion },
+      ocs,
+      3,
+    );
+
+    return NextResponse.json({
+      ok: true,
+      radar,
+    });
+  } catch (err) {
+    console.error("[api/abastecimiento/radar-precios GET]", err);
+    return NextResponse.json(
+      { error: "Error interno al consultar el radar de precios." },
+      { status: 500 },
+    );
+  }
+}

@@ -6,6 +6,7 @@ import { Resource, ResourceCategory, ResourceSnapshot } from "@/types/apu";
 import { Search, Plus } from "lucide-react";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { B2BButton, B2BModal } from "@/components/b2b";
+import { InsumoRadarBadge } from "./InsumoRadarBadge";
 
 interface ResourcePickerModalProps {
   isOpen: boolean;
@@ -167,6 +168,11 @@ export default function ResourcePickerModal({
                     <span>{r.categoria.replace("_", " ")}</span>
                     <span>Unidad: {r.unidad}</span>
                     <span>{formatCLPCanonical(r.precioBase)}</span>
+                    <InsumoRadarBadge
+                      recursoId={r.id}
+                      recursoCodigo={r.codigo}
+                      descripcion={r.descripcion}
+                    />
                   </div>
                 </div>
                 <B2BButton
