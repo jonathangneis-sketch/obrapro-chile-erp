@@ -1,17 +1,15 @@
 /* Nota: Google Fonts (Sora, Inter, JetBrains Mono) se cargan via next/font en layout.tsx
    NO usar @import url() aquí — Tailwind lo procesa y rompe el orden de reglas CSS */
 
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 /* Limitar el scanning de Tailwind v4 a solo el código fuente de la app.
-   Esto evita que escanee carpetas hermanas como EQUILIBRIUM_LANZAMIENTO
-   o archivos temporales que generen clases CSS inválidas. */
-@source "../components/**/*.{ts,tsx}";
-@source "../app/**/*.{ts,tsx}";
-@source "!../../EQUILIBRIUM_LANZAMIENTO/**";
-@source "!../../.next/**";
+   `source(none)` desactiva la detección automática, que en este repo sube
+   hasta la carpeta padre y encuentra archivos ajenos con clases inválidas.
+   Solo se escanean los .ts/.tsx de src/. */
+@source "../**/*.{ts,tsx}";
 
 /* ══════════════════════════════════════════════════════════════════
    ObraPro Chile — SISTEMA DE DISEÑO
