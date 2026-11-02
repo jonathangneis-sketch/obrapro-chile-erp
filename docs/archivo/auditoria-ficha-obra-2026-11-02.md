@@ -1,0 +1,296 @@
+# Auditoría ficha de obra — 14 módulos
+
+**Fecha:** 2026-11-02  
+**Rama:** feat/ficha-obra-full  
+**Base:** fcd83601 (main, Oleada 4)  
+**Método:** lectura real de archivos + git grep (sin suponer nada)
+
+---
+
+## resumen — 210 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ conectado — `useFichaObra`, `useIndicadoresEVM`, `evmService`, `leerDesviacionEVM` |
+| Botones sin acción | ninguno (todos son `Link`) |
+| Datos undefined | ✅ todos guardados con `?? "—"` o condicionales |
+| Texto mock | ninguno |
+| Cálculos en componente | ⚠️ `fmtIndice`: `v.toFixed(2).replace(".",",")` — debería usar `src/lib/formato/` |
+| Diseño B2B | ⚠️ mixto — usa `B2BBadge`, `EncabezadoPagina`, `FranjaKpi` pero Link de emergencia con clases inline extensas |
+
+**Prioridad:** Baja — funcional, solo pulido de formato y link de error.  
+**Notas:** CPI/SPI/ValorGanado ya conectados. Avance físico, financiero y programado presentes. Falta: margen proyectado, próximos hitos del Gantt, alertas de OC atrasadas/garantías.
+
+---
+
+## cubicacion — 412 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ⚠️ parcial — conectado a servicios pero con TODOs |
+| Botones sin acción | por confirmar en detalle |
+| Datos undefined | por verificar |
+| Texto mock | ⚠️ contiene TODOs/FIXMEs |
+| Cálculos en componente | ⚠️ usa `toLocaleString` |
+| Diseño B2B | ❌ no usa B2BButton |
+
+**Prioridad:** Media  
+**Notas:** 412 líneas (supera el límite de 400). Necesita refactor de botones y formato.
+
+---
+
+## presupuesto — 55 líneas (hub de sub-rutas)
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ es un hub de navegación |
+| Botones sin acción | ninguno |
+| Datos undefined | N/A |
+| Texto mock | ninguno |
+| Cálculos en componente | ninguno |
+| Diseño B2B | ❌ no usa B2BButton (solo Links) |
+
+**Prioridad:** Baja  
+**Notas:** `presupuesto/itemizado/page.tsx` documentado: antes tenía MOCK_ITEMIZADO hardcodeado, ya corregido según comentario en código.
+
+---
+
+## programacion — 17 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ usa `GanttView` real (motor-gantt.ts + CPM) |
+| Botones sin acción | N/A |
+| Datos undefined | N/A |
+| Texto mock | ninguno — comentario explica que antes era mock (auditoría 4-ago-2026) |
+| Cálculos en componente | ninguno |
+| Diseño B2B | N/A (delega a GanttView) |
+
+**Prioridad:** Baja — ✅ ya corregido. Solo verificar que GanttView guarda línea base.
+
+---
+
+## ingenieria — 429 líneas (raíz) + sub-rutas pequeñas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ⚠️ parcial — raíz muestra motores pero sub-rutas (electrico, gas, sanitario, termico) son 14–36 líneas, delegan a componentes |
+| Botones sin acción | por verificar en componentes delegados |
+| Datos undefined | por verificar |
+| Texto mock | ninguno detectado |
+| Cálculos en componente | ninguno visible en page.tsx |
+| Diseño B2B | ❌ no usa B2BButton; tiene colores hex directos |
+
+**Sub-rutas:**
+- `bim/page.tsx` — 24 líneas
+- `electrico/page.tsx` — 15 líneas
+- `gas/page.tsx` — 14 líneas
+- `sanitario/page.tsx` — 14 líneas
+- `termico/page.tsx` — 36 líneas
+
+**Prioridad:** Media  
+**Notas:** Verificar que cada motor (electrico, gas, sanitario, termico) guarda resultado en proyecto, cita norma via `registroVigencias.ts` y emite memoria PDF firmada. Los motores en `src/lib/engines/` no se modificarán.
+
+---
+
+## ejecucion — 367 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ conectado (reemplazó datos mock según comentario en código) |
+| Botones sin acción | ninguno detectado |
+| Datos undefined | ✅ manejados |
+| Texto mock | ninguno |
+| Cálculos en componente | ⚠️ `kpis.spi.toFixed(2)`, `kpis.cpi.toFixed(2)`, `(realActual - planeadoActual).toFixed(1)` |
+| Diseño B2B | ✅ usa B2BButton; ⚠️ colores hex directos presentes |
+
+**Prioridad:** Baja — solo pulido de formato y quitar hex.
+
+---
+
+## ejecucion/parte-diario — componentes delegados
+
+| Aspecto | Estado |
+|---------|--------|
+| Conexión a curvaS | por verificar si `AvanceTab` actualiza `curvaS.ts` |
+| Conexión a lookahead | por verificar si datos van a `lookaheadClient.ts` |
+| Cálculos en componente | ⚠️ `AvanceTab.tsx:263` usa `.toFixed(1)` |
+
+**Prioridad:** Alta — punto de origen de datos de avance. Si no alimenta curvaS y lookahead desde el mismo datum, dos pantallas muestran avances distintos.
+
+---
+
+## plan-semanal — 657 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ usa B2BButton, conectado a servicios (lookahead detectado) |
+| Botones sin acción | por verificar |
+| Datos undefined | por verificar |
+| Texto mock | ⚠️ contiene TODOs |
+| Cálculos en componente | por verificar |
+| Diseño B2B | ✅ usa B2BButton |
+
+**Prioridad:** Media — 657 líneas (supera 400). TODOs a revisar.
+
+---
+
+## asistentes — 19 líneas (hub) + sub-rutas ~30 líneas c/u
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ delega a `HubAsistentes` |
+| Botones sin acción | N/A |
+| Diseño B2B | ❌ page.tsx no usa B2BButton (pero sub-rutas delegan a componentes) |
+
+**Sub-rutas:** expediente, lookahead, reporte-semanal, reuniones, revisor-contratos (~30 líneas cada una, delegando a componentes).  
+**Prioridad:** Baja — páginas thin, la lógica está en los componentes.
+
+---
+
+## sso — 978 líneas ⚠️ MAYOR DEUDA
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ conectado (KPIs SUSESO: IF, IG, IIF) |
+| Botones sin acción | por verificar |
+| Datos undefined | por verificar |
+| Texto mock | ninguno detectado |
+| Cálculos en componente | ❌ `toFixed` múltiples veces (L564, L571, L578, L586, L608, L873, L877, L881), `toLocaleString("es-CL")` L890 |
+| Diseño B2B | ❌ no usa B2BButton; colores hex directos presentes |
+
+**Prioridad:** Alta — 978 líneas (el más largo), mayor violación de identidad visual y formato.  
+**Notas:** El módulo SSO cita Ley 16.744, DS 594, DS 76/2006, SUSESO OD 585. Verificar que las tasas IF/IG/IIF se calculen en el dominio (no inline). Hallazgos "no cumple" deben dejar evento listo para el sistema de notificaciones.
+
+---
+
+## bodega — 402 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ conectado |
+| Botones sin acción | por verificar |
+| Datos undefined | por verificar |
+| Texto mock | ninguno |
+| Cálculos en componente | ⚠️ `toFixed(2)` en L247 y L314 |
+| Diseño B2B | ❌ no usa B2BButton |
+
+**Prioridad:** Media — 402 líneas (en el límite). Migrar botones y formato.
+
+---
+
+## compras — 28 líneas (hub)
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ delega a `PanelAbastecimientoProyecto` |
+| Botones sin acción | N/A |
+| Diseño B2B | ❌ no usa B2BButton |
+
+**Prioridad:** Baja — página thin que delega correctamente.
+
+---
+
+## abastecimiento/aprobaciones — 10 líneas en page.tsx (componente propio)
+
+> El archivo leído muestra lógica real en la primera sección: usa `subscribeOrdenesCompraPendientes`, `abastecimientoApplicationService`, `formatearMonto`. Usa Shadcn `Card`, `Badge`, `Button` (no B2B).
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ conectado a repository real |
+| Botones sin acción | por verificar |
+| Datos undefined | por verificar |
+| Texto mock | ninguno detectado |
+| Cálculos en componente | ⚠️ usa `formatearMonto` del servicio (OK) pero sin `src/lib/formato/` |
+| Diseño B2B | ❌ usa Shadcn `Button` en vez de `B2BButton` |
+
+**Prioridad:** Media — migrar a B2BButton.
+
+---
+
+## permisos — 680 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ usa `tramitesService`, `useProyectoActivo`, `useAuth` |
+| Botones sin acción | por verificar |
+| Datos undefined | por verificar |
+| Texto mock | ninguno detectado |
+| Cálculos en componente | por verificar |
+| Diseño B2B | ❌ no usa B2BButton; usa `motion` (Framer Motion, OK) |
+
+**Prioridad:** Media — 680 líneas, revisar qué trámites están realmente integrados vs. lista manual.
+
+---
+
+## finanzas/page.tsx — 86 líneas (hub)
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | es hub de navegación |
+| Diseño B2B | ❌ no usa B2BButton; usa `rounded-2xl` (clasesRounded); `shadow-xl` con valor arbitrario |
+
+**Sub-rutas:**
+- `finanzas/edp/page.tsx` — 19 líneas, delega a `EstadosPagoView` ✅ (antes era MOCK, ya corregido)
+- `finanzas/aprobaciones/page.tsx` — 10 líneas
+- `finanzas/f29/page.tsx` — 10 líneas
+- `finanzas/gastos/page.tsx` — 10 líneas
+
+**Prioridad:** Media — hub necesita quitar `rounded-*` y sombras arbitrarias.
+
+---
+
+## ia/page.tsx — 19 líneas
+
+| Aspecto | Estado |
+|---------|--------|
+| Servicios reales | ✅ delega a `CopilotoProyecto` |
+| Modelo IA hardcodeado | ❌ ningún `gemini-X` hardcodeado en `src/components/ia/` (grep limpio) |
+| Diseño B2B | N/A (delega totalmente) |
+
+**Prioridad:** Baja — página thin, lógica en CopilotoProyecto.
+
+---
+
+## Hallazgos transversales
+
+### EDP → DTE (factura electrónica)
+**Resultado:** No existe una conexión directa EDP→generación DTE 33/34 con el nombre `generarFacturaDesdeEdp` ni similares.  
+Lo encontrado:
+- `src/lib/domain/finanzas/libroComprasVentas.ts:181` — trata EDPs facturados en el libro de ventas (downstream, no upstream)
+- `src/lib/services/finanzasApplicationService.ts:505` — orquesta "EDPs facturados + facturas emitidas" para reportes, no genera la factura
+- `src/types/core.ts:44` — `cantidadFacturada?: number` en el tipo proyecto
+- `src/__tests__/edpAprobacion.test.ts` — prueba estado `"facturado"` como estado final, pero no hay función que lo alcance desde UI
+- `src/scripts/diagnostico-edps.ts` — herramienta de diagnóstico, no de producción
+
+**Conclusión:** La conexión EDP aprobado → borrador de factura electrónica → emisión con confirmación **NO EXISTE**. Es el mayor hueco de Bloque 3.
+
+### Modelos IA hardcodeados
+`git grep "gemini-"` en `src/components/ia/` → **sin resultados**. `CopilotoProyecto.tsx` no tiene modelo hardcodeado ✅
+
+### TODOs/mocks en páginas de la ficha
+- `ejecucion/expediente-dom/page.tsx:83` — TODO número expediente municipal (input pendiente)
+- `ejecucion/page.tsx:60` — comentario que documenta datos mock ya reemplazados (OK)
+- `presupuesto/itemizado/page.tsx:6` — comentario que documenta MOCK_ITEMIZADO ya reemplazado (OK)
+
+### Cálculos de formato manual en componentes (deben ir a `src/lib/formato/`)
+| Archivo | Línea | Uso |
+|---------|-------|-----|
+| `resumen/page.tsx` | 105 | `v.toFixed(2).replace(".",",")` (índices EVM) |
+| `ejecucion/page.tsx` | 84–86, 185–186 | `kpis.spi.toFixed(2)`, `toFixed(1)` |
+| `ejecucion/parte-diario/components/AvanceTab.tsx` | 263 | `.toFixed(1)` |
+| `sso/page.tsx` | 564, 571, 578, 586, 608, 873, 877, 881, 890 | múltiples `toFixed` y `toLocaleString("es-CL")` |
+| `bodega/page.tsx` | 247, 314 | `toFixed(2)` en stock |
+
+### Pantallas con MAYOR DEUDA (orden de prioridad para los bloques)
+1. **`sso/page.tsx`** — 978 líneas, múltiples toFixed, colores hex, sin B2BButton, sin evento de alerta por hallazgo
+2. **`ejecucion/parte-diario`** — punto de origen de avance; riesgo de desincronización con curvaS y lookahead
+3. **`ingenieria/`** — colores hex, sin B2BButton, verificar que motores guarden resultado y citen norma
+4. **Bloque 3 (Finanzas)** — conexión EDP→DTE completamente ausente
+
+### Identidad visual — resumen de deuda
+- `clasesRounded`: `finanzas/page.tsx` (hub) usa `rounded-2xl`, `rounded-none` en un place
+- `sombrasArbitrarias`: `finanzas/page.tsx` usa `shadow-xl shadow-[color:color-mix(...)]`
+- `coloresHexEnTsx`: presentes en `ejecucion/page.tsx` y `ingenieria/page.tsx`
+- `botonesCrudos`: `abastecimiento/aprobaciones` usa Shadcn `Button` en vez de `B2BButton`
+- `tarjetasAMano`: `finanzas/page.tsx` construye tarjetas con `p-6 @md:p-8` sueltos
