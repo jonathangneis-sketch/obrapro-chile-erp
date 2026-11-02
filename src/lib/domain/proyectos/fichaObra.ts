@@ -123,6 +123,12 @@ export interface DatosAlertasObra {
   diasSinParte: number | null;
   /** Vencimientos de RRHH vencidos/críticos de trabajadores de esta obra. */
   vencimientosCriticos: number;
+  /** Órdenes de compra aprobadas/enviadas que superaron la fecha comprometida de entrega. */
+  ocAtrasadas?: number;
+  /** Boletas de garantía o pólizas contractuales vencidas o por vencer (<= 30 días). */
+  garantiasPorVencer?: number;
+  /** Especialidades de ingeniería (eléctrico, gas, sanitario, térmico) sin calcular. */
+  pendientesIngenieria?: number;
 }
 
 export type NivelAlertaObra = "critico" | "atencion";
@@ -141,7 +147,16 @@ const UMBRAL_ATRASO_CRITICO = 20;
 const UMBRAL_COSTO_ADELANTADO = 10;
 
 export function alertasDeObra(d: DatosAlertasObra): AlertaObra[] {
-  const a: AlertaObra[] = [];
+  const a: AlertaObra[] = [];  if (d.garantiasPorVencer && d.garantiasPorVencer > 0) {
+    a.push({
+      id: "garantias",
+      nivel: "critico",
+      titulo: `${d.garantiasPorVencer} garantía${d.garantiasPorVencer === 1 ? "" : "s"} por vencer o vencida${d.garantiasPorVencer === 1 ? "" : "s"}`,
+      detalle: "Boletas de garantía o pólizas contractuales con vencimiento próximo",
+      destino: "finanzas",
+    });
+  }
+
 
   if (d.vencimientosCriticos > 0) {
     a.push({
@@ -217,7 +232,26 @@ export function alertasDeObra(d: DatosAlertasObra): AlertaObra[] {
       detalle: "Consultas al proyectista o mandante",
       destino: "calidad",
     });
+  }  if (d.ocAtrasadas && d.ocAtrasadas > 0) {
+    a.push({
+      id: "oc-atrasadas",
+      nivel: "atencion",
+      titulo: `${d.ocAtrasadas} orden${d.ocAtrasadas === 1 ? "" : "es"} de compra con entrega atrasada`,
+      detalle: "Materiales pendientes que superaron la fecha comprometida",
+      destino: "compras",
+    });
   }
+
+  if (d.pendientesIngenieria && d.pendientesIngenieria > 0) {
+    a.push({
+      id: "ingenieria",
+      nivel: "atencion",
+      titulo: `${d.pendientesIngenieria} especialidad${d.pendientesIngenieria === 1 ? "" : "es"} de ingeniería pendiente${d.pendientesIngenieria === 1 ? "" : "s"}`,
+      detalle: "Cálculos técnicos o memorias normativas sin completar",
+      destino: "ingenieria",
+    });
+  }
+
 
   if (d.ocPorAprobar > 0) {
     a.push({

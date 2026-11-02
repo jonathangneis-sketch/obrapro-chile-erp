@@ -28,6 +28,8 @@ import {
   type ResumenCostoObra,
 } from "@/lib/domain/proyectos/fichaObra";
 import { useVencimientosRRHH } from "@/hooks/useVencimientosRRHH";
+import { legalRepository } from "@/lib/repositories/LegalRepository";
+import { IngenieriaRepository, type DisciplinaIngenieria } from "@/lib/repositories/IngenieriaRepository";
 
 export interface ProyectoFicha {
   id: string;
@@ -100,6 +102,9 @@ export function useFichaObra(id: string | undefined): FichaObra {
     rdi: number;
     ncr: number;
     oc: number;
+    ocAtrasadas: number;
+    garantias: number;
+    pendientesIngenieria: number;
   }>({
     cargando: true,
     proyecto: null,
@@ -112,6 +117,9 @@ export function useFichaObra(id: string | undefined): FichaObra {
     rdi: 0,
     ncr: 0,
     oc: 0,
+    ocAtrasadas: 0,
+    garantias: 0,
+    pendientesIngenieria: 0,
   });
 
   useEffect(() => {
@@ -134,7 +142,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
       const str = (k: string) => (typeof r[k] === "string" && r[k] ? (r[k] as string) : undefined);
       const contacto = r.contacto as { telefono?: string } | undefined;
 
-      const [avance, rdis, ncrs, trabajadores, marcajes, entradas, ocs, ultimoParte] =
+      const [avance, rdis, ncrs, trabajadores, marcajes, entradas, ocs, ultimoParte, garantiasRaw, ingenieriaMeta] =
         await Promise.allSettled([
           calcularAvanceFisico(id),
           DashboardRepository.getRdis<{ proyectoId?: string; estado?: string }>(orgId),
@@ -142,8 +150,10 @@ export function useFichaObra(id: string | undefined): FichaObra {
           FinanzasRepository.getTrabajadoresActivos(orgId),
           asistenciaRepository.getMarcajesPorFecha(orgId, fechaHoyChile(), id),
           new FirestoreCostLedgerRepository().list({ obraId: id, orgId, incluirReversas: true }),
-          getOrdenesCompra(orgId, { proyectoId: id, estado: "PENDIENTE_APROBACION" }),
+          getOrdenesCompra(orgId, { proyectoId: id }),
           obtenerFechaUltimoParteDiario(id),
+          legalRepository.listGarantias<{ proyectoId?: string; estado?: string; fechaVencimiento?: string }>(orgId),
+          IngenieriaRepository.getMetadataProyecto(orgId, id),
         ]);
 
       const val = <T,>(x: PromiseSettledResult<T>): T | null => (x.status === "fulfilled" ? x.value : null);
@@ -174,6 +184,30 @@ export function useFichaObra(id: string | undefined): FichaObra {
         rutObra: str("rutObra"),
       };
 
+      const todasOcs = val(ocs) ?? [];
+      const ocPendientes = todasOcs.filter((o) => o.estado === "PENDIENTE_APROBACION").length;
+      const ESTADOS_ACTIVAS_OC = new Set(["APROBADA", "EMITIDA", "ENVIADA", "RECEPCION_PARCIAL"]);
+      const hoyMs = new Date().getTime();
+      const ocAtrasadas = todasOcs.filter(
+        (o) => ESTADOS_ACTIVAS_OC.has(o.estado) && o.fechaEntregaEsperada && o.fechaEntregaEsperada.getTime() < hoyMs,
+      ).length;
+
+      const hoyStr = fechaHoyChile();
+      const garantiasList = val(garantiasRaw) ?? [];
+      const garantiasPorVencer = garantiasList.filter((g) => {
+        if (g.proyectoId && g.proyectoId !== id) return false;
+        if (g.estado === "Devuelta" || !g.fechaVencimiento) return false;
+        const dias = diasEntre(hoyStr, g.fechaVencimiento);
+        return dias <= 30;
+      }).length;
+
+      const metaIng = val(ingenieriaMeta) ?? {};
+      const DISCIPLINAS_CLAVE: DisciplinaIngenieria[] = ["electrico", "sanitario", "gas", "termico"];
+      const pendientesIngenieria = DISCIPLINAS_CLAVE.filter((disc) => {
+        const m = metaIng[disc];
+        return !m || m.estado === "sin_datos" || m.estado === "en_progreso";
+      }).length;
+
       if (cancelado) return;
       setBase({
         cargando: false,
@@ -186,7 +220,10 @@ export function useFichaObra(id: string | undefined): FichaObra {
         trabajadorIds: deLaObra.map((t) => t.id),
         rdi: (val(rdis) ?? []).filter((x) => x.proyectoId === id && ESTADOS_PENDIENTES.has(x.estado ?? "")).length,
         ncr: (val(ncrs) ?? []).filter((x) => x.proyectoId === id && ESTADOS_PENDIENTES.has(x.estado ?? "")).length,
-        oc: (val(ocs) ?? []).length,
+        oc: ocPendientes,
+        ocAtrasadas,
+        garantias: garantiasPorVencer,
+        pendientesIngenieria,
       });
     })();
 
@@ -218,6 +255,9 @@ export function useFichaObra(id: string | undefined): FichaObra {
         ocPorAprobar: base.oc,
         diasSinParte: base.ultimoParte ? diasEntre(base.ultimoParte, hoy) : null,
         vencimientosCriticos,
+        ocAtrasadas: base.ocAtrasadas,
+        garantiasPorVencer: base.garantias,
+        pendientesIngenieria: base.pendientesIngenieria,
       })
     : [];
 

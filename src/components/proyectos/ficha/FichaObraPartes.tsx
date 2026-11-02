@@ -19,6 +19,9 @@ import {
 import type { AccesoObra, IconoObra } from "@/lib/proyectos/accesosObra";
 import { rutaAlerta, type AlertaObra, type ResumenCostoObra } from "@/lib/domain/proyectos/fichaObra";
 import { formatMoneda } from "@/lib/utils/formatoMoneda";
+import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { B2BPanel } from "@/components/b2b";
+import type { HitoProximo } from "@/lib/services/evmService";
 
 const ICONOS: Record<IconoObra, LucideIcon> = {
   parte: BookOpenCheck,
@@ -290,5 +293,72 @@ export function FichaTecnica({ filas }: { filas: [string, string | undefined][] 
         ))}
       </dl>
     </details>
+  );
+}
+
+/* ─────────────────────────────── Próximos hitos ─────────────────────────────── */
+
+export function ProximosHitosObra({
+  proyectoId,
+  hitos,
+  cargando,
+}: {
+  proyectoId: string;
+  hitos: HitoProximo[];
+  cargando: boolean;
+}) {
+  if (!cargando && hitos.length === 0) return null;
+
+  return (
+    <B2BPanel relleno="ninguno" aria-label="Próximos hitos del cronograma">
+      <div className="flex min-h-12 items-center justify-between border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-3">
+        <div className="flex items-center gap-3">
+          <CalendarDays size={18} className="shrink-0 text-[var(--text-primary)]" />
+          <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
+            Próximos hitos
+          </h2>
+        </div>
+        <Link
+          href={`/dashboard/proyectos/${proyectoId}/programacion`}
+          className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
+          Ver Gantt →
+        </Link>
+      </div>
+
+      <div className="p-4">
+        {cargando ? (
+          <p className="font-mono text-[12px] text-[var(--text-muted)]">Leyendo cronograma…</p>
+        ) : (
+          <ul className="divide-y divide-[var(--border-subtle)] font-mono text-[12px]">
+            {hitos.map((h) => (
+              <li key={h.id} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
+                <div className="min-w-0 pr-3">
+                  <span className="block truncate font-bold text-[var(--text-primary)]">{h.nombre}</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {formatFechaCL(h.fechaISO)} {h.esCritico && "· Ruta crítica"}
+                  </span>
+                </div>
+                <span
+                  className={`shrink-0 px-2 py-0.5 text-[11px] font-bold ${
+                    h.diasRestantes < 0
+                      ? "bg-[var(--status-error)] text-[var(--bg-surface)]"
+                      : h.diasRestantes <= 7
+                        ? "bg-[var(--status-warning)] text-[var(--ink)]"
+                        : "border border-[var(--border-default)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {h.diasRestantes < 0
+                    ? `Vencido hace ${Math.abs(h.diasRestantes)} d`
+                    : h.diasRestantes === 0
+                      ? "Hoy"
+                      : `En ${h.diasRestantes} d`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </B2BPanel>
   );
 }

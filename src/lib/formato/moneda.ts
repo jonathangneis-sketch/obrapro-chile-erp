@@ -93,3 +93,16 @@ export function formatPorcentaje(
     ? `${valor.toLocaleString("es-CL", { minimumFractionDigits: decimales, maximumFractionDigits: decimales })}%`
     : "Sin registro";
 }
+
+/**
+ * Índice EVM (CPI, SPI) con dos decimales en notación chilena (coma decimal).
+ * Ejemplo: 1.05 → "1,05" | null → "—"
+ */
+export function formatIndiceEVM(valor: number | null | undefined): string {
+  return numeroFinito(valor)
+    ? valor.toLocaleString("es-CL", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    : "—";
+}

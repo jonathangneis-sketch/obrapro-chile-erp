@@ -2,6 +2,7 @@ export {
   formatCLP,
   formatCLPCompacto,
   formatCLPConDecimales,
+  formatIndiceEVM,
   formatMoneda,
   formatNumeroCL,
   formatPorcentaje,

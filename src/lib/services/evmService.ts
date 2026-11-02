@@ -25,6 +25,14 @@ import { presupuestoMaestroService } from "./presupuestoMaestroService";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import type { PuntoCurvaS } from "@/lib/engines/motor-gantt";
 
+export interface HitoProximo {
+  id: string;
+  nombre: string;
+  fechaISO: string;
+  diasRestantes: number;
+  esCritico: boolean;
+}
+
 export interface EVMKpis {
   /** true si no hay presupuesto_partidas cargado — todos los KPIs son 0 por falta de dato, no por avance real 0 */
   sinPresupuesto: boolean;
@@ -58,6 +66,14 @@ export interface EVMKpis {
     avance: number; // avancePct de la partida
     estado: "success" | "warning" | "error";
   }[];
+  /** Costo proyectado al término según rendimiento actual (EAC = BAC / CPI) */
+  eac: number | null;
+  /** Margen o variación de costo proyectada al término (BAC - EAC) */
+  desviacionCostoTermino: number | null;
+  /** Margen proyectado como porcentaje de variación respecto del presupuesto contratado */
+  margenProyectadoPct: number | null;
+  /** Próximos hitos o actividades del cronograma */
+  proximosHitos: HitoProximo[];
 }
 
 function claseEstado(
@@ -155,6 +171,33 @@ export const evmService = {
         estado: claseEstado(p.avancePct || 0, avancePlaneado),
       }));
 
+    // ── Margen / Desviación proyectada al término (EAC) ──
+    const eac = cpi && cpi > 0 && presupuestoTotal > 0 ? Math.round(presupuestoTotal / cpi) : null;
+    const desviacionCostoTermino = eac !== null ? Math.round(presupuestoTotal - eac) : null;
+    const margenProyectadoPct = cpi && cpi > 0 ? Math.round((1 - 1 / cpi) * 1000) / 10 : null;
+
+    // ── Próximos hitos leídos de la programación ──
+    const rawProgramacion = programacionResult.estado?.data as { tareas?: Array<{ tareaId: string; partidaId: string; avanceReal?: number; holgura?: number; inicioEstimado?: string | Date; terminoEstimado?: string | Date }> } | undefined;
+    const tareasProgramadas = rawProgramacion?.tareas ?? [];
+    const hoyISO = hoy.toISOString().slice(0, 10);
+    const proximosHitos: HitoProximo[] = tareasProgramadas
+      .filter((t) => (t.avanceReal || 0) < 100 && (t.terminoEstimado || t.inicioEstimado))
+      .map((t) => {
+        const rawF = t.terminoEstimado || t.inicioEstimado;
+        const fISO = rawF instanceof Date ? rawF.toISOString().slice(0, 10) : String(rawF).slice(0, 10);
+        const msDiff = new Date(fISO).getTime() - new Date(hoyISO).getTime();
+        const diasRestantes = Math.round(msDiff / 86_400_000);
+        return {
+          id: t.tareaId,
+          nombre: t.partidaId,
+          fechaISO: fISO,
+          diasRestantes,
+          esCritico: (t.holgura ?? 0) <= 0,
+        };
+      })
+      .sort((a, b) => a.diasRestantes - b.diasRestantes)
+      .slice(0, 4);
+
     return {
       sinPresupuesto,
       sinProgramacion,
@@ -167,6 +210,10 @@ export const evmService = {
       cpi,
       curvaS,
       macroPartidas,
+      eac,
+      desviacionCostoTermino,
+      margenProyectadoPct,
+      proximosHitos,
     };
   },
 };
