@@ -100,3 +100,4 @@ describe("firestore.indexes.json — Validación de índices compuestos", () => 
     expect(match).toBeDefined();
   });
 });
+

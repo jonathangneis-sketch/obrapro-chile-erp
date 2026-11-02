@@ -73,3 +73,4 @@ describe("Dominio de Retención de Datos y Privacidad (Ley 21.719)", () => {
     expect(fueraDePlazo.map((f) => f.registro.id)).toEqual(["1", "3"]);
   });
 });
+

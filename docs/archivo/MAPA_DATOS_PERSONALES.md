@@ -70,3 +70,4 @@ Los titulares pueden solicitar el ejercicio de sus derechos de **Acceso, Rectifi
   - Colección `roles_miembros`: blindada contra manipulación de privilegios desde el cliente.
 - **Criptografía y tiempos constantes:** Comparación de secretos y firmas de webhooks mediante `crypto.timingSafeEqual` para prevenir ataques de temporización.
 - **Cifrado en tránsito y en reposo:** Todo tráfico cursa por HTTPS/TLS 1.3 con certificados gestionados por Google Cloud / Vercel; almacenamiento en reposo cifrado con AES-256.
+

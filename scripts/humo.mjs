@@ -119,3 +119,4 @@ ejecutarHumo().catch((err) => {
   console.error("Error fatal en script de humo:", err);
   process.exit(1);
 });
+

@@ -149,15 +149,15 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       "Reajuste del Ingreso Mínimo Mensual, asignaciones familiar y maternal, y subsidio familiar",
     numeroAnio: "Ley N°21.830",
     organismoEmisor: "Ministerio del Trabajo y Previsión Social",
-    fechaPublicacion: "2025-06-30",
-    fechaVigencia: "2026-11-01",
+    fechaPublicacion: "2026-06-22",
+    fechaVigencia: "2026-05-01",
     estado: "vigente",
     ultimaVerificacion: "2026-11-01",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1214300",
+    urlFuenteOficial: "https://www.diariooficial.interior.gob.cl/publicaciones/2026/06/22/44481-B/01/2829298.pdf",
     articulosCitados: [
       {
         articulo: "Art. 1°",
-        uso: "Ingreso mínimo mensual de $553.553 vigente a partir del 1 de noviembre de 2026 (base de cálculo de gratificación legal art. 50 Código del Trabajo).",
+        uso: "Ingreso mínimo mensual de $553.553 con efecto retroactivo desde el 1 de mayo de 2026 (ley publicada el 22 de junio de 2026; base de cálculo de gratificación legal art. 50 Código del Trabajo).",
       },
     ],
     especialidad: "rrhh",
@@ -415,7 +415,7 @@ function formatearFechaDDMMAAAA(iso: string): string {
  * Función pura que audita y categoriza el registro de normas legales contra una fecha de referencia.
  */
 export function verificarRegistro(
-  fechaReferencia: string = "2026-11-01",
+  fechaReferencia: string = new Date().toISOString().slice(0, 10),
   normas: readonly NormaLegal[] = REGISTRO_NORMAS_VIGENTES,
 ): ReporteVigencias {
   const refTime = parsearFechaUTC(fechaReferencia).getTime();
@@ -504,7 +504,7 @@ export function verificarRegistro(
  */
 export function leyendaNormativaEspecialidad(
   especialidad: EspecialidadNorma,
-  fechaReferencia: string = "2026-11-01",
+  fechaReferencia: string = new Date().toISOString().slice(0, 10),
 ): string {
   const reporte = verificarRegistro(fechaReferencia);
   return reporte.especialidades[especialidad]?.leyendaPie ?? "Normativa por verificar";

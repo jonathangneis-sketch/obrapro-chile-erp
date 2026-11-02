@@ -45,7 +45,7 @@ export default function NormativaVigenciasPage() {
   const [filtroEstado, setFiltroEstado] = useState<string>("todos");
   const [filtroEspecialidad, setFiltroEspecialidad] = useState<string>("todas");
 
-  const reporte = useMemo(() => verificarRegistro("2026-11-01"), []);
+  const reporte = useMemo(() => verificarRegistro(), []);
 
   const normasFiltradas = useMemo(() => {
     return REGISTRO_NORMAS_VIGENTES.filter((norma) => {
