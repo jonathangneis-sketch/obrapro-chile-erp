@@ -197,12 +197,12 @@ export interface DevolverRetencionEdpResultado {
 }
 
 /**
- * Registra la devoluciÛn de la retenciÛn de garantÌa de un EDP facturado.
+ * Registra la devoluci√≥n de la retenci√≥n de garant√≠a de un EDP facturado.
  *
  * No calcula plazos ni genera el documento legal: solo deja el hecho
  * auditado (fecha, UID) para que CxC y la ficha de obra no sigan mostrando
- * como retenido un dinero que ya se devolviÛ. La transacciÛn impide registrar
- * dos veces la misma devoluciÛn.
+ * como retenido un dinero que ya se devolvi√≥. La transacci√≥n impide registrar
+ * dos veces la misma devoluci√≥n.
  */
 export async function devolverRetencionEdpAction(
   idToken: string,
@@ -211,10 +211,10 @@ export async function devolverRetencionEdpAction(
   fechaDevolucion: string,
 ): Promise<DevolverRetencionEdpResultado> {
   try {
-    if (!idToken) throw new Error("No autorizado: falta token de sesiÛn.");
-    if (!projectId || !edpId) throw new Error("Par·metros de proyecto o EDP inv·lidos.");
+    if (!idToken) throw new Error("No autorizado: falta token de sesi√≥n.");
+    if (!projectId || !edpId) throw new Error("Par√°metros de proyecto o EDP inv√°lidos.");
     if (!validarFechaDevolucion(fechaDevolucion)) {
-      throw new Error("La fecha de devoluciÛn no es v·lida (usa una fecha real YYYY-MM-DD).");
+      throw new Error("La fecha de devoluci√≥n no es v√°lida (usa una fecha real YYYY-MM-DD).");
     }
 
     const sesion = await assertAccesoProyecto(idToken, projectId, ROLES_FACTURACION);
@@ -231,14 +231,14 @@ export async function devolverRetencionEdpAction(
 
       const edp = snap.data() as EstadoDePago;
       if (edp.organizationId && edp.organizationId !== sesion.organizationId) {
-        throw new Error("El estado de pago pertenece a otra organizaciÛn.");
+        throw new Error("El estado de pago pertenece a otra organizaci√≥n.");
       }
       if (!edp.facturado) {
-        throw new Error("Solo un EDP facturado puede registrar la devoluciÛn de su retenciÛn.");
+        throw new Error("Solo un EDP facturado puede registrar la devoluci√≥n de su retenci√≥n.");
       }
       const retenido = Number(edp.montoRetencionGarantia) || 0;
       if (retenido <= 0) {
-        throw new Error("Este estado de pago no registra retenciÛn de garantÌa.");
+        throw new Error("Este estado de pago no registra retenci√≥n de garant√≠a.");
       }
       if (edp.retencionDevuelta === true) {
         return { yaDevuelta: true, fecha: edp.fechaDevolucionRetencion ?? fechaDevolucion };
@@ -263,7 +263,7 @@ export async function devolverRetencionEdpAction(
     console.error("[devolverRetencionEdpAction]", err);
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error desconocido al registrar la devoluciÛn.",
+      error: err instanceof Error ? err.message : "Error desconocido al registrar la devoluci√≥n.",
     };
   }
 }
