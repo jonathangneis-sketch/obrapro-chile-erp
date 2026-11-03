@@ -87,6 +87,12 @@ export interface FacturaFinanzas extends CamposDTE {
     ciudad?: string;
     email?: string;
   };
+  /**
+   * Documento virtual SOLO para la proyección de flujo de caja (p. ej. la
+   * nómina estimada de los próximos meses). No está persistido: se descarta al
+   * recargar y no debe confundirse con una obligación real en CxP.
+   */
+  esProyectado?: boolean;
 }
 
 export interface FacturaCxC extends FacturaFinanzas {

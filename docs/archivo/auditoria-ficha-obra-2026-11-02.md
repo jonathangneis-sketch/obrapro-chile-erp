@@ -310,9 +310,18 @@ Lo encontrado:
   KPI «Retención por devolver» y registro manual auditado de la devolución al
   cierre (`retencionDevuelta`, `fechaDevolucionRetencion`, `devueltaPor`).
   No fija plazos ni genera el acta: exige respaldo documental y confirmación.
+- **Bloque 3.3 — Antigüedad de saldos y caja real**: `agingSaldos` clasifica CxC y
+  CxP pendientes en tramos (corriente, 1–30, 31–60, 61–90, +90 días), con el
+  vencimiento explícito o emisión + 30 días (Ley 21.131) y un grupo separado para
+  documentos sin fecha válida. Flujo de caja separa la nómina estimada
+  (`esProyectado`, solo en memoria) de las obligaciones reales en el gráfico y en
+  la tabla. La conciliación bancaria CSV ya existía en Tesorería
+  (`cartolaCsv.ts`): se auditó el calce por monto y dirección; no requirió cambios.
 - **Build**: `src/app/globals.css` ahora usa `@import "tailwindcss" source(none)`
   + `@source "../**/*.{ts,tsx}"`; el auto-scan de Tailwind v4 subía a carpetas
   hermanas y rompía el build con `Cannot read properties of undefined (reading 'kind')`.
+  Además se corrigió la codificación UTF-8 de `edpFacturacionActions.ts`, que había
+  quedado en ANSI al anexar la acción de devolución de retención y rompía webpack.
 
 ### Responsive — límite de esta sesión
 

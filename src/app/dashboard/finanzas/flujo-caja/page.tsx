@@ -125,7 +125,7 @@ function CustomAreaTooltip({ active, payload, label }: CustomTooltipProps) {
       </p>
       {payload.map((p) => (
         <p key={p.name} style={{ color: p.color, margin: "2px 0" }}>
-          Saldo proyectado: {formatCLP(p.value)}
+          {p.name}: {formatCLP(p.value)}
         </p>
       ))}
     </div>
@@ -193,8 +193,9 @@ function FlujoCajaModule() {
             const costo = calcularCostoEmpleador({
               totalImponible: imponible,
               totalNoImponible: noImponible,
-              //  - The repository might not include it in the stripped type, default to indefinido
-              tipoContrato: (t as any).tipoContrato || "indefinido",
+              // getTrabajadoresActivos no expone tipoContrato: se usa el tramo
+              // conservador de contrato indefinido, igual que antes.
+              tipoContrato: "indefinido",
             });
             totalNomina += costo.costoTotalEmpleador;
           }
@@ -236,8 +237,8 @@ function FlujoCajaModule() {
               fechaEmision: iso(hoy),
               fechaVencimiento: iso(finMes),
               estado: "Pendiente",
-              esProyectado: true, // Marcado
-            } as any);
+              esProyectado: true,
+            });
           };
           proyectar(0, "nomina-virtual-1");
           proyectar(1, "nomina-virtual-2");
@@ -292,6 +293,21 @@ function FlujoCajaModule() {
         .reduce((s, f) => s + f.monto, 0),
     [pendientesAPagar],
   );
+  const porPagar30dReal = useMemo(
+    () =>
+      pendientesAPagar
+        .filter((f) => f.dias >= 0 && f.dias <= 30 && !f.esProyectado)
+        .reduce((s, f) => s + f.monto, 0),
+    [pendientesAPagar],
+  );
+  const porPagar30dProyectado = porPagar30d - porPagar30dReal;
+  const nominaProyectada = useMemo(
+    () =>
+      facturas
+        .filter((f) => f.esProyectado && f.estado === "Pendiente")
+        .reduce((s, f) => s + f.monto, 0),
+    [facturas],
+  );
 
   // ── Gráfico de saldo acumulado por semanas ─────────────────────────────────
   const semanas8 = useMemo(() => get8Semanas(), []);
@@ -306,8 +322,10 @@ function FlujoCajaModule() {
         .filter((f) => isRecibida(f.tipo) && f.estado === "Pagada")
         .reduce((s, f) => s + f.monto, 0);
 
-    // Construimos los datos semana a semana con saldo acumulado via reduce
-    type SemanaEntry = { semana: string; Saldo: number };
+    // Construimos los datos semana a semana con saldo acumulado via reduce.
+    // `Saldo` incluye la nómina estimada (no persistida); `SaldoReal` solo los
+    // documentos registrados, para separar proyección de obligación real.
+    type SemanaEntry = { semana: string; Saldo: number; SaldoReal: number };
     const semanasConDelta = semanas8.map(({ label, inicio, fin }, idx) => {
       // Lo vencido y aún pendiente se espera (o se debe) de inmediato: entra
       // en la primera semana. Antes quedaba fuera de toda la proyección, y un
@@ -326,18 +344,41 @@ function FlujoCajaModule() {
         .filter((f) => isRecibida(f.tipo) && f.estado === "Pendiente")
         .filter((f) => enSemana(f.fechaVencimiento))
         .reduce((s, f) => s + f.monto, 0);
-      return { semana: label, delta: cobros - pagos };
+      const pagosReales = facturas
+        .filter(
+          (f) =>
+            isRecibida(f.tipo) && f.estado === "Pendiente" && !f.esProyectado,
+        )
+        .filter((f) => enSemana(f.fechaVencimiento))
+        .reduce((s, f) => s + f.monto, 0);
+      return {
+        semana: label,
+        delta: cobros - pagos,
+        deltaReal: cobros - pagosReales,
+      };
     });
 
-    return semanasConDelta.reduce<SemanaEntry[]>((acc, { semana, delta }) => {
-      const prevSaldo =
-        acc.length > 0 ? acc[acc.length - 1].Saldo : saldoInicial;
-      return [...acc, { semana, Saldo: prevSaldo + delta }];
-    }, []);
+    return semanasConDelta.reduce<SemanaEntry[]>(
+      (acc, { semana, delta, deltaReal }) => {
+        const previo = acc.length > 0 ? acc[acc.length - 1] : null;
+        const prevSaldo = previo?.Saldo ?? saldoInicial;
+        const prevReal = previo?.SaldoReal ?? saldoInicial;
+        return [
+          ...acc,
+          {
+            semana,
+            Saldo: prevSaldo + delta,
+            SaldoReal: prevReal + deltaReal,
+          },
+        ];
+      },
+      [],
+    );
   }, [facturas, semanas8]);
 
   // ── Color del saldo según tendencia ───────────────────────────────────────
   const saldoFinal = chartData[chartData.length - 1]?.Saldo ?? 0;
+  const saldoRealFinal = chartData[chartData.length - 1]?.SaldoReal ?? 0;
   const saldoColor =
     saldoFinal >= 0
       ? "var(--primary, #2D6BE4)"
@@ -565,6 +606,17 @@ function FlujoCajaModule() {
             {pendientesAPagar.filter((f) => f.dias >= 0 && f.dias <= 30).length}{" "}
             facturas recibidas pendientes
           </p>
+          <p
+            style={{
+              fontSize: "10.5px",
+              color: "var(--text-muted)",
+              marginTop: "4px",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {formatCLP(porPagar30dReal)} real ·{" "}
+            {formatCLP(porPagar30dProyectado)} nómina estimada
+          </p>
         </motion.div>
       </div>
 
@@ -752,6 +804,24 @@ function FlujoCajaModule() {
                           }}
                         >
                           {f.entidad}
+                          {f.esProyectado && (
+                            <span
+                              title="Nómina estimada para la proyección: no es una obligación registrada en CxP"
+                              style={{
+                                marginLeft: 6,
+                                padding: "1px 5px",
+                                border: "1px solid var(--border-default)",
+                                fontSize: 9,
+                                fontWeight: 700,
+                                letterSpacing: "0.04em",
+                                textTransform: "uppercase",
+                                color: "var(--text-muted)",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              Estimada
+                            </span>
+                          )}
                         </td>
                         {/* Tipo */}
                         <td style={{ padding: "10px 16px" }}>
@@ -844,9 +914,73 @@ function FlujoCajaModule() {
           <p
             style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}
           >
-            Saldo acumulado considerando cobros y pagos proyectados por fecha de
-            vencimiento.
+            Saldo acumulado con documentos reales y, por separado, con la nómina
+            estimada de los próximos meses.
           </p>
+        </div>
+        <div
+          className="grid grid-cols-1 @xl:grid-cols-3"
+          style={{ gap: 10, marginBottom: 16 }}
+        >
+          {[
+            {
+              etiqueta: "Saldo real a 8 semanas",
+              valor: saldoRealFinal,
+              color:
+                saldoRealFinal >= 0
+                  ? "var(--text-primary)"
+                  : "var(--status-error)",
+            },
+            {
+              etiqueta: "Con nómina estimada",
+              valor: saldoFinal,
+              color: saldoColor,
+            },
+            {
+              etiqueta: "Nómina estimada incluida",
+              valor: nominaProyectada,
+              color: "var(--status-warning)",
+            },
+          ].map((item) => (
+            <div
+              key={item.etiqueta}
+              style={{
+                minWidth: 0,
+                padding: "10px 12px",
+                background: "var(--bg-base)",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 8,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                  color: "var(--text-muted)",
+                }}
+              >
+                {item.etiqueta}
+              </div>
+              <div
+                style={{
+                  marginTop: 3,
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: item.color,
+                  fontVariantNumeric: "tabular-nums",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+                title={formatCLP(item.valor)}
+              >
+                {formatCLP(item.valor)}
+              </div>
+            </div>
+          ))}
         </div>
         <ResponsiveContainer width="100%" height={240}>
           <AreaChart
@@ -889,11 +1023,23 @@ function FlujoCajaModule() {
             <Area
               type="monotone"
               dataKey="Saldo"
+              name="Con nómina estimada"
               stroke={saldoColor}
               strokeWidth={2}
               fill="url(#gradientSaldo)"
               dot={{ fill: saldoColor, r: 3, strokeWidth: 0 }}
               activeDot={{ r: 5, strokeWidth: 0 }}
+            />
+            <Area
+              type="monotone"
+              dataKey="SaldoReal"
+              name="Solo documentos reales"
+              stroke="var(--text-muted)"
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+              fill="none"
+              dot={false}
+              activeDot={{ r: 4, strokeWidth: 0 }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -916,10 +1062,12 @@ function FlujoCajaModule() {
               lineHeight: "1.5",
             }}
           >
-            La proyección parte del saldo actual (cobrado − pagado) y
-            agrega/descuenta las facturas pendientes según su fecha de
-            vencimiento semana a semana; lo vencido aún pendiente se suma a la
-            primera semana. Los valores son estimados sujetos a pago efectivo.
+            La línea continua parte del saldo actual (cobrado − pagado) y suma o
+            descuenta las facturas pendientes; incluye la nómina estimada de los
+            próximos meses, que no es una obligación registrada en CxP. La línea
+            punteada excluye esos documentos y muestra solo obligaciones reales.
+            Lo vencido aún pendiente se suma a la primera semana; los valores
+            están sujetos al pago efectivo.
           </p>
         </div>
 

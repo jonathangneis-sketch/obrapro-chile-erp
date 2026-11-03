@@ -81,6 +81,15 @@ admin/Cloud Functions.
   anulan), `cuentas_por_cobrar`, `finanzas_cuentas_bancarias`,
   `finanzas_movimientos_bancarios`. Los Libros de Compras y Ventas NO son colección:
   se calculan al vuelo (`@/lib/domain/finanzas/libroComprasVentas`).
+- **Antigüedad de saldos y proyección de caja** (nov-2026).
+  `@/lib/domain/finanzas/agingSaldos` agrupa CxC/CxP pendientes en tramos
+  (corriente, 1–30, 31–60, 61–90 y más de 90 días) usando el vencimiento explícito
+  o, si falta, la emisión + 30 días corridos (Ley 21.131). Los documentos sin fecha
+  válida se informan aparte y nunca se descartan; las pantallas de CxC y CxP muestran
+  ese aging. En flujo de caja, la nómina estimada sin CxP real se marca
+  `esProyectado: true` **solo en memoria** (no se persiste): el gráfico separa el
+  saldo con documentos reales del saldo que incluye la estimación, y la tabla marca
+  la fila como «Estimada».
 - **Perfil de empresa en `organizaciones/{orgId}`** (oct-2026). Además de
   razón social, RUT, giro y domicilio: `representanteLegal`, `rutRepresentanteLegal`,
   `cargoRL`, `organismoLey16744` (`achs|museg|ist|isl`), `tasaCotizacionAdicional`
