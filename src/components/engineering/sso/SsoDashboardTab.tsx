@@ -1,0 +1,262 @@
+"use client";
+
+/**
+ * Pestaña «Dashboard» del módulo SSO: parámetros del período, indicadores
+ * SUSESO y resumen de la matriz IPER. Los cálculos viven en
+ * `@/lib/engines/sso`; aquí solo se presentan con el formato y los tokens
+ * canónicos.
+ */
+
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Calendar,
+  HardHat,
+  Users,
+} from "lucide-react";
+import type { Dispatch, SetStateAction } from "react";
+import {
+  B2BBadge,
+  B2BField,
+  B2BInput,
+  B2BKpi,
+  B2BPanel,
+  B2BSectionTitle,
+  type B2BBadgeTono,
+} from "@/components/b2b";
+import { formatNumeroDecimal } from "@/lib/formato";
+import type {
+  IPERItem,
+  ResultadoIPER,
+  ResultadoSUSESO,
+  resumirAccidentes,
+} from "@/lib/engines/sso";
+
+type ResumenAccidentes = ReturnType<typeof resumirAccidentes>;
+
+const ETIQUETA_IF: Record<ResultadoSUSESO["clasificacionIF"], string> = {
+  bajo: "Bajo",
+  medio: "Medio",
+  alto: "Alto",
+  critico: "Crítico",
+};
+
+const TONO_IF: Record<ResultadoSUSESO["clasificacionIF"], B2BBadgeTono> = {
+  bajo: "ok",
+  medio: "neutro",
+  alto: "pro",
+  critico: "alerta",
+};
+
+interface SsoDashboardTabProps {
+  horasHombre: number;
+  setHorasHombre: Dispatch<SetStateAction<number>>;
+  trabajadores: number;
+  setTrabajadores: Dispatch<SetStateAction<number>>;
+  periodoMeses: number;
+  setPeriodoMeses: Dispatch<SetStateAction<number>>;
+  tasas: ResultadoSUSESO;
+  resumen: ResumenAccidentes;
+  iperItems: IPERItem[];
+  iperConNivel: (IPERItem & { resultado: ResultadoIPER })[];
+}
+
+export default function SsoDashboardTab({
+  horasHombre,
+  setHorasHombre,
+  trabajadores,
+  setTrabajadores,
+  periodoMeses,
+  setPeriodoMeses,
+  tasas,
+  resumen,
+  iperItems,
+  iperConNivel,
+}: SsoDashboardTabProps) {
+  const campos = [
+    {
+      id: "sso-horas-hombre",
+      label: "Horas-hombre trabajadas",
+      value: horasHombre,
+      setter: setHorasHombre,
+      step: 1000,
+      min: 1,
+    },
+    {
+      id: "sso-trabajadores",
+      label: "Trabajadores promedio",
+      value: trabajadores,
+      setter: setTrabajadores,
+      step: 1,
+      min: 1,
+    },
+    {
+      id: "sso-periodo",
+      label: "Período (meses)",
+      value: periodoMeses,
+      setter: setPeriodoMeses,
+      step: 1,
+      min: 1,
+    },
+  ];
+
+  const resumenIPER = [
+    {
+      label: "Intolerables",
+      count: iperConNivel.filter(
+        (i) => i.resultado.clasificacion === "intolerable",
+      ).length,
+      color: "var(--status-error)",
+    },
+    {
+      label: "Importantes",
+      count: iperConNivel.filter(
+        (i) => i.resultado.clasificacion === "importante",
+      ).length,
+      color: "var(--primary)",
+    },
+    {
+      label: "Moderados",
+      count: iperConNivel.filter(
+        (i) => i.resultado.clasificacion === "moderado",
+      ).length,
+      color: "var(--status-warning)",
+    },
+    {
+      label: "Tolerables",
+      count: iperConNivel.filter((i) =>
+        ["tolerable", "trivial"].includes(i.resultado.clasificacion),
+      ).length,
+      color: "var(--status-success)",
+    },
+    {
+      label: "Cerrados",
+      count: iperItems.filter((i) => i.estado === "cerrado").length,
+      color: "var(--text-muted)",
+    },
+  ];
+
+  return (
+    <div>
+      <B2BPanel relleno="normal" className="mb-5">
+        <B2BSectionTitle numero="01" titulo="Parámetros del período" />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {campos.map((campo) => (
+            <B2BField key={campo.id} id={campo.id} label={campo.label}>
+              <B2BInput
+                type="number"
+                min={campo.min}
+                step={campo.step}
+                value={campo.value}
+                onChange={(e) =>
+                  campo.setter(
+                    Math.max(campo.min, Number(e.target.value)),
+                  )
+                }
+              />
+            </B2BField>
+          ))}
+        </div>
+      </B2BPanel>
+
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <B2BSectionTitle numero="02" titulo="Indicadores SUSESO" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <B2BKpi
+          etiqueta="Tasa de frecuencia (IF)"
+          valor={formatNumeroDecimal(tasas.IF, 1)}
+          icono={Activity}
+          alerta={tasas.clasificacionIF === "alto" || tasas.clasificacionIF === "critico"}
+          nota={
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <B2BBadge tono={TONO_IF[tasas.clasificacionIF]}>
+                {ETIQUETA_IF[tasas.clasificacionIF]}
+              </B2BBadge>
+              accidentes / MM HH
+            </span>
+          }
+        />
+        <B2BKpi
+          etiqueta="Tasa de gravedad (IG)"
+          valor={formatNumeroDecimal(tasas.IG, 1)}
+          icono={Calendar}
+          nota="días perdidos / MM HH"
+        />
+        <B2BKpi
+          etiqueta="Índice IIF"
+          valor={formatNumeroDecimal(tasas.IIF, 2)}
+          icono={BarChart3}
+          nota="IF × IG / 1.000"
+        />
+        {tasas.TI !== undefined && (
+          <B2BKpi
+            etiqueta="Tasa de incidencia (TI)"
+            valor={formatNumeroDecimal(tasas.TI, 1)}
+            icono={Users}
+            nota="accidentes / 100 trabajadores"
+          />
+        )}
+        <B2BKpi
+          etiqueta="Total de accidentes"
+          valor={resumen.total}
+          icono={HardHat}
+          alerta={resumen.fatal || resumen.porGravedad.grave > 0}
+          nota={`${resumen.porGravedad.fatal} fatal · ${resumen.porGravedad.grave} grave · ${resumen.porGravedad.leve} leve`}
+        />
+        <B2BKpi
+          etiqueta="Días perdidos"
+          valor={resumen.diasPerdidosTotal}
+          icono={Calendar}
+          nota={`${formatNumeroDecimal(tasas.resumen.diasPerdidosPorAccidente, 1)} días / accidente`}
+        />
+      </div>
+      <p className="mt-2 font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
+        La clasificación IF es orientativa interna; no es una categoría de
+        cumplimiento normativo.
+      </p>
+
+      {tasas.observaciones.length > 0 && (
+        <B2BPanel
+          relleno="normal"
+          className="mt-5 border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_7%,var(--bg-surface))]"
+        >
+          <p className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-error)]">
+            <AlertTriangle size={13} aria-hidden />
+            Alertas Ley 16.744 / SUSESO
+          </p>
+          <ul className="mt-2 space-y-1 text-[12px] leading-relaxed text-[var(--text-primary)]">
+            {tasas.observaciones.map((obs) => (
+              <li key={obs} className="flex gap-2">
+                <span aria-hidden>•</span>
+                <span>{obs}</span>
+              </li>
+            ))}
+          </ul>
+        </B2BPanel>
+      )}
+
+      <div className="mt-5">
+        <B2BPanel relleno="normal">
+          <B2BSectionTitle numero="03" titulo="Resumen matriz IPER" />
+          <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+            {resumenIPER.map((item) => (
+              <div key={item.label} className="min-w-0">
+                <dd
+                  className="font-mono text-[24px] font-black leading-none tabular-nums"
+                  style={{ color: item.color }}
+                >
+                  {item.count}
+                </dd>
+                <dt className="mt-1 font-mono text-[10px] uppercase tracking-wide text-[var(--text-secondary)]">
+                  {item.label}
+                </dt>
+              </div>
+            ))}
+          </dl>
+        </B2BPanel>
+      </div>
+    </div>
+  );
+}

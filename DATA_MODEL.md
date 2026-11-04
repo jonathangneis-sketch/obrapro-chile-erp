@@ -242,6 +242,12 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   tierra, cargas especiales (IRVE/Solar FV). Fase 1 = solo tipos + CRUD +
   store; el motor de cálculo y la migración de la UI existente
   (`electrico/page.tsx`) quedan para Fase 2+ — ver el doc de arquitectura.
+- `checklists_seguridad/{YYYY-MM-DD}` — checklist SSO de inicio de jornada, uno
+  por día y obra. Guarda `respuestas`, `hayAlerta`, `noCumplen`, responsable y
+  `eventos[]`. Cada ítem «no cumple» deja un `EventoChecklistSeguridad`
+  (`tipo: "sso_checklist_no_cumple"`, ítem, acción correctiva, fecha,
+  responsable y `leido: false`) listo para que un panel de notificaciones lo
+  consuma; guardar el checklist no envía ningún aviso automático.
 - `herramientas/mecanica-suelos` — estado del estudio geotécnico del proyecto,
   guardado por `estadoHerramientaService` con historial. `tensionAdmisibleKNm2`,
   `referenciaInforme`, `fechaInforme` (ISO `YYYY-MM-DD`) y

@@ -311,12 +311,24 @@ Lo encontrado:
   cierre (`retencionDevuelta`, `fechaDevolucionRetencion`, `devueltaPor`).
   No fija plazos ni genera el acta: exige respaldo documental y confirmación.
 - **Bloque 3.3 — Antigüedad de saldos y caja real**: `agingSaldos` clasifica CxC y
-  CxP pendientes en tramos (corriente, 1–30, 31–60, 61–90, +90 días), con el
+  CxP pendientes en tramos (corriente, 1-30, 31-60, 61-90, +90 días), con el
   vencimiento explícito o emisión + 30 días (Ley 21.131) y un grupo separado para
   documentos sin fecha válida. Flujo de caja separa la nómina estimada
   (`esProyectado`, solo en memoria) de las obligaciones reales en el gráfico y en
   la tabla. La conciliación bancaria CSV ya existía en Tesorería
   (`cartolaCsv.ts`): se auditó el calce por monto y dirección; no requirió cambios.
+- **Bloque 4 — SSO**: la página de 978 líneas quedó en 287 y se dividió en
+  `SsoHeader`, `SsoDashboardTab` y `SsoMemoriaTab` (todos bajo 400 líneas). Usa
+  `EncabezadoPagina`, `B2BPanel`, `B2BKpi`, `B2BField`, `B2BInput` y `B2BButton`;
+  los colores pasaron a tokens (`--primary`, `--status-*`, `--text-*`) y las
+  tasas/días usan `formatNumeroDecimal`/`formatNumeroCL` en vez de `toFixed` y
+  `toLocaleString`. La clasificación IF se rotula como orientativa interna, no
+  como categoría normativa. Se retiró el anuncio de una exportación PDF “Sprint
+  3C” que no existe: la memoria se muestra en pantalla y la firma/PDF quedan
+  declarados como no implementados. El checklist SSO ahora persiste un
+  `EventoChecklistSeguridad` por cada ítem que no cumple (`eventos[]`,
+  `leido: false`) para que un panel de notificaciones lo consuma; guardar no
+  envía ningún aviso automático. No se tocaron los motores de cálculo.
 - **Build**: `src/app/globals.css` ahora usa `@import "tailwindcss" source(none)`
   + `@source "../**/*.{ts,tsx}"`; el auto-scan de Tailwind v4 subía a carpetas
   hermanas y rompía el build con `Cannot read properties of undefined (reading 'kind')`.
@@ -333,4 +345,10 @@ credenciales ni crear usuarios en la base real. Las rutas afectadas
 `/dashboard/finanzas/flujo-caja`) quedan **sin auditoría visual automatizada**
 en esta sesión; el resto de las compuertas (tsc, Vitest, ESLint, coherencia y
 build) sí se ejecutaron.
+
+Para el Bloque 4 (SSO) se montó una ruta temporal pública
+(`/login/sso-preview`) con `SsoHeader`, `SsoDashboardTab` y `SsoMemoriaTab` y
+datos representativos: pasó 16/16 en los 8 tamaños (320-1920 px), claro y
+oscuro. La ruta se eliminó antes del commit; la pantalla real sigue necesitando
+sesión para una auditoría visual completa.
 

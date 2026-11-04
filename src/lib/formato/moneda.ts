@@ -49,6 +49,23 @@ export function formatNumeroCL(valor: number | null | undefined): string {
     : "Sin registro";
 }
 
+/**
+ * Número chileno con decimales fijos y sin símbolo. Se usa para tasas e
+ * indicadores que no son moneda ni porcentaje (IF, IG, IIF, días por accidente).
+ * Los faltantes se muestran como «Sin registro»; nunca se sustituyen por cero.
+ */
+export function formatNumeroDecimal(
+  valor: number | null | undefined,
+  decimales = 1,
+): string {
+  return numeroFinito(valor)
+    ? valor.toLocaleString("es-CL", {
+        minimumFractionDigits: decimales,
+        maximumFractionDigits: decimales,
+      })
+    : "Sin registro";
+}
+
 /** Abreviatura de millones con coma decimal, propia de la convención chilena. */
 export function formatCLPCompacto(valor: number | null | undefined): string {
   if (!numeroFinito(valor)) return "Sin registro";

@@ -4,6 +4,7 @@ import {
   formatCLPConDecimales,
   formatFechaCL,
   formatFechaHoraChile,
+  formatNumeroDecimal,
   formatPorcentaje,
   formatRUT,
   formatTelefonoChile,
@@ -23,6 +24,9 @@ describe("formato canónico chileno", () => {
     expect(formatUF(undefined)).toBe("Sin registro");
     expect(formatPorcentaje(12.5)).toBe("12,5%");
     expect(formatPorcentaje(undefined)).toBe("Sin registro");
+    expect(formatNumeroDecimal(10, 1)).toBe("10,0");
+    expect(formatNumeroDecimal(0.5, 2)).toBe("0,50");
+    expect(formatNumeroDecimal(null)).toBe("Sin registro");
   });
 
   it("muestra unidades sin sustituir valores ausentes por cero", () => {

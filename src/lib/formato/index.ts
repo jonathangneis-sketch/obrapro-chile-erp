@@ -5,6 +5,7 @@ export {
   formatIndiceEVM,
   formatMoneda,
   formatNumeroCL,
+  formatNumeroDecimal,
   formatPorcentaje,
   formatUF,
   formatUSD,
