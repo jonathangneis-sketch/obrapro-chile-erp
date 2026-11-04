@@ -53,10 +53,17 @@ export interface Partida {
   /**
    * Metrado físico ejecutado acumulado en la unidad de la partida.
    *
-   * Ausente en presupuestos contra los que nunca se registró un parte. El
-   * parte diario prefiere este campo cuando existe y, si no, deriva desde
-   * `avancePct` (cantidad × %/100) en vez de usar campos de costo — que es lo
-   * que pasaba antes y mezclaba pesos con metros cuadrados.
+   * Este es el datum que escribe el parte diario (`cantidadEjecutada`) y el que
+   * leen EDP y el reporte semanal. Ausente en presupuestos contra los que nunca
+   * se registró un parte. El parte diario prefiere este campo cuando existe y,
+   * si no, deriva desde `avancePct` (cantidad × %/100) en vez de usar campos de
+   * costo — que es lo que pasaba antes y mezclaba pesos con metros cuadrados.
+   */
+  cantidadEjecutada?: number;
+
+  /**
+   * Nombre anterior del mismo dato físico, conservado solo como respaldo de
+   * lectura para registros históricos. No se escribe en esta rama.
    */
   metradoEjecutado?: number;
 }

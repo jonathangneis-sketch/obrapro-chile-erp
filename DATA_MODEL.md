@@ -195,7 +195,12 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   fecha local de Chile. La escritura se realiza por
   `PUT /api/proyectos/{id}/partes-diarios/{fecha}` con transacción: sustituye el
   borrador y aplica solo la diferencia entre `avance[].cantidadHoy` anterior y
-  nuevo a `presupuesto_partidas/{partidaId}.cantidadEjecutada`. Repetir el mismo
+  nuevo a `presupuesto_partidas/{partidaId}.cantidadEjecutada`. En la misma
+  transacción se sincroniza `presupuesto_partidas/{partidaId}.avancePct` con
+  `cantidadEjecutada / cantidad × 100` (acotado 0–100; se omite si la partida no
+  tiene cantidad de contrato). `cantidadEjecutada` es el datum que leen EDP y el
+  reporte semanal; `avancePct` es el que leen EVM y la curva S, así que ambos
+  salen del mismo guardado. Repetir el mismo
   guardado no duplica avance; quitar o reducir una línea revierte la diferencia.
   Estados `borrador → cerrado`; el cierre asigna número por proyecto, snapshot
   de obra y empresa, responsable (`uid`, nombre, RUT, cargo), hora de servidor,

@@ -1,0 +1,151 @@
+"use client";
+
+/**
+ * Pestañas y contenido del parte diario. Se extrajeron de la página para que
+ * el encabezado canónico viva en la página y esta quede bajo 400 líneas.
+ */
+
+import type { ElementType } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Calendar,
+  CheckCircle2,
+  CloudSun,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import { B2BButton } from "@/components/b2b";
+import { cn } from "@/lib/utils";
+import { AvanceTab } from "./AvanceTab";
+import { AsistenciaTab } from "./AsistenciaTab";
+import { ClimaTab } from "./ClimaTab";
+import { OperacionTab } from "./OperacionTab";
+
+export type ParteDiarioTab = "clima" | "asistencia" | "avance" | "operacion";
+
+const TABS: { id: ParteDiarioTab; label: string; icon: ElementType }[] = [
+  { id: "clima", label: "Clima & Notas", icon: CloudSun },
+  { id: "asistencia", label: "Asistencia", icon: Users },
+  { id: "avance", label: "Avance Físico", icon: TrendingUp },
+  {
+    id: "operacion",
+    label: "Jornada y registro operativo",
+    icon: Calendar,
+  },
+];
+
+interface ParteDiarioTabsProps {
+  activeTab: ParteDiarioTab;
+  onChange: (tab: ParteDiarioTab) => void;
+  tieneClima: boolean;
+  tieneAvance: boolean;
+}
+
+export function ParteDiarioTabs({
+  activeTab,
+  onChange,
+  tieneClima,
+  tieneAvance,
+}: ParteDiarioTabsProps) {
+  return (
+    <nav
+      className="mb-6 flex overflow-x-auto border-b border-[var(--border-default)]"
+      role="tablist"
+      aria-label="Secciones del parte diario"
+    >
+      {TABS.map((tab) => {
+        const activo = activeTab === tab.id;
+        return (
+          <B2BButton
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activo}
+            variant="ghost"
+            icon={tab.icon}
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              "flex-1 whitespace-nowrap border-0 border-b-2",
+              activo
+                ? "border-b-[var(--primary)] text-[var(--primary)]"
+                : "border-b-transparent text-[var(--text-secondary)]",
+            )}
+          >
+            {tab.label}
+            {tab.id === "clima" && tieneClima && (
+              <CheckCircle2
+                size={12}
+                aria-hidden
+                className="text-[var(--status-success)]"
+              />
+            )}
+            {tab.id === "avance" && tieneAvance && (
+              <span aria-hidden className="h-1.5 w-1.5 bg-[var(--accent)]" />
+            )}
+          </B2BButton>
+        );
+      })}
+    </nav>
+  );
+}
+
+const TRANSICION = { duration: 0.2 };
+
+/** Contenido animado de la pestaña activa. */
+export function ParteDiarioContenido({
+  activeTab,
+}: {
+  activeTab: ParteDiarioTab;
+}) {
+  return (
+    <AnimatePresence mode="wait">
+      {activeTab === "clima" && (
+        <motion.div
+          key="clima"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={TRANSICION}
+        >
+          <ClimaTab />
+        </motion.div>
+      )}
+
+      {activeTab === "asistencia" && (
+        <motion.div
+          key="asistencia"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={TRANSICION}
+        >
+          <AsistenciaTab />
+        </motion.div>
+      )}
+
+      {activeTab === "avance" && (
+        <motion.div
+          key="avance"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={TRANSICION}
+        >
+          <AvanceTab />
+        </motion.div>
+      )}
+
+      {activeTab === "operacion" && (
+        <motion.div
+          key="operacion"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={TRANSICION}
+        >
+          <OperacionTab />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

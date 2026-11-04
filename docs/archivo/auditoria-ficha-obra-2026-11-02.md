@@ -108,15 +108,19 @@
 
 ---
 
-## ejecucion/parte-diario — componentes delegados
+## ejecucion/parte-diario — avance y datos
 
 | Aspecto | Estado |
 |---------|--------|
-| Conexión a curvaS | por verificar si `AvanceTab` actualiza `curvaS.ts` |
-| Conexión a lookahead | por verificar si datos van a `lookaheadClient.ts` |
-| Cálculos en componente | ⚠️ `AvanceTab.tsx:263` usa `.toFixed(1)` |
+| Conexión a curvaS | ✅ el parte escribe `presupuesto_partidas.cantidadEjecutada`; la misma transacción sincroniza `avancePct`, que es lo que leen EVM y la curva S |
+| Conexión a lookahead | ❌ no implementada: el parte no copia jornada, restricciones ni maquinaria al lookahead (el panel lo declara) |
+| Cálculos en componente | ✅ `AvanceTab` usa `formatNumeroDecimal`; los deltas siguen en `avanceParteDiario.ts` |
+| Diseño B2B | ✅ `B2BButton`, `B2BPanel`, `B2BBadge`, `B2BInput` y tokens; sin hex ni radios |
+| Tamaño | ✅ página 359 líneas; navegación y avance extraídos bajo 400 |
 
-**Prioridad:** Alta — punto de origen de datos de avance. Si no alimenta curvaS y lookahead desde el mismo datum, dos pantallas muestran avances distintos.
+**Prioridad:** Alta — resuelto el riesgo de dos avances distintos: EDP y reporte
+semanal leen `cantidadEjecutada`; EVM y curva S leen `avancePct`, y ahora ambos
+salen de la misma transacción al guardar el parte.
 
 ---
 
@@ -329,6 +333,18 @@ Lo encontrado:
   `EventoChecklistSeguridad` por cada ítem que no cumple (`eventos[]`,
   `leido: false`) para que un panel de notificaciones lo consuma; guardar no
   envía ningún aviso automático. No se tocaron los motores de cálculo.
+- **Bloque 5 — ejecución / parte diario**: la página quedó en 359 líneas y la
+  navegación/contenido se extrajo a `ParteDiarioNavegacion.tsx` (bajo 400).
+  `AvanceTab` usa `B2BPanel`, `B2BButton`, `B2BBadge` y `B2BInput`, tokens en vez
+  de hex, y `formatNumeroDecimal` en vez de `toFixed`. Se corrigió el flujo de
+  datos: el parte escribía `presupuesto_partidas.cantidadEjecutada`, pero la
+  página releía `metradoEjecutado` (campo que nadie escribe) y EVM/curva S leen
+  `avancePct` (que nadie actualizaba). Ahora la transacción del parte aplica el
+  delta sobre `cantidadEjecutada` y sincroniza `avancePct` con
+  `calcularAvancePctDesdeMetrado` (misma relación que declara
+  `types/programacion.ts`), acotado a 0–100 y sin tocar el motor EVM. El
+  lookahead sigue sin recibir los datos operativos del parte: el panel lo dice
+  explícitamente y no se inventó una integración.
 - **Build**: `src/app/globals.css` ahora usa `@import "tailwindcss" source(none)`
   + `@source "../**/*.{ts,tsx}"`; el auto-scan de Tailwind v4 subía a carpetas
   hermanas y rompía el build con `Cannot read properties of undefined (reading 'kind')`.
@@ -351,4 +367,10 @@ Para el Bloque 4 (SSO) se montó una ruta temporal pública
 datos representativos: pasó 16/16 en los 8 tamaños (320-1920 px), claro y
 oscuro. La ruta se eliminó antes del commit; la pantalla real sigue necesitando
 sesión para una auditoría visual completa.
+
+Para el Bloque 5 (parte diario) se usó una ruta temporal pública
+(`/login/parte-diario-preview`) con el encabezado, las pestañas y `AvanceTab`
+hidratado con cuatro partidas representativas: pasó 16/16 en los 8 tamaños,
+claro y oscuro. La ruta se eliminó antes del commit; la pantalla autenticada
+completa sigue pendiente de una sesión de auditoría.
 
