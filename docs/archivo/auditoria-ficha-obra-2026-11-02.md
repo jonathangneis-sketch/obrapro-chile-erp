@@ -70,26 +70,29 @@
 
 ---
 
-## ingenieria — 429 líneas (raíz) + sub-rutas pequeñas
+## ingenieria — hub 168 líneas + tarjeta y configuración extraídas
 
 | Aspecto | Estado |
 |---------|--------|
-| Servicios reales | ⚠️ parcial — raíz muestra motores pero sub-rutas (electrico, gas, sanitario, termico) son 14–36 líneas, delegan a componentes |
-| Botones sin acción | por verificar en componentes delegados |
-| Datos undefined | por verificar |
-| Texto mock | ninguno detectado |
-| Cálculos en componente | ninguno visible en page.tsx |
-| Diseño B2B | ❌ no usa B2BButton; tiene colores hex directos |
+| Servicios reales | ✅ el hub lee metadatos por disciplina; las sub-rutas montan los flujos reales (eléctrico, gas, sanitario, térmico) |
+| Enlace roto | ✅ corregido: Cubicaciones apuntaba a `/ingenieria/cubicacion` (ruta inexistente) y ahora abre `/proyectos/{id}/cubicacion` |
+| Persistencia | ✅ eléctrico `electrico`; gas `flujo-gas` + `gas-proyecto`; sanitario `flujo-sanitario` + `sanitario-proyecto`; térmico `termico-proyecto`, todos vía `useEstadoHerramienta`/`useThermalPersistence` |
+| PDF | ✅ eléctrico incluye BOM (`rawAudit.bom`); gas/sanitario/térmico tienen generador React-PDF. El paso «Documentos» de gas/sanitario llama por GET a una API que solo expone POST y cae al generador local sin BOM: la tarjeta ahora dice «Exportable desde el paso Red/Agua•Alcantarillado» en vez de afirmar que el BOM va en esa descarga |
+| Firma digital | ❌ no implementada: los PDF se generan, pero no se firman criptográficamente |
+| Cálculos en componente | ✅ el hub no calcula; los motores viven en `src/lib/` y no se tocaron |
+| Diseño B2B | ✅ `EncabezadoPagina`, `B2BPanel`, `B2BBadge`; se eliminaron los 5 hex muertos de `accent` y los campos de estado sin uso |
+| Tamaño | ✅ página 168 líneas; `ModuleCard` 97 y `modulos.ts` 125 |
 
 **Sub-rutas:**
-- `bim/page.tsx` — 24 líneas
-- `electrico/page.tsx` — 15 líneas
-- `gas/page.tsx` — 14 líneas
-- `sanitario/page.tsx` — 14 líneas
-- `termico/page.tsx` — 36 líneas
+- `bim/page.tsx` — 24 líneas, `EstadoNoDisponible` honesto (no hay visor IFC)
+- `electrico/page.tsx` — 15 líneas, delega a `FlujoElectrico`
+- `gas/page.tsx` — 14 líneas, delega a `FlujoGas`
+- `sanitario/page.tsx` — 14 líneas, delega a `FlujoSanitario`
+- `termico/page.tsx` — 36 líneas, delega a `MemoriaTermica`
 
-**Prioridad:** Media  
-**Notas:** Verificar que cada motor (electrico, gas, sanitario, termico) guarda resultado en proyecto, cita norma via `registroVigencias.ts` y emite memoria PDF firmada. Los motores en `src/lib/engines/` no se modificarán.
+**Prioridad:** Media — el hub quedó cerrado; la deuda restante es el PDF del
+paso «Documentos» de gas/sanitario (usar POST autenticado y BOM real) y la
+firma digital, que no existe. Los motores en `src/lib/engines/` no se tocaron.
 
 ---
 
@@ -345,6 +348,21 @@ Lo encontrado:
   `types/programacion.ts`), acotado a 0–100 y sin tocar el motor EVM. El
   lookahead sigue sin recibir los datos operativos del parte: el panel lo dice
   explícitamente y no se inventó una integración.
+- **Bloque 6 — ingeniería**: el hub de 429 líneas quedó en 168; `ModuleCard`
+  (97) y la configuración de módulos (125) se extrajeron. Se corrigió un enlace
+  roto: la tarjeta «Cubicaciones» apuntaba a `/ingenieria/cubicacion`, ruta que
+  no existe, y ahora abre `/proyectos/{id}/cubicacion`. Se eliminaron los cinco
+  hex muertos (`accent`) y los campos de estado que nadie leía; la tarjeta PRO
+  usa `B2BBadge`. `ProyectosResultadosAntiguos` pasó de estilos inline a tokens
+  y usa `B2BLoadingState`/`B2BEmptyState`. Se verificó la persistencia de los
+  cuatro flujos: eléctrico (`electrico`), gas (`flujo-gas` + `gas-proyecto`),
+  sanitario (`flujo-sanitario` + `sanitario-proyecto`) y térmico
+  (`termico-proyecto`), todos con `useEstadoHerramienta` o
+  `useThermalPersistence`. Los generadores PDF de gas/sanitario incluyen el BOM
+  cuando se exportan desde la herramienta, pero el paso «Documentos» llama por
+  GET a una API que solo acepta POST autenticado y termina usando el generador
+  local sin BOM: se corrigió el texto para no afirmar lo contrario y queda como
+  deuda. No hay firma digital de PDF. No se tocaron los motores de cálculo.
 - **Build**: `src/app/globals.css` ahora usa `@import "tailwindcss" source(none)`
   + `@source "../**/*.{ts,tsx}"`; el auto-scan de Tailwind v4 subía a carpetas
   hermanas y rompía el build con `Cannot read properties of undefined (reading 'kind')`.

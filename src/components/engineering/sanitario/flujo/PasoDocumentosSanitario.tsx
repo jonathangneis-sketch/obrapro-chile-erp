@@ -150,7 +150,7 @@ export default function PasoDocumentosSanitario({
               {artefactosAguaCount} art. AP · {tramosAlcantarilladoCount} tramos AS
             </span>
             <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-              Incluido en Memoria PDF
+              Exportable desde el paso Agua/Alcantarillado
             </span>
           </div>
         </B2BPanel>

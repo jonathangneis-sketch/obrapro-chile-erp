@@ -151,7 +151,7 @@ export default function PasoDocumentosGas({
               {tramosCount} tramos · {artefactosCount} artefactos
             </span>
             <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-              Incluido en Memoria PDF
+              Exportable desde el paso Red
             </span>
           </div>
         </B2BPanel>

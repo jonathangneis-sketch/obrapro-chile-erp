@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight } from "lucide-react";
-import { B2BBadge, B2BPanel } from "@/components/b2b";
+import {
+  B2BBadge,
+  B2BEmptyState,
+  B2BLoadingState,
+  B2BPanel,
+} from "@/components/b2b";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import {
   estadoHerramientaService,
@@ -114,43 +119,32 @@ export default function ProyectosResultadosAntiguos() {
           <AlertTriangle
             size={17}
             aria-hidden
-            style={{ color: "var(--status-warning)" }}
+            className="text-[var(--status-warning)]"
           />
-          <h2
-            className="text-[14px] font-semibold"
-            style={{ color: "var(--text-primary)" }}
-          >
+          <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
             Resultados de ingeniería por revisar
           </h2>
           {!cargando && (
             <B2BBadge tono="alerta">{filas.length} proyectos</B2BBadge>
           )}
         </div>
-        <p
-          className="mt-2 text-[12px] leading-relaxed"
-          style={{ color: "var(--text-secondary)" }}
-        >
+        <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-secondary)]">
           Lista estados de gas, agua y eléctrico anteriores a 0.28.0 o sin sello
           de versión. La lista solo informa; recalcular y reemitir sigue siendo
           una acción del usuario.
         </p>
       </div>
       {cargando ? (
-        <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Consultando proyectos…
-        </p>
+        <B2BLoadingState mensaje="Consultando proyectos" />
       ) : error ? (
-        <p
-          role="status"
-          className="text-[12px]"
-          style={{ color: "var(--status-warning)" }}
-        >
+        <p role="status" className="text-[12px] text-[var(--status-warning)]">
           {error}
         </p>
       ) : filas.length === 0 ? (
-        <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          No se encontraron resultados anteriores ni estados sin versión.
-        </p>
+        <B2BEmptyState
+          titulo="Sin resultados por revisar"
+          detalle="No se encontraron resultados anteriores ni estados sin versión."
+        />
       ) : (
         <ul className="flex flex-col divide-y divide-[var(--border-subtle)]">
           {filas.map((fila) => (
@@ -159,18 +153,14 @@ export default function ProyectosResultadosAntiguos() {
               className="flex flex-col gap-2 py-3 @xl:flex-row @xl:items-center @xl:justify-between"
             >
               <div className="min-w-0">
-                <strong
-                  className="block break-words text-[12px]"
-                  style={{ color: "var(--text-primary)" }}
-                >
+                <strong className="block break-words text-[12px] text-[var(--text-primary)]">
                   {fila.nombre}
                 </strong>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {fila.avisos.map((aviso) => (
                     <span
                       key={aviso.herramienta}
-                      className="inline-flex items-center gap-1.5 text-[11px]"
-                      style={{ color: "var(--text-secondary)" }}
+                      className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]"
                     >
                       <B2BBadge tono="alerta">
                         {aviso.estado === "afectado"
@@ -187,8 +177,7 @@ export default function ProyectosResultadosAntiguos() {
                   <Link
                     key={aviso.herramienta}
                     href={`/dashboard/proyectos/${fila.id}/ingenieria/${aviso.href}`}
-                    className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-default)] px-3 text-[12px] font-semibold"
-                    style={{ color: "var(--text-primary)" }}
+                    className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-default)] px-3 text-[12px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
                   >
                     Abrir {aviso.etiqueta}{" "}
                     <ArrowUpRight size={14} aria-hidden />
