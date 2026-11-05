@@ -29,7 +29,7 @@ interface Props {
 export default function PasoCalculoGas({
   projectId,
   tipoGas,
-  comuna = "Santiago",
+  comuna = "",
   artefactosCount,
   tramosCount,
 }: Props) {

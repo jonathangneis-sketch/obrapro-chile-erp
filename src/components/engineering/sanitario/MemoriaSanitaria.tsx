@@ -109,7 +109,7 @@ function buildDefaultSegment(): SanitarySegment {
     tramo: "T-01",
     artefactoId: "wc",
     cantidad: 1,
-    longitudCm: 200,
+    longitudCm: 0,
     material: "PVC",
   };
 }
@@ -118,24 +118,10 @@ function buildDefaultCamara(): CamaraSewer {
   return {
     id: uid(),
     nombre: "CI-1",
-    longitudM: 10,
-    pendientePercent: 3,
-    cotaTerreno: 100,
+    longitudM: 0,
+    pendientePercent: 0,
+    cotaTerreno: 0,
     diametroMm: 110,
-  };
-}
-
-function buildDefaultSewerTramo(): SewerTramo {
-  return {
-    id: uid(),
-    nudoOrigen: "CI-1",
-    nudoDestino: "CI-2",
-    longitudM: 10,
-    pendientePercent: 3,
-    diametroMm: 110,
-    uehAcumuladas: 10,
-    cotaTerrenoOrigen: 100,
-    cotaTerrenoDestino: 99,
   };
 }
 
@@ -158,19 +144,19 @@ interface SanitarioProyectoEstado {
 function construirEstadoInicial(): SanitarioProyectoEstado {
   return {
     networks: {
-      AGUA_FRIA: [buildDefaultSegment(), buildDefaultSegment()],
+      AGUA_FRIA: [],
       AGUA_CALIENTE: [],
       ALCANTARILLADO: [], // compat legado — el alcantarillado usa estado especializado
     },
     fittingsMap: {},
-    sewerCamaras: [buildDefaultCamara()],
-    sewerTramos: [buildDefaultSewerTramo()],
+    sewerCamaras: [],
+    sewerTramos: [],
     designParams: {
-      tipoEdificacion: "Vivienda Unifamiliar",
-      personas: 4,
-      dotacion: 150,
+      tipoEdificacion: "",
+      personas: 0,
+      dotacion: 0,
     },
-    sewerCotaInicial: 98.5,
+    sewerCotaInicial: 0,
   };
 }
 
@@ -179,6 +165,7 @@ export default function MemoriaSanitaria({
   initialNetwork = "AGUA_FRIA",
   onConteoChange,
   plantillaId = null,
+  vista = "completo",
 }: {
   projectId?: string;
   initialNetwork?: SanitaryNetworkType;
@@ -189,10 +176,13 @@ export default function MemoriaSanitaria({
   ) => void;
   /** Plantilla elegida en el flujo; habilita «Artefactos típicos». */
   plantillaId?: string | null;
+  /** «flujo» oculta el marco de página: el paso guiado ya trae encabezado. */
+  vista?: "completo" | "flujo";
 }) {
   const router = useRouter();
   const effectiveProjectId = projectId || "tool_sanitary_v2";
   const isToolMode = !projectId;
+  const esFlujo = vista === "flujo";
 
   const [projectName, setProjectName] = useState(
     "SALA DE INGENIERÍA SANITARIA",
@@ -222,7 +212,12 @@ export default function MemoriaSanitaria({
       const artCount =
         (networks.AGUA_FRIA?.length || 0) +
         (networks.AGUA_CALIENTE?.length || 0);
-      const sewerCount = sewerTramos?.length || 0;
+      // La UI captura cámaras de inspección; los tramos entre cámaras
+      // consecutivas se derivan igual que en el payload de la memoria.
+      const sewerCount =
+        sewerTramos?.length > 0
+          ? sewerTramos.length
+          : Math.max(0, (sewerCamaras?.length || 0) - 1);
       onConteoChange(
         artCount,
         sewerCount,
@@ -230,7 +225,7 @@ export default function MemoriaSanitaria({
           contarPropuestosSanitario(networks.AGUA_CALIENTE ?? []),
       );
     }
-  }, [networks, sewerTramos, onConteoChange]);
+  }, [networks, sewerTramos, sewerCamaras, onConteoChange]);
 
   const setNetworks = useCallback(
     (
@@ -337,8 +332,8 @@ export default function MemoriaSanitaria({
         networks[activeNetwork as "AGUA_FRIA" | "AGUA_CALIENTE"][i];
       const artefactoId =
         SANITARY_ARTIFACTS.find((a) => a.name === row.artefacto)?.id || "wc";
-      const cantidad = Number(row.cantidad) || 1;
-      const longitudCm = Number(row.longitudCm) || 100;
+      const cantidad = Number(row.cantidad) || 0;
+      const longitudCm = Number(row.longitudCm) || 0;
       const material = (row.material as SanitarySegment["material"]) || "PVC";
       // Editar artefacto, cantidad, largo o material equivale a revisar el tramo.
       const sinCambios =
@@ -570,8 +565,8 @@ export default function MemoriaSanitaria({
       ...(sewerCamaras[i] || { id: uid() }),
       nombre: String(row.nombre ?? ""),
       longitudM: Number(row.longitudM) || 0,
-      pendientePercent: Number(row.pendientePercent) || 1,
-      cotaTerreno: Number(row.cotaTerreno) || 100,
+      pendientePercent: Number(row.pendientePercent) || 0,
+      cotaTerreno: Number(row.cotaTerreno) || 0,
       diametroMm: Number(row.diametroMm) || 110,
     }));
     setSewerCamaras(() => newCams);
@@ -925,67 +920,104 @@ export default function MemoriaSanitaria({
       </div>
     );
 
+  const botonFlujo = esFlujo
+    ? "border border-[var(--border-default)] shadow-none"
+    : "border-2 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]";
+
   return (
-    <div className="max-w-7xl mx-auto px-4 @3xl:px-10 py-8 space-y-8">
+    <div
+      className={cn(
+        esFlujo
+          ? "space-y-4"
+          : "max-w-7xl mx-auto px-4 @3xl:px-10 py-8 space-y-8",
+      )}
+    >
       <AvisoMotorObsoleto
         projectId={projectId ?? null}
         herramienta="sanitario-proyecto"
         metadata={metadata}
         correccion="En 0.28.0 se corrigió Hazen-Williams con el diámetro interior real del tubo; los resultados anteriores podían mostrar presiones residuales favorables sin respaldo."
       />
-      {/* ── HEADER BRUTALISTA ─────────────────────────────────────────────── */}
-      <div className="border-4 border-[var(--text-primary)] p-4 @xl:p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] box-shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+      {/* ── HEADER ────────────────────────────────────────────────────────── */}
+      <div
+        className={cn(
+          esFlujo
+            ? "border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @xl:p-4"
+            : "border-4 border-[var(--text-primary)] p-4 @xl:p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] box-shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]",
+        )}
+      >
         <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-start gap-4 min-w-0">
-            {!isToolMode && (
-              <button
-                onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-                className="flex items-center gap-2 px-3 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors font-mono font-black text-xs uppercase tracking-widest shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-              >
-                <ChevronLeft size={16} /> Volver
-              </button>
-            )}
+          {esFlujo ? (
             <div className="min-w-0">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-10 shrink-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <Droplets size={20} className="text-[var(--text-primary)]" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-[0.2em] bg-[var(--bg-surface)] px-2 border-2 border-[var(--text-primary)]">
-                    RIDAA — Instalaciones Sanitarias
-                  </span>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs text-[var(--text-primary)] font-mono font-bold min-w-0 break-words">
-                      {projectName}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <h1 className="text-2xl @md:text-3xl font-black uppercase tracking-tighter mt-2 text-[var(--text-primary)] break-words">
-                Memoria de Cálculo Sanitaria
-              </h1>
-              <p className="text-sm font-mono font-bold uppercase mt-1 text-[var(--text-primary)]">
-                Agua Potable y Alcantarillado
+              <p className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                RIDAA — Instalaciones Sanitarias
+              </p>
+              <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">
+                Parámetros, tramos y verificación de la red sanitaria
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Agua potable, agua caliente y alcantarillado. El encabezado del
+                paso ya identifica la especialidad.
               </p>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-wrap items-start gap-4 min-w-0">
+              {!isToolMode && (
+                <button
+                  onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
+                  className="flex items-center gap-2 px-3 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors font-mono font-black text-xs uppercase tracking-widest shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                >
+                  <ChevronLeft size={16} /> Volver
+                </button>
+              )}
+              <div className="min-w-0">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-10 h-10 shrink-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                    <Droplets size={20} className="text-[var(--text-primary)]" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-[0.2em] bg-[var(--bg-surface)] px-2 border-2 border-[var(--text-primary)]">
+                      RIDAA — Instalaciones Sanitarias
+                    </span>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs text-[var(--text-primary)] font-mono font-bold min-w-0 break-words">
+                        {projectName}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <h1 className="text-2xl @md:text-3xl font-black uppercase tracking-tighter mt-2 text-[var(--text-primary)] break-words">
+                  Memoria de Cálculo Sanitaria
+                </h1>
+                <p className="text-sm font-mono font-bold uppercase mt-1 text-[var(--text-primary)]">
+                  Agua Potable y Alcantarillado
+                </p>
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2 shrink-0 font-mono">
             <button
               onClick={() =>
                 setEstado((prev) => ({ ...prev }), "Guardado manual")
               }
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] text-xs font-bold uppercase hover:bg-[var(--bg-base)] transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] text-xs font-bold uppercase hover:bg-[var(--bg-base)] transition-colors",
+                botonFlujo,
+              )}
             >
               <Database size={16} />
               {guardando ? "Guardando…" : "Guardar"}
             </button>
             <button
               onClick={previewPDF}
-              className="flex items-center gap-2 px-5 py-2 bg-[var(--primary)] text-[var(--bg-surface)] border-2 border-[var(--text-primary)] text-xs font-black uppercase hover:bg-[var(--status-warning)] transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+              className={cn(
+                "flex items-center gap-2 px-5 py-2 bg-[var(--primary)] text-[var(--bg-surface)] text-xs font-black uppercase hover:bg-[var(--status-warning)] transition-colors",
+                botonFlujo,
+              )}
             >
               <Eye size={16} /> PDF
             </button>
-            {!isToolMode && (
+            {!isToolMode && !esFlujo && (
               <button
                 onClick={() =>
                   router.push(
@@ -1004,7 +1036,10 @@ export default function MemoriaSanitaria({
                   setEstado(construirEstadoInicial(), "Limpieza de tramos");
                 }
               }}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--status-error)] text-[var(--bg-surface)] border-2 border-[var(--text-primary)] text-xs font-bold uppercase hover:brightness-110 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 bg-[var(--status-error)] text-[var(--bg-surface)] text-xs font-bold uppercase hover:brightness-110 transition-colors",
+                botonFlujo,
+              )}
             >
               <X size={16} /> Limpiar
             </button>
@@ -1012,40 +1047,43 @@ export default function MemoriaSanitaria({
         </div>
       </div>
 
-      {/* METADATA BLOCK BRUTALIST */}
-      <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
-        <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
-            Presión Matriz / Red
-          </span>
-          <span className="block text-2xl font-black break-words">
-            15.00 m.c.a.
-          </span>
+      {/* METADATA BLOCK (sólo vista completa) */}
+      {!esFlujo && (
+        <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
+          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+            <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+              Presión Matriz / Red
+            </span>
+            <span className="block text-2xl font-black break-words">
+              15.00 m.c.a.
+            </span>
+          </div>
+          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+            <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+              Ecuación Fricción Activa
+            </span>
+            <span className="block text-2xl font-black break-words text-[var(--status-info)]">
+              FAIR-WHIPPLE
+            </span>
+          </div>
+          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+            <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+              Cálculo Caudales
+            </span>
+            <span className="block text-2xl font-black break-words text-[var(--status-success)]">
+              NCh 2485 + RIDAA
+            </span>
+          </div>
         </div>
-        <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
-            Ecuación Fricción Activa
-          </span>
-          <span className="block text-2xl font-black break-words text-[var(--status-info)]">
-            FAIR-WHIPPLE
-          </span>
-        </div>
-        <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
-            Cálculo Caudales
-          </span>
-          <span className="block text-2xl font-black break-words text-[var(--status-success)]">
-            NCh 2485 + RIDAA
-          </span>
-        </div>
-      </div>
+      )}
 
-      {/* DESIGN PARAMS PANEL BRUTALIST */}
-      <div className="bg-[var(--bg-surface)] border-4 border-[var(--text-primary)] p-4 @xl:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-        <h3 className="text-sm font-black uppercase text-[var(--text-primary)] mb-4 flex items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2">
-          <Layout size={18} /> Parámetros de Diseño RIDAA
-        </h3>
-        <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
+      {/* DESIGN PARAMS PANEL: en el flujo los consume el paso «Datos» */}
+      {!esFlujo && (
+        <div className="bg-[var(--bg-surface)] p-4 @xl:p-6 border-4 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+          <h3 className="text-sm font-black uppercase text-[var(--text-primary)] mb-4 flex items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2">
+            <Layout size={18} /> Parámetros de Diseño RIDAA
+          </h3>
+          <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase text-muted">
               Tipo de Edificación
@@ -1055,6 +1093,7 @@ export default function MemoriaSanitaria({
               value={designParams.tipoEdificacion}
               onChange={(e) => handleEdificacionChange(e.target.value)}
             >
+              <option value="">Seleccionar tipo de edificación</option>
               {dotacionesDiarias.map((d) => (
                 <option key={d.recinto} value={d.recinto}>
                   {d.recinto}
@@ -1099,7 +1138,7 @@ export default function MemoriaSanitaria({
               Consumo Diario Total
             </p>
             <p className="text-3xl font-black text-[var(--bg-surface)] break-all">
-              {consumoDiarioTotal}{" "}
+              {consumoDiarioTotal > 0 ? consumoDiarioTotal.toLocaleString("es-CL") : "—"}{" "}
               <span className="text-sm font-mono text-[var(--text-muted)]">
                 L/día
               </span>
@@ -1107,9 +1146,17 @@ export default function MemoriaSanitaria({
           </div>
         </div>
       </div>
+      )}
 
-      {/* TABS BRUTALISTAS */}
-      <div className="flex gap-0 mb-6 border-4 border-[var(--text-primary)] w-fit max-w-full overflow-x-auto box-shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] bg-[var(--bg-base)] font-mono">
+      {/* TABS */}
+      <div
+        className={cn(
+          "flex gap-0 w-fit max-w-full overflow-x-auto bg-[var(--bg-base)] font-mono",
+          esFlujo
+            ? "mb-4 border border-[var(--border-default)]"
+            : "mb-6 border-4 border-[var(--text-primary)] box-shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]",
+        )}
+      >
         {(
           [
             "AGUA_FRIA",
@@ -1137,7 +1184,14 @@ export default function MemoriaSanitaria({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-mono">
         {activeNetwork !== "ALCANTARILLADO" ? (
           <div className="lg:col-span-12 space-y-6">
-            <div className="bg-[var(--bg-surface)] border-4 border-[var(--text-primary)] p-4 md:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] overflow-x-auto">
+            <div
+              className={cn(
+                "bg-[var(--bg-surface)] overflow-x-auto",
+                esFlujo
+                  ? "border border-[var(--border-default)] p-3 md:p-4"
+                  : "border-4 border-[var(--text-primary)] p-4 md:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]",
+              )}
+            >
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[var(--text-primary)]">
                 <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-wide">
                   Tramos — {activeNetwork.replace("_", " ")}
@@ -1195,11 +1249,7 @@ export default function MemoriaSanitaria({
                     data={apData}
                     onChange={handleAPChange}
                     onDeleteRow={(idx) => {
-                      const list =
-                        networks[
-                          activeNetwork as "AGUA_FRIA" | "AGUA_CALIENTE"
-                        ];
-                      if (list.length > 1) deleteAPSegment(idx);
+                      deleteAPSegment(idx);
                     }}
                     emptyMessage="No hay tramos registrados."
                     rowClassName={(row) =>
@@ -1215,15 +1265,34 @@ export default function MemoriaSanitaria({
         ) : (
           <div className="lg:col-span-12 space-y-6">
             <div className="bg-surface border border-default rounded-xl p-2 md:p-3 shadow-card overflow-x-auto">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-subtle">
+              <div className="flex flex-wrap items-end gap-3 mb-5 pb-4 border-b border-subtle">
                 <h3 className="text-xs font-black text-primary uppercase tracking-wide">
                   Cámaras de Inspección — Alcantarillado
                 </h3>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[9px] font-bold uppercase text-[var(--text-muted)]">
+                    Cota de inicio (m)
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    value={sewerCotaInicial > 0 ? sewerCotaInicial : ""}
+                    onChange={(e) =>
+                      setEstado((prev) => ({
+                        ...prev,
+                        sewerCotaInicial: Number(e.target.value) || 0,
+                      }))
+                    }
+                    placeholder="Sin registro"
+                    className="w-32 border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 font-mono text-xs text-[var(--text-primary)]"
+                  />
+                </label>
                 <button
                   onClick={() =>
                     setSewerCamaras((prev) => [...prev, buildDefaultCamara()])
                   }
-                  className="flex items-center gap-2 px-4 py-2.5 bg-[var(--status-success)] text-[var(--bg-surface)] rounded-xl text-[9.5px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
+                  className="ml-auto flex items-center gap-2 px-4 py-2.5 bg-[var(--status-success)] text-[var(--bg-surface)] rounded-xl text-[9.5px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
                 >
                   <Plus size={12} /> Agregar Cámara
                 </button>
@@ -1235,10 +1304,9 @@ export default function MemoriaSanitaria({
                     data={sewerCamarasData}
                     onChange={handleSewerCamarasChange}
                     onDeleteRow={(idx) => {
-                      if (sewerCamaras.length > 1)
-                        setSewerCamaras((prev) =>
-                          prev.filter((_, i) => i !== idx),
-                        );
+                      setSewerCamaras((prev) =>
+                        prev.filter((_, i) => i !== idx),
+                      );
                     }}
                     emptyMessage="No hay cámaras registradas."
                   />
@@ -1249,9 +1317,11 @@ export default function MemoriaSanitaria({
         )}
       </div>
 
-      {/* VERIFICACIÓN RIDAA */}
-      <div className="mt-8">
-        <VerificacionRIDAA
+      {/* VERIFICACIÓN RIDAA: se revisa en el paso Revisión del flujo */}
+      {!esFlujo && (
+        <>
+          <div className="mt-8">
+            <VerificacionRIDAA
           projectId={projectId}
           onChequeos={alCambiarChequeos}
           artefactos={networks.AGUA_FRIA.map((s) => ({
@@ -1334,6 +1404,8 @@ export default function MemoriaSanitaria({
           {/* Botones de Exportación Removidos para forzar el uso del generador oficial superior */}
         </PlanillaTecnica>
       </div>
+        </>
+      )}
     </div>
   );
 }

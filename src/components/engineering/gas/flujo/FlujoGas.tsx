@@ -138,14 +138,7 @@ export default function FlujoGas({ projectId }: { projectId: string }) {
       )}
 
       {pasoActual === "datos" && (
-        <PasoDatosGas
-          datos={datos}
-          temperaturaDiseno={datos.comuna || ""}
-          onDatos={actualizarDatos}
-          onTemperaturaDiseno={(temp) => {
-            actualizarDatos({ comuna: temp });
-          }}
-        />
+        <PasoDatosGas datos={datos} onDatos={actualizarDatos} />
       )}
 
       {pasoActual === "red" && (

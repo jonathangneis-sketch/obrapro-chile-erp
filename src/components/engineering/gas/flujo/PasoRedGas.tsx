@@ -94,13 +94,12 @@ export default function PasoRedGas({
 
       {/* Herramienta MemoriaGas expandida */}
       {expandido && (
-        <div className="border border-[var(--border-default)]">
-          <MemoriaGas
-            projectId={projectId}
-            onConteoChange={onConteoChange}
-            plantillaId={plantillaId}
-          />
-        </div>
+        <MemoriaGas
+          projectId={projectId}
+          onConteoChange={onConteoChange}
+          plantillaId={plantillaId}
+          vista="flujo"
+        />
       )}
     </div>
   );
