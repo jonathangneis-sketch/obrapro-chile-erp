@@ -392,3 +392,80 @@ hidratado con cuatro partidas representativas: pasó 16/16 en los 8 tamaños,
 claro y oscuro. La ruta se eliminó antes del commit; la pantalla autenticada
 completa sigue pendiente de una sesión de auditoría.
 
+---
+
+## Continuación (2026-11-05): cierre de los bloques restantes
+
+La sesión del 2-nov se quedó sin créditos a mitad del Bloque 7 con trabajo sin
+commit (permisos y pulido de ingeniería). Esta continuación lo terminó.
+
+### Bloque 4 (pulido memorias gas/sanitario)
+
+Una obra nueva ya no nace con datos inventados: `construirEstadoInicial` de
+`MemoriaGas` parte con `tramos: []` y `comuna: ""`; `MemoriaSanitaria` con
+`AGUA_FRIA: []`, cámaras/tramos de alcantarillado vacíos, `personas: 0` y
+`dotacion: 0`. `normalizeEstado` de gas conserva comuna/gas/método elegidos
+aunque no haya tramos (antes se perdían al devolver el estado inicial). Se
+puede eliminar el último tramo; `PasoCalculoSanitario` no inventa
+`claseRIDAA`/`dotacion`/`personas` por defecto (muestran «—»); la temperatura de
+diseño de gas se deriva de la comuna en el motor (se retiró el campo duplicado
+del paso «Datos»). Las memorias embebidas en el flujo usan `vista="flujo"`
+(sin marco propio: el paso guiado ya trae encabezado — un solo
+`EncabezadoPagina` por pantalla). El conteo de tramos de alcantarillado se
+declara como «entre cámaras» (pares consecutivos). Regresión:
+`src/__tests__/ingenieriaEstadoInicial.test.ts` (4 tests). Motores intactos.
+
+### Bloque 7 — Permisos (expediente DOM)
+
+La página de 680 líneas quedó en 359 + `TarjetaTramite.tsx` (236) y `tramites.ts`
+(70): estados con tokens `--status-*`, `B2BButton`/`B2BKpi`/`B2BPanel`/
+`B2BField`/`B2BInput`, autoguardado con debounce por trámite (un temporizador
+por id; editar A y luego B no descarta el guardado de A) y rollback en pantalla
+si `save`/`delete` falla. Áreas táctiles ≥ 44 px (`min-h-11`).
+
+**Integrado vs. manual (documentado, no inventado):** todo el expediente es
+registro manual. Ningún trámite (DOM F.15-1/F.15/CIP, SEC eléctrico/gas,
+Informe Sanitario, etc.) está conectado a las memorias que Ingeniería genera:
+el usuario crea el trámite a mano, edita estado y observaciones, y el sistema
+no adjunta ni enlaza la memoria PDF correspondiente. Conectar
+«Permiso SEC — Gas» con la memoria de gas exportada queda como deuda explícita.
+
+### Bloque 7 — Cubicación → Presupuesto (verificación)
+
+Ya funcionaba y no se tocó: `src/lib/services/presupuestoMaestroBridge.ts`
+documenta el eslabón cerrado «Cubicación → APU (precio real) → Presupuesto
+Maestro», insertando la partida calculada por `APUEngine` en el capítulo
+NCh 1156 correspondiente del estado «presupuesto» con versionado y auditoría.
+Consumido por `APUCanvas`, `MemoriaElectrica` (BOM) y `useEspecialidadBridge`;
+el enlace de la tarjeta «Cubicaciones» del hub de ingeniería fue corregido en
+`50a9e248` y la ribbon en `b5dccd4d`.
+
+### Bloque 5 — Asistentes y Copiloto IA (verificación + un fix)
+
+Checklist verificado con evidencia en `docs/archivo/checklist-asistentes-y-cargos.md`
+(el original de `claude/` no existe en este repo): cifras por código
+(`datosCalculados`), citas verificadas en servidor, flujo
+borrador→revisado→emitido, cuota con devolución automática, cero marca de
+proveedor en UI (`textoProveedorIaEnUi: 0`). Modelo central: el copiloto de la
+obra (`CopilotoProyecto` → `/api/copiloto`) y todos los asistentes usan
+`modeloActual()` (`GEMINI_MODEL`). **Fix:** `/api/ia/copilot` (ruta de
+herramientas legacy, gate Pro, sin consumidor en la UI) tenía
+`claude-haiku-4-5-20251001` fijo; el identificador pasó a `ANTHROPIC_MODEL`
+(default el mismo valor), patrón idéntico a `GEMINI_MODEL`. Migrar esa ruta al
+proveedor central queda declarado como pendiente (exige prueba real de
+streaming contra el proveedor).
+
+### Responsive de esta continuación (2026-11-05)
+
+Para Permisos se montó una ruta temporal pública (`/login/permisos-preview`)
+con `EncabezadoPagina`, los 4 KPI, tres `TarjetaTramite` (uno expandido con el
+formulario completo) y la base normativa, con datos representativos y sin
+Firestore: **pasó 16/16** en los 8 tamaños (320–1920 px) en claro y oscuro. La
+ruta se eliminó antes del commit. Nota operativa: en Git Bash,
+`RESP_SOLO=/login/...` llega a Node convertido a ruta de Windows
+(`C:/Program Files/Git/login/...`) y la auditoría reporta «No tests found»;
+se corrige con `MSYS_NO_PATHCONV=1`. Las pantallas autenticadas siguen
+pendientes de sesión e2e (mismo límite que arriba). El pulido de ingeniería
+(estado inicial vacío, `vista="flujo"`) no cambia la superficie visual ya
+auditada de esos flujos; su regresión es el test de estado inicial.
+
