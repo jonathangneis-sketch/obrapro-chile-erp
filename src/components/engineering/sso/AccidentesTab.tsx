@@ -62,7 +62,7 @@ export default function AccidentesTab({
                   {resumen.fatal && (
                     <span
                       style={{
-                        color: "#DC2626",
+                        color: "var(--status-error)",
                         fontSize: "11px",
                         marginLeft: 12,
                       }}
@@ -75,7 +75,7 @@ export default function AccidentesTab({
                 <button
                   onClick={() => setShowFormAcc((v) => !v)}
                   style={{
-                    background: "#DC2626",
+                    background: "var(--status-error)",
                     color: "#fff",
                     border: "none",
                     borderRadius: 8,
@@ -102,7 +102,7 @@ export default function AccidentesTab({
                     exit={{ opacity: 0, height: 0 }}
                     style={{
                       background: "var(--bg-surface)",
-                      border: "1px solid #DC2626",
+                      border: "1px solid var(--status-error)",
                       borderRadius: 10,
                       padding: 18,
                       marginBottom: 14,
@@ -114,7 +114,7 @@ export default function AccidentesTab({
                         fontSize: "12px",
                         fontWeight: 700,
                         marginBottom: 14,
-                        color: "#DC2626",
+                        color: "var(--status-error)",
                       }}
                     >
                       NUEVO ACCIDENTE — LEY 16.744
@@ -334,7 +334,7 @@ export default function AccidentesTab({
                       <button
                         onClick={agregarAccidente}
                         style={{
-                          background: "#DC2626",
+                          background: "var(--status-error)",
                           color: "#fff",
                           border: "none",
                           borderRadius: 7,
@@ -357,10 +357,10 @@ export default function AccidentesTab({
               >
                 {accidentes.map((acc) => {
                   const colorGravedad: Record<GravedadAccidente, string> = {
-                    leve: "#22C55E",
-                    grave: "#F97316",
-                    fatal: "#DC2626",
-                    enfermedad_profesional: "#8B5CF6",
+                    leve: "var(--status-success)",
+                    grave: "var(--status-warning)",
+                    fatal: "var(--status-error)",
+                    enfermedad_profesional: "var(--status-info)",
                   };
                   const col = colorGravedad[acc.tipo];
                   return (
@@ -368,7 +368,7 @@ export default function AccidentesTab({
                       key={acc.id}
                       style={{
                         background: "var(--bg-surface)",
-                        border: `1px solid ${acc.resuelto ? "var(--border-subtle)" : col + "55"}`,
+                        border: `1px solid ${acc.resuelto ? "var(--border-subtle)" : `color-mix(in srgb, ${col} 33%, transparent)`}`,
                         borderLeft: `4px solid ${col}`,
                         borderRadius: 10,
                         padding: "14px 18px",
@@ -420,7 +420,7 @@ export default function AccidentesTab({
                             {acc.diasPerdidos !== 1 ? "s" : ""}
                           </span>
                           {acc.resuelto && (
-                            <span style={{ color: "#22C55E", fontWeight: 700 }}>
+                            <span style={{ color: "var(--status-success)", fontWeight: 700 }}>
                               ✓ Resuelto
                             </span>
                           )}
@@ -431,13 +431,13 @@ export default function AccidentesTab({
                           <button
                             onClick={() => resolverAccidente(acc.id)}
                             style={{
-                              background: "#22C55E22",
-                              border: "1px solid #22C55E",
+                              background: "color-mix(in srgb, var(--status-success) 13%, transparent)",
+                              border: "1px solid var(--status-success)",
                               borderRadius: 6,
                               padding: "5px 10px",
                               fontSize: "11px",
                               fontWeight: 700,
-                              color: "#22C55E",
+                              color: "var(--status-success)",
                               cursor: "pointer",
                               display: "flex",
                               alignItems: "center",

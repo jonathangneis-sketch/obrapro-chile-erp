@@ -67,7 +67,7 @@ export default function MemoriaPuestaTierra({
             </div>
 
             {/* Status Box */}
-            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_var(--text-primary)] @5xl:w-auto w-full">
               <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
                 {result.resistenciaOhm > 0 ? (
                   <CheckCircle2
@@ -109,7 +109,7 @@ export default function MemoriaPuestaTierra({
 
       <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
         {/* Panel de Inputs */}
-        <div className="bg-[var(--bg-surface)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_#111827]">
+        <div className="bg-[var(--bg-surface)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_var(--text-primary)]">
           <h3 className="text-sm font-black font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 mb-2 flex items-center justify-between">
             <span>Parámetros de Diseño</span>
             <span className="text-[10px] text-[var(--text-muted)]">INPUTS</span>
@@ -202,7 +202,7 @@ export default function MemoriaPuestaTierra({
         </div>
 
         {/* Panel de Resultados */}
-        <div className="bg-[var(--bg-elevated)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 relative shadow-[4px_4px_0_0_#111827]">
+        <div className="bg-[var(--bg-elevated)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 relative shadow-[4px_4px_0_0_var(--text-primary)]">
           <h3 className="text-sm font-bold font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 mb-2 flex items-center justify-between">
             <span>Resultados Malla</span>
             <span className="text-[10px] text-[var(--text-muted)]">

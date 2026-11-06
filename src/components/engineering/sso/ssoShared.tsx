@@ -14,9 +14,9 @@ export function ClasifBadge({
   return (
     <span
       style={{
-        background: color + "22",
+        background: `color-mix(in srgb, ${color} 13%, transparent)`,
         color,
-        border: `1px solid ${color}55`,
+        border: `1px solid color-mix(in srgb, ${color} 33%, transparent)`,
         fontSize: "10px",
         fontWeight: 700,
         padding: "2px 8px",

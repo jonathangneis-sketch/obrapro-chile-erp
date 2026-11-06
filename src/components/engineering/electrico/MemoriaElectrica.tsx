@@ -61,10 +61,10 @@ import {
   tipoEdificioDeProyecto,
 } from "@/lib/electrico/memoriaExtras";
 const STATUS_COLOR: Record<ComplianceStatus, string> = {
-  [ComplianceStatus.OK]: "#10b981",
-  [ComplianceStatus.WARNING]: "#f59e0b",
-  [ComplianceStatus.CRITICAL]: "#ef4444",
-  [ComplianceStatus.INCOMPLETE]: "#64748b",
+  [ComplianceStatus.OK]: "var(--status-success)",
+  [ComplianceStatus.WARNING]: "var(--status-warning)",
+  [ComplianceStatus.CRITICAL]: "var(--status-error)",
+  [ComplianceStatus.INCOMPLETE]: "var(--text-muted)",
 };
 
 const STATUS_LABEL: Record<ComplianceStatus, string> = {
@@ -142,15 +142,15 @@ function KpiCard({
 const CELL: React.CSSProperties = {
   padding: "8px 10px",
   fontSize: "13px",
-  color: "#111827",
-  borderRight: "1px solid #e5e7eb",
+  color: "var(--text-primary)",
+  borderRight: "1px solid var(--border-subtle)",
 };
 const TH: React.CSSProperties = {
   padding: "10px",
   fontSize: "10px",
   textTransform: "uppercase",
   letterSpacing: "0.1em",
-  color: "#111827", // text-gray-900
+  color: "var(--text-primary)", // text-gray-900
   fontWeight: 900, // Black weight for brutalism
   whiteSpace: "nowrap",
   textAlign: "left",
@@ -164,7 +164,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: "0px",
   padding: "4px",
   fontSize: "12px",
-  color: "#111827",
+  color: "var(--text-primary)",
   outline: "none",
   fontFamily: "monospace",
   fontWeight: "bold",
@@ -613,7 +613,7 @@ export function MemoriaElectricaVista({
             </div>
 
             {/* Status Box */}
-            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] @5xl:w-auto w-full">
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_var(--text-primary)] @5xl:w-auto w-full">
               <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
                 {overall === ComplianceStatus.OK ? (
                   <CheckCircle2
@@ -648,7 +648,7 @@ export function MemoriaElectricaVista({
                     overall === ComplianceStatus.INCOMPLETE ||
                     faltaLargoAlimentador
                   }
-                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#111827] w-full"
+                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_var(--text-primary)] w-full"
                 >
                   Generar Memoria (PDF)
                 </button>
@@ -659,7 +659,7 @@ export function MemoriaElectricaVista({
                     overall === ComplianceStatus.CRITICAL ||
                     overall === ComplianceStatus.INCOMPLETE
                   }
-                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_#F97316] w-full"
+                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_var(--primary)] w-full"
                 >
                   {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
                 </button>
@@ -757,27 +757,27 @@ export function MemoriaElectricaVista({
               value={fmt(summary.totalInstalledW)}
               unit="W"
               icon={Zap}
-              accent="#3b82f6"
+              accent="var(--text-primary)"
             />
             <KpiCard
               label="Demanda Máxima"
               value={fmt(summary.maxDemandW)}
               unit="W"
               icon={Gauge}
-              accent="#a855f7"
+              accent="var(--text-primary)"
             />
             <KpiCard
               label="Corriente Total"
               value={fmt(summary.totalCurrentA, 1)}
               unit="A"
               icon={Zap}
-              accent="#f59e0b"
+              accent="var(--status-warning)"
             />
             <KpiCard
               label="Circuitos Conformes"
               value={`${rawAudit.complianceSummary.compliantCircuits}/${rawAudit.complianceSummary.totalCircuits}`}
               icon={CheckCircle2}
-              accent="#10b981"
+              accent="var(--status-success)"
             />
           </div>
         </>
@@ -802,7 +802,7 @@ export function MemoriaElectricaVista({
                     return (
                       <div
                         key={rule.id}
-                        className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[4px_4px_0_0_#111827]`}
+                        className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[4px_4px_0_0_var(--text-primary)]`}
                       >
                         <div
                           className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
@@ -839,7 +839,7 @@ export function MemoriaElectricaVista({
       {ver.datosRic && (
         <>
           {/* Inputs Obligatorios RIC 18 y RIC 06 */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#111827]">
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 shadow-[4px_4px_0_0_var(--text-primary)]">
             <div>
               <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Latitud WGS84 (Art 6.3.5)
@@ -906,15 +906,15 @@ export function MemoriaElectricaVista({
                   <thead>
                     <tr
                       style={{
-                        borderBottom: "2px solid #111827",
-                        background: "#f3f4f6",
+                        borderBottom: "2px solid var(--text-primary)",
+                        background: "var(--bg-elevated)",
                       }}
                     >
                       <th
                         style={{
                           ...TH,
                           textAlign: "center",
-                          borderRight: "2px solid #111827",
+                          borderRight: "2px solid var(--text-primary)",
                         }}
                         colSpan={6}
                       >
@@ -924,8 +924,8 @@ export function MemoriaElectricaVista({
                         style={{
                           ...TH,
                           textAlign: "center",
-                          background: "#111827",
-                          color: "#F97316",
+                          background: "var(--text-primary)",
+                          color: "var(--primary)",
                         }}
                         colSpan={6}
                       >
@@ -935,11 +935,11 @@ export function MemoriaElectricaVista({
                         style={{
                           ...TH,
                           textAlign: "center",
-                          borderLeft: "2px solid #111827",
+                          borderLeft: "2px solid var(--text-primary)",
                         }}
                       ></th>
                     </tr>
-                    <tr style={{ borderBottom: "2px solid #111827" }}>
+                    <tr style={{ borderBottom: "2px solid var(--text-primary)" }}>
                       <th
                         style={{ ...TH, verticalAlign: "middle" }}
                         rowSpan={2}
@@ -987,7 +987,7 @@ export function MemoriaElectricaVista({
                           ...TH,
                           textAlign: "center",
                           verticalAlign: "middle",
-                          borderRight: "2px solid #111827",
+                          borderRight: "2px solid var(--text-primary)",
                         }}
                         rowSpan={2}
                       >
@@ -999,8 +999,8 @@ export function MemoriaElectricaVista({
                         style={{
                           ...TH,
                           textAlign: "center",
-                          borderBottom: "2px solid #111827",
-                          background: "#f3f4f6",
+                          borderBottom: "2px solid var(--text-primary)",
+                          background: "var(--bg-elevated)",
                         }}
                         colSpan={2}
                       >
@@ -1010,8 +1010,8 @@ export function MemoriaElectricaVista({
                         style={{
                           ...TH,
                           textAlign: "center",
-                          borderBottom: "2px solid #111827",
-                          background: "#f3f4f6",
+                          borderBottom: "2px solid var(--text-primary)",
+                          background: "var(--bg-elevated)",
                         }}
                         colSpan={2}
                       >
@@ -1022,7 +1022,7 @@ export function MemoriaElectricaVista({
                           ...TH,
                           textAlign: "right",
                           verticalAlign: "middle",
-                          background: "#f3f4f6",
+                          background: "var(--bg-elevated)",
                         }}
                         rowSpan={2}
                       >
@@ -1033,7 +1033,7 @@ export function MemoriaElectricaVista({
                           ...TH,
                           textAlign: "center",
                           verticalAlign: "middle",
-                          background: "#f3f4f6",
+                          background: "var(--bg-elevated)",
                         }}
                         rowSpan={2}
                       >
@@ -1045,17 +1045,17 @@ export function MemoriaElectricaVista({
                           ...TH,
                           textAlign: "center",
                           verticalAlign: "middle",
-                          borderLeft: "2px solid #111827",
+                          borderLeft: "2px solid var(--text-primary)",
                         }}
                         rowSpan={2}
                       ></th>
                     </tr>
-                    <tr style={{ borderBottom: "2px solid #111827" }}>
+                    <tr style={{ borderBottom: "2px solid var(--text-primary)" }}>
                       <th
                         style={{
                           ...TH,
                           textAlign: "center",
-                          background: "#f3f4f6",
+                          background: "var(--bg-elevated)",
                         }}
                       >
                         DIF.
@@ -1064,7 +1064,7 @@ export function MemoriaElectricaVista({
                         style={{
                           ...TH,
                           textAlign: "center",
-                          background: "#f3f4f6",
+                          background: "var(--bg-elevated)",
                         }}
                       >
                         DISY.
@@ -1073,7 +1073,7 @@ export function MemoriaElectricaVista({
                         style={{
                           ...TH,
                           textAlign: "center",
-                          background: "#f3f4f6",
+                          background: "var(--bg-elevated)",
                         }}
                       >
                         COND. mm²
@@ -1082,7 +1082,7 @@ export function MemoriaElectricaVista({
                         style={{
                           ...TH,
                           textAlign: "center",
-                          background: "#f3f4f6",
+                          background: "var(--bg-elevated)",
                         }}
                       >
                         DUCTO Ø
@@ -1321,7 +1321,7 @@ export function MemoriaElectricaVista({
                               style={{
                                 ...CELL,
                                 width: 90,
-                                borderRight: "2px solid #e5e7eb",
+                                borderRight: "2px solid var(--border-subtle)",
                               }}
                             >
                               <select
@@ -1347,7 +1347,7 @@ export function MemoriaElectricaVista({
                                   style={{
                                     ...CELL,
                                     textAlign: "center",
-                                    background: "#fff7ed",
+                                    background: "var(--primary-muted)",
                                   }}
                                 >
                                   {c.spec.diferencialLabel || "N/A"}
@@ -1356,7 +1356,7 @@ export function MemoriaElectricaVista({
                                   style={{
                                     ...CELL,
                                     textAlign: "center",
-                                    background: "#fff7ed",
+                                    background: "var(--primary-muted)",
                                   }}
                                 >
                                   <span className="font-bold text-[var(--text-primary)]">
@@ -1367,7 +1367,7 @@ export function MemoriaElectricaVista({
                                   style={{
                                     ...CELL,
                                     textAlign: "center",
-                                    background: "#fff7ed",
+                                    background: "var(--primary-muted)",
                                   }}
                                 >
                                   <span style={{ fontWeight: 700 }}>
@@ -1381,7 +1381,7 @@ export function MemoriaElectricaVista({
                                   style={{
                                     ...CELL,
                                     textAlign: "center",
-                                    background: "#fff7ed",
+                                    background: "var(--primary-muted)",
                                   }}
                                 >
                                   {c.spec.canalizacionId?.toUpperCase() ||
@@ -1391,9 +1391,9 @@ export function MemoriaElectricaVista({
                                   style={{
                                     ...CELL,
                                     textAlign: "right",
-                                    background: "#fff7ed",
+                                    background: "var(--primary-muted)",
                                     color: dvExceeds
-                                      ? "#ef4444"
+                                      ? "var(--status-error)"
                                       : "var(--text-secondary)",
                                     fontWeight: dvExceeds ? 700 : 400,
                                   }}
@@ -1404,13 +1404,13 @@ export function MemoriaElectricaVista({
                                   style={{
                                     ...CELL,
                                     textAlign: "center",
-                                    background: "#fff7ed",
+                                    background: "var(--primary-muted)",
                                   }}
                                 >
                                   <span
                                     className="inline-block text-[10px] font-bold px-2 py-1 rounded-md"
                                     style={{
-                                      background: `${STATUS_COLOR[st]}1a`,
+                                      background: `color-mix(in srgb, ${STATUS_COLOR[st]} 10%, transparent)`,
                                       color: STATUS_COLOR[st],
                                     }}
                                   >
@@ -1424,8 +1424,8 @@ export function MemoriaElectricaVista({
                                 style={{
                                   ...CELL,
                                   textAlign: "center",
-                                  background: "#fff7ed",
-                                  color: "#9ca3af",
+                                  background: "var(--primary-muted)",
+                                  color: "var(--text-muted)",
                                 }}
                               >
                                 Incompleto
@@ -1437,14 +1437,14 @@ export function MemoriaElectricaVista({
                                 ...CELL,
                                 width: 44,
                                 textAlign: "center",
-                                borderLeft: "2px solid #e5e7eb",
+                                borderLeft: "2px solid var(--border-subtle)",
                               }}
                             >
                               <button
                                 onClick={() => handleRemoveRow(r.id)}
                                 aria-label="Eliminar circuito"
                                 style={{
-                                  color: "#ef4444",
+                                  color: "var(--status-error)",
                                   background: "none",
                                   border: "none",
                                   cursor: "pointer",
@@ -1455,17 +1455,17 @@ export function MemoriaElectricaVista({
                             </td>
                           </tr>
                           {c && c.validation.alerts.length > 0 && (
-                            <tr style={{ borderBottom: "2px solid #111827" }}>
+                            <tr style={{ borderBottom: "2px solid var(--text-primary)" }}>
                               <td
                                 colSpan={6}
-                                style={{ borderRight: "2px solid #111827" }}
+                                style={{ borderRight: "2px solid var(--text-primary)" }}
                               ></td>
                               <td
                                 colSpan={7}
                                 style={{
                                   padding: "8px 12px",
-                                  background: "#fef2f2",
-                                  borderLeft: "2px solid #111827",
+                                  background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+                                  borderLeft: "2px solid var(--text-primary)",
                                 }}
                               >
                                 {c.validation.alerts.map((a, i) => (
@@ -1512,7 +1512,7 @@ export function MemoriaElectricaVista({
         <>
           {/* Resumen de cumplimiento normativo */}
           {rawAudit.complianceSummary.infractions.length > 0 && (
-            <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 shadow-[4px_4px_0_0_#ef4444]">
+            <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 shadow-[4px_4px_0_0_var(--status-error)]">
               <div className="flex items-center gap-3 mb-4">
                 <ShieldAlert
                   size={20}

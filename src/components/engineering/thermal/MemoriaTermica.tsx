@@ -752,7 +752,7 @@ function ElementoCard({
             onClick={onRemove}
             style={{
               background: "rgba(220,38,38,0.08)",
-              color: "#dc2626",
+              color: "var(--status-error)",
               border: "none",
               borderRadius: 4,
               padding: "3px 7px",
@@ -899,7 +899,7 @@ function ElementoCard({
                 key={i}
                 style={{
                   fontSize: 9.5,
-                  color: "#dc2626",
+                  color: "var(--status-error)",
                   display: "flex",
                   gap: 4,
                   marginBottom: 2,
@@ -1225,7 +1225,7 @@ function SeccionesTable({
         <FlipHorizontal2 size={11} /> Secciones en paralelo
         <span
           style={{
-            color: Math.abs(sumaFracciones - 1) < 0.01 ? "#16a34a" : "#dc2626",
+            color: Math.abs(sumaFracciones - 1) < 0.01 ? "var(--status-success)" : "var(--status-error)",
             fontWeight: 700,
           }}
         >
