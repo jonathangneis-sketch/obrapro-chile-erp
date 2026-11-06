@@ -15,6 +15,7 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import type { DatosProyectoIng } from "@/lib/ingenieria/datosProyecto";
+import { useMemoExport } from "@/hooks/useMemoExport";
 
 interface Props {
   projectId: string;
@@ -32,6 +33,7 @@ export default function PasoDocumentosSanitario({
   tramosAlcantarilladoCount,
 }: Props) {
   const [generandoPDF, setGenerandoPDF] = useState(false);
+  const { exportPdf } = useMemoExport("sanitario");
 
   const handleDescargarPDF = async () => {
     if (bloqueo) {
@@ -40,20 +42,27 @@ export default function PasoDocumentosSanitario({
     }
     setGenerandoPDF(true);
     try {
-      const res = await fetch(
-        `/api/memorias/sanitario?projectId=${encodeURIComponent(projectId)}`,
+      // El BOM del generador server-side requiere los resultados del motor
+      // hidráulico (TramoAPResult), que no se persisten: la lista de
+      // materiales completa se exporta desde la herramienta (Agua/AS).
+      // Aquí va vacío en lugar de inventar materiales.
+      const ok = await exportPdf(
+        {
+          projectId,
+          projectName: datosProyecto.direccion || "Proyecto Sanitario",
+          clientName: datosProyecto.propietario || "Propietario",
+          location: {
+            lat: "",
+            lng: "",
+            address: datosProyecto.direccion || "Chile",
+          },
+          date: formatFechaCL(new Date()),
+          bomData: [],
+        },
+        `Memoria_Sanitaria_RIDAA_${projectId}.pdf`,
       );
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Memoria_Sanitaria_RIDAA_${projectId}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        toast.success("Memoria técnica sanitaria descargada correctamente");
-      } else {
-        // Fallback dinámico del generador en cliente
+      if (!ok) {
+        // Sin plan Pro o sin sesión: generador local.
         const { SanitarioMemoGenerator } = await import(
           "@/lib/services/pdf/generators/SanitarioMemoGenerator"
         );

@@ -25,7 +25,8 @@ import { auth } from "@/lib/firebase";
 export type MemoEspecialidad = "sanitario" | "gas" | "termico";
 
 interface UseMemoExportReturn {
-  exportPdf: (payload: unknown, filename?: string) => Promise<void>;
+  /** `true` si el PDF se descargó; `false` si el caller debe usar su fallback. */
+  exportPdf: (payload: unknown, filename?: string) => Promise<boolean>;
   exporting: boolean;
   exportError: string | null;
   clearError: () => void;
@@ -38,7 +39,7 @@ export function useMemoExport(
   const [exportError, setExportError] = useState<string | null>(null);
 
   const exportPdf = useCallback(
-    async (payload: unknown, filename?: string) => {
+    async (payload: unknown, filename?: string): Promise<boolean> => {
       setExporting(true);
       setExportError(null);
 
@@ -47,7 +48,7 @@ export function useMemoExport(
         const user = auth.currentUser;
         if (!user) {
           setExportError("Debes iniciar sesión para exportar.");
-          return;
+          return false;
         }
         const idToken = await user.getIdToken(/* forceRefresh */ true);
 
@@ -72,13 +73,13 @@ export function useMemoExport(
             if (res.status === 403 && err.upgrade) {
               // Plan insuficiente — redirigir a billing
               window.location.href = "/dashboard/billing";
-              return;
+              return false;
             }
             setExportError(err.error ?? `Error ${res.status}`);
           } else {
             setExportError(`Error ${res.status} al generar el PDF`);
           }
-          return;
+          return false;
         }
 
         // 4. Trigger descarga del blob PDF
@@ -92,9 +93,11 @@ export function useMemoExport(
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+        return true;
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Error de conexión";
         setExportError(msg);
+        return false;
       } finally {
         setExporting(false);
       }

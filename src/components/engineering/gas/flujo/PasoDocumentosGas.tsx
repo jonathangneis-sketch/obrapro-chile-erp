@@ -16,6 +16,17 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import type { DatosProyectoIng } from "@/lib/ingenieria/datosProyecto";
+import { useMemoExport } from "@/hooks/useMemoExport";
+import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
+import { BOMService } from "@/lib/services/bomService";
+import type { GasTramoDomainInput } from "@/lib/domain/gas/types";
+import type { GasType } from "@/lib/engines/gas";
+
+/** Red de gas guardada con el proyecto (herramienta «gas-proyecto»). */
+interface RedGasGuardada {
+  tramos?: GasTramoDomainInput[];
+  gasType?: string;
+}
 
 interface Props {
   projectId: string;
@@ -33,6 +44,7 @@ export default function PasoDocumentosGas({
   tramosCount,
 }: Props) {
   const [generandoPDF, setGenerandoPDF] = useState(false);
+  const { exportPdf } = useMemoExport("gas");
 
   const handleDescargarPDF = async () => {
     if (bloqueo) {
@@ -40,19 +52,43 @@ export default function PasoDocumentosGas({
       return;
     }
     setGenerandoPDF(true);
+    // BOM real de la red guardada en el proyecto; sin tramos declarados va
+    // sin materiales (no se inventan). El equipo GLP dimensionado no se
+    // persiste: ese export completo sigue vivo en el paso Red.
+    let bomData: ReturnType<typeof BOMService.extractFromGasDDD> = [];
     try {
-      const res = await fetch(`/api/memorias/gas?projectId=${encodeURIComponent(projectId)}`);
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Memoria_Gas_DS66_${projectId}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-        toast.success("Memoria técnica descargada correctamente");
-      } else {
-        // Fallback dinámico del generador en cliente
+      const { estado } = await estadoHerramientaService.cargar<RedGasGuardada>(
+        projectId,
+        "gas-proyecto",
+      );
+      const red = estado?.data;
+      if (red && Array.isArray(red.tramos) && red.tramos.length > 0) {
+        const gasType: GasType =
+          red.gasType === "GN" || red.gasType === "GC" ? red.gasType : "GLP";
+        bomData = BOMService.extractFromGasDDD(red.tramos, gasType);
+      }
+    } catch (err) {
+      console.error("No se pudo leer la red guardada para el BOM:", err);
+    }
+    try {
+      const ok = await exportPdf(
+        {
+          projectId,
+          projectName: datosProyecto.direccion || "Proyecto de Gas",
+          clientName: datosProyecto.propietario || "Propietario",
+          location: {
+            lat: "",
+            lng: "",
+            address: datosProyecto.direccion || "Chile",
+          },
+          date: formatFechaCL(new Date()),
+          profesional: datosProyecto.profesionales[0]?.nombre || undefined,
+          bomData,
+        },
+        `Memoria_Gas_DS66_${projectId}.pdf`,
+      );
+      if (!ok) {
+        // Sin plan Pro o sin sesión: generador local con el mismo BOM.
         const { GasMemoGenerator } = await import(
           "@/lib/services/pdf/generators/GasMemoGenerator"
         );
@@ -68,7 +104,7 @@ export default function PasoDocumentosGas({
           },
           date: formatFechaCL(new Date()),
           profesional: datosProyecto.profesionales[0]?.nombre || "Proyectista",
-          bomData: [],
+          bomData,
         });
         await doc.save(`Memoria_Gas_DS66_${projectId}.pdf`);
         toast.success("Memoria técnica generada localmente");
@@ -141,8 +177,9 @@ export default function PasoDocumentosGas({
               Isométrico y Lista de Materiales (BOM)
             </h4>
             <p className="text-xs text-[var(--text-secondary)]">
-              Desglose de cañerías por diámetro (Cobre/PE), llaves de paso, codos y tees
-              calculados para cubicación.
+              La memoria incluye la lista de materiales de la red declarada:
+              cañerías por diámetro (Cobre/PE), llaves de paso, codos y tees.
+              El isométrico se exporta desde el paso Red.
             </p>
           </div>
 
@@ -151,7 +188,7 @@ export default function PasoDocumentosGas({
               {tramosCount} tramos · {artefactosCount} artefactos
             </span>
             <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-              Exportable desde el paso Red
+              Incluida en la memoria
             </span>
           </div>
         </B2BPanel>
