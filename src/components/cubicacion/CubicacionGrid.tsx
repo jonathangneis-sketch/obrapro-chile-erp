@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useRef, useMemo, useEffect } from "react";
+import { useRef, useMemo } from "react";
 import { HotTable, HotTableClass } from "@handsontable/react";
 import { registerAllModules } from "handsontable/registry";
 import "handsontable/styles/handsontable.min.css";
 import { HyperFormula } from "hyperformula";
-import type { LineaCubicacion, ReferenciaPlanimetrica } from "@/types/cubicacion";
+import type { LineaCubicacion } from "@/types/cubicacion";
 
 // Registrar todos los módulos de Handsontable
 registerAllModules();
@@ -13,20 +13,13 @@ registerAllModules();
 interface CubicacionGridProps {
   lineas: LineaCubicacion[];
   onLineaSelected: (linea: LineaCubicacion | null) => void;
-  onDeleteLinea: (id: string) => void;
-  refBorrador: Partial<ReferenciaPlanimetrica>;
-  setRefBorrador: (val: Partial<ReferenciaPlanimetrica>) => void;
-  camposBorrador: Record<string, number | string>;
-  setCamposBorrador: (val: Record<string, number | string>) => void;
-  plantillaActiva: any;
-  onAddRow: () => void;
-  onDataChange?: (newData: any[]) => void;
+  onDataChange?: (newData: Record<string, unknown>[]) => void;
 }
 
 export function CubicacionGrid({
   lineas,
   onDataChange,
-  onLineaSelected
+  onLineaSelected,
 }: CubicacionGridProps) {
   const hotRef = useRef<HotTableClass>(null);
 
@@ -83,14 +76,8 @@ export function CubicacionGrid({
     { data: "unidad", title: "Un", type: "text", readOnly: true },
   ];
 
-  useEffect(() => {
-    if (hotRef.current?.hotInstance) {
-      // Inicializar fórmulas si es necesario o manejar eventos complejos
-    }
-  }, []);
-
   return (
-    <div className="flex-1 w-full h-full relative" style={{ overflow: "hidden" }}>
+    <div className="relative h-full w-full flex-1 overflow-hidden">
       <HotTable
         ref={hotRef}
         data={data}
@@ -112,7 +99,7 @@ export function CubicacionGrid({
         afterChange={(changes, source) => {
           if (source !== "loadData" && onDataChange && hotRef.current?.hotInstance) {
             const rawData = hotRef.current.hotInstance.getSourceData();
-            onDataChange(rawData as any[]);
+            onDataChange(rawData as Record<string, unknown>[]);
           }
         }}
         afterSelectionEnd={(r) => {

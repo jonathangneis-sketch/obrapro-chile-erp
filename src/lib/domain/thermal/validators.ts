@@ -10,6 +10,7 @@
  */
 
 import { zonasTermicas, conductividadMateriales } from "@/lib/data/thermalData";
+import { ZONAS_CLIMATICAS_OGUC } from "@/lib/engines/thermal";
 import type {
   ZonaTermicaLetra,
   TipoElemento,
@@ -55,11 +56,11 @@ interface ExigenciaZona {
   vidriadoGlobalPct: number;
 }
 
-const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
+const VIDRIADO_REFERENCIA: Record<
+  ZonaTermicaLetra,
+  Omit<ExigenciaZona, "techo" | "muro" | "pisoVentilado">
+> = {
   A: {
-    techo: 0.84,
-    muro: 2.1,
-    pisoVentilado: 3.6,
     uVentanaMax: 6.0,
     vidriadoNortePct: 70,
     vidriadoSurPct: 50,
@@ -67,9 +68,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 50,
   },
   B: {
-    techo: 0.47,
-    muro: 0.8,
-    pisoVentilado: 0.7,
     uVentanaMax: 5.8,
     vidriadoNortePct: 60,
     vidriadoSurPct: 40,
@@ -77,9 +75,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 40,
   },
   C: {
-    techo: 0.47,
-    muro: 0.8,
-    pisoVentilado: 0.87,
     uVentanaMax: 3.6,
     vidriadoNortePct: 55,
     vidriadoSurPct: 35,
@@ -87,9 +82,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 30,
   },
   D: {
-    techo: 0.38,
-    muro: 0.6,
-    pisoVentilado: 0.6,
     uVentanaMax: 3.0,
     vidriadoNortePct: 50,
     vidriadoSurPct: 28,
@@ -97,9 +89,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 25,
   },
   E: {
-    techo: 0.33,
-    muro: 0.6,
-    pisoVentilado: 0.6,
     uVentanaMax: 2.4,
     vidriadoNortePct: 45,
     vidriadoSurPct: 22,
@@ -107,9 +96,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 20,
   },
   F: {
-    techo: 0.28,
-    muro: 0.45,
-    pisoVentilado: 0.5,
     uVentanaMax: 2.4,
     vidriadoNortePct: 40,
     vidriadoSurPct: 20,
@@ -117,9 +103,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 20,
   },
   G: {
-    techo: 0.28,
-    muro: 0.4,
-    pisoVentilado: 0.39,
     uVentanaMax: 2.4,
     vidriadoNortePct: 35,
     vidriadoSurPct: 15,
@@ -127,9 +110,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 15,
   },
   H: {
-    techo: 0.25,
-    muro: 0.3,
-    pisoVentilado: 0.32,
     uVentanaMax: 2.0,
     vidriadoNortePct: 30,
     vidriadoSurPct: 12,
@@ -137,9 +117,6 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 12,
   },
   I: {
-    techo: 0.25,
-    muro: 0.35,
-    pisoVentilado: 0.32,
     uVentanaMax: 1.8,
     vidriadoNortePct: 25,
     vidriadoSurPct: 10,
@@ -147,6 +124,29 @@ const EXIGENCIAS_RES1636: Record<ZonaTermicaLetra, ExigenciaZona> = {
     vidriadoGlobalPct: 10,
   },
 };
+
+/**
+ * Exigencias por zona. Los U máximos opacos (techo, muro, piso ventilado)
+ * vienen de la fuente ÚNICA `ZONAS_CLIMATICAS_OGUC` del motor térmico, para
+ * que pantalla, memoria y motor no puedan contradecirse. Antes había una
+ * segunda tabla copiada aquí que podía divergir.
+ */
+const EXIGENCIAS_RES1636 = Object.fromEntries(
+  (Object.keys(VIDRIADO_REFERENCIA) as ZonaTermicaLetra[]).map((zona) => [
+    zona,
+    {
+      techo: ZONAS_CLIMATICAS_OGUC[zona].techo,
+      muro: ZONAS_CLIMATICAS_OGUC[zona].muro,
+      pisoVentilado: ZONAS_CLIMATICAS_OGUC[zona].pisoVentilado,
+      ...VIDRIADO_REFERENCIA[zona],
+    },
+  ]),
+) as Record<ZonaTermicaLetra, ExigenciaZona>;
+
+/** Solo para pruebas: exigencias resueltas por zona. */
+export function exigenciasPorZona(zona: ZonaTermicaLetra): ExigenciaZona {
+  return EXIGENCIAS_RES1636[zona];
+}
 
 /**
  * PDA (Plan de Descontaminación Atmosférica) — comunas con exigencias más estrictas.
@@ -189,22 +189,29 @@ const ZONA_SIGUIENTE: Record<ZonaTermicaLetra, ZonaTermicaLetra> = {
 
 // ── Lookup de zona desde comuna ──────────────────────────────────────────────
 
+const ZONAS_VALIDAS: ReadonlySet<string> = new Set([
+  "A", "B", "C", "D", "E", "F", "G", "H", "I",
+]);
+
 /**
  * Retorna la zona térmica (A–I) y el flag PDA para una comuna dada.
- * Si la comuna no está en el catálogo, retorna zona D (Santiago, conservador).
+ * Si la comuna no está en el catálogo, `zona` es `null`: no se inventa una
+ * zona (antes se devolvía «D» en silencio y una comuna del sur quedaba
+ * calculada como Santiago). Quien llama debe pedir la zona manual.
  */
 export function getZonaFromComuna(comuna: string): {
-  zona: ZonaTermicaLetra;
+  zona: ZonaTermicaLetra | null;
   isPDA: boolean;
 } {
   const entry = zonasTermicas.find(
     (z) => z.comuna.toLowerCase() === comuna.toLowerCase(),
   );
   const isPDA = COMUNAS_PDA.has(comuna);
-  return {
-    zona: (entry?.zonaPDA as ZonaTermicaLetra) ?? "D",
-    isPDA,
-  };
+  const zona =
+    entry && ZONAS_VALIDAS.has(entry.zonaPDA)
+      ? (entry.zonaPDA as ZonaTermicaLetra)
+      : null;
+  return { zona, isPDA };
 }
 
 // ── Obtener exigencias según zona y PDA ─────────────────────────────────────

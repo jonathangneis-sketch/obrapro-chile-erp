@@ -1,8 +1,10 @@
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import {
+  construirEventosChecklist,
   evaluarChecklistSeguridad,
   sanearRespuestas,
+  type EventoChecklistSeguridad,
   type RespuestasChecklist,
 } from "@/lib/domain/obra/checklistSeguridad";
 
@@ -19,6 +21,7 @@ export interface ChecklistGuardado {
   respuestas: RespuestasChecklist;
   responsableNombre?: string;
   hayAlerta?: boolean;
+  eventos?: EventoChecklistSeguridad[];
 }
 
 export async function leerChecklistSeguridad(
@@ -33,6 +36,7 @@ export async function leerChecklistSeguridad(
     respuestas: (d.respuestas ?? {}) as RespuestasChecklist,
     responsableNombre: d.responsableNombre,
     hayAlerta: d.hayAlerta,
+    eventos: (d.eventos ?? []) as EventoChecklistSeguridad[],
   };
 }
 
@@ -44,12 +48,18 @@ export async function guardarChecklistSeguridad(
 ): Promise<{ hayAlerta: boolean }> {
   const limpias = sanearRespuestas(respuestas);
   const r = evaluarChecklistSeguridad(limpias);
+  const eventos = construirEventosChecklist(r, {
+    fecha,
+    responsableUid: responsable.uid,
+    responsableNombre: responsable.nombre,
+  });
   await setDoc(ref(proyectoId, fecha), {
     fecha,
     respuestas: limpias,
     hayAlerta: r.hayAlerta,
     completo: r.completo,
     noCumplen: r.noCumplen.length,
+    eventos,
     responsableUid: responsable.uid,
     responsableNombre: responsable.nombre.slice(0, 120),
     actualizadoEn: serverTimestamp(),

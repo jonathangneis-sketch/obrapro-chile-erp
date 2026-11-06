@@ -227,6 +227,39 @@ describe("emitirFactura — idempotencia (no emitir dos veces)", () => {
     expect(e.prov.llamadasEmitir).toHaveLength(0);
   });
 
+  it("un borrador de EDP creado por ObraPro (origen edp, sin estadoDTE) sí se puede emitir", async () => {
+    const e = entorno();
+    e.docs.set(`${COL_FACTURAS}/dte_edp_proy1_edp1`, {
+      organizationId: ORG,
+      projectId: "proy1",
+      edpId: "edp1",
+      numeroFactura: "EDP-1",
+      entidad: "HOSTY SPA",
+      tipo: "Emitida",
+      monto: 11_900_000,
+      fechaEmision: "2026-10-01",
+      fechaVencimiento: "2026-10-31",
+      estado: "Pendiente",
+      tipoDTE: 33,
+      origen: "edp",
+      receptorDTE: { ...RECEPTOR_ENTRADA, razonSocial: "HOSTY SPA" },
+    });
+
+    const r = await emitirFactura(
+      { documento: "factura", organizationId: ORG, uid: "u", facturaId: "dte_edp_proy1_edp1" },
+      e.deps,
+    );
+
+    expect(r).toMatchObject({ folio: 1001, tipo: 33, estado: "pendiente", yaEmitido: false });
+    expect(e.prov.llamadasEmitir).toHaveLength(1);
+    expect(e.docs.get(`${COL_FACTURAS}/dte_edp_proy1_edp1`)).toMatchObject({
+      estadoDTE: "pendiente",
+      folioDTE: 1001,
+      numeroFactura: "1001",
+      origen: "edp",
+    });
+  });
+
   it("no se puede tocar una factura de otra organización (no se revela que existe)", async () => {
     const e = entorno();
     e.docs.set(`${COL_FACTURAS}/ajena`, { organizationId: "org_B", estadoDTE: "emitiendo", folioDTE: 1 });

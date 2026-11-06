@@ -74,6 +74,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   const {
     comuna,
     zonaTermica,
+    zonaSinCatalogo,
     isPDA,
     elementos,
     resultado,
@@ -304,6 +305,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         comunasList={comunasList}
         comuna={comuna}
         zonaTermica={zonaTermica}
+        zonaSinCatalogo={zonaSinCatalogo}
         isPDA={isPDA}
         ZONAS_LETRAS={ZONAS_LETRAS}
         setComuna={setComuna}
@@ -418,6 +420,7 @@ function ConfigZona({
   comunasList,
   comuna,
   zonaTermica,
+  zonaSinCatalogo,
   isPDA,
   ZONAS_LETRAS,
   setComuna,
@@ -427,6 +430,7 @@ function ConfigZona({
   comunasList: string[];
   comuna: string;
   zonaTermica: string;
+  zonaSinCatalogo: boolean;
   isPDA: boolean;
   ZONAS_LETRAS: readonly string[];
   setComuna: (c: string) => void;
@@ -509,6 +513,20 @@ function ConfigZona({
             </option>
           ))}
         </select>
+        {zonaSinCatalogo && (
+          <p
+            role="status"
+            style={{
+              fontSize: 11,
+              color: "var(--status-warning)",
+              marginTop: 4,
+              maxWidth: 260,
+            }}
+          >
+            Comuna fuera del catálogo: elige la zona según NCh1079:2019
+            (verificar).
+          </p>
+        )}
       </div>
       <div
         style={{
@@ -523,7 +541,7 @@ function ConfigZona({
           id="pda-check"
           checked={isPDA}
           onChange={(e) => setIsPDA(e.target.checked)}
-          style={{ width: 14, height: 14 }}
+          style={{ width: 24, height: 24, flexShrink: 0 }}
         />
         <label
           htmlFor="pda-check"
@@ -622,6 +640,7 @@ function ElementoCard({
             border: "none",
             outline: "none",
             fontSize: 13,
+            minHeight: 24,
             fontWeight: 600,
             color: "var(--text-primary)",
           }}
@@ -676,7 +695,8 @@ function ElementoCard({
               border: "1px solid var(--border-subtle)",
               borderRadius: 4,
               padding: "3px 6px",
-              fontSize: 10,
+              fontSize: 11,
+              minHeight: 24,
             }}
           >
             {(Object.keys(TIPO_LABELS) as TipoElemento[]).map((t) => (
@@ -697,7 +717,8 @@ function ElementoCard({
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 4,
                 padding: "3px 6px",
-                fontSize: 10,
+                fontSize: 11,
+              minHeight: 24,
               }}
             >
               {(Object.keys(ORIENTACION_LABELS) as OrientacionFachada[]).map(
@@ -720,7 +741,8 @@ function ElementoCard({
               border: "1px solid var(--border-subtle)",
               borderRadius: 4,
               padding: "3px 6px",
-              fontSize: 10,
+              fontSize: 11,
+              minHeight: 24,
             }}
           >
             <option value="HOMOGENEA">Homogéneo</option>
@@ -1030,6 +1052,7 @@ function CapasTable({
                           border: "none",
                           outline: "none",
                           fontSize: 11,
+                          minHeight: 24,
                           color: "var(--text-primary)",
                         }}
                         placeholder="Material..."
@@ -1052,7 +1075,8 @@ function CapasTable({
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 3,
                           padding: "2px 4px",
-                          fontSize: 9.5,
+                          fontSize: 11,
+                          minHeight: 24,
                         }}
                       >
                         <option value="" disabled>
@@ -1085,6 +1109,7 @@ function CapasTable({
                         borderRadius: 3,
                         padding: "3px 5px",
                         fontSize: 11,
+                        minHeight: 24,
                         fontFamily: "monospace",
                         textAlign: "right",
                       }}
@@ -1109,6 +1134,7 @@ function CapasTable({
                         borderRadius: 3,
                         padding: "3px 5px",
                         fontSize: 11,
+                        minHeight: 24,
                         fontFamily: "monospace",
                         textAlign: "right",
                       }}
@@ -1130,18 +1156,24 @@ function CapasTable({
                       <button
                         onClick={() => onMove(c.id, "UP")}
                         style={btnSmall}
+                        aria-label="Subir capa"
+                        title="Subir capa"
                       >
                         <ChevronUp size={10} />
                       </button>
                       <button
                         onClick={() => onMove(c.id, "DOWN")}
                         style={btnSmall}
+                        aria-label="Bajar capa"
+                        title="Bajar capa"
                       >
                         <ChevronDown size={10} />
                       </button>
                       <button
                         onClick={() => onRemove(c.id)}
-                        style={{ ...btnSmall, color: "#dc2626" }}
+                        style={{ ...btnSmall, color: "var(--status-error)" }}
+                        aria-label="Eliminar capa"
+                        title="Eliminar capa"
                       >
                         <Trash2 size={10} />
                       </button>
@@ -1295,6 +1327,7 @@ function SeccionesTable({
                           border: "none",
                           outline: "none",
                           fontSize: 11,
+                          minHeight: 24,
                           color: "var(--text-primary)",
                         }}
                       />
@@ -1316,7 +1349,8 @@ function SeccionesTable({
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 3,
                           padding: "2px 4px",
-                          fontSize: 9.5,
+                          fontSize: 11,
+                          minHeight: 24,
                         }}
                       >
                         <option value="" disabled>
@@ -1350,6 +1384,7 @@ function SeccionesTable({
                         borderRadius: 3,
                         padding: "3px 5px",
                         fontSize: 11,
+                        minHeight: 24,
                         fontFamily: "monospace",
                         textAlign: "right",
                       }}
@@ -1374,6 +1409,7 @@ function SeccionesTable({
                         borderRadius: 3,
                         padding: "3px 5px",
                         fontSize: 11,
+                        minHeight: 24,
                         fontFamily: "monospace",
                         textAlign: "right",
                       }}
@@ -1398,6 +1434,7 @@ function SeccionesTable({
                         borderRadius: 3,
                         padding: "3px 5px",
                         fontSize: 11,
+                        minHeight: 24,
                         fontFamily: "monospace",
                         textAlign: "right",
                       }}
@@ -1417,7 +1454,9 @@ function SeccionesTable({
                   <td style={{ padding: "4px 6px" }}>
                     <button
                       onClick={() => onRemove(s.id)}
-                      style={{ ...btnSmall, color: "#dc2626" }}
+                      style={{ ...btnSmall, color: "var(--status-error)" }}
+                      aria-label="Eliminar sección"
+                      title="Eliminar sección"
                     >
                       <Trash2 size={10} />
                     </button>
@@ -1667,10 +1706,14 @@ const btnSmall: React.CSSProperties = {
   color: "var(--text-muted)",
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
+  // Mínimo táctil 24 × 24 px (auditoría responsive en móvil y tablet).
+  minWidth: 24,
+  minHeight: 24,
   padding: "2px 5px",
   cursor: "pointer",
   display: "flex",
   alignItems: "center",
+  justifyContent: "center",
 };
 
 const addRowBtn: React.CSSProperties = {

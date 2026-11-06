@@ -1,0 +1,217 @@
+/**
+ * OBRAPRO CHILE — API pública para cotizaciones sin cuenta (proveedores externos).
+ *
+ * GET: Obtiene la vista mínima y sanitizada de la cotización asociada al token firmado.
+ * POST: Registra la oferta formal del proveedor en la cotización, actualizando contadores de intentos.
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { tokenCotizacionRepository } from "@/lib/repositories/tokenCotizacionRepository";
+import { getCotizacion, getSolicitud } from "@/lib/repositories/solicitudesRepository";
+import {
+  validarTokenActivo,
+  construirVistaPublicaCotizacion,
+  type OfertaProveedorPublicaInput,
+} from "@/lib/domain/abastecimiento/tokenCotizacion";
+import { solicitudesApplicationService } from "@/lib/services/solicitudesApplicationService";
+import type { OfertaProveedor, ItemOferta } from "@/types/abastecimiento";
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const token = searchParams.get("token");
+
+    if (!token) {
+      return NextResponse.json(
+        { error: "Falta el token de cotización." },
+        { status: 400 },
+      );
+    }
+
+    const tokenData = await tokenCotizacionRepository.obtenerToken(token);
+    if (!tokenData) {
+      return NextResponse.json(
+        { error: "Enlace de cotización no encontrado o inválido." },
+        { status: 404 },
+      );
+    }
+
+    const validacion = validarTokenActivo(tokenData);
+    if (!validacion.valido) {
+      return NextResponse.json(
+        { error: validacion.motivo },
+        { status: 403 },
+      );
+    }
+
+    const cotizacion = await getCotizacion(tokenData.cotizacionId);
+    if (!cotizacion) {
+      return NextResponse.json(
+        { error: "La cotización solicitada no existe o fue archivada." },
+        { status: 404 },
+      );
+    }
+
+    if (cotizacion.estado !== "ABIERTA" && cotizacion.estado !== "EN_EVALUACION") {
+      return NextResponse.json(
+        { error: `Esta cotización se encuentra ${cotizacion.estado.toLowerCase()} y ya no recibe nuevas ofertas.` },
+        { status: 410 },
+      );
+    }
+
+    const solicitud = await getSolicitud(cotizacion.solicitudId);
+    const itemsSolicitud = solicitud?.items ?? [];
+
+    const vista = construirVistaPublicaCotizacion(
+      {
+        titulo: `Cotización ${cotizacion.numero} (${cotizacion.solicitudNumero})`,
+        descripcion: solicitud?.justificacion ?? "Cotización de insumos para obra",
+        moneda: "CLP",
+        fechaLimite: cotizacion.cierraEn
+          ? cotizacion.cierraEn.toISOString().slice(0, 10)
+          : undefined,
+        items: itemsSolicitud.map((i) => ({
+          id: i.id,
+          descripcion: i.descripcion,
+          unidad: i.unidad,
+          cantidad: i.cantidad,
+        })),
+      },
+      tokenData.proveedorNombre,
+    );
+
+    return NextResponse.json({
+      ok: true,
+      datos: vista,
+      proveedor: {
+        id: tokenData.proveedorId,
+        nombre: tokenData.proveedorNombre,
+      },
+      expiraEn: tokenData.fechaExpiracion,
+    });
+  } catch (err) {
+    console.error("[api/cotizaciones/responder GET]", err);
+    return NextResponse.json(
+      { error: "Error interno al consultar la cotización." },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = (await request.json()) as OfertaProveedorPublicaInput;
+    const { token, items, plazoEntregaDias, validezOfertaDias, formaPago, notas } = body;
+
+    if (!token || !items || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json(
+        { error: "Datos incompletos para enviar la cotización." },
+        { status: 400 },
+      );
+    }
+
+    const tokenData = await tokenCotizacionRepository.obtenerToken(token);
+    if (!tokenData) {
+      return NextResponse.json(
+        { error: "Enlace de cotización no encontrado o inválido." },
+        { status: 404 },
+      );
+    }
+
+    const validacion = validarTokenActivo(tokenData);
+    if (!validacion.valido) {
+      return NextResponse.json(
+        { error: validacion.motivo },
+        { status: 403 },
+      );
+    }
+
+    // Registrar intento para protección contra abuso
+    await tokenCotizacionRepository.registrarIntento(token);
+
+    const cotizacion = await getCotizacion(tokenData.cotizacionId);
+    if (!cotizacion) {
+      return NextResponse.json(
+        { error: "La cotización ya no está disponible." },
+        { status: 404 },
+      );
+    }
+
+    if (cotizacion.estado !== "ABIERTA" && cotizacion.estado !== "EN_EVALUACION") {
+      return NextResponse.json(
+        { error: `Esta cotización ya está ${cotizacion.estado.toLowerCase()} y no admite ofertas.` },
+        { status: 410 },
+      );
+    }
+
+    const solicitud = await getSolicitud(cotizacion.solicitudId);
+    if (!solicitud) {
+      return NextResponse.json(
+        { error: "La solicitud de materiales asociada ya no existe." },
+        { status: 404 },
+      );
+    }
+
+    // Validar ítems
+    const itemsMap = new Map(solicitud.items.map((i) => [i.id, i]));
+    const ofertaItems: ItemOferta[] = [];
+
+    for (const it of items) {
+      const enSolicitud = itemsMap.get(it.itemSolicitudId);
+      if (!enSolicitud) continue;
+
+      const precio = Number(it.precioUnitario);
+      if (!Number.isFinite(precio) || precio < 0) {
+        return NextResponse.json(
+          { error: `El precio unitario para "${enSolicitud.descripcion}" no es válido.` },
+          { status: 400 },
+        );
+      }
+
+      const cant = Number(it.cantidadDisponible ?? enSolicitud.cantidad);
+      ofertaItems.push({
+        itemSolicitudId: it.itemSolicitudId,
+        descripcion: enSolicitud.descripcion,
+        unidad: enSolicitud.unidad,
+        cantidadOfertada: cant > 0 ? cant : enSolicitud.cantidad,
+        precioUnitario: precio,
+        noDisponible: false,
+      });
+    }
+
+    if (ofertaItems.length === 0) {
+      return NextResponse.json(
+        { error: "Debes cotizar al menos un ítem con precio unitario válido." },
+        { status: 400 },
+      );
+    }
+
+    const oferta: Omit<OfertaProveedor, "total"> = {
+      proveedorId: tokenData.proveedorId,
+      proveedorNombre: tokenData.proveedorNombre,
+      recibidaEn: new Date(),
+      validezDias: Number(validezOfertaDias ?? 15),
+      plazoEntregaDias: Number(plazoEntregaDias ?? 7),
+      condicionesPago: formaPago?.trim() || "30 días",
+      observaciones: notas?.trim(),
+      items: ofertaItems,
+    };
+
+    // Registrar en el servicio de cotizaciones
+    await solicitudesApplicationService.registrarOferta(cotizacion, oferta);
+
+    // Marcar token como respondido
+    await tokenCotizacionRepository.marcarRespondida(token);
+
+    return NextResponse.json({
+      ok: true,
+      mensaje: "Oferta registrada exitosamente. Muchas gracias por cotizar.",
+    });
+  } catch (err) {
+    console.error("[api/cotizaciones/responder POST]", err);
+    return NextResponse.json(
+      { error: "Ocurrió un error al procesar tu cotización. Inténtalo nuevamente." },
+      { status: 500 },
+    );
+  }
+}

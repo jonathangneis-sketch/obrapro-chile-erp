@@ -42,7 +42,9 @@ export default function PasoAlcantarilladoSanitario({
               Red de Alcantarillado y Evacuación (AS)
             </span>
             <span className="block font-mono text-lg font-bold text-[var(--text-primary)]">
-              {tramosCount > 0 ? `${tramosCount} tramos declarados` : "—"}
+              {tramosCount > 0
+                ? `${tramosCount} tramo(s) entre cámaras`
+                : "—"}
             </span>
           </div>
         </div>
@@ -75,17 +77,17 @@ export default function PasoAlcantarilladoSanitario({
         <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
           Las cámaras de inspección (CI), pendientes hidráulicas (mínimo 3% según RIDAA),
           diámetros (110 mm) y cotas de radier se gestionan en la herramienta expandible.
+          Cada par de cámaras consecutivas cuenta como un tramo.
         </B2BPanel>
       )}
 
       {expandido && (
-        <div className="border border-[var(--border-default)]">
-          <MemoriaSanitaria
-            projectId={projectId}
-            initialNetwork="ALCANTARILLADO"
-            onConteoChange={onConteoChange}
-          />
-        </div>
+        <MemoriaSanitaria
+          projectId={projectId}
+          initialNetwork="ALCANTARILLADO"
+          onConteoChange={onConteoChange}
+          vista="flujo"
+        />
       )}
     </div>
   );

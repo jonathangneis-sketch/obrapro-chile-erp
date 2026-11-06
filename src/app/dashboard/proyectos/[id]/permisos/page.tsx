@@ -1,100 +1,46 @@
 "use client";
-import { toast } from "sonner";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
-  ShieldCheck,
-  ChevronLeft,
-  Plus,
-  Trash2,
-  CheckCircle2,
-  Clock,
   AlertTriangle,
-  XCircle,
+  CheckCircle2,
+  ChevronLeft,
+  Clock,
   FileText,
-  Building2,
-  Scale,
-  MapPin,
-  ChevronDown,
-  ChevronUp,
-  Save,
+  Loader2,
+  Plus,
+  ShieldCheck,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BKpi } from "@/components/b2b/B2BKpi";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import TarjetaTramite from "@/components/permisos/TarjetaTramite";
+import {
+  BASE_NORMATIVA,
+  ENTIDADES,
+  TIPOS_TRAMITE,
+} from "@/components/permisos/tramites";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   tramitesService,
-  Tramite,
-  EstadoTramite,
+  type Tramite,
 } from "@/lib/services/tramitesService";
-import { useAuth } from "@/contexts/AuthContext";
-import { TechnicalGlass, StatusBadge } from "@/components/kernel/BaseElements";
-import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 let _uid = 0;
 function uid() {
   return `tramite_${Date.now()}_${++_uid}`;
 }
 
-const ESTADOS: Record<
-  EstadoTramite,
-  { label: string; color: string; bg: string; icon: React.ElementType }
-> = {
-  pendiente: {
-    label: "Pendiente",
-    color: "var(--status-warning)",
-    bg: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
-    icon: Clock,
-  },
-  en_tramitacion: {
-    label: "En Tramitación",
-    color: "var(--status-info)",
-    bg: "color-mix(in srgb, var(--status-info) 12%, transparent)",
-    icon: FileText,
-  },
-  aprobado: {
-    label: "Aprobado",
-    color: "var(--status-success)",
-    bg: "color-mix(in srgb, var(--status-success) 12%, transparent)",
-    icon: CheckCircle2,
-  },
-  rechazado: {
-    label: "Rechazado",
-    color: "var(--status-error)",
-    bg: "color-mix(in srgb, var(--status-error) 12%, transparent)",
-    icon: XCircle,
-  },
-};
-
-const ENTIDADES = [
-  "DOM",
-  "SEC",
-  "SEREMI MINVU",
-  "SEREMI Salud",
-  "SASIPA",
-  "Dirección de Obras",
-  "SII",
-  "Otra",
-];
-
-const TRAMITES_TIPO = [
-  "Permiso de Edificación (F.15-1)",
-  "Recepción Final de Obras (F.15)",
-  "Certificado de Informaciones Previas (CIP)",
-  "Permiso SEC — Instalaciones Eléctricas",
-  "Permiso SEC — Gas",
-  "Anteproyecto DOM",
-  "Certificado de Número Municipal",
-  "Informe Sanitario",
-  "Otro trámite",
-];
-
 function nuevaTramite(proyectoId: string): Tramite {
   return {
     id: uid(),
     proyectoId,
-    nombre: "Permiso de Edificación (F.15-1)",
-    entidad: "DOM",
+    nombre: TIPOS_TRAMITE[0],
+    entidad: ENTIDADES[0],
     estado: "pendiente",
     fechaIngreso: new Date().toISOString().split("T")[0],
     fechaVencimiento: "",
@@ -114,8 +60,8 @@ export default function PermisosPage() {
   // Cargar desde Firestore
   useEffect(() => {
     if (!proyectoId || !user) {
-      setTimeout(() => setCargando(false), 0);
-      return;
+      const timer = setTimeout(() => setCargando(false), 0);
+      return () => clearTimeout(timer);
     }
     const load = async () => {
       setCargando(true);
@@ -124,28 +70,21 @@ export default function PermisosPage() {
         setTramites(data);
       } catch (err) {
         console.error("Error al cargar trámites:", err);
-        toast.error("Ocurrió un error en la operación.");
+        toast.error("Ocurrió un error al cargar el expediente.");
       } finally {
         setCargando(false);
       }
     };
-    load();
+    void load();
   }, [proyectoId, user]);
 
   // Último estado conocido, para guardar sin ejecutar efectos dentro de setState.
-  //
-  // Se sincroniza en un efecto y no en el cuerpo del componente: escribir un
-  // ref durante el render es un acceso a refs en render (la regla
-  // react-hooks/refs lo marca con razón). Nadie lee este ref durante el render
-  // —solo los temporizadores y los manejadores de eventos—, y React vacía los
-  // efectos pendientes antes del siguiente evento, así que el valor siempre
-  // está al día cuando se usa.
   const tramitesRef = useRef<Tramite[]>([]);
   useEffect(() => {
     tramitesRef.current = tramites;
   }, [tramites]);
-  // Un temporizador por trámite: con uno solo compartido, editar el trámite A y
-  // luego el B dentro de 1,5 s descartaba el guardado de A.
+
+  // Un temporizador por trámite: editar A y luego B no descarta el guardado de A.
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map(),
   );
@@ -231,57 +170,57 @@ export default function PermisosPage() {
     }
   }, []);
 
+  const pendientes = tramites.filter((t) => t.estado === "pendiente").length;
+  const rechazados = tramites.filter((t) => t.estado === "rechazado").length;
+
   const kpis = [
     {
-      label: "Total Trámites",
+      etiqueta: "Total trámites",
       valor: tramites.length,
-      color: "var(--status-info)",
+      icono: FileText,
+      alerta: false,
     },
     {
-      label: "Aprobados",
+      etiqueta: "Aprobados",
       valor: tramites.filter((t) => t.estado === "aprobado").length,
-      color: "var(--status-success)",
+      icono: CheckCircle2,
+      alerta: false,
     },
     {
-      label: "En Tramitación",
+      etiqueta: "En tramitación",
       valor: tramites.filter((t) => t.estado === "en_tramitacion").length,
-      color: "var(--status-info)",
+      icono: Clock,
+      alerta: false,
     },
     {
-      label: "Pendientes",
-      valor: tramites.filter((t) => t.estado === "pendiente").length,
-      color: "var(--status-warning)",
+      etiqueta: "Pendientes",
+      valor: pendientes,
+      icono: AlertTriangle,
+      alerta: pendientes > 0,
     },
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl p-4 pb-24 @md:p-6 @3xl:p-8">
-      <div className="flex items-center gap-3 mb-6 flex-wrap">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-4 @md:px-6 @3xl:px-8">
+      <div className="mb-6 flex min-h-10 flex-wrap items-center gap-3">
         <Link
           href={`/dashboard/proyectos/${proyectoId}`}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105"
-          style={{
-            background: "var(--bg-elevated)",
-            border: "1px solid var(--border-default)",
-            color: "var(--text-secondary)",
-          }}
+          className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
         >
           <ChevronLeft size={14} aria-hidden /> Dashboard
         </Link>
 
         {guardando && (
-          <div className="ml-auto flex items-center gap-2">
-            <div
-              className="w-2 h-2 rounded-full animate-pulse"
-              style={{ background: "var(--status-warning)" }}
-            />
+          <span
+            role="status"
+            className="ml-auto flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]"
+          >
             <span
-              className="font-mono text-[9.5px] font-black uppercase tracking-widest"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Sincronizando Firestore...
-            </span>
-          </div>
+              aria-hidden
+              className="h-2 w-2 animate-pulse bg-[var(--status-warning)]"
+            />
+            Sincronizando…
+          </span>
         )}
       </div>
 
@@ -295,385 +234,125 @@ export default function PermisosPage() {
         titulo="Expediente DOM"
         descripcion="Control normativo centralizado Ley 20.016"
         acciones={
-          <button
+          <B2BButton
+            icon={Plus}
             onClick={agregar}
             disabled={!proyectoId || cargando}
-            className="flex items-center justify-center gap-2 px-4 py-2 font-mono text-[10px] font-black uppercase tracking-widest transition-all hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{
-              background: "var(--primary)",
-              color: "var(--text-inverse)",
-            }}
           >
-            <Plus size={13} aria-hidden /> Nuevo Trámite
-          </button>
+            Nuevo trámite
+          </B2BButton>
         }
       />
 
-      <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3 mb-6">
-        {kpis.map((k, i) => (
-          <div key={k.label} style={{ animationDelay: `${i * 50}ms` }}>
-            <TechnicalGlass className="p-4 h-full min-w-0 break-words">
-              <p
-                className="text-[9.5px] font-black uppercase tracking-widest mb-2"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {k.label}
-              </p>
-              <p
-                className="text-2xl font-black"
-                style={{
-                  color: k.color,
-                  fontFamily: "JetBrains Mono, monospace",
-                }}
-              >
-                {k.valor}
-              </p>
-            </TechnicalGlass>
-          </div>
+      <div className="mb-6 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+        {kpis.map((k) => (
+          <B2BKpi
+            key={k.etiqueta}
+            etiqueta={k.etiqueta}
+            valor={k.valor}
+            icono={k.icono}
+            alerta={k.alerta}
+            nota={rechazados > 0 && k.etiqueta === "Total trámites" ? `${rechazados} rechazado(s)` : undefined}
+          />
         ))}
       </div>
 
-      {!cargando && !proyectoId && (
-        <TechnicalGlass className="py-16 text-center">
-          <AlertTriangle
-            size={36}
-            className="mx-auto mb-4 opacity-30"
-            style={{ color: "var(--status-warning)" }}
+      {cargando && (
+        <B2BPanel relleno="amplio" className="flex items-center gap-3">
+          <Loader2
+            size={18}
+            className="animate-spin text-[var(--primary)]"
+            aria-hidden
           />
-          <p
-            className="text-xs font-black uppercase tracking-widest mb-2"
-            style={{ color: "var(--status-warning)" }}
-          >
-            Sin proyecto activo
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
+            Cargando expediente…
           </p>
-          <Link
-            href="/dashboard/proyectos"
-            className="inline-block px-4 py-2 mt-2 rounded-lg text-[10px] font-black uppercase tracking-widest bg-[var(--status-info)] text-[var(--text-primary)] hover:brightness-110 transition-colors"
-          >
-            Ir a Proyectos →
-          </Link>
-        </TechnicalGlass>
+        </B2BPanel>
+      )}
+
+      {!cargando && !proyectoId && (
+        <B2BPanel vacio className="text-center">
+          <div className="px-4 py-12">
+            <AlertTriangle
+              size={36}
+              className="mx-auto mb-4 text-[var(--status-warning)] opacity-60"
+              aria-hidden
+            />
+            <p className="mb-2 font-mono text-xs font-bold uppercase tracking-widest text-[var(--status-warning)]">
+              Sin proyecto activo
+            </p>
+            <p className="mb-4 text-sm text-[var(--text-secondary)]">
+              Selecciona una obra para abrir su expediente municipal.
+            </p>
+            <Link
+              href="/dashboard/proyectos"
+              className="inline-flex min-h-10 items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-colors hover:opacity-90"
+            >
+              Ir a proyectos
+            </Link>
+          </div>
+        </B2BPanel>
       )}
 
       {!cargando && proyectoId && tramites.length === 0 && (
-        <TechnicalGlass className="py-16 text-center">
-          <ShieldCheck
-            size={36}
-            className="mx-auto mb-4 opacity-20"
-            style={{ color: "var(--text-muted)" }}
-          />
-          <p
-            className="text-xs font-black uppercase tracking-widest mb-2"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Expediente Vacío
-          </p>
-          <p
-            className="text-[11px] mb-4"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Abre el primer trámite municipal o certificado de especialidad
-          </p>
-          <button
-            onClick={agregar}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest bg-[var(--status-info)] text-[var(--text-primary)] hover:brightness-110 transition-colors"
-          >
-            <Plus size={12} /> Agregar Trámite
-          </button>
-        </TechnicalGlass>
+        <B2BPanel vacio className="text-center">
+          <div className="px-4 py-12">
+            <ShieldCheck
+              size={36}
+              className="mx-auto mb-4 text-[var(--text-muted)] opacity-50"
+              aria-hidden
+            />
+            <p className="mb-2 font-mono text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
+              Expediente vacío
+            </p>
+            <p className="mx-auto mb-4 max-w-md text-sm text-[var(--text-secondary)]">
+              Abre el primer trámite municipal o certificado de especialidad
+              para llevar el control de fechas, observaciones y estado.
+            </p>
+            <div className="flex justify-center">
+              <B2BButton icon={Plus} onClick={agregar}>
+                Agregar trámite
+              </B2BButton>
+            </div>
+          </div>
+        </B2BPanel>
       )}
 
-      <div className="space-y-2">
-        <AnimatePresence>
-          {tramites.map((t, i) => {
-            const est = ESTADOS[t.estado];
-            const EIcon = est.icon;
-            const isOpen = expandido === t.id;
-
-            return (
-              <motion.div
-                key={t.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="rounded-xl border overflow-hidden transition-all shadow-sm"
-                style={{
-                  background: "var(--bg-elevated)",
-                  borderColor: isOpen
-                    ? "var(--border-focus)"
-                    : "var(--border-default)",
-                }}
-              >
-                <div
-                  className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--bg-base)]/5 dark:hover:bg-[var(--bg-surface)]/5 transition-colors"
-                  onClick={() => setExpandido(isOpen ? null : t.id)}
-                >
-                  <div
-                    className="flex items-center gap-1.5 px-2 py-1 rounded-lg flex-shrink-0"
-                    style={{ background: est.bg }}
-                  >
-                    <EIcon size={11} style={{ color: est.color }} />
-                    <span
-                      className="text-[9.5px] font-black uppercase tracking-widest"
-                      style={{ color: est.color }}
-                    >
-                      {est.label}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className="text-xs font-bold truncate"
-                      style={{ color: "var(--text-primary)" }}
-                    >
-                      {t.nombre}
-                    </p>
-                    <p
-                      className="text-[9.5px]"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {t.entidad}
-                      {t.numero ? ` · N° ${t.numero}` : ""}
-                    </p>
-                  </div>
-
-                  {t.fechaIngreso && (
-                    <span
-                      className="text-[9.5px] flex-shrink-0 hidden @md:block"
-                      style={{
-                        color: "var(--text-muted)",
-                        fontFamily: "JetBrains Mono",
-                      }}
-                    >
-                      IN: {t.fechaIngreso}
-                    </span>
-                  )}
-
-                  {isOpen ? (
-                    <ChevronUp
-                      size={14}
-                      style={{ color: "var(--text-muted)" }}
-                    />
-                  ) : (
-                    <ChevronDown
-                      size={14}
-                      style={{ color: "var(--text-muted)" }}
-                    />
-                  )}
-                </div>
-
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: "auto" }}
-                      exit={{ height: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div
-                        className="px-4 pb-4 pt-2 border-t grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3 gap-4 [&>div]:min-w-0"
-                        style={{ borderColor: "var(--border-default)" }}
-                      >
-                        <div className="@md:col-span-2 flex flex-col gap-1.5">
-                          <label
-                            className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Trámite
-                          </label>
-                          <select
-                            value={t.nombre}
-                            onChange={(e) =>
-                              actualizar(t.id, "nombre", e.target.value)
-                            }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
-                            style={{
-                              background: "var(--bg-base)",
-                              border: "1px solid var(--border-default)",
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {TRAMITES_TIPO.map((n) => (
-                              <option key={n} value={n}>
-                                {n}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          <label
-                            className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Estado
-                          </label>
-                          <select
-                            value={t.estado}
-                            onChange={(e) =>
-                              actualizar(
-                                t.id,
-                                "estado",
-                                e.target.value as EstadoTramite,
-                              )
-                            }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
-                            style={{
-                              background: "var(--bg-base)",
-                              border: "1px solid var(--border-default)",
-                              color: ESTADOS[t.estado].color,
-                            }}
-                          >
-                            {(
-                              Object.entries(ESTADOS) as [
-                                EstadoTramite,
-                                (typeof ESTADOS)[EstadoTramite],
-                              ][]
-                            ).map(([k, v]) => (
-                              <option key={k} value={k}>
-                                {v.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          <label
-                            className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Entidad Revisora
-                          </label>
-                          <select
-                            value={t.entidad}
-                            onChange={(e) =>
-                              actualizar(t.id, "entidad", e.target.value)
-                            }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
-                            style={{
-                              background: "var(--bg-base)",
-                              border: "1px solid var(--border-default)",
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {ENTIDADES.map((e) => (
-                              <option key={e} value={e}>
-                                {e}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          <label
-                            className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            N° Expediente
-                          </label>
-                          <input
-                            value={t.numero}
-                            onChange={(e) =>
-                              actualizar(t.id, "numero", e.target.value)
-                            }
-                            placeholder="Ej: 2024-000123"
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
-                            style={{
-                              background: "var(--bg-base)",
-                              border: "1px solid var(--border-default)",
-                              color: "var(--text-primary)",
-                            }}
-                          />
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          <label
-                            className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Ingreso DOM
-                          </label>
-                          <input
-                            type="date"
-                            value={t.fechaIngreso}
-                            onChange={(e) =>
-                              actualizar(t.id, "fechaIngreso", e.target.value)
-                            }
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[var(--status-info)]"
-                            style={{
-                              background: "var(--bg-base)",
-                              border: "1px solid var(--border-default)",
-                              color: "var(--text-primary)",
-                            }}
-                          />
-                        </div>
-
-                        <div className="@md:col-span-2 @3xl:col-span-3 flex flex-col gap-1.5">
-                          <label
-                            className="text-[9.5px] font-black uppercase tracking-widest"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            Registro de Observaciones
-                          </label>
-                          <textarea
-                            value={t.notas}
-                            onChange={(e) =>
-                              actualizar(t.id, "notas", e.target.value)
-                            }
-                            rows={3}
-                            placeholder="Detalle de documentos faltantes, actas de inspección, profesionales a cargo..."
-                            className="rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none resize-none focus:ring-1 focus:ring-[var(--status-info)]"
-                            style={{
-                              background: "var(--bg-base)",
-                              border: "1px solid var(--border-default)",
-                              color: "var(--text-primary)",
-                            }}
-                          />
-                        </div>
-
-                        <div className="@md:col-span-2 @3xl:col-span-3 flex justify-end">
-                          <button
-                            onClick={() => eliminar(t.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-all hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]"
-                            style={{ color: "var(--status-error)" }}
-                          >
-                            <Trash2 size={11} /> Eliminar Expediente
-                          </button>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </div>
+      {!cargando && tramites.length > 0 && (
+        <div className="space-y-2">
+          {tramites.map((tramite) => (
+            <TarjetaTramite
+              key={tramite.id}
+              tramite={tramite}
+              abierto={expandido === tramite.id}
+              onToggle={() =>
+                setExpandido((prev) =>
+                  prev === tramite.id ? null : tramite.id,
+                )
+              }
+              onActualizar={actualizar}
+              onEliminar={eliminar}
+            />
+          ))}
+        </div>
+      )}
 
       {tramites.length > 0 && (
-        <TechnicalGlass className="mt-8 p-5">
-          <p
-            className="text-[9.5px] font-black uppercase tracking-widest mb-3"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Base Normativa
+        <B2BPanel relleno="normal" className="mt-8">
+          <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            Base normativa
           </p>
           <div className="flex flex-wrap gap-4">
-            {[
-              { icon: FileText, label: "Ley 20.016" },
-              { icon: Scale, label: "OGUC 2026" },
-              { icon: Building2, label: "LGUC" },
-            ].map(({ icon: Icon, label }) => (
+            {BASE_NORMATIVA.map(({ icon: Icono, label }) => (
               <span
                 key={label}
-                className="flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-widest"
-                style={{ color: "var(--primary)" }}
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]"
               >
-                <Icon size={11} /> {label}
+                <Icono size={11} aria-hidden /> {label}
               </span>
             ))}
           </div>
-        </TechnicalGlass>
+        </B2BPanel>
       )}
     </div>
   );

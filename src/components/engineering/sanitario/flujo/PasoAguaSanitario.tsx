@@ -81,14 +81,13 @@ export default function PasoAguaSanitario({
       )}
 
       {expandido && (
-        <div className="border border-[var(--border-default)]">
-          <MemoriaSanitaria
-            projectId={projectId}
-            initialNetwork="AGUA_FRIA"
-            onConteoChange={onConteoChange}
-            plantillaId={plantillaId}
-          />
-        </div>
+        <MemoriaSanitaria
+          projectId={projectId}
+          initialNetwork="AGUA_FRIA"
+          onConteoChange={onConteoChange}
+          plantillaId={plantillaId}
+          vista="flujo"
+        />
       )}
     </div>
   );

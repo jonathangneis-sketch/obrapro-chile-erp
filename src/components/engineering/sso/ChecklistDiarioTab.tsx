@@ -91,7 +91,7 @@ export default function ChecklistDiarioTab({
       setSinGuardar(false);
       if (hayAlerta)
         toast.warning(
-          "Checklist guardado con ítems que no cumplen. Revisa las acciones correctivas.",
+          "Checklist guardado con ítems que no cumplen. Cada uno dejó un evento pendiente de revisión.",
         );
       else toast.success("Checklist del día guardado.");
     } catch {
@@ -135,9 +135,10 @@ export default function ChecklistDiarioTab({
         <p className="mt-3 flex gap-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
           <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
           Lista de referencia según la gestión preventiva del D.S. N° 44.
-          Registra y avisa; no detiene la obra. No reemplaza la matriz de
-          riesgos de esta obra ni al prevencionista: ajusta los ítems con ellos
-          (verificar).
+          Registra y avisa; no detiene la obra ni envía notificaciones
+          automáticas. Cada ítem que no cumple queda como evento pendiente de
+          revisión. No reemplaza la matriz de riesgos de esta obra ni al
+          prevencionista: ajusta los ítems con ellos (verificar).
         </p>
       </B2BPanel>
 

@@ -25,9 +25,9 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
     }
   });
 
-  it("verifica las 6 normas vigentes al 2026-11-01", () => {
-    const reporte = verificarRegistro("2026-11-01");
-    expect(reporte.resumen.vigentes).toBe(6);
+  it("verifica las 9 normas vigentes al 2026-11-06", () => {
+    const reporte = verificarRegistro("2026-11-06");
+    expect(reporte.resumen.vigentes).toBe(9);
 
     const vigentesIds = reporte.vigentesAlDia.map((n) => n.id);
     expect(vigentesIds).toEqual([
@@ -37,7 +37,20 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
       "ley-21830",
       "ley-21735",
       "ley-21561",
+      // Cotejadas el 06-11-2026: OGUC 4.1.10 (DS N°15 V. y U.), DS 66 (con
+      // su modificación D. N°13/2026) y NCh 853:2021 (D.Ex. N°40 V. y U. 2025).
+      "oguc-ds-47-1992",
+      "ds-66-2007",
+      "nch-853-2021",
     ]);
+  });
+
+  it("NCh 853:2007 figura como reemplazada por NCh 853:2021", () => {
+    const reporte = verificarRegistro("2026-11-06");
+    expect(reporte.derogadas.map((n) => n.id)).toEqual(["nch-853-2007"]);
+    expect(reporte.vigentesAlDia.map((n) => n.id)).not.toContain(
+      "nch-853-2007",
+    );
   });
 
   it("Ley 21.719 figura por entrar en vigencia con 30 días restantes al 2026-11-01", () => {
@@ -51,14 +64,11 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
   });
 
   it("las normas no contrastadas exhaustivamente contra BCN quedan como 'verificar'", () => {
-    const reporte = verificarRegistro("2026-11-01");
-    expect(reporte.resumen.verificar).toBeGreaterThanOrEqual(7);
+    const reporte = verificarRegistro("2026-11-06");
+    expect(reporte.resumen.verificar).toBe(4);
 
     const pendientesIds = reporte.pendientesVerificacion.map((n) => n.id);
-    expect(pendientesIds).toContain("oguc-ds-47-1992");
     expect(pendientesIds).toContain("ridaa-ds-50-2002");
-    expect(pendientesIds).toContain("ds-66-2007");
-    expect(pendientesIds).toContain("nch-853-2007");
     expect(pendientesIds).toContain("nch-1079-2008");
     expect(pendientesIds).toContain("nch-2485-2000");
     expect(pendientesIds).toContain("nch-1105-1999");
@@ -75,14 +85,15 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
       "Normativa por verificar",
     );
 
-    // Especialidad térmica: OGUC y NCh térmicas están en 'verificar'
-    expect(leyendaNormativaEspecialidad("termica", "2026-11-01")).toBe(
+    // Especialidad térmica: OGUC y NCh 853:2021 cotejadas, pero NCh 1079
+    // sigue en 'verificar', así que la especialidad completa no se certifica.
+    expect(leyendaNormativaEspecialidad("termica", "2026-11-06")).toBe(
       "Normativa por verificar",
     );
 
-    // Especialidad gas: DS 66 está en 'verificar'
-    expect(leyendaNormativaEspecialidad("gas", "2026-11-01")).toBe(
-      "Normativa por verificar",
+    // Especialidad gas: DS 66 cotejado el 06-11-2026 (D. N°13/2026).
+    expect(leyendaNormativaEspecialidad("gas", "2026-11-06")).toBe(
+      "Normativa verificada al 06-11-2026",
     );
   });
 

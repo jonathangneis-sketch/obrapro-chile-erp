@@ -28,6 +28,8 @@ import {
 } from "@/lib/domain/finanzas/notasAjuste";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
+import { AgingSaldos } from "@/components/finanzas/AgingSaldos";
+import { calcularAgingSaldos } from "@/lib/domain/finanzas/agingSaldos";
 
 interface FacturaRecibida {
   id: string;
@@ -179,6 +181,16 @@ function CxpModule() {
     return { totalPorPagar, cantidadPendiente: pendientes.length, vencidas };
   }, [facturas]);
 
+  const aging = useMemo(
+    () =>
+      calcularAgingSaldos(
+        facturas
+          .filter((f) => f.estado === "Pendiente")
+          .map((f) => ({ monto: f.monto, fechaVencimiento: f.fechaVencimiento })),
+      ),
+    [facturas],
+  );
+
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
@@ -202,6 +214,10 @@ function CxpModule() {
           alerta={!loading && kpis.vencidas > 0}
         />
       </div>
+
+      {aging.cantidad > 0 && (
+        <AgingSaldos titulo="Antigüedad de cuentas por pagar" resumen={aging} />
+      )}
 
       <div className="relative w-full @md:w-96">
         <Search

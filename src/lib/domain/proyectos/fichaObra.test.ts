@@ -98,12 +98,41 @@ describe("alertasDeObra", () => {
   });
 
   it("singulares bien escritos", () => {
-    const a = alertasDeObra({ ...BASE, ncrAbiertas: 1, ocPorAprobar: 1, vencimientosCriticos: 1 });
+    const a = alertasDeObra({
+      ...BASE,
+      ncrAbiertas: 1,
+      ocPorAprobar: 1,
+      vencimientosCriticos: 1,
+      garantiasPorVencer: 1,
+      ocAtrasadas: 1,
+      pendientesIngenieria: 1,
+    });
     expect(a.map((x) => x.titulo)).toEqual([
+      "1 garantía por vencer o vencida",
       "1 documento laboral vencido",
       "1 no conformidad abierta",
+      "1 orden de compra con entrega atrasada",
+      "1 especialidad de ingeniería pendiente",
       "1 orden de compra por aprobar",
     ]);
+    expect(a.find((x) => x.id === "garantias")).toMatchObject({
+      id: "garantias",
+      nivel: "critico",
+      titulo: "1 garantía por vencer o vencida",
+      destino: "finanzas",
+    });
+    expect(a.find((x) => x.id === "oc-atrasadas")).toMatchObject({
+      id: "oc-atrasadas",
+      nivel: "atencion",
+      titulo: "1 orden de compra con entrega atrasada",
+      destino: "compras",
+    });
+    expect(a.find((x) => x.id === "ingenieria")).toMatchObject({
+      id: "ingenieria",
+      nivel: "atencion",
+      titulo: "1 especialidad de ingeniería pendiente",
+      destino: "ingenieria",
+    });
   });
 });
 

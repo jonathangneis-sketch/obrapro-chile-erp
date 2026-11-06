@@ -1,23 +1,23 @@
 "use client";
 
-import React from "react";
 import { motion } from "framer-motion";
-import { Plus, Minus, CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, Circle, Minus, Plus } from "lucide-react";
+import {
+  B2BBadge,
+  B2BButton,
+  B2BEmptyState,
+  B2BInput,
+  B2BPanel,
+} from "@/components/b2b";
+import { formatNumeroDecimal } from "@/lib/formato";
 import { useParteDiarioStore } from "../store";
 
-// ── Colores por especialidad ──────────────────────────────────────────────────
-const COLOR_ESP: Record<string, { bg: string; text: string }> = {
-  Estructura: { bg: "rgba(45,107,228,0.10)", text: "#2D6BE4" },
-  Albanilería: { bg: "rgba(217,119,6,0.10)", text: "#D97706" },
-  Sanitario: { bg: "rgba(6,182,212,0.10)", text: "#0891B2" },
-  Eléctrico: { bg: "rgba(124,58,237,0.10)", text: "#7C3AED" },
-};
-
-function getColor(esp: string) {
-  return COLOR_ESP[esp] ?? { bg: "rgba(100,116,139,0.10)", text: "#64748B" };
-}
-
-// ── Componente ────────────────────────────────────────────────────────────────
+/**
+ * Avance físico del día. La cantidad que se ingresa acá se guarda en
+ * `partes_diarios/{fecha}.avance[]` y, al guardar, la API la aplica como delta
+ * sobre `presupuesto_partidas.cantidadEjecutada`; desde ahí la leen EDP,
+ * reporte semanal, curva S y EVM. No hay una segunda fuente de verdad.
+ */
 export function AvanceTab() {
   const { partidas, setCantidadHoy } = useParteDiarioStore();
 
@@ -25,45 +25,47 @@ export function AvanceTab() {
   const conAvance = partidas.filter((p) => p.cantidadHoy > 0).length;
   const pctAvanceDia =
     totalPartidas === 0 ? 0 : Math.round((conAvance / totalPartidas) * 100);
+  const colorDia =
+    pctAvanceDia >= 80
+      ? "var(--status-success)"
+      : pctAvanceDia >= 40
+        ? "var(--status-warning)"
+        : "var(--primary)";
+
+  if (totalPartidas === 0) {
+    return (
+      <B2BEmptyState
+        titulo="Sin partidas de presupuesto"
+        detalle="Carga el presupuesto maestro de la obra para registrar el avance físico del día."
+      />
+    );
+  }
 
   return (
     <div className="space-y-3">
-      {/* ── Resumen del día ── */}
-      <div
-        className="rounded-2xl p-4 flex items-center justify-between gap-3"
-        style={{
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border-default)",
-        }}
+      <B2BPanel
+        relleno="normal"
+        marcas
+        className="flex items-center justify-between gap-3"
       >
         <div className="min-w-0">
-          <p
-            style={{
-              fontSize: "11px",
-              color: "var(--text-muted)",
-              fontWeight: 600,
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-            }}
-          >
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
             Avance registrado hoy
           </p>
-          <p
-            style={{
-              fontSize: "28px",
-              fontWeight: 900,
-              color: "var(--primary)",
-              lineHeight: 1,
-              fontFamily: "var(--font-jetbrains)",
-            }}
-          >
+          <p className="mt-1 font-mono text-[28px] font-black leading-none text-[var(--primary)]">
             {conAvance}{" "}
-            <span style={{ fontSize: "14px", color: "var(--text-muted)" }}>
+            <span className="text-[14px] font-bold text-[var(--text-muted)]">
               / {totalPartidas} partidas
             </span>
           </p>
         </div>
-        <svg width="52" height="52" viewBox="0 0 52 52" className="shrink-0">
+        <svg
+          width="52"
+          height="52"
+          viewBox="0 0 52 52"
+          className="shrink-0"
+          aria-hidden
+        >
           <circle
             cx="26"
             cy="26"
@@ -77,13 +79,7 @@ export function AvanceTab() {
             cy="26"
             r="22"
             fill="none"
-            stroke={
-              pctAvanceDia >= 80
-                ? "#16A34A"
-                : pctAvanceDia >= 40
-                  ? "#D97706"
-                  : "#2D6BE4"
-            }
+            stroke={colorDia}
             strokeWidth="4"
             strokeLinecap="round"
             strokeDasharray={`${2 * Math.PI * 22}`}
@@ -98,245 +94,146 @@ export function AvanceTab() {
             x="26"
             y="30"
             textAnchor="middle"
-            style={{
-              fontSize: "11px",
-              fontWeight: 900,
-              fill: "var(--text-primary)",
-              fontFamily: "var(--font-jetbrains)",
-            }}
+            className="font-mono text-[11px] font-black"
+            fill="var(--text-primary)"
           >
             {pctAvanceDia}%
           </text>
         </svg>
-      </div>
+      </B2BPanel>
 
-      <p
-        style={{
-          fontSize: "12px",
-          color: "var(--text-muted)",
-          paddingLeft: "4px",
-        }}
-      >
+      <p className="pl-1 text-[12px] text-[var(--text-muted)]">
         Ingresa la{" "}
-        <strong style={{ color: "var(--text-primary)" }}>cantidad</strong>{" "}
+        <strong className="text-[var(--text-primary)]">cantidad</strong>{" "}
         ejecutada hoy por cada partida.
       </p>
 
-      {/* ── Cards de partidas ── */}
       <div className="space-y-2">
         {partidas.map((p) => {
-          const pctAcumulado = Math.min(
-            100,
-            Math.round(
-              ((p.cantidadAcumulada + p.cantidadHoy) / p.cantidadTotal) * 100,
-            ),
-          );
-          const { bg, text } = getColor(p.especialidad);
+          const cantidadTotalValida = p.cantidadTotal > 0;
+          const acumulado = p.cantidadAcumulada + p.cantidadHoy;
+          const pctAcumulado = cantidadTotalValida
+            ? Math.min(100, Math.round((acumulado / p.cantidadTotal) * 100))
+            : 0;
+          const restante = cantidadTotalValida
+            ? Math.max(0, p.cantidadTotal - acumulado)
+            : 0;
           const completada = p.cantidadHoy > 0;
+          const claseBarra =
+            pctAcumulado >= 100
+              ? "bg-[var(--status-success)]"
+              : pctAcumulado >= 70
+                ? "bg-[var(--status-warning)]"
+                : "bg-[var(--primary)]";
 
           return (
-            <motion.div
-              key={p.id}
-              layout
-              className="rounded-2xl overflow-hidden"
-              style={{
-                background: "var(--bg-surface)",
-                border: completada
-                  ? `1px solid rgba(22,163,74,0.35)`
-                  : "1px solid var(--border-default)",
-              }}
-            >
-              <div className="px-4 pt-4 pb-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        background: bg,
-                        color: text,
-                        fontSize: "9.5px",
-                        fontWeight: 700,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.1em",
-                        padding: "2px 8px",
-                        borderRadius: "20px",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      {p.especialidad}
-                    </span>
-                    <p
-                      style={{
-                        fontSize: "13px",
-                        fontWeight: 700,
-                        color: "var(--text-primary)",
-                        lineHeight: 1.3,
-                      }}
-                    >
-                      {p.nombre}
+            <motion.div key={p.id} layout>
+              <B2BPanel
+                className={
+                  completada ? "border-[var(--status-success)]" : undefined
+                }
+              >
+                <div className="px-4 pb-2 pt-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <B2BBadge tono="neutro">{p.especialidad}</B2BBadge>
+                      <p className="mt-1 text-[13px] font-bold leading-tight text-[var(--text-primary)]">
+                        {p.nombre}
+                      </p>
+                    </div>
+                    {completada ? (
+                      <CheckCircle2
+                        size={20}
+                        aria-hidden
+                        className="shrink-0 text-[var(--status-success)]"
+                      />
+                    ) : (
+                      <Circle
+                        size={20}
+                        aria-hidden
+                        className="shrink-0 text-[var(--border-strong)]"
+                      />
+                    )}
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="mb-1 flex justify-between gap-2">
+                      <span className="text-[10px] text-[var(--text-muted)]">
+                        {cantidadTotalValida
+                          ? `Acumulado: ${formatNumeroDecimal(acumulado, 1)} ${p.unidad} / ${formatNumeroDecimal(p.cantidadTotal, 1)} ${p.unidad}`
+                          : "Sin cantidad de contrato registrada"}
+                      </span>
+                      <span
+                        className={
+                          pctAcumulado >= 100
+                            ? "font-mono text-[10px] font-bold tabular-nums text-[var(--status-success)]"
+                            : "font-mono text-[10px] font-bold tabular-nums text-[var(--text-secondary)]"
+                        }
+                      >
+                        {pctAcumulado}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden bg-[var(--bg-elevated)]">
+                      <motion.div
+                        className={`h-full ${claseBarra}`}
+                        animate={{ width: `${pctAcumulado}%` }}
+                        transition={{ duration: 0.4, ease: "easeOut" }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-end justify-between gap-3 border-t border-[var(--border-subtle)] px-4 pb-4 pt-3">
+                  <div className="min-w-0">
+                    <p className="mb-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                      Cantidad hoy ({p.unidad})
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Restante: {formatNumeroDecimal(restante, 1)} {p.unidad}
                     </p>
                   </div>
-                  {completada ? (
-                    <CheckCircle2
-                      size={20}
-                      style={{ color: "#16A34A", flexShrink: 0 }}
-                    />
-                  ) : (
-                    <Circle
-                      size={20}
-                      style={{ color: "var(--border-strong)", flexShrink: 0 }}
-                    />
-                  )}
-                </div>
 
-                <div className="mt-3">
-                  <div className="flex justify-between mb-1">
-                    <span
-                      style={{ fontSize: "10px", color: "var(--text-muted)" }}
-                    >
-                      Acumulado: {p.cantidadAcumulada + p.cantidadHoy}{" "}
-                      {p.unidad} / {p.cantidadTotal} {p.unidad}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "10px",
-                        fontWeight: 700,
-                        color:
-                          pctAcumulado >= 100
-                            ? "#16A34A"
-                            : "var(--text-secondary)",
-                      }}
-                    >
-                      {pctAcumulado}%
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      height: "6px",
-                      borderRadius: "3px",
-                      background: "var(--bg-elevated)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <motion.div
-                      style={{
-                        height: "100%",
-                        borderRadius: "3px",
-                        background:
-                          pctAcumulado >= 100
-                            ? "#16A34A"
-                            : pctAcumulado >= 70
-                              ? "#D97706"
-                              : "var(--primary)",
-                      }}
-                      animate={{ width: `${pctAcumulado}%` }}
-                      transition={{ duration: 0.4, ease: "easeOut" }}
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <B2BButton
+                      type="button"
+                      variant="outline"
+                      tamano="icono"
+                      icon={Minus}
+                      aria-label={`Restar una unidad a ${p.nombre}`}
+                      onClick={() => setCantidadHoy(p.id, p.cantidadHoy - 1)}
+                      className="h-11 w-11"
+                    />
+
+                    <div className="w-20 shrink-0">
+                      <B2BInput
+                        aria-label={`Cantidad ejecutada hoy de ${p.nombre}`}
+                        type="number"
+                        min={0}
+                        step={0.5}
+                        value={p.cantidadHoy === 0 ? "" : p.cantidadHoy}
+                        onChange={(event) =>
+                          setCantidadHoy(
+                            p.id,
+                            Number.parseFloat(event.target.value) || 0,
+                          )
+                        }
+                        placeholder="0"
+                        inputMode="decimal"
+                        className="h-11 py-0 text-center text-[18px] font-black tabular-nums"
+                      />
+                    </div>
+
+                    <B2BButton
+                      type="button"
+                      tamano="icono"
+                      icon={Plus}
+                      aria-label={`Sumar una unidad a ${p.nombre}`}
+                      onClick={() => setCantidadHoy(p.id, p.cantidadHoy + 1)}
+                      className="h-11 w-11"
                     />
                   </div>
                 </div>
-              </div>
-
-              <div
-                className="px-4 pb-4 pt-2 flex flex-wrap items-center justify-between gap-3"
-                style={{ borderTop: "1px solid var(--border-subtle)" }}
-              >
-                <div className="min-w-0">
-                  <p
-                    style={{
-                      fontSize: "10px",
-                      color: "var(--text-muted)",
-                      fontWeight: 600,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      marginBottom: "2px",
-                    }}
-                  >
-                    Cantidad hoy ({p.unidad})
-                  </p>
-                  <p style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                    Restante:{" "}
-                    {Math.max(
-                      0,
-                      p.cantidadTotal - p.cantidadAcumulada - p.cantidadHoy,
-                    ).toFixed(1)}{" "}
-                    {p.unidad}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0 ml-auto">
-                  <motion.button
-                    whileTap={{ scale: 0.85 }}
-                    onClick={() => setCantidadHoy(p.id, p.cantidadHoy - 1)}
-                    style={{
-                      width: "44px",
-                      height: "44px",
-                      borderRadius: "12px",
-                      background: "var(--bg-elevated)",
-                      border: "1px solid var(--border-default)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      color: "var(--text-secondary)",
-                      WebkitTapHighlightColor: "transparent",
-                    }}
-                  >
-                    <Minus size={16} />
-                  </motion.button>
-
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.5}
-                    value={p.cantidadHoy === 0 ? "" : p.cantidadHoy}
-                    onChange={(e) =>
-                      setCantidadHoy(p.id, parseFloat(e.target.value) || 0)
-                    }
-                    placeholder="0"
-                    style={{
-                      width: "72px",
-                      height: "44px",
-                      textAlign: "center",
-                      borderRadius: "12px",
-                      border: completada
-                        ? "2px solid rgba(22,163,74,0.5)"
-                        : "1px solid var(--border-default)",
-                      background: completada
-                        ? "rgba(22,163,74,0.06)"
-                        : "var(--bg-surface)",
-                      fontSize: "18px",
-                      fontWeight: 900,
-                      color: completada ? "#16A34A" : "var(--text-primary)",
-                      fontFamily: "var(--font-jetbrains)",
-                      outline: "none",
-                    }}
-                    inputMode="decimal"
-                  />
-
-                  <motion.button
-                    whileTap={{ scale: 0.85 }}
-                    onClick={() => setCantidadHoy(p.id, p.cantidadHoy + 1)}
-                    style={{
-                      width: "44px",
-                      height: "44px",
-                      borderRadius: "12px",
-                      background: "var(--primary)",
-                      border: "none",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      color: "#fff",
-                      WebkitTapHighlightColor: "transparent",
-                    }}
-                  >
-                    <Plus size={16} />
-                  </motion.button>
-                </div>
-              </div>
+              </B2BPanel>
             </motion.div>
           );
         })}

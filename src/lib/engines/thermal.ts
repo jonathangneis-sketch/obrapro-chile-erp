@@ -3,11 +3,14 @@
  * Standard: OGUC Art. 4.1.10 (DS N°15 MINVU, D.O. 27-may-2024, vigente desde 28-nov-2025)
  * Compliance: PROTOCOL V3 - Zonificación Climática e Infiltraciones (CEV)
  *
- * ALCANCE: los límites conservados en ZONAS_CLIMATICAS_OGUC son referencias
- * históricas del motor y no se certifican contra la tabla vigente del DS
- * N°15/2024. La tabla oficial relevante aparece como imagen en el documento
- * consultado y no se transcriben valores sin cotejo legible. Los resultados de
- * auditProject quedan siempre en estado "verificar"; no emiten cumplimiento.
+ * ALCANCE: los límites de ZONAS_CLIMATICAS_OGUC son la fuente ÚNICA de U
+ * máximo opaco del ERP (validators.ts los importa). Solo la Zona D quedó
+ * cotejada valor por valor (6-nov-2026) contra el material oficial MINVU-DITEC
+ * «Actualización RT»; en el resto la tabla oficial aparece como imagen y no se
+ * transcriben valores sin cotejo legible. Zonas según NCh1079:2019; método de
+ * cálculo NCh853:2021 (D.Ex. N°40 V. y U. 2025, rige desde 27-nov-2025).
+ * Los resultados de auditProject quedan siempre en estado "verificar"; no
+ * emiten cumplimiento.
  *
  * Puertas y ventanas: el estándar vigente NO usa un U máximo único por zona.
  * - Puertas: el U máximo varía además por uso (RESIDENCIAL vs EDUCACIÓN/SALUD).
@@ -90,8 +93,13 @@ export const ZONAS_CLIMATICAS_OGUC: Record<
     ventanas: 3.6,
   },
   D: {
+    // Zona D (Santiago, Rancagua, Talca) cotejada contra MINVU-DITEC,
+    // «Actualización Reglamentación Térmica» (nov-2025), tabla y ejemplo:
+    // «en la RM, ZT "D" (ex ZT "3") 1 m² de muro no puede perder más de
+    // 0,80 W por cada grado de diferencia». Antes decía muro 0,6 (más
+    // estricto que la norma: marcaba como excedidos muros que sí cumplen).
     techo: 0.38,
-    muro: 0.6,
+    muro: 0.8,
     pisoVentilado: 0.6,
     puertasOpacas: 1.7,
     ventanas: 3.0,

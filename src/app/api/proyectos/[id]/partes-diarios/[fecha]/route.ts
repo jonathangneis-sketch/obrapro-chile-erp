@@ -3,7 +3,10 @@ import { FieldValue } from "firebase-admin/firestore";
 import { denyIfReadOnly } from "@/lib/auth/apiAuth";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
-import { calcularDeltasAvanceParteDiario } from "@/lib/domain/obra/avanceParteDiario";
+import {
+  calcularAvancePctDesdeMetrado,
+  calcularDeltasAvanceParteDiario,
+} from "@/lib/domain/obra/avanceParteDiario";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
 import {
   horasPerdidasRegistradas,
@@ -420,10 +423,25 @@ export async function PUT(
           Math.abs(nuevasCantidades[index]) < 1e-9
             ? 0
             : nuevasCantidades[index];
+        /**
+         * `cantidadEjecutada` es el datum primario del parte diario y lo leen
+         * EDP y el reporte semanal. `avancePct` es su derivado —EVM y la curva
+         * S lo usan— y antes nadie lo actualizaba al guardar el parte: una obra
+         * con avance real aparecía en 0 % en el tablero. Se sincroniza en la
+         * misma transacción y solo si la partida tiene cantidad de contrato.
+         */
+        const cantidadContrato = snapshotsPartidas[index].data()?.cantidad;
+        const avancePct = calcularAvancePctDesdeMetrado(
+          cantidadEjecutada,
+          typeof cantidadContrato === "number"
+            ? cantidadContrato
+            : Number.NaN,
+        );
         tx.set(
           refsPartidas[index],
           {
             cantidadEjecutada,
+            ...(avancePct === null ? {} : { avancePct }),
             _ts: ahora,
           },
           { merge: true },

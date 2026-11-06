@@ -334,7 +334,7 @@ export default function VerificacionRIDAA({
               type="checkbox"
               checked={hospitalario}
               onChange={(e) => setHospitalario(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--primary)]"
+              className="h-6 w-6 shrink-0 accent-[var(--primary)]"
             />
             Establecimiento hospitalario
           </label>
@@ -351,7 +351,7 @@ export default function VerificacionRIDAA({
           type="checkbox"
           checked={soloIncumplen}
           onChange={(e) => setSoloIncumplen(e.target.checked)}
-          className="h-3.5 w-3.5 accent-[var(--primary)]"
+          className="h-6 w-6 shrink-0 accent-[var(--primary)]"
         />
         Mostrar sólo incumplimientos
       </label>

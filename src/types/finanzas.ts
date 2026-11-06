@@ -103,6 +103,16 @@ export interface EstadoDePago {
   // Retenciones
   porcentajeRetencionGarantia: number; // Ej: 5 o 10
   montoRetencionGarantia: number;
+  /**
+   * Devolución manual de la retención de garantía al cierre de la obra.
+   * Se registra solo con respaldo documental (acta de recepción, finiquito o
+   * liberación de garantía). Ausente = pendiente de devolución.
+   */
+  retencionDevuelta?: boolean;
+  /** Fecha YYYY-MM-DD en que se devolvió la retención (solo si `retencionDevuelta`). */
+  fechaDevolucionRetencion?: string;
+  /** UID que registró la devolución. */
+  devueltaPor?: string;
 
   montoLiquidoAPagar: number; // Lo que realmente transfiere el mandante
 

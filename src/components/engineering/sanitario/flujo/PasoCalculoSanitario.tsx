@@ -14,6 +14,7 @@ import { Droplets, GitBranch } from "lucide-react";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import CuadroTramosAguaPanel from "@/components/engineering/sanitario/CuadroTramosAguaPanel";
+import { formatNumeroDecimal } from "@/lib/formato/moneda";
 import type { ClaseRIDAA } from "@/lib/sanitario/ridaa";
 
 interface Props {
@@ -29,9 +30,9 @@ export default function PasoCalculoSanitario({
   projectId,
   artefactosAguaCount,
   tramosAlcantarilladoCount,
-  claseRIDAA = 1,
-  dotacion = 150,
-  personas = 4,
+  claseRIDAA = null,
+  dotacion = 0,
+  personas = 0,
 }: Props) {
   const consumoDiarioM3 = (personas * dotacion) / 1000;
 
@@ -74,7 +75,9 @@ export default function PasoCalculoSanitario({
               Consumo Diario
             </span>
             <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
-              {consumoDiarioM3 > 0 ? `${consumoDiarioM3.toFixed(2)} m³/día` : "—"}
+              {consumoDiarioM3 > 0
+                ? `${formatNumeroDecimal(consumoDiarioM3, 2)} m³/día`
+                : "—"}
             </span>
           </div>
           <div>
@@ -149,7 +152,7 @@ export default function PasoCalculoSanitario({
               Clase RIDAA
             </span>
             <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
-              Clase {claseRIDAA || "1"}
+              {claseRIDAA ? `Clase ${claseRIDAA}` : "—"}
             </span>
           </div>
         </div>

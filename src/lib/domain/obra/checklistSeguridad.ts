@@ -62,6 +62,42 @@ export interface ResultadoChecklist {
   resumen: string;
 }
 
+/**
+ * Evento que deja un ítem que no cumple. No envía nada: queda persistido en el
+ * documento del checklist para que el panel de notificaciones —cuando exista—
+ * pueda leerlo sin recalcular ni interpretar el formulario.
+ */
+export interface EventoChecklistSeguridad {
+  tipo: "sso_checklist_no_cumple";
+  itemId: string;
+  texto: string;
+  accion: string;
+  fecha: string;
+  responsableUid: string;
+  responsableNombre: string;
+  leido: boolean;
+}
+
+export function construirEventosChecklist(
+  resultado: ResultadoChecklist,
+  contexto: {
+    fecha: string;
+    responsableUid: string;
+    responsableNombre: string;
+  },
+): EventoChecklistSeguridad[] {
+  return resultado.noCumplen.map((item) => ({
+    tipo: "sso_checklist_no_cumple",
+    itemId: item.id,
+    texto: item.texto.slice(0, 300),
+    accion: item.accion.slice(0, 300),
+    fecha: contexto.fecha,
+    responsableUid: contexto.responsableUid,
+    responsableNombre: contexto.responsableNombre.slice(0, 120),
+    leido: false,
+  }));
+}
+
 export function evaluarChecklistSeguridad(
   respuestas: RespuestasChecklist,
   items: readonly ItemChecklistSeguridad[] = ITEMS_CHECKLIST_SEGURIDAD,

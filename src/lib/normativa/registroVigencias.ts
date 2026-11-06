@@ -241,7 +241,10 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     fechaPublicacion: "2024-09-12",
     fechaVigencia: "2026-12-01",
     estado: "por_entrar_en_vigencia",
-    ultimaVerificacion: "2026-11-01",
+    // 06-11-2026: sigue rigiendo desde el 01-12-2026. El proyecto que la
+    // posterga (Boletín 18.623-07) fue aprobado por el Senado el 28-10-2026 y
+    // está en la Cámara; mientras no se publique, la fecha no cambia.
+    ultimaVerificacion: "2026-11-06",
     urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1206120",
     articulosCitados: [
       {
@@ -262,13 +265,13 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     organismoEmisor: "Ministerio de Vivienda y Urbanismo (MINVU)",
     fechaPublicacion: "1992-05-19",
     fechaVigencia: "1992-05-19",
-    estado: "verificar",
-    ultimaVerificacion: "2026-11-01",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-06",
     urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=8201",
     articulosCitados: [
       {
-        articulo: "Art. 4.1.10",
-        uso: "Exigencias de acondicionamiento térmico de la envolvente en viviendas.",
+        articulo: "Art. 4.1.10 (texto del DS N°15 V. y U., D.O. 27-05-2024, vigente desde 28-11-2025)",
+        uso: "Exigencias de acondicionamiento térmico de la envolvente por zona térmica A a I (NCh1079:2019). Fuente del cotejo: MINVU, «Nueva Reglamentación Térmica».",
       },
     ],
     especialidad: "termica",
@@ -302,13 +305,17 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     organismoEmisor: "Ministerio de Economía, Fomento y Reconstrucción / SEC",
     fechaPublicacion: "2007-11-13",
     fechaVigencia: "2008-05-13",
-    estado: "verificar",
-    ultimaVerificacion: "2026-11-01",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-06",
     urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=266555",
     articulosCitados: [
       {
         articulo: "Título III y IV",
         uso: "Trazado, dimensionamiento de tuberías, ventilación y evacuación de productos de la combustión.",
+      },
+      {
+        articulo: "Arts. 23 y 45.4 (modificados por D. N°13/2026 de Energía, D.O. 10-08-2026)",
+        uso: "Tuberías multicapa con capa central de aluminio: manual del fabricante, instalación y dimensionamiento según el fabricante.",
       },
     ],
     especialidad: "gas",
@@ -322,13 +329,39 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     organismoEmisor: "Instituto Nacional de Normalización (INN)",
     fechaPublicacion: "2007-06-20",
     fechaVigencia: "2007-06-20",
-    estado: "verificar",
-    ultimaVerificacion: "2026-11-01",
-    urlFuenteOficial: "https://www.inn.cl",
+    // Reemplazada como norma oficial por NCh 853:2021 desde el 27-11-2025
+    // (D.Ex. N°40 V. y U. 2025, D.O. 10-05-2025). Ver ficha nch-853-2021.
+    estado: "derogada",
+    ultimaVerificacion: "2026-11-06",
+    urlFuenteOficial:
+      "https://www.diariooficial.interior.gob.cl/publicaciones/2025/05/10/44145/01/2642356.pdf",
     articulosCitados: [
       {
         articulo: "Cláusulas 5 y 6",
         uso: "Fórmulas de cálculo de transmitancia térmica U para elementos constructivos complejos.",
+      },
+    ],
+    especialidad: "termica",
+  },
+  {
+    id: "nch-853-2021",
+    tipo: "norma_chilena",
+    denominacionOficial:
+      "Acondicionamiento térmico - Envolvente térmica de edificios - Métodos de cálculo",
+    numeroAnio: "NCh853:2021",
+    organismoEmisor: "Instituto Nacional de Normalización (INN) / declarada oficial por MINVU",
+    // Fecha de publicación en el Diario Oficial del decreto que la declara
+    // norma oficial (D.Ex. N°40 V. y U., 30-04-2025); rige desde 27-11-2025.
+    fechaPublicacion: "2025-05-10",
+    fechaVigencia: "2025-11-27",
+    estado: "vigente",
+    ultimaVerificacion: "2026-11-06",
+    urlFuenteOficial:
+      "https://www.diariooficial.interior.gob.cl/publicaciones/2025/05/10/44145/01/2642356.pdf",
+    articulosCitados: [
+      {
+        articulo: "Métodos de cálculo",
+        uso: "Cálculo de resistencias y transmitancias térmicas U de los elementos de la envolvente (motor térmico y memoria).",
       },
     ],
     especialidad: "termica",

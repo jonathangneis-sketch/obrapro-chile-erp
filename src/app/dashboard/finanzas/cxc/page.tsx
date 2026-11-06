@@ -25,6 +25,8 @@ import {
 } from "@/lib/domain/finanzas/notasAjuste";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
+import { AgingSaldos } from "@/components/finanzas/AgingSaldos";
+import { calcularAgingSaldos } from "@/lib/domain/finanzas/agingSaldos";
 
 // Fila normalizada — une facturas emitidas manuales (finanzas_facturacion)
 // y EDPs de proyecto aprobados por el mandante (cuentas_por_cobrar, via
@@ -214,6 +216,20 @@ function CxcModule() {
     };
   }, [todas]);
 
+  const aging = useMemo(
+    () =>
+      calcularAgingSaldos(
+        todas
+          .filter((f) => !f.cobrado)
+          .map((f) =>
+            f.origen === "Factura"
+              ? { monto: f.monto, fechaVencimiento: f.fecha }
+              : { monto: f.monto, fechaEmision: f.fecha },
+          ),
+      ),
+    [todas],
+  );
+
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
@@ -265,6 +281,13 @@ function CxcModule() {
           }
         />
       </div>
+
+      {aging.cantidad > 0 && (
+        <AgingSaldos
+          titulo="Antigüedad de cuentas por cobrar"
+          resumen={aging}
+        />
+      )}
 
       <div className="relative w-full @md:w-96">
         <Search

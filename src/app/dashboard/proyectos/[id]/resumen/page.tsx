@@ -17,18 +17,19 @@
 import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Activity, ArrowRight, Building2, CalendarDays, Gauge, MapPin, ShieldAlert, Timer, TrendingUp, Users, Wallet } from "lucide-react";
+import { Activity, ArrowRight, Building2, CalendarDays, Gauge, MapPin, ShieldAlert, Timer, TrendingDown, TrendingUp, Users, Wallet } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useFichaObra } from "@/hooks/useFichaObra";
 import { useIndicadoresEVM } from "@/hooks/useIndicadoresEVM";
 import { leerDesviacionEVM } from "@/lib/domain/proyectos/desviacionEVM";
 import { FranjaKpi, type CeldaKpi } from "@/components/rrhh/hub/HubRrhh";
-import { AccesosObra, AlertasObra, CostoObra, FichaTecnica } from "@/components/proyectos/ficha/FichaObraPartes";
+import { AccesosObra, AlertasObra, CostoObra, FichaTecnica, ProximosHitosObra } from "@/components/proyectos/ficha/FichaObraPartes";
 import { ACCESOS_MAS_OBRA, ACCESOS_PRINCIPALES_OBRA } from "@/lib/proyectos/accesosObra";
-import { B2BBadge } from "@/components/b2b";
+import { B2BBadge, B2BPanel } from "@/components/b2b";
 import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { formatMoneda } from "@/lib/utils/formatoMoneda";
+import { formatIndiceEVM } from "@/lib/formato";
 
 const tonoFase = (fase: FaseProyecto) =>
   fase === "ejecucion" || fase === "recepcion" ? "plan" : fase === "estudio" ? "pro" : fase === "pausado" ? "alerta" : "neutro";
@@ -49,7 +50,7 @@ export default function FichaObraPage() {
   if (!f.proyecto) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center p-4">
-        <div className="w-full max-w-[420px] border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 text-center">
+        <B2BPanel relleno="amplio" className="w-full max-w-[420px] text-center">
           <ShieldAlert size={28} className="mx-auto mb-4 text-[var(--primary)]" />
           <h1 className="mb-3 text-2xl">Obra no disponible</h1>
           <p className="mb-6 text-[13px] text-[var(--text-secondary)]">
@@ -61,7 +62,7 @@ export default function FichaObraPage() {
           >
             Ver todas las obras <ArrowRight size={14} />
           </Link>
-        </div>
+        </B2BPanel>
       </div>
     );
   }
@@ -79,7 +80,12 @@ export default function FichaObraPage() {
       icono: TrendingUp,
       valor: p.avance !== null ? `${Math.round(p.avance)}%` : "—",
       etiqueta: "Avance",
-      detalle: plazo?.pct != null ? `Plazo ${plazo.pct}% · ${plazo.texto}` : plazo?.texto ?? "Sin fechas",
+      detalle:
+        evm.kpis && !evm.kpis.sinProgramacion
+          ? `Planificado ${Math.round(evm.kpis.avancePlaneado)}% · ${plazo?.texto ?? "Sin plazo"}`
+          : plazo?.pct != null
+            ? `Plazo ${plazo.pct}% · ${plazo.texto}`
+            : plazo?.texto ?? "Sin fechas",
       alerta: atraso,
     },
     {
@@ -102,7 +108,7 @@ export default function FichaObraPage() {
 
   // Valor ganado: CPI (costo) y SPI (plazo) con alerta bajo el umbral de gestión (5 %).
   const lecturaEVM = evm.kpis ? leerDesviacionEVM(evm.kpis) : null;
-  const fmtIndice = (v: number | null | undefined) => (v != null ? v.toFixed(2).replace(".", ",") : "—");
+  const fmtIndice = formatIndiceEVM;
   const kpisEVM: CeldaKpi[] = [
     {
       href: `${base}/ejecucion`,
@@ -126,6 +132,21 @@ export default function FichaObraPage() {
       valor: evm.kpis && !evm.kpis.sinPresupuesto ? formatMoneda(Math.round(evm.kpis.valorGanado), p.moneda) : "—",
       etiqueta: "Valor ganado",
       detalle: evm.kpis && !evm.kpis.sinPresupuesto ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), p.moneda)}` : "Sin presupuesto",
+    },
+    {
+      href: `${base}/finanzas`,
+      icono: evm.kpis?.margenProyectadoPct != null && evm.kpis.margenProyectadoPct < 0 ? TrendingDown : TrendingUp,
+      valor: evm.cargando
+        ? "…"
+        : evm.kpis?.margenProyectadoPct != null
+          ? `${evm.kpis.margenProyectadoPct > 0 ? "+" : ""}${evm.kpis.margenProyectadoPct.toLocaleString("es-CL")}%`
+          : "—",
+      etiqueta: "Margen proyectado",
+      detalle:
+        evm.kpis?.eac != null
+          ? `Costo est. ${formatMoneda(evm.kpis.eac, p.moneda)}`
+          : "Sin datos EVM",
+      alerta: evm.kpis?.margenProyectadoPct != null && evm.kpis.margenProyectadoPct < -5,
     },
   ];
 
@@ -172,8 +193,9 @@ export default function FichaObraPage() {
           </div>
 
           <div className="contents @5xl:col-start-2 @5xl:row-span-3 @5xl:row-start-1 @5xl:block @5xl:space-y-6">
-            <div className="order-2 min-w-0">
+            <div className="order-2 min-w-0 space-y-4">
               <AlertasObra proyectoId={id} alertas={f.alertas} cargando={f.cargando} />
+              <ProximosHitosObra proyectoId={id} hitos={evm.kpis?.proximosHitos ?? []} cargando={evm.cargando} />
             </div>
             <div className="order-5 min-w-0">
               <FichaTecnica

@@ -10,6 +10,14 @@ import { planLimits } from "@/types/billing";
 
 const MAX_INPUT_CHARS = 8_000;
 
+/**
+ * Modelo efectivo de esta ruta (env `ANTHROPIC_MODEL` o el default). Mismo
+ * patrón que `modeloActual()` en `@/lib/ai/asistentes/gemini`: el identificador
+ * nunca queda fijo en el código de la llamada.
+ */
+const MODELO_ANTHROPIC =
+  process.env.ANTHROPIC_MODEL?.trim() || "claude-haiku-4-5-20251001";
+
 const SYSTEM_PROMPTS: Record<string, string> = {
   memoria: `Eres un ingeniero revisor senior especializado en instalaciones de edificios en Chile.
 Tu tarea es revisar memorias de cálculo técnicas con enfoque en:
@@ -173,7 +181,7 @@ export async function POST(req: NextRequest) {
         "x-api-key": apiKey,
       },
       body: JSON.stringify({
-        model: "claude-haiku-4-5-20251001",
+        model: MODELO_ANTHROPIC,
         max_tokens: 2048,
         stream: true,
         system: systemPrompt,

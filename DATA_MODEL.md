@@ -72,13 +72,24 @@ admin/Cloud Functions.
 - `trabajadores.aniosTrabajoPrevios` (0-10) y `aniosTrabajoPreviosRespaldo`:
   años acreditados con otros empleadores para el feriado progresivo (Art. 68).
 - Finanzas: `finanzas_facturacion` (facturas emitidas y recibidas; `origen` distingue
-  factura real, CxP provisoria de recepción de OC `recepcion_oc` y obligaciones de
-  nómina `nomina` — estas dos últimas nunca entran al Libro de Compras),
+  factura real, CxP provisoria de recepción de OC `recepcion_oc`, obligaciones de
+  nómina `nomina` — estas dos últimas nunca entran al Libro de Compras — y borradores
+  de factura de venta creados desde un EDP aprobado `edp`, cuyo `estadoDTE` queda
+  ausente hasta que el usuario confirma la emisión electrónica),
   `finanzas_notas_dte` (notas de crédito/débito DTE 61/56, campo `ambito`
   `compras|ventas` derivado de la factura referenciada; nunca se borran, solo se
   anulan), `cuentas_por_cobrar`, `finanzas_cuentas_bancarias`,
   `finanzas_movimientos_bancarios`. Los Libros de Compras y Ventas NO son colección:
   se calculan al vuelo (`@/lib/domain/finanzas/libroComprasVentas`).
+- **Antigüedad de saldos y proyección de caja** (nov-2026).
+  `@/lib/domain/finanzas/agingSaldos` agrupa CxC/CxP pendientes en tramos
+  (corriente, 1–30, 31–60, 61–90 y más de 90 días) usando el vencimiento explícito
+  o, si falta, la emisión + 30 días corridos (Ley 21.131). Los documentos sin fecha
+  válida se informan aparte y nunca se descartan; las pantallas de CxC y CxP muestran
+  ese aging. En flujo de caja, la nómina estimada sin CxP real se marca
+  `esProyectado: true` **solo en memoria** (no se persiste): el gráfico separa el
+  saldo con documentos reales del saldo que incluye la estimación, y la tabla marca
+  la fila como «Estimada».
 - **Perfil de empresa en `organizaciones/{orgId}`** (oct-2026). Además de
   razón social, RUT, giro y domicilio: `representanteLegal`, `rutRepresentanteLegal`,
   `cargoRL`, `organismoLey16744` (`achs|museg|ist|isl`), `tasaCotizacionAdicional`
@@ -129,6 +140,19 @@ admin/Cloud Functions.
     tercero. Anular en ObraPro NO anula el DTE ante el SII: se hace con una nota
     de crédito. Si la emisión es incierta (timeout) el documento queda `emitiendo`
     y se reintenta con la MISMA clave.
+  - **EDP aprobado → borrador de factura**: `edpFacturacionActions.ts` crea el
+    documento `finanzas_facturacion/dte_edp_{projectId}_{edpId}` en una transacción
+    (idempotente: dos clics no duplican), marca el EDP `facturado` y guarda el
+    borrador completo en `borradorDTE`. **No emite**: `estadoDTE` queda ausente y
+    `numeroFactura` es `EDP-{n}`. La emisión es un segundo paso explícito del
+    usuario desde el mismo modal o desde Facturación (botón «Emitir DTE»), que
+    llama a `/api/integraciones/sii-dte` con `facturaId` y la misma clave.
+  - **Retención de garantía del EDP**: `montoRetencionGarantia` se descuenta del
+    líquido, no de la base de IVA. La devolución al cierre se registra manualmente
+    desde el EDP (roles de facturación) en `retencionDevuelta`,
+    `fechaDevolucionRetencion` (YYYY-MM-DD) y `devueltaPor` (UID), con
+    `devolverRetencionEdpAction` (transaccional e idempotente). ObraPro no fija
+    plazos ni genera el acta: solo deja el hecho auditado.
 - **Cuota mensual de IA de los Asistentes de obra** (oct-2026):
   `organizaciones/{orgId}/uso_ia/{yyyy-mm}` (el id es el mes calendario en hora de
   Chile, `America/Santiago`). Es el medidor del límite `iaConsultasMes` de
@@ -171,7 +195,12 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   fecha local de Chile. La escritura se realiza por
   `PUT /api/proyectos/{id}/partes-diarios/{fecha}` con transacción: sustituye el
   borrador y aplica solo la diferencia entre `avance[].cantidadHoy` anterior y
-  nuevo a `presupuesto_partidas/{partidaId}.cantidadEjecutada`. Repetir el mismo
+  nuevo a `presupuesto_partidas/{partidaId}.cantidadEjecutada`. En la misma
+  transacción se sincroniza `presupuesto_partidas/{partidaId}.avancePct` con
+  `cantidadEjecutada / cantidad × 100` (acotado 0–100; se omite si la partida no
+  tiene cantidad de contrato). `cantidadEjecutada` es el datum que leen EDP y el
+  reporte semanal; `avancePct` es el que leen EVM y la curva S, así que ambos
+  salen del mismo guardado. Repetir el mismo
   guardado no duplica avance; quitar o reducir una línea revierte la diferencia.
   Estados `borrador → cerrado`; el cierre asigna número por proyecto, snapshot
   de obra y empresa, responsable (`uid`, nombre, RUT, cargo), hora de servidor,
@@ -218,6 +247,12 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   tierra, cargas especiales (IRVE/Solar FV). Fase 1 = solo tipos + CRUD +
   store; el motor de cálculo y la migración de la UI existente
   (`electrico/page.tsx`) quedan para Fase 2+ — ver el doc de arquitectura.
+- `checklists_seguridad/{YYYY-MM-DD}` — checklist SSO de inicio de jornada, uno
+  por día y obra. Guarda `respuestas`, `hayAlerta`, `noCumplen`, responsable y
+  `eventos[]`. Cada ítem «no cumple» deja un `EventoChecklistSeguridad`
+  (`tipo: "sso_checklist_no_cumple"`, ítem, acción correctiva, fecha,
+  responsable y `leido: false`) listo para que un panel de notificaciones lo
+  consuma; guardar el checklist no envía ningún aviso automático.
 - `herramientas/mecanica-suelos` — estado del estudio geotécnico del proyecto,
   guardado por `estadoHerramientaService` con historial. `tensionAdmisibleKNm2`,
   `referenciaInforme`, `fechaInforme` (ISO `YYYY-MM-DD`) y
