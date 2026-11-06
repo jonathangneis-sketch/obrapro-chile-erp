@@ -169,7 +169,7 @@ export default function VerificacionCondensacion({
       transition={{ duration: 0.175 }}
       style={{
         marginTop: 10,
-        border: `1px solid ${riesgo ? "var(--danger, #D64545)" : faltanMu ? "var(--warning, #C77700)" : "var(--border-default)"}`,
+        border: `1px solid ${riesgo ? "var(--status-error)" : faltanMu ? "var(--status-warning)" : "var(--border-default)"}`,
         borderRadius: 8,
         background: "var(--bg-elevated)",
         overflow: "hidden",
@@ -273,17 +273,17 @@ export default function VerificacionCondensacion({
           padding: "10px 12px",
           borderTop: "1px solid var(--border-subtle)",
           background: riesgo
-            ? "color-mix(in srgb, var(--danger, #D64545) 8%, transparent)"
+            ? "color-mix(in srgb, var(--status-error) 8%, transparent)"
             : faltanMu
-              ? "color-mix(in srgb, var(--warning, #C77700) 8%, transparent)"
-              : "color-mix(in srgb, var(--success, #2E9E6B) 8%, transparent)",
+              ? "color-mix(in srgb, var(--status-warning) 8%, transparent)"
+              : "color-mix(in srgb, var(--status-success) 8%, transparent)",
         }}
       >
         {riesgo ? (
           <AlertTriangle
             size={14}
             style={{
-              color: "var(--danger, #D64545)",
+              color: "var(--status-error)",
               flexShrink: 0,
               marginTop: 1,
             }}
@@ -292,7 +292,7 @@ export default function VerificacionCondensacion({
           <Info
             size={14}
             style={{
-              color: "var(--warning, #C77700)",
+              color: "var(--status-warning)",
               flexShrink: 0,
               marginTop: 1,
             }}
@@ -301,7 +301,7 @@ export default function VerificacionCondensacion({
           <CheckCircle2
             size={14}
             style={{
-              color: "var(--success, #2E9E6B)",
+              color: "var(--status-success)",
               flexShrink: 0,
               marginTop: 1,
             }}
@@ -355,14 +355,14 @@ export default function VerificacionCondensacion({
             borderTop: "1px solid var(--border-subtle)",
             background: superficial.cumple
               ? "transparent"
-              : "color-mix(in srgb, var(--warning, #C77700) 8%, transparent)",
+              : "color-mix(in srgb, var(--status-warning) 8%, transparent)",
           }}
         >
           {superficial.cumple ? (
             <CheckCircle2
               size={14}
               style={{
-                color: "var(--success, #2E9E6B)",
+                color: "var(--status-success)",
                 flexShrink: 0,
                 marginTop: 1,
               }}
@@ -371,7 +371,7 @@ export default function VerificacionCondensacion({
             <AlertTriangle
               size={14}
               style={{
-                color: "var(--warning, #C77700)",
+                color: "var(--status-warning)",
                 flexShrink: 0,
                 marginTop: 1,
               }}

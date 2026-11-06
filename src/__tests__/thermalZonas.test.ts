@@ -55,3 +55,40 @@ describe("Zona desde comuna", () => {
     expect(getZonaFromComuna("").zona).toBeNull();
   });
 });
+
+/**
+ * Tabla 1, Art. 4.1.10 OGUC (uso residencial), texto oficial BCN, DS N°15
+ * V. y U., versión vigente desde 28-11-2025 (idNorma 1203817), leída el
+ * 6-nov-2026. Columnas U (W/m²K): techumbre, muros perimetrales, piso
+ * ventilado, puertas opacas ("---" = sin exigencia).
+ */
+const TABLA_1_OFICIAL: Record<ZonaTermicaLetra, [number, number, number, number | null]> = {
+  A: [0.84, 2.1, 3.6, null],
+  B: [0.47, 0.8, 0.7, 1.7],
+  C: [0.47, 0.8, 0.87, 1.7],
+  D: [0.38, 0.8, 0.6, 1.7],
+  E: [0.33, 0.6, 0.6, 1.7],
+  F: [0.28, 0.45, 0.5, 1.7],
+  G: [0.28, 0.4, 0.39, 1.7],
+  H: [0.25, 0.3, 0.32, 1.7],
+  I: [0.25, 0.35, 0.32, 1.7],
+};
+
+describe("Las 9 zonas coinciden con la Tabla 1 oficial (BCN)", () => {
+  it.each(ZONAS)("zona %s", (zona) => {
+    const [techo, muro, piso, puerta] = TABLA_1_OFICIAL[zona];
+    const z = ZONAS_CLIMATICAS_OGUC[zona];
+    expect(z.techo).toBe(techo);
+    expect(z.muro).toBe(muro);
+    expect(z.pisoVentilado).toBe(piso);
+    expect(z.puertasOpacas).toBe(puerta);
+  });
+
+  it("la exigencia nunca se relaja de norte a sur en techumbre (A→I)", () => {
+    for (let i = 1; i < ZONAS.length; i++) {
+      expect(ZONAS_CLIMATICAS_OGUC[ZONAS[i]].techo).toBeLessThanOrEqual(
+        ZONAS_CLIMATICAS_OGUC[ZONAS[i - 1]].techo,
+      );
+    }
+  });
+});

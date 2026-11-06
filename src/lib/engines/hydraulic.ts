@@ -95,6 +95,38 @@ export interface ArranqueResult {
   warnings: string[];
 }
 
+/**
+ * Diámetro nominal (mm) con que se indexan las tablas de longitud equivalente
+ * (13, 19, 25, 32, 38, 50, 63, 75, 110 mm). Los nominales en pulgadas se
+ * llevan a esa serie (1/2" → 13, 3/4" → 19, 1" → 25 …); antes se tomaba el
+ * primer dígito del texto, así 3/4" se leía como 3 mm y 2" como 2 mm, y toda
+ * pieza especial se calculaba con la longitud de 13 mm.
+ * Si el texto trae la pulgada entre paréntesis (p. ej. '25 mm (3/4")'), manda
+ * la pulgada; si solo trae milímetros, se usan esos milímetros.
+ */
+const SERIE_PULGADAS_MM: Record<string, number> = {
+  "1/2": 13,
+  "3/4": 19,
+  "1": 25,
+  "1 1/4": 32,
+  "1 1/2": 38,
+  "2": 50,
+  "2 1/2": 63,
+  "3": 75,
+  "4": 110,
+};
+
+export function diametroNominalAMm(nominal: string, respaldoMm: number): number {
+  const pulgada = nominal.match(/(\d+(?:\s+\d+\/\d+)?|\d+\/\d+)\s*"/);
+  if (pulgada) {
+    const mm = SERIE_PULGADAS_MM[pulgada[1].replace(/\s+/g, " ").trim()];
+    if (mm !== undefined) return mm;
+  }
+  const milimetros = nominal.match(/(\d+(?:[.,]\d+)?)\s*mm/i);
+  if (milimetros) return Math.round(parseFloat(milimetros[1].replace(",", ".")));
+  return respaldoMm;
+}
+
 export class HydraulicEngine {
   /**
    * Calculates Probable Maximum Flow (QMP) using the deterministic RIDDA formula:
@@ -466,14 +498,17 @@ export class HydraulicEngine {
           tub.material === t.material &&
           tub.diametroNominal === t.diametroNominal,
       );
-      const diametroInteriorMm = tuberia ? tuberia.diametroInteriorMm : 15; // default fallback
+      // Sin la tubería en el catálogo no hay diámetro interior oficial: se usa
+      // 15 mm solo para no cortar la cadena de presiones, y el tramo queda
+      // marcado "verificar" (nunca se presenta como cumplimiento).
+      const diametroInteriorMm = tuberia ? tuberia.diametroInteriorMm : 15;
 
       // ── Método de Longitud Equivalente (RIDAA) ──
       // Extract nominal diameter in mm from the diametroNominal string for fitting lookup
-      const nominalMmMatch = t.diametroNominal.match(/(\d+)/);
-      const nominalMmForFittings = nominalMmMatch
-        ? parseInt(nominalMmMatch[1])
-        : Math.round(diametroInteriorMm);
+      const nominalMmForFittings = diametroNominalAMm(
+        t.diametroNominal,
+        Math.round(diametroInteriorMm),
+      );
       const longitudEquivalenteM = this.calculateEquivalentLength(
         t.fittings,
         nominalMmForFittings,
@@ -494,6 +529,11 @@ export class HydraulicEngine {
       );
 
       const warnings: string[] = [];
+      if (!tuberia) {
+        warnings.push(
+          `VERIFICAR: la tubería ${t.material} ${t.diametroNominal} no figura en el catálogo; el diámetro interior (15 mm) es provisional y el tramo no acredita cumplimiento.`,
+        );
+      }
       // Velocidad máxima según NCh 2485 Art. 5.1.1 / RIDDA (confirmado cálculos normativos ObraPro)
       const maxVel = LIMITES_HIDRAULICOS.velocidadMaxInteriorMs; // 2.0 m/s interior
       if (velocidad > maxVel) {
