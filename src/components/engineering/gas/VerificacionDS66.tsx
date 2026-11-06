@@ -461,7 +461,7 @@ export default function VerificacionDS66({
               type="checkbox"
               checked={interior}
               onChange={(e) => setInterior(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--primary)]"
+              className="h-6 w-6 shrink-0 accent-[var(--primary)]"
             />
             Red de polietileno dentro de edificio
           </label>
@@ -470,7 +470,7 @@ export default function VerificacionDS66({
               type="checkbox"
               checked={enterrada}
               onChange={(e) => setEnterrada(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--primary)]"
+              className="h-6 w-6 shrink-0 accent-[var(--primary)]"
             />
             Polietileno enterrado
           </label>

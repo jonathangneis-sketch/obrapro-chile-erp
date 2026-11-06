@@ -133,7 +133,7 @@ export function TermicoPdfDocument({
   const uMax = avgLim !== null ? `${fNum(avgLim, 2)} W/m²K` : "-";
 
   const filasConcl: React.ReactNode[][] = [
-    ["U promedio envolvente", uTotal, "NCh 853:2007"],
+    ["U promedio envolvente", uTotal, "NCh 853:2021"],
     ["U máximo admisible de referencia", uMax, `OGUC Art. 4.1.10 (Zona ${zona})`],
     ["Estado general del diseño", cumpleGlobal ? "CUMPLE" : "SUPERA LÍMITE", "OGUC Art. 4.1.10"],
   ];

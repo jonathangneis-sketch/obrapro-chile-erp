@@ -19,16 +19,16 @@ export const colsNormativaTermica: ColumnaTabla[] = [
 
 export const filasNormativaTermica: string[][] = [
   [
-    "OGUC Art. 4.1.10",
-    "Exigencias de acondicionamiento térmico para envolvente: techumbres, muros exteriores, pisos ventilados y ventanas.",
+    "OGUC Art. 4.1.10 (DS N°15 V. y U.)",
+    "Exigencias de acondicionamiento térmico para envolvente: techumbres, muros exteriores, pisos ventilados y superficie vidriada. Vigente desde 28-11-2025.",
   ],
   [
-    "NCh 853:2007",
+    "NCh 853:2021",
     "Acondicionamiento térmico — Cálculo de resistencias y transmitancias térmicas ponderadas (U = 1 / Rt).",
   ],
   [
-    "NCh 1079:2008",
-    "Zonificación climático habitacional de Chile (Zonas térmicas A a I).",
+    "NCh 1079:2019",
+    "Zonificación climática y térmica para el diseño de edificaciones (zonas térmicas A a I).",
   ],
   [
     "NCh 3117 / NCh 3137",

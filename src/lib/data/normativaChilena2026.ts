@@ -280,23 +280,24 @@ export const NORMATIVA_CHILENA_2026: Normativa[] = [
     categoria: "Térmico",
     organismo: "MINVU",
     descripcion:
-      "Requisitos mínimos de aislación según zona climática (1–7): transmitancia máxima (U en W/m²K) de muros, techos, pisos y ventanas. Certificado exigido para permiso de edificación.",
-    vigencia: "Actualización 2022 MINVU",
+      "Exigencias de acondicionamiento térmico de la envolvente por zona térmica (A a I, NCh1079:2019): transmitancia máxima de techos, muros y pisos ventilados, y superficie vidriada máxima según zona, orientación y U de la ventana.",
+    vigencia: "DS N°15 (V. y U.), D.O. 27-05-2024; vigente desde 28-11-2025",
     estado: "Vigente",
-    url_oficial: "https://www.minvu.gob.cl",
+    url_oficial: "https://www.minvu.gob.cl/nueva-reglamentacion-termica/",
     modulo_obrapro: "Motor Térmico (OGUC)",
     notas_2026:
-      "La RS MINVU 3E/2022 endurece los valores U máximos para viviendas y exige certificación por organismo competente. Zonas 6-7 tienen requisitos más estrictos desde 2023.",
+      "La actualización pasó de 7 a 9 zonas térmicas (A a I). Verificado el 06-11-2026 contra MINVU. Res. Ex. N°1.802 (V. y U.), D.O. 03-12-2025, fija las condiciones del cálculo de condensación (NCh1973).",
   },
   {
     id: "nch853",
-    codigo: "NCh 853:2007",
-    titulo: "Acondicionamiento Térmico — Envolvente Térmica de Edificios",
+    codigo: "NCh 853:2021",
+    titulo: "Acondicionamiento Térmico — Envolvente Térmica de Edificios — Métodos de cálculo",
     categoria: "Térmico",
     organismo: "INN",
     descripcion:
-      "Cálculo de transmitancia térmica (U), condensación superficial e intersticial, y puentes térmicos. Base del cálculo de envolvente en ObraPro.",
-    vigencia: "2007",
+      "Cálculo de resistencias y transmitancias térmicas (U) de elementos de la envolvente. Base del cálculo de envolvente en ObraPro.",
+    vigencia:
+      "Oficial desde 27-11-2025 (D.Ex. N°40 V. y U., D.O. 10-05-2025); reemplaza a NCh853 Of.2007",
     estado: "Vigente",
   },
   {

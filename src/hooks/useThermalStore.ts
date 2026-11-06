@@ -122,6 +122,8 @@ interface ThermalStore {
   // ── Inputs ─────────────────────────────────────────────────────────────────
   comuna: string;
   zonaTermica: ZonaTermicaLetra;
+  /** true si la comuna elegida no está en el catálogo y la zona es manual. */
+  zonaSinCatalogo: boolean;
   isPDA: boolean;
   elementos: ElementoTermico[];
 
@@ -186,6 +188,7 @@ export const useThermalStore = create<ThermalStore>((set, get) => ({
   // ── Estado inicial ──────────────────────────────────────────────────────
   comuna: "Santiago",
   zonaTermica: "D",
+  zonaSinCatalogo: false,
   isPDA: false,
   elementos: ELEMENTOS_INICIALES,
   resultado: null,
@@ -193,10 +196,17 @@ export const useThermalStore = create<ThermalStore>((set, get) => ({
   // ── Configuración ────────────────────────────────────────────────────────
   setComuna: (c) => {
     const { zona, isPDA } = getZonaFromComuna(c);
-    set({ comuna: c, zonaTermica: zona, isPDA });
+    // Comuna fuera del catálogo: se conserva la zona elegida y se avisa;
+    // no se asume ninguna zona por defecto.
+    set({
+      comuna: c,
+      zonaTermica: zona ?? get().zonaTermica,
+      zonaSinCatalogo: zona === null,
+      isPDA,
+    });
   },
 
-  setZonaManual: (z) => set({ zonaTermica: z }),
+  setZonaManual: (z) => set({ zonaTermica: z, zonaSinCatalogo: false }),
 
   setIsPDA: (v) => set({ isPDA: v }),
 
@@ -384,6 +394,7 @@ export const useThermalStore = create<ThermalStore>((set, get) => ({
       resultado: null,
       comuna: "Santiago",
       zonaTermica: "D",
+      zonaSinCatalogo: false,
       isPDA: false,
     }),
 }));

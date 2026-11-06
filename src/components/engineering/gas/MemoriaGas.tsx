@@ -1641,8 +1641,9 @@ export default function MemoriaGas({
                               }
                               style={{
                                 accentColor: "var(--status-error)",
-                                width: 13,
-                                height: 13,
+                                // Mínimo táctil 24 px (auditoría responsive).
+                                width: 24,
+                                height: 24,
                                 cursor: "pointer",
                               }}
                             />
@@ -1713,7 +1714,8 @@ export default function MemoriaGas({
                                     "1px solid var(--border-default)",
                                   outline: "none",
                                   fontFamily: "monospace",
-                                  fontSize: 10,
+                                  fontSize: 11,
+                                  minHeight: 24,
                                   textAlign: "right",
                                   color: "var(--text-primary)",
                                 }}
@@ -1741,9 +1743,10 @@ export default function MemoriaGas({
                                   background: "transparent",
                                   border: "1px solid var(--border-subtle)",
                                   borderRadius: 4,
-                                  fontSize: 9.5,
+                                  fontSize: 11,
+                                  minHeight: 24,
                                   color: "var(--text-primary)",
-                                  padding: "1px 4px",
+                                  padding: "2px 4px",
                                 }}
                               >
                                 <option value="DIRECTA">Directa</option>
@@ -1791,7 +1794,8 @@ export default function MemoriaGas({
                                     "1px solid var(--border-default)",
                                   outline: "none",
                                   fontFamily: "monospace",
-                                  fontSize: 10,
+                                  fontSize: 11,
+                                  minHeight: 24,
                                   textAlign: "right",
                                   color: "var(--text-primary)",
                                 }}

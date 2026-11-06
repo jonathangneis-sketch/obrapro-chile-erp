@@ -36,7 +36,9 @@ export const zonasTermicas: ZonaTermicaComuna[] = [
   { comuna: "Ovalle", region: "Coquimbo", zonaOGUC: 2, zonaPDA: "C" },
   { comuna: "Calama", region: "Antofagasta", zonaOGUC: 2, zonaPDA: "B" },
   // Zona 3 — PDA C/D
-  { comuna: "Valparaíso", region: "Valparaíso", zonaOGUC: 3, zonaPDA: "D" },
+  // Valparaíso es localidad representativa de la Zona C en MINVU-DITEC,
+  // «Actualización RT» (nov-2025): «C Coquimbo Valparaíso». Antes decía D.
+  { comuna: "Valparaíso", region: "Valparaíso", zonaOGUC: 3, zonaPDA: "C" },
   { comuna: "Viña del Mar", region: "Valparaíso", zonaOGUC: 3, zonaPDA: "D" },
   { comuna: "Quilpué", region: "Valparaíso", zonaOGUC: 3, zonaPDA: "D" },
   { comuna: "Santiago", region: "Metropolitana", zonaOGUC: 3, zonaPDA: "D" },

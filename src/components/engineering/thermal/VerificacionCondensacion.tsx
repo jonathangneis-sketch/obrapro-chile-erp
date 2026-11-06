@@ -145,6 +145,7 @@ export default function VerificacionCondensacion({
 
   const inputStyle: React.CSSProperties = {
     width: 52,
+    minHeight: 24, // mínimo táctil (auditoría responsive)
     padding: "3px 6px",
     fontSize: 10.5,
     fontFamily: "var(--font-mono, monospace)",
