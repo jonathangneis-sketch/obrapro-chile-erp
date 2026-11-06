@@ -14,16 +14,36 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          # Next.js 16 exige Node >= 20.9 (ver next/package.json "engines"); con
+          # Node 18 "next build" aborta de inmediato y el job falla en ~2 min
+          # sin llegar a correr ningún test. Alinear con ci.yml / firebase-rules.yml.
+          node-version: '20'
+          cache: 'npm'
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
+      - name: Build (Next.js)
+        run: npm run build --if-present
+        env:
+          # Mismos placeholders que ci.yml: sin esto "next build" falla al
+          # compilar los imports de Firebase en el cliente cuando no hay Secrets.
+          SKIP_ENV_VALIDATION: "1"
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'ci-placeholder' }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'ci-placeholder' }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
       - name: Start app (staging)
         run: |
-          npm run build --if-present
-          npm run start & 
-          sleep 3
+          npm run start &
+          npx --yes wait-on -t 60000 http://localhost:3000 || (echo "El servidor no respondió en 60s" && exit 1)
       - name: Run Playwright tests
         env:
           E2E_BASE_URL: http://localhost:3000
