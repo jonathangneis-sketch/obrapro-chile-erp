@@ -91,6 +91,7 @@ import { projectService } from "@/lib/services/projectService";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { formatNumeroCL } from "@/lib/formato";
 import {
   completarFaltantesSanitario,
   confirmarPropuestaSanitario,
@@ -1085,7 +1086,7 @@ export default function MemoriaSanitaria({
           </h3>
           <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase text-muted">
+            <label className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
               Tipo de Edificación
             </label>
             <select
@@ -1102,7 +1103,7 @@ export default function MemoriaSanitaria({
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase text-muted">
+            <label className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
               Personas/Usuarios
             </label>
             <input
@@ -1118,7 +1119,7 @@ export default function MemoriaSanitaria({
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-mono font-bold uppercase text-muted">
+            <label className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)]">
               Dotación (L/hab/día)
             </label>
             <input
@@ -1138,7 +1139,7 @@ export default function MemoriaSanitaria({
               Consumo Diario Total
             </p>
             <p className="text-3xl font-black text-[var(--bg-surface)] break-all">
-              {consumoDiarioTotal > 0 ? consumoDiarioTotal.toLocaleString("es-CL") : "—"}{" "}
+              {consumoDiarioTotal > 0 ? formatNumeroCL(consumoDiarioTotal) : "—"}{" "}
               <span className="text-sm font-mono text-[var(--text-muted)]">
                 L/día
               </span>
@@ -1168,7 +1169,7 @@ export default function MemoriaSanitaria({
             key={t}
             onClick={() => setActiveNetwork(t)}
             className={cn(
-              "shrink-0 whitespace-nowrap px-4 @md:px-6 py-3 text-[11px] font-black uppercase transition-all",
+              "shrink-0 whitespace-nowrap px-4 @md:px-6 py-3 text-[11px] font-black uppercase transition-colors",
               index !== 2 && "border-r-4 border-[var(--text-primary)]",
               t === activeNetwork
                 ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
@@ -1264,9 +1265,9 @@ export default function MemoriaSanitaria({
           </div>
         ) : (
           <div className="lg:col-span-12 space-y-6">
-            <div className="bg-surface border border-default rounded-xl p-2 md:p-3 shadow-card overflow-x-auto">
-              <div className="flex flex-wrap items-end gap-3 mb-5 pb-4 border-b border-subtle">
-                <h3 className="text-xs font-black text-primary uppercase tracking-wide">
+            <div className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 md:p-3 overflow-x-auto">
+              <div className="flex flex-wrap items-end gap-3 mb-5 pb-4 border-b border-[var(--border-subtle)]">
+                <h3 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-wide">
                   Cámaras de Inspección — Alcantarillado
                 </h3>
                 <label className="flex flex-col gap-1">
@@ -1288,14 +1289,16 @@ export default function MemoriaSanitaria({
                     className="w-32 border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                   />
                 </label>
-                <button
+                <B2BButton
+                  icon={Plus}
+                  tamano="sm"
                   onClick={() =>
                     setSewerCamaras((prev) => [...prev, buildDefaultCamara()])
                   }
-                  className="ml-auto flex items-center gap-2 px-4 py-2.5 bg-[var(--status-success)] text-[var(--bg-surface)] rounded-xl text-[9.5px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
+                  className="ml-auto"
                 >
-                  <Plus size={12} /> Agregar Cámara
-                </button>
+                  Agregar cámara
+                </B2BButton>
               </div>
               <div className="overflow-x-auto">
                 <div className="min-w-[640px]">

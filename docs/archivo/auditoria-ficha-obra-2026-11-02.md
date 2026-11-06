@@ -455,17 +455,149 @@ herramientas legacy, gate Pro, sin consumidor en la UI) tenía
 proveedor central queda declarado como pendiente (exige prueba real de
 streaming contra el proveedor).
 
-### Responsive de esta continuación (2026-11-05)
+### Continuación (2026-11-06): «que no se descompague» — Ingeniería
 
-Para Permisos se montó una ruta temporal pública (`/login/permisos-preview`)
-con `EncabezadoPagina`, los 4 KPI, tres `TarjetaTramite` (uno expandido con el
-formulario completo) y la base normativa, con datos representativos y sin
-Firestore: **pasó 16/16** en los 8 tamaños (320–1920 px) en claro y oscuro. La
-ruta se eliminó antes del commit. Nota operativa: en Git Bash,
-`RESP_SOLO=/login/...` llega a Node convertido a ruta de Windows
-(`C:/Program Files/Git/login/...`) y la auditoría reporta «No tests found»;
-se corrige con `MSYS_NO_PATHCONV=1`. Las pantallas autenticadas siguen
-pendientes de sesión e2e (mismo límite que arriba). El pulido de ingeniería
-(estado inicial vacío, `vista="flujo"`) no cambia la superficie visual ya
-auditada de esos flujos; su regresión es el test de estado inicial.
+Denuncias del usuario: desorden y descompague al ejecutar las especialidades de
+Ingeniería. Causas encontradas y corregidas:
 
+1. **Paso «Documentos» de gas/sanitario llamaba por GET a una API que solo
+   expone POST autenticado** (404/405 garantizado en producción): ahora usa
+   `useMemoExport` (JWT refrescado + POST + blob + redirect a billing si el
+   plan no alcanza), con el BOM real de la red guardada en gas y vacío honesto
+   en sanitario (el motor hidráulico no persiste `TramoAPResult`; no se
+   inventan materiales). Commit `a77cf3a2`.
+2. **MemoriaGas tenía 59 hex en UI viva** (`#F97316`, `#DC2626`, gradientes
+   naranjas, `#0F172A` de encabezados de tabla, verde `#16A34A` en el botón
+   Word): todo pasó a tokens (`--primary`, `--status-*`, `--ink`,
+   `--text-*`), los CTA a tinta (`--text-primary`/`--bg-surface`, el patrón
+   canónico de `B2BButton`), y `transition-all`/`hover:scale-*`/`shadow-*`
+   muertos salieron del header de la herramienta. 0 hex restantes.
+3. **Clases Tailwind inexistentes** (el `@theme` no genera `bg-surface`,
+   `border-default`, `text-muted`, `shadow-card`, `text-primary` como
+   utilidades — solo existen como `var(--…)`): 11 usos muertos en
+   MemoriaSanitaria/MemoriaGas → tokens reales. El botón «Agregar Cámara»
+   hecho a mano pasó a `B2BButton`; `toLocaleString("es-CL")` del consumo
+   diario pasó a `formatNumeroCL`.
+4. **node_modules dañado** (paquetes truncados por ejecuciones remotas):
+   restaurado con `npm ci` limpio.
+
+Deuda que queda en Ingeniería (mismo patrón, aún sin barrer):
+`MemoriaTermica.tsx` (107 clases legacy — el peor archivo),
+`MemoriaElectrica.tsx` (54 hex en UI), `MemoriaAlimentador.tsx` (53),
+`PasoCircuitosElectrico.tsx` (45), componentes SSO de ingeniería y pickers de
+presupuesto. El método es el mismo de esta barrida; los generadores PDF
+(`src/lib/services/pdf/generators/`) usan hex a propósito y no se tocan.
+
+Auditoría responsive de esta pasada: previews públicos
+(`/login/ing-memoria-gas`, `/login/ing-memoria-sanitario`) con datos sembrados
+por la migración `project_data_*` de localStorage (red de gas de 3 tramos;
+sanitario con 2 redes + 3 cámaras CI), resultado abajo en el informe de la
+sesión. Las rutas se eliminan antes del commit.
+
+
+### Corrección del hallazgo táctil (Claude, 2026-11-06)
+
+El informe de la pasada anterior describía el fallo de `tactilesChicos` como «6
+inputs de 21px, los steppers numéricos de fittings dentro de la grilla de
+tramos». Leídos los artefactos reales de Playwright
+(`e2e/responsive/informe/resultados/*gas*/error-context.md`), el fallo es otro:
+
+```
+Error: botones o campos menores a 24 px:
+  · div.relative.overflow-hidden > div.flex.items-center > div.flex.items-center
+    > input.rounded-lg.px-2 — 128×21 px «»
+```
+
+Es **un solo elemento**, idéntico en los 12 configs ≤1024px: el input de
+**Comuna** de la banda de encabezado de `MemoriaGas.tsx` (`w-32` = 128px de
+ancho, `py-0.5 text-[10px]` = 21px de alto). El «+ 6» del diff de Playwright son
+las 6 líneas del objeto recibido al imprimirse, no 6 elementos.
+
+Los steppers de fittings no pudieron ser la causa: el *page snapshot* del propio
+fallo dice «Sin tramos. Agrega el primero con el botón de arriba» — la red no
+quedó sembrada en esa corrida, así que la grilla de tramos nunca se renderizó y
+sus inputs nunca se midieron.
+
+Corregido en `MemoriaGas.tsx` agregando `minHeight: "24px"` al objeto `style` de
+ese input (estilo inline, no clase utilitaria, porque este proyecto no genera
+todas las utilidades de Tailwind como clases y el inline no puede regresar
+silenciosamente si cambia el line-height).
+
+**Deuda que la auditoría todavía no puede ver.** Como la grilla de tramos no se
+renderizó, quedan sin medir campos que por sus estilos están bajo 24px:
+
+| Línea en `MemoriaGas.tsx` | Elemento | Estilo |
+|---|---|---|
+| 1634 | checkbox de tramo | `height: 13` |
+| 1697 | input numérico | `fontSize: 10` |
+| 1732 | select | `fontSize: 9.5`, `padding: "1px 4px"` (≈16px) |
+| 1775 | input numérico | `fontSize: 10` |
+
+**No se tocaron a propósito.** Subirlos a 24px cambiaría la densidad de las
+tablas técnicas del módulo, que es deliberada en la identidad del ERP. El
+arreglo correcto no es un `min-height` a ciegas sino el patrón ya documentado en
+`e2e/responsive/ARREGLOS.md` (tablas → tarjetas en móvil), que es una decisión
+de diseño por pantalla. Queda anotado para una pasada propia, con la red
+sembrada para que la auditoría los mida de verdad.
+
+### Límite del entorno: qué se pudo verificar y qué no
+
+El puente remoto hacia la máquina corre sobre un VM Linux con la carpeta de
+Windows montada, y `node_modules` está instalado para Windows. Eso significa que
+**ningún binario nativo del toolchain existe para Linux** en ese árbol:
+`@next/swc-linux-x64-gnu`, `@rollup/rollup-linux-x64-gnu` (dos copias),
+`@esbuild/linux-x64`, `lightningcss-linux-x64-gnu`. Se repusieron varios bajando
+los tarballs del registro, pero:
+
+- `npm run dev` arranca recién con el SWC de Linux, y **el arranque más la
+  compilación exceden el límite de 180s por llamada** de la herramienta, así que
+  **la auditoría responsive no se puede correr desde el puente**.
+- `vitest` quedó bloqueado en el binding nativo de `lightningcss`.
+
+Conclusión operativa: **`npm run test:responsive`, `npx vitest run` y
+`npm run build` se corren desde una terminal de Windows**, no desde el puente.
+Desde el puente sí funcionan `npm run coherencia` (~25s) y `npx eslint` sobre
+archivos puntuales (~1.5min).
+
+Verificado por Claude en esta pasada: `npm run coherencia` → **sin regresiones**
+(hex 932, botonesCrudos 550, tarjetasAMano 359, anyExplicitos 164,
+tsxSobre400Lineas 113).
+
+**Detalle de los binarios repuestos.** Se bajaron del registro y se dejaron como
+symlink desde `node_modules` hacia `/tmp` del VM, para no copiar ~110 MB sobre
+el montaje lento: `@next/swc-linux-x64-gnu@16.4.3`,
+`@rollup/rollup-linux-x64-gnu` (4.65.0 anidado en `vite`, 4.61.1 a nivel raíz),
+`@esbuild/linux-x64@0.21.5`, `lightningcss-linux-x64-gnu@1.32.0` y
+`@tailwindcss/oxide-linux-x64-gnu@4.3.0`. Quedan colgando cuando el VM se
+reinicia, y son inofensivos en Windows (ahí Next/Rollup/esbuild cargan sus
+variantes `win32`). Un `npm ci` los elimina.
+
+Con eso, desde el puente sí corre `npx vitest related --run`; la suite completa
+(`npx vitest run`) arranca y pasa, pero no termina dentro de los 180s, y
+`npx tsc --noEmit` y `git commit` con el hook completo tampoco caben en ese
+límite.
+
+### Variables de entorno de preview en Vercel: qué falta exactamente
+
+Revisadas las 66 variables del proyecto, para que un deploy de preview compile
+hacen falta en el scope `preview` las 5 que el build reclama:
+
+| Variable | Copia legible disponible |
+|---|---|
+| `FIREBASE_CLIENT_EMAIL` | sí, la de `development` (`encrypted`) |
+| `FIREBASE_PRIVATE_KEY` | sí, la de `development` (`encrypted`) |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | sí, la de `development` (`encrypted`) |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | sí, la de `development` (`encrypted`) |
+| `FIREBASE_PROJECT_ID` | **no**: solo existe en `production` y es `sensitive`, que por diseño no se puede volver a leer |
+
+En el dashboard de Vercel cada variable se puede extender a otro entorno sin
+reescribir su valor (editar la variable y marcar también `preview`). Es la vía
+recomendada para las cuatro primeras. La quinta hay que crearla a mano en
+`preview`; su valor es el id del proyecto de Firebase, el mismo de
+`NEXT_PUBLIC_FIREBASE_PROJECT_ID`.
+
+**Decisión pendiente antes de hacerlo:** a qué proyecto de Firebase deben
+apuntar los previews. Si se extienden las variables de `development`, los
+previews usarán el mismo backend que se usa al correr `npm run dev` localmente;
+si ese backend es el de producción, un deploy de preview podría escribir sobre
+datos productivos. No se tocó la configuración de la cuenta por esa razón.
