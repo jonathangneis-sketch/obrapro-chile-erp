@@ -125,8 +125,13 @@ export function TermicoPdfDocument({
     ? res.elementosResultados.length > 0
       ? res.elementosResultados.reduce((s, e) => s + e.uExigidoWm2K, 0) / res.elementosResultados.length
       : null
-    : audit && audit.complexResults.length > 0
-      ? audit.complexResults.reduce((s, c) => s + c.uMaxAllowed, 0) / audit.complexResults.length
+    : audit && audit.complexResults.some((c) => c.uMaxAllowed !== null)
+      ? (() => {
+          const conLimite = audit.complexResults.filter(
+            (c): c is typeof c & { uMaxAllowed: number } => c.uMaxAllowed !== null,
+          );
+          return conLimite.reduce((s, c) => s + c.uMaxAllowed, 0) / conLimite.length;
+        })()
       : null;
 
   const uTotal = avgU !== null ? `${fNum(avgU, 2)} W/m²K` : "-";

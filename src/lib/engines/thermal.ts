@@ -4,19 +4,20 @@
  * Compliance: PROTOCOL V3 - Zonificación Climática e Infiltraciones (CEV)
  *
  * ALCANCE: los límites de ZONAS_CLIMATICAS_OGUC son la fuente ÚNICA de U
- * máximo opaco del ERP (validators.ts los importa). Solo la Zona D quedó
- * cotejada valor por valor (6-nov-2026) contra el material oficial MINVU-DITEC
- * «Actualización RT»; en el resto la tabla oficial aparece como imagen y no se
- * transcriben valores sin cotejo legible. Zonas según NCh1079:2019; método de
- * cálculo NCh853:2021 (D.Ex. N°40 V. y U. 2025, rige desde 27-nov-2025).
+ * máximo opaco del ERP (validators.ts los importa). Las 9 zonas (A–I) quedaron
+ * cotejadas valor por valor el 6-nov-2026 contra la Tabla 1 del Art. 4.1.10
+ * OGUC, uso residencial, en el texto oficial de la BCN (DS N°15 V. y U.,
+ * D.O. 27-05-2024, versión vigente desde 28-11-2025, idNorma 1203817). Los Rt
+ * mínimos de esa tabla son el inverso de estos U y calzan en todas las zonas.
+ * Zonas según NCh1079:2019; método de cálculo NCh853:2021 (D.Ex. N°40
+ * V. y U. 2025, rige desde 27-nov-2025).
  * Los resultados de auditProject quedan siempre en estado "verificar"; no
  * emiten cumplimiento.
  *
  * Puertas y ventanas: el estándar vigente NO usa un U máximo único por zona.
- * - Puertas: el U máximo varía además por uso (RESIDENCIAL vs EDUCACIÓN/SALUD).
- *   Solo se confirmó Zona A: Residencial=1,70 W/m²K, Educación/Salud=2,00 W/m²K
- *   (puertasOpacas de esta tabla usa el valor Residencial). Zonas B-I no
- *   verificadas individualmente — se mantiene 1,7 como aproximación.
+ * - Puertas opacas (uso RESIDENCIAL, Tabla 1): 1,70 W/m²K en zonas B a I; la
+ *   Zona A no tiene exigencia ("---" en la tabla oficial), por eso es null.
+ *   Educación y salud tienen su propia tabla (Tabla 10), no modelada aquí.
  * - Ventanas (uso RESIDENCIAL): el estándar vigente NO es un U máximo por
  *   zona, sino una matriz de % máximo de superficie vidriada por orientación
  *   (Norte/Oriente-Poniente/Sur/Ohomogéneo) vs. U de la ventana — 12 columnas
@@ -65,7 +66,8 @@ export const ZONAS_CLIMATICAS_OGUC: Record<
     techo: number;
     muro: number;
     pisoVentilado: number;
-    puertasOpacas: number;
+    /** null = la tabla oficial no fija exigencia para esa zona. */
+    puertasOpacas: number | null;
     ventanas: number;
   }
 > = {
@@ -73,9 +75,8 @@ export const ZONAS_CLIMATICAS_OGUC: Record<
     techo: 0.84,
     muro: 2.1,
     pisoVentilado: 3.6,
-    // Corregido: tabla oficial MINVU muestra 1,70 (Residencial) / 2,00 (Educación-Salud)
-    // para Zona A — el valor anterior (3.0) no coincide con ninguno de los dos.
-    puertasOpacas: 1.7,
+    // Tabla 1 OGUC 4.1.10 (residencial): Zona A sin exigencia para puertas ("---").
+    puertasOpacas: null,
     ventanas: 5.8,
   },
   B: {
@@ -93,11 +94,6 @@ export const ZONAS_CLIMATICAS_OGUC: Record<
     ventanas: 3.6,
   },
   D: {
-    // Zona D (Santiago, Rancagua, Talca) cotejada contra MINVU-DITEC,
-    // «Actualización Reglamentación Térmica» (nov-2025), tabla y ejemplo:
-    // «en la RM, ZT "D" (ex ZT "3") 1 m² de muro no puede perder más de
-    // 0,80 W por cada grado de diferencia». Antes decía muro 0,6 (más
-    // estricto que la norma: marcaba como excedidos muros que sí cumplen).
     techo: 0.38,
     muro: 0.8,
     pisoVentilado: 0.6,
@@ -198,7 +194,8 @@ export interface ThermalAuditResult {
     uValue: number;
     /** U efectivo con puentes térmicos lineales (= uValue si no hay). */
     uEfectivo: number;
-    uMaxAllowed: number;
+    /** null = la tabla oficial no fija exigencia (p. ej. puertas en Zona A). */
+    uMaxAllowed: number | null;
     /** Comparación aritmética con el límite de referencia local, no cumplimiento OGUC. */
     cumpleReferencia: boolean;
     isValid: boolean;
@@ -375,13 +372,25 @@ export class ThermalEngine {
       const uMaxAllowed = limits[comp.type];
 
       const warnings: string[] = [];
-      const cumpleReferencia = uEfectivo <= uMaxAllowed;
+      const cumpleReferencia =
+        uMaxAllowed === null || uEfectivo <= uMaxAllowed;
       const isValid = false;
-      warnings.push(
-        "VERIFICAR_OGUC_4_1_10: el límite usado es una referencia local no contrastada con la tabla vigente del DS N°15/2024.",
-      );
+      if (comp.type === "ventanas") {
+        warnings.push(
+          "VERIFICAR_OGUC_4_1_10: para ventanas el Art. 4.1.10 fija un % máximo de superficie vidriada por orientación y U; el límite único usado aquí es solo referencial.",
+        );
+      } else {
+        warnings.push(
+          "VERIFICAR_OGUC_4_1_10: límite de la Tabla 1 del Art. 4.1.10 (uso residencial, DS N°15/2024); la acreditación de cumplimiento la firma el profesional responsable.",
+        );
+      }
+      if (uMaxAllowed === null) {
+        warnings.push(
+          `SIN_EXIGENCIA: la Tabla 1 no fija U máximo para ${comp.type} en Zona ${zona}.`,
+        );
+      }
 
-      if (!cumpleReferencia) {
+      if (!cumpleReferencia && uMaxAllowed !== null) {
         warnings.push(
           `REFERENCIA_EXCEDIDA: U${uEfectivo !== uValue ? " efectivo (con puentes térmicos)" : ""} (${uEfectivo.toFixed(2)} W/m²K) supera el límite de referencia ${uMaxAllowed.toFixed(2)} W/m²K para Zona ${zona}.`,
         );

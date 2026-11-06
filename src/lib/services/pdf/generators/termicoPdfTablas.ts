@@ -96,7 +96,7 @@ export function construirFilasElementosLegacy(
     "-",
     fNum(c.rtTotal, 2),
     `${fNum(c.uEfectivo, 2)} W/m²K`,
-    `${fNum(c.uMaxAllowed, 2)} W/m²K`,
+    c.uMaxAllowed === null ? "Sin exigencia" : `${fNum(c.uMaxAllowed, 2)} W/m²K`,
     c.isValid ? "CUMPLE" : "SUPERA LÍM.",
   ]);
 }
