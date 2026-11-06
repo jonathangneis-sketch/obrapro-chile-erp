@@ -79,6 +79,9 @@ jobs:
           # variables en runtime; aquí se omite la validación y se usan valores
           # de relleno (nunca credenciales). Si luego se agregan Secrets, prevalecen.
           SKIP_ENV_VALIDATION: "1"
+          # El build de Next (webpack) supera el heap por defecto de Node (~2 GB)
+          # y aborta con código 134; el runner tiene memoria de sobra.
+          NODE_OPTIONS: "--max-old-space-size=6144"
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'ci-placeholder' }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'ci-placeholder' }}
