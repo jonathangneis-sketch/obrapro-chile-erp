@@ -348,7 +348,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
           neto * (sub.porcentajeRetencionGarantia / 100),
         ),
         montoLiquido:
-          Math.round(neto * 1.19) -
+          Math.round(neto * IVA_DIVISOR_BRUTO) -
           Math.round(neto * (sub.porcentajeRetencionGarantia / 100)),
         estadoActual: "recibido",
         descripcion: form.descripcion || "Estado de Pago",

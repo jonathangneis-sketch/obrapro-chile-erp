@@ -27,6 +27,7 @@ import type {
   TipoMovimientoLibro,
 } from "@/types/finanzas";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
+import { IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -103,8 +104,8 @@ export function buildLibroCompras(
       rutContraparte: "", // Las facturas de org no siempre traen RUT
       razonSocial: f.entidad,
       montoExento: 0,
-      montoNeto: Math.round(f.monto / 1.19), // Estimación: monto incluye IVA
-      montoIva: Math.round(f.monto - f.monto / 1.19),
+      montoNeto: Math.round(f.monto / IVA_DIVISOR_BRUTO), // Estimación: monto incluye IVA
+      montoIva: Math.round(f.monto - f.monto / IVA_DIVISOR_BRUTO),
       montoTotal: f.monto,
       esAnulacion: false,
     });
@@ -215,8 +216,8 @@ export function buildLibroVentas(
       rutContraparte: f.receptorDTE?.rut ?? "",
       razonSocial: f.entidad,
       montoExento: exenta ? f.monto : 0,
-      montoNeto: exenta ? 0 : Math.round(f.monto / 1.19),
-      montoIva: exenta ? 0 : Math.round(f.monto - f.monto / 1.19),
+      montoNeto: exenta ? 0 : Math.round(f.monto / IVA_DIVISOR_BRUTO),
+      montoIva: exenta ? 0 : Math.round(f.monto - f.monto / IVA_DIVISOR_BRUTO),
       montoTotal: f.monto,
       esAnulacion: false,
     });

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { FileText, AlertCircle, Building2 } from "lucide-react";
 import { B2BModal, B2BButton, B2BPanel, B2BBadge } from "@/components/b2b";
 import { formatCLP } from "@/lib/formato";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { generarFacturaDesdeEdpAction } from "@/app/actions/edpFacturacionActions";
 import { ModalFacturarEdpExito } from "./ModalFacturarEdpExito";
@@ -77,7 +78,7 @@ export function ModalFacturarEdp({
   if (!abierto) return null;
 
   const netoCobrado = Math.round(edp.montoNetoCobrado || edp.montoTotalBruto || 0);
-  const ivaCobrado = afecta ? Math.round(netoCobrado * 0.19) : 0;
+  const ivaCobrado = afecta ? Math.round(netoCobrado * IVA_TASA) : 0;
   const totalFactura = netoCobrado + ivaCobrado;
   const retencionGarantia =
     edp.montoRetencionGarantia ||

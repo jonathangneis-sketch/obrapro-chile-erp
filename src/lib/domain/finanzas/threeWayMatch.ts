@@ -20,6 +20,7 @@
  */
 
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 import type { OrdenCompra, ItemOC } from "@/types/abastecimiento";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 
@@ -208,7 +209,7 @@ export function validarThreeWayMatch(
   // 3b. Factura vs monto recibido (si hay recepciones)
   if (montoRecibido > 0) {
     // Agregar IVA al monto recibido (los precios unitarios de la OC son netos)
-    const montoRecibidoConIVA = Math.round(montoRecibido * 1.19);
+    const montoRecibidoConIVA = Math.round(montoRecibido * IVA_DIVISOR_BRUTO);
     const diffVsRecibido = Math.abs(montoFactura - montoRecibidoConIVA);
     const pctDiffVsRecibido =
       montoRecibidoConIVA > 0 ? diffVsRecibido / montoRecibidoConIVA : 0;
@@ -250,7 +251,7 @@ export function validarThreeWayMatch(
     severidadMaxima,
     issues,
     montoOC,
-    montoRecibido: Math.round(montoRecibido * 1.19),
+    montoRecibido: Math.round(montoRecibido * IVA_DIVISOR_BRUTO),
     montoFactura,
   };
 }

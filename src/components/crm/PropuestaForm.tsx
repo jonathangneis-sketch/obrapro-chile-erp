@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ export function PropuestaForm() {
     [costoDirecto, utilidad],
   );
   const neto = costoDirecto + montoGG + montoUtilidad;
-  const impuestos = neto * 0.19; // IVA 19%
+  const impuestos = neto * IVA_TASA; // IVA 19% (DL 825)
   const precioVenta = neto + impuestos;
 
   // --- HANDLERS ---

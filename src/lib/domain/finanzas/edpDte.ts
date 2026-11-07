@@ -17,6 +17,7 @@
 
 import type { EstadoDePago } from "@/types/finanzas";
 import { formatCLP } from "@/lib/formato";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 export interface ReceptorMandanteInput {
   rut: string;
@@ -116,7 +117,7 @@ export function generarBorradorDteDesdeEdp({
   const vencimiento = fechaVencimiento || sumarDias(hoy, 30);
 
   const netoCobrado = Math.round(edp.montoNetoCobrado || edp.montoTotalBruto || 0);
-  const ivaCobrado = afecta ? Math.round(netoCobrado * 0.19) : 0;
+  const ivaCobrado = afecta ? Math.round(netoCobrado * IVA_TASA) : 0;
   const totalFactura = netoCobrado + ivaCobrado;
 
   const pctRetencion = edp.porcentajeRetencionGarantia || 0;
