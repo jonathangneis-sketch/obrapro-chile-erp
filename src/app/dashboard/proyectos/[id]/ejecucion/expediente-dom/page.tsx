@@ -5,6 +5,7 @@ import Link from "next/link";
 import { use, useEffect, useState, useCallback } from "react";
 import { expedienteService } from "@/lib/services/expedienteService";
 import type { ExpedienteDOM } from "@/lib/domain/permisos/tipos";
+import { parsearFechaLocal, plazoLegalDias } from "@/lib/domain/permisos/plazos";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -27,6 +28,7 @@ export default function ExpedienteDOMPage({
 
   const [fechaIngreso, setFechaIngreso] = useState("");
   const [municipalidad, setMunicipalidad] = useState("");
+  const [numeroExpediente, setNumeroExpediente] = useState("");
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -80,11 +82,10 @@ export default function ExpedienteDOMPage({
         proyectoId,
         fechaIngreso,
         municipalidad,
-        // TODO: número de expediente municipal real — aún no hay input en
-        // este formulario para capturarlo; se usa un folio provisorio hasta
-        // que se agregue el campo (no bloquea el cálculo de plazo legal,
-        // que solo depende de fechaIngreso).
-        `PROV-${Date.now()}`,
+        // N° de expediente que asigna la municipalidad. Es opcional (a veces
+        // se asigna después del ingreso): vacío se guarda como null y no
+        // bloquea el cálculo del plazo legal, que solo depende de fechaIngreso.
+        numeroExpediente.trim() || null,
         user.uid,
       );
       await cargar();
@@ -231,6 +232,18 @@ export default function ExpedienteDOMPage({
             </div>
             <div>
               <label className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
+                N° de expediente municipal (opcional)
+              </label>
+              <input
+                type="text"
+                value={numeroExpediente}
+                onChange={(e) => setNumeroExpediente(e.target.value)}
+                placeholder="Ej: 1234/2026"
+                className="w-full bg-transparent border border-[var(--border-default)] dark:border-[var(--border-default)] p-2.5 text-sm rounded-md text-[var(--text-primary)] dark:text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--border-focus)] focus:ring-1 focus:ring-[var(--primary-glow)]"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
                 Fecha de Ingreso DOM
               </label>
               <input
@@ -269,6 +282,12 @@ export default function ExpedienteDOMPage({
               <span className="font-semibold text-[var(--text-primary)] dark:text-[var(--text-primary)]">
                 {expediente.municipalidad}
               </span>
+              <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)] block mt-4">
+                N° de expediente municipal
+              </span>
+              <span className="font-mono tabular-nums text-[var(--text-primary)] dark:text-[var(--text-primary)]">
+                {expediente.numeroExpediente ?? "Sin asignar"}
+              </span>
             </div>
             <div className="space-y-2 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] p-5 rounded-md border border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] flex flex-col justify-center">
               <div className="flex items-center gap-2">
@@ -280,12 +299,16 @@ export default function ExpedienteDOMPage({
               <span className="text-[var(--status-error)] text-2xl font-mono tabular-nums font-bold">
                 {expediente.fechaVencimientoLegal
                   ? formatFechaConOpciones(
-                      new Date(expediente.fechaVencimientoLegal),
+                      parsearFechaLocal(expediente.fechaVencimientoLegal),
                     )
                   : "N/A"}
               </span>
               <span className="text-[var(--text-muted)] text-xs">
-                (30 días hábiles)
+                ({plazoLegalDias(expediente.tipoPermiso)} días corridos, Art. 118 LGUC)
+              </span>
+              <span className="text-[var(--text-muted)] text-xs">
+                El silencio administrativo es negativo: no opera solo por el
+                transcurso del plazo, hay que hacerlo valer por escrito.
               </span>
             </div>
           </div>

@@ -2,7 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   isDiaHabil,
   sumarDiasHabiles,
-  calcularFechaLimiteDOM,
+  LEY_21718_PLAZOS_DIAS,
+  PLAZOS_SIN_VERIFICAR,
+  SILENCIO_ADMINISTRATIVO_TIPO,
+  UNIDAD_PLAZOS_LGUC,
 } from "@/lib/kernel/normativa/ley-21718";
 
 describe("Ley 21.718 - Plazos y Días Hábiles", () => {
@@ -40,16 +43,28 @@ describe("Ley 21.718 - Plazos y Días Hábiles", () => {
     expect(limite.getMonth()).toBe(8); // Septiembre es 8 en 0-index
   });
 
-  it("debe calcular la fecha límite DOM (30 días hábiles para PE)", () => {
-    const ingreso = new Date("2026-06-01T12:00:00"); // Lunes 1 de Junio 2026
-    // 30 días hábiles en Junio (aprox 21 días hábiles, sobran 9 días)
-    // Julio tiene feriado el 16.
-    const limite = calcularFechaLimiteDOM(ingreso, "PERMISO_EDIFICACION");
-    // Verificamos que sea día hábil
-    expect(isDiaHabil(limite)).toBe(true);
-    // Verificamos que esté un poco más de un mes después
-    expect(limite.getTime()).toBeGreaterThan(
-      new Date("2026-07-01T12:00:00").getTime(),
-    );
+  it("los plazos del art. 118 LGUC son días corridos y el silencio es negativo (DDU 525)", () => {
+    expect(UNIDAD_PLAZOS_LGUC).toBe("DIAS_CORRIDOS");
+    expect(SILENCIO_ADMINISTRATIVO_TIPO).toBe("NEGATIVO");
+  });
+
+  it("plazos verificados: 30/60 días, mitad con revisor independiente, recepción 30, anteproyecto 15", () => {
+    expect(LEY_21718_PLAZOS_DIAS.PERMISO_EDIFICACION).toBe(30);
+    expect(LEY_21718_PLAZOS_DIAS.PERMISO_EDIFICACION_CARGA_ALTA).toBe(60);
+    expect(LEY_21718_PLAZOS_DIAS.PERMISO_EDIFICACION_RI).toBe(15);
+    expect(LEY_21718_PLAZOS_DIAS.PERMISO_EDIFICACION_CARGA_ALTA_RI).toBe(30);
+    expect(LEY_21718_PLAZOS_DIAS.RECEPCION_FINAL).toBe(30);
+    expect(LEY_21718_PLAZOS_DIAS.ANTEPROYECTO).toBe(15);
+  });
+
+  it("los plazos sin fuente oficial quedan marcados como sin verificar", () => {
+    expect([...PLAZOS_SIN_VERIFICAR].sort()).toEqual([
+      "CERTIFICADO_INFORMACIONES_PREVIAS",
+      "PERMISO_DEMOLICION",
+      "RECEPCION_PARCIAL",
+      "RESPUESTA_OBSERVACIONES_SOLICITANTE",
+      "REVISION_RESPUESTA_OBSERVACIONES",
+    ]);
+    expect(PLAZOS_SIN_VERIFICAR.has("PERMISO_EDIFICACION")).toBe(false);
   });
 });

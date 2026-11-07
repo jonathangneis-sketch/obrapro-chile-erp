@@ -11,7 +11,7 @@ import type {
   TipoPermisoDOM,
 } from "@/lib/domain/permisos/tipos";
 import { defaultExpedienteDOM } from "@/lib/domain/permisos/defaults";
-import { calcularFechaLimiteDOM } from "@/lib/kernel/normativa/ley-21718";
+import { calcularFechaVencimiento } from "@/lib/domain/permisos/plazos";
 import { PermisosError } from "@/lib/domain/permisos/tipos";
 
 const HERRAMIENTA = "expediente-dom" as const;
@@ -69,7 +69,7 @@ export const expedienteService = {
     proyectoId: string,
     fechaIngreso: string,
     municipalidad: string,
-    numeroExpediente: string,
+    numeroExpediente: string | null,
     userId: string,
   ): Promise<ExpedienteDOM> {
     const expediente = await this.cargar(proyectoId);
@@ -95,9 +95,10 @@ export const expedienteService = {
       );
     }
 
-    const fechaIngresoDate = new Date(fechaIngreso);
-    const limiteDate = calcularFechaLimiteDOM(
-      fechaIngresoDate,
+    // Misma regla que `permisosService` (única fuente de cómputo de plazos):
+    // días corridos desde el ingreso, guardado como YYYY-MM-DD.
+    const fechaVencimientoLegal = calcularFechaVencimiento(
+      fechaIngreso,
       expediente.tipoPermiso,
     );
 
@@ -107,7 +108,7 @@ export const expedienteService = {
       fechaIngreso,
       municipalidad,
       numeroExpediente,
-      fechaVencimientoLegal: limiteDate.toISOString(),
+      fechaVencimientoLegal,
       actualizadoEn: new Date().toISOString(),
       actualizadoPor: userId,
       razon: "Ingreso a DOM registrado",

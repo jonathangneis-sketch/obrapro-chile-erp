@@ -1,19 +1,22 @@
 /**
  * OBRAPRO CHILE — DOMINIO PERMISOS · Lógica de plazos y estados
  *
- * Cálculo de días hábiles, alertas de vencimiento y transiciones de estado.
+ * Cómputo de plazos, alertas de vencimiento y transiciones de estado.
  * LÓGICA PURA — sin efectos secundarios, sin llamadas a Firebase.
  *
  * Normativa:
- *  - Ley 21.718 Art. 1 — modifica Art. 118 LGUC (plazos hábiles)
- *  - Código de Procedimiento Administrativo (cómputo días hábiles)
+ *  - Ley 21.718 — modifica el Art. 118 LGUC. Los plazos de pronunciamiento de
+ *    la DOM son en DÍAS CORRIDOS (Art. 190 LGUC; Circular DDU 525 del MINVU).
+ *  - El silencio administrativo es NEGATIVO y hay que hacerlo valer (Art. 118).
+ *  - Los cómputos en días hábiles de este archivo se conservan para plazos que
+ *    la ley sí define como hábiles (reclamos ante la SEREMI, publicación mensual).
  *
  * REGLA: Esta función es la única fuente de cómputo de plazos DOM en ObraPro.
  * Ningún componente calcula plazos directamente.
  */
 
 import {
-  LEY_21718_PLAZOS_HABILES,
+  LEY_21718_PLAZOS_DIAS,
   FERIADOS_FIJOS_CHILE,
   ESTADOS_TERMINALES_DOM,
   type TipoPermisoDOM,
@@ -37,7 +40,9 @@ import { PermisosError } from "./tipos";
  * Evita el off-by-one de `new Date("YYYY-MM-DD")` en zonas UTC-N.
  */
 export function parsearFechaLocal(fechaISO: string): Date {
-  const [y, m, d] = fechaISO.split("-").map(Number);
+  // `slice(0, 10)`: tolera fechas guardadas como ISO completo (expedientes
+  // anteriores guardaban `toISOString()`).
+  const [y, m, d] = fechaISO.slice(0, 10).split("-").map(Number);
   return new Date(y, m - 1, d, 12, 0, 0); // mediodía local → sin riesgo de cambio de día
 }
 
@@ -155,22 +160,47 @@ const PLAZO_POR_TIPO: Record<TipoPermisoDOM, PlazoDOMKey> = {
   RECEPCION_PARCIAL: "RECEPCION_PARCIAL",
   PERMISO_DEMOLICION: "PERMISO_DEMOLICION",
   CERTIFICADO_INFORMACIONES_PREVIAS: "CERTIFICADO_INFORMACIONES_PREVIAS",
-  ANTEPROYECTO: "PERMISO_EDIFICACION", // mismo plazo base
+  ANTEPROYECTO: "ANTEPROYECTO", // 15 días (OGUC 1.4.10); la regla de 60 días no aplica
 };
 
+/** Plazo legal de pronunciamiento, en días corridos, para un tipo de trámite. */
+export function plazoLegalDias(tipoPermiso: TipoPermisoDOM): number {
+  return LEY_21718_PLAZOS_DIAS[PLAZO_POR_TIPO[tipoPermiso]];
+}
+
 /**
- * Calcula la fecha de vencimiento legal (ISO-8601) a partir de la fecha
- * de ingreso y el tipo de permiso, usando los plazos de la Ley 21.718.
+ * Suma N días corridos a una fecha. El día de inicio NO cuenta (se computa
+ * desde el día siguiente a la presentación).
+ */
+export function agregarDiasCorridos(fechaInicio: Date, dias: number): Date {
+  const fecha = new Date(fechaInicio);
+  fecha.setDate(fecha.getDate() + dias);
+  return fecha;
+}
+
+/**
+ * Días corridos entre dos fechas (negativo si `hasta` es anterior). Usa fechas
+ * a mediodía local, así que el cambio de horario no desplaza el resultado.
+ */
+export function contarDiasCorridos(desde: Date, hasta: Date): number {
+  const a = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate(), 12);
+  const b = new Date(hasta.getFullYear(), hasta.getMonth(), hasta.getDate(), 12);
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+
+/**
+ * Calcula la fecha de vencimiento legal (YYYY-MM-DD) a partir de la fecha
+ * de ingreso y el tipo de permiso, usando los plazos de la Ley 21.718 en días
+ * corridos (Art. 190 LGUC).
  *
- * @returns ISO-8601 string de la fecha de vencimiento.
+ * @returns YYYY-MM-DD de la fecha de vencimiento.
  */
 export function calcularFechaVencimiento(
   fechaIngreso: string,
   tipoPermiso: TipoPermisoDOM,
 ): string {
   const inicio = parsearFechaLocal(fechaIngreso);
-  const diasHabiles = LEY_21718_PLAZOS_HABILES[PLAZO_POR_TIPO[tipoPermiso]];
-  const vencimiento = agregarDiasHabiles(inicio, diasHabiles);
+  const vencimiento = agregarDiasCorridos(inicio, plazoLegalDias(tipoPermiso));
   // Formatear como YYYY-MM-DD local (no UTC)
   const y = vencimiento.getFullYear();
   const m = String(vencimiento.getMonth() + 1).padStart(2, "0");
@@ -184,9 +214,9 @@ export function calcularFechaVencimiento(
 
 /**
  * Genera la alerta de vencimiento del expediente según su estado actual y fecha límite.
- * Umbrales:
- *   - ≤ 5 días hábiles: PROXIMO (amarillo)
- *   - 0 o negativo:     VENCIDO (rojo)
+ * Umbrales (días corridos):
+ *   - ≤ 5 días:         PROXIMO (amarillo)
+ *   - vencido:          VENCIDO (rojo)
  *   - > 5 días:         OK (verde)
  */
 export function calcularAlertaVencimiento(
@@ -212,27 +242,27 @@ export function calcularAlertaVencimiento(
   const vencimiento = parsearFechaLocal(expediente.fechaVencimientoLegal);
 
   if (hoy > vencimiento) {
-    const diasVencidos = contarDiasHabiles(vencimiento, hoy);
+    const diasVencidos = contarDiasCorridos(vencimiento, hoy);
     return {
       severidad: "VENCIDO",
       diasRestantes: -diasVencidos,
-      mensaje: `Plazo vencido hace ${diasVencidos} día${diasVencidos !== 1 ? "s" : ""} hábil${diasVencidos !== 1 ? "es" : ""}. Puede aplicar silencio administrativo (Art. 118 bis LGUC).`,
+      mensaje: `Plazo vencido hace ${diasVencidos} día${diasVencidos !== 1 ? "s" : ""}. Puede hacer valer el silencio administrativo negativo por escrito (Art. 118 LGUC); no opera solo por el transcurso del plazo.`,
     };
   }
 
-  const diasRestantes = contarDiasHabiles(hoy, vencimiento);
+  const diasRestantes = contarDiasCorridos(hoy, vencimiento);
   if (diasRestantes <= 5) {
     return {
       severidad: "PROXIMO",
       diasRestantes,
-      mensaje: `Vencimiento en ${diasRestantes} día${diasRestantes !== 1 ? "s" : ""} hábil${diasRestantes !== 1 ? "es" : ""}.`,
+      mensaje: `Vencimiento en ${diasRestantes} día${diasRestantes !== 1 ? "s" : ""}.`,
     };
   }
 
   return {
     severidad: "OK",
     diasRestantes,
-    mensaje: `${diasRestantes} días hábiles restantes.`,
+    mensaje: `${diasRestantes} días corridos restantes.`,
   };
 }
 

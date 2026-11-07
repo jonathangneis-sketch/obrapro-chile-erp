@@ -5,7 +5,7 @@
  * ante la Dirección de Obras Municipales (DOM).
  *
  * Normativa:
- *  - Ley 21.718       — Agiliza permisos de edificación (D.O. 24-ene-2024)
+ *  - Ley 21.718       — Agiliza permisos de edificación (D.O. 29-nov-2024)
  *  - LGUC Art. 116 ss — Ley General de Urbanismo y Construcciones
  *  - OGUC Art. 5.1.6  — Documentos requeridos por tipo de permiso
  *

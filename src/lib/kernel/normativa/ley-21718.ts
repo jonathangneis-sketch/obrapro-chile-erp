@@ -2,55 +2,95 @@
  * OBRAPRO CHILE — Ley 21.718 (2024)
  * "Que agiliza los permisos de edificación"
  *
- * Fuente: Ley 21.718 (D.O. 24-ene-2024) · MINVU.
- * Ref: https://www.bcn.cl/leychile/navegar?idNorma=1199059
+ * Fuente verificada el 7-nov-2026: Circular DDU 525 del MINVU (cómputo y
+ * silencio administrativo) y presentación de asistencia técnica del MINVU del
+ * 15-may-2025. Publicada en el Diario Oficial el 29-nov-2024; en general rige
+ * desde el 14-ene-2025 (45 días corridos, art. 1° transitorio) y los arts.
+ * 116 bis C, 118, 118 bis, 118 ter y 118 quáter de la LGUC desde el 30-may-2025
+ * (6 meses, art. 2° transitorio).
  *
  * REGLA: Todo plazo legal vive aquí. Ningún componente ni servicio
  * hardcodea plazos de tramitación DOM — siempre importa desde este módulo.
  */
 
 // ---------------------------------------------------------------------------
-// PLAZOS (en días hábiles)
+// PLAZOS
 // ---------------------------------------------------------------------------
 
 /**
- * Plazos máximos de pronunciamiento por tipo de acto, en días hábiles.
- * Art. 116 bis LGUC modificado por Ley 21.718.
+ * Unidad de los plazos de este módulo. Art. 190 LGUC (citado en la DDU 525):
+ * los plazos de días de la LGUC son DÍAS CORRIDOS, salvo que se indique
+ * expresamente que son hábiles. Los plazos del art. 118 no lo indican.
+ * (Son hábiles solo los plazos de publicación mensual, admisibilidad y
+ * reclamación ante la SEREMI, que este módulo no calcula.)
  */
-export const LEY_21718_PLAZOS_HABILES = {
-  /** Permiso de Edificación — revisión DOM con proyecto completo. */
+export const UNIDAD_PLAZOS_LGUC = "DIAS_CORRIDOS" as const;
+
+/**
+ * Plazos máximos de pronunciamiento por tipo de acto, en DÍAS CORRIDOS.
+ *
+ * Verificados (DDU 525 y MINVU, 2025): PERMISO_EDIFICACION (art. 118 inc. 1°,
+ * 30 días), PERMISO_EDIFICACION_CARGA_ALTA (60 días, carga de ocupación
+ * ≥ 1.000 personas), los dos _RI (la mitad, art. 118 inc. 2°), RECEPCION_FINAL
+ * (30 días, art. 144 LGUC) y ANTEPROYECTO (15 días, art. 1.4.10 OGUC). La regla
+ * de 60 días no aplica a anteproyectos ni a recepciones definitivas.
+ *
+ * SIN VERIFICAR (ver `PLAZOS_SIN_VERIFICAR`): el resto, conservados tal como
+ * estaban en el código, sin fuente oficial encontrada.
+ */
+export const LEY_21718_PLAZOS_DIAS = {
+  /** Permiso de Edificación — revisión DOM con proyecto completo (art. 118 LGUC). */
   PERMISO_EDIFICACION: 30,
 
-  /** Permiso de Edificación — revisión por Revisor Independiente (RI). */
+  /** Permiso de Edificación con carga de ocupación ≥ 1.000 personas (art. 118 LGUC). */
+  PERMISO_EDIFICACION_CARGA_ALTA: 60,
+
+  /** Permiso de Edificación — con informe favorable de Revisor Independiente (mitad). */
   PERMISO_EDIFICACION_RI: 15,
 
-  /** Recepción Final de obras. */
-  RECEPCION_FINAL: 20,
+  /** Carga de ocupación ≥ 1.000 personas con informe favorable de RI (mitad de 60). */
+  PERMISO_EDIFICACION_CARGA_ALTA_RI: 30,
 
-  /** Recepción parcial de obras (avance). */
+  /** Recepción Definitiva de obras (art. 144 LGUC; DDU 525). */
+  RECEPCION_FINAL: 30,
+
+  /** Aprobación de anteproyecto (art. 1.4.10 OGUC; DDU 525). */
+  ANTEPROYECTO: 15,
+
+  /** SIN VERIFICAR — recepción parcial de obras (avance). */
   RECEPCION_PARCIAL: 10,
 
-  /** Certificado de informaciones previas (CIP). */
+  /** SIN VERIFICAR — certificado de informaciones previas (CIP). */
   CERTIFICADO_INFORMACIONES_PREVIAS: 7,
 
-  /** Permiso de demolición. */
+  /** SIN VERIFICAR — permiso de demolición. */
   PERMISO_DEMOLICION: 15,
 
-  /** Respuesta a observaciones (plazo del solicitante para subsanar). */
+  /** SIN VERIFICAR — respuesta a observaciones (plazo del solicitante para subsanar). */
   RESPUESTA_OBSERVACIONES_SOLICITANTE: 60,
 
-  /** Revisión de respuesta a observaciones por DOM. */
+  /** SIN VERIFICAR — revisión de respuesta a observaciones por DOM. */
   REVISION_RESPUESTA_OBSERVACIONES: 15,
-
-  /** Silencio administrativo positivo: vencido el plazo DOM sin pronunciamiento,
-   *  se entiende aprobado (Art. 118 bis LGUC). */
-  SILENCIO_ADMINISTRATIVO: 30,
-
-  /** Aprobación de anteproyecto. */
-  ANTEPROYECTO: 15,
 } as const;
 
-export type PlazoDOMKey = keyof typeof LEY_21718_PLAZOS_HABILES;
+export type PlazoDOMKey = keyof typeof LEY_21718_PLAZOS_DIAS;
+
+/** Plazos que el código conserva pero para los que no se halló fuente oficial. */
+export const PLAZOS_SIN_VERIFICAR: ReadonlySet<PlazoDOMKey> = new Set<PlazoDOMKey>([
+  "RECEPCION_PARCIAL",
+  "CERTIFICADO_INFORMACIONES_PREVIAS",
+  "PERMISO_DEMOLICION",
+  "RESPUESTA_OBSERVACIONES_SOLICITANTE",
+  "REVISION_RESPUESTA_OBSERVACIONES",
+]);
+
+/**
+ * Silencio administrativo: es NEGATIVO (art. 118 incs. 3° a 5° LGUC). No opera
+ * por el solo transcurso del plazo: el solicitante debe hacerlo valer por
+ * escrito; entonces la solicitud se tiene por rechazada y puede reclamar ante
+ * la SEREMI MINVU dentro de 30 días corridos (art. 118 bis LGUC).
+ */
+export const SILENCIO_ADMINISTRATIVO_TIPO = "NEGATIVO" as const;
 
 // ---------------------------------------------------------------------------
 // TIPOS DE PERMISO / TRÁMITE
@@ -235,13 +275,3 @@ export function sumarDiasHabiles(fechaInicio: Date, diasHabiles: number): Date {
   return result;
 }
 
-/**
- * Calcula la fecha estimada de respuesta de la DOM.
- */
-export function calcularFechaLimiteDOM(
-  fechaIngreso: Date,
-  tipoPermiso: TipoPermisoDOM,
-): Date {
-  const plazo = LEY_21718_PLAZOS_HABILES[tipoPermiso];
-  return sumarDiasHabiles(fechaIngreso, plazo);
-}

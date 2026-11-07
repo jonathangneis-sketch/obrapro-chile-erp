@@ -11,6 +11,9 @@ import {
   agregarDiasHabiles,
   contarDiasHabiles,
   calcularFechaVencimiento,
+  agregarDiasCorridos,
+  contarDiasCorridos,
+  plazoLegalDias,
   calcularAlertaVencimiento,
   transicionarEstado,
   calcularCompletitudExpediente,
@@ -140,23 +143,51 @@ describe("contarDiasHabiles", () => {
 // calcularFechaVencimiento
 // ---------------------------------------------------------------------------
 
-describe("calcularFechaVencimiento", () => {
-  it("PERMISO_EDIFICACION = 30 días hábiles", () => {
-    const venc = calcularFechaVencimiento("2025-06-10", "PERMISO_EDIFICACION");
-    // Solo verifica que es una fecha válida posterior al ingreso
-    expect(new Date(venc) > new Date("2025-06-10")).toBe(true);
+describe("calcularFechaVencimiento (días corridos, Art. 190 LGUC)", () => {
+  it("PERMISO_EDIFICACION = 30 días corridos desde el ingreso", () => {
+    expect(calcularFechaVencimiento("2025-06-10", "PERMISO_EDIFICACION")).toBe("2025-07-10");
   });
 
-  it("CERTIFICADO_INFORMACIONES_PREVIAS = 7 días hábiles (más corto)", () => {
-    const vencCIP = calcularFechaVencimiento(
-      "2025-06-10",
-      "CERTIFICADO_INFORMACIONES_PREVIAS",
-    );
-    const vencPE = calcularFechaVencimiento(
-      "2025-06-10",
-      "PERMISO_EDIFICACION",
-    );
-    expect(new Date(vencCIP) < new Date(vencPE)).toBe(true);
+  it("con Revisor Independiente el plazo es la mitad: 15 días", () => {
+    expect(calcularFechaVencimiento("2025-06-10", "PERMISO_EDIFICACION_RI")).toBe("2025-06-25");
+  });
+
+  it("recepción final = 30 días (Art. 144 LGUC) y anteproyecto = 15 días (OGUC 1.4.10)", () => {
+    expect(calcularFechaVencimiento("2025-06-10", "RECEPCION_FINAL")).toBe("2025-07-10");
+    expect(calcularFechaVencimiento("2025-06-10", "ANTEPROYECTO")).toBe("2025-06-25");
+  });
+
+  it("CERTIFICADO_INFORMACIONES_PREVIAS (plazo sin verificar) sigue siendo el más corto", () => {
+    const vencCIP = calcularFechaVencimiento("2025-06-10", "CERTIFICADO_INFORMACIONES_PREVIAS");
+    const vencPE = calcularFechaVencimiento("2025-06-10", "PERMISO_EDIFICACION");
+    expect(vencCIP < vencPE).toBe(true);
+  });
+
+  it("cruza fin de mes y de año sin desplazar el día", () => {
+    expect(calcularFechaVencimiento("2025-12-15", "PERMISO_EDIFICACION")).toBe("2026-01-14");
+  });
+
+  it("plazoLegalDias entrega los días de cada tipo", () => {
+    expect(plazoLegalDias("PERMISO_EDIFICACION")).toBe(30);
+    expect(plazoLegalDias("RECEPCION_FINAL")).toBe(30);
+    expect(plazoLegalDias("ANTEPROYECTO")).toBe(15);
+  });
+});
+
+describe("agregarDiasCorridos / contarDiasCorridos", () => {
+  it("el día de inicio no cuenta y no se saltan sábados ni feriados", () => {
+    const r = agregarDiasCorridos(parsearFechaLocal("2025-09-17"), 3);
+    expect(r.getDate()).toBe(20); // 18 y 19 de septiembre cuentan
+  });
+
+  it("contarDiasCorridos es simétrico y no se desplaza con el cambio de horario", () => {
+    expect(contarDiasCorridos(parsearFechaLocal("2025-09-01"), parsearFechaLocal("2025-10-01"))).toBe(30);
+    expect(contarDiasCorridos(parsearFechaLocal("2025-10-01"), parsearFechaLocal("2025-09-01"))).toBe(-30);
+    expect(contarDiasCorridos(parsearFechaLocal("2025-04-01"), parsearFechaLocal("2025-05-01"))).toBe(30);
+  });
+
+  it("parsearFechaLocal tolera fechas guardadas como ISO completo", () => {
+    expect(parsearFechaLocal("2026-03-05T14:00:00.000Z").getDate()).toBe(5);
   });
 });
 
@@ -188,6 +219,18 @@ describe("calcularAlertaVencimiento", () => {
     });
     expect(alerta.severidad).toBe("VENCIDO");
     expect(alerta.diasRestantes).toBeLessThan(0);
+    // El silencio administrativo es negativo y hay que hacerlo valer (Art. 118 LGUC).
+    expect(alerta.mensaje).toMatch(/silencio administrativo negativo/);
+    expect(alerta.mensaje).not.toMatch(/hábil/);
+  });
+
+  it("a 3 días del vencimiento → PROXIMO, contado en días corridos", () => {
+    const hoy = new Date();
+    const venc = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 3, 12);
+    const iso = `${venc.getFullYear()}-${String(venc.getMonth() + 1).padStart(2, "0")}-${String(venc.getDate()).padStart(2, "0")}`;
+    const alerta = calcularAlertaVencimiento({ estado: "EN_REVISION", fechaVencimientoLegal: iso });
+    expect(alerta.severidad).toBe("PROXIMO");
+    expect(alerta.diasRestantes).toBe(3);
   });
 
   it("vencimiento lejano → OK", () => {
