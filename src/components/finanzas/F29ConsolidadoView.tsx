@@ -7,7 +7,7 @@ import {
 import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
 import { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
 import {
@@ -195,7 +195,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
   const [tasaPPM, setTasaPPM] = useState<number>(1.5);
   const [remanente, setRemanente] = useState<number>(0);
 
-  const repo = new FinanzasRepository();
+  const repo = finanzasApplicationService;
 
   async function loadData() {
     setLoading(true);

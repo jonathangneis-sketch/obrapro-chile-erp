@@ -5,7 +5,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { EstadoDePago } from "@/types/finanzas";
 import { aprobarEDP } from "@/lib/services/edpService";
 import {
@@ -261,7 +261,7 @@ function KpiCard({
 export function EstadosPagoView({ projectId }: { projectId: string }) {
   const { user, sesion } = useAuth();
   const getAuthToken = useAuthToken();
-  const repo = new FinanzasRepository();
+  const repo = finanzasApplicationService;
 
   const [edps, setEdps] = useState<EdpConFlujo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -401,7 +401,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           estado: "aprobado_mandante",
         };
         const cxc = edpToCxc(edpDomain, edp.mandanteId || edp.projectId);
-        await FinanzasRepository.addCuentaPorCobrar({
+        await finanzasApplicationService.addCuentaPorCobrar({
           ...cxc,
           organizationId: sesion.organizationId,
         });

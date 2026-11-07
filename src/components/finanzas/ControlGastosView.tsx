@@ -4,7 +4,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import {
   Gasto,
   CategoriaGasto,
@@ -187,7 +187,7 @@ function EstadoBadge({ estado }: { estado: string }) {
 // ─── Componente principal ─────────────────────────────────────────────────────
 export function ControlGastosView({ projectId }: { projectId: string }) {
   const { user, sesion } = useAuth();
-  const repo = new FinanzasRepository();
+  const repo = finanzasApplicationService;
 
   const [gastos, setGastos] = useState<Gasto[]>([]);
   const [ocs, setOcs] = useState<OrdenCompra[]>([]);

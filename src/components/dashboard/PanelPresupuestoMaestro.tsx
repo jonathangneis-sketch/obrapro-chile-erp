@@ -43,7 +43,7 @@ import { APURepository } from "@/lib/repositories/APURepository";
 import EditarPartidaAPUModal from "./EditarPartidaAPUModal";
 import { APU } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleObra";
 import type { Gasto } from "@/types/finanzas";
@@ -1206,7 +1206,7 @@ export function PanelPresupuestoMaestro({
   useEffect(() => {
     if (!proyectoId) return;
     let cancelado = false;
-    const finRepo = new FinanzasRepository();
+    const finRepo = finanzasApplicationService;
     finRepo
       .listGastos(proyectoId)
       .then((gastos) => {

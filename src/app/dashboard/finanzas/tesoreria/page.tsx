@@ -4,7 +4,6 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { motion } from "framer-motion";

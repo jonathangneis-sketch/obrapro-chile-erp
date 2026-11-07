@@ -6,7 +6,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
 import {
@@ -107,7 +106,7 @@ function CxcModule() {
         if (!cancelado) setLoading(false);
       });
 
-    const unsub = FinanzasRepository.subscribeCuentasPorCobrar(
+    const unsub = finanzasApplicationService.subscribeCuentasPorCobrar(
       organizationId,
       (docs) => {
         const filas = docs.map((d): FilaCxC => {

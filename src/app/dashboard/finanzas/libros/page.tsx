@@ -8,9 +8,8 @@ import { BookOpen, Download, Loader2, Info } from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { libroToCsv } from "@/lib/domain/finanzas/libroCsv";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
@@ -44,7 +43,7 @@ function LibrosModule() {
       return;
     }
     try {
-      const repo = new FinanzasRepository();
+      const repo = finanzasApplicationService;
       const proyectos = await new ProjectRepository().listByOrganization(
         organizationId,
       );

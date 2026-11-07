@@ -4,7 +4,12 @@ import type {
   FacturaFinanzas,
   FacturaInput,
   CuentaPorCobrar,
+  CuentaBancaria,
+  CuentaBancariaInput,
+  MovimientoBancario,
+  MovimientoBancarioInput,
 } from "@/lib/repositories/FinanzasRepository";
+import type { DocumentData } from "firebase/firestore";
 import type {
   NotaDTE,
   NotaDTEInput,
@@ -63,6 +68,9 @@ export interface ResultadoLote {
  *   implementaba cuatro veces con criterios distintos.
  */
 export class FinanzasApplicationService {
+  /** Instancia privada — Gastos y Estados de Pago son métodos de instancia en FinanzasRepository. */
+  private repo = new FinanzasRepository();
+
   // ── Lecturas ───────────────────────────────────────────────────────────────
   // Se exponen para que las vistas no necesiten importar el repositorio, y así
   // el acoplamiento UI → Repository quede realmente cortado y no a medias.
@@ -546,6 +554,114 @@ export class FinanzasApplicationService {
     ocs: Map<string, OrdenCompra>,
   ): Map<string, ThreeWayMatchResult> {
     return validarThreeWayMatchBatch(facturas, ocs);
+  }
+
+  /** --- Gastos de proyecto (legacy) --- */
+
+  async listGastos(projectId: string): Promise<Gasto[]> {
+    return await this.repo.listGastos(projectId);
+  }
+
+  async addGasto(
+    projectId: string,
+    data: Omit<Gasto, "id" | "_ts">,
+  ): Promise<string> {
+    return await this.repo.addGasto(projectId, data);
+  }
+
+  async updateGasto(
+    projectId: string,
+    gastoId: string,
+    data: Partial<Omit<Gasto, "id" | "_ts">>,
+  ): Promise<void> {
+    await this.repo.updateGasto(projectId, gastoId, data);
+  }
+
+  async deleteGasto(projectId: string, gastoId: string): Promise<void> {
+    await this.repo.deleteGasto(projectId, gastoId);
+  }
+
+  /** --- Estados de Pago de proyecto --- */
+
+  async listEstadosDePago(projectId: string): Promise<EstadoDePago[]> {
+    return await this.repo.listEstadosDePago(projectId);
+  }
+
+  async addEstadoDePago(
+    projectId: string,
+    data: Omit<EstadoDePago, "id" | "_ts">,
+  ): Promise<string> {
+    return await this.repo.addEstadoDePago(projectId, data);
+  }
+
+  async updateEstadoDePago(
+    projectId: string,
+    edpId: string,
+    data: Partial<Omit<EstadoDePago, "id" | "_ts">>,
+  ): Promise<void> {
+    await this.repo.updateEstadoDePago(projectId, edpId, data);
+  }
+
+  async deleteEstadoDePago(projectId: string, edpId: string): Promise<void> {
+    await this.repo.deleteEstadoDePago(projectId, edpId);
+  }
+
+  /** --- Cuentas por cobrar (tiempo real / alta directa) --- */
+
+  subscribeCuentasPorCobrar(
+    orgId: string,
+    callback: (docs: DocumentData[]) => void,
+  ): () => void {
+    return FinanzasRepository.subscribeCuentasPorCobrar(orgId, callback);
+  }
+
+  async addCuentaPorCobrar<T extends Record<string, unknown>>(
+    data: T,
+  ): Promise<void> {
+    await FinanzasRepository.addCuentaPorCobrar<T>(data);
+  }
+
+  /** --- Trabajadores activos (proyección de nómina en Flujo de Caja) --- */
+
+  async getTrabajadoresActivos(
+    orgId: string,
+  ): Promise<{ id: string; sueldoBase?: number; proyectoId?: string }[]> {
+    return await FinanzasRepository.getTrabajadoresActivos(orgId);
+  }
+
+  /** --- Tesorería: cuentas bancarias y movimientos --- */
+
+  async getCuentasBancarias(orgId: string): Promise<CuentaBancaria[]> {
+    return await FinanzasRepository.getCuentasBancarias(orgId);
+  }
+
+  async crearCuentaBancaria(
+    orgId: string,
+    data: CuentaBancariaInput,
+  ): Promise<CuentaBancaria> {
+    return await FinanzasRepository.crearCuentaBancaria(orgId, data);
+  }
+
+  async getMovimientos(
+    orgId: string,
+    cuentaId: string,
+  ): Promise<MovimientoBancario[]> {
+    return await FinanzasRepository.getMovimientos(orgId, cuentaId);
+  }
+
+  async crearMovimiento(
+    orgId: string,
+    data: MovimientoBancarioInput,
+  ): Promise<MovimientoBancario> {
+    return await FinanzasRepository.crearMovimiento(orgId, data);
+  }
+
+  async conciliarMovimiento(
+    movimientoId: string,
+    refId: string,
+    refTipo: "factura" | "cxc",
+  ): Promise<void> {
+    await FinanzasRepository.conciliarMovimiento(movimientoId, refId, refTipo);
   }
 }
 

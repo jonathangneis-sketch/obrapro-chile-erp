@@ -5,9 +5,8 @@ import { toast } from "sonner";
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
-import { HRRepository } from "@/lib/repositories/HRRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
+import { HRRepository } from "@/lib/repositories/HRRepository";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { calcularCostoEmpleador } from "@/lib/domain/hr/costoEmpleador";
 import { motion } from "framer-motion";
@@ -153,7 +152,7 @@ function FlujoCajaModule() {
         const hrRepo = new HRRepository();
         const [docs, trabajadores, liquidaciones] = await Promise.all([
           finanzasApplicationService.listarFacturas(sesion.organizationId),
-          FinanzasRepository.getTrabajadoresActivos(sesion.organizationId),
+          finanzasApplicationService.getTrabajadoresActivos(sesion.organizationId),
           hrRepo.listLiquidaciones(sesion.organizationId),
         ]);
 

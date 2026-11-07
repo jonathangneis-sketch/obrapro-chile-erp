@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleObra";
@@ -56,7 +56,7 @@ function PresupuestosModule() {
         const proyectos = await new ProjectRepository().listByOrganization(
           organizationId,
         );
-        const finRepo = new FinanzasRepository();
+        const finRepo = finanzasApplicationService;
 
         const rollups = await Promise.all(
           proyectos.map(async (p): Promise<FilaPresupuesto> => {
