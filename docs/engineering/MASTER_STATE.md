@@ -37,22 +37,32 @@ consistencia transaccional". Verificado hoy por grep directo sobre
 
 - **RRHH**: **Resuelto.** 0 llamadas directas a `RRHHDocumentosRepository`
   desde páginas o componentes. Migrado a `rrhhDocumentosApplicationService`
-  (commits `4b287a80`, `696d0e33`). Quedan 2 llamadas directas en capa de
-  servidor (`src/app/actions/rrhh.ts`, `src/app/api/portal/finiquitos/route.ts`)
-  — riesgo bajo, es backend-a-backend, no UI, pero sigue pendiente migrarlas
-  al service por consistencia.
+  (commits `4b287a80`, `696d0e33`).
+  **Corrección (7-nov, tarde)**: una versión anterior de este archivo decía
+  que quedaban «2 llamadas directas en capa de servidor» en
+  `src/app/actions/rrhh.ts` y `src/app/api/portal/finiquitos/route.ts`. Es
+  falso: se revisaron línea por línea y no hay ninguna llamada. En
+  `actions/rrhh.ts` el nombre aparece solo en un comentario de cabecera y en
+  un texto de guía; la ruta de finiquitos lee con
+  `documentosLaboralesAdminRepository` (Admin SDK), que es el patrón correcto
+  para una ruta de servidor. **No hay nada pendiente de migrar acá.**
 - **Finanzas**: **Resuelto.** 0 llamadas directas a `FinanzasRepository` desde
   páginas o componentes. Migrado a `finanzasApplicationService`, que ahora
   expone 15 métodos nuevos de delegación (commit `4a367a09`).
 - **Proyectos**: **Resuelto.** 0 llamadas directas a `ProjectRepository` desde
   páginas o componentes (18 archivos migrados a `projectApplicationService`,
   commit `f9d57533`).
-- **Legal**: **Ya resuelto independientemente** (no por este ciclo de trabajo).
-  La afirmación de agosto de "10+ páginas acopladas" ya no es cierta: 0
-  páginas/componentes llaman `LegalRepository` directo. Pasa por
-  `legalApplicationService` y `alertasVencimientoService`. Único residual:
-  `src/hooks/useFichaObra.ts` llama `LegalRepository` directo — pendiente de
-  migrar, riesgo bajo (es un hook, no una página).
+- **Legal**: **Resuelto.** La afirmación de agosto de "10+ páginas acopladas"
+  ya no es cierta: 0 páginas/componentes llaman `LegalRepository` directo.
+  Pasa por `legalApplicationService` y `alertasVencimientoService`.
+  `src/hooks/useFichaObra.ts` sí lee garantías con `legalRepository`, y **debe
+  seguir haciéndolo**: `legalApplicationService` importa `auditLogService`,
+  que es server-only por diseño (arrastra `firebase-admin`), así que un hook
+  de cliente no puede importarlo sin meter el Admin SDK al bundle del
+  navegador. Lo que estaba duplicado era la REGLA, no la capa: se extrajo a
+  `src/lib/domain/legal/vigenciaGarantias.ts` (puro, client-safe, con el
+  «hoy» como parámetro) y hoy la comparten servidor y cliente
+  (commit `a97f93d4`). No migrar ese hook al service.
 
 ### 1.2 Mapeo de Capa de Aplicación Existente
 - **RRHH Asistencia**: Ya migrado al `RRHHApplicationService` (Piloto P1-B exitoso).
@@ -70,8 +80,9 @@ consistencia transaccional". Verificado hoy por grep directo sobre
 4. (Agregado a esta fase, no estaba en el plan original) **Proyectos** — Hecho:
    nuevo `projectApplicationService`.
 
-Pendiente menor de P1: migrar los 2 call-sites de servidor de RRHH y el hook
-`useFichaObra.ts` de Legal (ver §1.1) — bajo riesgo, no bloquea pasar a P2.
+Sin pendientes: los dos "residuos" que esta sección listaba (2 call-sites de
+servidor en RRHH y el hook `useFichaObra.ts` de Legal) se revisaron y ninguno
+era un acoplamiento — ver las correcciones en §1.1. P1 queda cerrada.
 
 ### FASE P2 - CANONICAL DOMAIN
 Consolidar Tenant / Organization, evaluar la convergencia o distinción formal entre `Proyecto` y `Obra` en la base de datos (actualmente la autoridad es `proyectos`). Sin avance verificado en este ciclo.
