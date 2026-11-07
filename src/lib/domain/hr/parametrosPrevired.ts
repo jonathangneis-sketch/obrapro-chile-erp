@@ -140,7 +140,7 @@ export function leerParametrosPrevired(
 
   // Período de las remuneraciones: «con remuneraciones de octubre de 2026».
   let periodo = "";
-  const pm = /remuneraciones\s+de\s+([a-z]+)\s+(?:de\s+)?(\d{4})/i.exec(texto);
+  const pm = /remuneraciones\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})/i.exec(texto);
   if (pm && MESES[pm[1].toLowerCase()]) {
     periodo = `${pm[2]}-${MESES[pm[1].toLowerCase()]}`;
   } else {

@@ -87,6 +87,20 @@ describe("leerParametrosPrevired", () => {
     expect(sinPeriodo.faltantes).toContain("período de las remuneraciones");
   });
 
+  it("lee el período con la redacción actual de Previred, sin «de» (verificado en vivo 7-nov-2026)", () => {
+    // Previred cambió el banner de «con remuneraciones de octubre de 2026» a
+    // «Para cotizaciones a pagar en noviembre 2026 (remuneraciones octubre 2026).»
+    // — sin «de» entre «remuneraciones» y el mes. Esto rompía la lectura (todo
+    // el período quedaba en faltantes). Fixture verificado contra la página
+    // real el 7-nov-2026.
+    const htmlNuevo = HTML.replace(
+      /con remuneraciones de octubre de 2026/,
+      "(remuneraciones octubre 2026)",
+    );
+    const p = leer(htmlNuevo);
+    expect(p.periodo).toBe("2026-10");
+  });
+
   it("una página distinta (sin la tabla) no produce parámetros", () => {
     const r = leerParametrosPrevired("<html><body>Error 503</body></html>", LEIDO);
     expect(r.parametros).toBeNull();
