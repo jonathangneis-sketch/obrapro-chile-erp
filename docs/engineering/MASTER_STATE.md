@@ -1,50 +1,101 @@
 # OBRAPRO - MASTER STATE (BASELINE & ROADMAP)
 
-## 1. ESTADO ACTUAL (Actualizado 2026-08-18)
-ObraPro se encuentra en un estado de refactorización progresiva (P1 - Application Layer). 
-- **Tests**: 698/700 exitosos (verificado con `npm ci` + `vitest run`).
-  Los 2 fallos son anteriores y están documentados en `docs/PORTAL_TRABAJADOR.md` §8:
-  la colección `recursos` no tiene regla en `firestore.rules`, y la firma XML del SII
-  usa una API de `xml-crypto` que la versión instalada ya no acepta.
-- **TypeScript**: 0 errores en todo el proyecto.
-- **Motores Normativos**: 32 (Intactos).
-- **Portal del Trabajador**: implementado (ago-2026). Emisión server-side de liquidaciones
-  con PDF archivado, sello de integridad y envío automático al trabajador; portal
-  self-service con Firebase Auth real y firma "recibí conforme". Ver
-  `docs/PORTAL_TRABAJADOR.md`.
-- **Problema Estructural Principal**: Alta dependencia de `UI → Repository` sin pasar por servicios de dominio, lo cual impide consistencia transaccional y escalabilidad.
+## 1. ESTADO ACTUAL (Actualizado 2026-11-07)
+ObraPro completó la FASE P1 (Application Layer) para los cuatro bounded contexts
+identificados como de mayor riesgo. El problema estructural principal que este
+documento venía señalando desde agosto —UI llamando repositorios directamente,
+sin pasar por servicios de dominio— está resuelto en RRHH, Finanzas, Proyectos
+y Legal (ver §1.1).
 
-### 1.1 Mapeo de Acoplamiento UI → Repository
-- **RRHH**: Fuerte acoplamiento con `RRHHDocumentosRepository` en: `trabajadores`, `contratos`, `vacaciones`, `finiquitos`, `liquidaciones`, `sence`, `previred-mutual`.
-- **Finanzas**: `FinanzasRepository` llamado directo en `tesoreria`, `tributario` y resúmenes.
-- **Legal**: `LegalRepository` altamente acoplado a 10+ páginas del módulo Legal.
-- **Proyectos**: `ProjectRepository` invocado desde múltiples dashboards.
+- **Versión**: 0.34.8.
+- **Tests**: la suite completa (vía hook de pre-commit, `npm run coherencia` +
+  `lint-staged`) corrió 4667/4667 exitosos en cada uno de los últimos 4 commits
+  de refactor (`4b287a80`, `696d0e33`, `4a367a09`, `f9d57533`, 7-nov-2026).
+  El número "698/700" y los 2 fallos conocidos documentados en agosto
+  (`docs/PORTAL_TRABAJADOR.md` §8: regla faltante de `firestore.rules` para
+  `recursos`, y API de `xml-crypto` incompatible con la firma XML del SII)
+  quedan **sin re-verificar**: no hay evidencia de que se hayan corregido,
+  pero tampoco aparecieron como fallos en las últimas 4 corridas completas.
+  Antes de cerrar ese ítem hay que confirmar si esos 2 tests siguen existiendo
+  y en qué estado están.
+- **TypeScript**: 0 errores (verificado con `tsc --noEmit` en cada commit de
+  refactor de este ciclo).
+- **Motores en `src/lib/engines/`**: 31 archivos de motor (sin contar
+  `electric.test.ts` y `sanitary.test.ts`). La cifra histórica de "32 Motores
+  Normativos (Intactos)" quedó obsoleta el 30-oct-2026: el commit `105d9d10`
+  eliminó por **decisión del dueño** ("no aportan al ERP") los motores y
+  pantallas de Estructural (NCh433, análisis matricial), Topografía y Mecánica
+  de Suelos (`soilMechanics.ts`). **Estos tres módulos no deben reconstruirse
+  ni "arreglarse" bajo ningún backlog futuro** — su ausencia es intencional,
+  no una regresión.
+- **Portal del Trabajador**: sin cambios desde agosto (ver `docs/PORTAL_TRABAJADOR.md`).
+
+### 1.1 Mapeo de Acoplamiento UI → Repository (re-auditado 7-nov-2026)
+Estado anterior (ago-2026): "Alta dependencia de UI → Repository... impide
+consistencia transaccional". Verificado hoy por grep directo sobre
+`src/app/` y `src/components/` (excluyendo comentarios y `ApplicationService`):
+
+- **RRHH**: **Resuelto.** 0 llamadas directas a `RRHHDocumentosRepository`
+  desde páginas o componentes. Migrado a `rrhhDocumentosApplicationService`
+  (commits `4b287a80`, `696d0e33`). Quedan 2 llamadas directas en capa de
+  servidor (`src/app/actions/rrhh.ts`, `src/app/api/portal/finiquitos/route.ts`)
+  — riesgo bajo, es backend-a-backend, no UI, pero sigue pendiente migrarlas
+  al service por consistencia.
+- **Finanzas**: **Resuelto.** 0 llamadas directas a `FinanzasRepository` desde
+  páginas o componentes. Migrado a `finanzasApplicationService`, que ahora
+  expone 15 métodos nuevos de delegación (commit `4a367a09`).
+- **Proyectos**: **Resuelto.** 0 llamadas directas a `ProjectRepository` desde
+  páginas o componentes (18 archivos migrados a `projectApplicationService`,
+  commit `f9d57533`).
+- **Legal**: **Ya resuelto independientemente** (no por este ciclo de trabajo).
+  La afirmación de agosto de "10+ páginas acopladas" ya no es cierta: 0
+  páginas/componentes llaman `LegalRepository` directo. Pasa por
+  `legalApplicationService` y `alertasVencimientoService`. Único residual:
+  `src/hooks/useFichaObra.ts` llama `LegalRepository` directo — pendiente de
+  migrar, riesgo bajo (es un hook, no una página).
 
 ### 1.2 Mapeo de Capa de Aplicación Existente
 - **RRHH Asistencia**: Ya migrado al `RRHHApplicationService` (Piloto P1-B exitoso).
+- **RRHH Documentos, Finanzas, Proyectos, Legal**: Ver §1.1 — migrados en este ciclo
+  o ya resueltos.
 - **Abastecimiento**: Usa limitadamente utilidades como `formatearMonto`.
 - **Presupuestos**: Usa `presupuestoMaestroService.ts`.
 
 ## 2. PLAN DE ACCIÓN (FASES ORQUESTADAS)
 
-### FASE P1 - APPLICATION LAYER COMPLETION
-Prioridad de Bounded Contexts a desacoplar:
-1. **RRHH Core (Trabajadores & Documentos)**: Migrar llamadas de `RRHHDocumentosRepository` a un nuevo `TrabajadoresApplicationService` y `DocumentosRRHHApplicationService` (o unificado en RRHH).
-2. **Legal & Compliance**: Centralizar llamadas a `LegalRepository` en `LegalApplicationService` para gobernar reglas de vencimiento e inmutabilidad de expedientes.
-3. **Finanzas**: `FinanzasApplicationService` para proteger la inmutabilidad de la facturación y flujos.
+### FASE P1 - APPLICATION LAYER COMPLETION — ✅ COMPLETADA (7-nov-2026)
+1. ~~**RRHH Core (Trabajadores & Documentos)**~~ — Hecho: `rrhhDocumentosApplicationService`.
+2. ~~**Legal & Compliance**~~ — Hecho (ya estaba resuelto antes de este ciclo).
+3. ~~**Finanzas**~~ — Hecho: `finanzasApplicationService` ampliado con 15 métodos.
+4. (Agregado a esta fase, no estaba en el plan original) **Proyectos** — Hecho:
+   nuevo `projectApplicationService`.
+
+Pendiente menor de P1: migrar los 2 call-sites de servidor de RRHH y el hook
+`useFichaObra.ts` de Legal (ver §1.1) — bajo riesgo, no bloquea pasar a P2.
 
 ### FASE P2 - CANONICAL DOMAIN
-Consolidar Tenant / Organization, evaluar la convergencia o distinción formal entre `Proyecto` y `Obra` en la base de datos (actualmente la autoridad es `proyectos`).
+Consolidar Tenant / Organization, evaluar la convergencia o distinción formal entre `Proyecto` y `Obra` en la base de datos (actualmente la autoridad es `proyectos`). Sin avance verificado en este ciclo.
 
 ### FASE P3 - PROCUREMENT / 3-WAY MATCH
-Introducir validaciones estrictas: Orden de Compra + Recepción + Factura = CxP.
+Introducir validaciones estrictas: Orden de Compra + Recepción + Factura = CxP. Sin avance verificado en este ciclo.
 
 ### FASE P4 - COST CONTROL
-Conectar ejecuciones de asistencia, bodega y subcontratos hacia el motor de devengo/presupuesto.
+Conectar ejecuciones de asistencia, bodega y subcontratos hacia el motor de devengo/presupuesto. Sin avance verificado en este ciclo.
 
 ## 3. RIESGOS REGISTRADOS
-- Riesgo de corrupción transaccional si la UI continúa insertando documentos complejos directamente en Firestore sin validaciones de negocio previas (Ej: emitir finiquitos sin validar reglas).
-- Mantener compatibilidad con los 32 Motores Normativos durante las refactorizaciones.
+- ~~Riesgo de corrupción transaccional si la UI continúa insertando documentos
+  complejos directamente en Firestore sin validaciones de negocio previas~~ —
+  **Mitigado** para RRHH, Finanzas, Proyectos y Legal (§1.1). Sigue abierto en
+  general: cualquier módulo nuevo debe nacer usando su `ApplicationService`,
+  no el repositorio directo.
+- Mantener compatibilidad con los motores normativos vigentes (31, ver §1)
+  durante refactorizaciones futuras. **No reintroducir** Estructural,
+  Topografía ni Mecánica de Suelos (decisión del dueño, 30-oct-2026).
+- 3 ítems normativos siguen marcados `verificar` por falta de fuente oficial
+  accesible (no inventados): tabla de pérdida máxima de presión de DS66
+  (Art. 45.2.9, Tabla VIII), presión máxima interior de NCh2485, y tabla de
+  grados-día (GD18) del manual CEV. Ver backlog del proyecto para el detalle
+  de los intentos de verificación ya realizados.
 
 ---
 **Nota de Orquestación**: Este archivo es la memoria técnica principal para el sistema multi-agente.
