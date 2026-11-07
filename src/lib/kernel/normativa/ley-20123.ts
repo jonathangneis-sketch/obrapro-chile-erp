@@ -4,7 +4,7 @@
  *
  * Fuente: Ley 20.123 (D.O. 16-oct-2006) · Ministerio del Trabajo.
  * Ref: https://www.bcn.cl/leychile/navegar?idNorma=255141
- * Complementa: Código del Trabajo, Arts. 183-A a 183-AJ.
+ * Complementa: Código del Trabajo, Arts. 183-A y siguientes (subcontratación).
  *
  * REGLA: Todo plazo o % de retención legal vive aquí.
  * El subdominio financiero (estados de pago) los importa directamente.
@@ -20,18 +20,19 @@
 // ---------------------------------------------------------------------------
 
 /**
- * Porcentaje máximo de retención permitido por el mandante principal
- * sobre cada estado de pago, para garantizar pago a subcontratistas
- * (Art. 183-C CT). Valor expresado 0–100.
+ * Retención y plazo de acreditación — SIN CIFRA FIJA EN LA LEY.
+ *
+ * Verificado el 7-nov-2026 contra el texto del Art. 183-C del Código del
+ * Trabajo: la empresa principal puede exigir acreditar el cumplimiento de las
+ * obligaciones laborales y previsionales (certificados de la Inspección del
+ * Trabajo u otros medios idóneos) y, si no se acredita oportunamente, puede
+ * retener de lo que debe «el monto de que es responsable» y pagarlo al
+ * trabajador o a la institución previsional. NO existe un tope de 15 % ni un
+ * plazo de 5 días en el artículo: el procedimiento y los plazos los fija el
+ * reglamento del Ministerio del Trabajo (no cotejado aquí). Estas cifras
+ * estaban en el código sin fuente y se retiraron para no presentarlas como
+ * normativa; cualquier porcentaje de garantía es PACTO contractual, no ley.
  */
-export const RETENCION_MAXIMA_PCT = 15;
-
-/**
- * Días corridos de plazo para que el subcontratista acredite
- * el cumplimiento de obligaciones laborales y previsionales,
- * previo a cada estado de pago (Art. 183-C CT).
- */
-export const PLAZO_ACREDITACION_DIAS_CORRIDOS = 5;
 
 /**
  * Tipos de responsabilidad que puede asumir la empresa principal
@@ -40,15 +41,16 @@ export const PLAZO_ACREDITACION_DIAS_CORRIDOS = 5;
 export type TipoResponsabilidad = "SOLIDARIA" | "SUBSIDIARIA";
 
 /**
- * Responsabilidad solidaria: el trabajador puede demandar a cualquiera
- * de las empresas (principal o subcontratista) — Art. 183-B CT.
+ * Responsabilidad solidaria: la empresa principal responde por las
+ * obligaciones laborales y previsionales del contratista — Art. 183-B CT.
  *
- * Responsabilidad subsidiaria: la empresa principal responde solo si el
- * subcontratista no cumple (subsidiaria de pleno derecho) — Art. 183-C CT.
+ * Responsabilidad subsidiaria: responde subsidiariamente cuando ejerció sus
+ * derechos de información y retención — Art. 183-D CT. (El Art. 183-C regula
+ * esos derechos de información y retención.)
  */
 export const RESPONSABILIDAD_LABELS: Record<TipoResponsabilidad, string> = {
   SOLIDARIA: "Responsabilidad solidaria (Art. 183-B CT)",
-  SUBSIDIARIA: "Responsabilidad subsidiaria (Art. 183-C CT)",
+  SUBSIDIARIA: "Responsabilidad subsidiaria (Art. 183-D CT)",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -56,9 +58,11 @@ export const RESPONSABILIDAD_LABELS: Record<TipoResponsabilidad, string> = {
 // ---------------------------------------------------------------------------
 
 /**
- * Documentos que el subcontratista debe presentar al mandante
- * para cada período de pago, acreditando el cumplimiento de
- * obligaciones laborales y previsionales de sus trabajadores.
+ * Documentos de referencia con los que el subcontratista puede acreditar al
+ * mandante el cumplimiento de obligaciones laborales y previsionales. El
+ * Art. 183-C CT exige acreditar mediante certificados de la Inspección del
+ * Trabajo «u otros medios idóneos»; esta lista es una práctica habitual, no
+ * un listado legal cerrado (verificar contra el reglamento).
  */
 export const DOCUMENTOS_ACREDITACION_SUBCONTRATO: readonly string[] = [
   "Certificado de cumplimiento de obligaciones laborales (F-30-1 PREVIRED)",
@@ -86,30 +90,10 @@ export const TIPO_SUBCONTRATO_LABELS: Record<TipoSubcontrato, string> = {
   SERVICIOS_TERRENO: "Servicios en terreno",
 } as const;
 
-// ---------------------------------------------------------------------------
-// PLAZOS LABORALES RELEVANTES EN OBRA
-// ---------------------------------------------------------------------------
-
-/**
- * Plazos laborales del Código del Trabajo aplicables a obra,
- * en días corridos salvo indicación.
- */
-export const PLAZOS_LABORALES_OBRA = {
-  /** Plazo máximo de duración de contrato de obra o faena
-   *  sin transformarse en indefinido (Art. 159 N°5 CT). */
-  CONTRATO_FAENA_DURACION_MAX_DIAS: 0, // indeterminado por naturaleza de la obra
-
-  /** Período de prueba implícito de los primeros días en que aplica
-   *  la garantía de indemnización (Art. 163 CT). */
-  PERIODO_GARANTIA_INDEMNIZACION_AÑOS: 1,
-
-  /** Feriado anual proporcional: se devenga desde el primer día
-   *  (Art. 55 CT); en obra corta se paga proporcionalmente. */
-  DIAS_FERIADO_ANUAL: 15,
-
-  /** Preaviso de término de contrato de obra (en días hábiles). */
-  PREAVISO_TERMINO_CONTRATO_HABILES: 30,
-} as const;
+// Los plazos laborales (feriado, preaviso, finiquito) viven en el dominio de
+// RRHH (`lib/domain/hr`), no aquí: este módulo tenía una tabla
+// `PLAZOS_LABORALES_OBRA` sin uso y con valores incorrectos (p. ej. feriado de
+// 15 días «corridos» y preaviso de 30 días «hábiles»), que se retiró.
 
 // ---------------------------------------------------------------------------
 // OBLIGACIONES DE INFORMACIÓN (Art. 183-A CT)
@@ -127,6 +111,6 @@ export const CLAUSULAS_MINIMAS_SUBCONTRATO: readonly string[] = [
   "Monto del contrato o forma de determinación del precio",
   "Forma y oportunidad de pago (estados de pago / hitos)",
   "Obligación de cumplir normativa laboral y previsional",
-  "Derecho de retención del mandante (Art. 183-C CT, hasta 15%)",
+  "Derecho de información y retención del mandante (Art. 183-C CT)",
   "Condiciones de término anticipado",
 ] as const;

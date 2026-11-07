@@ -19,7 +19,6 @@ import {
   IVA_DIVISOR_BRUTO,
   RETENCION_HONORARIOS_POR_AÑO,
   getRetencionHonorariosTasa,
-  RETENCION_SUBCONTRATO_MAX_PCT,
 } from "@/lib/kernel/constants/tributario";
 
 describe("Constantes Tributarias Canónicas", () => {
@@ -73,11 +72,5 @@ describe("Constantes Tributarias Canónicas", () => {
     );
     // Si el año actual supera el máximo configurado, alguien debe actualizar la tabla.
     expect(currentYear).toBeLessThanOrEqual(maxConfiguredYear + 1);
-  });
-
-  // ── Retención Subcontrato ────────────────────────────────────────────────────
-
-  it("RETENCION_SUBCONTRATO_MAX_PCT es 15% (Art. 183-C CT, Ley 20.123)", () => {
-    expect(RETENCION_SUBCONTRATO_MAX_PCT).toBe(15);
   });
 });

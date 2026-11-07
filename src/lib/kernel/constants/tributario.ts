@@ -11,7 +11,6 @@
  *   Ret. Honorarios:  Ley 21.133 — aumento gradual hacia 17% en 2028.
  *                     Verificar en sii.cl/destacados/boletas_honorarios/
  *                     cada enero antes de asumir vigencia del año siguiente.
- *   Ret. Subcontrato: Art. 183-C Código del Trabajo — hasta 15% (Ley 20.123).
  */
 
 // ── IVA ────────────────────────────────────────────────────────────────────────
@@ -66,7 +65,8 @@ export function getRetencionHonorariosTasa(date: Date = new Date()): number {
   return entries[entries.length - 1][1];
 }
 
-// ── Retención Subcontrato (Ley 20.123 Art. 183-C) ─────────────────────────────
-
-/** Porcentaje máximo de retención que el mandante puede aplicar al subcontrato. */
-export const RETENCION_SUBCONTRATO_MAX_PCT = 15; // %
+// ── Retención Subcontrato ─────────────────────────────────────────────────────
+// No hay tasa tributaria ni tope legal de retención a subcontratistas: el
+// Art. 183-C del Código del Trabajo permite retener «el monto de que es
+// responsable» el mandante, sin porcentaje fijo. Un % de garantía es pacto
+// contractual (ver `ley-20123.ts`).
