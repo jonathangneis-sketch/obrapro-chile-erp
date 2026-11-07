@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
@@ -46,7 +46,7 @@ function TributarioModule() {
     setLoading(true);
     try {
       const finRepo = finanzasApplicationService;
-      const proyectos = await new ProjectRepository().listByOrganization(
+      const proyectos = await projectApplicationService.listByOrganization(
         organizationId,
       );
       setProyectosCount(proyectos.length);

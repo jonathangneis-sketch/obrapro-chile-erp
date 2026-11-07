@@ -3,10 +3,8 @@
 import React, { useEffect, useState, use } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  ProjectRepository,
-  ProjectRecord,
-} from "@/lib/repositories/ProjectRepository";
+import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { ProjectProvider } from "@/contexts/ProjectContext";
 import { BackLink } from "@/components/kernel/BackLink";
 import ProjectSidebar from "@/components/kernel/ProjectSidebar";
@@ -53,7 +51,7 @@ export default function ProjectLayout({ children, params }: Props) {
     if (!user || !sesion) return;
     const fetchProject = async () => {
       try {
-        const repo = new ProjectRepository();
+        const repo = projectApplicationService;
         const p = await repo.getById(resolvedParams.id);
         // Autorización por organización (canónica) con puente legado por
         // userId para documentos pre-backfill [DEPRECATED→Paso 4].

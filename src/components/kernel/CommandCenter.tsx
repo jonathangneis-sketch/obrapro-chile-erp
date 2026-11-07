@@ -40,7 +40,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { usePlanCompartido } from "@/contexts/SubscriptionContext";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { planConfig } from "@/types/billing";
 import {
   ATAJOS_BUSQUEDA,
@@ -55,7 +55,7 @@ import {
   EVENTO_ABRIR_BUSQUEDA,
 } from "@/components/kernel/eventosShell";
 
-const projectRepo = new ProjectRepository();
+const projectRepo = projectApplicationService;
 
 /** Espera tras la última tecla antes de consultar proyectos. */
 const ESPERA_BUSQUEDA_MS = 250;

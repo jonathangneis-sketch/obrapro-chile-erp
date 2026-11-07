@@ -29,7 +29,7 @@ import { ShieldAlert, Send, Lock, CheckCircle2, Copy, Loader2, AlertTriangle } f
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { createDenunciaAction } from "@/app/actions/leyKarinActions";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { BandejaDenunciasKarin } from "@/components/rrhh/BandejaDenunciasKarin";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
@@ -77,7 +77,7 @@ export default function LeyKarinPage() {
   const cargarObras = useCallback(async () => {
     if (!organizacionId) return;
     try {
-      const proyectos = await new ProjectRepository().listByOrganization(organizacionId);
+      const proyectos = await projectApplicationService.listByOrganization(organizacionId);
       setObras(proyectos.map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch {
       setObras([]);

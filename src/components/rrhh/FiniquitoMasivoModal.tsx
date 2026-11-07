@@ -33,7 +33,8 @@ import { B2BButton } from "@/components/b2b/B2BButton";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { ProjectRepository, type ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import type { Trabajador, Finiquito } from "@/types/rrhh";
 import {
   calcularFiniquitoSugerido,
@@ -90,7 +91,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
 
   useEffect(() => {
     if (!isOpen || !organizationId) return;
-    new ProjectRepository()
+    projectApplicationService
       .listByOrganization(organizationId)
       .then((lista) => setProyectos([...lista].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))))
       .catch((err) => {

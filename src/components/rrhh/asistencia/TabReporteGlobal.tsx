@@ -15,7 +15,7 @@ import { formatFechaConOpciones } from "@/lib/formato";
 
 import React, { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ClipboardList,
@@ -244,7 +244,7 @@ export default function TabReporteGlobal() {
   // ── Proyectos ───────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!orgId || user?.isAnonymous) return;
-    const projectRepo = new ProjectRepository();
+    const projectRepo = projectApplicationService;
     projectRepo
       .listByOrganization(orgId)
       .then((proyectos) =>

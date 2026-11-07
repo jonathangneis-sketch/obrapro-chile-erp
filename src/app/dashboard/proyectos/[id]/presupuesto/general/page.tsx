@@ -12,7 +12,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { PanelPresupuestoMaestro } from "@/components/dashboard/PanelPresupuestoMaestro";
 
@@ -25,7 +25,7 @@ export default function PresupuestoGeneralPage() {
   useEffect(() => {
     if (!proyectoId) return;
     let activo = true;
-    const projectRepo = new ProjectRepository();
+    const projectRepo = projectApplicationService;
     projectRepo
       .getById(proyectoId)
       .then((data) => {

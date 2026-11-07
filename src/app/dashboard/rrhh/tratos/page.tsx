@@ -37,7 +37,7 @@ import { motion } from "framer-motion";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import ProduccionTrabajadoresPanel from "@/components/rrhh/ProduccionTrabajadoresPanel";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { presupuestoMaestroService, type Partida } from "@/lib/services/presupuestoMaestroService";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
@@ -187,7 +187,7 @@ function TratosModule() {
     try {
       const [tratos, proys, subs] = await Promise.all([
         rrhhDocumentosApplicationService.listTratos<Trato>(organizationId),
-        new ProjectRepository().listByOrganization(organizationId),
+        projectApplicationService.listByOrganization(organizationId),
         new SubcontratoRepository().listByOrganizationFlat(organizationId),
       ]);
       setItems(tratos);

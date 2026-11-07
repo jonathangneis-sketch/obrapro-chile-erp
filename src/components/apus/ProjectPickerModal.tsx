@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ProjectRepository, ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { Search, Briefcase, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { B2BModal } from "@/components/b2b";
@@ -27,7 +28,7 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
   const fetchProyectos = async () => {
     setLoading(true);
     try {
-      const repo = new ProjectRepository();
+      const repo = projectApplicationService;
       let docs: ProjectRecord[] = [];
       
       if (sesion?.organizationId) {

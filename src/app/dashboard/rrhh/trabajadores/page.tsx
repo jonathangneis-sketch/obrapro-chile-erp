@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador } from "@/types/rrhh";
 import { exportarNominaCSV, cargoLabel } from "@/lib/shared/trabajador";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   Search,
@@ -105,7 +105,7 @@ export default function DirectorioTrabajadoresPage() {
         if (!cancelado) setLoading(false);
       });
     // Nombres de obra para el filtro (el trabajador solo guarda el id).
-    new ProjectRepository()
+    projectApplicationService
       .listByOrganization(orgId)
       .then((ps) => {
         if (!cancelado)

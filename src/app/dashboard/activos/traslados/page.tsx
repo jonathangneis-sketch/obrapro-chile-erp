@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { motion } from "framer-motion";
 import { activosRepository } from "@/lib/repositories/ActivosRepository";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
@@ -102,7 +102,7 @@ function TrasladosModule() {
       const [traslados, maq, proys] = await Promise.all([
         activosRepository.listTraslados(organizationId),
         activosRepository.listMaquinaria(organizationId),
-        new ProjectRepository().listByOrganization(organizationId),
+        projectApplicationService.listByOrganization(organizationId),
       ]);
       setItems(traslados);
       setMaquinaria(maq);

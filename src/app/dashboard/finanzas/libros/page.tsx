@@ -9,7 +9,7 @@ import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { libroToCsv } from "@/lib/domain/finanzas/libroCsv";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
@@ -44,7 +44,7 @@ function LibrosModule() {
     }
     try {
       const repo = finanzasApplicationService;
-      const proyectos = await new ProjectRepository().listByOrganization(
+      const proyectos = await projectApplicationService.listByOrganization(
         organizationId,
       );
       const [g, e] = await Promise.all([

@@ -15,7 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { Subcontrato } from "@/types/subcontratos";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { validarRUT } from "@/lib/security/rut";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import {
@@ -101,7 +101,7 @@ export default function SubcontratosPage() {
   useEffect(() => {
     const orgId = sesion?.organizationId;
     if (!orgId) return;
-    new ProjectRepository()
+    projectApplicationService
       .listByOrganization(orgId)
       .then((p) => setProyectos(p.map((x) => ({ id: x.id, nombre: x.nombre }))))
       .catch((e) => console.error("Error cargando proyectos:", e));

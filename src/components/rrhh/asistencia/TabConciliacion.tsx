@@ -47,10 +47,8 @@ import {
   type ConciliacionDelDia,
   type JornadaConciliadaTrabajador,
 } from "@/lib/services/rrhhApplicationService";
-import {
-  ProjectRepository,
-  type ProjectRecord,
-} from "@/lib/repositories/ProjectRepository";
+import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import type {
   Discrepancia,
   SeveridadDiscrepancia,
@@ -357,7 +355,7 @@ export default function TabConciliacion() {
   useEffect(() => {
     if (!orgId) return;
     let vigente = true;
-    const repo = new ProjectRepository();
+    const repo = projectApplicationService;
     repo
       .listByOrganization(orgId)
       .then((lista) => {

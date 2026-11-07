@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
@@ -53,7 +53,7 @@ function PresupuestosModule() {
     const cargar = async () => {
       setLoading(true);
       try {
-        const proyectos = await new ProjectRepository().listByOrganization(
+        const proyectos = await projectApplicationService.listByOrganization(
           organizationId,
         );
         const finRepo = finanzasApplicationService;

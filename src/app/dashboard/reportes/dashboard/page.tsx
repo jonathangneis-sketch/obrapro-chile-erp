@@ -3,7 +3,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import type { Trabajador } from "@/types/rrhh";
@@ -100,7 +100,7 @@ export default function DashboardReportesPage() {
       const fallidas: string[] = [];
       try {
         const [pRes, tRes, sRes] = await Promise.allSettled([
-          new ProjectRepository().listByOrganization(orgId),
+          projectApplicationService.listByOrganization(orgId),
           puedeVerRRHH
             ? rrhhDocumentosApplicationService.listTrabajadores(orgId)
             : Promise.resolve([] as Trabajador[]),

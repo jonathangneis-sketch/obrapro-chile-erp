@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { organizacionService } from "@/lib/services/organizacionService";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import type { Organizacion } from "@/types/organizacion";
@@ -241,7 +241,7 @@ export default function ContratoFormModal({
     setLoadingOpts(true);
     Promise.all([
       rrhhDocumentosApplicationService.listTrabajadoresActivos(organizationId),
-      new ProjectRepository().listByOrganization(organizationId),
+      projectApplicationService.listByOrganization(organizationId),
       organizacionService.obtener(organizationId),
     ])
       .then(([trabs, projs, org]) => {
