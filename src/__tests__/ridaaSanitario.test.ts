@@ -145,6 +145,54 @@ describe("motores reconectados al RIDAA", () => {
     expect(r.warnings.join(" ")).toMatch(/PRESION_ENTRADA_BAJA/);
   });
 
+  describe("auditRedAP: solo decide con cifras que están en el texto oficial", () => {
+    // Tramo corto y holgado: pérdida de carga despreciable, velocidad baja pero > 0,3 m/s,
+    // de modo que la presión final ≈ presión inicial ± desnivel.
+    const tramo = (cotaOrigen: number, cotaDestino: number) => ({
+      id: "t1",
+      nombre: "T1",
+      longitudM: 1,
+      diametroInteriorMm: 13,
+      material: "Cobre" as const,
+      qmpLmin: 3,
+      cotaOrigen,
+      cotaDestino,
+      esInterior: true,
+      fittings: [],
+    });
+
+    it("desde la matriz, bajo la referencia de 4 m.c.a. avisa «verificar» sin invalidar (Art. 52 d.a en blanco)", () => {
+      // 20 m.c.a. de entrada y 18 m de subida → ≈ 2 m.c.a. al final.
+      const r = auditRedAP([], [tramo(0, 18)], "EQUIVALENT_LENGTH", "GRAVEDAD", 20);
+      const t = r.tramoResults[0];
+      expect(t.presionFinalMca).toBeLessThan(4);
+      expect(t.warnings.join(" ")).toMatch(/VERIFICAR_PRESION_MINIMA/);
+      expect(t.warnings.join(" ")).not.toMatch(/PRESION_INSUFICIENTE/);
+      expect(t.isPresionOk).toBe(true);
+      expect(t.isValid).toBe(true);
+    });
+
+    it("con medios mecánicos, bajo 7 m.c.a. sí es incumplimiento (cifra presente en Art. 52 d.a)", () => {
+      const r = auditRedAP([], [tramo(0, 18)], "EQUIVALENT_LENGTH", "BOMBA", 20);
+      const t = r.tramoResults[0];
+      expect(t.warnings.join(" ")).toMatch(/PRESION_INSUFICIENTE/);
+      expect(t.isPresionOk).toBe(false);
+      expect(t.isValid).toBe(false);
+      expect(r.isValid).toBe(false);
+    });
+
+    it("sobre 50 m.c.a. avisa «verificar» sin invalidar: el RIDAA (Art. 84 l) remite la cifra a la NCh 2485", () => {
+      // 30 m.c.a. de entrada y 30 m de bajada → ≈ 60 m.c.a. al final.
+      const r = auditRedAP([], [tramo(30, 0)], "EQUIVALENT_LENGTH", "BOMBA", 30);
+      const t = r.tramoResults[0];
+      expect(t.presionFinalMca).toBeGreaterThan(50);
+      expect(t.warnings.join(" ")).toMatch(/VERIFICAR_PRESION_MAXIMA/);
+      expect(t.warnings.join(" ")).toMatch(/Art\. 84 l/);
+      expect(t.warnings.join(" ")).not.toMatch(/PRESION_EXCEDIDA/);
+      expect(t.isValid).toBe(true);
+    });
+  });
+
   it("dotaciones del Anexo 4: hospital 1.300–2.000 L/cama/día (antes 250), hotel 200, oficina 150 L/empleado", () => {
     const hosp = dotacionesDiarias.find((d) => d.recinto.startsWith("Hospitales"))!;
     expect(hosp.dotacion).toBe(1300);

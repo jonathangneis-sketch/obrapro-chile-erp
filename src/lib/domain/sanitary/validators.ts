@@ -8,6 +8,10 @@ import {
   capacidadHorizontalUEH,
   seleccionMedidor,
   P_MIN_LLAVE_PASO_MCA,
+  P_MIN_ARTEFACTO_MATRIZ_MCA,
+  P_MIN_ARTEFACTO_MECANICO_MCA,
+  presionMinArtefactoMca,
+  presionMinNormativaArtefactoMca,
   PEND_MIN_NORMAL,
   PEND_MAX,
   PEND_MIN_ESPECIAL,
@@ -49,11 +53,25 @@ export const V_MAX_EXTERIOR_MS = 2.5;
 export const V_MIN_SEWER_MS = 0.6;
 /** NCh 2702 — velocidad máxima sin erosión en colectores */
 export const V_MAX_SEWER_MS = 3.0;
-/** DS N°50 Art. 52d — presión mínima (gravedad / cisterna gravitacional) */
-export const P_MIN_GRAVEDAD_MCA = 4.0;
-/** DS N°50 Art. 52d — presión mínima (sistema con bomba) */
-export const P_MIN_BOMBA_MCA = 7.0;
-/** DS N°50 / NCh 2485 — presión máxima en instalaciones interiores */
+/**
+ * Presión mínima en el artefacto desde la matriz: REFERENCIA SIN FUENTE, no
+ * decide cumple / no cumple. En el texto oficial del DS 50 Art. 52 d.a la cifra
+ * está en blanco (ver `P_MIN_ARTEFACTO_MATRIZ_MCA` en `@/lib/sanitario/ridaa/agua`,
+ * que es la fuente única de esta regla). Ojo: algunas transcripciones web
+ * (p. ej. modulor.cl) muestran «4 mca» ahí; el PDF oficial no lo trae.
+ */
+export const P_MIN_GRAVEDAD_MCA = P_MIN_ARTEFACTO_MATRIZ_MCA;
+/** DS N°50 Art. 52 d.a — presión mínima con medios mecánicos (sí está en el texto oficial). */
+export const P_MIN_BOMBA_MCA = P_MIN_ARTEFACTO_MECANICO_MCA;
+/**
+ * Presión máxima: REFERENCIA SIN FUENTE, no decide cumple / no cumple. El
+ * RIDAA (DS 50 Art. 84 l) no fija una cifra: dice que la presión máxima «no
+ * exceda la máxima aceptable conforme a la norma chilena NCh 2485» (norma de
+ * pago del INN, no disponible). 50 m.c.a. es el valor que ya usaba el código y
+ * se conserva solo para avisar «verificar». Donde el proyectista declara la
+ * presión máxima admisible, usar `verificarSistemaElevacionAP`
+ * (`@/lib/sanitario/ridaa/instalaciones`), que sí decide con ese dato declarado.
+ */
 export const P_MAX_MCA = 50.0;
 
 // ── QMP ─────────────────────────────────────────────────────────────────────
@@ -198,7 +216,13 @@ export function auditRedAP(
 ): RedAPResult {
   const qmpResult = calculateQMP(artefactos);
   const medidorJmapMm = calculateMedidorJMAP(qmpResult.qmp);
-  const pMin = fuente === "BOMBA" ? P_MIN_BOMBA_MCA : P_MIN_GRAVEDAD_MCA;
+  // Misma regla que el motor canónico (`SanitaryEngine.auditNetwork`): solo
+  // decide la presión mínima que está en el texto oficial (7 m.c.a. con medios
+  // mecánicos). Desde la matriz la cifra está en blanco en el Art. 52 d.a: se
+  // avisa «verificar» con la referencia, sin invalidar el tramo.
+  const abastecimiento = fuente === "BOMBA" ? "MECANICO" : "MATRIZ";
+  const pMinDecide = presionMinNormativaArtefactoMca(abastecimiento);
+  const pMinReferencia = presionMinArtefactoMca(abastecimiento);
   const globalWarnings: string[] = [];
   // RIDAA Art. 52 f: presión de diseño ≥ 14 m.c.a. tras la llave de paso del
   // medidor (NCh 2485); bajo eso el prestador debe justificar la excepción.
@@ -217,6 +241,9 @@ export function auditRedAP(
     if (tramo.longitudM === 0 || tramo.qmpLmin === 0) continue;
 
     const tw: string[] = [];
+    // Solo los incumplimientos con fuente verificada invalidan el tramo; los
+    // avisos «VERIFICAR_…» van a `warnings` pero no lo invalidan.
+    let bloqueante = false;
     const hl = calculateHeadLoss(tramo, method);
     const deltaCota = tramo.cotaOrigen - tramo.cotaDestino; // positive = going downhill
     const presionFinal = presion - hl.hfTotal + deltaCota;
@@ -224,6 +251,7 @@ export function auditRedAP(
     const vMax = tramo.esInterior ? V_MAX_INTERIOR_MS : V_MAX_EXTERIOR_MS;
     const isVelocidadOk = hl.velocidadMs <= vMax;
     if (!isVelocidadOk) {
+      bloqueante = true;
       tw.push(
         `VELOCIDAD_EXCEDIDA: ${hl.velocidadMs.toFixed(2)} m/s supera límite ${tramo.esInterior ? "interior" : "exterior"} de ${vMax} m/s — DS N°50 Art. 52`,
       );
@@ -234,15 +262,20 @@ export function auditRedAP(
       );
     }
 
-    const isPresionOk = presionFinal >= pMin;
+    const isPresionOk = pMinDecide === null || presionFinal >= pMinDecide;
     if (!isPresionOk) {
+      bloqueante = true;
       tw.push(
-        `PRESION_INSUFICIENTE: ${presionFinal.toFixed(2)} m.c.a. < mínimo ${pMin} m.c.a. — DS N°50 Art. 52d`,
+        `PRESION_INSUFICIENTE: ${presionFinal.toFixed(2)} m.c.a. < mínimo ${pMinDecide} m.c.a. — DS N°50 Art. 52 d.a`,
+      );
+    } else if (pMinDecide === null && presionFinal < pMinReferencia) {
+      tw.push(
+        `VERIFICAR_PRESION_MINIMA: ${presionFinal.toFixed(2)} m.c.a. bajo la referencia de ${pMinReferencia} m.c.a. El Art. 52 d.a deja en blanco la cifra desde la matriz (depende de la NCh 2485): no se declara incumplimiento.`,
       );
     }
     if (presionFinal > P_MAX_MCA) {
       tw.push(
-        `PRESION_EXCEDIDA: ${presionFinal.toFixed(2)} m.c.a. > máximo ${P_MAX_MCA} m.c.a. — instalar reductor.`,
+        `VERIFICAR_PRESION_MAXIMA: ${presionFinal.toFixed(2)} m.c.a. sobre la referencia de ${P_MAX_MCA} m.c.a. El RIDAA (Art. 84 l) remite la presión máxima a la NCh 2485 sin fijar cifra: confirmar contra la norma y, si se excede, instalar elementos reguladores de presión. No se declara incumplimiento.`,
       );
     }
 
@@ -252,7 +285,7 @@ export function auditRedAP(
       presionFinalMca: Number(presionFinal.toFixed(3)),
       isVelocidadOk,
       isPresionOk,
-      isValid: tw.length === 0,
+      isValid: !bloqueante,
       warnings: tw,
     });
 

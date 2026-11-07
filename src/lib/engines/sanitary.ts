@@ -55,7 +55,12 @@ export const VELOCIDAD_MAX_EXTERIOR_MS = 2.5;
 export const PRESION_MIN_KPA = 70; // 7 m.c.a. = 70 kPa
 /** Presión mínima en el artefacto desde la matriz (ver nota en `ridaa/agua.ts`). */
 export const PRESION_MIN_MATRIZ_MCA = presionMinArtefactoMca("MATRIZ");
-/** Presión máxima en instalaciones interiores — DS N°50 / NCh2485 */
+/**
+ * Presión máxima en instalaciones interiores: REFERENCIA SIN FUENTE (50 m.c.a.).
+ * El RIDAA (DS 50 Art. 84 l) no fija la cifra: la remite a la «máxima aceptable
+ * conforme a la NCh 2485» (norma de pago del INN, no disponible). No usar para
+ * decidir cumple / no cumple — ver `P_MAX_MCA` en `@/lib/domain/sanitary/validators`.
+ */
 export const PRESION_MAX_KPA = 500;
 
 export interface SanitarySegment {
