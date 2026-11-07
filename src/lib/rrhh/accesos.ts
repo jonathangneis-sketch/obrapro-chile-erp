@@ -166,7 +166,7 @@ export const ACCESOS_MAS_RRHH: AccesoRrhh[] = [
     href: "/dashboard/rrhh/cphs",
     etiqueta: "Comité paritario",
     icono: "cphs",
-    nota: "DS N°54",
+    nota: "DS N°44",
   },
   {
     href: "/dashboard/rrhh/sence",

@@ -9,7 +9,7 @@
  *   - SEC (www.sec.cl) — Reglamentos eléctricos y gas
  *   - SISS (www.siss.gob.cl) — RIDAA, normas agua
  *   - SEREMI de Salud — DS 594/2000
- *   - Ministerio del Trabajo — Ley 16.744, DS 40
+ *   - Ministerio del Trabajo — Ley 16.744, DS 44 (reemplazó a los DS 40 y 54)
  *   - Leyes.cl / BCN — Marco legal vigente
  *   - ChileCubica.com (estructura de categorías)
  *
@@ -356,9 +356,23 @@ export const NORMATIVA_CHILENA_2026: Normativa[] = [
     descripcion:
       "Obliga a empresas con >10 trabajadores a tener Departamento de Prevención de Riesgos. Define el experto en prevención, comité paritario y RIOHS. Exige registros de accidentes e investigación.",
     vigencia: "1969 (mod. 2012)",
-    estado: "Vigente",
+    estado: "Derogada",
     notas_2026:
-      "Resolución Ex. N°156/2021 actualiza contenidos mínimos del RIOHS. Resolución 1.433/2020 exige protocolo de violencia en el trabajo.",
+      "Dejó de regir el 01-02-2025: el DS 44/2024 lo reemplazó (fuente: ISL). Se conserva en el catálogo solo como referencia histórica.",
+  },
+  {
+    id: "ds44",
+    codigo: "DS N°44/2024 MINTRAB",
+    titulo: "Reglamento sobre gestión preventiva de los riesgos laborales",
+    categoria: "Seguridad e Higiene",
+    organismo: "MINTRAB",
+    descripcion:
+      "Marco vigente de gestión preventiva de riesgos laborales. Dejó sin efecto los DS 40 y DS 54 de 1969. El articulado no está codificado en ObraPro: cotejar cada obligación con el texto vigente (verificar).",
+    vigencia: "2024 (rige desde 01-02-2025)",
+    estado: "Vigente",
+    url_oficial: "https://www.bcn.cl/leychile/navegar?idNorma=1205298",
+    notas_2026:
+      "Publicado el 27-07-2024; vigente desde el 01-02-2025 (fuente: ISL). No se determinó con fuente oficial si afecta a los DS 76 y 594: se mantienen como vigentes en el catálogo.",
   },
   {
     id: "ds76",

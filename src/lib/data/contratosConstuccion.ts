@@ -188,7 +188,7 @@ export const MODELOS_CONTRATO: ModeloContrato[] = [
         tipo: "Incumplimiento de seguridad (accidente grave)",
         valor: "50–200 UTM según gravedad",
         tope_maximo: "Sin tope (vía judicial)",
-        referencia: "Ley 16.744 / DS 40",
+        referencia: "Ley 16.744 / DS 44",
       },
       {
         tipo: "Atraso en subsanar observaciones (post-provisoria)",

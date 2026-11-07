@@ -72,7 +72,7 @@ export default function CPHSDashboard() {
           </h3>
           <p className="text-sm text-[var(--text-muted)]">
             Las empresas con más de 25 trabajadores en una faena deben
-            constituir un CPHS (DS N°54).
+            constituir un CPHS (Ley 16.744 Art. 66; el reglamento DS 54 fue reemplazado por el DS 44/2024).
           </p>
         </div>
       ) : (

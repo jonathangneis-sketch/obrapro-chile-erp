@@ -152,7 +152,7 @@ export class PdfGeneratorService {
   }
 
   /**
-   * Genera ODI (Obligación de Informar) DS 40
+   * Genera ODI (Obligación de Informar riesgos laborales; DS 44/2024, que reemplazó al DS 40)
    */
   static async generateODIPDF(
     worker: Trabajador,
@@ -163,7 +163,7 @@ export class PdfGeneratorService {
     const documentDefinition = {
       content: [
         {
-          text: "OBLIGACIÓN DE INFORMAR (DS 40)",
+          text: "OBLIGACIÓN DE INFORMAR (DS 44)",
           style: "header",
           alignment: "center" as const,
         },

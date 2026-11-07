@@ -9,7 +9,7 @@
  *   - RIDAA / NCh2485 (Instalaciones AP/AS)
  *   - RIC SEC (Instalaciones Eléctricas)
  *   - DS N°594/2000 MINSAL (Seguridad e Higiene en obra)
- *   - DS N°40/1969 MINTRAB (Prevención de Riesgos)
+ *   - DS N°44/2024 MINTRAB (gestión preventiva; reemplazó al DS 40/1969 desde el 01-02-2025)
  *   - ChileCubica.com (I.T.O., Control y Metodologías, Procedimientos U.P.V.)
  *   - Resolución INN 2024 (protocolos de hormigonado)
  */
@@ -108,7 +108,7 @@ export const PROTOCOLOS_ITO: ProtocoloITO[] = [
         id: "of-06",
         descripcion:
           "Reglamento Interno de Orden, Higiene y Seguridad (RIOHS) exhibido en obra",
-        referencia: "DS 40 Art. 14",
+        referencia: "DS 44 (reemplazó al DS 40) — verificar artículo",
         criticidad: "Importante",
         estado: "Pendiente",
       },
@@ -140,7 +140,7 @@ export const PROTOCOLOS_ITO: ProtocoloITO[] = [
         id: "of-10",
         descripcion:
           "Señalética de seguridad: EPP obligatorio, zona de peligro, extintor, salida emergencia",
-        referencia: "DS 40 + DS 594",
+        referencia: "DS 44 + DS 594",
         criticidad: "Importante",
         estado: "Pendiente",
       },
