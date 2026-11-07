@@ -21,13 +21,20 @@ export interface DocParametrosPrevired extends ParametrosPreviredPeriodo {
 }
 
 export async function leerVersionesPrevired(limite = 6): Promise<DocParametrosPrevired[]> {
+  // Solo orderBy (índice de campo único, automático en Firestore). Un
+  // `where("tipo") + orderBy("periodo")` exige un índice compuesto que nadie
+  // despliega: en producción el cron falló con FAILED_PRECONDITION (7-nov-2026)
+  // y, al fallar cerrado, no guardó nada. El tipo se filtra en memoria; se pide
+  // un margen por si algún día conviven otros tipos en la colección.
   const snap = await adminDb()
     .collection(COL_PARAMETROS_LEGALES)
-    .where("tipo", "==", "previred")
     .orderBy("periodo", "desc")
-    .limit(limite)
+    .limit(limite * 4)
     .get();
-  return snap.docs.map((d) => d.data() as DocParametrosPrevired);
+  return snap.docs
+    .map((d) => d.data() as DocParametrosPrevired)
+    .filter((d) => d.tipo === "previred")
+    .slice(0, limite);
 }
 
 export async function guardarVersionPrevired(
