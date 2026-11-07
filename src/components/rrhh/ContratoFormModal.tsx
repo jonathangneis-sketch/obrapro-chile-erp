@@ -20,7 +20,7 @@ import { B2BButton } from "@/components/b2b/B2BButton";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { organizacionService } from "@/lib/services/organizacionService";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
@@ -240,7 +240,7 @@ export default function ContratoFormModal({
     if (!isOpen || !organizationId) return;
     setLoadingOpts(true);
     Promise.all([
-      RRHHDocumentosRepository.listTrabajadoresActivos(organizationId),
+      rrhhDocumentosApplicationService.listTrabajadoresActivos(organizationId),
       new ProjectRepository().listByOrganization(organizationId),
       organizacionService.obtener(organizationId),
     ])
@@ -387,7 +387,7 @@ export default function ContratoFormModal({
         esProfesional:
           tipoContrato === "plazo_fijo" && esProfesional ? true : undefined,
       };
-      await RRHHDocumentosRepository.crearContrato(organizationId, data);
+      await rrhhDocumentosApplicationService.crearContrato(organizationId, data);
       toast.success(`Contrato legal de ${data.trabajadorNombre} generado.`);
 
       // Limpieza

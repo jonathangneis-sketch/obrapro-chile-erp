@@ -32,7 +32,7 @@ import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { ProjectRepository, type ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import type { Trabajador, Finiquito } from "@/types/rrhh";
 import {
@@ -130,7 +130,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
       return;
     }
     setLoadingTrabajadores(true);
-    RRHHDocumentosRepository.listTrabajadoresPorProyecto(organizationId, proyectoId)
+    rrhhDocumentosApplicationService.listTrabajadoresPorProyecto(organizationId, proyectoId)
       .then((lista) => {
         const activos = lista.filter((t) => t.estado === "activo");
         setTrabajadores(activos);
@@ -233,7 +233,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           fechaIngresoSnapshot: fechaISOLocal(t.fechaIngreso.toDate()),
           valorUFSnapshot: valorUF,
         };
-        await RRHHDocumentosRepository.crearFiniquito(organizationId, t.id, data);
+        await rrhhDocumentosApplicationService.crearFiniquito(organizationId, t.id, data);
         setResultados((prev) => ({ ...prev, [t.id]: { status: "ok" } }));
         ok++;
       } catch (err) {

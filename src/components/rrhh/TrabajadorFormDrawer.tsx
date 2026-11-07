@@ -18,7 +18,7 @@ import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { Timestamp } from "firebase/firestore";
 import { toast } from "sonner";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { validarRUT } from "@/lib/security/rut";
@@ -398,7 +398,7 @@ export default function TrabajadorFormDrawer({
         }),
         ...(form.discapacidad && { discapacidad: true }),
       };
-      await RRHHDocumentosRepository.crearTrabajador(organizationId, data);
+      await rrhhDocumentosApplicationService.crearTrabajador(organizationId, data);
       toast.success(
         `${data.nombres} ${data.apellidos} registrado correctamente.`,
       );

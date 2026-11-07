@@ -5,7 +5,7 @@ import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador, Finiquito } from "@/types/rrhh";
 import { Timestamp } from "firebase/firestore";
 import {
@@ -86,7 +86,7 @@ export default function FiniquitoFormModal({
   useEffect(() => {
     if (!isOpen || !organizationId) return;
     setLoadingTrabajadores(true);
-    RRHHDocumentosRepository.listTrabajadoresActivos(organizationId)
+    rrhhDocumentosApplicationService.listTrabajadoresActivos(organizationId)
       .then(setTrabajadores)
       .catch((err) => {
         console.error("Error cargando trabajadores:", err);
@@ -300,7 +300,7 @@ export default function FiniquitoFormModal({
             }
           : {}),
       };
-      await RRHHDocumentosRepository.crearFiniquito(
+      await rrhhDocumentosApplicationService.crearFiniquito(
         organizationId,
         trabajadorId,
         data,
