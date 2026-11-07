@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import {
   Trabajador,
   RegistroAsistenciaMensual,
@@ -238,7 +238,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
     setSaved(false);
     try {
       const [tData, aData] = await Promise.all([
-        RRHHDocumentosRepository.listTrabajadoresPorProyecto(
+        rrhhDocumentosApplicationService.listTrabajadoresPorProyecto(
           sesion.organizationId,
           projectId,
         ),

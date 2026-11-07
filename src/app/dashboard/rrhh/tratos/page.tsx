@@ -36,7 +36,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import ProduccionTrabajadoresPanel from "@/components/rrhh/ProduccionTrabajadoresPanel";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { presupuestoMaestroService, type Partida } from "@/lib/services/presupuestoMaestroService";
@@ -186,7 +186,7 @@ function TratosModule() {
     setLoading(true);
     try {
       const [tratos, proys, subs] = await Promise.all([
-        RRHHDocumentosRepository.listTratos<Trato>(organizationId),
+        rrhhDocumentosApplicationService.listTratos<Trato>(organizationId),
         new ProjectRepository().listByOrganization(organizationId),
         new SubcontratoRepository().listByOrganizationFlat(organizationId),
       ]);
@@ -293,7 +293,7 @@ function TratosModule() {
         cantidadPactada: form.cantidadPactada ?? 0,
         cantidadEjecutada: form.cantidadEjecutada ?? 0,
       });
-      await RRHHDocumentosRepository.crearTrato(organizationId, {
+      await rrhhDocumentosApplicationService.crearTrato(organizationId, {
         ...form,
         avanceFisico: produccion.avanceFisico,
         montoGanado: produccion.montoGanado,
@@ -331,7 +331,7 @@ function TratosModule() {
     const estado = estadoSegunAvance(t.estado, produccion.avanceFisico, ESTADOS_TRATO);
     setGuardandoAvance(t.id);
     try {
-      await RRHHDocumentosRepository.actualizarTrato(t.id, {
+      await rrhhDocumentosApplicationService.actualizarTrato(t.id, {
         cantidadEjecutada: produccion.cantidadPagable + produccion.cantidadExcedente,
         avanceFisico: produccion.avanceFisico,
         montoGanado: produccion.montoGanado,

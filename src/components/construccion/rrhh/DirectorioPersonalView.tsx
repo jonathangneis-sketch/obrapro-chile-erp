@@ -8,7 +8,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { Timestamp } from "firebase/firestore";
 import { Trabajador } from "@/types/rrhh";
 import {
@@ -450,7 +450,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
     if (!sesion?.organizationId) return;
     setLoading(true);
     try {
-      const data = await RRHHDocumentosRepository.listTrabajadoresPorProyecto(
+      const data = await rrhhDocumentosApplicationService.listTrabajadoresPorProyecto(
         sesion.organizationId,
         projectId,
       );
@@ -480,7 +480,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
       const fechaDate = new Date(form.fechaIngreso + "T12:00:00");
       const ts = Timestamp.fromDate(fechaDate);
 
-      await RRHHDocumentosRepository.crearTrabajador(sesion.organizationId, {
+      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, {
         proyectoId: projectId,
         nombres: form.nombres,
         apellidos: form.apellidos,

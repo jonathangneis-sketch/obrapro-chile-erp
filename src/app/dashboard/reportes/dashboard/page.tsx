@@ -4,7 +4,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import type { Trabajador } from "@/types/rrhh";
 import type { Subcontrato } from "@/types/subcontratos";
@@ -102,7 +102,7 @@ export default function DashboardReportesPage() {
         const [pRes, tRes, sRes] = await Promise.allSettled([
           new ProjectRepository().listByOrganization(orgId),
           puedeVerRRHH
-            ? RRHHDocumentosRepository.listTrabajadores(orgId)
+            ? rrhhDocumentosApplicationService.listTrabajadores(orgId)
             : Promise.resolve([] as Trabajador[]),
           new SubcontratoRepository().listByOrganizationFlat(orgId),
         ]);

@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { useRouter } from "next/navigation";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import {
   evaluarPlazoFijo,
@@ -52,10 +52,10 @@ export default function ContratosPage() {
     if (!organizationId) return;
     setIsLoading(true);
     Promise.all([
-      RRHHDocumentosRepository.listTrabajadoresActivos(organizationId),
+      rrhhDocumentosApplicationService.listTrabajadoresActivos(organizationId),
       // El historial de contratos solo afina la alerta de renovaciones: si
       // falla, la pantalla sigue con la ficha del trabajador.
-      RRHHDocumentosRepository.listContratos<ContratoTrabajo>(
+      rrhhDocumentosApplicationService.listContratos<ContratoTrabajo>(
         organizationId,
       ).catch(() => [] as ContratoTrabajo[]),
     ])
