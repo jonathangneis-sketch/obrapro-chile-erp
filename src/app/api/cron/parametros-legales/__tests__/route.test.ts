@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setClienteParaTests, type ClienteLLM } from "@/lib/ai/asistentes";
 
 const m = vi.hoisted(() => ({
   versiones: [] as unknown[],
@@ -111,5 +112,71 @@ describe("GET /api/cron/parametros-legales", () => {
     m.alerta.mockResolvedValueOnce(false);
     await GET(req());
     expect(m.email).not.toHaveBeenCalled();
+  });
+
+  describe("respaldo por IA cuando el regex no matchea", () => {
+    const SALIDA_IA_COMPLETA = {
+      periodo: "2026-10",
+      rentaMinima: 553_553,
+      topeAfpUF: 90,
+      topeAfpPesos: 3_712_287,
+      topeIpsUF: 60,
+      topeCesantiaUF: 135.2,
+      tasasAfp: [
+        { clave: "capital", tasaTrabajador: 0.1144, tasaEmpleador: 0.001, tasaTotal: 0.1154 },
+        { clave: "cuprum", tasaTrabajador: 0.1144, tasaEmpleador: 0.001, tasaTotal: 0.1154 },
+        { clave: "habitat", tasaTrabajador: 0.1127, tasaEmpleador: 0.001, tasaTotal: 0.1137 },
+        { clave: "modelo", tasaTrabajador: 0.1058, tasaEmpleador: 0.001, tasaTotal: 0.1068 },
+        { clave: "planvital", tasaTrabajador: 0.1116, tasaEmpleador: 0.001, tasaTotal: 0.1126 },
+        { clave: "provida", tasaTrabajador: 0.1145, tasaEmpleador: 0.001, tasaTotal: 0.1155 },
+        { clave: "uno", tasaTrabajador: 0.1046, tasaEmpleador: 0.001, tasaTotal: 0.1056 },
+      ],
+    };
+
+    afterEach(() => setClienteParaTests(null));
+
+    it("si el regex no matchea pero la IA (inyectada) sí lee todo, guarda la versión igual", async () => {
+      // HTML con el período redactado de una forma que el regex de hoy NO reconoce
+      // (como el cambio real de Previred del 31-oct-2026), pero con todos los
+      // datos presentes — exactamente el caso que el respaldo por IA cubre.
+      const htmlSinDe = HTML.replace(
+        "con remuneraciones de octubre de 2026",
+        "remuneraciones octubre de 2026 pero con una redacción que el regex actual no cubre",
+      );
+      fuente(htmlSinDe);
+      const cliente: ClienteLLM = { generar: async () => ({ texto: JSON.stringify(SALIDA_IA_COMPLETA) }) };
+      setClienteParaTests(cliente);
+
+      const res = await GET(req());
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ok: true, periodo: "2026-10", cambio: true });
+      expect(m.guardar).toHaveBeenCalledTimes(1);
+      expect(m.alerta).not.toHaveBeenCalled();
+    });
+
+    it("si el regex no matchea y la IA tampoco está configurada (sin cliente), avisa igual que antes", async () => {
+      fuente("<html>Mantenimiento</html>");
+      // Sin setClienteParaTests y sin GEMINI_API_KEY: generarJSON lanza
+      // ia_no_configurada antes de cualquier red.
+      const res = await GET(req());
+      expect(res.status).toBe(422);
+      expect(m.guardar).not.toHaveBeenCalled();
+      expect(m.alerta).toHaveBeenCalledTimes(1);
+    });
+
+    it("si el regex no matchea y la IA tampoco encuentra los datos, avisa con lo que la IA reportó como faltante", async () => {
+      fuente("<html>Mantenimiento</html>");
+      const cliente: ClienteLLM = {
+        generar: async () => ({ texto: JSON.stringify({ ...SALIDA_IA_COMPLETA, periodo: null, tasasAfp: [] }) }),
+      };
+      setClienteParaTests(cliente);
+
+      const res = await GET(req());
+      expect(res.status).toBe(422);
+      expect(m.guardar).not.toHaveBeenCalled();
+      expect(m.alerta).toHaveBeenCalledTimes(1);
+      const detalle = (m.alerta.mock.calls[0] as unknown[])[0] as { detalle: string[] };
+      expect(detalle.detalle).toContain("período de las remuneraciones");
+    });
   });
 });

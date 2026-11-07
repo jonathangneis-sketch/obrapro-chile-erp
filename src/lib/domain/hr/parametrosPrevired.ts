@@ -61,7 +61,7 @@ export const CLAVES_AFP_ESPERADAS = [
   "uno",
 ] as const;
 
-const NOMBRES_AFP: Record<(typeof CLAVES_AFP_ESPERADAS)[number], string> = {
+export const NOMBRES_AFP: Record<(typeof CLAVES_AFP_ESPERADAS)[number], string> = {
   capital: "Capital",
   cuprum: "Cuprum",
   habitat: "Habitat",
