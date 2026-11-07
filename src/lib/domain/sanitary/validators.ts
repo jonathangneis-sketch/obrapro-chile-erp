@@ -10,8 +10,8 @@ import {
   P_MIN_LLAVE_PASO_MCA,
   P_MIN_ARTEFACTO_MATRIZ_MCA,
   P_MIN_ARTEFACTO_MECANICO_MCA,
-  presionMinArtefactoMca,
   presionMinNormativaArtefactoMca,
+  presionMaxNormativaArtefactoMca,
   PEND_MIN_NORMAL,
   PEND_MAX,
   PEND_MIN_ESPECIAL,
@@ -54,23 +54,21 @@ export const V_MIN_SEWER_MS = 0.6;
 /** NCh 2702 — velocidad máxima sin erosión en colectores */
 export const V_MAX_SEWER_MS = 3.0;
 /**
- * Presión mínima en el artefacto desde la matriz: REFERENCIA SIN FUENTE, no
- * decide cumple / no cumple. En el texto oficial del DS 50 Art. 52 d.a la cifra
- * está en blanco (ver `P_MIN_ARTEFACTO_MATRIZ_MCA` en `@/lib/sanitario/ridaa/agua`,
- * que es la fuente única de esta regla). Ojo: algunas transcripciones web
- * (p. ej. modulor.cl) muestran «4 mca» ahí; el PDF oficial no lo trae.
+ * Presión mínima en el artefacto desde la matriz: 4 m.c.a. (NCh 2485.Of2000
+ * §5.6.1). El DS 50 Art. 52 d.a deja la cifra en blanco y remite a esa norma
+ * (ver `P_MIN_ARTEFACTO_MATRIZ_MCA` en `@/lib/sanitario/ridaa/agua`, fuente
+ * única de esta regla).
  */
 export const P_MIN_GRAVEDAD_MCA = P_MIN_ARTEFACTO_MATRIZ_MCA;
 /** DS N°50 Art. 52 d.a — presión mínima con medios mecánicos (sí está en el texto oficial). */
 export const P_MIN_BOMBA_MCA = P_MIN_ARTEFACTO_MECANICO_MCA;
 /**
- * Presión máxima: REFERENCIA SIN FUENTE, no decide cumple / no cumple. El
- * RIDAA (DS 50 Art. 84 l) no fija una cifra: dice que la presión máxima «no
- * exceda la máxima aceptable conforme a la norma chilena NCh 2485» (norma de
- * pago del INN, no disponible). 50 m.c.a. es el valor que ya usaba el código y
- * se conserva solo para avisar «verificar». Donde el proyectista declara la
- * presión máxima admisible, usar `verificarSistemaElevacionAP`
- * (`@/lib/sanitario/ridaa/instalaciones`), que sí decide con ese dato declarado.
+ * Presión máxima de referencia: 50 m.c.a. Sólo DECIDE con elevación mecánica
+ * (NCh 2485.Of2000 §5.6.2: no superar 50 m.c.a. ni la máxima de cualquier
+ * artefacto). Desde la matriz la norma no fija cifra y el DS 50 (Art. 84 l) la
+ * remite a «la máxima aceptable»: ahí sólo avisa «verificar», sin invalidar.
+ * Donde el proyectista declara la presión máxima admisible, usar
+ * `verificarSistemaElevacionAP` (`@/lib/sanitario/ridaa/instalaciones`).
  */
 export const P_MAX_MCA = 50.0;
 
@@ -216,13 +214,13 @@ export function auditRedAP(
 ): RedAPResult {
   const qmpResult = calculateQMP(artefactos);
   const medidorJmapMm = calculateMedidorJMAP(qmpResult.qmp);
-  // Misma regla que el motor canónico (`SanitaryEngine.auditNetwork`): solo
-  // decide la presión mínima que está en el texto oficial (7 m.c.a. con medios
-  // mecánicos). Desde la matriz la cifra está en blanco en el Art. 52 d.a: se
-  // avisa «verificar» con la referencia, sin invalidar el tramo.
+  // Misma regla que el motor canónico (`SanitaryEngine.auditNetwork`): mínimo
+  // de 7 m.c.a. con medios mecánicos (Art. 52 d.a) y de 4 m.c.a. desde la matriz
+  // (NCh 2485 §5.6.1); máximo de 50 m.c.a. sólo con elevación mecánica
+  // (NCh 2485 §5.6.2).
   const abastecimiento = fuente === "BOMBA" ? "MECANICO" : "MATRIZ";
   const pMinDecide = presionMinNormativaArtefactoMca(abastecimiento);
-  const pMinReferencia = presionMinArtefactoMca(abastecimiento);
+  const pMaxDecide = presionMaxNormativaArtefactoMca(abastecimiento);
   const globalWarnings: string[] = [];
   // RIDAA Art. 52 f: presión de diseño ≥ 14 m.c.a. tras la llave de paso del
   // medidor (NCh 2485); bajo eso el prestador debe justificar la excepción.
@@ -262,20 +260,24 @@ export function auditRedAP(
       );
     }
 
-    const isPresionOk = pMinDecide === null || presionFinal >= pMinDecide;
+    let isPresionOk = presionFinal >= pMinDecide;
     if (!isPresionOk) {
       bloqueante = true;
       tw.push(
-        `PRESION_INSUFICIENTE: ${presionFinal.toFixed(2)} m.c.a. < mínimo ${pMinDecide} m.c.a. — DS N°50 Art. 52 d.a`,
-      );
-    } else if (pMinDecide === null && presionFinal < pMinReferencia) {
-      tw.push(
-        `VERIFICAR_PRESION_MINIMA: ${presionFinal.toFixed(2)} m.c.a. bajo la referencia de ${pMinReferencia} m.c.a. El Art. 52 d.a deja en blanco la cifra desde la matriz (depende de la NCh 2485): no se declara incumplimiento.`,
+        `PRESION_INSUFICIENTE: ${presionFinal.toFixed(2)} m.c.a. < mínimo ${pMinDecide} m.c.a. — ${
+          abastecimiento === "MECANICO" ? "DS N°50 Art. 52 d.a" : "NCh 2485 §5.6.1 (DS N°50 Art. 52 d.a)"
+        }`,
       );
     }
-    if (presionFinal > P_MAX_MCA) {
+    if (pMaxDecide !== null && presionFinal > pMaxDecide) {
+      isPresionOk = false;
+      bloqueante = true;
       tw.push(
-        `VERIFICAR_PRESION_MAXIMA: ${presionFinal.toFixed(2)} m.c.a. sobre la referencia de ${P_MAX_MCA} m.c.a. El RIDAA (Art. 84 l) remite la presión máxima a la NCh 2485 sin fijar cifra: confirmar contra la norma y, si se excede, instalar elementos reguladores de presión. No se declara incumplimiento.`,
+        `PRESION_EXCESIVA: ${presionFinal.toFixed(2)} m.c.a. > máximo ${pMaxDecide} m.c.a. con elevación mecánica — NCh 2485 §5.6.2. Instalar reguladora de presión.`,
+      );
+    } else if (pMaxDecide === null && presionFinal > P_MAX_MCA) {
+      tw.push(
+        `VERIFICAR_PRESION_MAXIMA: ${presionFinal.toFixed(2)} m.c.a. sobre la referencia de ${P_MAX_MCA} m.c.a. Desde la matriz la NCh 2485 no fija presión máxima y el RIDAA (Art. 84 l) la remite a la máxima aceptable por el artefacto: confirmar y, si se excede, instalar elementos reguladores de presión. No se declara incumplimiento.`,
       );
     }
 

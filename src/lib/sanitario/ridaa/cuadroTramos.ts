@@ -18,8 +18,8 @@
  */
 
 import {
-  P_MIN_ARTEFACTO_MATRIZ_MCA,
   presionMinNormativaArtefactoMca,
+  presionMaxNormativaArtefactoMca,
   velocidadMaxMs,
 } from "./agua";
 
@@ -238,18 +238,31 @@ export function cuadroTramosAgua(params: {
     }
   }
 
+  // Mínimo: 7 m.c.a. con medios mecánicos (Art. 52 d.a) y 4 m.c.a. desde la
+  // matriz (NCh 2485 §5.6.1). Máximo: 50 m.c.a. sólo con elevación mecánica
+  // (NCh 2485 §5.6.2); desde la matriz la norma no fija cifra.
   const minNorm = presionMinNormativaArtefactoMca(abastecimiento);
+  const maxNorm = presionMaxNormativaArtefactoMca(abastecimiento);
   const pendientes: string[] = [];
   let estadoPresion: EstadoCuadro;
   if (!critico) {
     estadoPresion = "VERIFICAR";
-  } else if (minNorm === null) {
-    estadoPresion = "VERIFICAR";
-    pendientes.push(
-      `Presión mínima en el artefacto más desfavorable desde la matriz: la cifra está en blanco en el Art. 52 d.a del RIDAA y depende de la NCh 2485 (no disponible). Calculada: ${critico.presionMca.toFixed(2)} m.c.a.; referencia sin fuente ${P_MIN_ARTEFACTO_MATRIZ_MCA} m.c.a.`,
-    );
   } else {
     estadoPresion = critico.presionMca >= minNorm - 1e-9 ? "CUMPLE" : "NO_CUMPLE";
+  }
+  const presionMaxArtefactos = extremos.reduce<number | null>(
+    (m, f) => (m === null || f.presionMca > m ? f.presionMca : m),
+    null,
+  );
+  if (maxNorm !== null && presionMaxArtefactos !== null && presionMaxArtefactos > maxNorm + 1e-9) {
+    estadoPresion = "NO_CUMPLE";
+    pendientes.push(
+      `Presión máxima en artefacto ${presionMaxArtefactos.toFixed(2)} m.c.a. > ${maxNorm} m.c.a. con elevación mecánica (NCh 2485 §5.6.2): instalar reguladora de presión.`,
+    );
+  } else if (maxNorm === null) {
+    pendientes.push(
+      "Presión máxima desde la matriz: la NCh 2485 no fija cifra; el RIDAA (Art. 84 l) la remite a la máxima aceptable por el artefacto. Confirmar contra la ficha del fabricante.",
+    );
   }
   const estadoVelocidad: EstadoCuadro = filas.some((f) => f.estadoVelocidad === "NO_CUMPLE") ? "NO_CUMPLE" : "CUMPLE";
   const estadoGeneral: EstadoCuadro =

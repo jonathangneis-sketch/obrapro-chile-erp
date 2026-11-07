@@ -84,7 +84,7 @@ export const TRAZABILIDAD: Record<EspecialidadTrazable, TrazabilidadNormativa> =
         "Reglamento de Instalaciones Domiciliarias de Agua Potable y Alcantarillado, DS MOP N°50 del 25-01-2002 (no confundir con el DS MOP N°50/2019 de servicios sanitarios rurales).",
       sinConfirmar: [
         "No se pudo leer un texto refundido oficial que confirme las modificaciones posteriores; se calcula con el texto cotejado en el repositorio.",
-        "La NCh 2485 (norma de pago del INN) no está disponible: no se verificó su edición vigente.",
+        "La NCh 2485.Of2000 se cotejó con el texto del INN (7-nov-2026); no se confirmó si existe una edición posterior.",
       ],
       fuente: "SISS · Marco regulatorio de instaladores; BCN Ley Chile",
     },
@@ -93,11 +93,13 @@ export const TRAZABILIDAD: Record<EspecialidadTrazable, TrazabilidadNormativa> =
       { articulo: "Art. 52 b.d", tema: "Gasto de diseño: mínimo justificado y máximo igual al instalado", fuente: "Texto RIDAA" },
       { articulo: "Art. 52 b.e", tema: "Cuadro de cálculo por tramos", fuente: "Texto RIDAA" },
       { articulo: "Art. 52 d.a", tema: "Velocidad máxima 2,5 m/s exterior y 2,0 m/s interior; 7 m.c.a. con medios mecánicos", fuente: "Texto RIDAA" },
+      { articulo: "NCh 2485 §5.6.1 y §5.6.2", tema: "Presión mínima 4 m.c.a. en artefacto desde la red pública; con elevación mecánica 7 m.c.a. mínimo y 50 m.c.a. máximo", fuente: "NCh 2485.Of2000 (INN)" },
+      { articulo: "Art. 52 f · NCh 2485 §4.1.1", tema: "Presión de diseño del prestador ≥ 14 m.c.a. tras la llave de paso del medidor", fuente: "Texto RIDAA y NCh 2485.Of2000" },
       { articulo: "Art. 52", tema: "Medidor 13/19/25/38 mm ↔ QMP 50/80/117/333 L/min", fuente: "Texto RIDAA" },
       { articulo: "Anexo 10-B", tema: "Factores de superficie, zonas I y II", fuente: "Texto RIDAA" },
     ],
     pendientes: [
-      { articulo: "Art. 52 d.a", tema: "Presión mínima en artefactos desde la matriz", falta: "La cifra está en blanco en el RIDAA y depende de la NCh 2485 (norma de pago del INN)" },
+      { articulo: "Art. 84 l · NCh 2485 §5.6", tema: "Presión máxima en artefactos desde la red pública", falta: "La NCh 2485 no fija cifra y el RIDAA la remite a la máxima aceptable por el artefacto; se avisa «verificar» sobre 50 m.c.a." },
       { articulo: "Art. 65", tema: "Notas (a) y (b) de la tabla de alcantarillado", falta: "Texto de las notas" },
     ],
   },

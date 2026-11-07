@@ -8,6 +8,7 @@ import {
   cuadroTramosAgua,
   presionMinArtefactoMca,
   presionMinNormativaArtefactoMca,
+  presionMaxNormativaArtefactoMca,
   qmpRIDAA,
   verificarProyectoRIDAA,
   type TramoAguaCuadro,
@@ -85,17 +86,22 @@ describe("Gasto de diseño vs QMP (Art. 52 b.b / b.d)", () => {
   });
 });
 
-describe("Presión mínima en el artefacto (Art. 52 d.a): la cifra de matriz no decide", () => {
+describe("Presión en el artefacto: Art. 52 d.a + NCh 2485.Of2000 §5.6", () => {
   it("medios mecánicos: 7 m.c.a. sí está en el reglamento", () => {
     expect(presionMinNormativaArtefactoMca("MECANICO")).toBe(7);
   });
 
-  it("desde la matriz: la cifra está en blanco en el texto oficial → null", () => {
-    expect(presionMinNormativaArtefactoMca("MATRIZ")).toBeNull();
-    expect(presionMinArtefactoMca("MATRIZ")).toBe(4); // referencia sin fuente, solo para mostrar
+  it("desde la matriz: 4 m.c.a. (NCh 2485 §5.6.1; el RIDAA deja la cifra en blanco y remite a ella)", () => {
+    expect(presionMinNormativaArtefactoMca("MATRIZ")).toBe(4);
+    expect(presionMinArtefactoMca("MATRIZ")).toBe(4);
   });
 
-  it("el verificador no declara cumple/no cumple la presión desde la matriz", () => {
+  it("máximo: 50 m.c.a. solo con elevación mecánica (§5.6.2); desde la matriz la norma no fija cifra", () => {
+    expect(presionMaxNormativaArtefactoMca("MECANICO")).toBe(50);
+    expect(presionMaxNormativaArtefactoMca("MATRIZ")).toBeNull();
+  });
+
+  it("el verificador informa los límites de presión citando la NCh 2485", () => {
     const r = verificarProyectoRIDAA({
       artefactos: [{ id: "inodoro", cantidad: 1 }],
       clase: 1,
@@ -103,12 +109,12 @@ describe("Presión mínima en el artefacto (Art. 52 d.a): la cifra de matriz no 
       pisos: 1,
     } as never);
     const p = r.find((c) => c.id === "p_art");
-    expect(p?.estado).toBe("ADVERTENCIA");
-    expect(p?.detalle).toMatch(/NCh 2485/);
-    expect(p?.detalle).not.toMatch(/\b4 m\.c\.a/);
+    expect(p?.estado).toBe("INFO");
+    expect(p?.detalle).toMatch(/Mínimo 4 m\.c\.a\./);
+    expect(p?.referencia).toMatch(/NCh 2485 §5\.6\.1/);
   });
 
-  it("motor: presión baja desde la matriz avisa «verificar» pero no invalida la red", () => {
+  it("motor: presión bajo 4 m.c.a. desde la matriz invalida la red (NCh 2485 §5.6.1)", () => {
     const r = SanitaryEngine.auditNetwork(
       "AGUA_FRIA",
       [
@@ -117,8 +123,19 @@ describe("Presión mínima en el artefacto (Art. 52 d.a): la cifra de matriz no 
       { presionRedMca: 3, abastecimiento: "MATRIZ" },
     );
     const seg = r.segmentsAudit[0];
-    expect(seg.warnings.join(" ")).toMatch(/Verificar/);
-    expect(seg.warnings.join(" ")).not.toMatch(/Mínimo exigido/);
+    expect(seg.isValid).toBe(false);
+    expect(seg.warnings.join(" ")).toMatch(/Mínimo exigido 4 m\.c\.a\. \(NCh 2485 §5\.6\.1\)/);
+  });
+
+  it("motor: con elevación mecánica, sobre 50 m.c.a. invalida (NCh 2485 §5.6.2); desde la matriz no", () => {
+    const seg = [
+      { id: "t1", artefactoId: "lavamanos", cantidad: 1, longitudCm: 500, material: "Cobre L", diametroNominalMm: 13 } as never,
+    ];
+    const mec = SanitaryEngine.auditNetwork("AGUA_FRIA", seg, { presionRedMca: 60, abastecimiento: "MECANICO" });
+    expect(mec.segmentsAudit[0].isValid).toBe(false);
+    expect(mec.segmentsAudit[0].warnings.join(" ")).toMatch(/NCh 2485 §5\.6\.2/);
+    const mat = SanitaryEngine.auditNetwork("AGUA_FRIA", seg, { presionRedMca: 60, abastecimiento: "MATRIZ" });
+    expect(mat.segmentsAudit[0].warnings.join(" ")).not.toMatch(/Presión excesiva/);
   });
 
   it("motor: con medios mecánicos, bajo 7 m.c.a. sí invalida", () => {
@@ -185,15 +202,32 @@ describe("Cuadro por tramos (Art. 52 b.e)", () => {
     expect(c.resumen.estadoGeneral).toBe("CUMPLE");
   });
 
-  it("desde la matriz el resultado es «VERIFICAR» aunque la presión sea alta (cifra en blanco en el RIDAA)", () => {
+  it("desde la matriz decide con 4 m.c.a. (NCh 2485 §5.6.1) y deja pendiente el máximo", () => {
     const c = cuadroTramosAgua({
       origen: { nodo: "A", cotaTerrenoM: 0, presionMca: 20 },
       tramos: [base],
       abastecimiento: "MATRIZ",
     });
-    expect(c.resumen.estadoPresion).toBe("VERIFICAR");
-    expect(c.resumen.estadoGeneral).toBe("VERIFICAR");
-    expect(c.resumen.pendientes.join(" ")).toMatch(/NCh 2485/);
+    expect(c.resumen.presionMinNormativaMca).toBe(4);
+    expect(c.resumen.estadoPresion).toBe("CUMPLE");
+    expect(c.resumen.estadoGeneral).toBe("CUMPLE");
+    expect(c.resumen.pendientes.join(" ")).toMatch(/NCh 2485 no fija cifra/);
+    const baja = cuadroTramosAgua({
+      origen: { nodo: "A", cotaTerrenoM: 0, presionMca: 3 },
+      tramos: [base],
+      abastecimiento: "MATRIZ",
+    });
+    expect(baja.resumen.estadoPresion).toBe("NO_CUMPLE");
+  });
+
+  it("con elevación mecánica, sobre 50 m.c.a. en el artefacto no cumple (NCh 2485 §5.6.2)", () => {
+    const c = cuadroTramosAgua({
+      origen: { nodo: "A", cotaTerrenoM: 0, presionMca: 60 },
+      tramos: [base],
+      abastecimiento: "MECANICO",
+    });
+    expect(c.resumen.estadoPresion).toBe("NO_CUMPLE");
+    expect(c.resumen.pendientes.join(" ")).toMatch(/§5\.6\.2/);
   });
 
   it("velocidad sobre 2,0 m/s en red interior no cumple (Art. 52 d.a); en exterior el límite es 2,5", () => {

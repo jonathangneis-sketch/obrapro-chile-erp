@@ -102,11 +102,17 @@ Conectar ejecuciones de asistencia, bodega y subcontratos hacia el motor de deve
 - Mantener compatibilidad con los motores normativos vigentes (31, ver §1)
   durante refactorizaciones futuras. **No reintroducir** Estructural,
   Topografía ni Mecánica de Suelos (decisión del dueño, 30-oct-2026).
-- 3 ítems normativos siguen marcados `verificar` por falta de fuente oficial
+- 2 ítems normativos siguen marcados `verificar` por falta de fuente oficial
   accesible (no inventados): tabla de pérdida máxima de presión de DS66
-  (Art. 45.2.9, Tabla VIII), presión máxima interior de NCh2485, y tabla de
-  grados-día (GD18) del manual CEV. Ver backlog del proyecto para el detalle
-  de los intentos de verificación ya realizados.
+  (Art. 45.2.9, Tabla VIII: es una imagen del Diario Oficial del 19-07-2007,
+  pág. 25, que no está en el texto de la BCN) y tabla de grados-día (GD18) del
+  manual CEV. Ver backlog del proyecto para el detalle de los intentos de
+  verificación ya realizados.
+- NCh 2485.Of2000 quedó cotejada el 7-nov-2026 con el texto del INN: 4 m.c.a.
+  mínimos desde la red pública (§5.6.1), 7 m.c.a. mínimos y 50 m.c.a. máximos
+  con elevación mecánica (§5.6.2) y 14 m.c.a. del prestador tras el medidor
+  (§4.1.1). Desde la red pública la norma no fija presión máxima: ahí sólo se
+  avisa «verificar».
 
 ---
 **Nota de Orquestación**: Este archivo es la memoria técnica principal para el sistema multi-agente.

@@ -10,21 +10,26 @@ export const V_MAX_EXTERIOR_MS = 2.5; // tuberías exteriores y distribución pr
 export const V_MAX_INTERIOR_MS = 2.0; // red interior
 
 /**
- * Art. 52 d.a — presión mínima en el artefacto más desfavorable, red alimentada
- * desde la matriz.
+ * Presión mínima en el artefacto más desfavorable, red alimentada desde la
+ * matriz (red pública): 4 m.c.a.
  *
- * ⚠ SIN FUENTE. En el texto oficial del DS 50 (RIDAA, Título III, letra d.a) la
- * cifra está en blanco: «una presión menor a ___ mca para IDAP alimentadas desde
- * la matriz» (confirmado en la imagen de la pág. 24 del PDF, no es un error de
- * lectura). El valor 4 m.c.a. es el que ya usaba el código y se conserva SOLO
- * como referencia para avisar «verificar». Nunca decide cumple / no cumple: la
- * cifra normativa está en la NCh 2485 (norma de pago del INN, no disponible).
- * Para decidir usar `presionMinNormativaArtefactoMca`, que devuelve `null` aquí.
+ * Fuente: NCh 2485.Of2000 §5.6.1 (texto del INN, verificado el 7-nov-2026). El
+ * RIDAA (DS 50, Art. 52 d.a) deja la cifra en blanco —«una presión menor a ___
+ * mca para IDAP alimentadas desde la matriz»— y remite a esa norma.
  */
 export const P_MIN_ARTEFACTO_MATRIZ_MCA = 4;
-/** Art. 52 d.a — abastecimiento por medios mecánicos. */
+/** Art. 52 d.a (DS 50) y NCh 2485 §5.6.2 — abastecimiento por medios mecánicos (elevación): 7 m.c.a. */
 export const P_MIN_ARTEFACTO_MECANICO_MCA = 7;
-/** Art. 52 f — presión mínima de diseño después de la llave de paso aguas abajo del medidor (NCh 2485). */
+/**
+ * Presión máxima con elevación mecánica: 50 m.c.a. (NCh 2485.Of2000 §5.6.2, que
+ * además pide no superar la máxima aceptada por cualquier artefacto). Desde la
+ * red pública la norma no fija cifra máxima.
+ */
+export const P_MAX_ELEVACION_MECANICA_MCA = 50;
+/**
+ * Art. 52 f (DS 50) y NCh 2485.Of2000 §4.1.1 — presión mínima de diseño del
+ * prestador después de la llave de paso aguas abajo del medidor: 14 m.c.a.
+ */
 export const P_MIN_LLAVE_PASO_MCA = 14;
 
 /** Art. 52 b.b — Q.M.P. = 1,7391 · QI^0,6891 (L/min), ramales con grifería corriente. */
@@ -200,22 +205,29 @@ export function velocidadMaxMs(esInterior: boolean): number {
 }
 
 /**
- * Presión de REFERENCIA en el artefacto más desfavorable. Con medios mecánicos
- * es la cifra del Art. 52 d.a (7 m.c.a.); desde la matriz es el valor sin fuente
- * de `P_MIN_ARTEFACTO_MATRIZ_MCA`. Sirve para mostrar y avisar, no para decidir.
+ * Presión mínima en el artefacto más desfavorable: 7 m.c.a. con medios mecánicos
+ * (Art. 52 d.a) y 4 m.c.a. desde la matriz (NCh 2485 §5.6.1).
  */
 export function presionMinArtefactoMca(abastecimiento: "MATRIZ" | "MECANICO"): number {
   return abastecimiento === "MECANICO" ? P_MIN_ARTEFACTO_MECANICO_MCA : P_MIN_ARTEFACTO_MATRIZ_MCA;
 }
 
 /**
- * Presión mínima que SÍ está en el texto oficial y por tanto puede decidir
- * cumple / no cumple: 7 m.c.a. con medios mecánicos (Art. 52 d.a). Desde la
- * matriz la cifra está en blanco en el reglamento (depende de la NCh 2485):
- * devuelve `null` y el resultado debe quedar «verificar».
+ * Presión mínima normativa que decide cumple / no cumple. Ambas cifras tienen
+ * fuente: 7 m.c.a. con medios mecánicos (Art. 52 d.a) y 4 m.c.a. desde la matriz
+ * (NCh 2485 §5.6.1).
  */
-export function presionMinNormativaArtefactoMca(abastecimiento: "MATRIZ" | "MECANICO"): number | null {
-  return abastecimiento === "MECANICO" ? P_MIN_ARTEFACTO_MECANICO_MCA : null;
+export function presionMinNormativaArtefactoMca(abastecimiento: "MATRIZ" | "MECANICO"): number {
+  return presionMinArtefactoMca(abastecimiento);
+}
+
+/**
+ * Presión máxima normativa: 50 m.c.a. con elevación mecánica (NCh 2485 §5.6.2).
+ * Desde la matriz la norma no fija cifra: devuelve `null` (queda «verificar»,
+ * no se declara incumplimiento).
+ */
+export function presionMaxNormativaArtefactoMca(abastecimiento: "MATRIZ" | "MECANICO"): number | null {
+  return abastecimiento === "MECANICO" ? P_MAX_ELEVACION_MECANICA_MCA : null;
 }
 
 /** Art. 52 c.c — filtro de rejilla antes del medidor en arranques ≥ 50 mm. */

@@ -70,15 +70,19 @@ describe("estado editable del cuadro por tramos (Art. 52 b.e)", () => {
     expect(fila.velocidadMs).toBeCloseTo(3.3333e-4 / (Math.PI * 0.01994 ** 2 / 4), 3);
   });
 
-  it("desde matriz la presión mínima queda «verificar», nunca «cumple»", () => {
+  it("desde matriz exige 4 m.c.a. (NCh 2485 §5.6.1): con 30 m.c.a. cumple, con 3 no cumple", () => {
     const e = estadoCuadroInicial();
     e.origen = { nodo: "1", cotaTerrenoM: "0", presionMca: "30" };
     e.tramos = [
       { ...filaCuadroVacia("T1", "1", "2"), longitudRealM: "5", gastoDisenoLmin: "10", diametroInteriorMm: "19.94", cotaTerrenoHastaM: "0" },
     ];
     const r = calcularCuadroDesdeEstado(e).resultado!;
-    expect(r.resumen.estadoPresion).toBe("VERIFICAR");
-    expect(r.resumen.estadoGeneral).not.toBe("CUMPLE");
+    expect(r.resumen.presionMinNormativaMca).toBe(4);
+    expect(r.resumen.estadoPresion).toBe("CUMPLE");
+    e.origen = { nodo: "1", cotaTerrenoM: "0", presionMca: "3" };
+    const baja = calcularCuadroDesdeEstado(e).resultado!;
+    expect(baja.resumen.estadoPresion).toBe("NO_CUMPLE");
+    expect(baja.resumen.estadoGeneral).toBe("NO_CUMPLE");
   });
 
   it("con medios mecánicos exige 7 m.c.a. (Art. 52 d.a)", () => {

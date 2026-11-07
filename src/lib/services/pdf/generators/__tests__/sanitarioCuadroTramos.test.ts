@@ -37,13 +37,11 @@ function cuadro() {
 }
 
 describe("SanitarioMemoGenerator — cuadro por tramos (Art. 52 b.e)", () => {
-  it("con cuadro: imprime el capítulo 4.1 y el pendiente de la NCh 2485 (matriz)", async () => {
+  it("con cuadro: imprime el capítulo 4.1 y cita la NCh 2485 (matriz)", async () => {
     const texto = await textoDelPdf(new SanitarioMemoGenerator().generate({ ...BASE, cuadroTramos: cuadro() }));
     expect(texto).toContain("4.1");
     expect(texto).toContain("ART. 52 B.E");
     expect(texto).toContain("NCh 2485");
-    expect(texto).toContain("VERIFICAR");
-    expect(texto).not.toMatch(/Resultado: CUMPLE/);
   });
 
   it("sin cuadro: no aparece el capítulo 4.1", async () => {

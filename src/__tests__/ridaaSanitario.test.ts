@@ -145,7 +145,7 @@ describe("motores reconectados al RIDAA", () => {
     expect(r.warnings.join(" ")).toMatch(/PRESION_ENTRADA_BAJA/);
   });
 
-  describe("auditRedAP: solo decide con cifras que están en el texto oficial", () => {
+  describe("auditRedAP: presiones mínima y máxima (Art. 52 d.a + NCh 2485 §5.6)", () => {
     // Tramo corto y holgado: pérdida de carga despreciable, velocidad baja pero > 0,3 m/s,
     // de modo que la presión final ≈ presión inicial ± desnivel.
     const tramo = (cotaOrigen: number, cotaDestino: number) => ({
@@ -161,15 +161,25 @@ describe("motores reconectados al RIDAA", () => {
       fittings: [],
     });
 
-    it("desde la matriz, bajo la referencia de 4 m.c.a. avisa «verificar» sin invalidar (Art. 52 d.a en blanco)", () => {
+    it("desde la matriz, bajo 4 m.c.a. es incumplimiento (NCh 2485 §5.6.1)", () => {
       // 20 m.c.a. de entrada y 18 m de subida → ≈ 2 m.c.a. al final.
       const r = auditRedAP([], [tramo(0, 18)], "EQUIVALENT_LENGTH", "GRAVEDAD", 20);
       const t = r.tramoResults[0];
       expect(t.presionFinalMca).toBeLessThan(4);
-      expect(t.warnings.join(" ")).toMatch(/VERIFICAR_PRESION_MINIMA/);
+      expect(t.warnings.join(" ")).toMatch(/PRESION_INSUFICIENTE/);
+      expect(t.warnings.join(" ")).toMatch(/NCh 2485 §5\.6\.1/);
+      expect(t.isPresionOk).toBe(false);
+      expect(t.isValid).toBe(false);
+      expect(r.isValid).toBe(false);
+    });
+
+    it("desde la matriz, sobre 4 m.c.a. cumple el mínimo", () => {
+      // 20 m.c.a. de entrada y 10 m de subida → ≈ 10 m.c.a. al final.
+      const r = auditRedAP([], [tramo(0, 10)], "EQUIVALENT_LENGTH", "GRAVEDAD", 20);
+      const t = r.tramoResults[0];
+      expect(t.presionFinalMca).toBeGreaterThan(4);
       expect(t.warnings.join(" ")).not.toMatch(/PRESION_INSUFICIENTE/);
       expect(t.isPresionOk).toBe(true);
-      expect(t.isValid).toBe(true);
     });
 
     it("con medios mecánicos, bajo 7 m.c.a. sí es incumplimiento (cifra presente en Art. 52 d.a)", () => {
@@ -181,14 +191,24 @@ describe("motores reconectados al RIDAA", () => {
       expect(r.isValid).toBe(false);
     });
 
-    it("sobre 50 m.c.a. avisa «verificar» sin invalidar: el RIDAA (Art. 84 l) remite la cifra a la NCh 2485", () => {
+    it("con elevación mecánica, sobre 50 m.c.a. es incumplimiento (NCh 2485 §5.6.2)", () => {
       // 30 m.c.a. de entrada y 30 m de bajada → ≈ 60 m.c.a. al final.
       const r = auditRedAP([], [tramo(30, 0)], "EQUIVALENT_LENGTH", "BOMBA", 30);
       const t = r.tramoResults[0];
       expect(t.presionFinalMca).toBeGreaterThan(50);
+      expect(t.warnings.join(" ")).toMatch(/PRESION_EXCESIVA/);
+      expect(t.warnings.join(" ")).toMatch(/NCh 2485 §5\.6\.2/);
+      expect(t.isPresionOk).toBe(false);
+      expect(t.isValid).toBe(false);
+    });
+
+    it("desde la matriz, sobre 50 m.c.a. solo avisa «verificar»: la norma no fija máximo desde la red pública", () => {
+      const r = auditRedAP([], [tramo(30, 0)], "EQUIVALENT_LENGTH", "GRAVEDAD", 30);
+      const t = r.tramoResults[0];
+      expect(t.presionFinalMca).toBeGreaterThan(50);
       expect(t.warnings.join(" ")).toMatch(/VERIFICAR_PRESION_MAXIMA/);
       expect(t.warnings.join(" ")).toMatch(/Art\. 84 l/);
-      expect(t.warnings.join(" ")).not.toMatch(/PRESION_EXCEDIDA/);
+      expect(t.warnings.join(" ")).not.toMatch(/PRESION_EXCESIVA/);
       expect(t.isValid).toBe(true);
     });
   });

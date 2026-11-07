@@ -13,6 +13,7 @@ import {
   seleccionMedidor,
   perdidaMedidorMca,
   presionMinArtefactoMca,
+  P_MAX_ELEVACION_MECANICA_MCA,
   P_MIN_LLAVE_PASO_MCA,
   diametroMinimoCobreMm,
 } from "./agua";
@@ -157,8 +158,8 @@ export function verificarProyectoRIDAA(p: ProyectoSanitarioRIDAA): ChequeoRIDAA[
   }
   out.push(
     p.abastecimiento === "MECANICO"
-      ? { id: "p_art", titulo: "Presión mínima en artefacto más desfavorable", estado: "INFO", detalle: `${presionMinArtefactoMca("MECANICO")} m.c.a. exigidos con medios mecánicos.`, referencia: "Art. 52 d.a" }
-      : { id: "p_art", titulo: "Presión mínima en artefacto más desfavorable", estado: "ADVERTENCIA", detalle: "Verificar: desde la matriz la cifra está en blanco en el Art. 52 d.a del RIDAA y depende de la NCh 2485 (norma no disponible). No se decide cumple / no cumple.", referencia: "Art. 52 d.a · NCh 2485" },
+      ? { id: "p_art", titulo: "Presión en artefacto más desfavorable", estado: "INFO", detalle: `Mínimo ${presionMinArtefactoMca("MECANICO")} m.c.a. y máximo ${P_MAX_ELEVACION_MECANICA_MCA} m.c.a. con medios mecánicos.`, referencia: "Art. 52 d.a · NCh 2485 §5.6.2" }
+      : { id: "p_art", titulo: "Presión mínima en artefacto más desfavorable", estado: "INFO", detalle: `Mínimo ${presionMinArtefactoMca("MATRIZ")} m.c.a. desde la red pública (el RIDAA deja la cifra en blanco y remite a la NCh 2485). Sin presión máxima normativa desde la matriz.`, referencia: "Art. 52 d.a · NCh 2485 §5.6.1" },
   );
 
   // ── Estanques ──

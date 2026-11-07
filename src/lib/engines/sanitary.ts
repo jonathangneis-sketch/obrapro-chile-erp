@@ -8,6 +8,7 @@ import {
   diametroMinimoCobreMm,
   presionMinArtefactoMca,
   presionMinNormativaArtefactoMca,
+  presionMaxNormativaArtefactoMca,
   perdidaUnitariaHazenWilliams,
   coefHazenWilliams,
   P_MIN_LLAVE_PASO_MCA,
@@ -53,13 +54,12 @@ export const VELOCIDAD_MAX_INTERIOR_MS = 2.0;
 export const VELOCIDAD_MAX_EXTERIOR_MS = 2.5;
 /** Presión mínima en artefacto más desfavorable (abastecido por medios mecánicos) — DS N°50 Art. 52d */
 export const PRESION_MIN_KPA = 70; // 7 m.c.a. = 70 kPa
-/** Presión mínima en el artefacto desde la matriz (ver nota en `ridaa/agua.ts`). */
+/** Presión mínima en el artefacto desde la matriz: 4 m.c.a., NCh 2485 §5.6.1 (ver `ridaa/agua.ts`). */
 export const PRESION_MIN_MATRIZ_MCA = presionMinArtefactoMca("MATRIZ");
 /**
- * Presión máxima en instalaciones interiores: REFERENCIA SIN FUENTE (50 m.c.a.).
- * El RIDAA (DS 50 Art. 84 l) no fija la cifra: la remite a la «máxima aceptable
- * conforme a la NCh 2485» (norma de pago del INN, no disponible). No usar para
- * decidir cumple / no cumple — ver `P_MAX_MCA` en `@/lib/domain/sanitary/validators`.
+ * Presión máxima de referencia (50 m.c.a.). Sólo decide con elevación mecánica
+ * (NCh 2485 §5.6.2); desde la matriz la norma no fija cifra — ver `P_MAX_MCA`
+ * en `@/lib/domain/sanitary/validators`.
  */
 export const PRESION_MAX_KPA = 500;
 
@@ -267,11 +267,11 @@ export class SanitaryEngine {
     const segmentsAudit: SegmentAuditResult[] = [];
     let isValid = true;
     const abastecimiento = opciones.abastecimiento ?? "MATRIZ";
-    // Presión mínima que decide: solo la que está en el texto oficial (7 m.c.a.
-    // con medios mecánicos). Desde la matriz la cifra está en blanco en el
-    // Art. 52 d.a: se avisa «verificar» con la referencia, sin invalidar.
+    // Presión mínima: 7 m.c.a. con medios mecánicos (Art. 52 d.a) y 4 m.c.a.
+    // desde la matriz (NCh 2485 §5.6.1). Máxima: 50 m.c.a. sólo con elevación
+    // mecánica (NCh 2485 §5.6.2).
     const presionMinDecide = presionMinNormativaArtefactoMca(abastecimiento);
-    const presionMinReferencia = presionMinArtefactoMca(abastecimiento);
+    const presionMaxDecide = presionMaxNormativaArtefactoMca(abastecimiento);
 
     // Totales de la red: QI (Anexo 3) para agua; UEH (Anexo 5) para alcantarillado
     const qisRed: number[] = [];
@@ -381,15 +381,19 @@ export class SanitaryEngine {
           this.perdidaUnitariaMcaPorM(qmpLmin, dInterior, seg.material) *
           (seg.longitudCm / 100);
         presionAcumulada -= perdidaTramo;
-        if (presionMinDecide !== null && presionAcumulada < presionMinDecide) {
+        if (presionAcumulada < presionMinDecide) {
           warnings.push(
-            `Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido ${presionMinDecide} m.c.a. (Art. 52 d.a).`,
+            `Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido ${presionMinDecide} m.c.a. (${
+              abastecimiento === "MECANICO" ? "Art. 52 d.a" : "NCh 2485 §5.6.1"
+            }).`,
           );
           segmentValid = false;
-        } else if (presionMinDecide === null && presionAcumulada < presionMinReferencia) {
+        }
+        if (presionMaxDecide !== null && presionAcumulada > presionMaxDecide) {
           warnings.push(
-            `Verificar: presión residual ${presionAcumulada.toFixed(2)} m.c.a. bajo la referencia de ${presionMinReferencia} m.c.a. El Art. 52 d.a deja en blanco la cifra desde la matriz (depende de la NCh 2485): no se declara incumplimiento.`,
+            `Presión excesiva (${presionAcumulada.toFixed(2)} m.c.a). Máximo ${presionMaxDecide} m.c.a. con elevación mecánica (NCh 2485 §5.6.2): instalar reguladora de presión.`,
           );
+          segmentValid = false;
         }
       }
 
