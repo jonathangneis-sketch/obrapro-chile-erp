@@ -1,5 +1,5 @@
 import { legalRepository } from "@/lib/repositories/LegalRepository";
-import { calcularDiasRestantes } from "@/lib/services/alertasVencimientoService";
+import { vigenciaGarantia } from "@/lib/domain/legal/vigenciaGarantias";
 import { auditLogService } from "@/lib/services/auditLogService";
 
 /**
@@ -202,9 +202,11 @@ export class LegalApplicationService {
    * No escribe en Firestore en cada lectura (escribir en cada `list` sería un
    * side effect peligroso: reintentos, lecturas concurrentes o SSR re-render
    * dispararían escrituras redundantes sin ningún control de idempotencia).
-   * En su lugar calcula un `estadoEfectivo` derivado, reutilizando
-   * `calcularDiasRestantes` de `alertasVencimientoService.ts` (ya existente y
-   * ya usado para las alertas), y lo entrega listo para pintar en la UI.
+   * En su lugar calcula un `estadoEfectivo` derivado con `vigenciaGarantia`
+   * (`@/lib/domain/legal/vigenciaGarantias`), la misma regla pura que usa el
+   * lado cliente en `useFichaObra` — antes cada uno tenía su propia aritmética
+   * y no coincidían: esta corría con la fecha local del proceso (en Vercel,
+   * UTC) en vez de la de Chile.
    */
   async listarGarantiasConVigencia(orgId: string): Promise<GarantiaConVigencia[]> {
     const garantias = await legalRepository.listGarantias<{
@@ -212,24 +214,7 @@ export class LegalApplicationService {
       fechaVencimiento?: string;
     }>(orgId);
 
-    return garantias.map((g) => {
-      if (!g.fechaVencimiento || g.estado === "Devuelta") {
-        return {
-          ...g,
-          estadoEfectivo: g.estado ?? "Vigente",
-          vencida: false,
-          diasRestantes: null,
-        };
-      }
-      const diasRestantes = calcularDiasRestantes(g.fechaVencimiento);
-      const vencida = diasRestantes < 0;
-      return {
-        ...g,
-        estadoEfectivo: vencida ? "Vencida" : (g.estado ?? "Vigente"),
-        vencida,
-        diasRestantes,
-      };
-    });
+    return garantias.map((g) => ({ ...g, ...vigenciaGarantia(g) }));
   }
 
   /**

@@ -29,6 +29,7 @@ import {
 } from "@/lib/domain/proyectos/fichaObra";
 import { useVencimientosRRHH } from "@/hooks/useVencimientosRRHH";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
+import { garantiaPorVencer } from "@/lib/domain/legal/vigenciaGarantias";
 import { IngenieriaRepository, type DisciplinaIngenieria } from "@/lib/repositories/IngenieriaRepository";
 
 export interface ProyectoFicha {
@@ -194,12 +195,9 @@ export function useFichaObra(id: string | undefined): FichaObra {
 
       const hoyStr = fechaHoyChile();
       const garantiasList = val(garantiasRaw) ?? [];
-      const garantiasPorVencer = garantiasList.filter((g) => {
-        if (g.proyectoId && g.proyectoId !== id) return false;
-        if (g.estado === "Devuelta" || !g.fechaVencimiento) return false;
-        const dias = diasEntre(hoyStr, g.fechaVencimiento);
-        return dias <= 30;
-      }).length;
+      const garantiasPorVencer = garantiasList.filter(
+        (g) => (!g.proyectoId || g.proyectoId === id) && garantiaPorVencer(g, hoyStr),
+      ).length;
 
       const metaIng = val(ingenieriaMeta) ?? {};
       const DISCIPLINAS_CLAVE: DisciplinaIngenieria[] = ["electrico", "sanitario", "gas", "termico"];
