@@ -43,6 +43,7 @@ import {
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { PreviredService } from "@/lib/services/PreviredService";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 interface TrabajadorDetalle {
   id: string;
@@ -145,7 +146,7 @@ export default function PreviredMutualPage() {
   }, [periodo]);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);

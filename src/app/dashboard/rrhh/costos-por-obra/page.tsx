@@ -214,7 +214,7 @@ export default function CostosPorObraPage() {
         }
       >
         <p className="mt-3 inline-flex items-center gap-1.5 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] font-mono text-xs font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
-          UF del período: {valorUF ? fmt(valorUF) : "No disponible"}
+          UF del período: {valorUF ? fmt(valorUF) : "Sin registro"}
         </p>
       </EncabezadoPagina>
 
@@ -253,7 +253,7 @@ export default function CostosPorObraPage() {
             liquidación. Incluye los descuentos al trabajador (AFP, Salud, AFC) y los aportes de cargo del empleador (Mutual,
             SIS y AFC empleador), con el mismo criterio que el archivo Previred. Se usa el costo empleador guardado al emitir;
             si una liquidación antigua no lo trae, se recalcula con las tasas vigentes y los topes imponibles según la UF
-            del período ({valorUF ? fmt(valorUF) : "no disponible"}).
+            del período ({valorUF ? fmt(valorUF) : "sin registro"}).
           </p>
         </div>
       </div>

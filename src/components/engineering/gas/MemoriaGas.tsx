@@ -1817,7 +1817,7 @@ export default function MemoriaGas({
                                   fontSize: 9.5,
                                 }}
                               >
-                                N/A
+                                No aplica
                               </span>
                             ) : art62ok ? (
                               <span
@@ -1863,7 +1863,7 @@ export default function MemoriaGas({
                                   fontSize: 9.5,
                                 }}
                               >
-                                N/A
+                                No aplica
                               </span>
                             ) : art63ok ? (
                               <span

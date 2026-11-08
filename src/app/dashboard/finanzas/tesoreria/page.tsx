@@ -32,6 +32,7 @@ import {
 import Link from "next/link";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { parsearMontosCartola } from "@/lib/domain/finanzas/cartolaCsv";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -476,7 +477,7 @@ function TesoreriaModule() {
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
     if (isGuest || !sesion?.organizationId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);

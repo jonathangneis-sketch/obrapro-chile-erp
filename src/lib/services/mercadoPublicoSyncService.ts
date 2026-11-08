@@ -198,9 +198,13 @@ export async function syncMercadoPublico(
   const TICKET = await getTicketForOrg(organizacionId);
 
   if (!TICKET) {
-    // MODO DEMO: el cliente aún no configuró su ticket
-    console.warn("[MP Sync] Sin TICKET → modo DEMO. Configure el ticket en Integraciones.");
-    return syncMock();
+    // Sin ticket de ChileCompra no se sincroniza nada. Antes se escribían 8
+    // licitaciones inventadas en la colección real `licitaciones`, que la
+    // empresa veía como oportunidades verdaderas.
+    result.errores.push(
+      "Sin ticket de Mercado Público configurado. Ingrésalo en Configuración → Integraciones.",
+    );
+    return result;
   }
 
   const db = adminDb();
@@ -336,79 +340,13 @@ async function getTicketForOrg(organizacionId?: string): Promise<string | null> 
     }
   }
 
-  // 2. Fallback: variable de entorno (para desarrollo / demo de ObraPro)
+  // 2. Fallback: variable de entorno (desarrollo local)
   const envTicket = process.env.MERCADO_PUBLICO_TICKET;
   if (envTicket && envTicket.length > 10) return envTicket;
 
   return null;
 }
 
-
-// ── Modo DEMO con datos mock realistas ───────────────────────────────────────
-async function syncMock(): Promise<SyncResult> {
-  const REGIONES = ["Metropolitana", "Valparaíso", "Biobío", "Araucanía", "O'Higgins", "Maule"];
-  const ORGANISMOS = [
-    "SERVIU Metropolitana", "MOP - Dirección de Vialidad", "I. Municipalidad de Santiago",
-    "Ministerio de Educación - JUNAEB", "I. Municipalidad de Pudahuel",
-    "Servicio de Salud Metropolitano Norte", "MINVU RM"
-  ];
-  const OBJETOS = [
-    "Construcción de Alcantarillado y Pavimentación en Pasajes Sector Sur",
-    "Mejoramiento y Habilitación Infraestructura Deportiva Multicancha",
-    "Reposición Sistema Eléctrico y Ampliación Edificio Público",
-    "Construcción Sede Social Comunitaria Población Villa Nueva",
-    "Pavimentación Participativa Sector Poniente Commune",
-    "Mejoramiento Veredas y Accesibilidad Universal Av. Principal",
-    "Construcción Paso Nivel Peatonal Conectividad Barrio",
-    "Habilitación y Ampliación Sistema de Agua Potable Rural",
-  ];
-
-  const db = adminDb();
-  const batch = db.batch();
-  let nuevas = 0;
-
-  const ahora = new Date();
-
-  OBJETOS.forEach((objeto, i) => {
-    const dias = [3, 5, 7, 10, 14, 21, 45, 60][i] || 14;
-    const fechaCierre = new Date(ahora.getTime() + dias * 24 * 60 * 60 * 1000);
-    const monto = [25_000_000, 85_000_000, 150_000_000, 320_000_000, 55_000_000, 98_000_000, 210_000_000, 45_000_000][i] || 50_000_000;
-    const tipo = (["LE", "LP", "LP", "LP", "LE", "LE", "LR", "LE"] as Oportunidad["tipo"][])[i] || "LE";
-    const id = `5${String(1000 + i).padStart(4, "0")}-${ahora.getFullYear() + 1}-${tipo}${i + 1}`;
-
-    const op: Partial<Oportunidad> & Record<string, unknown> = {
-      id,
-      organismo: ORGANISMOS[i % ORGANISMOS.length],
-      objeto,
-      tipo,
-      monto,
-      region: REGIONES[i % REGIONES.length],
-      fechaCierre: fechaCierre.toISOString(),
-      fechaPublicacion: new Date(ahora.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-      estadoMP: "Publicada",
-      matchScore: [95, 88, 72, 85, 91, 78, 65, 80][i] || 75,
-      redFlags: extraerRedFlags({
-        CodigoExterno: id,
-        Nombre: objeto,
-        FechaCierre: fechaCierre.toISOString(),
-        MontoEstimado: monto,
-        Tipo: ["LE", "LP", "LP", "LP", "LE", "LE", "LR", "LE"].indexOf(tipo) + 1 || 3,
-      } as MPLicitacionRaw),
-      etapaLocal: (["Prospectos", "Prospectos", "En Estudio Técnico", "Prospectos", "Prospectos", "En Estudio Técnico", "Prospectos", "Prospectos"] as EtapaLicitacion[])[i] || "Prospectos",
-      basesExtraidas: true,
-      textoBases: `Bases Administrativas — ${objeto}. Garantía seriedad: 5% presupuesto referencial. Registro MOP/MINVU requerido. Multa: 5 UTM por día de atraso.`,
-      _syncedAt: ahora.toISOString(),
-      _isDemoData: true,
-    };
-
-    const docRef = db.collection("licitaciones").doc(id);
-    batch.set(docRef, op, { merge: true });
-    nuevas++;
-  });
-
-  await batch.commit();
-  return { nuevas, actualizadas: 0, sinCambios: 0, errores: [], deadLetters: [] };
-}
 
 // ── Reconciliación nocturna (llamar desde un cron job o Cloud Function) ───────
 export async function reconciliarDeadLetters(): Promise<{

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import type { Proyecto } from "./MapComponent";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 const MapComponent = dynamic(() => import("./MapComponent"), {
   ssr: false,
@@ -50,7 +51,7 @@ export default function MapaProyectosPage() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
     if (isGuest || !sesion?.organizationId || !user) {
       setLoading(false);
       return;

@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { Plus, BookOpen, DollarSign, Calendar, Target, Search, AlertTriangle } from "lucide-react";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 interface CursoSence {
   id: string;
@@ -43,7 +44,7 @@ export default function SencePage() {
   });
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
      
     if (isGuest || !sesion?.organizationId) {

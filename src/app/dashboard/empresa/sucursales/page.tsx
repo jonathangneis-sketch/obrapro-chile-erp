@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import { Plus, MapPin, Store, Trash2, Building, Phone, User } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 interface Sucursal {
   id: string;
   nombre: string;
@@ -32,7 +33,7 @@ export default function SucursalesPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
      
     if (isGuest || !sesion?.organizationId) {

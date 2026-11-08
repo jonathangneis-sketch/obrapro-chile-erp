@@ -31,6 +31,7 @@ import {
 } from "@/types/organizacion";
 import type { RolObrasPro } from "@/types/core";
 import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 const cacheKey = (uid: string) => `obrapro_org_${uid}`;
 
@@ -67,7 +68,7 @@ export const organizacionService = {
       /** @deprecated usar rolTenancy */ rol: "owner",
     };
 
-    if (!isFirebaseReady || user.uid.startsWith("demo-") || user.isAnonymous) {
+    if (!isFirebaseReady || esSesionInvitada(user)) {
       // Modo Demo / Invitado anónimo: organización efímera local (sin Firestore)
       safeSetItem(cacheKey(user.uid), org);
       return sesion;

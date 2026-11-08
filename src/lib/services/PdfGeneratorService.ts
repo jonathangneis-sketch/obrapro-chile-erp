@@ -432,7 +432,7 @@ export class PdfGeneratorService {
                 "Fecha:",
                 acta.fechaReunion instanceof Timestamp
                   ? formatFechaConOpciones(acta.fechaReunion.toDate())
-                  : "N/A",
+                  : "Sin registro",
               ],
               ["Tipo de Reunión:", acta.tipo.toUpperCase()],
               ["Código de Acta:", hash],
@@ -467,7 +467,7 @@ export class PdfGeneratorService {
                   a.responsableId,
                 a.fechaPlazo instanceof Timestamp
                   ? formatFechaConOpciones(a.fechaPlazo.toDate())
-                  : "N/A",
+                  : "Sin registro",
               ]),
             ],
           },

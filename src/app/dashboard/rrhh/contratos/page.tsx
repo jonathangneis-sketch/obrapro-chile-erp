@@ -83,9 +83,9 @@ export default function ContratosPage() {
   };
 
   const getFormatDate = (t: any) => {
-    if (typeof t === "string") return formatFechaCL(t, "N/A");
+    if (typeof t === "string") return formatFechaCL(t, "Sin registro");
     const ms = getMillis(t);
-    if (!ms) return "N/A";
+    if (!ms) return "Sin registro";
     return formatFechaConOpciones(new Date(ms));
   };
 

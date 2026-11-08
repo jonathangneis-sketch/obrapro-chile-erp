@@ -42,6 +42,7 @@ import type { SesionActiva } from "@/types/organizacion";
 import type { RolObrasPro } from "@/types/core";
 import { esRolValido } from "@/lib/domain/rbac/permissions";
 import { errorRequiereMfa } from "@/lib/auth/mfaTotp";
+import { esSesionInvitada, PREFIJO_UID_INVITADO } from "@/lib/auth/sesionInvitada";
 
 /**
  * ObraPro Chile — AuthContext
@@ -241,7 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser((prevUser) => {
         // Evitar que Firebase borre el usuario demo local si la API key es inválida
-        if (prevUser?.uid?.startsWith("demo-") && currentUser === null) {
+        if (prevUser?.uid?.startsWith(PREFIJO_UID_INVITADO) && currentUser === null) {
           return prevUser;
         }
         return currentUser;
@@ -255,7 +256,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(true); // Marcar como cargando mientras se resuelve la sesión
 
         // Si es invitado o demo, usamos el flujo efímero local
-        if (currentUser.isAnonymous || currentUser.uid.startsWith("demo-")) {
+        if (esSesionInvitada(currentUser)) {
           organizacionService
             .asegurarOrgPersonal(currentUser)
             .then(async (s) => {

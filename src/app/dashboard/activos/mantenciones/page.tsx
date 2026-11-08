@@ -28,6 +28,7 @@ import {
   type TipoMantencion,
   type EstadoMantencion,
 } from "@/lib/repositories/MantencionRepository";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 const estadoCfg: Record<
   EstadoMantencion,
@@ -140,7 +141,7 @@ export default function MantencionesPage() {
   useEffect(() => setMounted(true), []);
 
   const isGuest =
-    user?.isAnonymous || (user?.uid?.startsWith("demo-") ?? false);
+    esSesionInvitada(user);
 
   const fetchData = useCallback(async () => {
     if (isGuest || !sesion?.organizationId) {

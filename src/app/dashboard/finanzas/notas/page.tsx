@@ -160,7 +160,7 @@ function NotasModule() {
             factura.estadoDTE !== "aceptado")
         ? "La factura de origen no fue emitida electrónicamente desde ObraPro."
         : factura.tipoDTE === 34
-          ? "Notas electrónicas sobre facturas exentas: aún no disponible."
+          ? "Notas electrónicas sobre facturas exentas: aún no soportadas."
           : null;
   const puedeElectronica =
     dteDisponible && !!factura && motivoNoElectronica === null;
@@ -298,7 +298,7 @@ function NotasModule() {
   const verPdf = async (n: NotaDTE) => {
     try {
       const token = await user?.getIdToken();
-      if (!token || !n.urlPdfDTE) throw new Error("PDF no disponible.");
+      if (!token || !n.urlPdfDTE) throw new Error("Este documento no tiene PDF asociado.");
       await abrirPdfDTE(token, n.urlPdfDTE);
     } catch (err) {
       toast.error(

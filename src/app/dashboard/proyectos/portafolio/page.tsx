@@ -37,6 +37,7 @@ import {
   B2BInput,
   B2BSelect,
 } from "@/components/b2b";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 interface ItemPortafolio {
   id: string;
@@ -67,7 +68,7 @@ export default function MisProyectosPage() {
   const [filtroEstado, setFiltroEstado] = useState<string>("todos");
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);

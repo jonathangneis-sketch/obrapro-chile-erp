@@ -57,7 +57,7 @@ export default function EjecucionFisicaPage() {
   }, [searchParams]);
 
   // Carga de KPIs reales (EV/AC/SPI/CPI, Curva S y Macro Partidas) — ver evmService.
-  // Reemplaza los datos mock que tenía este dashboard antes de la auditoría
+  // Reemplaza los datos ficticios que tenía este dashboard antes de la auditoría
   // "OBRAPRO Enterprise OS" (2026-09-30).
   useEffect(() => {
     if (!projectId) return;

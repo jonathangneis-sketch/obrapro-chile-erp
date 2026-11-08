@@ -46,7 +46,7 @@ export default function SistemaDisenoPage() {
     if (loading) return null;
     return (
       <main className="mx-auto w-full max-w-3xl p-6 text-[var(--text-primary)]">
-        <h1 className="text-lg font-semibold">Catálogo no disponible</h1>
+        <h1 className="text-lg font-semibold">Catálogo restringido</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           Esta página está disponible solo para administradores.
         </p>

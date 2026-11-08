@@ -57,6 +57,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 /* ══════════════════════ Formato ══════════════════════ */
 
@@ -268,7 +269,7 @@ export default function DashboardPage() {
   }
 
   if (!sesion?.organizationId) {
-    const esInvitado = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const esInvitado = esSesionInvitada(user);
     return (
       <div className="flex min-h-[50dvh] items-center justify-center p-4 @md:p-6">
         <div className="flex w-full max-w-[420px] flex-col items-center border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 text-center @md:p-12">
@@ -276,7 +277,7 @@ export default function DashboardPage() {
             <Building2 size={28} className="text-[var(--primary)]" />
           </div>
           <h1 className="mb-3 font-mono text-2xl font-black uppercase tracking-tight text-[var(--text-primary)]">
-            {esInvitado ? "Modo Demo" : "Configura tu empresa"}
+            {esInvitado ? "Recorrido guiado" : "Configura tu empresa"}
           </h1>
           <p className="mb-8 text-[13px] leading-relaxed text-[var(--text-secondary)]">
             {esInvitado

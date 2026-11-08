@@ -113,7 +113,7 @@ export default function BodegaCentralPage() {
   const itemSeleccionado = items.find((it) => it.id === form.item);
 
   // View-model: dominio ItemBodega → columnas de la tabla (mismos nombres que
-  // usaba el mock para no tocar el render).
+  // usaba la versión con datos de ejemplo, para no tocar el render).
   const inventario = useMemo(
     () =>
       items.map((it) => ({

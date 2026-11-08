@@ -51,14 +51,16 @@ const SSO_ESTADO_INICIAL: SSOEstado = {
 
 export default function SSOPage() {
   const params = useParams();
-  const proyectoId = (params?.id as string) ?? "demo";
+  // Sin id en la ruta no se lee ni escribe estado: nunca se guarda SSO en una
+  // obra comodín.
+  const proyectoId = typeof params?.id === "string" ? params.id : "";
 
   const [activeTab, setActiveTab] = useState<SSOTab>("dashboard");
 
   // Estado real por proyecto. Los setters conservan la firma de useState para
   // que las pestañas no tengan que conocer la persistencia.
   const { estado: ssoEstado, setEstado: setSSOEstado } =
-    useEstadoHerramienta<SSOEstado>(proyectoId, "sso", SSO_ESTADO_INICIAL);
+    useEstadoHerramienta<SSOEstado>(proyectoId || null, "sso", SSO_ESTADO_INICIAL);
 
   const { accidentes, iperItems, horasHombre, trabajadores, periodoMeses } =
     ssoEstado;

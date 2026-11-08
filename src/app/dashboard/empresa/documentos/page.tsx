@@ -14,6 +14,7 @@ import {
   FileArchive,
 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 interface DocumentoEmpresa {
   id: string;
@@ -39,7 +40,7 @@ export default function DocumentosEmpresaPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
      
     if (isGuest || !sesion?.organizationId) {

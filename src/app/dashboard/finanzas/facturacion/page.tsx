@@ -41,6 +41,7 @@ import {
 } from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BButton } from "@/components/b2b";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 /**
  * La emisión electrónica de DTE se hace vía un PROVEEDOR EXTERNO certificado
@@ -116,7 +117,7 @@ export default function FacturacionPage() {
   }, [sesion?.organizationId]);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
@@ -372,7 +373,7 @@ export default function FacturacionPage() {
   const verPdfDte = async (factura: FacturaFinanzas) => {
     try {
       const token = await user?.getIdToken();
-      if (!token || !factura.urlPdfDTE) throw new Error("PDF no disponible.");
+      if (!token || !factura.urlPdfDTE) throw new Error("Este documento no tiene PDF asociado.");
       await abrirPdfDTE(token, factura.urlPdfDTE);
     } catch (err) {
       toast.error(
@@ -782,7 +783,7 @@ export default function FacturacionPage() {
                       <span className="text-[11px] text-[var(--text-muted)]">
                         {dteDisponible
                           ? `Tu proveedor certificado genera, timbra y envía el DTE al SII${dteAmbiente === "sandbox" ? " (ambiente de pruebas)" : ""}.`
-                          : "No disponible: configura tu proveedor de facturación en Configuración → Integraciones. Mientras tanto emite el documento con tu proveedor y regístralo aquí."}
+                          : "Requiere configurar tu proveedor de facturación en Configuración → Integraciones. Mientras tanto emite el documento con tu proveedor y regístralo aquí."}
                       </span>
                     </div>
                   </label>

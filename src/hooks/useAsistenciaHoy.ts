@@ -33,6 +33,7 @@ import {
   type MarcajeParaResumen,
   type ResumenAsistenciaDia,
 } from "@/lib/domain/hr/asistenciaHoy";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 export interface AsistenciaHoy extends ResumenAsistenciaDia {
   loading: boolean;
@@ -65,7 +66,7 @@ export function useAsistenciaHoy(): AsistenciaHoy {
   const cargar = useCallback(async () => {
     if (authLoading) return;
 
-    const esInvitado = !user || user.isAnonymous || user.uid.startsWith("demo-");
+    const esInvitado = !user || esSesionInvitada(user);
     const organizationId = sesion?.organizationId;
 
     // Sin organización no hay nada que contar, y eso no es un fallo sino un

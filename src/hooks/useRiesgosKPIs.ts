@@ -13,6 +13,7 @@ import { useState, useEffect, useCallback } from "react";
 import { db } from "@/lib/firebase";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
 import { useAuth } from "@/contexts/AuthContext";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 export interface RiesgosKPIs {
   rdiAbiertas: number;
@@ -33,7 +34,7 @@ export function useRiesgosKPIs(): RiesgosKPIs {
   const fetchData = useCallback(async () => {
     if (authLoading) return;
 
-    if (!user || user.isAnonymous || user.uid.startsWith("demo-")) {
+    if (!user || esSesionInvitada(user)) {
       setData(EMPTY);
       return;
     }

@@ -88,6 +88,7 @@ import {
   Loader2,
   BadgeCheck,
 } from "lucide-react";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 const hrRepo = new HRRepository();
 
@@ -898,7 +899,7 @@ function LiquidacionesInner() {
   const preselId = searchParams.get("id");
 
   const fetchData = useCallback(async () => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
       return;
@@ -1173,7 +1174,7 @@ function LiquidacionesInner() {
     // dónde se emitiera la liquidación — ya no.
     if (!valorUF) {
       toast.error(
-        "No se puede cerrar nómina: UF del día no disponible. Intenta en unos minutos.",
+        "No se puede cerrar nómina: no se obtuvo la UF del día. Intenta en unos minutos.",
         { id: toastId },
       );
       setSaving(false);
@@ -1401,7 +1402,7 @@ function LiquidacionesInner() {
     );
 
     if (!valorUF) {
-      toast.error("No se puede importar: UF del día no disponible.", {
+      toast.error("No se puede importar: no se obtuvo la UF del día.", {
         id: toastId,
       });
       setSaving(false);

@@ -35,6 +35,7 @@ import { calcularAvancesFisicos } from "@/lib/services/proyectoAvanceService";
 import { tramitesService } from "@/lib/services/tramitesService";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 // ── Tipos públicos del hook ───────────────────────────────────────────────────
 
@@ -125,7 +126,7 @@ export function useDashboardData(): DashboardData {
     }
 
     // Invitado/demo: mostrar vacío sin tocar Firestore
-    const isGuest = user.isAnonymous || user.uid.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
     if (isGuest) {
       setData(EMPTY_STATE);
       return;

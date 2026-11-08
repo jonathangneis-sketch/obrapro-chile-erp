@@ -188,7 +188,7 @@ export default function CPHSDashboard() {
                     {/* Sin onClick y sin historial que mostrar: no hay colección de
                         actas. Se declara en vez de fingir un enlace. */}
                     <span className="text-xs font-bold text-[var(--text-muted)]">
-                      Historial de actas no disponible
+                      Historial de actas: sin registro
                     </span>
                   </div>
                 </div>

@@ -329,10 +329,10 @@ export default function DashboardReportesPage() {
                                 {p.nombre}
                               </td>
                               <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">
-                                {p.tipo || "N/A"}
+                                {p.tipo || "Sin registro"}
                               </td>
                               <td className="max-w-[220px] break-words p-4 text-[13px] font-medium text-[var(--text-primary)]">
-                                {p.cliente || "N/A"}
+                                {p.cliente || "Sin registro"}
                               </td>
                               <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                                 {formatCLP(
@@ -426,11 +426,11 @@ export default function DashboardReportesPage() {
                                 {`${t.nombres} ${t.apellidos}`.trim()}
                               </div>
                               <div className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">
-                                {t.rut || "N/A"}
+                                {t.rut || "Sin registro"}
                               </div>
                             </td>
                             <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">
-                              {t.cargoId || "N/A"}
+                              {t.cargoId || "Sin registro"}
                             </td>
                             <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">
                               {formatCLP(t.sueldoBase)}

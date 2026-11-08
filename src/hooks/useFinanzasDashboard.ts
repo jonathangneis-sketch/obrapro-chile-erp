@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { db } from "@/lib/firebase";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 /** Forma mínima que este dashboard consume de un doc de
  * `finanzas_facturacion` — no la entidad completa. */
@@ -66,7 +67,7 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           return;
         }
 
-        const isGuest = user.isAnonymous || user.uid.startsWith("demo-");
+        const isGuest = esSesionInvitada(user);
         if (isGuest) {
           setData({ ...EMPTY, loading: false });
           return;

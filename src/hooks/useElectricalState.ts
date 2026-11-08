@@ -542,12 +542,14 @@ export function entradaTableroDesdeFilas(
 }
 
 export function useElectricalState(externalProjectId?: string) {
-  const projectId = externalProjectId || "demo";
+  // Sin obra no se persiste nada: antes se usaba el id comodín "demo", que
+  // mezclaba en un mismo documento el estado eléctrico de cualquier empresa
+  // que abriera la herramienta sin obra seleccionada.
+  const projectId = externalProjectId || "";
 
-  // En modo sandbox/demo, pasamos "demo" para que degrade graceful a localStorage
   const { estado, setEstado, metadata } =
     useEstadoHerramienta<EstadoHerramientaElectrico>(
-      projectId,
+      projectId || null,
       "electrico",
       DEFAULT_ESTADO,
     );

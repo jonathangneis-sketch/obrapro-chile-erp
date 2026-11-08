@@ -52,7 +52,7 @@ export default function FichaObraPage() {
       <div className="flex min-h-[60vh] items-center justify-center p-4">
         <B2BPanel relleno="amplio" className="w-full max-w-[420px] text-center">
           <ShieldAlert size={28} className="mx-auto mb-4 text-[var(--primary)]" />
-          <h1 className="mb-3 text-2xl">Obra no disponible</h1>
+          <h1 className="mb-3 text-2xl">Sin acceso a esta obra</h1>
           <p className="mb-6 text-[13px] text-[var(--text-secondary)]">
             La obra no existe o tu cuenta no tiene acceso a ella.
           </p>

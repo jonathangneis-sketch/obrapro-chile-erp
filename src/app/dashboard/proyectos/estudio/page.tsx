@@ -20,6 +20,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 /** Documento con `creadoEn` para ordenar (Timestamp, ISO o ausente). */
 type ItemEstudio = VistaProyecto & { creadoMs: number };
@@ -43,7 +44,7 @@ export default function EstudioLicitacionesPage() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);

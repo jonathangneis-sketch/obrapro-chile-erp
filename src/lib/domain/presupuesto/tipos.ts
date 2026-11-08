@@ -22,6 +22,8 @@ export interface PartidaPresupuesto {
   /** Costo comprometido: OC aprobadas aún no recibidas ni consumidas. */
   costoComprometido?: number;
   especialidad?: string;
+  /** Clave de cubicación que respalda la partida (ver presupuestoMaestroService). */
+  claveCubicacion?: string;
 }
 
 /** Monto presupuestado de una partida; cae a cantidad × precio si falta el subtotal. */

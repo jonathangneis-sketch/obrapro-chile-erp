@@ -41,6 +41,14 @@ export interface Partida {
   costoComprometido?: number;
 
   /**
+   * Clave de cubicación que respalda esta partida (el `partidaId` de las
+   * líneas de cubicación, p. ej. «hormigon_pilares»). Es el vínculo explícito
+   * que usa la conciliación cubicación ↔ presupuesto. Ausente en partidas
+   * creadas a mano o antes de que existiera.
+   */
+  claveCubicacion?: string;
+
+  /**
    * Especialidad de la partida (eléctrica, sanitaria, estructural, gas).
    *
    * Opcional y ausente en los presupuestos cargados antes de que existiera:

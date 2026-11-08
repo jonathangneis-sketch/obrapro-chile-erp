@@ -37,6 +37,7 @@ import {
   type Mantencion,
 } from "@/lib/repositories/MantencionRepository";
 import type { Maquinaria, Traslado, TipoMaquinaria } from "@/types/activos";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 // Paleta de colores para gráficos y estados
 const COLOR_TIPO: Record<string, string> = {
@@ -63,7 +64,7 @@ export default function ActivosHubPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
     if (authLoading) return;
 
     if (isGuest || !organizationId) {

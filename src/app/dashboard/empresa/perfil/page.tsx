@@ -23,6 +23,7 @@ import {
 } from "@/lib/domain/hr/parametrosLiquidacion";
 import { TASA_MUTUAL_ADICIONAL_TOPE } from "@/lib/domain/hr/previredIndicadores";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -119,7 +120,7 @@ export default function EmpresaPerfilPage() {
     (PERMISSIONS.empresa as string[]).includes(rolApp);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);

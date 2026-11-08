@@ -486,7 +486,7 @@ function StatusBadge({ status }: { status: IntegStatus }) {
       icon: XCircle,
     },
     error: { label: "Error", color: "var(--status-error)", icon: AlertCircle },
-    coming_soon: { label: "Próximamente", color: "var(--text-muted)", icon: Zap },
+    coming_soon: { label: "En desarrollo", color: "var(--text-muted)", icon: Zap },
     manual_export: { label: "Exportación manual disponible", color: "var(--status-info)", icon: FileText },
   };
   const { label, color, icon: Icon } = map[status];
@@ -1043,17 +1043,6 @@ function IntegCard({
             }}
           >
             <CheckCircle2 size={11} aria-hidden /> Activo y funcionando
-          </span>
-        )}
-        {integ.status === "coming_soon" && (
-          <span
-            style={{
-              fontSize: 11,
-              color: "var(--text-muted)",
-              fontFamily: "Inter,sans-serif",
-            }}
-          >
-            En desarrollo — disponible próximamente
           </span>
         )}
       </div>

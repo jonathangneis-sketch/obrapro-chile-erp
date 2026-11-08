@@ -68,7 +68,7 @@ export default function SubcontratosPage() {
   });
 
   // ⚠ Barrido #4 Fase 2 (21-jul): antes esta página mostraba 4 subcontratos
-  // MOCK (Excavaciones Robles $45M, etc.) y KPIs quemadas ($450M, 1, 3) como
+  // ficticios (Excavaciones Robles $45M, etc.) y KPIs quemadas ($450M, 1, 3) como
   // si fueran reales. Ahora lee los subcontratos reales de la organización.
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
   const [loading, setLoading] = useState(true);

@@ -15,6 +15,7 @@ import type {
   ArticuloInventario,
   ArticuloInventarioInput,
 } from "@/types/activos";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 export default function InventarioPage() {
   const { user, sesion } = useAuth();
@@ -35,7 +36,7 @@ export default function InventarioPage() {
   });
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
      
     if (isGuest || !sesion?.organizationId) {

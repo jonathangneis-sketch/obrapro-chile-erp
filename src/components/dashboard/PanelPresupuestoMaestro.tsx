@@ -38,7 +38,12 @@ import {
   EDPPartida,
 } from "@/lib/services/presupuestoMaestroService";
 import { obtenerCubicacionesProyecto } from "@/lib/repositories/cubicacionRepo";
-import { LineaCubicacion } from "@/lib/engines/cubicacionEngine";
+import { PLANTILLAS, type LineaCubicacion } from "@/lib/engines/cubicacionEngine";
+import {
+  agruparCubicacionParaPresupuesto,
+  aLineaConciliable,
+  indicePartidasPorClave,
+} from "@/lib/domain/presupuesto";
 import { APURepository } from "@/lib/repositories/APURepository";
 import EditarPartidaAPUModal from "./EditarPartidaAPUModal";
 import { APU } from "@/types/apu";
@@ -155,25 +160,37 @@ function PartidasTab({
         return;
       }
 
+      // Suma TODAS las líneas de cada elemento con la cantidad NETA: la
+      // merma ya la aplica el APU (consumo y % merma). Antes se tomaba solo
+      // la primera línea de cada elemento y su cantidad de compra, con lo que
+      // el presupuesto quedaba corto o cobraba la merma dos veces.
+      const { grupos, unidadesMixtas } = agruparCubicacionParaPresupuesto(lineas.map(aLineaConciliable));
+      const buscar = indicePartidasPorClave(partidas);
       let count = 0;
-      for (const linea of lineas) {
-        if (partidas.find((p) => p.descripcion === linea.partidaId)) continue;
+      for (const g of grupos) {
+        if (buscar(g.clave)) continue;
 
         const nueva: Partida = {
           id: crypto.randomUUID(),
           codigo: `CUB-${(partidas.length + count + 1).toString().padStart(3, "0")}`,
-          descripcion: linea.partidaId,
-          unidad: linea.resultadoNeto.unidadNormativa,
-          cantidad: linea.resultadoNeto.cantidadCompra || 0,
+          descripcion: PLANTILLAS[g.clave]?.nombre ?? g.clave,
+          unidad: g.unidad,
+          cantidad: g.cantidadNeta,
           precioUnitario: 0,
           subtotal: 0,
           itemId: "",
           avancePct: 0,
+          claveCubicacion: g.clave,
         };
         await presupuestoMaestroService.savePartida(proyectoId, nueva);
         count++;
       }
 
+      if (unidadesMixtas.length > 0) {
+        toast.warning(
+          `No se sincronizaron ${unidadesMixtas.length} elemento(s) con líneas en unidades distintas: revísalos en Cubicación.`,
+        );
+      }
       toast.success(
         `Se sincronizaron ${count} partidas desde Cubicaciones exitosamente. Recuerda asignarles un Precio Unitario (APU).`,
       );

@@ -32,6 +32,7 @@ import {
   diasHastaFecha,
   formatFechaCL,
 } from "@/lib/utils/fechaChile";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -141,7 +142,7 @@ function FlujoCajaModule() {
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
     if (isGuest || !sesion?.organizationId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);

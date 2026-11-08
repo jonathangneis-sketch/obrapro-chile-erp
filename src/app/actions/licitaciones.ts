@@ -31,7 +31,11 @@ export async function getLicitaciones(idToken: string) {
   try {
     await adminAuth().verifyIdToken(idToken);
     const snapshot = await adminDb().collection("licitaciones").get();
-    const docs = snapshot.docs.map(doc => doc.data() as Oportunidad);
+    // Excluye las licitaciones ficticias que la antigua sincronización sin
+    // ticket escribía con `_isDemoData: true`: nunca se muestran como reales.
+    const docs = snapshot.docs
+      .filter((doc) => doc.data()._isDemoData !== true)
+      .map((doc) => doc.data() as Oportunidad);
     return { success: true, data: docs };
   } catch (error) {
     console.error("Error getLicitaciones:", error);

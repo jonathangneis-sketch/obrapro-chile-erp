@@ -18,6 +18,7 @@ import {
 // Tipos consolidados en @/types/activos (07-ago-2026) — ver la nota en ese
 // archivo sobre por qué existía una definición distinta en `traslados`.
 import type { Maquinaria, MaquinariaInput } from "@/types/activos";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 export default function MaquinariaPage() {
   const { user, sesion } = useAuth();
@@ -39,7 +40,7 @@ export default function MaquinariaPage() {
   });
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
      
     if (isGuest || !sesion?.organizationId) {

@@ -22,6 +22,7 @@ import {
   TrendingUp,
   FileSpreadsheet,
 } from "lucide-react";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 const ETAPAS: EtapaPipeline[] = [
   "lead",
@@ -137,7 +138,7 @@ export default function CRMPipelinePage() {
   const [dragOver, setDragOver] = useState<EtapaPipeline | null>(null);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);

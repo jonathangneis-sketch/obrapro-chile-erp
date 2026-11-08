@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useRouter } from "next/navigation";
+import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 export default function HistoricoPage() {
   const { user, sesion } = useAuth();
@@ -30,7 +31,7 @@ export default function HistoricoPage() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    const isGuest = esSesionInvitada(user);
 
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
