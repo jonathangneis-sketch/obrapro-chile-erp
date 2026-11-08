@@ -13,7 +13,8 @@ import type {
   HistorialPrecioItem,
 } from "@/lib/domain/precios/trazabilidadPrecios";
 
-export const ROLES_APROBACION_ADICIONALES = [
+// Sin `export`: un archivo "use server" solo puede exportar funciones asíncronas.
+const ROLES_APROBACION_ADICIONALES = [
   "SUPER_ADMIN",
   "ADMIN",
   "GERENTE_PROYECTO",
