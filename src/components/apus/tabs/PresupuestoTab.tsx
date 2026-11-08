@@ -14,7 +14,7 @@ export function PresupuestoTab() {
 
         <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)] mt-4">
           <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">
-            Presupuesto NCh 1156
+            Presupuesto
           </h2>
           <div className="flex gap-2 flex-wrap">
             <button
@@ -41,7 +41,7 @@ export function PresupuestoTab() {
         <div className="p-4">
           <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
             <strong className="font-oswald uppercase text-[#2b2318]">
-              Secciones NCh 1156.
+              Secciones.
             </strong>{" "}
             Solo <b>partidas</b> suman al costo directo. El PU puede venir del
             APU (botón aplicar).

@@ -2,7 +2,7 @@
 
 /**
  * APU DETALLADO — Análisis de Precios Unitarios
- * NCh 1156 (Estructuración presupuesto) / NCh 353 (mermas) / Leyes Sociales editable
+ * Leyes Sociales editable (la NCh 353 citada como fuente de mermas no está verificada)
  * Motor: APUEngine.calcularAPUDetallado() — PRESERVADO INTACTO
  * Persistencia: estadoHerramientaService (Firestore verdad · localStorage caché)
  * Leyes sociales: semilla desde configuración económica de dominio versionada
@@ -241,7 +241,7 @@ export default function APUPage() {
     };
   }, [partidas, leyesPct]);
 
-  // Partidas visibles según el filtro de capítulo NCh 1156 ("" = Todas).
+  // Partidas visibles según el filtro de capítulo ("" = Todas).
   const partidasVisibles = useMemo(
     () =>
       capituloFiltro
@@ -352,7 +352,7 @@ export default function APUPage() {
     const empresa = empresaDocumentosActual();
     let y = dibujarMembreteJsPdf(doc, {
       empresa,
-      tipo: `NCh 1156 · Leyes sociales ${(leyesPct * 100).toFixed(0)}%`,
+      tipo: `Leyes sociales ${(leyesPct * 100).toFixed(0)}%`,
       titulo: "Análisis de precios unitarios",
       subtitulo: `${partidas.length} partida(s)`,
     });
@@ -480,7 +480,7 @@ export default function APUPage() {
               className="text-[9.5px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full hidden sm:inline"
               style={{ background: "rgba(22,163,74,0.10)", color: "#15803D" }}
             >
-              NCh 1156 · NCh 353
+              NCh 353
             </span>
           </div>
         </div>
@@ -520,7 +520,7 @@ export default function APUPage() {
       {/* ══ CONTENIDO ══════════════════════════════════════════════════════════ */}
       <div className="px-4 md:px-6 pt-4 space-y-3">
         {/* ════════════════════════════════════════════════════════════════════
-            PASO 1 — Parámetros del análisis (Factor LS + clasificación NCh 1156)
+            PASO 1 — Parámetros del análisis (Factor LS + clasificación)
         ════════════════════════════════════════════════════════════════════ */}
         <SectionHeader
           step="1"
@@ -600,13 +600,13 @@ export default function APUPage() {
             </span>
           </div>
 
-          {/* Clasificación NCh 1156 */}
+          {/* Clasificación */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span
               className="text-[9.5px] font-black uppercase tracking-widest mr-1"
               style={{ color: "#64748B" }}
             >
-              Capítulo NCh 1156:
+              Capítulo:
             </span>
             <button
               onClick={() => setCapituloFiltro("")}
@@ -732,7 +732,7 @@ export default function APUPage() {
                 className="text-[11.5px] font-black uppercase tracking-widest"
                 style={{ color: "#A8B5C8" }}
               >
-                Resumen APU · NCh 1156 / NCh 353
+                Resumen APU · NCh 353
               </span>
             </div>
             <span
@@ -825,7 +825,7 @@ export default function APUPage() {
                 className="text-[10.5px] font-semibold"
                 style={{ color: "#94A3B8" }}
               >
-                NCh 1156 — Leyes Sociales {(leyesPct * 100).toFixed(0)}% (CT ·
+                Leyes Sociales {(leyesPct * 100).toFixed(0)}% (CT ·
                 DL 3.500 · Ley 16.744)
               </p>
             </div>

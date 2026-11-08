@@ -8,7 +8,7 @@ const PASOS = [
     items: [
       "APU con catálogo maestro de partidas",
       "Cubicación por partidas",
-      "Presupuesto con cierre NCh 1156",
+      "Presupuesto con cierre financiero",
       "Licitaciones y auditor de bases",
     ],
   },

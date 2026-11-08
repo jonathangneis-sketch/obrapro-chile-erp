@@ -81,7 +81,7 @@ export function CierreTab() {
           </div>
 
           <div className="mt-6 text-center text-[10px] text-[#5c5138] tracking-widest uppercase font-oswald">
-            Generado por OBRA PRO · NCh 1156 · APU ajustado · Estados de pago ·
+            Generado por OBRA PRO · APU ajustado · Estados de pago ·
             Control
           </div>
         </div>

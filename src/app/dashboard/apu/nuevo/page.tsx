@@ -224,7 +224,7 @@ export default function NuevoApuEditorPage() {
         <BackLink href="/dashboard/apu" label="Volver al Maestro de APU" />
 
         <EncabezadoPagina
-          seccion="Motor normativo NCh 1156"
+          seccion="Motor de cálculo"
           icono={Calculator}
           titulo="Editor avanzado de APU"
           descripcion="Arma el análisis de precio unitario con materiales, mano de obra y herramientas."
@@ -536,7 +536,7 @@ export default function NuevoApuEditorPage() {
                   <p className="text-xs font-bold uppercase tracking-widest mb-1">
                     Costo Directo por {apuCore.unidad.toUpperCase()}
                   </p>
-                  <p className="text-sm">Suma normativa NCh 1156</p>
+                  <p className="text-sm">Suma de partidas</p>
                 </div>
               </div>
               <div className="text-right min-w-0 max-w-full">

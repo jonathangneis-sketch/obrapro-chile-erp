@@ -17,7 +17,7 @@ export interface BudgetFooter {
   costoDirecto: number;
   gastosGeneralesPercent: number;
   gastosGeneralesValue: number;
-  /** Imprevistos (%) — default 5% — NCh 1156 */
+  /** Imprevistos (%) — default 5% (semilla ObraPro) */
   imprevistoPercent: number;
   imprevistoValue: number;
   utilidadPercent: number;

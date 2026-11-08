@@ -99,7 +99,7 @@ export async function generateMetadata(): Promise<Metadata> {
       default: "ObraPro Chile — El ERP para constructoras chilenas",
     },
     description:
-      "ERP para constructoras chilenas: cubicación, APU, presupuesto con NCh 1156, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema.",
+      "ERP para constructoras chilenas: cubicación, APU, presupuesto con cierre financiero, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema.",
     keywords: [
       "construcción",
       "ingeniería",

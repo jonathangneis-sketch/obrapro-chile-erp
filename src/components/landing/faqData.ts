@@ -18,7 +18,7 @@ export interface FaqItem {
 export const FAQS: readonly FaqItem[] = [
   {
     q: "¿Qué diferencia a ObraPro de un ERP administrativo?",
-    a: "Un ERP administrativo parte en la factura. ObraPro parte en la obra: cubica, arma el presupuesto con cierre NCh 1156, programa el Gantt, registra el avance en terreno y llega al estado de pago. La ingeniería y el dinero viven en el mismo sistema.",
+    a: "Un ERP administrativo parte en la factura. ObraPro parte en la obra: cubica, arma el presupuesto con cierre financiero, programa el Gantt, registra el avance en terreno y llega al estado de pago. La ingeniería y el dinero viven en el mismo sistema.",
   },
   {
     q: "¿Cumple con la normativa chilena?",

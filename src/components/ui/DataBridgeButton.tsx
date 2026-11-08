@@ -28,7 +28,7 @@ export function DataBridgeButton({
       setSynced(true);
       setTimeout(() => setSynced(false), 3000);
 
-      toast.success("Materiales inyectados en el Presupuesto (NCh 1156)");
+      toast.success("Materiales inyectados en el Presupuesto");
     } catch (e) {
       console.error(e);
       toast.error("Error al inyectar materiales. Verifique conexión.");

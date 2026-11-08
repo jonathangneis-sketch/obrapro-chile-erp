@@ -210,7 +210,7 @@ export interface Presupuesto {
     iva: number; // % 0 o 19
   };
   /**
-   * Bases de cálculo configurables por presupuesto (NCh 1156).
+   * Bases de cálculo configurables por presupuesto.
    * Default (ausente): todos los % sobre Costo Directo.
    * GG siempre se aplica sobre CD (primera línea de la cascada).
    */

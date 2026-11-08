@@ -18,7 +18,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
  * Los costos comprometido e incurrido son COSTO DIRECTO (lo que se paga a
  * proveedores y se consume en obra). El "total del presupuesto" que muestra el
  * panel es el total CONTRACTUAL: costo directo + gastos generales + imprevistos
- * + utilidad + IVA (cierre NCh 1156).
+ * + utilidad + IVA (cierre financiero).
  *
  * Restar costos directos de un total contractual daría un disponible
  * falsamente alto — justo el error que este componente existe para evitar. Por

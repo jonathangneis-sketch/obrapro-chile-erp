@@ -10,7 +10,7 @@ const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel
 export const metadata: Metadata = {
   title: "ObraPro Chile | ERP para constructoras — de la cubicación al estado de pago",
   description:
-    "ERP de construcción para el mercado chileno: cubicación, APU, presupuesto con cierre NCh 1156, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema.",
+    "ERP de construcción para el mercado chileno: cubicación, APU, presupuesto con cierre financiero, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema.",
   keywords: [
     "erp construccion chile",
     "presupuesto de obra nch 1156",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "ObraPro Chile | De la cubicación al estado de pago",
     description:
-      "Cubicación, presupuesto con cierre NCh 1156, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema, con la normativa chilena.",
+      "Cubicación, presupuesto con cierre financiero, programación Gantt, terreno, remuneraciones y estados de pago en un solo sistema, con la normativa chilena.",
     url: siteUrl,
     siteName: "ObraPro",
     locale: "es_CL",

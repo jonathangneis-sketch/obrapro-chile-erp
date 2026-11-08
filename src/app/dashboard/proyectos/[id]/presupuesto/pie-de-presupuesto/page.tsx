@@ -274,7 +274,7 @@ export default function PiePresupuestoPage() {
         seccion="Obra"
         icono={Calculator}
         titulo="Pie de presupuesto"
-        descripcion={`${proyecto?.nombre ?? "Proyecto"} — NCh 1156`}
+        descripcion={`${proyecto?.nombre ?? "Proyecto"} — cierre financiero`}
         acciones={
           <>
             <button
@@ -401,7 +401,7 @@ export default function PiePresupuestoPage() {
             <div className="border-2 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)]">
               <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] mb-4 flex items-center gap-2">
                 <Settings2 size={12} />
-                Porcentajes de Cierre (NCh 1156)
+                Porcentajes de Cierre
               </h2>
               <div className="grid grid-cols-2 gap-4">
                 <InputPct
@@ -410,7 +410,7 @@ export default function PiePresupuestoPage() {
                   onChange={(v) =>
                     setConfig((c) => ({ ...c, gastosGeneralesPct: v }))
                   }
-                  hint="Rango típico: 8–18%"
+                  hint="Valor orientativo, sin respaldo normativo"
                 />
                 <InputPct
                   label="Imprevistos"
@@ -418,13 +418,13 @@ export default function PiePresupuestoPage() {
                   onChange={(v) =>
                     setConfig((c) => ({ ...c, imprevistosPct: v }))
                   }
-                  hint="NCh 1156: 2–5%"
+                  hint="Valor orientativo, sin respaldo normativo"
                 />
                 <InputPct
                   label="Utilidad"
                   value={config.utilidadPct}
                   onChange={(v) => setConfig((c) => ({ ...c, utilidadPct: v }))}
-                  hint="Mercado: 5–15%"
+                  hint="Valor orientativo, sin respaldo normativo"
                 />
                 <InputPct
                   label="IVA"
@@ -444,7 +444,7 @@ export default function PiePresupuestoPage() {
                   }
                   min={40}
                   max={85}
-                  hint="CChC 2024: 60–85% sobre jornal bruto"
+                  hint="Valor orientativo, sin fuente verificada"
                 />
                 <div className="flex items-start gap-2 mt-3 p-2 border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]">
                   <Info
@@ -538,11 +538,11 @@ export default function PiePresupuestoPage() {
 
         {/* ── COLUMNA DERECHA ── */}
         <div className="col-span-12 @4xl:col-span-8 min-w-0 flex flex-col gap-6">
-          {/* Tabla cierre NCh 1156 */}
+          {/* Tabla cierre */}
           <div className="border-2 border-[var(--text-primary)]">
             <div className="border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--text-primary)]">
               <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--bg-surface)]">
-                Estructura de Cierre Financiero — NCh 1156
+                Estructura de Cierre Financiero
               </h2>
             </div>
             <div className="w-full overflow-x-auto">
@@ -757,11 +757,12 @@ export default function PiePresupuestoPage() {
               className="text-[var(--text-muted)] mt-0.5 shrink-0"
             />
             <p className="font-sans text-[10px] text-[var(--text-muted)] leading-relaxed">
-              <strong>NCh 1156 / CChC 2024:</strong> El Costo Directo incluye
+              <strong>Criterio ObraPro:</strong> El Costo Directo incluye
               materiales + mano de obra (con leyes sociales) + maquinaria. Los
               Gastos Generales cubren costos indirectos (profesionales, seguros,
-              faena, ensayos). Imprevistos: 2–5%. Utilidad: libre, referencia
-              5–15%. IVA 19% DL 825. La configuración se guarda por proyecto en
+              faena, ensayos). Imprevistos y utilidad son parámetros
+              configurables: los valores iniciales son orientativos, sin
+              respaldo normativo; ajústalos a tu contrato. IVA 19% (DL 825). La configuración se guarda por proyecto en
               la base de datos.
             </p>
           </div>

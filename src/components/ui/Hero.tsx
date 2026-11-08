@@ -10,7 +10,7 @@ import { abrirDemo } from "@/components/landing/abrirDemo";
  * inventadas: lo que ObraPro cubre hoy y lo que todavía no.
  */
 const FICHA: { clave: string; valor: string }[] = [
-  { clave: "Estudio", valor: "Cubicación, APU, presupuesto NCh 1156, licitaciones" },
+  { clave: "Estudio", valor: "Cubicación, APU, presupuesto con cierre financiero, licitaciones" },
   { clave: "Obra", valor: "Gantt, parte diario, subcontratos, bodega" },
   { clave: "Personas", valor: "Remuneraciones, Previred, LRE, portal del trabajador" },
   { clave: "Finanzas", valor: "Estados de pago, flujo de caja, compras y pagos" },
@@ -28,7 +28,7 @@ export function Hero() {
             El ERP para constructoras chilenas, de la cubicación al estado de pago.
           </h1>
           <p className="lp-lead mt-5">
-            Presupuesto con NCh 1156, Gantt, terreno, remuneraciones y finanzas en un solo
+            Presupuesto con cierre financiero, Gantt, terreno, remuneraciones y finanzas en un solo
             sistema. Hecho en Chile, con la normativa chilena.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">

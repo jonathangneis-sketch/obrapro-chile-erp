@@ -1,7 +1,7 @@
 const COBERTURA = [
   "Cubicación",
   "APU",
-  "Presupuesto NCh 1156",
+  "Presupuesto con cierre financiero",
   "Gantt",
   "Estados de pago",
   "Remuneraciones y Previred",
