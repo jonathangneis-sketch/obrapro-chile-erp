@@ -10,7 +10,7 @@ import type {
   PagoTracking,
   EstudioOferta,
 } from "@/lib/stores/useLicitacionesStore";
-import type { Requisito } from "@/lib/domain/licitaciones/estudio";
+import type { Requisito, RequisitoExperiencia } from "@/lib/domain/licitaciones/estudio";
 
 export interface SeguimientoLicitacion {
   etapaLocal?: EtapaLicitacion;
@@ -21,6 +21,7 @@ export interface SeguimientoLicitacion {
   notasInternas?: string;
   estudioOferta?: EstudioOferta;
   preparacion?: Requisito[];
+  experiencia?: RequisitoExperiencia;
   responsableTecnico?: string;
   responsableEconomico?: string;
   responsableLegal?: string;

@@ -48,6 +48,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { B2BButton, B2BModal } from "@/components/b2b";
 import EstudioOfertaPanel from "./EstudioOfertaPanel";
 import PreparacionPanel from "./PreparacionPanel";
+import ExperienciaPanel from "./ExperienciaPanel";
 import GarantiasPanel from "./GarantiasPanel";
 import TareasPanel from "./TareasPanel";
 import TrackerPago from "./TrackerPago";
@@ -906,6 +907,13 @@ export default function CopilotoDrawer({
                   fechaCierre={oportunidad.fechaCierre}
                   onCambiar={(preparacion) => updateOportunidad(oportunidad.id, { preparacion })}
                 />
+                <div className="mt-8">
+                  <ExperienciaPanel
+                    requisito={oportunidad.experiencia}
+                    fechaCierre={oportunidad.fechaCierre}
+                    onCambiar={(experiencia) => updateOportunidad(oportunidad.id, { experiencia })}
+                  />
+                </div>
               </div>
             )}
 

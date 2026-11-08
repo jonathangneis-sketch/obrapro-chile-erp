@@ -26,6 +26,7 @@ import {
 import type { CriterioEvaluacion, EstudioOferta } from "@/lib/stores/useLicitacionesStore";
 import MercadoHistoricoPanel from "./MercadoHistoricoPanel";
 import CostoDesdePresupuesto from "./CostoDesdePresupuesto";
+import FinanciamientoPanel from "./FinanciamientoPanel";
 
 interface Props {
   estudio: EstudioOferta | undefined;
@@ -340,7 +341,15 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
         )}
       </section>
 
-      {/* 5. Histórico de mercado */}
+      {/* 5. Financiamiento */}
+      <FinanciamientoPanel
+        costoPropio={e.costoPropio}
+        precioSugerido={ventana?.precioMaximoGanador ?? undefined}
+        valores={e.financiamiento}
+        onCambiar={(financiamiento) => cambiar({ financiamiento })}
+      />
+
+      {/* 6. Histórico de mercado */}
       <MercadoHistoricoPanel organismo={organismo} region={region} presupuestoOficial={oficial} />
     </div>
   );

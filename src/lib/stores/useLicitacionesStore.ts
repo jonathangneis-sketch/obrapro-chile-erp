@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
-import type { CriterioPauta, RivalConocido, Requisito } from "@/lib/domain/licitaciones/estudio";
+import type { CriterioPauta, RivalConocido, Requisito, RequisitoExperiencia, SupuestosFinanciamiento } from "@/lib/domain/licitaciones/estudio";
 
 export type EtapaLicitacion =
   | "Prospectos"
@@ -139,6 +139,8 @@ export interface EstudioOferta {
   /** Umbral de oferta anormalmente baja según las bases. */
   precioPisoAdmisible?: number;
   rivales: RivalConocido[];
+  /** Supuestos de financiamiento (todo lo que no sea el costo propio, que sale de arriba). */
+  financiamiento?: Partial<Omit<SupuestosFinanciamiento, "costoPropio">>;
   /** De dónde salió el costo propio cuando se trajo desde un presupuesto. */
   costoOrigen?: {
     proyectoId: string;
@@ -183,6 +185,8 @@ export interface Oportunidad {
   estudioOferta?: EstudioOferta;
   /** Requisitos de la postulación con estado, responsable y fecha (privado de la organización). */
   preparacion?: Requisito[];
+  /** Lo que exigen las bases en experiencia, para cruzar con las obras de la empresa. */
+  experiencia?: RequisitoExperiencia;
   criteriosEvaluacion?: CriterioEvaluacion[];
   simulacionPuntaje?: SimulacionPuntaje;
   historicoOrganismo?: HistoricoAdjudicacion[];
@@ -248,6 +252,7 @@ async function syncSeguimiento(id: string, opActualizada: Oportunidad) {
         notasInternas: opActualizada.notasInternas,
         estudioOferta: opActualizada.estudioOferta,
         preparacion: opActualizada.preparacion,
+        experiencia: opActualizada.experiencia,
         responsableTecnico: opActualizada.responsableTecnico,
         responsableEconomico: opActualizada.responsableEconomico,
         responsableLegal: opActualizada.responsableLegal,

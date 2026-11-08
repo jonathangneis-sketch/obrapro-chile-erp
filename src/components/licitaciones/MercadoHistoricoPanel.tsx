@@ -110,7 +110,7 @@ export default function MercadoHistoricoPanel({ organismo, region, presupuestoOf
 
   return (
     <section aria-label="Histórico de mercado" className="space-y-3">
-      <h4 className={TITULO}>5 · Qué se ha ganado antes (Mercado Público)</h4>
+      <h4 className={TITULO}>6 · Qué se ha ganado antes (Mercado Público)</h4>
 
       {datos && !datos.tieneTicket && total === 0 ? (
         <>
