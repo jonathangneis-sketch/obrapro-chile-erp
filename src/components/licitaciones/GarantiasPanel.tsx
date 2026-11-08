@@ -122,7 +122,7 @@ function GarantiaCard({
         </button>
         <p className="text-[10px] text-[var(--status-error)] mt-2 flex items-center gap-1">
           <AlertTriangle size={10} />
-          Cualquier error en la glosa descalifica la oferta (art. 22 DS 250)
+          Copia la glosa exactamente como la piden las bases: un error puede dejar la oferta fuera
         </p>
       </div>
 
@@ -302,10 +302,9 @@ export default function GarantiasPanel({
             className="shrink-0 mt-0.5 text-[var(--text-muted)]"
           />
           <p>
-            DS 250 art. 68: Garantía de participación hasta cierre + 60 días.
-            Fiel cumplimiento: mínimo hasta recepción definitiva de la obra.
-            Instrumentos válidos: Boleta bancaria, Póliza de seguro, Depósito a
-            plazo endosado.
+            Montos, vigencias e instrumentos válidos los fijan las bases y el
+            reglamento vigente (DS 661/2024): confirma cada uno en las bases
+            antes de emitir la garantía.
           </p>
         </div>
       </div>

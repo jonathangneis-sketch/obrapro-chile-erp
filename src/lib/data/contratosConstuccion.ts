@@ -6,7 +6,7 @@
  * Fuentes:
  *   - CChC Contrato Tipo 2024 (Cámara Chilena de la Construcción)
  *   - Código Civil Chileno Arts. 1999-2003 (contratos de construcción)
- *   - Ley 19.886 + DS 250/2004 (licitaciones públicas)
+ *   - Ley 19.886 y su reglamento (DS 661/2024, que reemplazó al DS 250/2004)
  *   - ChileCubica.com — "Contratos de Construcción" (estructura y categorías)
  *   - MINVU Bases Administrativas Tipo (contratos de vivienda pública)
  *   - UTM 2026: $65.984 CLP (Feb 2026, SII)
@@ -333,7 +333,7 @@ export const MODELOS_CONTRATO: ModeloContrato[] = [
         tipo: "Fiel Cumplimiento",
         monto_min: "5–10% del monto referencial",
         plazo: "Vigencia hasta liquidación del contrato",
-        referencia: "DS 250/2004 Art. 68 (contratos públicos)",
+        referencia: "Reglamento Ley 19.886 (DS 661/2024) — verificar artículo",
       },
     ],
     clausulas_tipo: [
@@ -342,7 +342,7 @@ export const MODELOS_CONTRATO: ModeloContrato[] = [
         titulo: "Precio y Medición",
         contenido:
           "El precio será la suma de los productos de cada precio unitario ofertado por el volumen real ejecutado y medido conjuntamente por ITO y Contratista, al momento de emisión del EDP.",
-        referencia_legal: "DS 250 Art. 60 / NCh 353 (cubicaciones)",
+        referencia_legal: "Reglamento Ley 19.886 (DS 661/2024) — verificar artículo",
       },
       {
         numero: "§2",
@@ -357,7 +357,7 @@ export const MODELOS_CONTRATO: ModeloContrato[] = [
         tipo: "Atraso en plazo de ejecución",
         valor: "0.05–0.15% monto referencial × día hábil",
         tope_maximo: "10% monto referencial",
-        referencia: "DS 250 Art. 79",
+        referencia: "Reglamento Ley 19.886 (DS 661/2024) — verificar artículo",
       },
     ],
     variaciones: [],

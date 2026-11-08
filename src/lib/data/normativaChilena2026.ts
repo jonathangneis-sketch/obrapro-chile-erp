@@ -448,7 +448,7 @@ export const NORMATIVA_CHILENA_2026: Normativa[] = [
     url_oficial: "https://www.mercadopublico.cl",
     modulo_obrapro: "/licitacion",
     notas_2026:
-      "Reglamento DS 250/2004 vigente. Modificaciones 2021 incorporan exigencia de documentos electrónicos y trazabilidad de adjudicaciones. UTM 2026: $65.984 CLP (Feb 2026).",
+      "Reglamento vigente: DS 661/2024 del Ministerio de Hacienda (publicado el 12-dic-2024), que reemplazó al DS 250/2004. Algunas disposiciones entran en vigencia diferida: verifica el texto oficial.",
   },
   {
     id: "cch_contrato_tipo",

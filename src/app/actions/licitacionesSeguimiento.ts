@@ -7,7 +7,8 @@ import type {
   TareaLicitacion, 
   ForoPregunta, 
   GarantiaLicitacion, 
-  PagoTracking 
+  PagoTracking,
+  EstudioOferta,
 } from "@/lib/stores/useLicitacionesStore";
 
 export interface SeguimientoLicitacion {
@@ -17,6 +18,7 @@ export interface SeguimientoLicitacion {
   garantias?: GarantiaLicitacion[];
   pagos?: PagoTracking[];
   notasInternas?: string;
+  estudioOferta?: EstudioOferta;
   responsableTecnico?: string;
   responsableEconomico?: string;
   responsableLegal?: string;

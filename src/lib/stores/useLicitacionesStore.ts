@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
+import type { CriterioPauta, RivalConocido } from "@/lib/domain/licitaciones/estudio";
 
 export type EtapaLicitacion =
   | "Prospectos"
@@ -117,6 +118,30 @@ export interface AnalisisIAMeta {
   generadoPorUid: string;
 }
 
+/**
+ * Estudio de oferta de una licitación: todo lo que el equipo transcribe o
+ * decide para postular. Es privado de la organización (se guarda en su
+ * seguimiento, no en el documento público de la licitación).
+ */
+export interface EstudioOferta {
+  /** Pauta de evaluación transcrita de las bases. */
+  pauta: CriterioPauta[];
+  /** Nuestros valores en los criterios que no son de precio (notas, plazo, etc.). */
+  nuestrosValores: Record<string, number>;
+  /** Costo propio neto, sin utilidad (CD + GG + imprevistos), CLP. */
+  costoPropio?: number;
+  /** Margen mínimo aceptable sobre el precio, %. */
+  margenMinimoPct?: number;
+  /** Presupuesto oficial neto, si las bases lo declaran. */
+  presupuestoOficial?: number;
+  /** Precio máximo admisible según las bases. */
+  precioTope?: number;
+  /** Umbral de oferta anormalmente baja según las bases. */
+  precioPisoAdmisible?: number;
+  rivales: RivalConocido[];
+  actualizadoEn?: string;
+}
+
 export interface Oportunidad {
   id: string;
   organismo: string;
@@ -146,6 +171,7 @@ export interface Oportunidad {
   analisisIA?: AnalisisIAMeta;
   baseTipoObligatoria?: boolean;
   // Criterios y simulación
+  estudioOferta?: EstudioOferta;
   criteriosEvaluacion?: CriterioEvaluacion[];
   simulacionPuntaje?: SimulacionPuntaje;
   historicoOrganismo?: HistoricoAdjudicacion[];
@@ -209,6 +235,7 @@ async function syncSeguimiento(id: string, opActualizada: Oportunidad) {
         garantias: opActualizada.garantias,
         pagos: opActualizada.pagos,
         notasInternas: opActualizada.notasInternas,
+        estudioOferta: opActualizada.estudioOferta,
         responsableTecnico: opActualizada.responsableTecnico,
         responsableEconomico: opActualizada.responsableEconomico,
         responsableLegal: opActualizada.responsableLegal,

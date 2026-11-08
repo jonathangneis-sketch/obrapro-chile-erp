@@ -45,7 +45,7 @@ import {
 } from "@/lib/stores/useLicitacionesStore";
 import { useAuth } from "@/contexts/AuthContext";
 import { B2BButton, B2BModal } from "@/components/b2b";
-import SimuladorPrecio from "./SimuladorPrecio";
+import EstudioOfertaPanel from "./EstudioOfertaPanel";
 import GarantiasPanel from "./GarantiasPanel";
 import TareasPanel from "./TareasPanel";
 import TrackerPago from "./TrackerPago";
@@ -380,26 +380,16 @@ function TabAuditor({ op }: { op: Oportunidad }) {
           {
             label: "Tipo",
             value: op.tipo,
-            badge:
-              op.tipo === "LP"
-                ? "≥20d hábiles"
-                : op.tipo === "LR"
-                  ? "≥30d hábiles"
-                  : op.tipo === "LE"
-                    ? "≥10 días"
-                    : "≥5 días corridos",
           },
           {
-            label: "Plazo Mín. Legal",
+            label: "Plazo de postulación",
             value:
-              op.tipo === "LP"
-                ? "20 días hábiles"
-                : op.tipo === "LR"
-                  ? "30 días hábiles"
-                  : op.tipo === "LE"
-                    ? "10 días"
-                    : "5 días corridos",
-            badge: "DS 250",
+              op.fechaPublicacion && op.fechaCierre
+                ? `${Math.max(0, Math.round((new Date(op.fechaCierre).getTime() - new Date(op.fechaPublicacion).getTime()) / 86_400_000))} días corridos`
+                : "Sin registro",
+            // El mínimo legal depende del tipo y monto y lo fija el reglamento
+            // vigente (DS 661/2024): se verifica en las bases, no se afirma aquí.
+            badge: "Según bases",
           },
           {
             label: "Días Restantes",
@@ -585,7 +575,7 @@ export default function CopilotoDrawer({
   onAdjudicar,
 }: CopilotoDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabId>("auditor");
-  const { updateEtapa } = useLicitacionesStore();
+  const { updateEtapa, updateOportunidad } = useLicitacionesStore();
 
   if (!oportunidad) return null;
 
@@ -612,7 +602,7 @@ export default function CopilotoDrawer({
     { id: "checklist", icon: CheckSquare, label: "Admisibilidad" },
     { id: "garantias", icon: ShieldCheck, label: "Garantías" },
     { id: "tareas", icon: ClipboardList, label: "Tareas" },
-    { id: "estudio", icon: Calculator, label: "Simulador" },
+    { id: "estudio", icon: Calculator, label: "Estudio" },
     ...(oportunidad.etapaLocal === "Adjudicadas"
       ? [
           {
@@ -625,26 +615,10 @@ export default function CopilotoDrawer({
       : []),
   ];
 
-  const defaultCriterios = oportunidad.criteriosEvaluacion || [
-    {
-      id: "precio",
-      nombre: "Precio",
-      ponderacion: 50,
-      formula: "precio_minimo" as const,
-    },
-    {
-      id: "experiencia",
-      nombre: "Experiencia",
-      ponderacion: 30,
-      formula: "mayor_es_mejor" as const,
-    },
-    {
-      id: "plazo",
-      nombre: "Plazo",
-      ponderacion: 20,
-      formula: "menor_es_mejor" as const,
-    },
-  ];
+  // La pauta es la que el equipo transcribió de las bases (estudio de oferta)
+  // o, en su defecto, la que extrajo el análisis de bases. No hay pauta por
+  // defecto: cada licitación define la suya.
+  const pautaEstudio = oportunidad.estudioOferta?.pauta ?? [];
 
   return (
     <B2BModal
@@ -826,12 +800,26 @@ export default function CopilotoDrawer({
                       Criterios de Evaluación
                     </h3>
                     <p className="text-xs text-[var(--text-muted)]">
-                      La suma debe ser 100% — DS 250 art. 38
+                      La suma debe ser 100 % — transcríbela de las bases
                     </p>
                   </div>
                 </div>
 
-                {defaultCriterios.map((c) => (
+                {pautaEstudio.length === 0 && (oportunidad.criteriosEvaluacion ?? []).length === 0 && (
+                  <p className="text-sm text-[var(--text-muted)]">
+                    Sin pauta registrada. Transcríbela en la pestaña «Estudio» o analiza las bases de la licitación.
+                  </p>
+                )}
+                {(pautaEstudio.length > 0
+                  ? pautaEstudio.map((c) => ({
+                      id: c.id,
+                      nombre: c.nombre,
+                      ponderacion: c.ponderacion,
+                      formula: c.esPrecio ? ("precio_minimo" as const) : c.formula === "MANUAL" ? ("manual" as const) : c.sentido === "MAYOR_ES_MEJOR" ? ("mayor_es_mejor" as const) : ("menor_es_mejor" as const),
+                    }))
+                  : (oportunidad.criteriosEvaluacion ?? [])
+                ).map((c) => (
+
                   <div
                     key={c.id}
                     className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-2xl p-5"
@@ -870,7 +858,7 @@ export default function CopilotoDrawer({
 
                 <div className="bg-[var(--text-primary)] rounded-2xl p-5 text-[var(--bg-surface)] border border-[var(--border-strong)]">
                   <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-3">
-                    Fórmula Económica (Estándar ChileCompra)
+                    Fórmula económica de ejemplo (la define cada licitación)
                   </p>
                   <code className="break-words text-sm font-mono text-[var(--primary)] leading-relaxed block">
                     Puntaje_Econ_i = (Precio_más_bajo / Tu_precio_i) × 100
@@ -878,7 +866,7 @@ export default function CopilotoDrawer({
                     Puntaje_Total = Σ (Puntaje_i × Ponderación_i / 100)
                   </code>
                   <p className="text-[10px] text-[var(--text-muted)] mt-3">
-                    Ref: Ley 19.886 art. 6° + DS 250 art. 38 y 39
+                    Cada licitación fija su fórmula en las bases. Marco: Ley 19.886 y su reglamento (DS 661/2024); verifica el artículo aplicable.
                   </p>
                 </div>
               </div>
@@ -908,17 +896,11 @@ export default function CopilotoDrawer({
 
             {activeTab === "estudio" && (
               <div className="animate-in fade-in slide-in-from-bottom-4">
-                <SimuladorPrecio
-                  presupuestoOficial={oportunidad.monto}
-                  criterios={defaultCriterios}
-                  rangoHistoricoMin={
-                    oportunidad.historicoOrganismo?.[0]?.montoAdjudicado
-                  }
-                  rangoHistoricoMax={
-                    oportunidad.historicoOrganismo?.[0]?.montoAdjudicado
-                      ? oportunidad.historicoOrganismo[0].montoAdjudicado * 1.12
-                      : undefined
-                  }
+                <EstudioOfertaPanel
+                  estudio={oportunidad.estudioOferta}
+                  presupuestoCatalogo={oportunidad.monto > 0 ? oportunidad.monto : undefined}
+                  criteriosDeBases={oportunidad.criteriosEvaluacion}
+                  onCambiar={(estudioOferta) => updateOportunidad(oportunidad.id, { estudioOferta })}
                 />
               </div>
             )}
