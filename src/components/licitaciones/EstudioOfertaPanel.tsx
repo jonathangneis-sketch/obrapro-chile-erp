@@ -24,6 +24,7 @@ import {
   type RivalConocido,
 } from "@/lib/domain/licitaciones/estudio";
 import type { CriterioEvaluacion, EstudioOferta } from "@/lib/stores/useLicitacionesStore";
+import MercadoHistoricoPanel from "./MercadoHistoricoPanel";
 
 interface Props {
   estudio: EstudioOferta | undefined;
@@ -31,6 +32,9 @@ interface Props {
   presupuestoCatalogo?: number;
   /** Criterios que extrajo el análisis de las bases (se pueden importar). */
   criteriosDeBases?: CriterioEvaluacion[];
+  /** Organismo y región de la licitación: acotan el histórico comparable. */
+  organismo?: string;
+  region?: string;
   onCambiar: (e: EstudioOferta) => void;
 }
 
@@ -57,7 +61,7 @@ function desdeBases(cs: CriterioEvaluacion[]): CriterioPauta[] {
   }));
 }
 
-export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, criteriosDeBases, onCambiar }: Props) {
+export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, criteriosDeBases, organismo, region, onCambiar }: Props) {
   const e = estudio ?? VACIO;
   const [rivalNuevo, setRivalNuevo] = useState("");
   const cambiar = (p: Partial<EstudioOferta>) => onCambiar({ ...e, ...p, actualizadoEn: new Date().toISOString() });
@@ -333,6 +337,9 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
           </>
         )}
       </section>
+
+      {/* 5. Histórico de mercado */}
+      <MercadoHistoricoPanel organismo={organismo} region={region} presupuestoOficial={oficial} />
     </div>
   );
 }

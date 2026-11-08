@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Calculator,
   AlertTriangle,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   MessageSquare,
@@ -46,6 +47,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { B2BButton, B2BModal } from "@/components/b2b";
 import EstudioOfertaPanel from "./EstudioOfertaPanel";
+import PreparacionPanel from "./PreparacionPanel";
 import GarantiasPanel from "./GarantiasPanel";
 import TareasPanel from "./TareasPanel";
 import TrackerPago from "./TrackerPago";
@@ -63,6 +65,7 @@ type TabId =
   | "checklist"
   | "garantias"
   | "tareas"
+  | "preparacion"
   | "estudio"
   | "pago";
 
@@ -602,6 +605,7 @@ export default function CopilotoDrawer({
     { id: "checklist", icon: CheckSquare, label: "Admisibilidad" },
     { id: "garantias", icon: ShieldCheck, label: "Garantías" },
     { id: "tareas", icon: ClipboardList, label: "Tareas" },
+    { id: "preparacion", icon: ClipboardCheck, label: "Preparación" },
     { id: "estudio", icon: Calculator, label: "Estudio" },
     ...(oportunidad.etapaLocal === "Adjudicadas"
       ? [
@@ -894,12 +898,25 @@ export default function CopilotoDrawer({
               </div>
             )}
 
+            {activeTab === "preparacion" && (
+              <div className="animate-in fade-in slide-in-from-bottom-4">
+                <PreparacionPanel
+                  requisitos={oportunidad.preparacion}
+                  habilitantes={oportunidad.habilitantes}
+                  fechaCierre={oportunidad.fechaCierre}
+                  onCambiar={(preparacion) => updateOportunidad(oportunidad.id, { preparacion })}
+                />
+              </div>
+            )}
+
             {activeTab === "estudio" && (
               <div className="animate-in fade-in slide-in-from-bottom-4">
                 <EstudioOfertaPanel
                   estudio={oportunidad.estudioOferta}
                   presupuestoCatalogo={oportunidad.monto > 0 ? oportunidad.monto : undefined}
                   criteriosDeBases={oportunidad.criteriosEvaluacion}
+                  organismo={oportunidad.organismo}
+                  region={oportunidad.region}
                   onCambiar={(estudioOferta) => updateOportunidad(oportunidad.id, { estudioOferta })}
                 />
               </div>

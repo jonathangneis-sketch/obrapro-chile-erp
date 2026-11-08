@@ -27,6 +27,8 @@ export interface Requisito {
   comprometidoPara?: string;
   /** Días de trabajo estimados. */
   esfuerzoDias?: number;
+  /** Documento de la empresa (Empresa → Documentos) que respalda el requisito. */
+  documentoEmpresaId?: string;
 }
 
 export type SituacionRequisito = "LISTO" | "NO_APLICA" | "VENCE_ANTES_DEL_CIERRE" | "ATRASADO" | "PENDIENTE";

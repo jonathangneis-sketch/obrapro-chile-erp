@@ -20,6 +20,8 @@ export interface OfertaHistorica {
 
 export interface LicitacionHistorica {
   codigo: string;
+  /** Nombre de la licitación, si la fuente lo informa. */
+  nombre?: string;
   organismo: string;
   region?: string;
   /** Rubro o categoría de la licitación. */
@@ -29,7 +31,16 @@ export interface LicitacionHistorica {
   /** ISO. */
   fechaAdjudicacion?: string;
   ofertas: OfertaHistorica[];
+  /**
+   * `true` cuando `ofertas` trae a todos los oferentes (actas de evaluación).
+   * `false` cuando la fuente solo informa al adjudicatario (API de Mercado
+   * Público): sirven para precio ganador, no para contar oferentes ni para la
+   * distribución de todas las ofertas. Ausente = se asume `true` (compatibilidad).
+   */
+  ofertasCompletas?: boolean;
 }
+
+const completas = (l: LicitacionHistorica): boolean => l.ofertasCompletas !== false;
 
 export interface FiltroHistorico {
   organismo?: string;
@@ -37,6 +48,9 @@ export interface FiltroHistorico {
   region?: string;
   /** Solo licitaciones adjudicadas desde esta fecha (ISO). */
   desde?: string;
+  /** Presupuesto oficial mínimo / máximo, CLP (para comparar obras de tamaño parecido). */
+  presupuestoMin?: number;
+  presupuestoMax?: number;
 }
 
 export function filtrarHistorico(xs: LicitacionHistorica[], f: FiltroHistorico): LicitacionHistorica[] {
@@ -45,7 +59,9 @@ export function filtrarHistorico(xs: LicitacionHistorica[], f: FiltroHistorico):
       (!f.organismo || x.organismo === f.organismo) &&
       (!f.rubro || x.rubro === f.rubro) &&
       (!f.region || x.region === f.region) &&
-      (!f.desde || (x.fechaAdjudicacion !== undefined && x.fechaAdjudicacion >= f.desde)),
+      (!f.desde || (x.fechaAdjudicacion !== undefined && x.fechaAdjudicacion >= f.desde)) &&
+      (f.presupuestoMin === undefined || (x.presupuestoOficial !== undefined && x.presupuestoOficial >= f.presupuestoMin)) &&
+      (f.presupuestoMax === undefined || (x.presupuestoOficial !== undefined && x.presupuestoOficial <= f.presupuestoMax)),
   );
 }
 
@@ -87,15 +103,18 @@ export function resumirMercado(xs: LicitacionHistorica[]): ResumenMercado {
   let adjudicadas = 0;
   let unico = 0;
 
+  let soloGanadora = 0;
   for (const l of xs) {
     const of = l.ofertas.filter((o) => Number.isFinite(o.precio) && o.precio > 0);
-    if (of.length > 0) nOf.push(of.length);
-    if (of.length === 1) unico++;
+    const todas = completas(l);
+    if (!todas) soloGanadora++;
+    if (todas && of.length > 0) nOf.push(of.length);
+    if (todas && of.length === 1) unico++;
     const base = l.presupuestoOficial;
     if (base && base > 0 && of.length > 0) {
       conRazon++;
       for (const o of of) {
-        razones.push(o.precio / base);
+        if (todas) razones.push(o.precio / base);
         if (o.adjudicada) razonesAdj.push(o.precio / base);
       }
     }
@@ -108,6 +127,10 @@ export function resumirMercado(xs: LicitacionHistorica[]): ResumenMercado {
   }
   if (xs.length < NIVEL_MIN_DATOS)
     advertencias.push(`Solo ${xs.length} licitaciones comparables: las cifras son orientativas (se recomiendan al menos ${NIVEL_MIN_DATOS}).`);
+  if (soloGanadora > 0)
+    advertencias.push(
+      `${soloGanadora} licitaciones traen solo al adjudicatario (la API pública no informa las demás ofertas): no entran en la cantidad de oferentes ni en la distribución de todas las ofertas.`,
+    );
   if (xs.length > 0 && conRazon < xs.length)
     advertencias.push(`${xs.length - conRazon} licitaciones no publican presupuesto oficial o precios: no entran en las razones de precio.`);
 
@@ -140,6 +163,7 @@ export function aDistribucionHistorica(xs: LicitacionHistorica[]): DistribucionH
   const razonesPrecio: number[] = [];
   const nOferentes: number[] = [];
   for (const l of xs) {
+    if (!completas(l)) continue;
     const of = l.ofertas.filter((o) => Number.isFinite(o.precio) && o.precio > 0);
     if (of.length === 0) continue;
     nOferentes.push(of.length);
@@ -173,4 +197,55 @@ export function perfilRival(xs: LicitacionHistorica[], proveedor: string): Perfi
     if (l.presupuestoOficial && l.presupuestoOficial > 0 && o.precio > 0) razones.push(o.precio / l.presupuestoOficial);
   }
   return { proveedor, nombre, participaciones: part, adjudicaciones: adj, tasaExito: part ? adj / part : 0, razonMediana: cuantil(razones, 0.5) };
+}
+
+export interface PuntoCurvaGanadora {
+  /** Razón precio ÷ presupuesto oficial que se ofertaría. */
+  razon: number;
+  /** Fracción de adjudicaciones históricas cuyo precio fue igual o mayor (0–1): a ese precio habría quedado por debajo. */
+  probabilidad: number;
+}
+
+export interface CurvaPrecioGanador {
+  /** Adjudicaciones con razón precio ÷ presupuesto calculable. */
+  muestra: number;
+  puntos: PuntoCurvaGanadora[];
+  /** Cuantiles de la razón del precio ganador. */
+  razonGanadora: { p10: number | null; p25: number | null; mediana: number | null; p75: number | null; p90: number | null };
+  advertencias: string[];
+}
+
+/**
+ * Curva «a qué razón de precio se ha ganado»: para cada razón ofertable, qué
+ * fracción de las adjudicaciones históricas se hizo a un precio igual o mayor.
+ *
+ * Supuesto declarado: solo es una probabilidad de adjudicación si el precio es
+ * el criterio dominante de la pauta (y se cumple lo demás); con otros criterios
+ * pesados, úsese `simularProbabilidadGanar` con los rivales y la pauta reales.
+ * No usa datos de quienes perdieron (la fuente no los informa).
+ */
+export function curvaPrecioGanador(xs: LicitacionHistorica[], razonMin = 0.7, razonMax = 1.05, paso = 0.01): CurvaPrecioGanador {
+  const razones: number[] = [];
+  for (const l of xs) {
+    const g = l.ofertas.find((o) => o.adjudicada);
+    if (g && l.presupuestoOficial && l.presupuestoOficial > 0 && g.precio > 0) razones.push(g.precio / l.presupuestoOficial);
+  }
+  const advertencias: string[] = [];
+  if (razones.length === 0) {
+    return { muestra: 0, puntos: [], razonGanadora: { p10: null, p25: null, mediana: null, p75: null, p90: null }, advertencias: ["No hay adjudicaciones con presupuesto oficial y precio: no se puede construir la curva."] };
+  }
+  if (razones.length < NIVEL_MIN_DATOS)
+    advertencias.push(`Solo ${razones.length} adjudicaciones comparables: la curva es orientativa (se recomiendan al menos ${NIVEL_MIN_DATOS}).`);
+  const puntos: PuntoCurvaGanadora[] = [];
+  const n = Math.round((razonMax - razonMin) / paso);
+  for (let i = 0; i <= n; i++) {
+    const razon = Math.round((razonMin + i * paso) * 1e6) / 1e6;
+    puntos.push({ razon, probabilidad: razones.filter((r) => r >= razon).length / razones.length });
+  }
+  return {
+    muestra: razones.length,
+    puntos,
+    razonGanadora: { p10: cuantil(razones, 0.1), p25: cuantil(razones, 0.25), mediana: cuantil(razones, 0.5), p75: cuantil(razones, 0.75), p90: cuantil(razones, 0.9) },
+    advertencias,
+  };
 }

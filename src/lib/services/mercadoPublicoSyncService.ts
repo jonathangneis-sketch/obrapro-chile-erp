@@ -319,7 +319,7 @@ export async function syncMercadoPublico(
 
 // ── Obtener ticket: primero de la config de la organización en Firestore,
 //    luego del .env (desarrollo). NUNCA se guarda en el cliente.
-async function getTicketForOrg(organizacionId?: string): Promise<string | null> {
+export async function getTicketForOrg(organizacionId?: string): Promise<string | null> {
   // 1. Config de la organización (el cliente lo configuró en Integraciones)
   if (organizacionId) {
     try {

@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
-import type { CriterioPauta, RivalConocido } from "@/lib/domain/licitaciones/estudio";
+import type { CriterioPauta, RivalConocido, Requisito } from "@/lib/domain/licitaciones/estudio";
 
 export type EtapaLicitacion =
   | "Prospectos"
@@ -172,6 +172,8 @@ export interface Oportunidad {
   baseTipoObligatoria?: boolean;
   // Criterios y simulación
   estudioOferta?: EstudioOferta;
+  /** Requisitos de la postulación con estado, responsable y fecha (privado de la organización). */
+  preparacion?: Requisito[];
   criteriosEvaluacion?: CriterioEvaluacion[];
   simulacionPuntaje?: SimulacionPuntaje;
   historicoOrganismo?: HistoricoAdjudicacion[];
@@ -236,6 +238,7 @@ async function syncSeguimiento(id: string, opActualizada: Oportunidad) {
         pagos: opActualizada.pagos,
         notasInternas: opActualizada.notasInternas,
         estudioOferta: opActualizada.estudioOferta,
+        preparacion: opActualizada.preparacion,
         responsableTecnico: opActualizada.responsableTecnico,
         responsableEconomico: opActualizada.responsableEconomico,
         responsableLegal: opActualizada.responsableLegal,
