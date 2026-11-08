@@ -139,6 +139,15 @@ export interface EstudioOferta {
   /** Umbral de oferta anormalmente baja según las bases. */
   precioPisoAdmisible?: number;
   rivales: RivalConocido[];
+  /** De dónde salió el costo propio cuando se trajo desde un presupuesto. */
+  costoOrigen?: {
+    proyectoId: string;
+    costoDirecto: number;
+    ggPct: number;
+    imprevistosPct: number;
+    partidas: number;
+    calculadoEn: string;
+  };
   actualizadoEn?: string;
 }
 

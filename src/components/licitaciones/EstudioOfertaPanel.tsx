@@ -25,6 +25,7 @@ import {
 } from "@/lib/domain/licitaciones/estudio";
 import type { CriterioEvaluacion, EstudioOferta } from "@/lib/stores/useLicitacionesStore";
 import MercadoHistoricoPanel from "./MercadoHistoricoPanel";
+import CostoDesdePresupuesto from "./CostoDesdePresupuesto";
 
 interface Props {
   estudio: EstudioOferta | undefined;
@@ -223,6 +224,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
       {/* 2. Costo y límites */}
       <section aria-label="Costo y límites" className="space-y-2">
         <h4 className={TITULO}>2 · Tu costo y los límites de las bases</h4>
+        <CostoDesdePresupuesto origen={e.costoOrigen} onAplicar={(costoPropio, costoOrigen) => cambiar({ costoPropio, costoOrigen })} />
         <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
           {([
             ["costoPropio", "Costo propio neto (sin utilidad)", "CD + GG + imprevistos, en CLP"],
