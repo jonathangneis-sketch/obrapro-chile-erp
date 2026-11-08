@@ -261,7 +261,7 @@ function PartidasTab({
   };
 
   const total = partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0);
-  // Cierre financiero NCh 1156 real (CD → GG → Imprevistos → Utilidad → IVA),
+  // Cierre financiero real (CD → GG → Imprevistos → Utilidad → IVA),
   // usando el único motor de dominio (calcularCierreFinanciero). Antes esta
   // pestaña calculaba "Total con IVA" como costoDirecto*1.19 directo, sin
   // Gastos Generales, Utilidad ni Imprevistos — un presupuesto contractual
@@ -280,7 +280,7 @@ function PartidasTab({
             <button
               onClick={() => {
                 // Propuesta exportable — broche del wedge (21-jul-2026).
-                // Mapea partidas + cierre NCh1156 al contrato Presupuesto
+                // Mapea partidas + cierre al contrato Presupuesto
                 // que consume PDFService.generateBudgetPDF.
                 void PDFService.generateBudgetPDF(
                   {
@@ -610,7 +610,7 @@ function PartidasTab({
             </div>
           )}
 
-          {/* Cierre financiero NCh 1156 completo + resumen de control de costos */}
+          {/* Cierre financiero completo + resumen de control de costos */}
           {partidas.length > 0 && (
             <>
               <div className="border-t-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] px-5 py-4 space-y-1.5 font-mono">
@@ -749,7 +749,7 @@ function PartidasTab({
   );
 }
 
-// Capítulos NCh 1156 para lookup de nombres
+// Capítulos para lookup de nombres
 const CAPITULOS_NOMBRE: Record<string, string> = {
   "1": "Obras Provisionales y Demolición",
   "2": "Movimiento de Tierra",
@@ -1061,7 +1061,7 @@ function PieInlineTab({
         <div className="min-w-0 p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col">
           <div className="flex items-center justify-between gap-3 mb-6">
             <p className="min-w-0 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
-              CIERRE FINANCIERO (NCh 1156)
+              CIERRE FINANCIERO
             </p>
             <a
               href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
@@ -1238,7 +1238,7 @@ export function PanelPresupuestoMaestro({
 
   const total = partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0);
 
-  // Cierre financiero NCh 1156 (CD → GG → Imprevistos → Utilidad → IVA).
+  // Cierre financiero (CD → GG → Imprevistos → Utilidad → IVA).
   // Debe declararse ANTES de avanceFinanciero para evitar ReferenceError.
   const cierre = calcularCierreFinanciero(
     total,
@@ -1258,7 +1258,7 @@ export function PanelPresupuestoMaestro({
   const comprometidoOC = resumenCostos.comprometidoTotal;
   const desviacion = total - incurridoTotal;
 
-  // Avance Financiero: incurrido real / subtotal neto contractual (NCh 1156).
+  // Avance Financiero: incurrido real / subtotal neto contractual.
   // Medirlo contra el CD puro subvaloraba el % al no incluir el margen del
   // contratista (GG + Imprevistos + Utilidad). Fix C4: 2026-09-28.
   const avanceFinanciero =
@@ -1297,12 +1297,21 @@ export function PanelPresupuestoMaestro({
             </h2>
           </div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
-            Partidas APU · Costos Directos · Gastos Generales y Cierre NCh 1156
+            Partidas APU · Costos Directos · Gastos Generales y Cierre
           </p>
         </div>
 
         {/* Acciones + Avance financiero global */}
         <div className="flex items-center gap-3 flex-wrap">
+          {/* Botón Análisis del presupuesto */}
+          <a
+            href={`/dashboard/proyectos/${proyectoId}/presupuesto/analisis`}
+            className="flex items-center gap-2 px-4 py-2 text-[11px] font-black uppercase tracking-widest border-2 bg-[var(--bg-surface)] border-[var(--text-primary)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all font-mono"
+          >
+            <BarChart3 size={14} />
+            Análisis
+          </a>
+
           {/* Botón Pie de Presupuesto */}
           <a
             href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
@@ -1427,7 +1436,7 @@ export function PanelPresupuestoMaestro({
         </div>
       </div>
 
-      {/* Tabs — NCh 1156: Partidas CD → Resumen Capítulos → Pie */}
+      {/* Tabs — Partidas CD → Resumen Capítulos → Pie */}
       <div className="flex overflow-x-auto border-b-2 border-[var(--text-primary)]">
         <TabButton
           id="partidas"
