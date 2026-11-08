@@ -1,6 +1,6 @@
 /**
  * APU ENGINE - Motor de Análisis de Precios Unitarios
- * Normativa: NCh 1156 (Estructuración presupuestos de construcción chilenos)
+ * Normativa: NCh 1156 (ordenación y designación de partidas en especificaciones técnicas)
  *            NCh 353  (Mermas mínimas 5%)
  *            CT Arts. 41–68 · DL 3.500/1980 · Ley 16.744 · Ley 19.728
  *
@@ -73,7 +73,7 @@ export const LEYES_SOCIALES = RANGO_LEYES_SOCIALES;
 // ── ESTRUCTURA APU COMPLETA ───────────────────────────────────────────────────
 
 /** Ítem de material dentro de un APU
- *  MODELO CONSUMO (NCh 1156 / Presto / ONDAC): el rendimiento es un COEFICIENTE
+ *  MODELO CONSUMO (convención Presto / ONDAC): el rendimiento es un COEFICIENTE
  *  DE CONSUMO — cuántas unidades de insumo gasta UNA unidad de partida, merma incl.
  *  Ej: muro ladrillo → consumo = 42 (un/m²); acero → consumo = 1.05 (kg/kg, 5% merma). */
 export interface MaterialAPU {
@@ -199,7 +199,7 @@ export class APUEngine {
   /**
    * Calcula el costo de materiales para una partida (MODELO CONSUMO).
    * Formula: costo_mat = Σ(precio_comercial × consumo × (1 + merma/100))
-   * Ref: NCh 1156 — estructura APU chilena
+   * Ref: estructura APU chilena (convención ObraPro)
    */
   public static calcularMateriales(mats: MaterialAPU[]): MaterialAPU[] {
     return mats.map((m) => {
@@ -377,7 +377,7 @@ export class APUEngine {
 
   /**
    * Cierre financiero sobre ítems BOM.
-   * DELEGADO al motor unificado de dominio (calcularCierreFinanciero, NCh 1156).
+   * DELEGADO al motor unificado de dominio (calcularCierreFinanciero).
    * Antes esta ruta omitía imprevistos — inconsistencia corregida.
    */
   public static calculateFooter(
@@ -392,7 +392,7 @@ export class APUEngine {
   }
 
   /**
-   * Procesa las partidas: calcula sus totales y luego agrupa por capítulos NCh 1156.
+   * Procesa las partidas: calcula sus totales y luego agrupa por capítulos.
    */
   public static calcularSubtotalesPorCapitulo(partidas: PartidaAPU[]): {
     partidasCalculadas: PartidaAPU[];
@@ -441,7 +441,7 @@ export class APUEngine {
    * Genera el cierre financiero con los porcentajes estipulados.
    * @deprecated Usar calcularCierreFinanciero de @/lib/domain/economia con
    * ConfiguracionEconomica versionada. Este wrapper delega al motor unificado
-   * asumiendo bases sobre CD e IVA 19% (default NCh 1156).
+   * asumiendo bases sobre CD e IVA 19% (default ObraPro).
    */
   public static calcularCierreFinanciero(
     costoDirectoNeto: number,

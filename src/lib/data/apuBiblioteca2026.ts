@@ -5,15 +5,13 @@
  * Partidas de construcción con precios de mercado actualizados a Junio 2026.
  * Cubre: vivienda unifamiliar, edificio en altura, obras civiles e MEP.
  *
- * FUENTES DE PRECIOS:
- *   - Materiales:  CYPE chile.generadordeprecios.info (Jun 2026)
- *                  MINVU Oficio N°2016/30.12.2025 — Valores Unitarios
- *                  MINVU Resolución 12R/Mar 2026 — Tabla Referenciales
- *   - Mano de Obra: Obrahub.app Chile 2026 + CChC indicadores Jun 2026
- *                   Factor leyes sociales 65% aplicado en apuEngine.ts
- *   - Equipos:      Mercado arriendo Santiago RM — promedio 3 proveedores
+ * PRECIOS: referencia ORIENTATIVA de ObraPro (jun-2026). No tienen fuente externa
+ * verificada: las atribuciones que figuraban aquí (CYPE, MINVU, Obrahub, CChC, promedio de
+ * proveedores) no se pudieron respaldar y se retiraron. Cada organización debe reemplazarlos
+ * por sus cotizaciones reales antes de ofertar.
  *
- * ESTRUCTURA: NCh 1156 (Presupuesto de Obras de Construcción)
+ * ESTRUCTURA: capítulos de convención ObraPro (la NCh 1156 solo ordena partidas en las
+ * especificaciones; no define esta jerarquía ni los precios).
  *   Cap 0 — Obras Previas          Cap 3 — Instalaciones
  *   Cap 1 — Obra Gruesa            Cap 4 — Obras Complementarias
  *   Cap 2 — Terminaciones
@@ -22,7 +20,7 @@
  *   - Precios MAT = material puesto en obra (sin IVA)
  *   - Precios MO  = jornal neto diario (leyes sociales se calculan en engine)
  *   - Precios EQP = arriendo diario (sin operador salvo indicación)
- *   - Factor merma incluido en rendimientos según NCh 353
+ *   - Factor merma incluido en rendimientos (criterio ObraPro; verificar)
  *
  * Actualizar periódicamente con CCI (Índice de Costos de Construcción INE).
  * Próxima revisión recomendada: Diciembre 2026.
@@ -32,7 +30,7 @@ import type { APUSeed } from "./catalogo-maestro-seed";
 
 // ─── Tarifas base MO Jun 2026 (jornal neto CLP, sin leyes sociales) ──────────
 // El APU Engine aplica factor 1.65 (65% leyes sociales) automáticamente.
-// Fuente: Obrahub.app + CChC Indicadores Jun 2026
+// Referencia orientativa de ObraPro (sin fuente externa verificada).
 const MO = {
   MAESTRO: 60_000, // Maestro de obra / Capataz
   ALBAÑIL: 55_000, // Maestro albañil
@@ -69,7 +67,7 @@ const EQP = {
 } as const;
 
 // ─── Precios materiales Jun 2026 (CLP/unidad, puesto en obra sin IVA) ────────
-// Fuente: CYPE chile.generadordeprecios.info + MINVU tablas + Chilemat/Easy RM
+// Referencia orientativa de ObraPro (sin fuente externa verificada).
 const MAT = {
   // Hormigones (planta readymix, entregado en mixer)
   HORMIGON_H15: 92_000, // /m³ — no estructural, emplantillados

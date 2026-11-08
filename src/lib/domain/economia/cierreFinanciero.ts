@@ -1,12 +1,12 @@
 /**
  * OBRAPRO CHILE — DOMINIO ECONÓMICO · Cierre financiero unificado
  *
- * ÚNICA implementación del cierre financiero NCh 1156 del sistema.
+ * ÚNICA implementación del cierre financiero del sistema.
  * Reemplaza las 3 rutas duplicadas previas (APUEngine.calculateFooter,
  * BudgetEngine.calculateFooter y cálculos inline en páginas), que tenían
  * cascadas inconsistentes.
  *
- * Cascada (NCh 1156):
+ * Cascada (convención ObraPro; la NCh 1156 solo ordena partidas, no define estos porcentajes):
  *   Costo Directo
  *     + Gastos Generales (pct sobre base configurable — default CD)
  *     + Imprevistos      (pct sobre base configurable — default CD)

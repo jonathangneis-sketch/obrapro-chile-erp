@@ -3,8 +3,9 @@
  * Centralizes the hierarchy structure and calculation factors for construction budgets.
  */
 
-// 1. ESTRUCTURA NCh 1156: Jerarquía de Capítulos con Subcapítulos
-// Fuente: NCh 1156 Of.2022 + estructura MINVU/MOP estándar para presupuestos públicos
+// 1. ESTRUCTURA de capítulos con subcapítulos (convención ObraPro).
+// OJO: la NCh 1156 (Of.1999) solo ordena y designa partidas en las especificaciones;
+// la jerarquía de abajo no está verificada contra ella ni contra MINVU/MOP.
 export interface SubcapituloNCh {
   id: string; // Ej: "1.3"
   nombre: string; // Ej: "Hormigones Estructurales"
@@ -81,7 +82,7 @@ export function getCapituloNombre(codigo: string): string {
   return cap ? `${cap.id}. ${cap.nombre}` : "Desconocido";
 }
 
-/** Retorna el nombre del subcapítulo para un código NCh 1156 de 2 niveles. */
+/** Retorna el nombre del subcapítulo para un código de 2 niveles. */
 export function getSubcapituloNombre(codigo: string): string {
   const parts = codigo.split(".");
   if (parts.length < 2) return "";

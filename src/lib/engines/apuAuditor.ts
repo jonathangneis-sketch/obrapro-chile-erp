@@ -8,8 +8,9 @@ export interface AuditResult {
 
 export class APUAuditorService {
   /**
-   * Revisa la coherencia del APU buscando anomalías de mercado
-   * utilizando un motor heurístico basado en estándares de la NCh 1156.
+   * Revisa la coherencia del APU con reglas HEURÍSTICAS de buena práctica
+   * (umbrales orientativos de ObraPro). No citan ni reemplazan normativa:
+   * la exigencia real está en las especificaciones técnicas del proyecto.
    */
   public static audit(apu: APUDetallado): AuditResult {
     const warnings: string[] = [];
@@ -59,7 +60,7 @@ export class APUAuditorService {
     if (desc.includes("hormigón") || desc.includes("hormigon")) {
       const tieneVibrador = apu.herramientas.some(h => h.descripcion.toLowerCase().includes("vibrador"));
       if (!tieneVibrador) {
-        warnings.push("Partida de hormigón sin 'Vibrador' en Equipos. Por NCh 170 el vibrado mecánico es obligatorio.");
+        warnings.push("Partida de hormigón sin 'Vibrador' en Equipos. El hormigón estructural normalmente se compacta por vibrado: verifica lo que exige la especificación técnica del proyecto.");
         score -= 15;
       }
       const tienePerdida = apu.materiales.some(m => (m.consumo || 1) > 1.02);
@@ -69,7 +70,12 @@ export class APUAuditorService {
     }
     
     if (desc.includes("excavación") || desc.includes("excavacion")) {
-      const tieneEsponjamiento = tips.push("Recuerda considerar el % de esponjamiento para el retiro de escombros asociado a esta excavación.");
+      const contemplaRetiro = [...apu.materiales, ...apu.herramientas, ...(apu.subcontratos ?? [])].some((r) =>
+        /esponj|retiro|transporte|botadero|camión|camion/i.test(r.descripcion),
+      );
+      if (!contemplaRetiro) {
+        tips.push("Excavación sin retiro ni transporte de material: considera el esponjamiento y el costo de botadero si el material sale de la obra.");
+      }
     }
 
     return {

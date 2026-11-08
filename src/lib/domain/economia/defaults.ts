@@ -52,10 +52,10 @@ export const CONFIGURACION_ECONOMICA_DEFAULT: ConfiguracionEconomica = {
   ivaPct: 19,
   vigenciaDesde: "2026-01-01T00:00:00.000Z",
   actualizadoPor: "sistema",
-  razon: "Configuración semilla organizacional (NCh 1156 / CChC 2024).",
+  razon: "Configuración semilla de ObraPro: porcentajes orientativos sin respaldo normativo; ajustar según contrato.",
   fuentes: [
-    "NCh 1156 — Estructuración de presupuestos",
-    "CChC Manual de Costos 2024 (leyes sociales 0.60–0.85)",
+    "Gastos generales, imprevistos y utilidad: valores semilla de ObraPro, sin fuente normativa (verificar y ajustar por contrato).",
+    "Leyes sociales: rango orientativo de ObraPro, sin fuente verificada.",
     "DL 825 Art. 14 — IVA 19%",
   ],
 };

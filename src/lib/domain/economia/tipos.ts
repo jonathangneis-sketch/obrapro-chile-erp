@@ -6,7 +6,8 @@
  * versionada y auditable (no constantes hardcodeadas).
  *
  * Normativa:
- *  - NCh 1156        — Estructuración de presupuestos de construcción
+ *  - NCh 1156        — Solo ordena y designa partidas en especificaciones técnicas;
+ *                      NO define gastos generales, imprevistos, utilidad ni IVA
  *  - NCh 353         — Cubicaciones (mermas)
  *  - CT Arts. 41–68 · DL 3.500/1980 · Ley 16.744 · Ley 19.728 (leyes sociales)
  *  - DL 825 Art. 14  — IVA 19%
@@ -45,7 +46,7 @@ export type AmbitoConfiguracion = "global" | "proyecto";
  * Configuración económica de dominio. Inmutable una vez versionada:
  * cada edición crea una nueva versión con autor y razón (auditoría).
  * Cada presupuesto guarda un SNAPSHOT de la configuración usada,
- * garantizando reproducibilidad del cierre financiero (NCh 1156).
+ * garantizando reproducibilidad del cierre financiero.
  */
 export interface ConfiguracionEconomica {
   /** Versión incremental (1, 2, 3…). */
@@ -63,7 +64,7 @@ export interface ConfiguracionEconomica {
 
   /** Gastos Generales — default 12% sobre CD. */
   gastosGenerales: ParametroPorcentual;
-  /** Imprevistos — default 3% sobre CD (NCh 1156). */
+  /** Imprevistos — default 3% sobre CD (semilla ObraPro configurable, sin respaldo normativo). */
   imprevistos: ParametroPorcentual;
   /** Utilidad — default 8% sobre CD; base configurable por proyecto. */
   utilidad: ParametroPorcentual;
@@ -98,7 +99,7 @@ export interface LineaCierre {
 }
 
 /**
- * Cierre financiero NCh 1156:
+ * Cierre financiero (cascada ObraPro, no definida por la NCh 1156):
  * CD → +GG → +Imprevistos → +Utilidad → Subtotal Neto → +IVA → Total.
  */
 export interface CierreFinancieroDetallado {

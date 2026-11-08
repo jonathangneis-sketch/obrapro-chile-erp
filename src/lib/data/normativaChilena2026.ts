@@ -481,17 +481,17 @@ export const NORMATIVA_CHILENA_2026: Normativa[] = [
 
   {
     id: "nch1156",
-    codigo: "NCh 1156:1999",
-    titulo: "Presupuesto de Obras de Construcción — Estructura por Capítulos",
+    codigo: "NCh 1156 Of.1999 (Partes 1 a 5)",
+    titulo: "Construcción — Especificaciones técnicas — Ordenación y designación de partidas",
     categoria: "Presupuesto y Costos",
     organismo: "INN",
     descripcion:
-      "Define los 5 capítulos del presupuesto de obras (Obras Previas, Obra Gruesa, Terminaciones, Instalaciones, Obras Complementarias). Base del módulo APU y Presupuesto de ObraPro.",
-    vigencia: "1999",
-    estado: "Vigente",
+      "Ordena y designa las partidas de las especificaciones técnicas de obras de edificación. La Parte 4 trata las instalaciones. NO fija porcentajes de gastos generales, imprevistos, utilidad ni IVA: esos son parámetros de ObraPro/contrato.",
+    vigencia: "Of.1999 — verificar versión vigente con el INN",
+    estado: "En Revisión",
     modulo_obrapro: "APU + Presupuesto Maestro",
     notas_2026:
-      "Vigente sin modificaciones. Compatible con la estructura de partidas del Banco de Precios MINVU.",
+      "Verificado contra el texto de la Parte 4 (Instalaciones). La versión vigente y el contenido de las demás partes quedan por verificar con el INN.",
   },
   {
     id: "nch353",
