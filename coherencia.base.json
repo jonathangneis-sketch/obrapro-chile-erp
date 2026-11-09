@@ -1,8 +1,8 @@
 {
-  "coloresHexEnTsx": 680,
+  "coloresHexEnTsx": 638,
   "coloresTailwindEstaticos": 167,
   "clasesRounded": 1180,
-  "sombrasArbitrarias": 60,
+  "sombrasArbitrarias": 59,
   "transitionAll": 189,
   "paginasDashboardSinEncabezado": 26,
   "tsxSobre800Lineas": 40,
@@ -21,5 +21,5 @@
   "modalesHechosAMano": 6,
   "botonesCrudos": 496,
   "panelesConRellenoSuelto": 0,
-  "tarjetasAMano": 295
+  "tarjetasAMano": 293
 }
