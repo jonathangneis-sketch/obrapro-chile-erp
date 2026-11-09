@@ -52,17 +52,17 @@ export default function EstudioEjecucionModule() {
   };
 
   return (
-    <div className="flex flex-col min-h-full bg-[#f4ecda] text-[#2b2318] font-mono">
+    <div className="flex flex-col min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-mono">
       {/* ── Top Nav ─────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-50 bg-[#1f1c18] border-b-[3px] border-[var(--primary)] px-4 pt-3">
+      <div className="sticky top-0 z-50 bg-[var(--ink)] border-b-[3px] border-[var(--primary)] px-4 pt-3">
         <div className="max-w-[1100px] mx-auto flex justify-between items-center mb-2 flex-wrap gap-2">
           <div className="min-w-0">
-            <h1 className="text-[#f4ecda] font-oswald text-xl uppercase tracking-wider">OBRA PRO</h1>
-            <p className="text-[#cabb96] text-xs mt-1 font-oswald tracking-widest uppercase">
+            <h1 className="text-[var(--text-inverse)] font-oswald text-xl uppercase tracking-wider">OBRA PRO</h1>
+            <p className="text-[var(--text-muted)] text-xs mt-1 font-oswald tracking-widest uppercase">
               Estudio + Ejecución · APU · EP
             </p>
           </div>
-          <div className="bg-[var(--primary)] text-[#1f1c18] text-[10px] font-bold px-2 py-1 uppercase font-oswald">
+          <div className="bg-[var(--primary)] text-[var(--ink)] text-[10px] font-bold px-2 py-1 uppercase font-oswald">
             ERP Construcción CL
           </div>
         </div>
@@ -74,8 +74,8 @@ export default function EstudioEjecucionModule() {
               onClick={() => setActiveTab(tab.id as TabId)}
               className={`flex-shrink-0 text-xs font-bold uppercase tracking-wide px-3 py-3 border-b-[3px] transition-colors whitespace-nowrap font-oswald ${
                 activeTab === tab.id
-                  ? "text-[#f4ecda] border-[var(--primary)]"
-                  : "text-[#cabb96] border-transparent hover:text-[var(--bg-surface)]"
+                  ? "text-[var(--text-inverse)] border-[var(--primary)]"
+                  : "text-[var(--text-muted)] border-transparent hover:text-[var(--bg-surface)]"
               }`}
             >
               {tab.label}
@@ -96,12 +96,12 @@ export default function EstudioEjecucionModule() {
       </div>
 
       {/* ── Bottom Tray ──────────────────────────────────────────────── */}
-      <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-0 mt-auto z-40 bg-[#1f1c18] border-t-[3px] border-[var(--primary)] p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.25)] flex gap-2 justify-center flex-wrap">
+      <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-0 mt-auto z-40 bg-[var(--ink)] border-t-[3px] border-[var(--primary)] p-3 shadow-md flex gap-2 justify-center flex-wrap">
 
         {/* Imprimir / PDF */}
         <button
           onClick={() => window.print()}
-          className="bg-[#eee2c6] border-2 border-[#2b2318] px-4 py-2 font-oswald uppercase text-xs font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318] transition-transform"
+          style={{ background: "var(--bg-surface)" }} className="border border-[var(--border-default)] px-4 py-2 font-oswald uppercase text-xs font-bold active:translate-y-[1px] transition-transform text-[var(--text-primary)]"
         >
           Imprimir / PDF
         </button>
@@ -110,15 +110,15 @@ export default function EstudioEjecucionModule() {
         <button
           onClick={handleExcelExport}
           disabled={exporting}
-          className={`border-2 border-[#2b2318] px-4 py-2 font-oswald uppercase text-xs font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318] transition-all flex items-center gap-2 ${
+          className={`border-2 border-[var(--border-default)] px-4 py-2 font-oswald uppercase text-xs font-bold  active:translate-y-[1px]  transition-all flex items-center gap-2 ${
             exporting
-              ? "bg-[#cabb96] text-[#5c5138] cursor-wait opacity-70"
-              : "bg-[var(--status-success)] text-[#f4ecda] hover:bg-[var(--status-success)]"
+              ? "bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-wait opacity-70"
+              : "bg-[var(--status-success)] text-[var(--text-inverse)] hover:bg-[var(--status-success)]"
           }`}
         >
           {exporting ? (
             <>
-              <span className="inline-block w-3 h-3 border-2 border-[#5c5138] border-t-transparent rounded-full animate-spin" />
+              <span className="inline-block w-3 h-3 border-2 border-[var(--border-default)] border-t-transparent rounded-full animate-spin" />
               Generando…
             </>
           ) : (
