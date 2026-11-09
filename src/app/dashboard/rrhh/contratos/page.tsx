@@ -26,6 +26,7 @@ import {
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import ContratoFormModal from "@/components/rrhh/ContratoFormModal";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export default function ContratosPage() {
   /**
@@ -245,16 +246,16 @@ export default function ContratosPage() {
           descripcion="Gestión documental, contratos laborales y anexos legales."
           className="!mb-0"
           acciones={
-            <button
+            <B2BButton
               onClick={() => {
                 setSelectedTrabajadorId(undefined);
                 setModalOpen(true);
               }}
-              className="inline-flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
+              className="shrink-0"
             >
               <FileSignature size={18} aria-hidden />
               Crear Contrato
-            </button>
+            </B2BButton>
           }
         />
 
@@ -310,15 +311,15 @@ export default function ContratosPage() {
                           <Clock size={14} /> Quedan {req.diasRestantes} días
                         </div>
                       )}
-                      <button
+                      <B2BButton
                         onClick={() => {
                           setSelectedTrabajadorId(req.id);
                           setModalOpen(true);
                         }}
-                        className="block w-full mt-2 text-xs font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-1.5 rounded-lg hover:scale-105 transition-transform"
+                        tamano="sm" className="block w-full mt-2"
                       >
                         Firmar Documento
-                      </button>
+                      </B2BButton>
                     </div>
                   </div>
                 ))}
@@ -460,17 +461,17 @@ export default function ContratosPage() {
                     <p className="text-[11.5px] text-[var(--text-secondary)]">
                       {item.evaluacion.mensaje}
                     </p>
-                    <button
+                    <B2BButton
                       onClick={() =>
                         router.push(`/dashboard/rrhh/trabajadores/${item.id}`)
                       }
-                      className="w-full flex items-center justify-center gap-1.5 text-xs font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] py-1.5 rounded-lg hover:scale-[1.02] transition-transform"
+                      tamano="sm" className="w-full flex"
                     >
                       <RefreshCw size={12} />
                       {item.yaConvertido
                         ? "Formalizar como Indefinido"
                         : "Renovar antes del límite"}
-                    </button>
+                    </B2BButton>
                   </div>
                 ))}
               </div>

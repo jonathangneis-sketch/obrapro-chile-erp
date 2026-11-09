@@ -46,6 +46,7 @@ import { motion } from "framer-motion";
 import { authFetch } from "@/lib/utils/authFetch";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -435,10 +436,10 @@ export default function FiscalizacionDTPage() {
               />
             </div>
 
-            <button
+            <B2BButton
               onClick={handleGenerarLRE}
               disabled={descargando.lre}
-              className="h-10 flex items-center gap-2 px-6 rounded-xl bg-[var(--text-primary)] hover:bg-[var(--text-secondary)] text-[var(--bg-surface)] text-[13px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
+              className="flex"
             >
               {descargando.lre ? (
                 <Loader2 aria-hidden size={16} className="animate-spin" />
@@ -446,7 +447,7 @@ export default function FiscalizacionDTPage() {
                 <Download aria-hidden size={16} />
               )}
               Generar y Descargar CSV
-            </button>
+            </B2BButton>
           </div>
 
           {/* Stats post-generación */}
@@ -568,14 +569,14 @@ export default function FiscalizacionDTPage() {
                           {formatFechaCL(c.fechaInicio)}
                         </td>
                         <td className="py-2.5 text-right">
-                          <button
+                          <B2BButton
                             onClick={() => handleExportarContrato(c)}
                             disabled={!!descargando[c.id] || empresaSinRut}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
+                            tamano="sm"
                           >
                             {descargando[c.id] ? <Loader2 aria-hidden size={11} className="animate-spin" /> : <FileText aria-hidden size={11} />}
                             Exportar
-                          </button>
+                          </B2BButton>
                         </td>
                       </tr>
                     ))}

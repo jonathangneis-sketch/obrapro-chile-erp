@@ -1640,16 +1640,16 @@ function LiquidacionesInner() {
             >
               <CheckCircle2 size={16} /> Pre-cierre
             </button>
-            <button
+            <B2BButton
               disabled={periodoCerrado}
               onClick={() => {
                 setShowModal(true);
                 setForm(emptyForm);
               }}
-              className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] px-5 py-2.5 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex"
             >
               <Plus size={16} strokeWidth={2.5} /> Nueva Liquidación
-            </button>
+            </B2BButton>
           </>
         }
       />
@@ -1768,16 +1768,16 @@ function LiquidacionesInner() {
             trabajadores de una vez.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
-            <button
+            <B2BButton
               disabled={periodoCerrado}
               onClick={() => {
                 setShowModal(true);
                 setForm({ ...emptyForm, periodo: filtroPeriodo });
               }}
-              className="px-6 py-2.5 text-sm font-bold bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl hover:brightness-110 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              
             >
               Nueva liquidación
-            </button>
+            </B2BButton>
             <button
               disabled={periodoCerrado}
               onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
@@ -1849,7 +1849,7 @@ function LiquidacionesInner() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button
+                        <B2BButton
                           onClick={() =>
                             requirePro(() => handleEmitir(item), "pro")
                           }
@@ -1863,7 +1863,7 @@ function LiquidacionesInner() {
                               ? "Ya firmada por el trabajador: para corregir, emite un documento nuevo"
                               : "Genera el PDF oficial y se lo envía al trabajador"
                           }
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                          tamano="sm" className="flex"
                         >
                           {emitiendo === item.id ? (
                             <Loader2 size={14} className="animate-spin" />
@@ -1871,7 +1871,7 @@ function LiquidacionesInner() {
                             <Send size={14} />
                           )}
                           {item.pdfStoragePath ? "Reenviar" : "Emitir y enviar"}
-                        </button>
+                        </B2BButton>
                         {item.estado === "emitida" && (
                           <button
                             onClick={() =>

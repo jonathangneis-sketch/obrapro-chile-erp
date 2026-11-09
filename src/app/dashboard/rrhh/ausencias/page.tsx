@@ -24,6 +24,7 @@ import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { nombreCompleto } from "@/lib/shared/trabajador";
 import type { Trabajador } from "@/types/rrhh";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const EFECTO_ETIQUETA = {
   subsidio: { texto: "Subsidio", color: "var(--status-info)", ayuda: "La paga la COMPIN, la Isapre, la CCAF o la mutual" },
@@ -207,14 +208,14 @@ export default function AusenciasPage() {
         descripcion="Licencias médicas, permisos legales (Art. 66, 195 y 207 bis) y permisos con o sin goce. La liquidación del mes los descuenta sola."
         className="!mb-0"
         acciones={
-          <button
+          <B2BButton
             type="button"
             onClick={() => setMostrarForm((v) => !v)}
-            className="inline-flex items-center justify-center gap-2 bg-[var(--primary)] px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-inverse)]"
+            
           >
             {mostrarForm ? <X size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
             {mostrarForm ? "Cerrar" : "Registrar"}
-          </button>
+          </B2BButton>
         }
       />
 
@@ -294,9 +295,9 @@ export default function AusenciasPage() {
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="submit" disabled={guardando || validacion.errores.length > 0} className="inline-flex items-center gap-2 bg-[var(--text-primary)] px-5 py-2.5 font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--bg-surface)] disabled:opacity-50">
+            <B2BButton type="submit" disabled={guardando || validacion.errores.length > 0} >
               {guardando && <Loader2 size={14} className="animate-spin" aria-hidden />} Guardar
-            </button>
+            </B2BButton>
           </div>
         </form>
       )}

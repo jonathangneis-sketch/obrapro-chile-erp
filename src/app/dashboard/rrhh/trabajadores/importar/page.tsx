@@ -39,6 +39,7 @@ import {
   Upload,
   Users,
 } from "lucide-react";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface ErrorFila {
   fila: number;
@@ -436,17 +437,17 @@ export default function ImportarNominaPage() {
                 </label>
 
                 <div className="flex justify-end mt-4">
-                  <button
+                  <B2BButton
                     type="button"
                     onClick={() => void revisar()}
                     disabled={!puedeRevisar || revisando}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                    
                   >
                     {revisando ? (
                       <Loader2 size={15} className="animate-spin" />
                     ) : null}
                     Revisar sin importar
-                  </button>
+                  </B2BButton>
                 </div>
               </section>
             )}
@@ -570,13 +571,13 @@ export default function ImportarNominaPage() {
                       : "."}{" "}
                     Los RUT ya existentes no se duplican.
                   </p>
-                  <button
+                  <B2BButton
                     type="button"
                     onClick={() => void importar()}
                     disabled={
                       importando || (resultadoRevision.aCrear ?? 0) === 0
                     }
-                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                    
                   >
                     {importando ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -584,7 +585,7 @@ export default function ImportarNominaPage() {
                       <CheckCircle2 size={15} />
                     )}
                     Importar {resultadoRevision.aCrear ?? 0} trabajadores
-                  </button>
+                  </B2BButton>
                 </div>
               </section>
             )}

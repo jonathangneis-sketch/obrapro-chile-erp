@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import type { Trabajador } from "@/types/rrhh";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface TabEPPProps {
   trabajador: Trabajador;
@@ -104,14 +105,14 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
           </div>
 
           <div className="mt-8 flex justify-end">
-            <button 
+            <B2BButton 
               onClick={save}
               disabled={isSaving}
-              className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] text-sm font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+              className="flex"
             >
               <Save size={16} />
               {isSaving ? "Guardando..." : "Guardar Registro"}
-            </button>
+            </B2BButton>
           </div>
         </div>
       </B2BPanel>

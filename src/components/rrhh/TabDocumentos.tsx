@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { fechaCL } from "@/lib/shared/trabajador";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface ExpedienteDocumento {
   id: string;
@@ -185,9 +186,9 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
               className="px-3 py-1.5 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50"
             >Anterior</button>
             
-            <button className="px-3 py-1.5 rounded border border-[var(--status-info)] bg-[var(--primary)] text-[var(--bg-surface)] text-xs font-bold shadow-sm">
+            <B2BButton tamano="sm">
               {currentPage}
-            </button>
+            </B2BButton>
             
             <button 
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} 

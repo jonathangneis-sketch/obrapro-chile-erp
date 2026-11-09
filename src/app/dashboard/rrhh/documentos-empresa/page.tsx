@@ -42,6 +42,7 @@ import {
   type TipoDocumentoEmpresa,
 } from "@/types/documentosEmpresa";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const ESTADO_ESTILO: Record<
   EstadoDocumentoEmpresa,
@@ -177,15 +178,15 @@ function FilaDocumento({
           className="hidden"
           onChange={(e) => void handleArchivo(e.target.files?.[0])}
         />
-        <button
+        <B2BButton
           type="button"
           disabled={subiendo || !organizationId}
           onClick={() => inputRef.current?.click()}
-          className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50"
+          className="flex w-full"
         >
           {subiendo ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <UploadCloud size={16} aria-hidden />}
           {documento?.documentoUrl ? "Actualizar Versión" : "Subir Archivo"}
-        </button>
+        </B2BButton>
         {documento?.documentoUrl && (
           <a
             href={documento.documentoUrl}

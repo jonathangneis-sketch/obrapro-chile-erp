@@ -363,7 +363,7 @@ export default function PreviredMutualPage() {
                 className="min-w-0 border-none bg-transparent text-[var(--text-primary)] outline-none text-[14px] font-bold"
               />
             </div>
-            <button
+            <B2BButton
               onClick={handleDownloadTXT}
               disabled={fuente !== "liquidaciones" || detalles.length === 0}
               title={
@@ -371,11 +371,11 @@ export default function PreviredMutualPage() {
                   ? "Emite las liquidaciones del período para poder generar el archivo"
                   : undefined
               }
-              className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] px-6 py-3 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              tamano="lg" className="flex"
             >
               <Download size={18} strokeWidth={2.5} aria-hidden />
               Descargar TXT (105)
-            </button>
+            </B2BButton>
           </>
         }
       />

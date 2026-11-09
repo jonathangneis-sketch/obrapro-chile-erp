@@ -23,6 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { avisoPortalFiniquito } from "@/lib/rrhh/portalFiniquito";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface AccesoFila {
   rutMascarado: string;
@@ -260,10 +261,10 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
         )}
 
         <div className="flex flex-wrap gap-2 pt-1">
-          <button
+          <B2BButton
             onClick={() => void habilitar()}
             disabled={enviando || !trabajador.rut}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-colors disabled:opacity-50"
+            className="flex"
           >
             {enviando ? (
               <Loader2 size={15} className="animate-spin" />
@@ -271,7 +272,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
               <Send size={15} />
             )}
             {habilitado ? "Restablecer clave" : "Habilitar acceso por RUT"}
-          </button>
+          </B2BButton>
 
           {habilitado && (
             <button

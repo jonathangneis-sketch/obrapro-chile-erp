@@ -1,9 +1,9 @@
 {
-  "coloresHexEnTsx": 842,
+  "coloresHexEnTsx": 840,
   "coloresTailwindEstaticos": 167,
-  "clasesRounded": 1214,
+  "clasesRounded": 1198,
   "sombrasArbitrarias": 78,
-  "transitionAll": 198,
+  "transitionAll": 192,
   "paginasDashboardSinEncabezado": 44,
   "tsxSobre800Lineas": 40,
   "tsxSobre400Lineas": 114,
@@ -19,7 +19,7 @@
   "marcadoresDeProduccion": 142,
   "importacionesFirestoreEnUi": 12,
   "modalesHechosAMano": 6,
-  "botonesCrudos": 550,
+  "botonesCrudos": 529,
   "panelesConRellenoSuelto": 0,
-  "tarjetasAMano": 306
+  "tarjetasAMano": 305
 }
