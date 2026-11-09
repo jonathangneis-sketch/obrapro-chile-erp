@@ -89,6 +89,7 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const hrRepo = new HRRepository();
 
@@ -1821,9 +1822,9 @@ function LiquidacionesInner() {
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center font-bold text-[13px] text-[var(--text-secondary)] shadow-inner">
+                        <B2BPanel className="w-9 h-9 flex items-center justify-center font-bold text-[13px] text-[var(--text-secondary)]">
                           {item.trabajadorNombre.charAt(0)}
-                        </div>
+                        </B2BPanel>
                         <div>
                           <p className="text-[13px] font-bold text-[var(--text-primary)]">
                             {item.trabajadorNombre}

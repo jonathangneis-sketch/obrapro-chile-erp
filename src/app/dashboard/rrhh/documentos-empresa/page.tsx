@@ -41,6 +41,7 @@ import {
   type EstadoDocumentoEmpresa,
   type TipoDocumentoEmpresa,
 } from "@/types/documentosEmpresa";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const ESTADO_ESTILO: Record<
   EstadoDocumentoEmpresa,
@@ -129,7 +130,7 @@ function FilaDocumento({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 flex flex-col @2xl:flex-row @2xl:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
+    <B2BPanel relleno="normal" className="flex flex-col @2xl:flex-row @2xl:items-center gap-6 transition-shadow">
       <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${clases}`}>
         <Icono size={28} aria-hidden />
       </div>
@@ -198,7 +199,7 @@ function FilaDocumento({
           </a>
         )}
       </div>
-    </div>
+    </B2BPanel>
   );
 }
 

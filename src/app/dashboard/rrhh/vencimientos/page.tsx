@@ -19,6 +19,7 @@ import {
   Plane, Award, Stethoscope, HardHat, CalendarClock, CheckCircle2, Filter,
   FileSignature, Receipt, Palmtree,
 } from "lucide-react";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 /**
  * Panel de Vencimientos y Cumplimiento de RRHH.
@@ -269,7 +270,7 @@ export default function VencimientosPage() {
             </p>
           </div>
         ) : (
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-x-auto">
+          <B2BPanel className="overflow-x-auto">
             <div className="@4xl:min-w-[860px]">
             <div className="hidden @4xl:grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <div className="col-span-3">Trabajador</div>
@@ -334,7 +335,7 @@ export default function VencimientosPage() {
               </div>
             )}
             </div>
-          </div>
+          </B2BPanel>
         )}
 
         {alertas.length > 0 && (

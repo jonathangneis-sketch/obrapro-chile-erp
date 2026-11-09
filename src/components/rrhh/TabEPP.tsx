@@ -5,6 +5,7 @@ import { ShieldCheck, HardHat, Check, Save } from "lucide-react";
 import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import type { Trabajador } from "@/types/rrhh";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface TabEPPProps {
   trabajador: Trabajador;
@@ -67,7 +68,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+      <B2BPanel className="overflow-hidden">
         <div className="px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded-xl shrink-0">
@@ -113,7 +114,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
             </button>
           </div>
         </div>
-      </div>
+      </B2BPanel>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { CPHSRegistro } from "@/types/rrhh/compliance";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 export default function CPHSDashboard() {
   const { sesion } = useAuth();
@@ -78,9 +79,9 @@ export default function CPHSDashboard() {
       ) : (
         <div className="space-y-6">
           {comites.map((cphs) => (
-            <div
+            <B2BPanel
               key={cphs.id}
-              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm"
+              relleno="normal"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex items-center gap-3 min-w-0">
@@ -193,7 +194,7 @@ export default function CPHSDashboard() {
                   </div>
                 </div>
               </div>
-            </div>
+            </B2BPanel>
           ))}
         </div>
       )}

@@ -29,6 +29,7 @@ import PortalAccesoCard from "@/components/rrhh/PortalAccesoCard";
 import TrabajadorFormDrawer from "@/components/rrhh/TrabajadorFormDrawer";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const ESTADO_CFG = {
   activo: {
@@ -207,25 +208,25 @@ export default function TrabajadorDetailPage() {
         {/* Contacto rápido */}
         <div className="grid grid-cols-2 @3xl:grid-cols-5 gap-2">
           {/* Teléfono Empresa */}
-          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+          <B2BPanel relleno="compacto" className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
               <Phone size={11} aria-hidden /> Tel. Empresa
             </p>
             <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
               {trabajador.telefonoEmpresa || "—"}
             </p>
-          </div>
+          </B2BPanel>
           {/* Teléfono Personal */}
-          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+          <B2BPanel relleno="compacto" className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
               <Phone size={11} aria-hidden /> Tel. Personal
             </p>
             <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
               {trabajador.telefonoPersonal || "—"}
             </p>
-          </div>
+          </B2BPanel>
           {/* Email — fila completa para no truncar */}
-          <div className="col-span-2 @3xl:col-span-1 min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+          <B2BPanel relleno="compacto" className="col-span-2 @3xl:col-span-1 min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
               <Mail size={11} aria-hidden /> Email
             </p>
@@ -235,25 +236,25 @@ export default function TrabajadorDetailPage() {
             >
               {trabajador.emailEmpresa || trabajador.emailPersonal || "—"}
             </a>
-          </div>
+          </B2BPanel>
           {/* Anexo */}
-          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+          <B2BPanel relleno="compacto" className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
               <Building size={11} aria-hidden /> Anexo
             </p>
             <p className="text-sm font-semibold text-[var(--text-primary)]">
               {trabajador.anexo || "—"}
             </p>
-          </div>
+          </B2BPanel>
           {/* Cumpleaños */}
-          <div className="min-w-0 bg-[var(--bg-surface)] p-3 border border-[var(--border-default)]">
+          <B2BPanel relleno="compacto" className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
               <CalendarDays size={11} aria-hidden /> Cumpleaños
             </p>
             <p className="text-sm font-semibold text-[var(--text-primary)]">
               {getMesDia(trabajador.fechaNacimiento)}
             </p>
-          </div>
+          </B2BPanel>
         </div>
 
         {/* Banner Explicativo (Onboarding ERP) */}
@@ -319,7 +320,7 @@ export default function TrabajadorDetailPage() {
             <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
               {/* COLUMNA IZQUIERDA */}
               <div className="space-y-6">
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                <B2BPanel className="overflow-hidden">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
                       Información Básica
@@ -391,9 +392,9 @@ export default function TrabajadorDetailPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </B2BPanel>
 
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                <B2BPanel className="overflow-hidden">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
                       Información de Contacto
@@ -459,7 +460,7 @@ export default function TrabajadorDetailPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </B2BPanel>
               </div>
 
               {/* COLUMNA DERECHA */}
@@ -470,7 +471,7 @@ export default function TrabajadorDetailPage() {
                   onCambio={() => void recargar()}
                 />
 
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                <B2BPanel className="overflow-hidden">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
                       Información Bancaria
@@ -505,9 +506,9 @@ export default function TrabajadorDetailPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </B2BPanel>
 
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                <B2BPanel className="overflow-hidden">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
                       Información Previsional y Salud
@@ -563,9 +564,9 @@ export default function TrabajadorDetailPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </B2BPanel>
 
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                <B2BPanel className="overflow-hidden">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
                       Información Adicional
@@ -590,7 +591,7 @@ export default function TrabajadorDetailPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </B2BPanel>
               </div>
             </div>
           </TabsContent>

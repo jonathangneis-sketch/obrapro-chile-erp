@@ -11,6 +11,7 @@ import { AlertTriangle, CheckCircle2, Clock, Loader2, ShieldAlert } from "lucide
 import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 type Estado = "ingresada" | "medidas_resguardo" | "en_investigacion" | "derivada_dt" | "resuelta";
 
@@ -165,7 +166,7 @@ export function BandejaDenunciasKarin() {
         const expandida = abierta === d.id;
         const siguientes = SIGUIENTES[d.estado];
         return (
-          <div key={d.id} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden">
+          <B2BPanel key={d.id} className="overflow-hidden">
             <div className="p-4 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +267,7 @@ export function BandejaDenunciasKarin() {
                 )}
               </div>
             )}
-          </div>
+          </B2BPanel>
         );
       })}
     </div>

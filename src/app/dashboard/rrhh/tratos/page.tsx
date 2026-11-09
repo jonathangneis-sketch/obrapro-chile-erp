@@ -59,6 +59,7 @@ import {
   Info,
   TrendingUp,
 } from "lucide-react";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -394,7 +395,7 @@ function TratosModule() {
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="grid grid-cols-1 @xl:grid-cols-2 @7xl:grid-cols-4 gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        <B2BPanel relleno="amplio">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Pickaxe size={24} aria-hidden />
@@ -404,8 +405,8 @@ function TratosModule() {
               <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.activos}</p>
             </div>
           </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        </B2BPanel>
+        <B2BPanel relleno="amplio">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <ShieldCheck size={24} aria-hidden />
@@ -415,8 +416,8 @@ function TratosModule() {
               <p className="text-2xl font-black tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoEjecucion)}</p>
             </div>
           </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        </B2BPanel>
+        <B2BPanel relleno="amplio">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center">
               <TrendingUp size={24} aria-hidden />
@@ -426,7 +427,7 @@ function TratosModule() {
               <p className="text-2xl font-black tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoGanado)}</p>
             </div>
           </div>
-        </div>
+        </B2BPanel>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">

@@ -25,6 +25,7 @@ import {
 } from "@/lib/domain/hr/contratoReglas";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import ContratoFormModal from "@/components/rrhh/ContratoFormModal";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 export default function ContratosPage() {
   /**
@@ -264,7 +265,7 @@ export default function ContratosPage() {
         ) : (
           <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
             {/* PANEL 1: ONBOARDING Y FIRMAS PENDIENTES */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+            <B2BPanel className="overflow-hidden flex flex-col h-[600px]">
               <div className="p-4 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
                 <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <PenTool size={18} className="text-[var(--status-warning)]" />{" "}
@@ -322,10 +323,10 @@ export default function ContratosPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </B2BPanel>
 
             {/* PANEL 2: VENCIMIENTOS PLAZO FIJO */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+            <B2BPanel className="overflow-hidden flex flex-col h-[600px]">
               <div className="p-4 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
                 <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <FileWarning
@@ -394,7 +395,7 @@ export default function ContratosPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </B2BPanel>
 
             {/* PANEL 3: ALERTA LEGAL — CONVERSIÓN A INDEFINIDO (Art. 159 N°4) */}
             <div className="bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">

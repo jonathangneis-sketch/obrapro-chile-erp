@@ -22,6 +22,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { avisoPortalFiniquito } from "@/lib/rrhh/portalFiniquito";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface AccesoFila {
   rutMascarado: string;
@@ -149,7 +150,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+    <B2BPanel className="overflow-hidden">
       <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
           Portal del Trabajador
@@ -283,6 +284,6 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
           )}
         </div>
       </div>
-    </div>
+    </B2BPanel>
   );
 }

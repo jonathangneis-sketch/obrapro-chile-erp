@@ -6,6 +6,7 @@ import { Loader2, Download, Search, FileText, CheckCircle2, Clock } from "lucide
 import { toast } from "sonner";
 import { fechaCL } from "@/lib/shared/trabajador";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface ExpedienteDocumento {
   id: string;
@@ -99,7 +100,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
         </div>
       </div>
 
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden shadow-sm">
+      <B2BPanel className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-[var(--bg-base)]/80 border-b border-[var(--border-default)]">
@@ -200,7 +201,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
             >Último</button>
           </div>
         </div>
-      </div>
+      </B2BPanel>
     </div>
   );
 }

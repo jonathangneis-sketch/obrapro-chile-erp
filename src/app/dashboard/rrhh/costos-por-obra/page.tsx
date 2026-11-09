@@ -305,9 +305,9 @@ export default function CostosPorObraPage() {
                   <tr key={item.proyectoId} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 shrink-0 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner">
+                        <B2BPanel className="w-9 h-9 shrink-0 flex items-center justify-center">
                           <Building2 size={16} className="text-[var(--text-secondary)]" />
-                        </div>
+                        </B2BPanel>
                         <p className="text-[13px] font-bold text-[var(--text-primary)]">{item.proyectoNombre}</p>
                       </div>
                     </td>

@@ -23,6 +23,7 @@ import { FERIADOS_NACIONALES } from "@/lib/utils/vacaciones";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { nombreCompleto } from "@/lib/shared/trabajador";
 import type { Trabajador } from "@/types/rrhh";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const EFECTO_ETIQUETA = {
   subsidio: { texto: "Subsidio", color: "var(--status-info)", ayuda: "La paga la COMPIN, la Isapre, la CCAF o la mutual" },
@@ -319,7 +320,7 @@ export default function AusenciasPage() {
 
       {errorCarga && <div role="alert" className="border border-[var(--status-error)] p-3 text-sm text-[var(--status-error)]">{errorCarga}</div>}
 
-      <div className="overflow-x-auto border border-[var(--border-default)] bg-[var(--bg-surface)]">
+      <B2BPanel className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b border-[var(--border-default)] text-left text-[10px] text-[var(--text-muted)]">
@@ -395,7 +396,7 @@ export default function AusenciasPage() {
             )}
           </tbody>
         </table>
-      </div>
+      </B2BPanel>
     </div>
   );
 }
