@@ -114,13 +114,13 @@ export default function UnilinealTablero({
       transition={{ duration: 0.175 }}
       className="grid gap-3"
     >
-      <div className="overflow-x-auto border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+      <B2BPanel relleno="compacto" className="overflow-x-auto">
         <div
           className="text-[var(--text-primary)]"
           style={{ width: unilineal.ancho, height: unilineal.alto }}
           dangerouslySetInnerHTML={{ __html: unilineal.svg }}
         />
-      </div>
+      </B2BPanel>
       <div className="flex flex-wrap gap-2">
         <B2BButton
           variant="outline"

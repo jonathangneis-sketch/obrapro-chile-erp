@@ -5,7 +5,7 @@ import { AlertTriangle } from "lucide-react";
 
 interface ModuleErrorBoundaryProps {
   children: React.ReactNode;
-  /** Título mostrado al usuario. Por defecto "Error en el módulo". */
+  /** TÃ­tulo mostrado al usuario. Por defecto "Error en el mÃ³dulo". */
   title?: string;
 }
 
@@ -15,12 +15,12 @@ interface ModuleErrorBoundaryState {
 }
 
 /**
- * Error boundary de módulo. Aísla el fallo de una pantalla para que no tumbe
- * el dashboard completo. Usa exclusivamente tokens del sistema de diseño
- * (`--status-error`, `--bg-surface`), así que respeta todos los temas.
+ * Error boundary de mÃ³dulo. AÃ­sla el fallo de una pantalla para que no tumbe
+ * el dashboard completo. Usa exclusivamente tokens del sistema de diseÃ±o
+ * (`--status-error`, `--bg-surface`), asÃ­ que respeta todos los temas.
  *
- * Reemplaza las copias locales `LocalErrorBoundary` que vivían duplicadas en
- * cada página de Finanzas con colores Tailwind estáticos (bg-red-50...).
+ * Reemplaza las copias locales `LocalErrorBoundary` que vivÃ­an duplicadas en
+ * cada pÃ¡gina de Finanzas con colores Tailwind estÃ¡ticos (colores del sistema anterior).
  */
 export class ModuleErrorBoundary extends React.Component<
   ModuleErrorBoundaryProps,
@@ -60,7 +60,7 @@ export class ModuleErrorBoundary extends React.Component<
           />
           <div>
             <h2 className="font-mono font-black text-base uppercase tracking-tight">
-              {this.props.title ?? "Error en el módulo"}
+              {this.props.title ?? "Error en el mÃ³dulo"}
             </h2>
             <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
               {this.state.error?.message}

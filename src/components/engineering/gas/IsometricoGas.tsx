@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 /** Vista mínima de un tramo necesaria para renderizar el isométrico */
 interface TramoVis {
@@ -114,7 +115,7 @@ export function IsometricoGas({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4 shadow-sm mt-6 mb-6">
+    <B2BPanel relleno="normal" className="mt-6 mb-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[var(--status-warning)] animate-pulse" />
@@ -138,6 +139,6 @@ export function IsometricoGas({
         Esquema referencial isométrico generado automáticamente para Memoria TC6
         — DS N°66/2007 SEC.
       </p>
-    </div>
+    </B2BPanel>
   );
 }

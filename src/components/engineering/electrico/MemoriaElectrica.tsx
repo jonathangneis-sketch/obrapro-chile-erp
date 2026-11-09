@@ -1,17 +1,17 @@
-"use client";
+﻿"use client";
 import type { DesignacionTableros } from "@/lib/electrico/cuadroAnexo184";
 import { formatFechaConOpciones } from "@/lib/formato";
 
 /**
- * MemoriaElectrica — Herramienta real de cálculo eléctrico (RIC SEC).
+ * MemoriaElectrica â€” Herramienta real de cÃ¡lculo elÃ©ctrico (RIC SEC).
  *
  * Consume el hook `useElectricalState`, que persiste el estado por proyecto
  * (useEstadoHerramienta) y corre el motor real `ElectricalEngine.auditTablero`
- * (electric.ts, testeado). No hay constantes normativas aquí: toda la
- * normativa (secciones mínimas, regla de oro Id≤In≤Iz, caída de tensión
- * 3%/5%, factores de demanda RIC N°03) vive en el motor.
+ * (electric.ts, testeado). No hay constantes normativas aquÃ­: toda la
+ * normativa (secciones mÃ­nimas, regla de oro Idâ‰¤Inâ‰¤Iz, caÃ­da de tensiÃ³n
+ * 3%/5%, factores de demanda RIC NÂ°03) vive en el motor.
  *
- * Antes la ruta /ingenieria/electrico era una maqueta estática con inputs sin
+ * Antes la ruta /ingenieria/electrico era una maqueta estÃ¡tica con inputs sin
  * estado y una tabla de cargas hardcodeada. Este componente la reemplaza.
  */
 
@@ -60,6 +60,7 @@ import {
   extrasMemoria,
   tipoEdificioDeProyecto,
 } from "@/lib/electrico/memoriaExtras";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 const STATUS_COLOR: Record<ComplianceStatus, string> = {
   [ComplianceStatus.OK]: "var(--status-success)",
   [ComplianceStatus.WARNING]: "var(--status-warning)",
@@ -80,11 +81,11 @@ const fmt = (n: number, d = 0) =>
         maximumFractionDigits: d,
         minimumFractionDigits: d,
       })
-    : "—";
+    : "â€”";
 
 /**
- * Número declarado por el proyectista: texto vacío, no numérico o fuera de
- * rango = «sin declarar» (undefined). Nunca se sustituye por 0 ni por un valor
+ * NÃºmero declarado por el proyectista: texto vacÃ­o, no numÃ©rico o fuera de
+ * rango = Â«sin declararÂ» (undefined). Nunca se sustituye por 0 ni por un valor
  * de ejemplo.
  */
 function numeroEnRango(
@@ -116,7 +117,7 @@ function KpiCard({
   accent: string;
 }) {
   return (
-    <div className="min-w-0 border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 @xl:p-5 flex flex-col gap-2">
+    <B2BPanel relleno="normal" className="min-w-0 flex flex-col gap-2">
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex items-center justify-center">
           <Icon size={16} className="text-[var(--primary)]" />
@@ -135,7 +136,7 @@ function KpiCard({
           </span>
         )}
       </div>
-    </div>
+    </B2BPanel>
   );
 }
 
@@ -150,7 +151,7 @@ const TH: React.CSSProperties = {
   fontSize: "10px",
   textTransform: "uppercase",
   letterSpacing: "0.1em",
-  color: "var(--text-primary)", // text-gray-900
+  color: "var(--text-primary)", // tinta principal
   fontWeight: 900, // Black weight for brutalism
   whiteSpace: "nowrap",
   textAlign: "left",
@@ -174,8 +175,8 @@ const inputStyle: React.CSSProperties = {
 type EstadoElectrico = ReturnType<typeof useElectricalState>;
 
 /**
- * Qué parte de la herramienta se muestra. `completo` es la vista histórica;
- * las demás las usa el flujo guiado (`FlujoElectrico`), que reparte la misma
+ * QuÃ© parte de la herramienta se muestra. `completo` es la vista histÃ³rica;
+ * las demÃ¡s las usa el flujo guiado (`FlujoElectrico`), que reparte la misma
  * herramienta en pasos para no mostrar todo junto.
  */
 export type VistaMemoriaElectrica =
@@ -208,26 +209,26 @@ export function MemoriaElectricaVista({
   evaluacionLicencia?: EvaluacionLicenciaElectrica | null;
   electrico: EstadoElectrico;
   vista?: VistaMemoriaElectrica;
-  /** Datos comunes del paso «Datos»; si vienen, mandan sobre la ficha de la obra. */
+  /** Datos comunes del paso Â«DatosÂ»; si vienen, mandan sobre la ficha de la obra. */
   datosProyecto?: DatosProyectoIng;
-  /** Motivo por el que no se pueden generar documentos todavía (p. ej. datos comunes incompletos). */
+  /** Motivo por el que no se pueden generar documentos todavÃ­a (p. ej. datos comunes incompletos). */
   bloqueoDocumentos?: string | null;
   /**
-   * Largo del alimentador declarado en «Datos». Es obligatorio: sin él no se
+   * Largo del alimentador declarado en Â«DatosÂ». Es obligatorio: sin Ã©l no se
    * genera la memoria ni el expediente (antes se calculaba con un largo fijo).
    */
   alimentadorLargoM?: number | null;
   /** Icc del empalme que informa la distribuidora (kA); null = sin declarar. */
   iccEmpalmeKA?: number | null;
-  /** Temperatura y conductores del alimentador (RIC N°04), declarados o de partida. */
+  /** Temperatura y conductores del alimentador (RIC NÂ°04), declarados o de partida. */
   condicionesAlimentador?: {
     temperaturaAmbC: number;
     numCondDucto: number;
     declaradas: boolean;
   };
-  /** Designación de los tableros para los cuadros del Anexo 18.4. */
+  /** DesignaciÃ³n de los tableros para los cuadros del Anexo 18.4. */
   tablerosAnexo184?: DesignacionTableros;
-  /** Tipo de proyecto elegido en el paso «Tipo»; fija el tipo de edificio del alimentador. */
+  /** Tipo de proyecto elegido en el paso Â«TipoÂ»; fija el tipo de edificio del alimentador. */
   tipoProyectoId?: string | null;
 }) {
   const { activeProject } = useProject();
@@ -245,8 +246,8 @@ export function MemoriaElectricaVista({
   /**
    * Hallazgos de la verificacion contra los pliegos RIC (Parte D).
    *
-   * Se leen del estado guardado de la pestana de verificacion —el mismo que ve
-   * el proyectista en pantalla— y se recalculan con el verificador, para que el
+   * Se leen del estado guardado de la pestana de verificacion â€”el mismo que ve
+   * el proyectista en pantallaâ€” y se recalculan con el verificador, para que el
    * PDF que se firma diga exactamente lo que dice la pantalla.
    */
   const [hallazgosRIC, setHallazgosRIC] = React.useState<
@@ -286,7 +287,7 @@ export function MemoriaElectricaVista({
 
   const overall = summary.overallStatus;
 
-  // Licencia: una sola evaluación (lib/electrico/licenciaInstalador, DS 92).
+  // Licencia: una sola evaluaciÃ³n (lib/electrico/licenciaInstalador, DS 92).
   const isOverLicense = evaluacionLicencia?.estado === "excede";
 
   const ver = {
@@ -302,9 +303,9 @@ export function MemoriaElectricaVista({
   };
 
   // RIC 18 y RIC 06 Obligatorios
-  // Datos que declara el proyectista. Vacío = «sin declarar»: nunca se
-  // rellenan con 0 ni con 20 Ω, porque salen en el JSON del e-Declarador y en
-  // la memoria como si fueran una medición real.
+  // Datos que declara el proyectista. VacÃ­o = Â«sin declararÂ»: nunca se
+  // rellenan con 0 ni con 20 Î©, porque salen en el JSON del e-Declarador y en
+  // la memoria como si fueran una mediciÃ³n real.
   const [latTxt, setLatTxt] = React.useState("");
   const [lngTxt, setLngTxt] = React.useState("");
   const [ohmsTxt, setOhmsTxt] = React.useState("");
@@ -321,11 +322,11 @@ export function MemoriaElectricaVista({
     try {
       await importarBOMElectricoAPresupuesto(activeProject.id, rawAudit.bom);
       toast.success(
-        "¡Cubicación (BOM) enviada exitosamente al Presupuesto Maestro!",
+        "Â¡CubicaciÃ³n (BOM) enviada exitosamente al Presupuesto Maestro!",
       );
     } catch (e) {
       console.error(e);
-      toast.error("Error al sincronizar la cubicación con el Presupuesto.");
+      toast.error("Error al sincronizar la cubicaciÃ³n con el Presupuesto.");
     } finally {
       setSyncingBOM(false);
     }
@@ -382,7 +383,7 @@ export function MemoriaElectricaVista({
     const extras = extrasDeclarados();
     if (!extras) {
       toast.error(
-        "Falta el largo del alimentador: declararlo en el paso «Datos» antes de compilar el expediente.",
+        "Falta el largo del alimentador: declararlo en el paso Â«DatosÂ» antes de compilar el expediente.",
       );
       return;
     }
@@ -390,7 +391,7 @@ export function MemoriaElectricaVista({
     try {
       const zip = new JSZip();
 
-      // 1. Añadir JSON e-Declarador
+      // 1. AÃ±adir JSON e-Declarador
       const json = SecDeclaradorCompiler.compile(activeProject, rawAudit, {
         coordenadasWgs84: coordenadasDeclaradas,
         puestaTierraOhms,
@@ -400,7 +401,7 @@ export function MemoriaElectricaVista({
         JSON.stringify(json, null, 2),
       );
 
-      // 2. Añadir Memoria PDF (Cargas)
+      // 2. AÃ±adir Memoria PDF (Cargas)
       const generator = new ElectricalMemoGenerator();
       const doc = generator.generate({
         projectId: activeProject.id,
@@ -412,19 +413,19 @@ export function MemoriaElectricaVista({
           address:
             datosProyecto?.direccion ||
             activeProject.direccion ||
-            "Dirección no especificada",
+            "DirecciÃ³n no especificada",
         },
         ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
         tablerosAnexo184,
-        // Solo si el proyectista declaró la resistencia; la resistividad del
-        // terreno no se inventa (antes se imprimía 100 Ω·m «referencial»).
+        // Solo si el proyectista declarÃ³ la resistencia; la resistividad del
+        // terreno no se inventa (antes se imprimÃ­a 100 Î©Â·m Â«referencialÂ»).
         sptData:
           puestaTierraOhms === undefined
             ? undefined
             : {
-                tipo: "Malla o Electrodo (según terreno)",
+                tipo: "Malla o Electrodo (segÃºn terreno)",
                 resistenciaEsperada: puestaTierraOhms,
               },
         bomData: rawAudit.bom,
@@ -437,7 +438,7 @@ export function MemoriaElectricaVista({
         pdfBlob,
       );
 
-      // 2.1 Añadir Memoria PDF (Alimentador)
+      // 2.1 AÃ±adir Memoria PDF (Alimentador)
       try {
         const { estado: alimEstado } =
           await estadoHerramientaService.cargar<AlimentadorInput>(
@@ -471,7 +472,7 @@ export function MemoriaElectricaVista({
         console.warn("No se pudo agregar Memoria Alimentador", e);
       }
 
-      // 2.2 Añadir Memoria PDF (Puesta a Tierra)
+      // 2.2 AÃ±adir Memoria PDF (Puesta a Tierra)
       try {
         const { estado: tierraEstado } =
           await estadoHerramientaService.cargar<GroundingInput>(
@@ -499,7 +500,7 @@ export function MemoriaElectricaVista({
         console.warn("No se pudo agregar Memoria Puesta a Tierra", e);
       }
 
-      // 3. Añadir Imágenes en carpetas ordenadas
+      // 3. AÃ±adir ImÃ¡genes en carpetas ordenadas
       const imgFolder = zip.folder("Anexos_Fotograficos");
       if (imgFolder) {
         for (const step of steps) {
@@ -527,7 +528,7 @@ export function MemoriaElectricaVista({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      toast.success("¡Expediente ZIP compilado exitosamente!");
+      toast.success("Â¡Expediente ZIP compilado exitosamente!");
     } catch (error) {
       console.error("Error compilando ZIP:", error);
       toast.error("Hubo un error al generar el archivo ZIP.");
@@ -539,7 +540,7 @@ export function MemoriaElectricaVista({
     const extras = extrasDeclarados();
     if (!extras) {
       toast.error(
-        "Falta el largo del alimentador: declararlo en el paso «Datos» antes de generar la memoria.",
+        "Falta el largo del alimentador: declararlo en el paso Â«DatosÂ» antes de generar la memoria.",
       );
       return;
     }
@@ -556,19 +557,19 @@ export function MemoriaElectricaVista({
           address:
             datosProyecto?.direccion ||
             activeProject.direccion ||
-            "Dirección no especificada",
+            "DirecciÃ³n no especificada",
         },
         ...(datosProyecto ? payloadMemoriaElectrica(datosProyecto) : {}),
         date: formatFechaConOpciones(new Date()),
         auditResult: rawAudit,
         tablerosAnexo184,
-        // Solo si el proyectista declaró la resistencia; la resistividad del
-        // terreno no se inventa (antes se imprimía 100 Ω·m «referencial»).
+        // Solo si el proyectista declarÃ³ la resistencia; la resistividad del
+        // terreno no se inventa (antes se imprimÃ­a 100 Î©Â·m Â«referencialÂ»).
         sptData:
           puestaTierraOhms === undefined
             ? undefined
             : {
-                tipo: "Malla o Electrodo (según terreno)",
+                tipo: "Malla o Electrodo (segÃºn terreno)",
                 resistenciaEsperada: puestaTierraOhms,
               },
         bomData: rawAudit.bom,
@@ -589,7 +590,7 @@ export function MemoriaElectricaVista({
           projectId={activeProject?.id ?? projectId ?? null}
           herramienta="electrico"
           metadata={metadataMotor}
-          correccion="En 0.28.0 se corrigió la tensión usada para circuitos monofásicos en tableros trifásicos: los estados anteriores podían calcularlos a 380 V en vez de 220 V."
+          correccion="En 0.28.0 se corrigiÃ³ la tensiÃ³n usada para circuitos monofÃ¡sicos en tableros trifÃ¡sicos: los estados anteriores podÃ­an calcularlos a 380 V en vez de 220 V."
         />
       )}
       {ver.cabecera && (
@@ -600,15 +601,15 @@ export function MemoriaElectricaVista({
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-3 h-3 bg-[var(--primary)]" />
                 <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  Ingeniería / Eléctrica
+                  IngenierÃ­a / ElÃ©ctrica
                 </span>
               </div>
               <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
                 Cuadro de Cargas y Empalme
               </h1>
               <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
-                CÁLCULO DE CONDUCTORES, PROTECCIONES Y CAÍDA DE TENSIÓN SEGÚN
-                PLIEGOS RIC SEC N°01 AL N°19.
+                CÃLCULO DE CONDUCTORES, PROTECCIONES Y CAÃDA DE TENSIÃ“N SEGÃšN
+                PLIEGOS RIC SEC NÂ°01 AL NÂ°19.
               </p>
             </div>
 
@@ -628,14 +629,14 @@ export function MemoriaElectricaVista({
                 )}
                 <div className="flex-1">
                   <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
-                    Sistema {summary.systemType} · {summary.systemVoltage}V
+                    Sistema {summary.systemType} Â· {summary.systemVoltage}V
                   </div>
                   <div
                     className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
                   >
                     {STATUS_LABEL[overall]}
                     {summary.activeAlerts > 0 &&
-                      ` · ${summary.activeAlerts} alerta(s)`}
+                      ` Â· ${summary.activeAlerts} alerta(s)`}
                   </div>
                 </div>
               </div>
@@ -675,7 +676,7 @@ export function MemoriaElectricaVista({
       )}
 
       {ver.compacto && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+        <B2BPanel relleno="normal" className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex items-center gap-3">
             {overall === ComplianceStatus.OK ? (
               <CheckCircle2
@@ -690,12 +691,12 @@ export function MemoriaElectricaVista({
             )}
             <div>
               <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Sistema {summary.systemType} · {summary.systemVoltage} V
+                Sistema {summary.systemType} Â· {summary.systemVoltage} V
               </div>
               <div className="font-mono text-xs font-bold uppercase text-[var(--text-primary)]">
                 {STATUS_LABEL[overall]}
                 {summary.activeAlerts > 0 &&
-                  ` · ${summary.activeAlerts} alerta(s)`}
+                  ` Â· ${summary.activeAlerts} alerta(s)`}
               </div>
             </div>
           </div>
@@ -723,7 +724,7 @@ export function MemoriaElectricaVista({
                 }
                 className="border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] disabled:opacity-40"
               >
-                {syncingBOM ? "Sincronizando…" : "Enviar BOM a APU"}
+                {syncingBOM ? "Sincronizandoâ€¦" : "Enviar BOM a APU"}
               </button>
             </div>
           )}
@@ -742,10 +743,10 @@ export function MemoriaElectricaVista({
             ver.acciones && (
               <p className="w-full text-xs text-[var(--text-secondary)]">
                 Para generar la memoria, deja todos los circuitos completos y
-                sin incumplimientos en el paso «Circuitos».
+                sin incumplimientos en el paso Â«CircuitosÂ».
               </p>
             )}
-        </div>
+        </B2BPanel>
       )}
 
       {ver.kpis && (
@@ -760,7 +761,7 @@ export function MemoriaElectricaVista({
               accent="var(--text-primary)"
             />
             <KpiCard
-              label="Demanda Máxima"
+              label="Demanda MÃ¡xima"
               value={fmt(summary.maxDemandW)}
               unit="W"
               icon={Gauge}
@@ -785,13 +786,13 @@ export function MemoriaElectricaVista({
 
       {ver.evaluacion && (
         <>
-          {/* Evaluación Normativa RIC Global */}
+          {/* EvaluaciÃ³n Normativa RIC Global */}
           {rawAudit.complianceSummary.ricRules &&
             rawAudit.complianceSummary.ricRules.length > 0 && (
               <section className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
                 <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)]">
                   <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
-                    Evaluación Normativa (Auditoría RIC)
+                    EvaluaciÃ³n Normativa (AuditorÃ­a RIC)
                   </h2>
                 </div>
                 <div className="p-4 @xl:p-6 grid grid-cols-1 gap-4">
@@ -807,7 +808,7 @@ export function MemoriaElectricaVista({
                         <div
                           className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
                         >
-                          {isError ? "✗" : "!"}
+                          {isError ? "âœ—" : "!"}
                         </div>
                         <div className="min-w-0 flex-1 break-words">
                           <div className="text-[var(--text-primary)] font-medium mb-1">
@@ -866,7 +867,7 @@ export function MemoriaElectricaVista({
             </div>
             <div>
               <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
-                Medición Puesta Tierra (RIC 06)
+                MediciÃ³n Puesta Tierra (RIC 06)
               </label>
               <div className="flex items-center border-2 border-[var(--text-primary)] focus-within:border-[var(--primary)]">
                 <input
@@ -877,7 +878,7 @@ export function MemoriaElectricaVista({
                   placeholder="15.5"
                 />
                 <span className="px-3 py-2 font-mono font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] border-l-2 border-[var(--text-primary)]">
-                  Ω
+                  Î©
                 </span>
               </div>
             </div>
@@ -929,7 +930,7 @@ export function MemoriaElectricaVista({
                         }}
                         colSpan={6}
                       >
-                        CÁLCULO AUTOMÁTICO (SALIDA)
+                        CÃLCULO AUTOMÃTICO (SALIDA)
                       </th>
                       <th
                         style={{
@@ -944,13 +945,13 @@ export function MemoriaElectricaVista({
                         style={{ ...TH, verticalAlign: "middle" }}
                         rowSpan={2}
                       >
-                        CTO N° / Tipo
+                        CTO NÂ° / Tipo
                       </th>
                       <th
                         style={{ ...TH, verticalAlign: "middle" }}
                         rowSpan={2}
                       >
-                        Ubicación
+                        UbicaciÃ³n
                       </th>
                       <th
                         style={{
@@ -1015,7 +1016,7 @@ export function MemoriaElectricaVista({
                         }}
                         colSpan={2}
                       >
-                        CANALIZACIÓN
+                        CANALIZACIÃ“N
                       </th>
                       <th
                         style={{
@@ -1026,7 +1027,7 @@ export function MemoriaElectricaVista({
                         }}
                         rowSpan={2}
                       >
-                        ΔV (%)
+                        Î”V (%)
                       </th>
                       <th
                         style={{
@@ -1076,7 +1077,7 @@ export function MemoriaElectricaVista({
                           background: "var(--bg-elevated)",
                         }}
                       >
-                        COND. mm²
+                        COND. mmÂ²
                       </th>
                       <th
                         style={{
@@ -1085,7 +1086,7 @@ export function MemoriaElectricaVista({
                           background: "var(--bg-elevated)",
                         }}
                       >
-                        DUCTO Ø
+                        DUCTO Ã˜
                       </th>
                     </tr>
                   </thead>
@@ -1160,7 +1161,7 @@ export function MemoriaElectricaVista({
                                   fontSize: "11px",
                                   padding: "8px 10px",
                                 }}
-                                placeholder="Ubicación"
+                                placeholder="UbicaciÃ³n"
                                 className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
                               />
                             </td>
@@ -1184,7 +1185,7 @@ export function MemoriaElectricaVista({
                                       fontSize: "10px",
                                     }}
                                     placeholder="PORT"
-                                    title="Portalámparas"
+                                    title="PortalÃ¡mparas"
                                     className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
                                   />
                                   <input
@@ -1374,7 +1375,7 @@ export function MemoriaElectricaVista({
                                     {fmt(c.spec.sectionMm2, 1)}
                                   </span>
                                   <span className="text-[10px] text-[var(--text-muted)] ml-1">
-                                    mm² {c.spec.conductorTipo}
+                                    mmÂ² {c.spec.conductorTipo}
                                   </span>
                                 </td>
                                 <td
@@ -1489,7 +1490,7 @@ export function MemoriaElectricaVista({
                         </React.Fragment>
                       );
                     })}
-                    {/* Botón de agregar circuito al final de la tabla */}
+                    {/* BotÃ³n de agregar circuito al final de la tabla */}
                     <tr>
                       <td colSpan={13} style={{ padding: "0" }}>
                         <button
@@ -1550,7 +1551,7 @@ export function MemoriaElectricaVista({
             className="text-[11px] text-center"
             style={{ color: "var(--text-muted)", marginBottom: "2rem" }}
           >
-            Cálculo automático según Pliegos RIC SEC vigentes. Los cambios se
+            CÃ¡lculo automÃ¡tico segÃºn Pliegos RIC SEC vigentes. Los cambios se
             guardan en el proyecto a medida que editas.
           </p>
 
