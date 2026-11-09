@@ -116,7 +116,7 @@ export default function FinanzasHubPage() {
             revisa tu conexión.
           </p>
         )}
-        <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 @3xl:grid-cols-3 gap-3 @xl:gap-4">
           <B2BKpi
             className="min-w-0"
             etiqueta="Por cobrar"
@@ -134,7 +134,7 @@ export default function FinanzasHubPage() {
             nota="Recibidas pendientes"
           />
           <B2BKpi
-            className="min-w-0"
+            className="col-span-2 min-w-0 @3xl:col-span-1"
             etiqueta="Vencidas"
             icono={AlertOctagon}
             valor={val(resumen.vencidas)}

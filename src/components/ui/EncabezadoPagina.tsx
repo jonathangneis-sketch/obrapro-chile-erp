@@ -48,7 +48,7 @@ export function EncabezadoPagina({
           <span className="min-w-0">{titulo}</span>
         </h1>
         {descripcion && (
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">{descripcion}</p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] @max-xl:line-clamp-2">{descripcion}</p>
         )}
         {children}
       </div>

@@ -9,6 +9,7 @@
 
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
@@ -72,7 +73,7 @@ export function useCotizaciones(): UseCotizacionesReturn {
     setError(null);
     getCotizaciones(orgId, filtros)
       .then(setCotizaciones)
-      .catch((e) => setError((e as Error).message))
+      .catch((e) => setError(mensajeErrorUsuario(e)))
       .finally(() => setLoading(false));
   }, [orgId, filtros, rev]);
 

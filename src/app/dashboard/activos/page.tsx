@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Tractor,
@@ -108,7 +109,7 @@ export default function ActivosHubPage() {
       } catch (err: unknown) {
         if (!cancelado) {
           const mensaje =
-            err instanceof Error ? err.message : "Error inesperado";
+            mensajeErrorUsuario(err, "Error inesperado");
           setError(mensaje);
         }
       } finally {
@@ -208,7 +209,7 @@ export default function ActivosHubPage() {
 
         {error && (
           <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm">
-            No se pudieron cargar los datos de la flota: {error}. Los
+            No se pudieron cargar los datos de la flota. {error} Los
             indicadores de esta página pueden estar incompletos.
           </div>
         )}

@@ -15,11 +15,11 @@ import {
   Activity,
   Calculator,
   Plus,
-  ChevronLeft,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { BackLink } from "@/components/kernel/BackLink";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 /** Documento con `creadoEn` para ordenar (Timestamp, ISO o ausente). */
@@ -117,12 +117,7 @@ export default function EstudioLicitacionesPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
-      {/* BACK BUTTON */}
-      <div style={{ marginBottom: "16px" }}>
-        <Link href="/dashboard/proyectos" style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", textDecoration: "none", fontSize: "14px", fontWeight: 500 }}>
-          <ChevronLeft size={16} aria-hidden /> Volver a Proyectos
-        </Link>
-      </div>
+      <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
 
       <EncabezadoPagina
         seccion="Proyectos"

@@ -5,6 +5,7 @@
  * (la colección `rrhh_ausencias` que administra RRHH). Usa las mismas
  * etiquetas que el panel: vienen del servidor.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useState } from "react";
 import { FileText } from "lucide-react";
 import { Esqueleto, ErrorCarga, Estado, FilaDato, Seccion, Vacio } from "@/components/portal/ui";
@@ -47,7 +48,7 @@ export function LicenciasPermisos({
       setAusencias(normalizarAusencias(cuerpo.ausencias));
       if (typeof cuerpo.hoy === "string" && cuerpo.hoy) setHoy(cuerpo.hoy);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos cargar tus licencias y permisos.");
+      setError(mensajeErrorUsuario(e, "No pudimos cargar tus licencias y permisos."));
     } finally {
       setCargando(false);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -77,7 +78,7 @@ export default function OCDetalleMobilePage() {
             toast.success("Orden de compra aprobada");
             router.push(RUTA_LISTA);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo aprobar la orden de compra");
+            toast.error(mensajeErrorUsuario(e, "No se pudo aprobar la orden de compra"));
           }
         }}
         onRechazar={async (id) => {
@@ -87,7 +88,7 @@ export default function OCDetalleMobilePage() {
             toast.success("Orden de compra anulada");
             router.push(RUTA_LISTA);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo anular la orden de compra");
+            toast.error(mensajeErrorUsuario(e, "No se pudo anular la orden de compra"));
           }
         }}
         onRecepcionar={(o) => setOcRecibiendo(o)}
@@ -96,7 +97,7 @@ export default function OCDetalleMobilePage() {
             await actualizarEstado(id, "PENDIENTE_APROBACION");
             toast.success("Orden de compra enviada a aprobación");
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo enviar a aprobación");
+            toast.error(mensajeErrorUsuario(e, "No se pudo enviar a aprobación"));
           }
         }}
         onMarcarEnviada={async (id) => {
@@ -104,7 +105,7 @@ export default function OCDetalleMobilePage() {
             await actualizarEstado(id, "ENVIADA");
             toast.success("Orden de compra marcada como enviada al proveedor");
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo actualizar la orden de compra");
+            toast.error(mensajeErrorUsuario(e, "No se pudo actualizar la orden de compra"));
           }
         }}
         onAnular={async (id) => {
@@ -114,7 +115,7 @@ export default function OCDetalleMobilePage() {
             toast.success("Orden de compra anulada");
             router.push(RUTA_LISTA);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo anular la orden de compra");
+            toast.error(mensajeErrorUsuario(e, "No se pudo anular la orden de compra"));
           }
         }}
       />

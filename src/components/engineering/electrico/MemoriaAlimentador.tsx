@@ -83,7 +83,7 @@ export default function MemoriaAlimentador({
             </div>
 
             {/* Status Box */}
-            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_var(--text-primary)] @5xl:w-auto w-full">
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6  @5xl:w-auto w-full">
               <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
                 {result.cumpleVDrop && result.warnings.length === 0 ? (
                   <CheckCircle2
@@ -113,7 +113,7 @@ export default function MemoriaAlimentador({
               <div className="flex flex-col gap-3 md:min-w-[200px] justify-center">
                 <button
                   onClick={handleExportPDF}
-                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors border-2 border-transparent"
+                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-colors border-2 border-transparent"
                 >
                   Memoria PDF
                 </button>
@@ -130,7 +130,7 @@ export default function MemoriaAlimentador({
 
       <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-6">
         {/* Panel de Inputs */}
-        <div className="@4xl:col-span-4 bg-[var(--bg-surface)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 shadow-[4px_4px_0_0_var(--text-primary)]">
+        <div className="@4xl:col-span-4 bg-[var(--bg-surface)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-4 ">
           <h3 className="text-sm font-black font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 mb-2 flex items-center justify-between">
             <span>Parámetros</span>
             <span className="text-[10px] text-[var(--text-muted)]">INPUTS</span>
@@ -253,7 +253,7 @@ export default function MemoriaAlimentador({
         </div>
 
         {/* Panel de Resultados */}
-        <div className="@4xl:col-span-8 bg-[var(--bg-elevated)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-6 relative shadow-[4px_4px_0_0_var(--text-primary)]">
+        <div className="@4xl:col-span-8 bg-[var(--bg-elevated)] min-w-0 border-2 border-[var(--text-primary)] p-4 @xl:p-6 flex flex-col gap-6 relative ">
           <h3 className="text-sm font-bold font-mono uppercase border-b-2 border-[var(--text-primary)] pb-2 flex items-center justify-between">
             <span>Resultados Diseño (Regla de Oro)</span>
             <span className="text-[10px] text-[var(--text-muted)]">

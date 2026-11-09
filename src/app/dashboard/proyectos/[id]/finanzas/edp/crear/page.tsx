@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { useEffect, useState } from "react";
@@ -67,7 +68,7 @@ export default function AsistenteCrearEDP() {
         );
         setBorrador(edp);
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : String(err));
+        setErrorMsg(mensajeErrorUsuario(err, "No se pudo preparar el borrador del estado de pago."));
       } finally {
         setLoading(false);
       }
@@ -82,10 +83,7 @@ export default function AsistenteCrearEDP() {
       await guardarBorradorEDP(borrador);
       router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`);
     } catch (err) {
-      toast.error(
-        "Error al guardar: " +
-          (err instanceof Error ? err.message : String(err)),
-      );
+      toast.error(mensajeErrorUsuario(err, "No se pudo guardar el borrador."));
       setSaving(false);
     }
   };

@@ -80,7 +80,7 @@ export default function APUMaestroPage() {
             </Link>
             <Link
               href="/dashboard/apu/nuevo"
-              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2.5 transition-all shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] text-sm whitespace-nowrap"
+              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold px-4 py-2.5 transition-all text-sm whitespace-nowrap"
             >
               <Plus size={16} aria-hidden /> CREAR APU
             </Link>

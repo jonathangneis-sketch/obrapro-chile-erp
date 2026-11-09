@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { BackLink } from "@/components/kernel/BackLink";
@@ -210,7 +211,7 @@ export default function NuevoApuEditorPage() {
       toast.success("Análisis de Precio Unitario homologado guardado.");
       router.push("/dashboard/apu");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Error al guardar");
+      toast.error(mensajeErrorUsuario(error, "Error al guardar"));
     } finally {
       setSaving(false);
     }
@@ -241,7 +242,7 @@ export default function NuevoApuEditorPage() {
               <B2BButton
                 onClick={guardarAPU}
                 disabled={saving || !apuCore.descripcion}
-                className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 disabled:bg-[var(--border-strong)] text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] text-sm"
+                className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 disabled:bg-[var(--border-strong)] text-[var(--bg-surface)] font-bold px-6 py-3 transition-all text-sm"
               >
                 {saving ? (
                   <div

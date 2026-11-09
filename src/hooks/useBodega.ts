@@ -5,6 +5,7 @@
 
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import * as svc from "@/lib/services/bodegaService";
@@ -85,7 +86,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
         setLoading(false);
       },
       (e) => {
-        setError(e.message || "No se pudo cargar la bodega");
+        setError(mensajeErrorUsuario(e, "No se pudo cargar la bodega"));
         setLoading(false);
       },
     );
@@ -94,7 +95,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       proyectoId,
       setMovimientos,
       100,
-      (e) => setError(e.message || "No se pudieron cargar los movimientos"),
+      (e) => setError(mensajeErrorUsuario(e, "No se pudieron cargar los movimientos")),
     );
 
     return () => {
@@ -122,7 +123,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
         if (!idToken) throw new Error("No autenticado");
         await crearItemBodegaAction(idToken, proyectoId, input);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Error al crear ítem");
+        setError(mensajeErrorUsuario(e, "Error al crear ítem"));
         throw e;
       }
     },
@@ -139,7 +140,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
         if (!idToken) throw new Error("No autenticado");
         await actualizarItemBodegaAction(idToken, proyectoId, itemId, patch);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Error al actualizar ítem");
+        setError(mensajeErrorUsuario(e, "Error al actualizar ítem"));
         throw e;
       }
     },
@@ -161,7 +162,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
           { observacion: obs },
         );
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Error al registrar entrada");
+        setError(mensajeErrorUsuario(e, "Error al registrar entrada"));
         throw e;
       }
     },
@@ -191,7 +192,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
           obs,
         );
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Error al registrar salida");
+        setError(mensajeErrorUsuario(e, "Error al registrar salida"));
         throw e;
       }
     },
@@ -213,7 +214,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
           obs,
         );
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Error al ajustar stock");
+        setError(mensajeErrorUsuario(e, "Error al ajustar stock"));
         throw e;
       }
     },
@@ -227,7 +228,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
         if (!idToken) throw new Error("No autenticado");
         return await procesarRecepcionOCAction(idToken, proyectoId, recepcion);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Error al recepcionar OC");
+        setError(mensajeErrorUsuario(e, "Error al recepcionar OC"));
         throw e;
       }
     },

@@ -9,6 +9,7 @@
  * acá no se reimplementa nada de eso. Las marcas pasan por `normalizarMarcas`,
  * así que una fecha rara ya no deja «Invalid Date» en pantalla.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { History } from "lucide-react";
@@ -81,7 +82,7 @@ export default function AsistenciaPortal() {
       );
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "No se pudo cargar tu asistencia.",
+        mensajeErrorUsuario(e, "No se pudo cargar tu asistencia."),
       );
     } finally {
       setCargando(false);

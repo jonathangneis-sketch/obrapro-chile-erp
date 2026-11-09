@@ -305,7 +305,7 @@ export default function CommandCenter() {
               {!cargandoPlan && plan === "free" && (
                 <Link
                   href={HREF_PLANES}
-                  className="text-[12px] text-[var(--text-primary)] underline underline-offset-2 hover:no-underline"
+                  className="inline-flex min-h-6 items-center text-[12px] text-[var(--text-primary)] underline underline-offset-2 hover:no-underline"
                 >
                   Mejorar
                 </Link>

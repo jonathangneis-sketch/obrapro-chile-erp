@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -119,7 +120,7 @@ export default function HistorialParteDiarioPage() {
       URL.revokeObjectURL(url);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Error al descargar PDF.",
+        mensajeErrorUsuario(error, "Error al descargar PDF."),
       );
     }
   }
@@ -178,7 +179,7 @@ export default function HistorialParteDiarioPage() {
       toast.success("Anotación agregada al historial inmutable.");
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Error al guardar anotación.",
+        mensajeErrorUsuario(error, "Error al guardar anotación."),
       );
     }
   }
@@ -266,7 +267,7 @@ export default function HistorialParteDiarioPage() {
               >
                 <span>{Number(dia.slice(-2))}</span>
                 {parte && (
-                  <span className="mt-1 block text-[9px]">
+                  <span className="mt-1 block text-[9.5px]">
                     {parte.estado === "cerrado" ? "Cerrado" : "Borrador"}
                   </span>
                 )}

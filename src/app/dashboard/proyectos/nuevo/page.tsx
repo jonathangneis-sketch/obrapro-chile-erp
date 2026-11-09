@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { BackLink } from "@/components/kernel/BackLink";
 import { toast } from "sonner";
 import React, { useState } from "react";
@@ -161,7 +162,7 @@ export default function NuevoProyectoPage() {
     } catch (error) {
       console.error("Error creando proyecto", error);
       toast.error(
-        error instanceof Error ? error.message : "Error al crear el proyecto",
+        mensajeErrorUsuario(error, "Error al crear el proyecto"),
       );
     } finally {
       setSaving(false);

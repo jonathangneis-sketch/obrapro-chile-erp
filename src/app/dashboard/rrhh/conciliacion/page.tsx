@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useCallback } from "react";
 import { AlertTriangle, CheckCircle2, XCircle, Clock, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -34,7 +35,7 @@ export default function ConciliacionPage() {
       const data: unknown = await res.json();
       setRegistros(Array.isArray(data) ? (data as ResumenJornada[]) : []);
     } catch (error) {
-      setErrorCarga(error instanceof Error ? error.message : "Error al cargar conciliaciones");
+      setErrorCarga(mensajeErrorUsuario(error, "Error al cargar conciliaciones"));
       setRegistros([]);
     } finally {
       setLoading(false);
@@ -77,7 +78,7 @@ export default function ConciliacionPage() {
         { id: toastId },
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Error al aprobar", { id: toastId });
+      toast.error(mensajeErrorUsuario(error, "Error al aprobar"), { id: toastId });
     }
   };
 
@@ -96,7 +97,7 @@ export default function ConciliacionPage() {
       setRegistros(prev => prev.map(r => r.id === id ? { ...r, estadoHorasExtra: "rechazado", horasExtraAprobadas: 0 } : r));
       toast.success("Horas extras rechazadas.", { id: toastId });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Error al rechazar", { id: toastId });
+      toast.error(mensajeErrorUsuario(error, "Error al rechazar"), { id: toastId });
     }
   };
 

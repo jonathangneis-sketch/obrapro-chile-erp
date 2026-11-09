@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Ban, CalendarRange, Loader2, Plus, Search, Stethoscope, X } from "lucide-react";
@@ -23,6 +24,8 @@ import { FERIADOS_NACIONALES } from "@/lib/utils/vacaciones";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { nombreCompleto } from "@/lib/shared/trabajador";
 import type { Trabajador } from "@/types/rrhh";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const EFECTO_ETIQUETA = {
   subsidio: { texto: "Subsidio", color: "var(--status-info)", ayuda: "La paga la COMPIN, la Isapre, la CCAF o la mutual" },
@@ -175,7 +178,7 @@ export default function AusenciasPage() {
       setPeriodo(form.fechaInicio.slice(0, 7));
       await recargar(orgId);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo registrar.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo registrar."));
     } finally {
       setGuardando(false);
     }
@@ -189,7 +192,7 @@ export default function AusenciasPage() {
       setAnulando(null);
       await recargar(orgId);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo anular.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo anular."));
     }
   };
 
@@ -206,14 +209,14 @@ export default function AusenciasPage() {
         descripcion="Licencias médicas, permisos legales (Art. 66, 195 y 207 bis) y permisos con o sin goce. La liquidación del mes los descuenta sola."
         className="!mb-0"
         acciones={
-          <button
+          <B2BButton
             type="button"
             onClick={() => setMostrarForm((v) => !v)}
-            className="inline-flex items-center justify-center gap-2 bg-[var(--primary)] px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-inverse)]"
+            
           >
             {mostrarForm ? <X size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
             {mostrarForm ? "Cerrar" : "Registrar"}
-          </button>
+          </B2BButton>
         }
       />
 
@@ -293,9 +296,9 @@ export default function AusenciasPage() {
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="submit" disabled={guardando || validacion.errores.length > 0} className="inline-flex items-center gap-2 bg-[var(--text-primary)] px-5 py-2.5 font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--bg-surface)] disabled:opacity-50">
+            <B2BButton type="submit" disabled={guardando || validacion.errores.length > 0} >
               {guardando && <Loader2 size={14} className="animate-spin" aria-hidden />} Guardar
-            </button>
+            </B2BButton>
           </div>
         </form>
       )}
@@ -319,7 +322,7 @@ export default function AusenciasPage() {
 
       {errorCarga && <div role="alert" className="border border-[var(--status-error)] p-3 text-sm text-[var(--status-error)]">{errorCarga}</div>}
 
-      <div className="overflow-x-auto border border-[var(--border-default)] bg-[var(--bg-surface)]">
+      <B2BPanel className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b border-[var(--border-default)] text-left text-[10px] text-[var(--text-muted)]">
@@ -395,7 +398,7 @@ export default function AusenciasPage() {
             )}
           </tbody>
         </table>
-      </div>
+      </B2BPanel>
     </div>
   );
 }

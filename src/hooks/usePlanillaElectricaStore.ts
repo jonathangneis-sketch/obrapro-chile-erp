@@ -16,6 +16,7 @@
  *   - Generar diagrama SVG o Memoria Técnica.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { create } from "zustand";
 import { v4 as uuid } from "uuid";
 import { auth } from "@/lib/firebase";
@@ -176,7 +177,7 @@ export const usePlanillaElectricaStore = create<PlanillaElectricaState>(
       } catch (err) {
         set({
           cargando: false,
-          error: err instanceof Error ? err.message : "Error al cargar la planilla",
+          error: mensajeErrorUsuario(err, "Error al cargar la planilla"),
         });
       }
     },
@@ -197,7 +198,7 @@ export const usePlanillaElectricaStore = create<PlanillaElectricaState>(
       } catch (err) {
         set({
           cargando: false,
-          error: err instanceof Error ? err.message : "Error al crear la planilla",
+          error: mensajeErrorUsuario(err, "Error al crear la planilla"),
         });
         return null;
       }
@@ -215,7 +216,7 @@ export const usePlanillaElectricaStore = create<PlanillaElectricaState>(
       } catch (err) {
         set({
           guardando: false,
-          error: err instanceof Error ? err.message : "Error al guardar la planilla",
+          error: mensajeErrorUsuario(err, "Error al guardar la planilla"),
         });
       }
     },

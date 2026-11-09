@@ -129,7 +129,7 @@ export default function AbastecimientoHubPage() {
 
         {errorOC && (
           <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm">
-            No se pudieron cargar las órdenes de compra: {errorOC}. Los indicadores de esta página pueden estar incompletos.
+            No se pudieron cargar las órdenes de compra. {errorOC} Los indicadores de esta página pueden estar incompletos.
           </div>
         )}
 

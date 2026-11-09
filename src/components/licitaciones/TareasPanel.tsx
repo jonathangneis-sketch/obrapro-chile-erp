@@ -199,7 +199,7 @@ export default function TareasPanel({
       <div className="flex gap-3">
         <button
           onClick={handleAgregarAutomaticas}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold text-sm rounded-xl transition-colors shadow-sm"
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold text-sm transition-colors "
         >
           <Zap size={16} />
           Generar Tareas para &quot;{etapa}&quot;

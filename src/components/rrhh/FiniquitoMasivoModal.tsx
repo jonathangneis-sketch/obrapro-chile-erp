@@ -26,6 +26,7 @@
  * cabecera de `finiquitoCalculos.ts`).
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { Users, Building2, Loader2, Save, CheckCircle2, XCircle, AlertTriangle, ScrollText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { B2BModal } from "@/components/b2b/B2BModal";
@@ -241,7 +242,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         console.error(`[FiniquitoMasivo] Falló el finiquito de ${t.nombres} ${t.apellidos}:`, err);
         setResultados((prev) => ({
           ...prev,
-          [t.id]: { status: "error", motivo: err instanceof Error ? err.message : "Error desconocido" },
+          [t.id]: { status: "error", motivo: mensajeErrorUsuario(err, "Error desconocido") },
         }));
         fallidos++;
       }

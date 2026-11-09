@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { observacionTerrenoRepository } from "@/lib/repositories/ObservacionTerrenoRepository";
 import { uploadObservacionFoto } from "@/lib/services/storageService";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export function QuickObservation() {
   const params = useParams();
@@ -93,7 +94,7 @@ export function QuickObservation() {
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+    <div className="w-full max-w-lg mx-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] ">
       <div className="bg-[var(--primary)] text-[var(--bg-surface)] p-4 flex items-center justify-between border-b border-[var(--text-primary)]">
         <h2 className="font-mono font-black text-xl uppercase tracking-tighter flex items-center gap-2 min-w-0 break-words">
           <Camera size={20} className="shrink-0" /> Levantar Observación
@@ -123,7 +124,7 @@ export function QuickObservation() {
               />
               <button
                 onClick={clearPhoto}
-                className="absolute top-2 right-2 w-9 h-9 bg-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                className="absolute top-2 right-2 w-9 h-9 bg-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] transition-colors "
               >
                 <X size={16} />
               </button>
@@ -171,14 +172,14 @@ export function QuickObservation() {
           />
         </div>
 
-        <button
+        <B2BButton
           onClick={handleSave}
           disabled={saving}
-          className="w-full px-6 py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-black uppercase tracking-widest text-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+          tamano="lg" className="w-full flex"
         >
           <UploadCloud size={18} />
           {saving ? "Guardando..." : "Reportar Observación"}
-        </button>
+        </B2BButton>
 
       </div>
     </div>

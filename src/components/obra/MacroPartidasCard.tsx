@@ -23,7 +23,7 @@ export function MacroPartidasCard({ projectId, partidas }: MacroPartidasCardProp
   return (
     <B2BPanel
       relleno="amplio"
-      className="border-2 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col min-w-0"
+      className="flex flex-col min-w-0"
     >
       <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">
         MACRO PARTIDAS
@@ -72,7 +72,7 @@ export function MacroPartidasCard({ projectId, partidas }: MacroPartidasCardProp
 
       <Link
         href={`/dashboard/proyectos/${projectId}/presupuesto`}
-        className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] font-mono font-black uppercase text-xs hover:bg-[var(--bg-base)] transition-colors flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+        className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] font-mono font-black uppercase text-xs hover:bg-[var(--bg-base)] transition-colors flex items-center justify-center gap-2 "
       >
         VER PRESUPUESTO COMPLETO <ChevronRight size={16} />
       </Link>

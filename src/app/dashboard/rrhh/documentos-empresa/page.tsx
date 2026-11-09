@@ -24,6 +24,7 @@
  * vencimiento declarado por quien sube y estado calculado por
  * `calcularEstadoDocumentoEmpresa` (función pura, testeada).
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ShieldCheck, FileText, AlertCircle, ShieldAlert, AlertTriangle,
@@ -41,6 +42,8 @@ import {
   type EstadoDocumentoEmpresa,
   type TipoDocumentoEmpresa,
 } from "@/types/documentosEmpresa";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const ESTADO_ESTILO: Record<
   EstadoDocumentoEmpresa,
@@ -93,7 +96,7 @@ function FilaDocumento({
       onSubido();
     } catch (error) {
       console.error("Error subiendo documento de empresa:", error);
-      toast.error(error instanceof Error ? error.message : "No se pudo subir el documento.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo subir el documento."));
     } finally {
       setSubiendo(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -129,7 +132,7 @@ function FilaDocumento({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 flex flex-col @2xl:flex-row @2xl:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
+    <B2BPanel relleno="normal" className="flex flex-col @2xl:flex-row @2xl:items-center gap-6 transition-shadow">
       <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${clases}`}>
         <Icono size={28} aria-hidden />
       </div>
@@ -176,15 +179,15 @@ function FilaDocumento({
           className="hidden"
           onChange={(e) => void handleArchivo(e.target.files?.[0])}
         />
-        <button
+        <B2BButton
           type="button"
           disabled={subiendo || !organizationId}
           onClick={() => inputRef.current?.click()}
-          className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50"
+          className="flex w-full"
         >
           {subiendo ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <UploadCloud size={16} aria-hidden />}
           {documento?.documentoUrl ? "Actualizar Versión" : "Subir Archivo"}
-        </button>
+        </B2BButton>
         {documento?.documentoUrl && (
           <a
             href={documento.documentoUrl}
@@ -198,7 +201,7 @@ function FilaDocumento({
           </a>
         )}
       </div>
-    </div>
+    </B2BPanel>
   );
 }
 

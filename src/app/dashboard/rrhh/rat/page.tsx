@@ -16,6 +16,7 @@
  * una declaración formal ante la Agencia tiene consecuencias legales.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
@@ -117,7 +118,7 @@ export default function RatPage() {
       });
     } catch (err) {
       setErrorCarga(
-        err instanceof Error ? err.message : "No se pudo cargar el RAT.",
+        mensajeErrorUsuario(err, "No se pudo cargar el RAT."),
       );
     } finally {
       setLoading(false);
@@ -142,7 +143,7 @@ export default function RatPage() {
       toast.success("Datos de declaración guardados.");
       await cargar();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo guardar.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo guardar."));
     } finally {
       setGuardando(false);
     }
@@ -178,7 +179,7 @@ export default function RatPage() {
       URL.revokeObjectURL(url);
       toast.success(`RAT exportado en ${formato.toUpperCase()}.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo exportar.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo exportar."));
     } finally {
       setExportando(null);
     }
@@ -196,7 +197,7 @@ export default function RatPage() {
       await navigator.clipboard.writeText(await res.text());
       toast.success("RAT copiado al portapapeles.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo copiar.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo copiar."));
     }
   };
 

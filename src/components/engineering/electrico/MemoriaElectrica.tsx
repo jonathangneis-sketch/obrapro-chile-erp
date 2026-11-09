@@ -613,7 +613,7 @@ export function MemoriaElectricaVista({
             </div>
 
             {/* Status Box */}
-            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_var(--text-primary)] @5xl:w-auto w-full">
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6  @5xl:w-auto w-full">
               <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
                 {overall === ComplianceStatus.OK ? (
                   <CheckCircle2
@@ -648,7 +648,7 @@ export function MemoriaElectricaVista({
                     overall === ComplianceStatus.INCOMPLETE ||
                     faltaLargoAlimentador
                   }
-                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_var(--text-primary)] w-full"
+                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] w-full"
                 >
                   Generar Memoria (PDF)
                 </button>
@@ -659,7 +659,7 @@ export function MemoriaElectricaVista({
                     overall === ComplianceStatus.CRITICAL ||
                     overall === ComplianceStatus.INCOMPLETE
                   }
-                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_var(--primary)] w-full"
+                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)]  w-full"
                 >
                   {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
                 </button>
@@ -802,7 +802,7 @@ export function MemoriaElectricaVista({
                     return (
                       <div
                         key={rule.id}
-                        className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[4px_4px_0_0_var(--text-primary)]`}
+                        className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] `}
                       >
                         <div
                           className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
@@ -839,7 +839,7 @@ export function MemoriaElectricaVista({
       {ver.datosRic && (
         <>
           {/* Inputs Obligatorios RIC 18 y RIC 06 */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 shadow-[4px_4px_0_0_var(--text-primary)]">
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 ">
             <div>
               <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Latitud WGS84 (Art 6.3.5)
@@ -1494,7 +1494,7 @@ export function MemoriaElectricaVista({
                       <td colSpan={13} style={{ padding: "0" }}>
                         <button
                           onClick={handleAddRow}
-                          className="w-full flex items-center justify-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest bg-[var(--bg-base)] text-[var(--text-secondary)] py-4 hover:bg-[var(--primary)] hover:text-[var(--bg-surface)] transition-colors border-t-2 border-[var(--text-primary)]"
+                          className="w-full flex items-center justify-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest bg-[var(--bg-base)] text-[var(--text-secondary)] py-4 hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors border-t-2 border-[var(--text-primary)]"
                         >
                           <Plus size={16} /> Agregar nuevo circuito
                         </button>
@@ -1512,7 +1512,7 @@ export function MemoriaElectricaVista({
         <>
           {/* Resumen de cumplimiento normativo */}
           {rawAudit.complianceSummary.infractions.length > 0 && (
-            <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 shadow-[4px_4px_0_0_var(--status-error)]">
+            <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 ">
               <div className="flex items-center gap-3 mb-4">
                 <ShieldAlert
                   size={20}

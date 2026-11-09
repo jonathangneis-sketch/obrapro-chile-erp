@@ -1,5 +1,6 @@
 import React from 'react';
 import type { MapeoColumnas } from '@/hooks/useImportadorPresupuesto';
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface ValidationGridProps {
   previewData: any[];
@@ -10,7 +11,7 @@ export function ValidationGrid({ previewData, mapeo }: ValidationGridProps) {
   if (!previewData || previewData.length === 0) return null;
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden mt-6">
+    <B2BPanel className="overflow-hidden mt-6">
       <div className="bg-[var(--bg-elevated)] px-6 py-4 border-b border-[var(--border-default)] flex flex-wrap justify-between items-center gap-2">
         <div>
           <h3 className="text-sm font-bold text-[var(--text-primary)]">Previsualización (Primeras 5 filas)</h3>
@@ -51,6 +52,6 @@ export function ValidationGrid({ previewData, mapeo }: ValidationGridProps) {
           </tbody>
         </table>
       </div>
-    </div>
+    </B2BPanel>
   );
 }

@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatearRut } from "@/lib/utils";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const ESTADO_CFG = {
   activo: {
@@ -151,7 +152,7 @@ export default function DirectorioTrabajadoresPage() {
         }
         acciones={
           <>
-            <button
+            <B2BButton
               onClick={() => exportarNominaCSV(filtered)}
               disabled={loading || filtered.length === 0}
               title={
@@ -159,10 +160,10 @@ export default function DirectorioTrabajadoresPage() {
                   ? "No hay trabajadores que exportar con los filtros actuales."
                   : `Exporta ${filtered.length} trabajador(es) a CSV`
               }
-              className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-widest"
+              variant="outline" className="flex"
             >
               <Download size={14} aria-hidden /> EXPORTAR
-            </button>
+            </B2BButton>
             <Link
               href="/dashboard/rrhh/trabajadores/importar"
               className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors uppercase tracking-widest"

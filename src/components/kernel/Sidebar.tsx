@@ -107,9 +107,9 @@ interface SeccionNavCard {
 }
 
 const ACCENT_SOBRIO = {
-  bg: "bg-[var(--bg-subtle)]/80 dark:bg-slate-800/50",
-  border: "border-[var(--border-default)] dark:border-slate-700/70",
-  text: "text-[var(--text-secondary)] dark:text-slate-300",
+  bg: "bg-[var(--bg-subtle)]",
+  border: "border-[var(--border-default)]",
+  text: "text-[var(--text-secondary)]",
   hoverBorder: "group-hover:border-[var(--border-strong)]",
 };
 
@@ -273,27 +273,27 @@ const SECCIONES_GLOBALES: SeccionNavCard[] = [
 function Badge({ tipo }: { tipo: BadgeTipo }) {
   if (tipo === "core") {
     return (
-      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
+      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 tracking-wider uppercase shrink-0 bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)]">
         CORE
       </span>
     );
   }
   if (tipo === "pro") {
     return (
-      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25 shadow-2xs">
+      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 tracking-wider uppercase shrink-0 bg-transparent text-[var(--text-primary)] border border-[var(--text-primary)]">
         PRO
       </span>
     );
   }
   if (tipo === "beta") {
     return (
-      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25 shadow-2xs">
+      <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 tracking-wider uppercase shrink-0 bg-transparent text-[var(--text-secondary)] border border-dashed border-[var(--text-secondary)]">
         BETA
       </span>
     );
   }
   return (
-    <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded-xs tracking-wider uppercase shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
+    <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 tracking-wider uppercase shrink-0 bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-default)]">
       NUEVO
     </span>
   );
@@ -490,7 +490,7 @@ export default function Sidebar() {
 
         {/* Regla arquitectónica / Blueprint accent (exacto a captura de alta gama) */}
         <div className="sidebar-label px-5 pt-3 pb-1 flex items-center shrink-0">
-          <div className="h-[2px] w-3.5 bg-[#0e1726] dark:bg-blue-400 shrink-0" />
+          <div className="h-[2px] w-3.5 bg-[var(--text-primary)] shrink-0" />
           <div className="h-[1px] flex-1 bg-[var(--border-default)] relative">
             <div className="absolute right-0 top-0 w-px h-1.5 bg-[var(--border-default)]" />
           </div>
@@ -520,7 +520,7 @@ export default function Sidebar() {
                   "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-all duration-200 shadow-2xs",
                   pathname === "/dashboard"
                     ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
-                    : "bg-slate-100/70 dark:bg-slate-800/50 border-slate-200/90 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 group-hover:border-slate-400/70 dark:group-hover:border-slate-500/70 group-hover:text-[var(--text-primary)]",
+                    : "bg-[var(--bg-subtle)] border-[var(--border-default)] text-[var(--text-secondary)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]",
                 )}
               >
                 <LayoutDashboard size={17} strokeWidth={1.8} />
@@ -569,7 +569,7 @@ export default function Sidebar() {
                         "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-all duration-200 shadow-2xs",
                         tieneSubActivo
                           ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
-                          : "bg-slate-100/70 dark:bg-slate-800/50 border-slate-200/90 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 group-hover:border-slate-400/70 dark:group-hover:border-slate-500/70 group-hover:text-[var(--text-primary)]",
+                          : "bg-[var(--bg-subtle)] border-[var(--border-default)] text-[var(--text-secondary)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]",
                       )}
                     >
                       <IconoSeccion size={17} strokeWidth={1.8} />
@@ -669,7 +669,7 @@ export default function Sidebar() {
               data-recorrido="cuenta"
             >
               {/* Avatar sobrio ejecutivo de alta gama */}
-              <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-slate-800 text-slate-100 border border-slate-700/60 flex items-center justify-center shrink-0 font-mono text-[11px] font-bold shadow-xs">
+              <div className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center shrink-0 font-mono text-[11px] font-bold">
                 <User size={15} strokeWidth={1.8} />
               </div>
 
@@ -764,7 +764,7 @@ export default function Sidebar() {
                 type="button"
                 onClick={() => signOut?.()}
                 title="Cerrar sesión"
-                className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] hover:text-red-500 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] hover:text-[var(--status-error)] transition-colors cursor-pointer"
               >
                 <LogOut size={15} strokeWidth={1.75} />
               </button>

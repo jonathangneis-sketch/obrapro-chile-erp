@@ -15,6 +15,7 @@
  * (liquidaciones, contratos), pero no para entrar.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -81,7 +82,7 @@ export default function PortalLogin() {
       setAviso(await recuperarClave(rut));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No pudimos procesar la solicitud.",
+        mensajeErrorUsuario(err, "No pudimos procesar la solicitud."),
       );
     } finally {
       setRecuperando(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import React, { useMemo, useState } from "react";
@@ -1679,7 +1680,7 @@ export default function CotizacionesPage() {
       setModalNueva(false);
       toast.success(`Cotización abierta con ${invitados.length} proveedor(es) invitado(s).`);
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeErrorUsuario(e));
     }
   };
 
@@ -1709,7 +1710,7 @@ export default function CotizacionesPage() {
       setOfertaPara(null);
       toast.success(`Oferta de ${proveedor.nombre} registrada.`);
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeErrorUsuario(e));
     }
   };
 
@@ -1725,7 +1726,7 @@ export default function CotizacionesPage() {
       recargarSolicitudes();
       toast.success(`Cotización ${cotizacion.numero} declarada desierta.`);
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeErrorUsuario(e));
     }
   };
 
@@ -1764,7 +1765,7 @@ export default function CotizacionesPage() {
     } catch (e) {
       // El service lanza con el mensaje ya redactado cuando falta la
       // justificación al apartarse de la recomendación: se muestra tal cual.
-      toast.error((e as Error).message);
+      toast.error(mensajeErrorUsuario(e));
     }
   };
 

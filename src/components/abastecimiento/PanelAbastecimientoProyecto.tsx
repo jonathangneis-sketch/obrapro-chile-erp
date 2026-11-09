@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { getSolicitudes } from "@/lib/repositories/solicitudesRepository";
 import type { OrdenCompra, SolicitudMaterial } from "@/types/abastecimiento";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface Contadores {
   solicitudesPendientes: number;
@@ -157,7 +158,7 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
             </div>
           )}
 
-          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-default)] overflow-hidden">
+          <B2BPanel className="overflow-hidden">
             <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
               <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
                 <Box size={16} className="text-[var(--text-muted)]" />
@@ -205,12 +206,12 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
                 </div>
               )}
             </div>
-          </div>
+          </B2BPanel>
         </div>
 
         {/* STATUS PANEL */}
         <div className="space-y-6 min-w-0">
-          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-default)] p-5">
+          <B2BPanel relleno="normal">
             <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest mb-4">
               Estado de Compras
             </h3>
@@ -235,7 +236,7 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
                 </Link>
               ))}
             </div>
-          </div>
+          </B2BPanel>
         </div>
       </div>
     </div>

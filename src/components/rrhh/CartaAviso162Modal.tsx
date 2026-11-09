@@ -9,6 +9,7 @@
  *  3. POST /api/rrhh/cartas-aviso/{id} → genera el PDF y lo devuelve.
  *  4. PDF se abre en nueva pestaña.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState } from "react";
 import { AlertTriangle, ChevronDown } from "lucide-react";
 import { B2BModal } from "@/components/b2b/B2BModal";
@@ -130,7 +131,7 @@ export default function CartaAviso162Modal({
     } catch (error) {
       ventana?.close();
       toast.error(
-        error instanceof Error ? error.message : "Error al generar la carta",
+        mensajeErrorUsuario(error, "Error al generar la carta"),
       );
     } finally {
       setGuardando(false);

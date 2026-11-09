@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState } from "react";
 import { OrdenCompra } from "@/types/abastecimiento";
 import {
@@ -70,7 +71,7 @@ export default function BandejaAprobacionesPage({
       },
       // Sin este callback un error de permisos/red dejaba "Cargando bandeja..." para siempre.
       (e) => {
-        setErrorCarga(e.message || "No se pudo cargar la bandeja de aprobaciones");
+        setErrorCarga(mensajeErrorUsuario(e, "No se pudo cargar la bandeja de aprobaciones"));
         setLoading(false);
       },
     );
@@ -113,7 +114,7 @@ export default function BandejaAprobacionesPage({
       setModalOpen(false);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Error al procesar la OC",
+        mensajeErrorUsuario(error, "Error al procesar la OC"),
         { id: toastId },
       );
     } finally {

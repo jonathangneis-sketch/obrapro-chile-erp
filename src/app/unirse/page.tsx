@@ -247,7 +247,7 @@ function UnirseContenido() {
     : DEFAULT_ROL_INFO;
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4">
+    <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4">
       <Toaster theme="dark" />
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#1a110a] via-black to-black" />
 
@@ -285,7 +285,7 @@ function UnirseContenido() {
             estado === "usada" ||
             estado === "error") && (
             <div className="py-6 flex flex-col items-center gap-4 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center">
+              <div className="w-14 h-14 bg-[var(--bg-elevated)] border border-[var(--status-error)] text-[var(--status-error)] flex items-center justify-center">
                 <AlertTriangle size={28} strokeWidth={1.5} />
               </div>
               <div>
@@ -319,7 +319,7 @@ function UnirseContenido() {
           {(estado === "lista" || estado === "uniendo") && inv && (
             <div className="flex flex-col items-center gap-6 text-center">
               {/* Icono de la empresa */}
-              <div className="w-16 h-16 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] flex items-center justify-center">
+              <div className="w-16 h-16 bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] flex items-center justify-center">
                 <Building2 size={32} strokeWidth={1.5} />
               </div>
 
@@ -335,7 +335,7 @@ function UnirseContenido() {
 
               {/* Tarjeta del rol */}
               <div
-                className="w-full rounded-2xl p-4 border text-left"
+                className="w-full p-4 border text-left"
                 style={{
                   background: `${rolInfo.color}10`,
                   borderColor: `${rolInfo.color}30`,
@@ -343,7 +343,7 @@ function UnirseContenido() {
               >
                 <div className="flex items-center gap-3 mb-3">
                   <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0"
+                    className="w-10 h-10 flex items-center justify-center text-[var(--bg-surface)] flex-shrink-0"
                     style={{ background: rolInfo.color }}
                   >
                     {rolInfo.icon}
@@ -367,7 +367,7 @@ function UnirseContenido() {
                   {rolInfo.modulos.map((m) => (
                     <span
                       key={m}
-                      className="text-xs px-2 py-0.5 rounded-full font-medium"
+                      className="text-xs px-2 py-0.5 font-medium"
                       style={{
                         background: `${rolInfo.color}20`,
                         color: rolInfo.color,
@@ -383,7 +383,7 @@ function UnirseContenido() {
               {!user ? (
                 <button
                   onClick={() => void signInWithGoogle()}
-                  className="w-full h-[52px] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium rounded-xl flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-all text-sm border border-white/10"
+                  className="w-full h-[52px] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-all text-sm border border-white/10"
                 >
                   <LogIn size={18} />
                   Inicia sesión para aceptar
@@ -392,7 +392,7 @@ function UnirseContenido() {
                 <button
                   onClick={() => void handleUnirse()}
                   disabled={estado === "uniendo"}
-                  className="w-full h-[52px] bg-[var(--accent)] hover:opacity-90 text-white font-bold uppercase tracking-wide rounded-xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 disabled:pointer-events-none text-sm"
+                  className="w-full h-[52px] bg-[var(--accent)] hover:opacity-90 text-[var(--bg-surface)] font-bold uppercase tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 disabled:pointer-events-none text-sm"
                 >
                   {estado === "uniendo" ? (
                     <Loader2 className="animate-spin" size={20} />
@@ -416,7 +416,7 @@ export default function UnirsePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg-base)]">
+        <div className="min-h-dvh w-full flex items-center justify-center bg-[var(--bg-base)]">
           <Loader2 className="animate-spin text-[var(--accent)]" size={32} />
         </div>
       }

@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
@@ -9,6 +10,7 @@ import { Loader2, CheckCircle2, Clock, FileText, Download, Mail } from "lucide-r
 import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 export default function TabContratos({ trabajadorId }: { trabajadorId: string }) {
   const { sesion } = useAuth();
@@ -55,7 +57,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
       }
     } catch (error) {
       ventana?.close();
-      toast.error(error instanceof Error ? error.message : "Error al generar contrato");
+      toast.error(mensajeErrorUsuario(error, "Error al generar contrato"));
     } finally {
       setGenerandoId(null);
     }
@@ -71,7 +73,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
       if (!res.ok) throw new Error((data as { error?: string }).error || "No se pudo enviar el aviso");
       toast.success((data as { mensaje?: string }).mensaje ?? "Aviso enviado al trabajador.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo enviar el aviso");
+      toast.error(mensajeErrorUsuario(error, "No se pudo enviar el aviso"));
     } finally {
       setNotificandoId(null);
     }
@@ -99,7 +101,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
         
         <h4 className="text-sm font-bold text-[var(--text-primary)] uppercase mb-2 tracking-wider">CONTRATOS ({contratos.length})</h4>
         
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden shadow-sm">
+        <B2BPanel className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">
               <thead className="bg-[var(--bg-base)]/80 border-b border-[var(--border-default)]">
@@ -194,7 +196,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                 : `Mostrando ${contratos.length} de ${contratos.length} registros`}
             </div>
           </div>
-        </div>
+        </B2BPanel>
       </div>
     </div>
   );

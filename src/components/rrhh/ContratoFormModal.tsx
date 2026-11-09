@@ -35,6 +35,7 @@ import {
 } from "@/lib/domain/hr/contratoReglas";
 import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface Props {
   isOpen: boolean;
@@ -464,7 +465,7 @@ export default function ContratoFormModal({
                 1. Datos del Empleador
               </h3>
             </div>
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <B2BPanel relleno="normal" className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   Razón Social
@@ -534,7 +535,7 @@ export default function ContratoFormModal({
                   className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--status-info)]"
                 />
               </div>
-            </div>
+            </B2BPanel>
           </section>
 
           {/* 2. DATOS TRABAJADOR */}
@@ -1147,7 +1148,7 @@ export default function ContratoFormModal({
                 7. Cláusulas Especiales
               </h3>
             </div>
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 space-y-5">
+            <B2BPanel relleno="normal" className="space-y-5">
               <div className="flex gap-6">
                 <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-[var(--text-primary)]">
                   <input
@@ -1180,7 +1181,7 @@ export default function ContratoFormModal({
                   className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"
                 ></textarea>
               </div>
-            </div>
+            </B2BPanel>
           </section>
 
           {/* 8. ESTADO */}
@@ -1201,7 +1202,7 @@ export default function ContratoFormModal({
                 <option value="vigente">Vigente (Aprobado)</option>
               </select>
             </div>
-            <div className="mt-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4 flex items-start gap-4">
+            <B2BPanel relleno="normal" className="mt-4 flex items-start gap-4">
               <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0 mt-0.5">
                 <AlertCircle size={16} />
               </div>
@@ -1216,7 +1217,7 @@ export default function ContratoFormModal({
                   trabajador.
                 </p>
               </div>
-            </div>
+            </B2BPanel>
           </section>
         </div>
       </form>

@@ -569,7 +569,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                     targetElementId="f29-report-container"
                     filename={`F29_${mesCorte}.pdf`}
                     label="Exportar Borrador F29"
-                    className="bg-[var(--primary)] hover:opacity-90 text-[var(--bg-surface)] border-transparent rounded-lg px-6 py-3"
+                    className="bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] border-transparent px-6 py-3"
                   />
                 </div>
               </div>

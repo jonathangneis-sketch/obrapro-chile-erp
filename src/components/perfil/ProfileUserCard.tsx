@@ -158,7 +158,7 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
             if(onEdit) onEdit();
             handleUploadClick();
         }}
-        className="w-full max-w-[200px] py-3 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl font-bold transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
+        className="w-full max-w-[200px] py-3 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold transition-all disabled:opacity-50"
         disabled={isUploading}
       >
         {isUploading ? "Subiendo..." : "Subir Foto"}

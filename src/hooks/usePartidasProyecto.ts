@@ -7,6 +7,7 @@
  * no un adorno.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useEffect, useState } from "react";
 import {
   presupuestoMaestroService,
@@ -42,7 +43,7 @@ export function usePartidasProyecto(proyectoId: string | null | undefined): {
         );
       })
       .catch((e) => {
-        if (!cancelado) setError((e as Error).message || "No se pudieron cargar las partidas");
+        if (!cancelado) setError(mensajeErrorUsuario(e, "No se pudieron cargar las partidas"));
       })
       .finally(() => {
         if (!cancelado) setLoading(false);

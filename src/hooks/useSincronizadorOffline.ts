@@ -7,6 +7,7 @@
  * y procesar automáticamente la cola de marcajes sin señal cuando se recupera la red.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   contarPendientesOffline,
@@ -141,7 +142,7 @@ export function useSincronizadorOffline({
           }
         } catch (err) {
           // Error de red (sigue sin conexión real)
-          const msj = err instanceof Error ? err.message : "Error de red";
+          const msj = mensajeErrorUsuario(err, "Error de red");
           await registrarFalloSincronizacion(marca.id, msj);
           fallidos += 1;
           break; // Frenar el bucle si no hay conectividad real

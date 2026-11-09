@@ -25,6 +25,8 @@ import {
 } from "@/lib/domain/hr/contratoReglas";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import ContratoFormModal from "@/components/rrhh/ContratoFormModal";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export default function ContratosPage() {
   /**
@@ -244,16 +246,16 @@ export default function ContratosPage() {
           descripcion="Gestión documental, contratos laborales y anexos legales."
           className="!mb-0"
           acciones={
-            <button
+            <B2BButton
               onClick={() => {
                 setSelectedTrabajadorId(undefined);
                 setModalOpen(true);
               }}
-              className="inline-flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
+              className="shrink-0"
             >
               <FileSignature size={18} aria-hidden />
               Crear Contrato
-            </button>
+            </B2BButton>
           }
         />
 
@@ -264,7 +266,7 @@ export default function ContratosPage() {
         ) : (
           <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
             {/* PANEL 1: ONBOARDING Y FIRMAS PENDIENTES */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+            <B2BPanel className="overflow-hidden flex flex-col h-[600px]">
               <div className="p-4 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
                 <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <PenTool size={18} className="text-[var(--status-warning)]" />{" "}
@@ -309,23 +311,23 @@ export default function ContratosPage() {
                           <Clock size={14} /> Quedan {req.diasRestantes} días
                         </div>
                       )}
-                      <button
+                      <B2BButton
                         onClick={() => {
                           setSelectedTrabajadorId(req.id);
                           setModalOpen(true);
                         }}
-                        className="block w-full mt-2 text-xs font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-1.5 rounded-lg hover:scale-105 transition-transform"
+                        tamano="sm" className="block w-full mt-2"
                       >
                         Firmar Documento
-                      </button>
+                      </B2BButton>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </B2BPanel>
 
             {/* PANEL 2: VENCIMIENTOS PLAZO FIJO */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+            <B2BPanel className="overflow-hidden flex flex-col h-[600px]">
               <div className="p-4 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)] shrink-0">
                 <h3 className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <FileWarning
@@ -394,7 +396,7 @@ export default function ContratosPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </B2BPanel>
 
             {/* PANEL 3: ALERTA LEGAL — CONVERSIÓN A INDEFINIDO (Art. 159 N°4) */}
             <div className="bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
@@ -459,17 +461,17 @@ export default function ContratosPage() {
                     <p className="text-[11.5px] text-[var(--text-secondary)]">
                       {item.evaluacion.mensaje}
                     </p>
-                    <button
+                    <B2BButton
                       onClick={() =>
                         router.push(`/dashboard/rrhh/trabajadores/${item.id}`)
                       }
-                      className="w-full flex items-center justify-center gap-1.5 text-xs font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] py-1.5 rounded-lg hover:scale-[1.02] transition-transform"
+                      tamano="sm" className="w-full flex"
                     >
                       <RefreshCw size={12} />
                       {item.yaConvertido
                         ? "Formalizar como Indefinido"
                         : "Renovar antes del límite"}
-                    </button>
+                    </B2BButton>
                   </div>
                 ))}
               </div>

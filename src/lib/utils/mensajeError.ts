@@ -24,13 +24,22 @@ export function mensajeErrorUsuario(
   if (codigo === "unavailable" || /network|Failed to fetch|offline/i.test(texto)) {
     return "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.";
   }
-  if (codigo === "unauthenticated" || /token|sesión expir/i.test(texto)) {
+  if (
+    codigo === "unauthenticated" ||
+    /sesión expir|id-token|token.*(expir|inválid|invalid)/i.test(texto)
+  ) {
     return "Tu sesión expiró. Vuelve a entrar.";
   }
   if (codigo === "already-exists") {
     return "Ese registro ya existe.";
   }
+  // Errores del SDK o internos (nombre de colección, argumentos, "CRITICAL:")
+  // nunca llegan a la pantalla: se muestra el mensaje por defecto.
+  const esTecnico =
+    (err instanceof Error && err.name === "FirebaseError") ||
+    /^(?:[a-z]+\/[a-z-]+|invalid-argument|failed-precondition|not-found|internal|unknown|aborted|cancelled|data-loss|deadline-exceeded|resource-exhausted|out-of-range|unimplemented)$/.test(codigo) ||
+    /^[A-Z_]+:|@ L\d+|FirebaseError|Expected first argument|CollectionReference|DocumentReference|undefined is not|Cannot read propert|is not a function|CRITICAL/i.test(texto);
   // Mensajes propios de ObraPro (en español, pensados para el usuario) se respetan.
-  if (texto && !/^[A-Z_]+:|@ L\d+|FirebaseError/i.test(texto)) return texto;
+  if (texto && !esTecnico) return texto;
   return porDefecto;
 }

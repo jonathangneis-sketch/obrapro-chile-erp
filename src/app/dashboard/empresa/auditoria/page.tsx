@@ -162,7 +162,7 @@ function AuditoriaModule() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] flex-shrink-0"
         >
           {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           {showForm ? "Cancelar" : "Nueva Auditoría"}
@@ -231,7 +231,7 @@ function AuditoriaModule() {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Guardar Auditoría

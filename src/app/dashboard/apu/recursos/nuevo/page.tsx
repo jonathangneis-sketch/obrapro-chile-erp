@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,7 +43,7 @@ export default function NuevoRecursoPage() {
       toast.success("Recurso guardado en el Maestro.");
       router.push("/dashboard/apu");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Error al guardar");
+      toast.error(mensajeErrorUsuario(error, "Error al guardar"));
     } finally {
       setSaving(false);
     }

@@ -295,7 +295,7 @@ export default function CRMPipelinePage() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setShowForm(true)}
-            className="flex shrink-0 items-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
+            className="flex shrink-0 items-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] transition-all"
           >
             <Plus size={16} aria-hidden />
             Nueva Oportunidad
@@ -455,7 +455,7 @@ export default function CRMPipelinePage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className={`px-8 py-3 rounded-full font-bold text-[13px] text-[var(--bg-surface)] bg-[var(--primary)] shadow-lg shadow-[var(--primary)]/20 transition-all ${
+                  className={`px-8 py-3 font-bold text-[13px] text-[var(--bg-surface)] bg-[var(--text-primary)] transition-all ${
                     saving
                       ? "opacity-70 cursor-not-allowed"
                       : "hover:-translate-y-0.5"

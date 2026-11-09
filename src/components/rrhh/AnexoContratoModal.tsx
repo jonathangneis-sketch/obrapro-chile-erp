@@ -9,6 +9,7 @@
  *  3. POST /api/rrhh/contratos/anexos/{id} → genera el PDF y lo devuelve.
  *  4. El PDF se abre en una nueva pestaña.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState } from "react";
 import { FileSignature, ChevronDown } from "lucide-react";
 import { B2BModal } from "@/components/b2b/B2BModal";
@@ -147,7 +148,7 @@ export default function AnexoContratoModal({
     } catch (error) {
       ventana?.close();
       toast.error(
-        error instanceof Error ? error.message : "Error al generar el anexo",
+        mensajeErrorUsuario(error, "Error al generar el anexo"),
       );
     } finally {
       setGuardando(false);

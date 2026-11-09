@@ -19,6 +19,7 @@
  *   </button>
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useCallback } from "react";
 import { auth } from "@/lib/firebase";
 
@@ -95,7 +96,7 @@ export function useMemoExport(
         URL.revokeObjectURL(url);
         return true;
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Error de conexión";
+        const msg = mensajeErrorUsuario(e, "Error de conexión");
         setExportError(msg);
         return false;
       } finally {

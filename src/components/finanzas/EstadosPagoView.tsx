@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
@@ -418,7 +419,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       // Un fallo silencioso aquí hace que el usuario crea que aprobó el pago
       // cuando no ocurrió — se avisa siempre y NO se toca el estado local.
       console.error(err);
-      const msg = err instanceof Error ? err.message : "";
+      const msg = mensajeErrorUsuario(err, "");
       if (msg.includes("ComplianceError")) {
         toast.error(msg.replace("ComplianceError: ", ""));
       } else {

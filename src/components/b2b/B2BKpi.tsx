@@ -52,7 +52,7 @@ export function B2BKpi({
         )}
       </div>
 
-      <div className="mt-4 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+      <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 @xl:mt-4">
         <span className="min-w-0 max-w-full break-words font-mono text-[clamp(22px,9cqi,32px)] font-black leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
           {valor}
         </span>
@@ -66,7 +66,7 @@ export function B2BKpi({
       {nota && (
         <p
           className={cn(
-            "mt-3 font-mono text-[10.5px] uppercase tracking-wide",
+            "mt-2 font-mono text-[10.5px] uppercase tracking-wide @xl:mt-3",
             alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
           )}
         >

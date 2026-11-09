@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
 import { B2BModal, B2BButton } from "@/components/b2b";
 import { FilePlus2, Loader2, AlertCircle } from "lucide-react";
@@ -81,7 +82,7 @@ export function ModalNuevoAdicional({
         setErrorForm(res.error || "Error al crear adicional.");
       }
     } catch (err) {
-      setErrorForm(err instanceof Error ? err.message : "Error inesperado.");
+      setErrorForm(mensajeErrorUsuario(err, "Error inesperado."));
     } finally {
       setGuardando(false);
     }

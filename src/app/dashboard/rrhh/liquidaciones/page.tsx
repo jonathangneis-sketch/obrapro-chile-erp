@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, {
   useEffect,
   useRef,
@@ -89,6 +90,7 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const hrRepo = new HRRepository();
 
@@ -599,7 +601,7 @@ function LiquidacionesInner() {
           : "Período reabierto exitosamente",
       );
     } catch (err: any) {
-      toast.error("Error al cambiar estado del período: " + err.message);
+      toast.error(mensajeErrorUsuario(err, "No se pudo cambiar el estado del período."));
     }
   };
 
@@ -1357,7 +1359,7 @@ function LiquidacionesInner() {
         );
         fallidos.push({
           trabajador: t.nombre,
-          motivo: err instanceof Error ? err.message : "Error desconocido",
+          motivo: mensajeErrorUsuario(err, "Error desconocido"),
         });
       }
     }
@@ -1544,7 +1546,7 @@ function LiquidacionesInner() {
         console.error(`[Liquidaciones] Fallo CSV para ${t.nombre}:`, err);
         fallidos.push({
           trabajador: t.nombre,
-          motivo: err instanceof Error ? err.message : "Error desconocido",
+          motivo: mensajeErrorUsuario(err, "Error desconocido"),
         });
       }
     }
@@ -1610,20 +1612,20 @@ function LiquidacionesInner() {
         descripcion="Cálculo y archivo de liquidaciones · Normativa laboral chilena"
         acciones={
           <>
-            <button
+            <B2BButton variant="outline"
               disabled={periodoCerrado}
               onClick={() => requirePro(() => setShowImportCSV(true), "pro")}
-              className="flex items-center justify-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex"
             >
               <Upload size={16} /> Importar CSV
-            </button>
-            <button
+            </B2BButton>
+            <B2BButton variant="outline"
               disabled={periodoCerrado || enviandoLote || liquidacionesEnFiltro.length === 0}
               onClick={() =>
                 requirePro(() => handleEnviarTodas(filtroPeriodo), "pro")
               }
               title="Genera el PDF oficial de cada liquidación del periodo y lo envía al correo de cada trabajador"
-              className="flex items-center justify-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex"
             >
               {enviandoLote ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -1631,24 +1633,24 @@ function LiquidacionesInner() {
                 <Send size={16} />
               )}{" "}
               Enviar todas
-            </button>
-            <button
+            </B2BButton>
+            <B2BButton variant="outline"
               disabled={periodoCerrado}
               onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
-              className="flex items-center justify-center gap-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] hover:bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex"
             >
               <CheckCircle2 size={16} /> Pre-cierre
-            </button>
-            <button
+            </B2BButton>
+            <B2BButton
               disabled={periodoCerrado}
               onClick={() => {
                 setShowModal(true);
                 setForm(emptyForm);
               }}
-              className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] px-5 py-2.5 text-[13px] font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex"
             >
               <Plus size={16} strokeWidth={2.5} /> Nueva Liquidación
-            </button>
+            </B2BButton>
           </>
         }
       />
@@ -1658,9 +1660,9 @@ function LiquidacionesInner() {
       )}
 
       {/* FILTROS NAV BAR */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center shadow-sm">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center">
         <div className="flex flex-wrap items-center gap-3 w-full @5xl:w-auto">
-          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
+          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2">
             <Filter size={14} className="text-[var(--text-muted)]" />
             <input
               type="month"
@@ -1671,7 +1673,7 @@ function LiquidacionesInner() {
           </div>
           <button
             onClick={() => requirePro(handleToggleCierrePeriodo, "pro")}
-            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold transition-all ${
+            className={`flex items-center gap-2 px-3 py-2 border text-[13px] font-bold transition-colors ${
               periodoCerrado
                 ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)]"
                 : "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
@@ -1680,7 +1682,7 @@ function LiquidacionesInner() {
             {periodoCerrado ? <Lock size={14} /> : <Unlock size={14} />}
             {periodoCerrado ? "Período Cerrado" : "Período Abierto"}
           </button>
-          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
+          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2">
             <select
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value as "todas" | EstadoLiquidacion)}
@@ -1767,16 +1769,16 @@ function LiquidacionesInner() {
             trabajadores de una vez.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
-            <button
+            <B2BButton
               disabled={periodoCerrado}
               onClick={() => {
                 setShowModal(true);
                 setForm({ ...emptyForm, periodo: filtroPeriodo });
               }}
-              className="px-6 py-2.5 text-sm font-bold bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl hover:brightness-110 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              
             >
               Nueva liquidación
-            </button>
+            </B2BButton>
             <button
               disabled={periodoCerrado}
               onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
@@ -1821,9 +1823,9 @@ function LiquidacionesInner() {
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center font-bold text-[13px] text-[var(--text-secondary)] shadow-inner">
+                        <B2BPanel className="w-9 h-9 flex items-center justify-center font-bold text-[13px] text-[var(--text-secondary)]">
                           {item.trabajadorNombre.charAt(0)}
-                        </div>
+                        </B2BPanel>
                         <div>
                           <p className="text-[13px] font-bold text-[var(--text-primary)]">
                             {item.trabajadorNombre}
@@ -1848,7 +1850,7 @@ function LiquidacionesInner() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button
+                        <B2BButton
                           onClick={() =>
                             requirePro(() => handleEmitir(item), "pro")
                           }
@@ -1862,7 +1864,7 @@ function LiquidacionesInner() {
                               ? "Ya firmada por el trabajador: para corregir, emite un documento nuevo"
                               : "Genera el PDF oficial y se lo envía al trabajador"
                           }
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                          tamano="sm" className="flex"
                         >
                           {emitiendo === item.id ? (
                             <Loader2 size={14} className="animate-spin" />
@@ -1870,7 +1872,7 @@ function LiquidacionesInner() {
                             <Send size={14} />
                           )}
                           {item.pdfStoragePath ? "Reenviar" : "Emitir y enviar"}
-                        </button>
+                        </B2BButton>
                         {item.estado === "emitida" && (
                           <button
                             onClick={() =>

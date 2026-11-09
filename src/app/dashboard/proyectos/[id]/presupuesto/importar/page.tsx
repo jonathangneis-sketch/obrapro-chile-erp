@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { toast } from "sonner";
 import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -10,6 +11,8 @@ import { DropzoneCSV } from "@/components/proyectos/presupuesto/DropzoneCSV";
 import { MappingWizard } from "@/components/proyectos/presupuesto/MappingWizard";
 import { ValidationGrid } from "@/components/proyectos/presupuesto/ValidationGrid";
 import { useImportadorPresupuesto } from "@/hooks/useImportadorPresupuesto";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export default function ImportadorPresupuestoPage() {
   const params = useParams();
@@ -45,7 +48,7 @@ export default function ImportadorPresupuestoPage() {
     } catch (error) {
       console.error(error);
       toast.error(
-        error instanceof Error ? error.message : "No se pudo leer el archivo.",
+        mensajeErrorUsuario(error, "No se pudo leer el archivo."),
       );
     }
   };
@@ -61,7 +64,7 @@ export default function ImportadorPresupuestoPage() {
     } catch (error) {
       console.error(error);
       toast.error(
-        error instanceof Error ? error.message : "Hubo un error al importar.",
+        mensajeErrorUsuario(error, "Hubo un error al importar."),
       );
     }
   };
@@ -130,30 +133,30 @@ export default function ImportadorPresupuestoPage() {
             </h2>
 
             <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.aCrear.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Nuevas
                 </p>
-              </div>
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.aActualizar.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Actualizadas
                 </p>
-              </div>
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.sinCambios.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Sin cambios
                 </p>
-              </div>
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.aRetirar.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Faltan en el archivo
                 </p>
-              </div>
+              </B2BPanel>
             </div>
 
             {/* Lo que el usuario DEBE saber antes de confirmar */}
@@ -232,13 +235,13 @@ export default function ImportadorPresupuestoPage() {
             </div>
 
             <div className="mt-8 flex justify-end">
-              <button
+              <B2BButton
                 onClick={handleImportar}
                 disabled={
                   isProcessing ||
                   plan.aCrear.length + plan.aActualizar.length === 0
                 }
-                className="flex items-center gap-2 px-8 py-3.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                tamano="lg" className="flex"
               >
                 {isProcessing ? (
                   <>
@@ -269,7 +272,7 @@ export default function ImportadorPresupuestoPage() {
                     <CheckCircle2 size={16} /> Aplicar · {resumenPlan}
                   </>
                 )}
-              </button>
+              </B2BButton>
             </div>
           </motion.section>
         )}

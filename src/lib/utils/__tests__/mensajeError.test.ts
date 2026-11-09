@@ -15,4 +15,15 @@ describe("mensajeErrorUsuario", () => {
     expect(mensajeErrorUsuario(new Error("FirebaseError: internal"), "x")).toBe("x");
     expect(mensajeErrorUsuario("raro", "x")).toBe("x");
   });
+  it("no deja pasar mensajes del SDK ni errores internos a la pantalla", () => {
+    const sdk = Object.assign(new Error("Expected first argument to collection() to be a CollectionReference"), { name: "FirebaseError" });
+    expect(mensajeErrorUsuario(sdk, "x")).toBe("x");
+    expect(mensajeErrorUsuario(new Error("CRITICAL: No authenticated user."), "x")).toBe("x");
+    expect(mensajeErrorUsuario(new Error("Cannot read properties of undefined (reading 'id')"), "x")).toBe("x");
+    expect(mensajeErrorUsuario(Object.assign(new Error("The query requires an index"), { code: "failed-precondition" }), "x")).toBe("x");
+  });
+  it("un mensaje propio que menciona «token» ya no se confunde con sesión vencida", () => {
+    expect(mensajeErrorUsuario(new Error("El enlace de cotización no es válido."))).toBe("El enlace de cotización no es válido.");
+    expect(mensajeErrorUsuario(new Error("Token inválido"))).toBe("Tu sesión expiró. Vuelve a entrar.");
+  });
 });

@@ -20,6 +20,7 @@ import {
   ArrowRight,
   TrendingUp,
 } from "lucide-react";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface FilaPresupuesto {
   proyectoId: string;
@@ -119,7 +120,7 @@ function PresupuestosModule() {
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-6">
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        <B2BPanel relleno="amplio">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
               <PieChart size={24} />
@@ -136,8 +137,8 @@ function PresupuestosModule() {
               </p>
             </div>
           </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+        </B2BPanel>
+        <B2BPanel relleno="amplio">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
               <TrendingUp size={24} />
@@ -154,7 +155,7 @@ function PresupuestosModule() {
               </p>
             </div>
           </div>
-        </div>
+        </B2BPanel>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">

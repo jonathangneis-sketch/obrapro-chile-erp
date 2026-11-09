@@ -909,3 +909,26 @@
     text-shadow: none !important;
   }
 }
+
+/* Áreas táctiles: el deslizador nativo mide ~16 px de alto y varios campos y
+   botones sueltos quedaban bajo 24 px. Solo en pantallas táctiles (en escritorio
+   no cambia nada). */
+@media (pointer: coarse) {
+  input[type="range"] {
+    min-height: 2rem;
+  }
+
+  /* Mínimo WCAG 2.5.8 (24 px) para campos y botones en pantalla táctil: las
+     celdas de tabla, filtros en línea e íconos sueltos quedaban en 9–22 px. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]),
+  select,
+  textarea {
+    min-height: 1.5rem;
+  }
+
+  button:not([disabled]),
+  [role="button"] {
+    min-height: 1.5rem;
+    min-width: 1.5rem;
+  }
+}

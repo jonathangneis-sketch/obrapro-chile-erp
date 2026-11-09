@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect } from "react";
@@ -561,7 +562,7 @@ export default function NuevaPartidaAPUModal({
       toast.success("APU Guardado Exitosamente");
       onSave(nuevoApuDB as unknown as APU, apuCore.precioUnitario || 0);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Error al guardar");
+      toast.error(mensajeErrorUsuario(error, "Error al guardar"));
     } finally {
       setSaving(false);
     }

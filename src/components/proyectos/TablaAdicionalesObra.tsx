@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useCallback } from "react";
 import { B2BPanel, B2BButton, B2BBadge } from "@/components/b2b";
 import { Plus, CheckCircle2, XCircle, FileText, ExternalLink, Loader2 } from "lucide-react";
@@ -73,7 +74,7 @@ export function TablaAdicionalesObra({
         toast.error(res.error || "No se pudo actualizar el estado.");
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Error al procesar solicitud.");
+      toast.error(mensajeErrorUsuario(err, "Error al procesar solicitud."));
     } finally {
       setProcesandoId(null);
     }

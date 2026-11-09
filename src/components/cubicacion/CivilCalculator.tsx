@@ -296,7 +296,7 @@ export function CivilCalculator({
                 {onInsert && (
                   <button
                     onClick={() => onInsert(resultado, inputs)}
-                    className="w-full mt-4 bg-[var(--primary)] hover:brightness-110 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
+                    className="w-full mt-4 bg-[var(--text-primary)] hover:opacity-90 text-white font-bold py-2 text-xs flex items-center justify-center gap-2 transition-all"
                   >
                     <Plus size={14} /> Insertar en Planilla
                   </button>

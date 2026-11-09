@@ -1,4 +1,5 @@
 ﻿"use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import {
   formatFechaConOpciones,
@@ -307,7 +308,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       setSubcontratos(dict);
     } catch (error) {
       console.error(error);
-      const msg = error instanceof Error ? error.message : "Error desconocido";
+      const msg = mensajeErrorUsuario(error, "Error desconocido");
       toast.error("Error al cargar subcontratos: " + msg);
     } finally {
       setLoading(false);
@@ -359,7 +360,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
     } catch (error) {
       console.error(error);
       const msg =
-        error instanceof Error ? error.message : "Inténtalo de nuevo.";
+        mensajeErrorUsuario(error, "Inténtalo de nuevo.");
       toast.error("No se pudo registrar el estado de pago. " + msg);
     } finally {
       setSaving(false);
@@ -405,8 +406,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       if (errMsg?.includes("ComplianceError")) {
         setBlockAlert(errMsg);
       } else {
-        const msg =
-          "Error en backend: " + (errMsg || "No se pudo actualizar el estado");
+        const msg = mensajeErrorUsuario(error, "No se pudo actualizar el estado.");
         setBlockAlert(msg);
         toast.error(msg);
       }

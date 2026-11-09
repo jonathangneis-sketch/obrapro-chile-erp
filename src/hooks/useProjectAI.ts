@@ -14,6 +14,7 @@
 
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { auth } from "@/lib/firebase";
 
@@ -285,7 +286,7 @@ export function useProjectAI({ proyectoId }: UseProjectAIOptions) {
         }
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "Error desconocido.");
+        setError(mensajeErrorUsuario(err, "Error desconocido."));
       } finally {
         if (abortRef.current === ctrl) abortRef.current = null;
         setIsLoading(false);

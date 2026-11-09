@@ -1,10 +1,13 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
 import { ShieldCheck, HardHat, Check, Save } from "lucide-react";
 import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import type { Trabajador } from "@/types/rrhh";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface TabEPPProps {
   trabajador: Trabajador;
@@ -57,7 +60,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
       toast.success("Registro de EPP actualizado correctamente", { id: loadingToast });
       onUpdate();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error al guardar EPP", { id: loadingToast });
+      toast.error(mensajeErrorUsuario(e, "Error al guardar EPP"), { id: loadingToast });
     } finally {
       setIsSaving(false);
     }
@@ -67,7 +70,7 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+      <B2BPanel className="overflow-hidden">
         <div className="px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded-xl shrink-0">
@@ -103,17 +106,17 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
           </div>
 
           <div className="mt-8 flex justify-end">
-            <button 
+            <B2BButton 
               onClick={save}
               disabled={isSaving}
-              className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] text-sm font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+              className="flex"
             >
               <Save size={16} />
               {isSaving ? "Guardando..." : "Guardar Registro"}
-            </button>
+            </B2BButton>
           </div>
         </div>
-      </div>
+      </B2BPanel>
     </div>
   );
 }

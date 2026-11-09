@@ -6,6 +6,7 @@ import { Search, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhApplicationService } from "@/lib/services/rrhhApplicationService";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 
@@ -83,7 +84,7 @@ export default function TabRemuneraciones({
         </div>
       </div>
 
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden shadow-sm">
+      <B2BPanel className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-[var(--bg-base)]/80 border-b border-[var(--border-default)]">
@@ -162,7 +163,7 @@ export default function TabRemuneraciones({
             Mostrando {filtered.length} registros
           </div>
         </div>
-      </div>
+      </B2BPanel>
     </div>
   );
 }

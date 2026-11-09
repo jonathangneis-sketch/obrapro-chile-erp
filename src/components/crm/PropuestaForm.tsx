@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
@@ -142,7 +143,7 @@ export function PropuestaForm() {
       );
       router.push("/dashboard/crm");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Error al guardar");
+      toast.error(mensajeErrorUsuario(error, "Error al guardar"));
     } finally {
       setSaving(false);
     }

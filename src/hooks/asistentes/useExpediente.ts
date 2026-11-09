@@ -5,6 +5,7 @@
  * cuota. Toda acción pasa por `expedienteApi` (HTTP); nada toca Firestore.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DocumentoExpediente, MensajeChat } from "@/lib/domain/asistentes/expediente/tipos";
 import {
@@ -66,7 +67,7 @@ export function useExpediente(proyectoId: string, habilitado: boolean) {
         if (cancelado) return;
         if (e instanceof ErrorExpediente && e.codigo === "plan_sin_ia") setEstado("sin_plan");
         else {
-          setErrorCarga(e instanceof Error ? e.message : "No se pudo cargar el expediente.");
+          setErrorCarga(mensajeErrorUsuario(e, "No se pudo cargar el expediente."));
           setEstado("error");
         }
       }
@@ -83,7 +84,7 @@ export function useExpediente(proyectoId: string, habilitado: boolean) {
     try {
       return await accion();
     } catch (e) {
-      if (activo.current) setErrorAccion(e instanceof Error ? e.message : "No se pudo completar la acción.");
+      if (activo.current) setErrorAccion(mensajeErrorUsuario(e, "No se pudo completar la acción."));
       return null;
     } finally {
       if (activo.current) setTrabajando(false);

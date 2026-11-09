@@ -1,69 +1,32 @@
 import Link from "next/link";
+import { ArrowRight, Compass } from "lucide-react";
+import { B2BPanel } from "@/components/b2b";
 
 /**
- * 404 a nivel de toda la app — antes no existía, así que cualquier URL
- * inválida (link roto, typo, marcador viejo) mostraba la página genérica
- * de Next.js, rompiendo la identidad de marca en el primer punto de
- * contacto de un usuario que llega por un link equivocado.
+ * 404 a nivel de toda la app. Antes de existir, cualquier URL inválida (enlace
+ * roto, error de tipeo, marcador viejo) mostraba la página genérica de Next.js.
+ * Misma pantalla y mismo lenguaje que el resto del panel: panel recto, tipografía
+ * de marca y una sola salida clara.
  */
 export default function NotFound() {
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "2rem",
-        background: "var(--bg-base)",
-        color: "var(--text-primary)",
-        textAlign: "center",
-        gap: "1rem",
-      }}
-    >
-      <div
-        style={{
-          fontSize: "13px",
-          fontWeight: 800,
-          letterSpacing: "0.3em",
-          textTransform: "uppercase",
-          color: "var(--accent)",
-        }}
-      >
-        Error 404
-      </div>
-      <h1 style={{ fontSize: "28px", fontWeight: 900, margin: 0 }}>
-        Esta página no existe
-      </h1>
-      <p
-        style={{
-          fontSize: "14px",
-          color: "var(--text-secondary)",
-          maxWidth: 420,
-          lineHeight: 1.6,
-        }}
-      >
-        Revisa el enlace o vuelve al Centro de Operaciones.
-      </p>
-      <Link
-        href="/dashboard"
-        style={{
-          marginTop: "0.5rem",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "8px",
-          padding: "12px 24px",
-          background: "var(--primary)",
-          color: "#fff",
-          borderRadius: "999px",
-          fontWeight: 700,
-          fontSize: "13px",
-          textDecoration: "none",
-        }}
-      >
-        Volver al Dashboard
-      </Link>
+    <div className="flex min-h-dvh items-center justify-center bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
+      <B2BPanel marcas relleno="amplio" className="w-full max-w-[460px] text-center">
+        <Compass aria-hidden size={28} className="mx-auto mb-4 text-[var(--primary)]" />
+        <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+          Error 404
+        </p>
+        <h1 className="mb-3 text-2xl">Esta página no existe</h1>
+        <p className="mb-6 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+          Revisa el enlace o vuelve al Centro de Operaciones.
+        </p>
+        <Link
+          href="/dashboard"
+          className="inline-flex min-h-12 items-center justify-center gap-2 border border-[var(--text-primary)] px-6 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+        >
+          Volver al inicio <ArrowRight size={14} aria-hidden />
+        </Link>
+      </B2BPanel>
     </div>
   );
 }

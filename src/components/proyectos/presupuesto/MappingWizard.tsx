@@ -1,5 +1,6 @@
 import React from 'react';
 import type { MapeoColumnas } from '@/hooks/useImportadorPresupuesto';
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface MappingWizardProps {
   headers: string[];
@@ -21,7 +22,7 @@ export function MappingWizard({ headers, mapeo, onMapeoChange }: MappingWizardPr
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden mt-6">
+    <B2BPanel className="overflow-hidden mt-6">
       <div className="bg-[var(--bg-elevated)] px-6 py-4 border-b border-[var(--border-default)]">
         <h3 className="text-sm font-bold text-[var(--text-primary)]">Mapeo de Columnas</h3>
         <p className="text-xs text-[var(--text-secondary)] mt-1">
@@ -58,6 +59,6 @@ export function MappingWizard({ headers, mapeo, onMapeoChange }: MappingWizardPr
           ))}
         </div>
       </div>
-    </div>
+    </B2BPanel>
   );
 }

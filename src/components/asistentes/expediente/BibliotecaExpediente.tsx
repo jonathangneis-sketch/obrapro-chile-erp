@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ExternalLink, FileText, Loader2, Trash2, Upload } from "lucide-react";
@@ -45,7 +46,7 @@ function TarjetaDocumento({
     try {
       await expedienteApi.abrirArchivo(proyectoId, doc.id);
     } catch (e) {
-      setErrorAbrir(e instanceof Error ? e.message : "No se pudo abrir el PDF.");
+      setErrorAbrir(mensajeErrorUsuario(e, "No se pudo abrir el PDF."));
     } finally {
       setAbriendo(false);
     }

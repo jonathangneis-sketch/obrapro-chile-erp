@@ -106,6 +106,15 @@ export function medir(files) {
     modalesHechosAMano: tsxFueraDelKit.filter((file) => /\bfixed inset-0\b/.test(file.text)).length,
     botonesCrudos: tsxFueraDelKit.reduce((sum, file) => sum + count(file.text, /<button\b/g), 0),
     panelesConRellenoSuelto: withTsx(/<B2BPanel\b[^>]*?className=(?:"|\{`|\{cn\(\s*")[^"`]*?\b(?:p|px|py)-\d/g),
+    // Adaptación a pantallas (nov-2026): letra bajo el mínimo del proyecto (9.5 px)
+    // y cuadrículas de 3+ columnas sin colapsar en el celular. Solo pueden bajar.
+    textoBajo95px: withTsx(/\btext-\[(?:[0-8](?:\.\d+)?|9)px\]/g),
+    cuadriculasSinColapsoMovil: withTsx(/className="(?![^"]*\bgrid-cols-[12]\b)[^"]*(?<![:\w-])grid-cols-(?:[3-9]|1[0-2])\b[^"]*"/g),
+    // Errores técnicos hacia la pantalla (nov-2026): `e.message` crudo en un
+    // setError/toast de la interfaz. Debe pasar por mensajeErrorUsuario().
+    errorTecnicoEnPantalla: files
+      .filter((file) => /src[\\/](?:app[\\/](?:dashboard|portal)|components|hooks|contexts)[\\/]/.test(file.path) && /\.tsx?$/.test(file.path))
+      .reduce((sum, file) => sum + count(file.text, /(?:set[A-Za-z]*Err[A-Za-z]*|toast\.error)\(\s*(?:\([a-z]+ as Error\)|[a-z]+)\.message\b|instanceof Error \? [a-z]+\.message :/g), 0),
     tarjetasAMano: tsxFueraDelKit.reduce(
       (sum, file) => sum + count(file.text, /className="(?=[^"]*\bborder\b)(?=[^"]*bg-\[var\(--bg-surface\)\])[^"]*"/g),
       0,

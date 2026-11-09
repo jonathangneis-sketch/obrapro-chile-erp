@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import {
@@ -109,7 +110,7 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
       setAbierto(false);
       alImportar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo importar el cronograma.");
+      setError(mensajeErrorUsuario(e, "No se pudo importar el cronograma."));
     } finally {
       setImportando(false);
     }

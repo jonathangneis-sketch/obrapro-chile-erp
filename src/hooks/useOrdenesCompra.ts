@@ -4,6 +4,7 @@
 
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
@@ -60,7 +61,7 @@ export function useOrdenesCompra(): UseOrdenesCompraReturn {
     setError(null);
     getOrdenesCompra(orgId, filtros)
       .then(setOrdenes)
-      .catch((e) => setError((e as Error).message))
+      .catch((e) => setError(mensajeErrorUsuario(e)))
       .finally(() => setLoading(false));
   }, [orgId, filtros, rev]);
 

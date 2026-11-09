@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
 import { Send } from "lucide-react";
 import { Aviso, Boton, Tarjeta } from "@/components/portal/ui";
@@ -44,7 +45,7 @@ export function FormularioVacaciones({
       if (!res.ok) throw new Error(cuerpo.error ?? "No se pudo enviar la solicitud. Inténtalo de nuevo.");
       onEnviada(typeof cuerpo.diasCobrados === "number" ? cuerpo.diasCobrados : null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo enviar la solicitud. Inténtalo de nuevo.");
+      setError(mensajeErrorUsuario(err, "No se pudo enviar la solicitud. Inténtalo de nuevo."));
     } finally {
       setEnviando(false);
     }

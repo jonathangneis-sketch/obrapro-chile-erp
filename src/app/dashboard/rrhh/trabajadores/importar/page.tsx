@@ -13,6 +13,7 @@
  * directo desde el archivo.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -39,6 +40,7 @@ import {
   Upload,
   Users,
 } from "lucide-react";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface ErrorFila {
   fila: number;
@@ -140,7 +142,7 @@ export default function ImportarNominaPage() {
       }
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "No se pudo leer el archivo.",
+        mensajeErrorUsuario(err, "No se pudo leer el archivo."),
       );
       limpiar();
     } finally {
@@ -190,7 +192,7 @@ export default function ImportarNominaPage() {
       setResultadoRevision(r);
       toast.success("Revisión lista. No se escribió nada todavía.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo revisar.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo revisar."));
     } finally {
       setRevisando(false);
     }
@@ -214,7 +216,7 @@ export default function ImportarNominaPage() {
       setNombreArchivo("");
       if (inputRef.current) inputRef.current.value = "";
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo importar.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo importar."));
     } finally {
       setImportando(false);
     }
@@ -287,7 +289,7 @@ export default function ImportarNominaPage() {
                 <button
                   type="button"
                   onClick={descargarPlantilla}
-                  className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="ml-auto inline-flex min-h-6 items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <Download size={14} />
                   Descargar plantilla
@@ -436,17 +438,17 @@ export default function ImportarNominaPage() {
                 </label>
 
                 <div className="flex justify-end mt-4">
-                  <button
+                  <B2BButton
                     type="button"
                     onClick={() => void revisar()}
                     disabled={!puedeRevisar || revisando}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                    
                   >
                     {revisando ? (
                       <Loader2 size={15} className="animate-spin" />
                     ) : null}
                     Revisar sin importar
-                  </button>
+                  </B2BButton>
                 </div>
               </section>
             )}
@@ -570,13 +572,13 @@ export default function ImportarNominaPage() {
                       : "."}{" "}
                     Los RUT ya existentes no se duplican.
                   </p>
-                  <button
+                  <B2BButton
                     type="button"
                     onClick={() => void importar()}
                     disabled={
                       importando || (resultadoRevision.aCrear ?? 0) === 0
                     }
-                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                    
                   >
                     {importando ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -584,7 +586,7 @@ export default function ImportarNominaPage() {
                       <CheckCircle2 size={15} />
                     )}
                     Importar {resultadoRevision.aCrear ?? 0} trabajadores
-                  </button>
+                  </B2BButton>
                 </div>
               </section>
             )}

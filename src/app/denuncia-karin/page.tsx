@@ -3,6 +3,7 @@
 import React, { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { Shield, EyeOff, CheckCircle2, Lock, Search } from "lucide-react";
 import { createDenunciaAction, consultarEstadoPublicoAction } from "@/app/actions/leyKarinActions";
 import { auth } from "@/lib/firebase";
@@ -91,40 +92,40 @@ function DenunciaAnonymaContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0f172a] flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-[var(--bg-elevated)] flex items-center justify-center p-4">
       <div className="max-w-xl w-full">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-rose-500/10 rounded-2xl mx-auto flex items-center justify-center mb-4">
-            <Shield className="text-rose-500" size={32} />
+          <div className="w-16 h-16 bg-[var(--text-primary)]/10 mx-auto flex items-center justify-center mb-4">
+            <Shield className="text-[var(--primary)]" size={32} />
           </div>
-          <h1 className="text-2xl font-black text-slate-800 dark:text-white">Canal de Denuncia Segura</h1>
-          <p className="text-slate-500 mt-2 text-sm">Ley Karin (21.643) - Tu privacidad está garantizada.</p>
+          <h1 className="text-2xl font-black text-[var(--text-primary)] ">Canal de Denuncia Segura</h1>
+          <p className="text-[var(--text-secondary)] mt-2 text-sm">Ley Karin (21.643) - Tu privacidad está garantizada.</p>
         </div>
 
         <motion.div 
-          className="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl"
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
         >
+          <B2BPanel relleno="amplio">
           {paso === 'opciones' && (
             <div className="space-y-4">
-              <button onClick={() => setPaso('formulario')} className="w-full flex items-center gap-4 p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors text-left">
-                <div className="w-12 h-12 bg-rose-100 dark:bg-rose-500/20 rounded-full flex items-center justify-center shrink-0">
-                  <EyeOff className="text-rose-500" size={24} />
+              <button onClick={() => setPaso('formulario')} className="w-full flex items-center gap-4 p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)]  hover:opacity-90  transition-colors text-left">
+                <div className="w-12 h-12 bg-[var(--bg-elevated)] flex items-center justify-center shrink-0">
+                  <EyeOff className="text-[var(--primary)]" size={24} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 dark:text-rose-50">Ingresar Denuncia Anónima</h3>
-                  <p className="text-xs text-slate-500 dark:text-rose-200/60 mt-1">Nadie conocerá tu identidad. Obtendrás un código secreto.</p>
+                  <h3 className="font-bold text-[var(--text-primary)] ">Ingresar Denuncia Anónima</h3>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">Nadie conocerá tu identidad. Obtendrás un código secreto.</p>
                 </div>
               </button>
               
-              <button onClick={() => setPaso('seguimiento')} className="w-full flex items-center gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left">
-                <div className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-full flex items-center justify-center shrink-0">
-                  <Search className="text-slate-600 dark:text-slate-300" size={24} />
+              <button onClick={() => setPaso('seguimiento')} className="w-full flex items-center gap-4 p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)]  hover:bg-[var(--bg-elevated)]  transition-colors text-left">
+                <div className="w-12 h-12 bg-[var(--bg-elevated)] flex items-center justify-center shrink-0">
+                  <Search className="text-[var(--text-primary)] " size={24} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-200">Consultar Estado de Denuncia</h3>
-                  <p className="text-xs text-slate-500 mt-1">Usa tu código secreto (KARIN-XXXXX).</p>
+                  <h3 className="font-bold text-[var(--text-primary)] ">Consultar Estado de Denuncia</h3>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">Usa tu código secreto (KARIN-XXXXX).</p>
                 </div>
               </button>
             </div>
@@ -133,11 +134,11 @@ function DenunciaAnonymaContent() {
           {paso === 'seguimiento' && (
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Código Secreto</label>
+                <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Código Secreto</label>
                 <input 
                   type="text" 
                   placeholder="KARIN-2026-XXXXX" 
-                  className="w-full p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 text-slate-900 dark:text-white"
+                  className="w-full p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)]  focus:outline-none focus:ring-2 focus:ring-[var(--primary)] text-[var(--text-primary)] "
                   value={tokenConsulta}
                   onChange={e => setTokenConsulta(e.target.value.toUpperCase())}
                 />
@@ -145,26 +146,26 @@ function DenunciaAnonymaContent() {
               <button 
                 onClick={handleConsultar}
                 disabled={loading || !tokenConsulta}
-                className="w-full py-4 rounded-xl font-bold bg-slate-800 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 disabled:opacity-50 transition-opacity"
+                className="w-full py-4 font-bold bg-[var(--text-primary)] text-[var(--bg-surface)]  hover:opacity-90 disabled:opacity-50 transition-opacity"
               >
                 {loading ? 'Buscando...' : 'Consultar Estado'}
               </button>
               {estadoPublico && (
-                <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl mt-4">
-                  <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-1">Estado de tu denuncia</div>
-                  <div className="text-lg font-black text-slate-800 dark:text-slate-200">{estadoPublico.replace('_', ' ').toUpperCase()}</div>
+                <div className="p-4 bg-[var(--bg-elevated)] border border-[var(--status-success)]  mt-4">
+                  <div className="text-xs font-bold text-[var(--status-success)] uppercase tracking-widest mb-1">Estado de tu denuncia</div>
+                  <div className="text-lg font-black text-[var(--text-primary)] ">{estadoPublico.replace('_', ' ').toUpperCase()}</div>
                 </div>
               )}
-              <button onClick={() => setPaso('opciones')} className="w-full text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-center font-bold">Volver atrás</button>
+              <button onClick={() => setPaso('opciones')} className="w-full text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-center font-bold">Volver atrás</button>
             </div>
           )}
 
           {paso === 'formulario' && (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Tipo de Denuncia</label>
+                <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Tipo de Denuncia</label>
                 <select 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                  className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] "
                   value={formData.tipo}
                   onChange={e => setFormData({...formData, tipo: e.target.value})}
                   required
@@ -176,51 +177,52 @@ function DenunciaAnonymaContent() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Nombre del Denunciado</label>
-                  <input type="text" required className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" value={formData.denunciadoNombre} onChange={e => setFormData({...formData, denunciadoNombre: e.target.value})} />
+                  <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Nombre del Denunciado</label>
+                  <input type="text" required className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.denunciadoNombre} onChange={e => setFormData({...formData, denunciadoNombre: e.target.value})} />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Cargo/Área</label>
-                  <input type="text" required className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" value={formData.denunciadoCargo} onChange={e => setFormData({...formData, denunciadoCargo: e.target.value})} />
+                  <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Cargo/Área</label>
+                  <input type="text" required className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.denunciadoCargo} onChange={e => setFormData({...formData, denunciadoCargo: e.target.value})} />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Relato de los hechos</label>
-                <textarea required rows={4} className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})}></textarea>
+                <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Relato de los hechos</label>
+                <textarea required rows={4} className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})}></textarea>
               </div>
-              <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl flex items-start gap-3">
-                <Lock size={16} className="text-slate-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-slate-500 leading-relaxed">
+              <div className="bg-[var(--bg-elevated)] p-4 flex items-start gap-3">
+                <Lock size={16} className="text-[var(--text-muted)] mt-0.5 shrink-0" />
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   Tus datos de conexión están encriptados. Ningún supervisor ni jefatura podrá acceder a la identidad de este reporte. Llegará directamente al equipo central de RRHH/Gerencia encargado de la Ley Karin.
                 </p>
               </div>
-              <button disabled={loading} type="submit" className="w-full py-4 rounded-xl font-bold bg-rose-500 text-white hover:bg-rose-600 disabled:opacity-50 transition-colors">
+              <button disabled={loading} type="submit" className="w-full py-4 font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] hover:bg-[var(--text-primary)] disabled:opacity-50 transition-colors">
                 {loading ? 'Enviando de forma segura...' : 'Enviar Denuncia Confidencial'}
               </button>
-              <button type="button" onClick={() => setPaso('opciones')} className="w-full text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-center font-bold">Cancelar</button>
+              <button type="button" onClick={() => setPaso('opciones')} className="w-full text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-center font-bold">Cancelar</button>
             </form>
           )}
 
           {paso === 'exito' && (
             <div className="text-center py-6">
-              <CheckCircle2 size={64} className="text-emerald-500 mx-auto mb-4" />
-              <h2 className="text-2xl font-black text-slate-800 dark:text-white mb-2">Denuncia Recibida</h2>
-              <p className="text-slate-500 mb-8">Hemos registrado tu caso bajo estrictos protocolos de confidencialidad.</p>
+              <CheckCircle2 size={64} className="text-[var(--status-success)] mx-auto mb-4" />
+              <h2 className="text-2xl font-black text-[var(--text-primary)] mb-2">Denuncia Recibida</h2>
+              <p className="text-[var(--text-secondary)] mb-8">Hemos registrado tu caso bajo estrictos protocolos de confidencialidad.</p>
               
-              <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl mb-8">
-                <p className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Guarda este código secreto:</p>
-                <div className="text-3xl font-black text-rose-500 tracking-wider font-mono bg-rose-50 dark:bg-rose-500/10 py-3 rounded-xl border border-rose-100 dark:border-rose-500/20">
+              <div className="bg-[var(--bg-elevated)] border border-[var(--border-default)]  p-6 mb-8">
+                <p className="text-sm font-bold text-[var(--text-primary)] mb-2">Guarda este código secreto:</p>
+                <div className="text-3xl font-black text-[var(--primary)] tracking-wider font-mono bg-[var(--bg-elevated)] py-3 border border-[var(--border-default)] ">
                   {tokenObtenido}
                 </div>
-                <p className="text-xs text-slate-500 mt-4">Lo necesitarás para consultar si se aplicaron las medidas de resguardo.</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-4">Lo necesitarás para consultar si se aplicaron las medidas de resguardo.</p>
               </div>
 
-              <button onClick={() => setPaso('opciones')} className="px-8 py-3 rounded-full font-bold bg-slate-800 dark:bg-white text-white dark:text-slate-900">
+              <button onClick={() => setPaso('opciones')} className="px-8 py-3 font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] ">
                 Entendido, salir de aquí
               </button>
             </div>
           )}
 
+          </B2BPanel>
         </motion.div>
       </div>
     </div>
@@ -229,7 +231,7 @@ function DenunciaAnonymaContent() {
 
 export default function DenunciaAnonymaPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center p-4">Cargando...</div>}>
+    <Suspense fallback={<div className="min-h-dvh flex items-center justify-center p-4">Cargando...</div>}>
       <DenunciaAnonymaContent />
     </Suspense>
   );

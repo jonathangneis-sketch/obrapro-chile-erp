@@ -105,7 +105,7 @@ function KPI({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col justify-between gap-4 border bg-[var(--bg-surface)] p-5",
+        "flex min-w-0 flex-col justify-between gap-3 border bg-[var(--bg-surface)] p-3 @xl:gap-4 @xl:p-5",
         alerta
           ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
           : "border-[var(--border-default)]",
@@ -126,11 +126,11 @@ function KPI({
           {etiqueta}
         </span>
       </div>
-      <div className="mt-2 min-w-0">
+      <div className="mt-1 min-w-0 @xl:mt-2">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span
             className={cn(
-              "min-w-0 break-words font-mono text-[28px] font-bold leading-none tracking-tighter tabular-nums",
+              "min-w-0 break-words font-mono text-[22px] font-bold leading-none tracking-tighter tabular-nums @xl:text-[28px]",
               alerta ? "text-[var(--primary)]" : "text-[var(--text-primary)]",
             )}
           >
@@ -215,7 +215,7 @@ function AccesoRapido({
     <Link
       href={href}
       className={cn(
-        "flex min-w-0 flex-col items-center justify-center gap-3 border px-2 py-4 text-center transition-colors",
+        "flex min-w-[6.75rem] shrink-0 snap-start flex-col items-center justify-center gap-3 border px-2 py-4 text-center transition-colors @md:min-w-0",
         destacado
           ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]"
           : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--primary)_40%,transparent)]",
@@ -323,9 +323,10 @@ export default function DashboardPage() {
   const flujoDelMes = (ingresosRealesMes || 0) - (totalGastosMes || 0);
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 @xl:px-6 @4xl:px-12 @4xl:py-10">
+    <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 pb-20 @xl:px-6 @4xl:px-12 @4xl:py-10">
       {/* ══ Encabezado ══ */}
       <EncabezadoPagina
+        className="mb-0!"
         seccion="Inicio"
         icono={Box}
         titulo="Centro de operaciones"
@@ -365,7 +366,7 @@ export default function DashboardPage() {
         )}
 
       {/* ══ KPIs ══ */}
-      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4 @5xl:gap-6">
+      <div className="order-1 grid grid-cols-2 gap-3 @xl:gap-4 @5xl:grid-cols-4 @5xl:gap-6">
         <KPI
           etiqueta="Cartera contratada"
           valor={fmtM(presupuestoTotal || 0)}
@@ -418,12 +419,12 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* ══ 01 Capital Humano · 02 Portafolio ══ */}
-      <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-3">
+      {/* ══ 01 Capital Humano · 02 Portafolio ══ (angosto: `contents` + order; lo accionable sube) */}
+      <div className="order-2 grid grid-cols-1 gap-6 @5xl:grid-cols-3 @max-5xl:contents">
         {/* El panel entero se omite si el agregado no está disponible: ver la
             regla del encabezado del archivo. */}
         {asistencia.disponible && (
-          <B2BPanel marcas className="min-w-0 @5xl:col-span-1">
+          <B2BPanel marcas className="min-w-0 @5xl:col-span-1 @max-5xl:order-4">
             <div className="border-b border-[var(--border-subtle)] px-5 py-4">
               <B2BSectionTitle
                 numero="01"
@@ -512,7 +513,7 @@ export default function DashboardPage() {
         <B2BPanel
           marcas
           className={cn(
-            "min-w-0",
+            "min-w-0 @max-5xl:order-5",
             asistencia.disponible ? "@5xl:col-span-2" : "@5xl:col-span-3",
           )}
         >
@@ -621,8 +622,8 @@ export default function DashboardPage() {
       </div>
 
       {/* ══ 03 Finanzas · 04 Requieren acción ══ */}
-      <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-3">
-        <B2BPanel className="min-w-0 @5xl:col-span-2">
+      <div className="order-3 grid grid-cols-1 gap-6 @5xl:grid-cols-3 @max-5xl:contents">
+        <B2BPanel className="min-w-0 @5xl:col-span-2 @max-5xl:order-6">
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle
               numero="03"
@@ -681,7 +682,7 @@ export default function DashboardPage() {
           </div>
         </B2BPanel>
 
-        <B2BPanel marcas className="min-w-0 @5xl:col-span-1">
+        <B2BPanel marcas className="min-w-0 @5xl:col-span-1 @max-5xl:order-2">
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle numero="04" titulo="Requieren acción" />
           </div>
@@ -742,9 +743,9 @@ export default function DashboardPage() {
       </div>
 
       {/* ══ 05 Accesos rápidos ══ */}
-      <div className="space-y-3">
+      <div className="order-4 space-y-3 @max-5xl:order-3">
         <B2BSectionTitle numero="05" titulo="Accesos rápidos" />
-        <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @3xl:grid-cols-5 @7xl:grid-cols-9">
+        <div className="flex snap-x gap-3 overflow-x-auto pb-1 @md:grid @md:grid-cols-3 @md:overflow-visible @md:pb-0 @3xl:grid-cols-5 @7xl:grid-cols-9">
           <AccesoRapido
             destacado
             icono={QrCode}

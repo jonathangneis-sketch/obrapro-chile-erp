@@ -22,6 +22,7 @@
  * sin autenticación.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -46,6 +47,7 @@ import { motion } from "framer-motion";
 import { authFetch } from "@/lib/utils/authFetch";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -267,7 +269,7 @@ export default function FiscalizacionDTPage() {
       );
       toast.success(`LRE ${formatMes(periodoLRE)} generado — listo para subir a Mi DT`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error generando el LRE.");
+      toast.error(mensajeErrorUsuario(e, "Error generando el LRE."));
     } finally {
       setDescargando((p) => ({ ...p, lre: false }));
     }
@@ -298,7 +300,7 @@ export default function FiscalizacionDTPage() {
         toast.success(`Libro de Asistencia exportado${jornadas ? ` (${jornadas} jornadas)` : ""}.`);
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error al generar el XML.");
+      toast.error(mensajeErrorUsuario(e, "Error al generar el XML."));
     } finally {
       setDescargando((p) => ({ ...p, asistencia: false }));
     }
@@ -317,7 +319,7 @@ export default function FiscalizacionDTPage() {
       );
       toast.success("XML de Contrato generado.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error generando XML.");
+      toast.error(mensajeErrorUsuario(e, "Error generando XML."));
     } finally {
       setDescargando((p) => ({ ...p, [c.id]: false }));
     }
@@ -336,7 +338,7 @@ export default function FiscalizacionDTPage() {
       );
       toast.success("XML de Finiquito generado.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error generando XML.");
+      toast.error(mensajeErrorUsuario(e, "Error generando XML."));
     } finally {
       setDescargando((p) => ({ ...p, [f.id]: false }));
     }
@@ -435,10 +437,10 @@ export default function FiscalizacionDTPage() {
               />
             </div>
 
-            <button
+            <B2BButton
               onClick={handleGenerarLRE}
               disabled={descargando.lre}
-              className="h-10 flex items-center gap-2 px-6 rounded-xl bg-[var(--text-primary)] hover:bg-[var(--text-secondary)] text-[var(--bg-surface)] text-[13px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
+              className="flex"
             >
               {descargando.lre ? (
                 <Loader2 aria-hidden size={16} className="animate-spin" />
@@ -446,7 +448,7 @@ export default function FiscalizacionDTPage() {
                 <Download aria-hidden size={16} />
               )}
               Generar y Descargar CSV
-            </button>
+            </B2BButton>
           </div>
 
           {/* Stats post-generación */}
@@ -568,14 +570,14 @@ export default function FiscalizacionDTPage() {
                           {formatFechaCL(c.fechaInicio)}
                         </td>
                         <td className="py-2.5 text-right">
-                          <button
+                          <B2BButton
                             onClick={() => handleExportarContrato(c)}
                             disabled={!!descargando[c.id] || empresaSinRut}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
+                            tamano="sm"
                           >
                             {descargando[c.id] ? <Loader2 aria-hidden size={11} className="animate-spin" /> : <FileText aria-hidden size={11} />}
                             Exportar
-                          </button>
+                          </B2BButton>
                         </td>
                       </tr>
                     ))}

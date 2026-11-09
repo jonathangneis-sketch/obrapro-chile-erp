@@ -33,6 +33,7 @@ import { projectApplicationService } from "@/lib/services/projectApplicationServ
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { BandejaDenunciasKarin } from "@/components/rrhh/BandejaDenunciasKarin";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const TIPOS: { valor: DenunciaKarin["tipo"]; etiqueta: string }[] = [
   { valor: "acoso_laboral", etiqueta: "Acoso Laboral" },
@@ -173,12 +174,12 @@ export default function LeyKarinPage() {
             Trabajo dentro de 3 días hábiles (Ley 21.643). Si eso no ocurre, puedes
             denunciar directamente en la DT.
           </p>
-          <button
+          <B2BButton
             onClick={() => setToken(null)}
-            className="w-full py-3.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold rounded-xl hover:brightness-110 transition-colors"
+            tamano="lg" className="w-full"
           >
             Volver
-          </button>
+          </B2BButton>
         </div>
       </div>
     );
@@ -330,11 +331,11 @@ export default function LeyKarinPage() {
             </p>
 
             <div className="pt-2">
-              <button type="submit" disabled={enviando}
-                className="w-full flex items-center justify-center gap-2 py-4 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl shadow-lg transition-colors disabled:opacity-50">
+              <B2BButton type="submit" disabled={enviando}
+                tamano="lg" className="w-full flex">
                 {enviando ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
                 {enviando ? "Registrando denuncia…" : "Enviar Denuncia"}
-              </button>
+              </B2BButton>
               <p className="text-center text-xs text-[var(--text-muted)] mt-4 flex items-center justify-center gap-1.5">
                 <Lock size={12} />
                 La denuncia queda registrada de forma confidencial y con seguimiento por código.

@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
@@ -252,7 +253,7 @@ export default function MantencionesPage() {
       void fetchData();
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "No se pudo actualizar la mantención.",
+        mensajeErrorUsuario(e, "No se pudo actualizar la mantención."),
       );
     }
   };

@@ -6,7 +6,7 @@ import { ChevronLeft, ShieldCheck, AlertTriangle } from "lucide-react";
 
 export default function TerminosPage() {
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] py-12 px-5">
+    <div className="min-h-dvh bg-[var(--bg-base)] py-12 px-5">
       <div className="max-w-3xl mx-auto">
         <Link
           href="/dashboard"
@@ -16,9 +16,9 @@ export default function TerminosPage() {
           <ChevronLeft size={16} /> Volver a la plataforma
         </Link>
 
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-8 md:p-12 shadow-sm">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-8 md:p-12 ">
           <div className="flex items-center gap-4 mb-6">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
+            <div className="w-12 h-12 bg-[var(--bg-elevated)] text-[var(--text-primary)] flex items-center justify-center">
               <ShieldCheck size={24} />
             </div>
             <div>
@@ -49,12 +49,12 @@ export default function TerminosPage() {
               </p>
             </section>
 
-            <section className="bg-red-500/5 border border-red-500/20 rounded-xl p-5">
-              <h2 className="flex items-center gap-2 text-red-600 font-bold mb-2">
+            <section className="bg-[var(--bg-elevated)] border border-[var(--status-error)] p-5">
+              <h2 className="flex items-center gap-2 text-[var(--status-error)] font-bold mb-2">
                 <AlertTriangle size={18} />
                 2. Exención de Responsabilidad de Cálculo
               </h2>
-              <p className="text-red-900/80 dark:text-red-200/80 mb-3">
+              <p className="text-[var(--text-secondary)] mb-3">
                 El software proporciona cálculos automatizados basados en las
                 fórmulas establecidas en las normativas, sin embargo,{" "}
                 <strong>
@@ -64,7 +64,7 @@ export default function TerminosPage() {
                 </strong>{" "}
                 ante los organismos competentes y propietarios.
               </p>
-              <p className="text-red-900/80 dark:text-red-200/80">
+              <p className="text-[var(--text-secondary)] ">
                 ObraPro y sus desarrolladores se eximen expresamente de cualquier
                 responsabilidad civil, penal o administrativa derivada de errores,
                 omisiones, fallas estructurales, eléctricas, sanitarias o de

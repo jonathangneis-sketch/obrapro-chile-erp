@@ -501,7 +501,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             <div className="w-px h-4 bg-[var(--border-default)]" />
             <button
               onClick={() => saveApu(apu)}
-              className="text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full flex items-center gap-2 transition-all shadow-sm bg-[var(--primary)] text-[var(--bg-surface)] font-bold hover:shadow-md hover:brightness-110"
+              className="text-[11px] uppercase tracking-wider px-4 py-1.5 flex items-center gap-2 transition-all bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold hover:hover:opacity-90"
             >
               <Save className="w-3.5 h-3.5" />
               Forzar

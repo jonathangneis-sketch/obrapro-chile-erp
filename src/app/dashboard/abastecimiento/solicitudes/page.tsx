@@ -12,6 +12,7 @@
  * propio service.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -420,7 +421,7 @@ export default function SolicitudesMaterialesPage() {
       // de sincronizarlo a mano contra el objeto recargado por el hook.
       setDetalle((d) => (d && d.id === s.id ? null : d));
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(mensajeErrorUsuario(err));
     } finally {
       setTransicionandoId(null);
     }

@@ -33,6 +33,7 @@ import {
 import { db } from "@/lib/firebase";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 const clp = (n: number) => formatCLP(n);
@@ -296,14 +297,14 @@ export default function PiePresupuestoPage() {
               )}
               Guardar Config
             </button>
-            <button
+            <B2BButton
               onClick={() => window.print()}
               disabled={!resultado}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[var(--text-primary)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-40"
+              tamano="sm" className="flex"
             >
               <Printer size={12} aria-hidden />
               Imprimir
-            </button>
+            </B2BButton>
           </>
         }
       />

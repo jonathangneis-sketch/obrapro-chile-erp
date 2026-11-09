@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useRef } from "react";
 import { Upload, Download, FileText, AlertTriangle, CheckCircle } from "lucide-react";
 import { B2BModal } from "@/components/b2b/B2BModal";
@@ -136,7 +137,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
         setPreview({ validas, invalidas });
       },
       error: (error: any) => {
-        toast.error(`Error procesando CSV: ${error.message}`);
+        toast.error(mensajeErrorUsuario(error, "No se pudo procesar el archivo CSV."));
       }
     });
   };

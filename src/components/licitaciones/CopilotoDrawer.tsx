@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import {
   formatFechaConOpciones,
   formatCLP as formatCLPCanonical,
@@ -152,7 +153,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
       });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Error al analizar el PDF.",
+        mensajeErrorUsuario(err, "Error al analizar el PDF."),
       );
     } finally {
       setAnalizando(false);

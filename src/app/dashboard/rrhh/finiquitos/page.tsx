@@ -154,7 +154,7 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Finiquitos Este Mes</p>
               <p className="text-2xl @6xl:text-3xl font-black tracking-tight mt-1 text-[var(--text-primary)] tabular-nums truncate">{loading ? "—" : kpis.esteMes}</p>
             </div>
-          </div>
+          </div>
         </B2BPanel>
 
         <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
@@ -166,7 +166,7 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Indemnizaciones Totales</p>
               <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-2xl @6xl:text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
             </div>
-          </div>
+          </div>
         </B2BPanel>
 
         <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
@@ -178,7 +178,7 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">Pendientes de Firma</p>
               <p className="text-2xl @6xl:text-3xl font-black text-[var(--status-error)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : kpis.pendientesFirma}</p>
             </div>
-          </div>
+          </div>
         </B2BPanel>
       </div>
 
@@ -215,7 +215,7 @@ function FiniquitosModule() {
       </div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <B2BPanel relleno="ninguno" className="overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+        <B2BPanel relleno="ninguno" className="overflow-hidden ">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">

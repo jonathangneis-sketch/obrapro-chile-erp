@@ -6,6 +6,7 @@ import { formatearMonto } from "@/lib/services/abastecimientoService";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { OCStatusBadge } from "./OCStatusBadge";
 import type { OrdenCompra } from "@/types/abastecimiento";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface Props {
   ordenes: OrdenCompra[];
@@ -41,7 +42,7 @@ export function DataGridOC({ ordenes, loading, onSelectOC, nombresProyecto }: Pr
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]">
+    <B2BPanel className="overflow-x-auto">
       <table className="w-full min-w-[520px] text-left border-collapse">
         <thead>
           <tr className="bg-[var(--bg-subtle)] border-b border-[var(--border-default)]">
@@ -95,6 +96,6 @@ export function DataGridOC({ ordenes, loading, onSelectOC, nombresProyecto }: Pr
           ))}
         </tbody>
       </table>
-    </div>
+    </B2BPanel>
   );
 }

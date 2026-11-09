@@ -462,7 +462,7 @@ export default function APUPage() {
         <div className="flex items-center gap-2 min-w-0">
           <Link
             href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-            className="flex items-center gap-1 text-[10.5px] font-black uppercase tracking-widest opacity-50 hover:opacity-100 transition-opacity"
+            className="flex min-h-6 items-center gap-1 text-[10.5px] font-black uppercase tracking-widest opacity-50 hover:opacity-100 transition-opacity"
             style={{ color: "#1E3A5F" }}
           >
             <ChevronLeft size={11} /> Presupuesto

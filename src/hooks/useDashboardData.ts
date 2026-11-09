@@ -19,6 +19,7 @@
  * Regla de tenancy: siempre filtra por organizationId de useAuth().sesion.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useEffect, useCallback } from "react";
 import {
   DashboardRepository,
@@ -284,7 +285,7 @@ export function useDashboardData(): DashboardData {
         error: null,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error desconocido";
+      const msg = mensajeErrorUsuario(err, "Error desconocido");
       const isPermission =
         msg.toLowerCase().includes("permission") ||
         msg.toLowerCase().includes("insufficient");

@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -35,6 +36,8 @@ import {
   ETIQUETA_ESTADO_DTE,
   type ErrorDTEApi,
 } from "@/lib/services/sii/dteCliente";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 const hoyISO = () => fechaISOLocal();
@@ -239,7 +242,7 @@ function NotasModule() {
       }
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "No se pudo registrar la nota.",
+        mensajeErrorUsuario(err, "No se pudo registrar la nota."),
       );
     } finally {
       setSaving(false);
@@ -288,7 +291,7 @@ function NotasModule() {
       toast.success(`Estado del DTE: ${ETIQUETA_ESTADO_DTE[r.estado]}.`);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "No se pudo consultar el estado.",
+        mensajeErrorUsuario(err, "No se pudo consultar el estado."),
       );
     } finally {
       setDteOcupado(null);
@@ -302,7 +305,7 @@ function NotasModule() {
       await abrirPdfDTE(token, n.urlPdfDTE);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "No se pudo abrir el PDF.",
+        mensajeErrorUsuario(err, "No se pudo abrir el PDF."),
       );
     }
   };
@@ -325,7 +328,7 @@ function NotasModule() {
       toast.success(`Nota ${n.folio} anulada.`);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "No se pudo anular la nota.",
+        mensajeErrorUsuario(err, "No se pudo anular la nota."),
       );
     }
   };
@@ -343,13 +346,13 @@ function NotasModule() {
         descripcion="Correcciones a facturas ya emitidas o recibidas. Cada nota referencia su factura de origen, ajusta el monto vigente y se refleja en el libro correspondiente."
         className="!mb-0"
         acciones={
-          <button
+          <B2BButton
             onClick={() => setShowForm((v) => !v)}
-            className="flex items-center gap-2 self-start shrink-0 whitespace-nowrap px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
+            className="flex self-start shrink-0"
           >
             {showForm ? <X size={14} /> : <Plus size={14} />}{" "}
             {showForm ? "Cerrar" : "Nueva nota"}
-          </button>
+          </B2BButton>
         }
       />
 
@@ -497,20 +500,20 @@ function NotasModule() {
               </div>
             </div>
             <div className="px-4 @md:px-6 py-4 border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
-              <button
+              <B2BButton
                 type="submit"
                 disabled={saving || !facturaId}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider disabled:opacity-50"
+                className="flex"
               >
                 {saving && <Loader2 size={14} className="animate-spin" />}{" "}
                 {emitiendo ? "Registrar y emitir nota" : "Registrar nota"}
-              </button>
+              </B2BButton>
             </div>
           </motion.form>
         )}
       </AnimatePresence>
 
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] overflow-x-auto">
+      <B2BPanel className="overflow-x-auto">
         <table className="w-full text-left min-w-[860px]">
           <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)]">
             <tr>
@@ -665,7 +668,7 @@ function NotasModule() {
             Aún no hay notas registradas.
           </div>
         )}
-      </div>
+      </B2BPanel>
 
       <div className="flex gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[12px] text-[var(--text-secondary)]">
         <Info size={16} className="shrink-0 mt-0.5 text-[var(--status-info)]" />

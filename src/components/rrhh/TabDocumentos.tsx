@@ -1,11 +1,14 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2, Download, Search, FileText, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { fechaCL } from "@/lib/shared/trabajador";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface ExpedienteDocumento {
   id: string;
@@ -40,7 +43,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
       }
     } catch (err) {
       console.error(err);
-      toast.error(err instanceof Error ? err.message : "Error al cargar la carpeta digital.");
+      toast.error(mensajeErrorUsuario(err, "Error al cargar la carpeta digital."));
     } finally {
       setLoading(false);
     }
@@ -99,7 +102,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
         </div>
       </div>
 
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden shadow-sm">
+      <B2BPanel className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-[var(--bg-base)]/80 border-b border-[var(--border-default)]">
@@ -184,9 +187,9 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
               className="px-3 py-1.5 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50"
             >Anterior</button>
             
-            <button className="px-3 py-1.5 rounded border border-[var(--status-info)] bg-[var(--primary)] text-[var(--bg-surface)] text-xs font-bold shadow-sm">
+            <B2BButton tamano="sm">
               {currentPage}
-            </button>
+            </B2BButton>
             
             <button 
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} 
@@ -200,7 +203,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
             >Último</button>
           </div>
         </div>
-      </div>
+      </B2BPanel>
     </div>
   );
 }

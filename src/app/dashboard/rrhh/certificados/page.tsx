@@ -27,6 +27,7 @@ import {
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { empresaDocumentoDesdeOrganizacion, type EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const TIPO_CONTRATO: Record<string, string> = {
   indefinido: "Indefinido",
@@ -249,7 +250,7 @@ export default function CertificadosPage() {
             </button>
           </div>
         ) : (
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-x-auto">
+          <B2BPanel className="overflow-x-auto">
            <div className="@4xl:min-w-[720px]">
             <div className="hidden @4xl:grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <div className="col-span-4">Trabajador</div>
@@ -337,7 +338,7 @@ export default function CertificadosPage() {
               </div>
             )}
            </div>
-          </div>
+          </B2BPanel>
         )}
       </div>
     </div>

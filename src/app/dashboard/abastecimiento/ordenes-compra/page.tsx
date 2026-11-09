@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { Suspense, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -344,7 +345,7 @@ export default function OrdenesCompraPage() {
       setWizard(emptyWizard());
       setStep(1);
     } catch (e) {
-      setSaveError((e as Error).message);
+      setSaveError(mensajeErrorUsuario(e));
     } finally {
       setSaving(false);
     }
@@ -532,7 +533,7 @@ export default function OrdenesCompraPage() {
             setSelectedOC(null);
           } catch (e) {
             toast.error(
-              e instanceof Error ? e.message : "No se pudo aprobar la orden de compra",
+              mensajeErrorUsuario(e, "No se pudo aprobar la orden de compra"),
             );
           }
         }}
@@ -544,7 +545,7 @@ export default function OrdenesCompraPage() {
             setSelectedOC(null);
           } catch (e) {
             toast.error(
-              e instanceof Error ? e.message : "No se pudo anular la orden de compra",
+              mensajeErrorUsuario(e, "No se pudo anular la orden de compra"),
             );
           }
         }}
@@ -558,7 +559,7 @@ export default function OrdenesCompraPage() {
             toast.success("Orden de compra enviada a aprobación");
             setSelectedOC(null);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo enviar a aprobación");
+            toast.error(mensajeErrorUsuario(e, "No se pudo enviar a aprobación"));
           }
         }}
         onMarcarEnviada={async (id) => {
@@ -567,7 +568,7 @@ export default function OrdenesCompraPage() {
             toast.success("Orden de compra marcada como enviada al proveedor");
             setSelectedOC(null);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo actualizar la orden de compra");
+            toast.error(mensajeErrorUsuario(e, "No se pudo actualizar la orden de compra"));
           }
         }}
         onAnular={async (id) => {
@@ -577,7 +578,7 @@ export default function OrdenesCompraPage() {
             toast.success("Orden de compra anulada");
             setSelectedOC(null);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : "No se pudo anular la orden de compra");
+            toast.error(mensajeErrorUsuario(e, "No se pudo anular la orden de compra"));
           }
         }}
       />

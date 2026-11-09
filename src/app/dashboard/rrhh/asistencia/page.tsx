@@ -14,6 +14,7 @@ import { Timestamp } from "firebase/firestore";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export default function AsistenciaPage() {
   const { sesion, user } = useAuth();
@@ -159,12 +160,12 @@ export default function AsistenciaPage() {
           titulo="Libro de asistencia oficial"
           descripcion="Registro diario automatizado mediante validación QR y geocerca. Los marcajes son inalterables según normativa."
           acciones={
-            <button
+            <B2BButton
               onClick={() => router.push("/dashboard/rrhh/fiscalizacion-dt")}
-              className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold rounded-xl shadow-sm transition-all"
+              className="flex"
             >
               Exportar Libro XML DT <ArrowRight size={18} aria-hidden />
-            </button>
+            </B2BButton>
           }
         >
           <div className="mt-3 flex flex-wrap items-center gap-2">

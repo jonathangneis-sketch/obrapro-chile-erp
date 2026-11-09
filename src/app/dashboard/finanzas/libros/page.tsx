@@ -13,6 +13,8 @@ import { projectApplicationService } from "@/lib/services/projectApplicationServ
 import { libroToCsv } from "@/lib/domain/finanzas/libroCsv";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 const mesActual = () => fechaISOLocal().slice(0, 7);
@@ -142,13 +144,13 @@ function LibrosModule() {
                 className="px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
-            <button
+            <B2BButton
               onClick={exportar}
               disabled={!libro || libro.cantidadDocumentos === 0}
-              className="flex items-center gap-2 px-4 py-2 border border-[var(--text-primary)] text-[12px] font-mono font-bold uppercase hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-40 disabled:pointer-events-none"
+              variant="outline" className="flex"
             >
               <Download size={14} /> CSV
-            </button>
+            </B2BButton>
           </div>
         }
       />
@@ -178,20 +180,20 @@ function LibrosModule() {
                 : "--status-warning",
           },
         ].map((k) => (
-          <div
+          <B2BPanel
             key={k.label}
-            className="p-5 min-w-0 bg-[var(--bg-surface)] border border-[var(--border-default)]"
+            relleno="normal" className="min-w-0"
           >
             <p className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
               {k.label}
             </p>
             <p
               className="text-2xl font-mono font-black mt-2 whitespace-nowrap tabular-nums truncate"
-              style={{ color: `var(${k.tok})` }}
+              style={{ color: loading || k.v === undefined ? "var(--text-muted)" : `var(${k.tok})` }}
             >
               {loading || k.v === undefined ? "--" : fmt(k.v)}
             </p>
-          </div>
+          </B2BPanel>
         ))}
       </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -256,7 +257,7 @@ export default function EquipoPage() {
       }
     } catch (error) {
       console.error("Error cargando equipo", error);
-      setErrorCarga(error instanceof Error ? error.message : "No se pudo cargar el equipo.");
+      setErrorCarga(mensajeErrorUsuario(error, "No se pudo cargar el equipo."));
     } finally {
       setLoading(false);
     }
@@ -281,7 +282,7 @@ export default function EquipoPage() {
       toast.success("Invitación revocada");
     } catch (error) {
       console.error("Error revocando invitación", error);
-      toast.error(error instanceof Error ? error.message : "No se pudo revocar la invitación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo revocar la invitación."));
     } finally {
       setRevocando(null);
     }
@@ -318,7 +319,7 @@ export default function EquipoPage() {
       toast.success("Usuario removido exitosamente");
     } catch (error) {
       console.error("Error removiendo miembro", error);
-      toast.error(error instanceof Error ? error.message : "No se pudo remover al miembro.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo remover al miembro."));
     } finally {
       setRemoviendo(null);
     }
@@ -357,7 +358,7 @@ export default function EquipoPage() {
       );
     } catch (error) {
       console.error("Error cambiando rol", error);
-      toast.error(error instanceof Error ? error.message : "No se pudo cambiar el rol.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo cambiar el rol."));
     } finally {
       setCambiandoRol(null);
     }
@@ -411,7 +412,7 @@ export default function EquipoPage() {
       ]);
     } catch (error) {
       console.error(error);
-      toast.error(error instanceof Error ? error.message : "Error al generar enlace.");
+      toast.error(mensajeErrorUsuario(error, "Error al generar enlace."));
     } finally {
       setGeneratingInvite(false);
     }
@@ -462,7 +463,7 @@ export default function EquipoPage() {
         puedeGestionar ? (
           <button
             onClick={openModal}
-            className="flex items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--bg-surface)] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[var(--shadow-lifted)]"
+            className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-all "
           >
             <UserPlus size={16} aria-hidden /> Invitar Miembro
           </button>

@@ -22,6 +22,7 @@
 
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProject } from "@/contexts/ProjectContext";
@@ -106,7 +107,7 @@ export function useScorecardProveedores(
         setScorecards(porId);
       })
       .catch((e) => {
-        if (vigente) setError((e as Error).message);
+        if (vigente) setError(mensajeErrorUsuario(e));
       })
       .finally(() => {
         if (vigente) setLoading(false);

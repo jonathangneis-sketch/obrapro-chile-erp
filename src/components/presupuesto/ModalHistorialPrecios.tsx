@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useCallback } from "react";
 import { B2BModal, B2BButton } from "@/components/b2b";
 import { History, TrendingUp, TrendingDown, Plus, ExternalLink, Loader2, AlertCircle } from "lucide-react";
@@ -124,7 +125,7 @@ export function ModalHistorialPrecios({
         setErrorForm(res.error || "No se pudo guardar el cambio.");
       }
     } catch (err) {
-      setErrorForm(err instanceof Error ? err.message : "Error inesperado.");
+      setErrorForm(mensajeErrorUsuario(err, "Error inesperado."));
     } finally {
       setGuardando(false);
     }

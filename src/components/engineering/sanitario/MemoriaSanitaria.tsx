@@ -923,7 +923,7 @@ export default function MemoriaSanitaria({
 
   const botonFlujo = esFlujo
     ? "border border-[var(--border-default)] shadow-none"
-    : "border-2 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]";
+    : "border-2 border-[var(--text-primary)] ";
 
   return (
     <div
@@ -944,7 +944,7 @@ export default function MemoriaSanitaria({
         className={cn(
           esFlujo
             ? "border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @xl:p-4"
-            : "border-4 border-[var(--text-primary)] p-4 @xl:p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] box-shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]",
+            : "border-4 border-[var(--text-primary)] p-4 @xl:p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] ",
         )}
       >
         <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">
@@ -966,14 +966,14 @@ export default function MemoriaSanitaria({
               {!isToolMode && (
                 <button
                   onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-                  className="flex items-center gap-2 px-3 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors font-mono font-black text-xs uppercase tracking-widest shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                  className="flex items-center gap-2 px-3 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors font-mono font-black text-xs uppercase tracking-widest "
                 >
                   <ChevronLeft size={16} /> Volver
                 </button>
               )}
               <div className="min-w-0">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 shrink-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                  <div className="w-10 h-10 shrink-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex items-center justify-center ">
                     <Droplets size={20} className="text-[var(--text-primary)]" />
                   </div>
                   <div className="min-w-0">
@@ -1012,7 +1012,7 @@ export default function MemoriaSanitaria({
             <button
               onClick={previewPDF}
               className={cn(
-                "flex items-center gap-2 px-5 py-2 bg-[var(--primary)] text-[var(--bg-surface)] text-xs font-black uppercase hover:bg-[var(--status-warning)] transition-colors",
+                "flex items-center gap-2 px-5 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] text-xs font-black uppercase hover:bg-[var(--status-warning)] transition-colors",
                 botonFlujo,
               )}
             >
@@ -1025,7 +1025,7 @@ export default function MemoriaSanitaria({
                     `/dashboard/proyectos/${projectId}/presupuesto/apu`,
                   )
                 }
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] text-[var(--status-info)] border-2 border-[var(--text-primary)] text-xs font-bold uppercase hover:bg-[var(--bg-base)] transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] text-[var(--status-info)] border-2 border-[var(--text-primary)] text-xs font-bold uppercase hover:bg-[var(--bg-base)] transition-colors "
                 title="Ir al APU para costear materiales sanitarios"
               >
                 <Activity size={16} /> → APU
@@ -1051,7 +1051,7 @@ export default function MemoriaSanitaria({
       {/* METADATA BLOCK (sólo vista completa) */}
       {!esFlujo && (
         <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
-          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] ">
             <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
               Presión Matriz / Red
             </span>
@@ -1059,7 +1059,7 @@ export default function MemoriaSanitaria({
               15.00 m.c.a.
             </span>
           </div>
-          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] ">
             <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
               Ecuación Fricción Activa
             </span>
@@ -1067,7 +1067,7 @@ export default function MemoriaSanitaria({
               FAIR-WHIPPLE
             </span>
           </div>
-          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+          <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] ">
             <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
               Cálculo Caudales
             </span>
@@ -1080,7 +1080,7 @@ export default function MemoriaSanitaria({
 
       {/* DESIGN PARAMS PANEL: en el flujo los consume el paso «Datos» */}
       {!esFlujo && (
-        <div className="bg-[var(--bg-surface)] p-4 @xl:p-6 border-4 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <div className="bg-[var(--bg-surface)] p-4 @xl:p-6 border-4 border-[var(--text-primary)] ">
           <h3 className="text-sm font-black uppercase text-[var(--text-primary)] mb-4 flex items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2">
             <Layout size={18} /> Parámetros de Diseño RIDAA
           </h3>
@@ -1155,7 +1155,7 @@ export default function MemoriaSanitaria({
           "flex gap-0 w-fit max-w-full overflow-x-auto bg-[var(--bg-base)] font-mono",
           esFlujo
             ? "mb-4 border border-[var(--border-default)]"
-            : "mb-6 border-4 border-[var(--text-primary)] box-shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]",
+            : "mb-6 border-4 border-[var(--text-primary)] ",
         )}
       >
         {(
@@ -1190,7 +1190,7 @@ export default function MemoriaSanitaria({
                 "bg-[var(--bg-surface)] overflow-x-auto",
                 esFlujo
                   ? "border border-[var(--border-default)] p-3 md:p-4"
-                  : "border-4 border-[var(--text-primary)] p-4 md:p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]",
+                  : "border-4 border-[var(--text-primary)] p-4 md:p-6 ",
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[var(--text-primary)]">
@@ -1271,7 +1271,7 @@ export default function MemoriaSanitaria({
                   Cámaras de Inspección — Alcantarillado
                 </h3>
                 <label className="flex flex-col gap-1">
-                  <span className="text-[9px] font-bold uppercase text-[var(--text-muted)]">
+                  <span className="text-[9.5px] font-bold uppercase text-[var(--text-muted)]">
                     Cota de inicio (m)
                   </span>
                   <input

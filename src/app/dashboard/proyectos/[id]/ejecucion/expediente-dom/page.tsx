@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatFechaConOpciones } from "@/lib/formato";
 
 import Link from "next/link";
@@ -36,7 +37,7 @@ export default function ExpedienteDOMPage({
       const data = await expedienteService.cargar(proyectoId);
       setExpediente(data);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Error desconocido");
+      setError(mensajeErrorUsuario(e, "Error desconocido"));
     } finally {
       setCargando(false);
     }
@@ -63,7 +64,7 @@ export default function ExpedienteDOMPage({
       );
       await cargar();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Error desconocido");
+      setError(mensajeErrorUsuario(e, "Error desconocido"));
     }
   };
 
@@ -90,7 +91,7 @@ export default function ExpedienteDOMPage({
       );
       await cargar();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Error desconocido");
+      setError(mensajeErrorUsuario(e, "Error desconocido"));
     }
   };
 

@@ -9,6 +9,7 @@
  * `components/portal/asistencia/solicitudes`: ninguna fecha se arma con
  * `new Date(valorDeLaApi)`.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Plus } from "lucide-react";
@@ -79,7 +80,7 @@ export default function SolicitudesPage() {
       // Sin fecha de ingreso en la ficha no hay saldo: se dice «No registrado», nunca 0.
       setSaldo(normalizarSaldo(cuerpo));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar tus solicitudes.");
+      setError(mensajeErrorUsuario(e, "No se pudieron cargar tus solicitudes."));
     } finally {
       setCargando(false);
     }

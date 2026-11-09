@@ -6,11 +6,13 @@
  * decide si muestra la pestaña). Lista con semáforo de plazos legales y permite
  * avanzar el estado del procedimiento registrando medidas de resguardo.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 type Estado = "ingresada" | "medidas_resguardo" | "en_investigacion" | "derivada_dt" | "resuelta";
 
@@ -85,7 +87,7 @@ export function BandejaDenunciasKarin() {
       const json = (await res.json()) as { denuncias?: DenunciaDTO[] };
       setDenuncias(json.denuncias ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar las denuncias.");
+      setError(mensajeErrorUsuario(e, "No se pudieron cargar las denuncias."));
       setDenuncias([]);
     } finally {
       setLoading(false);
@@ -111,7 +113,7 @@ export function BandejaDenunciasKarin() {
       setResolucion("");
       await cargar();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo actualizar la denuncia.");
+      toast.error(mensajeErrorUsuario(e, "No se pudo actualizar la denuncia."));
     } finally {
       setProcesando(false);
     }
@@ -165,7 +167,7 @@ export function BandejaDenunciasKarin() {
         const expandida = abierta === d.id;
         const siguientes = SIGUIENTES[d.estado];
         return (
-          <div key={d.id} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden">
+          <B2BPanel key={d.id} className="overflow-hidden">
             <div className="p-4 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +268,7 @@ export function BandejaDenunciasKarin() {
                 )}
               </div>
             )}
-          </div>
+          </B2BPanel>
         );
       })}
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useCallback } from "react";
 import { Calendar as CalendarIcon, CheckCircle2, XCircle, FileText, RefreshCw, AlertTriangle, InfoIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -95,7 +96,7 @@ export default function VacacionesPage() {
           cargarSolicitudes();
         } catch (error: unknown) {
           console.error(error);
-          toast.error(error instanceof Error ? error.message : "Error al procesar la solicitud.");
+          toast.error(mensajeErrorUsuario(error, "Error al procesar la solicitud."));
         }
       },
       "approve"
@@ -129,7 +130,7 @@ export default function VacacionesPage() {
           cargarSolicitudes();
         } catch (error: unknown) {
           console.error(error);
-          toast.error(error instanceof Error ? error.message : "Error al rechazar la solicitud.");
+          toast.error(mensajeErrorUsuario(error, "Error al rechazar la solicitud."));
         }
       },
       "reject"

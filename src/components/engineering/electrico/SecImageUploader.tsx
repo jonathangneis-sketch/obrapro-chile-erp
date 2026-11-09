@@ -101,7 +101,7 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
   const isAllComplete = steps.every(isStepComplete);
 
   return (
-    <div className="w-full bg-[var(--bg-surface)] border-2 md:border-4 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] md:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-4 md:p-6 font-mono max-w-4xl mx-auto my-8">
+    <div className="w-full bg-[var(--bg-surface)] border-2 md:border-4 border-[var(--text-primary)]   p-4 md:p-6 font-mono max-w-4xl mx-auto my-8">
       <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-4">
         <h2 className="text-xl @md:text-2xl font-black uppercase tracking-tighter break-words">
           Informe de Imágenes (RIC 18 - Art 6.4.2)

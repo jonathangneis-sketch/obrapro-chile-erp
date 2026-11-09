@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -169,7 +170,7 @@ export function AsistenteNormativo() {
       ]);
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      setError(err instanceof Error ? err.message : "Error desconocido.");
+      setError(mensajeErrorUsuario(err, "Error desconocido."));
     } finally {
       if (abortRef.current === ctrl) abortRef.current = null;
       setEnviando(false);

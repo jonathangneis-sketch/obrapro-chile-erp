@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
@@ -247,7 +248,7 @@ export default function BodegaCentralPage() {
       setForm({ item: "", tipo: "Ingreso", cantidad: "", partidaId: "", observaciones: "" });
     } catch (err) {
       console.error("Error al registrar movimiento de bodega:", err);
-      toast.error(err instanceof Error ? err.message : "No se pudo registrar el movimiento.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo registrar el movimiento."));
     } finally {
       setGuardandoMovimiento(false);
     }
@@ -290,7 +291,7 @@ export default function BodegaCentralPage() {
       setModalMaterial(false);
       setMaterialForm({ nombre: "", unidad: "", categoria: "", stockCritico: "", precioUnitarioRef: "" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo crear el material.");
+      toast.error(mensajeErrorUsuario(err, "No se pudo crear el material."));
     } finally {
       setGuardandoMaterial(false);
     }

@@ -10,6 +10,7 @@
  * `normalizarMarcas` + `claveDia`: una marca sin hora válida se omite y el
  * resto se ve.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock } from "lucide-react";
@@ -59,7 +60,7 @@ export default function HistorialPage() {
       setMarcas(normalizarMarcas(cuerpo.marcajes));
       setHoy(typeof cuerpo.hoy === "string" && cuerpo.hoy ? cuerpo.hoy : (claveDia(new Date()) ?? ""));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar tu historial.");
+      setError(mensajeErrorUsuario(e, "No se pudo cargar tu historial."));
     } finally {
       setCargando(false);
     }

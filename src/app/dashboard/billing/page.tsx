@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import {
   formatFechaConOpciones,
   formatCLP as formatCLPCanonical,
@@ -512,7 +513,7 @@ function BillingContent() {
         throw new Error(data.error ?? "Error al iniciar el pago");
       window.location.assign(data.redirectUrl);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error al procesar el pago");
+      toast.error(mensajeErrorUsuario(e, "Error al procesar el pago"));
       setPagando(null);
     }
   }
@@ -542,7 +543,7 @@ function BillingContent() {
       );
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "No pudimos cancelar la suscripción",
+        mensajeErrorUsuario(e, "No pudimos cancelar la suscripción"),
       );
       throw e; // Re-lanza para que el modal vuelva al paso de retención
     }

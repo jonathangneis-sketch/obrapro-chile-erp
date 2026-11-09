@@ -354,9 +354,9 @@ export default function DerechosArcopRRHHPage() {
                 s.estado === "respondida" || s.estado === "rechazada";
               const expandida = expandidaId === s.id;
               return (
-                <div
+                <B2BPanel
                   key={s.id}
-                  className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden"
+                  className="overflow-hidden"
                 >
                   <div className="p-4 flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-start gap-3 min-w-[min(100%,16rem)] flex-1">
@@ -498,7 +498,7 @@ export default function DerechosArcopRRHHPage() {
                       )}
                     </div>
                   )}
-                </div>
+                </B2BPanel>
               );
             })}
           </div>

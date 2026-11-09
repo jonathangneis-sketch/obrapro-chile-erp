@@ -6,6 +6,7 @@
  * canónica por `organizationId`.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
@@ -47,7 +48,7 @@ export function useProyectosOrg(): {
         );
       })
       .catch((e) => {
-        if (!cancelado) setError((e as Error).message || "No se pudieron cargar los proyectos");
+        if (!cancelado) setError(mensajeErrorUsuario(e, "No se pudieron cargar los proyectos"));
       })
       .finally(() => {
         if (!cancelado) setLoading(false);

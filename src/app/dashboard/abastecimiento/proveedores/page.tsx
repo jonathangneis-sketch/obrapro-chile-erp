@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -325,7 +326,7 @@ export default function ProveedoresPage() {
       setErrors({});
       setEditandoId(null);
     } catch (e) {
-      setSaveError((e as Error).message);
+      setSaveError(mensajeErrorUsuario(e));
     } finally {
       setSaving(false);
     }
@@ -924,7 +925,7 @@ export default function ProveedoresPage() {
                           await evaluar(detalle.id, r);
                         } catch (e) {
                           toast.error(
-                            e instanceof Error ? e.message : "No se pudo registrar la calificación",
+                            mensajeErrorUsuario(e, "No se pudo registrar la calificación"),
                           );
                           return;
                         }
@@ -987,7 +988,7 @@ export default function ProveedoresPage() {
                           setDetalle((p) => (p ? { ...p, estado: "bloqueado" } : p));
                         } catch (e) {
                           toast.error(
-                            e instanceof Error ? e.message : "No se pudo bloquear al proveedor",
+                            mensajeErrorUsuario(e, "No se pudo bloquear al proveedor"),
                           );
                         }
                       }}
@@ -1012,7 +1013,7 @@ export default function ProveedoresPage() {
                           setDetalle((p) => (p ? { ...p, estado: "activo" } : p));
                         } catch (e) {
                           toast.error(
-                            e instanceof Error ? e.message : "No se pudo reactivar al proveedor",
+                            mensajeErrorUsuario(e, "No se pudo reactivar al proveedor"),
                           );
                         }
                       }}

@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -42,6 +43,7 @@ import {
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BButton } from "@/components/b2b";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 /**
  * La emisión electrónica de DTE se hace vía un PROVEEDOR EXTERNO certificado
@@ -58,7 +60,7 @@ const labelClasses =
   "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
 const btnPrimary =
-  "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
+  "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] transition-all disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
 const btnGhost =
   "flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]";
 
@@ -363,7 +365,7 @@ export default function FacturacionPage() {
       toast.success(`Estado del DTE: ${ETIQUETA_ESTADO_DTE[r.estado]}.`);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "No se pudo consultar el estado.",
+        mensajeErrorUsuario(err, "No se pudo consultar el estado."),
       );
     } finally {
       setDteOcupado(null);
@@ -377,7 +379,7 @@ export default function FacturacionPage() {
       await abrirPdfDTE(token, factura.urlPdfDTE);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "No se pudo abrir el PDF.",
+        mensajeErrorUsuario(err, "No se pudo abrir el PDF."),
       );
     }
   };
@@ -837,7 +839,7 @@ export default function FacturacionPage() {
         </div>
       ) : (
         items.length > 0 && (
-          <div className="bg-[var(--bg-surface)] rounded-none border border-[var(--border-subtle)] shadow-sm overflow-hidden flex-1">
+          <B2BPanel className="overflow-hidden flex-1">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse min-w-[1000px]">
                 <thead>
@@ -1062,7 +1064,7 @@ export default function FacturacionPage() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </B2BPanel>
         )
       )}
     </div>

@@ -86,7 +86,7 @@ export function SaludObra({
             <span className="font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
               {health.score}
             </span>
-            <span className="font-mono text-[8.5px] uppercase tracking-widest text-[var(--text-muted)]">
+            <span className="font-mono text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">
               / 100
             </span>
           </div>

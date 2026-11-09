@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState } from "react";
 import { FileText, AlertCircle, Building2 } from "lucide-react";
 import { B2BModal, B2BButton, B2BPanel, B2BBadge } from "@/components/b2b";
@@ -119,7 +120,7 @@ export function ModalFacturarEdp({
       setFacturaId(res.facturaId ?? null);
       onFacturaGenerada?.(res.numeroFactura);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Error inesperado al conectar con el servidor.");
+      setErrorMsg(mensajeErrorUsuario(err, "Error inesperado al conectar con el servidor."));
     } finally {
       setProcesando(false);
     }
@@ -139,7 +140,7 @@ export function ModalFacturarEdp({
       const e = err as ErrorDTEApi;
       setResultadoIncierto(e.resultadoIncierto === true);
       setErrorEmision(
-        e.message || "No fue posible emitir el DTE ante el proveedor certificado.",
+        mensajeErrorUsuario(e, "No fue posible emitir el DTE ante el proveedor certificado."),
       );
     } finally {
       setEmitiendo(false);

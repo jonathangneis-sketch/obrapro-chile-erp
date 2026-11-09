@@ -22,6 +22,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { avisoPortalFiniquito } from "@/lib/rrhh/portalFiniquito";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface AccesoFila {
   rutMascarado: string;
@@ -149,7 +151,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+    <B2BPanel className="overflow-hidden">
       <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
           Portal del Trabajador
@@ -259,10 +261,10 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
         )}
 
         <div className="flex flex-wrap gap-2 pt-1">
-          <button
+          <B2BButton
             onClick={() => void habilitar()}
             disabled={enviando || !trabajador.rut}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-colors disabled:opacity-50"
+            className="flex"
           >
             {enviando ? (
               <Loader2 size={15} className="animate-spin" />
@@ -270,7 +272,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
               <Send size={15} />
             )}
             {habilitado ? "Restablecer clave" : "Habilitar acceso por RUT"}
-          </button>
+          </B2BButton>
 
           {habilitado && (
             <button
@@ -283,6 +285,6 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
           )}
         </div>
       </div>
-    </div>
+    </B2BPanel>
   );
 }
