@@ -11,6 +11,7 @@ import {
   type EtapaLicitacion,
 } from "@/lib/stores/useLicitacionesStore";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface TareasPanelProps {
   oportunidadId: string;
@@ -198,13 +199,13 @@ export default function TareasPanel({
 
       {/* Botones de acción */}
       <div className="flex gap-3">
-        <button
+        <B2BButton
           onClick={handleAgregarAutomaticas}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold text-sm rounded-xl transition-colors shadow-sm"
+          className="flex-1 flex"
         >
           <Zap size={16} />
           Generar Tareas para &quot;{etapa}&quot;
-        </button>
+        </B2BButton>
         <button
           onClick={() => setShowForm(!showForm)}
           className="flex items-center gap-2 py-2.5 px-4 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold text-sm rounded-xl border border-[var(--border-subtle)] transition-colors"
@@ -270,12 +271,12 @@ export default function TareasPanel({
               />
             </div>
             <div className="flex gap-2">
-              <button
+              <B2BButton
                 onClick={handleAgregarTarea}
-                className="flex-1 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-sm rounded-xl hover:brightness-110 transition-colors"
+                className="flex-1"
               >
                 Agregar Tarea
-              </button>
+              </B2BButton>
               <button
                 onClick={() => setShowForm(false)}
                 className="py-2 px-4 text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-bold text-sm transition-colors"

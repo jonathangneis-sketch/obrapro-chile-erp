@@ -10,6 +10,7 @@ import { CostosTab } from "./tabs/CostosTab";
 import { EstadosPagoTab } from "./tabs/EstadosPagoTab";
 import { ControlTab } from "./tabs/ControlTab";
 import { CierreTab } from "./tabs/CierreTab";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 type TabId = "obra" | "apu" | "ppto" | "costos" | "ep" | "ctrl" | "cierre";
 
@@ -135,15 +136,15 @@ export default function EstudioEjecucionModule() {
         </button>
 
         {/* Recalcular */}
-        <button
+        <B2BButton
           onClick={() => {
             useApuPptoStore.getState().calcAll();
             useApuPptoStore.getState().syncEpFromPpto();
           }}
-          className="bg-[var(--primary)] text-[#f4ecda] border-2 border-[var(--primary)] px-4 py-2 font-oswald uppercase text-xs font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318] transition-transform"
+          
         >
           Recalcular Todo
-        </button>
+        </B2BButton>
       </div>
     </div>
   );

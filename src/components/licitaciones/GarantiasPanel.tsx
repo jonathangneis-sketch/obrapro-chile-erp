@@ -25,6 +25,7 @@ import {
   type GarantiaLicitacion,
 } from "@/lib/stores/useLicitacionesStore";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface GarantiasPanelProps {
   oportunidadId: string;
@@ -286,13 +287,13 @@ export default function GarantiasPanel({
             <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
               {fmtM(montoFiel)}
             </p>
-            <button
+            <B2BButton
               onClick={() => crearGarantia("fiel_cumplimiento")}
               disabled={!["Adjudicadas"].includes(etapa)}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] font-bold bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] px-3 py-2 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="mt-3 w-full flex"
             >
               <Plus size={12} /> Crear (Post-Adj.)
-            </button>
+            </B2BButton>
           </B2BPanel>
         </div>
 

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Upload, CheckCircle2, AlertTriangle, Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 // ─── Estructura Mandatoria RIC N°18 Art 6.4.2 ───────────────────────────────
 export interface SecImageStep {
@@ -194,13 +195,13 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
           </div>
         )}
 
-        <button
+        <B2BButton
           onClick={() => onCompile(steps)}
           disabled={!isAllComplete || disabled}
-          className="w-full md:w-auto px-8 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-black uppercase text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] hover:text-[var(--text-primary)] transition-colors"
+          tamano="lg" className="w-full md:w-auto"
         >
           Compilar ZIP e-Declarador
-        </button>
+        </B2BButton>
       </div>
     </div>
   );

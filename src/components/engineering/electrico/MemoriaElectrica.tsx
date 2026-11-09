@@ -61,6 +61,7 @@ import {
   tipoEdificioDeProyecto,
 } from "@/lib/electrico/memoriaExtras";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 const STATUS_COLOR: Record<ComplianceStatus, string> = {
   [ComplianceStatus.OK]: "var(--status-success)",
   [ComplianceStatus.WARNING]: "var(--status-warning)",
@@ -642,28 +643,28 @@ export function MemoriaElectricaVista({
               </div>
 
               <div className="flex flex-col gap-3 md:min-w-[200px]">
-                <button
+                <B2BButton
                   onClick={handleExportPDF}
                   disabled={
                     overall === ComplianceStatus.CRITICAL ||
                     overall === ComplianceStatus.INCOMPLETE ||
                     faltaLargoAlimentador
                   }
-                  className="flex items-center justify-center gap-2 bg-[var(--primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_var(--text-primary)] w-full"
+                  tamano="lg" className="flex w-full"
                 >
                   Generar Memoria (PDF)
-                </button>
-                <button
+                </B2BButton>
+                <B2BButton
                   onClick={handleSyncBOM}
                   disabled={
                     syncingBOM ||
                     overall === ComplianceStatus.CRITICAL ||
                     overall === ComplianceStatus.INCOMPLETE
                   }
-                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-[var(--text-primary)] shadow-[2px_2px_0_0_var(--primary)] w-full"
+                  tamano="lg" className="flex w-full"
                 >
                   {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
-                </button>
+                </B2BButton>
                 {isOverLicense && (
                   <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full border-2 border-[var(--status-error)]">
                     {evaluacionLicencia?.mensaje}
@@ -702,7 +703,7 @@ export function MemoriaElectricaVista({
           </div>
           {ver.acciones && (
             <div className="ml-auto flex flex-wrap gap-2">
-              <button
+              <B2BButton
                 onClick={handleExportPDF}
                 disabled={
                   overall === ComplianceStatus.CRITICAL ||
@@ -710,11 +711,11 @@ export function MemoriaElectricaVista({
                   !!bloqueoDocumentos ||
                   faltaLargoAlimentador
                 }
-                className="border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] disabled:opacity-40"
+                
               >
                 Generar memoria (PDF)
-              </button>
-              <button
+              </B2BButton>
+              <B2BButton
                 onClick={handleSyncBOM}
                 disabled={
                   syncingBOM ||
@@ -722,10 +723,10 @@ export function MemoriaElectricaVista({
                   overall === ComplianceStatus.INCOMPLETE ||
                   !!bloqueoDocumentos
                 }
-                className="border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] disabled:opacity-40"
+                variant="outline"
               >
                 {syncingBOM ? "Sincronizandoâ€¦" : "Enviar BOM a APU"}
-              </button>
+              </B2BButton>
             </div>
           )}
           {isOverLicense && (

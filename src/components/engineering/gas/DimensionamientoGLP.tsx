@@ -35,6 +35,7 @@ import {
   type ResumenEquipoGLP,
   type TipoUbicacionGLP,
 } from "@/lib/gas/ds66";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface ArtefactoFila {
   nombre: string;
@@ -341,9 +342,9 @@ export default function DimensionamientoGLP({
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]">
               Artefactos
             </span>
-            <button
+            <B2BButton
               type="button"
-              className="border border-[var(--text-primary)] px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]"
+              variant="outline" tamano="sm"
               onClick={() =>
                 patch({
                   artefactos: [
@@ -354,7 +355,7 @@ export default function DimensionamientoGLP({
               }
             >
               + Agregar
-            </button>
+            </B2BButton>
           </div>
           {e.artefactos.map((a, i) => (
             <div

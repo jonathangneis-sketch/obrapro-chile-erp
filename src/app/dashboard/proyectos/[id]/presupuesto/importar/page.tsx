@@ -11,6 +11,7 @@ import { MappingWizard } from "@/components/proyectos/presupuesto/MappingWizard"
 import { ValidationGrid } from "@/components/proyectos/presupuesto/ValidationGrid";
 import { useImportadorPresupuesto } from "@/hooks/useImportadorPresupuesto";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export default function ImportadorPresupuestoPage() {
   const params = useParams();
@@ -233,13 +234,13 @@ export default function ImportadorPresupuestoPage() {
             </div>
 
             <div className="mt-8 flex justify-end">
-              <button
+              <B2BButton
                 onClick={handleImportar}
                 disabled={
                   isProcessing ||
                   plan.aCrear.length + plan.aActualizar.length === 0
                 }
-                className="flex items-center gap-2 px-8 py-3.5 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                tamano="lg" className="flex"
               >
                 {isProcessing ? (
                   <>
@@ -270,7 +271,7 @@ export default function ImportadorPresupuestoPage() {
                     <CheckCircle2 size={16} /> Aplicar · {resumenPlan}
                   </>
                 )}
-              </button>
+              </B2BButton>
             </div>
           </motion.section>
         )}

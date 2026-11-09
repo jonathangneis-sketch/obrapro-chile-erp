@@ -35,6 +35,7 @@ import {
   ETIQUETA_ESTADO_DTE,
   type ErrorDTEApi,
 } from "@/lib/services/sii/dteCliente";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 const hoyISO = () => fechaISOLocal();
@@ -343,13 +344,13 @@ function NotasModule() {
         descripcion="Correcciones a facturas ya emitidas o recibidas. Cada nota referencia su factura de origen, ajusta el monto vigente y se refleja en el libro correspondiente."
         className="!mb-0"
         acciones={
-          <button
+          <B2BButton
             onClick={() => setShowForm((v) => !v)}
-            className="flex items-center gap-2 self-start shrink-0 whitespace-nowrap px-5 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider"
+            className="flex self-start shrink-0"
           >
             {showForm ? <X size={14} /> : <Plus size={14} />}{" "}
             {showForm ? "Cerrar" : "Nueva nota"}
-          </button>
+          </B2BButton>
         }
       />
 
@@ -497,14 +498,14 @@ function NotasModule() {
               </div>
             </div>
             <div className="px-4 @md:px-6 py-4 border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
-              <button
+              <B2BButton
                 type="submit"
                 disabled={saving || !facturaId}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[var(--primary)] text-[var(--bg-surface)] text-[12px] font-mono font-black uppercase tracking-wider disabled:opacity-50"
+                className="flex"
               >
                 {saving && <Loader2 size={14} className="animate-spin" />}{" "}
                 {emitiendo ? "Registrar y emitir nota" : "Registrar nota"}
-              </button>
+              </B2BButton>
             </div>
           </motion.form>
         )}

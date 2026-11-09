@@ -14,6 +14,7 @@ import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface TrackerPagoProps {
   oportunidadId: string;
@@ -242,7 +243,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
       {pago.estado !== "pagada" && (
         <div className="p-5 border-t border-[var(--border-subtle)] flex gap-2">
           {!pago.fechaRecepcionConforme && (
-            <button
+            <B2BButton
               onClick={() =>
                 updatePago(opId, {
                   ...pago,
@@ -253,10 +254,10 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
                   estado: "en_plazo",
                 })
               }
-              className="flex-1 flex items-center justify-center gap-2 py-2 text-sm font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] rounded-xl hover:brightness-110 transition-colors"
+              className="flex-1 flex"
             >
               <CheckCircle size={14} /> Registrar Recepción Conforme
-            </button>
+            </B2BButton>
           )}
           <button
             onClick={() =>
@@ -419,12 +420,12 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
               />
             </div>
             <div className="flex gap-2">
-              <button
+              <B2BButton
                 onClick={handleCrearPago}
-                className="flex-1 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-sm rounded-xl hover:brightness-110 transition-colors"
+                className="flex-1"
               >
                 Registrar
-              </button>
+              </B2BButton>
               <button
                 onClick={() => setShowForm(false)}
                 className="py-2 px-4 text-[var(--text-muted)] font-bold text-sm"

@@ -19,6 +19,7 @@ import {
   TrendingUp,
   TrendingDown,
 } from "lucide-react";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 const mesActual = () => fechaISOLocal().slice(0, 7);
@@ -191,10 +192,10 @@ function TributarioModule() {
             />
           </div>
           <div className="@3xl:col-span-3">
-            <button
+            <B2BButton
               type="submit"
               disabled={loading || calculando}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
+              tamano="lg" className="flex"
             >
               {loading || calculando ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -202,7 +203,7 @@ function TributarioModule() {
                 <Calculator size={16} />
               )}
               Calcular F29
-            </button>
+            </B2BButton>
           </div>
         </form>
       </div>

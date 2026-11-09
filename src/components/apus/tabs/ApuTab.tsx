@@ -1,6 +1,7 @@
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import React from "react";
 import { useApuPptoStore, ApuResource } from "@/hooks/useApuPptoStore";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export function ApuTab() {
   const store = useApuPptoStore();
@@ -50,12 +51,12 @@ export function ApuTab() {
             >
               Cargar Proyecto Ejemplo (ULAGOS)
             </button>
-            <button
+            <B2BButton
               onClick={() => store.applyApuToPpto()}
-              className="bg-[var(--primary)] text-[var(--bg-surface)] border-2 border-[#2b2318] px-3 py-1 font-oswald text-[10px] uppercase font-bold shadow-[2px_2px_0_0_#2b2318] active:translate-y-[1px] active:shadow-[1px_1px_0_0_#2b2318]"
+              tamano="sm"
             >
               Aplicar PU → Presupuesto
-            </button>
+            </B2BButton>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl">
