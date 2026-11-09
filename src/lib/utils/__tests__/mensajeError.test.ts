@@ -26,4 +26,9 @@ describe("mensajeErrorUsuario", () => {
     expect(mensajeErrorUsuario(new Error("El enlace de cotización no es válido."))).toBe("El enlace de cotización no es válido.");
     expect(mensajeErrorUsuario(new Error("Token inválido"))).toBe("Tu sesión expiró. Vuelve a entrar.");
   });
+  it("deja pasar el motivo de un bloqueo de cumplimiento sin el prefijo técnico", () => {
+    expect(
+      mensajeErrorUsuario(new Error("ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.")),
+    ).toBe("El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.");
+  });
 });

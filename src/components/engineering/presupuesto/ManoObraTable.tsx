@@ -33,19 +33,19 @@ export default function ManoObraTable({
   return (
     <div
       className="rounded-xl overflow-hidden border"
-      style={{ borderColor: "#E2E8F0" }}
+      style={{ borderColor: "var(--border-subtle)" }}
     >
       <div
         className="flex items-center gap-2 px-3 py-2"
         style={{
-          background: "rgba(249,115,22,0.06)",
-          borderBottom: "1px solid rgba(249,115,22,0.15)",
+          background: "color-mix(in srgb, var(--primary) 6%, transparent)",
+          borderBottom: "1px solid color-mix(in srgb, var(--primary) 15%, transparent)",
         }}
       >
-        <AlertTriangle size={10} style={{ color: "#F97316" }} />
+        <AlertTriangle size={10} style={{ color: "var(--primary)" }} />
         <span
           className="text-[9.5px] font-black uppercase tracking-widest"
-          style={{ color: "#F97316" }}
+          style={{ color: "var(--primary)" }}
         >
           Leyes Sociales incluidas: {(leyesPct * 100).toFixed(0)}% sobre
           sueldo base (CT · DL 3.500 · Ley 16.744)
@@ -54,7 +54,7 @@ export default function ManoObraTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr style={{ background: "#0F172A" }}>
+            <tr style={{ background: "var(--text-primary)" }}>
               {[
                 { h: "Cargo", w: "auto", a: "left" },
                 { h: "Jornada/HD ($)", w: "120px", a: "right" },
@@ -77,7 +77,7 @@ export default function ManoObraTable({
                     fontWeight: 900,
                     letterSpacing: "0.10em",
                     textTransform: "uppercase",
-                    color: "#A8B5C8", // legible sobre thead oscuro
+                    color: "var(--text-muted)", // legible sobre thead oscuro
                     borderRight: "1px solid rgba(255,255,255,0.04)",
                   }}
                 >
@@ -95,21 +95,21 @@ export default function ManoObraTable({
                   key={m.id}
                   style={{
                     background: isError
-                      ? "#FFF8F8"
+                      ? "var(--bg-elevated)"
                       : ri % 2 === 0
-                        ? "#FAFBFC"
-                        : "#fff",
-                    borderBottom: "1px solid #F1F5F9",
+                        ? "var(--bg-elevated)"
+                        : "var(--bg-surface)",
+                    borderBottom: "1px solid var(--border-subtle)",
                   }}
                   onMouseEnter={(e) =>
-                    !isError && (e.currentTarget.style.background = "#FFF5ED")
+                    !isError && (e.currentTarget.style.background = "var(--bg-elevated)")
                   }
                   onMouseLeave={(e) =>
                     (e.currentTarget.style.background = isError
-                      ? "#FFF8F8"
+                      ? "var(--bg-elevated)"
                       : ri % 2 === 0
-                        ? "#FAFBFC"
-                        : "#fff")
+                        ? "var(--bg-elevated)"
+                        : "var(--bg-surface)")
                   }
                 >
                   <td style={{ padding: "3px 6px" }}>
@@ -117,7 +117,7 @@ export default function ManoObraTable({
                       {isError && (
                         <AlertTriangle
                           size={8}
-                          style={{ color: "#DC2626", flexShrink: 0 }}
+                          style={{ color: "var(--status-error)", flexShrink: 0 }}
                         />
                       )}
                       <input
@@ -126,10 +126,10 @@ export default function ManoObraTable({
                         style={{
                           ...si,
                           textAlign: "left",
-                          color: isError ? "#DC2626" : "#1E3A5F",
+                          color: isError ? "var(--status-error)" : "var(--text-primary)",
                         }}
                         onFocus={(e) =>
-                          (e.target.style.borderBottomColor = "#F97316")
+                          (e.target.style.borderBottomColor = "var(--primary)")
                         }
                         onBlur={(e) =>
                           (e.target.style.borderBottomColor = "transparent")
@@ -148,7 +148,7 @@ export default function ManoObraTable({
                       }
                       style={{ ...si, width: "100px" }}
                       onFocus={(e) =>
-                        (e.target.style.borderBottomColor = "#F97316")
+                        (e.target.style.borderBottomColor = "var(--primary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -168,12 +168,12 @@ export default function ManoObraTable({
                       style={{
                         ...si,
                         width: "90px",
-                        color: isError ? "#DC2626" : "#1E3A5F",
+                        color: isError ? "var(--status-error)" : "var(--text-primary)",
                       }}
                       onFocus={(e) =>
                         (e.target.style.borderBottomColor = isError
-                          ? "#DC2626"
-                          : "#F97316")
+                          ? "var(--status-error)"
+                          : "var(--primary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -186,7 +186,7 @@ export default function ManoObraTable({
                         fontFamily: MONO,
                         fontSize: "12.5px",
                         fontWeight: 700,
-                        color: isFlash ? "#16A34A" : "#F97316",
+                        color: isFlash ? "var(--status-success)" : "var(--primary)",
                         transition: "color 350ms ease",
                       }}
                     >
@@ -202,15 +202,15 @@ export default function ManoObraTable({
                     <button
                       onClick={() => onRemove(m.id)}
                       style={{
-                        color: "#94A3B8",
+                        color: "var(--text-muted)",
                         display: "flex",
                         margin: "0 auto",
                       }}
                       onMouseEnter={(e) =>
-                        (e.currentTarget.style.color = "#DC2626")
+                        (e.currentTarget.style.color = "var(--status-error)")
                       }
                       onMouseLeave={(e) =>
-                        (e.currentTarget.style.color = "#94A3B8")
+                        (e.currentTarget.style.color = "var(--text-muted)")
                       }
                     >
                       <Trash2 size={9} />
@@ -222,8 +222,8 @@ export default function ManoObraTable({
             {/* Total MO */}
             <tr
               style={{
-                background: "#0F172A",
-                borderTop: "2px solid #F97316",
+                background: "var(--bg-elevated)",
+                borderTop: "2px solid var(--text-primary)",
               }}
             >
               <td
@@ -234,7 +234,7 @@ export default function ManoObraTable({
                   fontWeight: 900,
                   letterSpacing: "0.10em",
                   textTransform: "uppercase",
-                  color: "#F97316",
+                  color: "var(--primary)",
                 }}
               >
                 TOTAL MO + LEYES SOCIALES ({(leyesPct * 100).toFixed(0)}%)
@@ -245,7 +245,7 @@ export default function ManoObraTable({
                     fontFamily: MONO,
                     fontSize: "12.5px",
                     fontWeight: 900,
-                    color: "#F97316",
+                    color: "var(--primary)",
                   }}
                 >
                   {pesos(moCost)}/{unidad}

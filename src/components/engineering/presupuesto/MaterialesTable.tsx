@@ -31,12 +31,12 @@ export default function MaterialesTable({
   return (
     <div
       className="rounded-xl overflow-hidden border"
-      style={{ borderColor: "#E2E8F0" }}
+      style={{ borderColor: "var(--border-subtle)" }}
     >
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr style={{ background: "#0F172A" }}>
+            <tr style={{ background: "var(--text-primary)" }}>
               {[
                 { h: "Descripción", w: "auto", a: "left" },
                 { h: "Unidad", w: "60px", a: "center" },
@@ -56,7 +56,7 @@ export default function MaterialesTable({
                     fontWeight: 900,
                     letterSpacing: "0.10em",
                     textTransform: "uppercase",
-                    color: "#A8B5C8", // legible sobre thead oscuro
+                    color: "var(--text-muted)", // legible sobre thead oscuro
                     borderRight: "1px solid rgba(255,255,255,0.04)",
                   }}
                 >
@@ -74,21 +74,21 @@ export default function MaterialesTable({
                   key={m.id}
                   style={{
                     background: isError
-                      ? "#FFF8F8"
+                      ? "var(--bg-elevated)"
                       : ri % 2 === 0
-                        ? "#FAFBFC"
-                        : "#fff",
-                    borderBottom: "1px solid #F1F5F9",
+                        ? "var(--bg-elevated)"
+                        : "var(--bg-surface)",
+                    borderBottom: "1px solid var(--border-subtle)",
                   }}
                   onMouseEnter={(e) =>
-                    !isError && (e.currentTarget.style.background = "#EEF4FF")
+                    !isError && (e.currentTarget.style.background = "var(--bg-elevated)")
                   }
                   onMouseLeave={(e) =>
                     (e.currentTarget.style.background = isError
-                      ? "#FFF8F8"
+                      ? "var(--bg-elevated)"
                       : ri % 2 === 0
-                        ? "#FAFBFC"
-                        : "#fff")
+                        ? "var(--bg-elevated)"
+                        : "var(--bg-surface)")
                   }
                 >
                   <td style={{ padding: "3px 6px" }}>
@@ -96,7 +96,7 @@ export default function MaterialesTable({
                       {isError && (
                         <AlertTriangle
                           size={8}
-                          style={{ color: "#DC2626", flexShrink: 0 }}
+                          style={{ color: "var(--status-error)", flexShrink: 0 }}
                         />
                       )}
                       <input
@@ -107,10 +107,10 @@ export default function MaterialesTable({
                         style={{
                           ...si,
                           textAlign: "left",
-                          color: isError ? "#DC2626" : "#1E3A5F",
+                          color: isError ? "var(--status-error)" : "var(--text-primary)",
                         }}
                         onFocus={(e) =>
-                          (e.target.style.borderBottomColor = "#0EA5E9")
+                          (e.target.style.borderBottomColor = "var(--text-primary)")
                         }
                         onBlur={(e) =>
                           (e.target.style.borderBottomColor = "transparent")
@@ -133,7 +133,7 @@ export default function MaterialesTable({
                         width: "48px",
                       }}
                       onFocus={(e) =>
-                        (e.target.style.borderBottomColor = "#0EA5E9")
+                        (e.target.style.borderBottomColor = "var(--text-primary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -151,7 +151,7 @@ export default function MaterialesTable({
                       }
                       style={{ ...si, width: "100px" }}
                       onFocus={(e) =>
-                        (e.target.style.borderBottomColor = "#0EA5E9")
+                        (e.target.style.borderBottomColor = "var(--text-primary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -171,12 +171,12 @@ export default function MaterialesTable({
                       style={{
                         ...si,
                         width: "76px",
-                        color: isError ? "#DC2626" : "#1E3A5F",
+                        color: isError ? "var(--status-error)" : "var(--text-primary)",
                       }}
                       onFocus={(e) =>
                         (e.target.style.borderBottomColor = isError
-                          ? "#DC2626"
-                          : "#0EA5E9")
+                          ? "var(--status-error)"
+                          : "var(--text-primary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -189,7 +189,7 @@ export default function MaterialesTable({
                         fontFamily: MONO,
                         fontSize: "12.5px",
                         fontWeight: 700,
-                        color: isFlash ? "#16A34A" : "#0EA5E9",
+                        color: isFlash ? "var(--status-success)" : "var(--text-primary)",
                         transition: "color 350ms ease",
                       }}
                     >
@@ -205,15 +205,15 @@ export default function MaterialesTable({
                     <button
                       onClick={() => onRemove(m.id)}
                       style={{
-                        color: "#94A3B8",
+                        color: "var(--text-muted)",
                         display: "flex",
                         margin: "0 auto",
                       }}
                       onMouseEnter={(e) =>
-                        (e.currentTarget.style.color = "#DC2626")
+                        (e.currentTarget.style.color = "var(--status-error)")
                       }
                       onMouseLeave={(e) =>
-                        (e.currentTarget.style.color = "#94A3B8")
+                        (e.currentTarget.style.color = "var(--text-muted)")
                       }
                     >
                       <Trash2 size={9} />
@@ -225,8 +225,8 @@ export default function MaterialesTable({
             {/* Total materiales */}
             <tr
               style={{
-                background: "#0F172A",
-                borderTop: "2px solid #0EA5E9",
+                background: "var(--bg-elevated)",
+                borderTop: "2px solid var(--text-primary)",
               }}
             >
               <td
@@ -237,7 +237,7 @@ export default function MaterialesTable({
                   fontWeight: 900,
                   letterSpacing: "0.10em",
                   textTransform: "uppercase",
-                  color: "#0EA5E9",
+                  color: "var(--text-primary)",
                 }}
               >
                 TOTAL MATERIALES
@@ -248,7 +248,7 @@ export default function MaterialesTable({
                     fontFamily: MONO,
                     fontSize: "12.5px",
                     fontWeight: 900,
-                    color: "#0EA5E9",
+                    color: "var(--text-primary)",
                   }}
                 >
                   {pesos(matCost)}/{unidad}

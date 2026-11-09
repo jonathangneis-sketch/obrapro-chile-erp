@@ -119,7 +119,8 @@ export function medir(files) {
     // setError/toast de la interfaz. Debe pasar por mensajeErrorUsuario().
     errorTecnicoEnPantalla: files
       .filter((file) => /src[\\/](?:app[\\/](?:dashboard|portal)|components|hooks|contexts)[\\/]/.test(file.path) && /\.tsx?$/.test(file.path))
-      .reduce((sum, file) => sum + count(file.text, /(?:set[A-Za-z]*Err[A-Za-z]*|toast\.error)\(\s*(?:\([a-z]+ as Error\)|[a-z]+)\.message\b|instanceof Error \? [a-z]+\.message :/g), 0),
+      .filter((file) => !/DebugErrorBoundary/.test(file.path)) // solo muestra el detalle en desarrollo
+      .reduce((sum, file) => sum + count(file.text, /(?:set[A-Za-z]*Err[A-Za-z]*|toast\.error)\(\s*(?:\([a-z]+ as Error\)|[a-z]+)\.message\b|instanceof Error \? [a-z]+\.message :|\{this\.state\.error\?\.message\}|\(e(?:rr)?: ?Error\) => e(?:rr)?\.message/g), 0),
     tarjetasAMano: tsxFueraDelKit.reduce(
       (sum, file) => sum + count(file.text, /className="(?=[^"]*\bborder\b)(?=[^"]*bg-\[var\(--bg-surface\)\])[^"]*"/g),
       0,

@@ -58,11 +58,11 @@ export default function PartidaCardHeader({
   return (
     <div
       className="flex flex-wrap items-center gap-3 px-4 py-3 cursor-pointer select-none transition-colors"
-      style={{ background: expanded ? "#FAFBFC" : "#fff" }}
+      style={{ background: expanded ? "var(--bg-elevated)" : "var(--bg-surface)" }}
       onClick={onToggleExpanded}
-      onMouseEnter={(e) => (e.currentTarget.style.background = "#F8FAFC")}
+      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-elevated)")}
       onMouseLeave={(e) =>
-        (e.currentTarget.style.background = expanded ? "#FAFBFC" : "#fff")
+        (e.currentTarget.style.background = expanded ? "var(--bg-elevated)" : "var(--bg-surface)")
       }
     >
       {/* Código + descripción */}
@@ -75,9 +75,9 @@ export default function PartidaCardHeader({
           onChange={(e) => onUpdateField("codigo", e.target.value)}
           className="rounded px-2 py-0.5 text-[10.5px] font-black focus:outline-none"
           style={{
-            background: "#EEF4FF",
-            border: "1px solid #DBEAFE",
-            color: "#2D6BE4",
+            background: "var(--bg-elevated)",
+            border: "1px solid var(--bg-elevated)",
+            color: "var(--border-strong)",
             width: "52px",
           }}
           placeholder="Código"
@@ -89,7 +89,7 @@ export default function PartidaCardHeader({
           value={partida.descripcion}
           onChange={(e) => onUpdateField("descripcion", e.target.value)}
           className="text-[12.5px] font-black focus:outline-none bg-transparent w-full truncate"
-          style={{ color: "#1E3A5F", maxWidth: "260px" }}
+          style={{ color: "var(--text-primary)", maxWidth: "260px" }}
           placeholder="Descripción de la partida"
         />
         <div className="flex flex-wrap items-center gap-2 mt-0.5">
@@ -98,9 +98,9 @@ export default function PartidaCardHeader({
             onChange={(e) => onUpdateField("unidad", e.target.value)}
             className="text-[10.5px] focus:outline-none rounded px-1 py-0.5"
             style={{
-              background: "#F1F5F9",
-              border: "1px solid #E2E8F0",
-              color: "#64748B",
+              background: "var(--border-subtle)",
+              border: "1px solid var(--border-subtle)",
+              color: "var(--text-secondary)",
             }}
           >
             {UNIDADES_MEDIDA.map((u) => (
@@ -109,7 +109,7 @@ export default function PartidaCardHeader({
               </option>
             ))}
           </select>
-          <span className="text-[9.5px]" style={{ color: "#64748B" }}>
+          <span className="text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
             Cant:
           </span>
           <input
@@ -118,9 +118,9 @@ export default function PartidaCardHeader({
             onChange={(e) => onUpdateField("cantidad", Number(e.target.value))}
             className="text-[10.5px] text-center rounded px-2 py-0.5 focus:outline-none"
             style={{
-              background: "#F1F5F9",
-              border: "1px solid #E2E8F0",
-              color: "#1E3A5F",
+              background: "var(--border-subtle)",
+              border: "1px solid var(--border-subtle)",
+              color: "var(--text-primary)",
               width: "60px",
               fontFamily: MONO,
             }}
@@ -132,34 +132,34 @@ export default function PartidaCardHeader({
       <div className="hidden @5xl:flex flex-col gap-1 flex-shrink-0 w-28">
         <div
           className="flex gap-0 h-1.5 rounded-full overflow-hidden w-full"
-          style={{ background: "#F1F5F9" }}
+          style={{ background: "var(--border-subtle)" }}
         >
           <div
             style={{
               width: `${pctMat}%`,
-              background: "#0EA5E9",
+              background: "var(--text-primary)",
               transition: "width 400ms",
             }}
           />
           <div
             style={{
               width: `${pctMO}%`,
-              background: "#F97316",
+              background: "var(--primary)",
               transition: "width 400ms",
             }}
           />
           <div
             style={{
               width: `${pctHerr}%`,
-              background: "#A855F7",
+              background: "var(--text-secondary)",
               transition: "width 400ms",
             }}
           />
         </div>
-        <div className="flex gap-2 text-[9.5px]" style={{ color: "#64748B" }}>
-          <span style={{ color: "#0EA5E9" }}>{pctMat.toFixed(0)}%</span>
-          <span style={{ color: "#F97316" }}>{pctMO.toFixed(0)}%</span>
-          <span style={{ color: "#A855F7" }}>{pctHerr.toFixed(0)}%</span>
+        <div className="flex gap-2 text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
+          <span style={{ color: "var(--text-primary)" }}>{pctMat.toFixed(0)}%</span>
+          <span style={{ color: "var(--primary)" }}>{pctMO.toFixed(0)}%</span>
+          <span style={{ color: "var(--text-secondary)" }}>{pctHerr.toFixed(0)}%</span>
         </div>
       </div>
 
@@ -167,7 +167,7 @@ export default function PartidaCardHeader({
       <div className="text-right flex-shrink-0 w-32">
         <p
           className="text-[9.5px] font-black uppercase tracking-widest mb-0.5"
-          style={{ color: "#64748B" }}
+          style={{ color: "var(--text-secondary)" }}
         >
           P. Unitario
         </p>
@@ -176,14 +176,14 @@ export default function PartidaCardHeader({
             fontFamily: MONO,
             fontSize: "14px",
             fontWeight: 900,
-            color: isPuFlash ? "#16A34A" : "#16A34A",
+            color: isPuFlash ? "var(--status-success)" : "var(--text-primary)",
             transition: "color 350ms ease",
-            textShadow: isPuFlash ? "0 0 12px rgba(22,163,74,0.4)" : "none",
+            textShadow: "none",
           }}
         >
           {pesos(pu)}
         </p>
-        <p className="text-[9.5px]" style={{ color: "#64748B" }}>
+        <p className="text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
           {partida.unidad}
         </p>
       </div>
@@ -192,7 +192,7 @@ export default function PartidaCardHeader({
       <div className="text-right flex-shrink-0 w-28">
         <p
           className="text-[9.5px] font-black uppercase tracking-widest mb-0.5"
-          style={{ color: "#64748B" }}
+          style={{ color: "var(--text-secondary)" }}
         >
           Total Neto
         </p>
@@ -201,12 +201,12 @@ export default function PartidaCardHeader({
             fontFamily: MONO,
             fontSize: "12px",
             fontWeight: 900,
-            color: "#D97706",
+            color: "var(--status-warning)",
           }}
         >
           {pesos(total)}
         </p>
-        <p className="text-[9.5px]" style={{ color: "#64748B" }}>
+        <p className="text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
           {partida.cantidad} {partida.unidad}
         </p>
       </div>
@@ -240,9 +240,9 @@ export default function PartidaCardHeader({
           }}
           className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all hover:opacity-80 disabled:opacity-40"
           style={{
-            background: "rgba(59,130,246,0.08)",
-            border: "1px solid rgba(59,130,246,0.25)",
-            color: "#2563EB",
+            background: "transparent",
+            border: "1px solid var(--border-default)",
+            color: "var(--text-primary)",
           }}
           title="Enviar esta partida al Itemizado de Obras"
         >
@@ -278,9 +278,9 @@ export default function PartidaCardHeader({
           }}
           className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all hover:opacity-80 disabled:opacity-40"
           style={{
-            background: "rgba(22,163,74,0.08)",
-            border: "1px solid rgba(22,163,74,0.25)",
-            color: "#16A34A",
+            background: "transparent",
+            border: "1px solid var(--border-default)",
+            color: "var(--text-primary)",
           }}
           title="Enviar esta partida al Presupuesto Maestro"
         >
@@ -295,18 +295,18 @@ export default function PartidaCardHeader({
         <button
           onClick={onRemove}
           className="p-1.5 min-h-9 min-w-9 @3xl:min-h-0 @3xl:min-w-0 flex items-center justify-center rounded-lg transition-colors hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
-          style={{ color: "#94A3B8" }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "#DC2626")}
-          onMouseLeave={(e) => (e.currentTarget.style.color = "#94A3B8")}
+          style={{ color: "var(--text-muted)" }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = "var(--status-error)")}
+          onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
         >
           <Trash2 size={12} />
         </button>
       </div>
 
       {expanded ? (
-        <ChevronUp size={13} style={{ color: "#64748B", flexShrink: 0 }} />
+        <ChevronUp size={13} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
       ) : (
-        <ChevronDown size={13} style={{ color: "#64748B", flexShrink: 0 }} />
+        <ChevronDown size={13} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
       )}
     </div>
   );

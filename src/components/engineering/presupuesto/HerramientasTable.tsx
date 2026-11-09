@@ -31,12 +31,12 @@ export default function HerramientasTable({
   return (
     <div
       className="rounded-xl overflow-hidden border"
-      style={{ borderColor: "#E2E8F0" }}
+      style={{ borderColor: "var(--border-subtle)" }}
     >
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr style={{ background: "#0F172A" }}>
+            <tr style={{ background: "var(--text-primary)" }}>
               {[
                 { h: "Descripción", w: "auto", a: "left" },
                 {
@@ -59,7 +59,7 @@ export default function HerramientasTable({
                     fontWeight: 900,
                     letterSpacing: "0.10em",
                     textTransform: "uppercase",
-                    color: "#A8B5C8", // legible sobre thead oscuro
+                    color: "var(--text-muted)", // legible sobre thead oscuro
                     borderRight: "1px solid rgba(255,255,255,0.04)",
                   }}
                 >
@@ -77,21 +77,21 @@ export default function HerramientasTable({
                   key={h.id}
                   style={{
                     background: isError
-                      ? "#FFF8F8"
+                      ? "var(--bg-elevated)"
                       : ri % 2 === 0
-                        ? "#FAFBFC"
-                        : "#fff",
-                    borderBottom: "1px solid #F1F5F9",
+                        ? "var(--bg-elevated)"
+                        : "var(--bg-surface)",
+                    borderBottom: "1px solid var(--border-subtle)",
                   }}
                   onMouseEnter={(e) =>
-                    !isError && (e.currentTarget.style.background = "#F5F0FF")
+                    !isError && (e.currentTarget.style.background = "var(--bg-elevated)")
                   }
                   onMouseLeave={(e) =>
                     (e.currentTarget.style.background = isError
-                      ? "#FFF8F8"
+                      ? "var(--bg-elevated)"
                       : ri % 2 === 0
-                        ? "#FAFBFC"
-                        : "#fff")
+                        ? "var(--bg-elevated)"
+                        : "var(--bg-surface)")
                   }
                 >
                   <td style={{ padding: "3px 6px" }}>
@@ -104,7 +104,7 @@ export default function HerramientasTable({
                       }
                       style={{ ...si, textAlign: "left" }}
                       onFocus={(e) =>
-                        (e.target.style.borderBottomColor = "#A855F7")
+                        (e.target.style.borderBottomColor = "var(--text-secondary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -122,7 +122,7 @@ export default function HerramientasTable({
                       }
                       style={{ ...si, width: "110px" }}
                       onFocus={(e) =>
-                        (e.target.style.borderBottomColor = "#A855F7")
+                        (e.target.style.borderBottomColor = "var(--text-secondary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -142,12 +142,12 @@ export default function HerramientasTable({
                       style={{
                         ...si,
                         width: "90px",
-                        color: isError ? "#DC2626" : "#1E3A5F",
+                        color: isError ? "var(--status-error)" : "var(--text-primary)",
                       }}
                       onFocus={(e) =>
                         (e.target.style.borderBottomColor = isError
-                          ? "#DC2626"
-                          : "#A855F7")
+                          ? "var(--status-error)"
+                          : "var(--text-secondary)")
                       }
                       onBlur={(e) =>
                         (e.target.style.borderBottomColor = "transparent")
@@ -165,7 +165,7 @@ export default function HerramientasTable({
                         fontFamily: MONO,
                         fontSize: "12.5px",
                         fontWeight: 700,
-                        color: isFlash ? "#16A34A" : "#A855F7",
+                        color: isFlash ? "var(--status-success)" : "var(--text-secondary)",
                         transition: "color 350ms ease",
                       }}
                     >
@@ -181,15 +181,15 @@ export default function HerramientasTable({
                     <button
                       onClick={() => onRemove(h.id)}
                       style={{
-                        color: "#94A3B8",
+                        color: "var(--text-muted)",
                         display: "flex",
                         margin: "0 auto",
                       }}
                       onMouseEnter={(e) =>
-                        (e.currentTarget.style.color = "#DC2626")
+                        (e.currentTarget.style.color = "var(--status-error)")
                       }
                       onMouseLeave={(e) =>
-                        (e.currentTarget.style.color = "#94A3B8")
+                        (e.currentTarget.style.color = "var(--text-muted)")
                       }
                     >
                       <Trash2 size={9} />
@@ -201,8 +201,8 @@ export default function HerramientasTable({
             {/* Total herramientas */}
             <tr
               style={{
-                background: "#0F172A",
-                borderTop: "2px solid #A855F7",
+                background: "var(--bg-elevated)",
+                borderTop: "2px solid var(--text-primary)",
               }}
             >
               <td
@@ -213,7 +213,7 @@ export default function HerramientasTable({
                   fontWeight: 900,
                   letterSpacing: "0.10em",
                   textTransform: "uppercase",
-                  color: "#A855F7",
+                  color: "var(--text-secondary)",
                 }}
               >
                 TOTAL HERRAMIENTAS / EQUIPOS
@@ -224,7 +224,7 @@ export default function HerramientasTable({
                     fontFamily: MONO,
                     fontSize: "12.5px",
                     fontWeight: 900,
-                    color: "#A855F7",
+                    color: "var(--text-secondary)",
                   }}
                 >
                   {pesos(herrCost)}/{unidad}

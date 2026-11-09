@@ -10,6 +10,7 @@ import { Target, Search, Plus, X, Loader2, TrendingUp, CheckCircle2 } from "luci
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -27,7 +28,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{this.state.error?.message}</p>
+          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }

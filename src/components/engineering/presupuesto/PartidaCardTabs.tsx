@@ -45,8 +45,8 @@ export default function PartidaCardTabs({
             className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wider transition-all"
             style={{
               background: active ? tab.bg : "transparent",
-              border: `1px solid ${active ? tab.border : "#E2E8F0"}`,
-              color: active ? tab.color : "#64748B",
+              border: `1px solid ${active ? tab.border : "var(--border-subtle)"}`,
+              color: active ? tab.color : "var(--text-secondary)",
               boxShadow: active ? `0 1px 8px ${tab.bg}` : "none",
             }}
           >
@@ -55,8 +55,8 @@ export default function PartidaCardTabs({
             <span
               className="text-[9.5px] font-black px-1 py-0.5 rounded"
               style={{
-                background: active ? tab.border : "#F1F5F9",
-                color: active ? tab.color : "#64748B",
+                background: active ? tab.border : "var(--border-subtle)",
+                color: active ? tab.color : "var(--text-secondary)",
                 fontFamily: MONO,
               }}
             >
@@ -72,9 +72,9 @@ export default function PartidaCardTabs({
             onClick={onAddMat}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all hover:scale-105"
             style={{
-              background: "rgba(14,165,233,0.08)",
-              border: "1px solid rgba(14,165,233,0.25)",
-              color: "#0EA5E9",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-primary)",
             }}
           >
             <Plus size={8} /> Material
@@ -85,9 +85,9 @@ export default function PartidaCardTabs({
             onClick={onAddMO}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all hover:scale-105"
             style={{
-              background: "rgba(249,115,22,0.08)",
-              border: "1px solid rgba(249,115,22,0.25)",
-              color: "#F97316",
+              background: "color-mix(in srgb, var(--primary) 8%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--primary) 25%, transparent)",
+              color: "var(--primary)",
             }}
           >
             <Plus size={8} /> MO
@@ -98,9 +98,9 @@ export default function PartidaCardTabs({
             onClick={onAddHerr}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all hover:scale-105"
             style={{
-              background: "rgba(168,85,247,0.08)",
-              border: "1px solid rgba(168,85,247,0.25)",
-              color: "#A855F7",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-secondary)",
             }}
           >
             <Plus size={8} /> Herramienta

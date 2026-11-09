@@ -402,9 +402,11 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       await loadData();
     } catch (error) {
       console.error(error);
-      const errMsg = mensajeErrorUsuario(error);
-      if (errMsg?.includes("ComplianceError")) {
-        setBlockAlert(errMsg);
+      // El bloqueo de cumplimiento se detecta en el error original; en pantalla
+      // va solo el motivo (mensajeErrorUsuario quita el prefijo técnico).
+      const crudo = (error as { message?: string } | null)?.message ?? "";
+      if (crudo.includes("ComplianceError")) {
+        setBlockAlert(mensajeErrorUsuario(error));
       } else {
         const msg = mensajeErrorUsuario(error, "No se pudo actualizar el estado.");
         setBlockAlert(msg);

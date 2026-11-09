@@ -82,9 +82,9 @@ export default function PartidaCard({
     <div
       className="rounded-xl overflow-hidden"
       style={{
-        background: "#fff",
-        border: "1px solid #E2E8F0",
-        borderLeft: "3px solid #2D6BE4",
+        background: "var(--bg-surface)",
+        border: "1px solid var(--border-subtle)",
+        borderLeft: "3px solid var(--border-strong)",
         marginBottom: "8px",
       }}
     >
@@ -114,7 +114,7 @@ export default function PartidaCard({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.18 }}
             className="overflow-hidden"
-            style={{ borderTop: "1px solid #F1F5F9" }}
+            style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
             <div className="p-4 space-y-3">
               {/* ── TABS MAT / MO+LS / HERR ── */}

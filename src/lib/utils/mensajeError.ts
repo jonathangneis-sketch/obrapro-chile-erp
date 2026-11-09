@@ -33,6 +33,11 @@ export function mensajeErrorUsuario(
   if (codigo === "already-exists") {
     return "Ese registro ya existe.";
   }
+  // Bloqueos de cumplimiento legal («ComplianceError: <motivo>», lanzados por
+  // edpService y RrhhComplianceService): el motivo está escrito para el usuario
+  // y es justamente lo que necesita saber para destrabar el pago.
+  const cumplimiento = /^ComplianceError:\s*([\s\S]+)$/.exec(texto);
+  if (cumplimiento) return cumplimiento[1].trim();
   // Errores del SDK o internos (nombre de colección, argumentos, "CRITICAL:")
   // nunca llegan a la pantalla: se muestra el mensaje por defecto.
   const esTecnico =

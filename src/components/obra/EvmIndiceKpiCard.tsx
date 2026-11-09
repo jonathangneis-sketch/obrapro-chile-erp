@@ -24,7 +24,7 @@ export function EvmIndiceKpiCard({
   return (
     <B2BPanel
       relleno="amplio"
-      className="border-2 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between"
+      className="flex flex-col justify-between"
     >
       <div>
         <span
@@ -54,7 +54,7 @@ export function EvmIndiceKpiCard({
       ) : (
         <div
           className={cn(
-            "mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2",
+            "mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border",
             esPositivo
               ? "border-[var(--status-success)] text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]"
               : "border-[var(--status-error)] text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]",

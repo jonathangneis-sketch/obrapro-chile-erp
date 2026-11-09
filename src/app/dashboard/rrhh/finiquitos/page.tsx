@@ -15,6 +15,7 @@ import FiniquitoMasivoModal from "@/components/rrhh/FiniquitoMasivoModal";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 /**
  * Descarga el PDF oficial del finiquito desde el servidor.
@@ -62,7 +63,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] rounded-md border border-[var(--status-error)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{this.state.error?.message}</p>
+          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -173,9 +174,9 @@ function FiniquitosModule() {
 
       {/* HEADER BENTO KPIs — reales, sobre finiquitos cargados */}
       <div className="grid grid-cols-1 @5xl:grid-cols-3 gap-6">
-        <B2BPanel relleno="amplio" className="border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+        <B2BPanel relleno="amplio" className="relative overflow-hidden">
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 bg-[var(--bg-elevated)] text-[var(--text-secondary)] flex items-center justify-center">
               <UserMinus size={24} />
             </div>
             <div className="min-w-0">
@@ -185,26 +186,26 @@ function FiniquitosModule() {
           </div>
         </B2BPanel>
 
-        <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
+        <B2BPanel relleno="amplio" className="relative overflow-hidden">
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 bg-[var(--bg-elevated)] text-[var(--text-secondary)] flex items-center justify-center">
               <HandCoins size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Indemnizaciones Totales</p>
-              <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-2xl @6xl:text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Indemnizaciones Totales</p>
+              <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-2xl @6xl:text-3xl font-black text-[var(--text-primary)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
             </div>
           </div>
         </B2BPanel>
 
-        <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
+        <B2BPanel relleno="amplio" className={`relative overflow-hidden ${!loading && kpis.pendientesFirma > 0 ? "border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]" : ""}`}>
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 bg-[var(--bg-elevated)] text-[var(--text-secondary)] flex items-center justify-center">
               <FileWarning size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">Pendientes de Firma</p>
-              <p className="text-2xl @6xl:text-3xl font-black text-[var(--status-error)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : kpis.pendientesFirma}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Pendientes de Firma</p>
+              <p className={`text-2xl @6xl:text-3xl font-black tracking-tight mt-1 tabular-nums truncate ${!loading && kpis.pendientesFirma > 0 ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}>{loading ? "—" : kpis.pendientesFirma}</p>
             </div>
           </div>
         </B2BPanel>
@@ -220,25 +221,6 @@ function FiniquitosModule() {
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <B2BButton
-            variant="outline"
-            onClick={() => setShowMasivo(true)}
-            disabled={!organizationId}
-            title="Finiquita de una vez a toda la dotación activa de una obra que está cerrando"
-          >
-            <UserMinus size={16} />
-            Finiquito Masivo por Obra
-          </B2BButton>
-          <B2BButton
-            variant="primary"
-            onClick={() => setShowForm(true)}
-            disabled={!organizationId}
-          >
-            <Plus size={16} strokeWidth={3} />
-            Calcular Finiquito
-          </B2BButton>
         </div>
       </div>
 
@@ -300,7 +282,7 @@ function FiniquitosModule() {
                             toast.promise(p, {
                               loading: "Generando documento oficial...",
                               success: "PDF descargado y archivado",
-                              error: (e: Error) => e.message ?? "Error al generar",
+                              error: (e: Error) => mensajeErrorUsuario(e, "No se pudo generar el documento."),
                             });
                             p.catch(() => undefined).finally(() => setDescargando(null));
                           }}
@@ -321,7 +303,7 @@ function FiniquitosModule() {
                               toast.promise(p, {
                                 loading: "Enviando aviso al trabajador...",
                                 success: (m: string) => m,
-                                error: (e: Error) => e.message ?? "No se pudo enviar el aviso",
+                                error: (e: Error) => mensajeErrorUsuario(e, "No se pudo enviar el aviso."),
                               });
                               p.catch(() => undefined).finally(() => setNotificando(null));
                             }}

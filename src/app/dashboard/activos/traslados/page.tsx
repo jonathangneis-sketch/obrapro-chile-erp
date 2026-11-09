@@ -31,7 +31,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{this.state.error?.message}</p>
+          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -50,6 +50,7 @@ import type {
   TrasladoInput,
   EstadoTraslado,
 } from "@/types/activos";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 interface ProyectoLite { id: string; nombre: string; }
 
