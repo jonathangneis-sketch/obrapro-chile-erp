@@ -85,7 +85,12 @@ export function medir(files) {
     clasesRounded: withTsx(/\brounded(?:-(?:none|sm|md|lg|xl|2xl|3xl|full|\[.+?\]))?\b/g),
     sombrasArbitrarias: withTsx(/\bshadow-\[/g),
     transitionAll: withTsx(/\btransition-all\b/g),
-    paginasDashboardSinEncabezado: pages.filter((file) => !file.text.includes("EncabezadoPagina")).length,
+    // Bloque 3: no cuenta redirecciones puras (<25 líneas con redirect) ni páginas con B2BHeader (que delega en EncabezadoPagina)
+    paginasDashboardSinEncabezado: pages.filter((file) => {
+      if (file.text.includes("EncabezadoPagina") || file.text.includes("B2BHeader")) return false;
+      const isRedirect = /(?:redirect|permanentRedirect)\s*\(/.test(file.text) && file.text.split(/\r?\n/).length < 25;
+      return !isRedirect;
+    }).length,
     tsxSobre800Lineas: tsx.filter((file) => file.text.split(/\r?\n/).length > 800).length,
     tsxSobre400Lineas: tsx.filter((file) => file.text.split(/\r?\n/).length > 400).length,
     archivosImportanJsPdf: files.filter((file) => /from\s+["']jspdf(?:\/|["'])/.test(file.text)).length,

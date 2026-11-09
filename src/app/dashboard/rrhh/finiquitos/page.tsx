@@ -9,6 +9,7 @@ import type { Finiquito } from "@/types/rrhh";
 import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2, Mail } from "lucide-react";
 import { motion } from "framer-motion";
 import { B2BPanel, B2BButton } from "@/components/b2b";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import FiniquitoFormModal from "@/components/rrhh/FiniquitoFormModal";
 import FiniquitoMasivoModal from "@/components/rrhh/FiniquitoMasivoModal";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
@@ -142,6 +143,33 @@ function FiniquitosModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <EncabezadoPagina
+        seccion="Recursos Humanos"
+        icono={HandCoins}
+        titulo="Finiquitos y Término de Contrato"
+        descripcion="Cálculo legal, causales DT, indemnizaciones y emisión de finiquitos firmados."
+        acciones={
+          <div className="flex flex-wrap items-center gap-2">
+            <B2BButton
+              variant="outline"
+              onClick={() => setShowMasivo(true)}
+              disabled={!organizationId}
+              title="Finiquita de una vez a toda la dotación activa de una obra que está cerrando"
+            >
+              <UserMinus size={16} />
+              Finiquito Masivo
+            </B2BButton>
+            <B2BButton
+              variant="primary"
+              onClick={() => setShowForm(true)}
+              disabled={!organizationId}
+            >
+              <Plus size={16} strokeWidth={3} />
+              Calcular Finiquito
+            </B2BButton>
+          </div>
+        }
+      />
 
       {/* HEADER BENTO KPIs — reales, sobre finiquitos cargados */}
       <div className="grid grid-cols-1 @5xl:grid-cols-3 gap-6">
@@ -154,7 +182,8 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Finiquitos Este Mes</p>
               <p className="text-2xl @6xl:text-3xl font-black tracking-tight mt-1 text-[var(--text-primary)] tabular-nums truncate">{loading ? "—" : kpis.esteMes}</p>
             </div>
-          </div>
+          </div>
+
         </B2BPanel>
 
         <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
@@ -166,7 +195,8 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Indemnizaciones Totales</p>
               <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-2xl @6xl:text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
             </div>
-          </div>
+          </div>
+
         </B2BPanel>
 
         <B2BPanel relleno="amplio" className="border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
@@ -178,7 +208,8 @@ function FiniquitosModule() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">Pendientes de Firma</p>
               <p className="text-2xl @6xl:text-3xl font-black text-[var(--status-error)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : kpis.pendientesFirma}</p>
             </div>
-          </div>
+          </div>
+
         </B2BPanel>
       </div>
 
