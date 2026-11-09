@@ -7,32 +7,32 @@ export function CostosTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+      <section style={{ background: "var(--bg-surface)" }} className="border border-[var(--border-default)] shadow-sm relative">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[var(--text-inverse)] text-[10px] font-bold px-2 py-1 uppercase font-oswald border border-[var(--border-default)]">
           Costos
         </div>
 
         <div className="p-4 pt-6">
-          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
-            <strong className="font-oswald uppercase text-[#2b2318]">
+          <p className="mb-4 text-[10px] text-[var(--text-muted)] leading-relaxed bg-[var(--bg-base)] p-2 border-l-2 border-[var(--primary)]">
+            <strong className="font-oswald uppercase text-[var(--text-primary)]">
               Directo
             </strong>{" "}
             = partidas.{" "}
-            <strong className="font-oswald uppercase text-[#2b2318]">
+            <strong className="font-oswald uppercase text-[var(--text-primary)]">
               Indirectos/GG
             </strong>{" "}
             = admin, seguros, oficina (no van dentro del APU).{" "}
-            <strong className="font-oswald uppercase text-[#2b2318]">
+            <strong className="font-oswald uppercase text-[var(--text-primary)]">
               Utilidad
             </strong>{" "}
             = margen.
           </p>
 
-          <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-[2px] bg-[#2b2318] border-2 border-[#2b2318] mb-6">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-[2px] bg-[var(--border-default)] border border-[var(--border-default)] mb-6">
             <Kpi label="Costo directo" value={store.cDirecto} />
             <Kpi label="GG / indirectos" value={store.cGg} />
             <Kpi label="Utilidad" value={store.cUtil} />
-            <div className="min-w-0 bg-[var(--primary)] p-3 text-[#1f1c18]">
+            <div className="min-w-0 bg-[var(--primary)] p-3 text-[var(--ink)]">
               <span className="block text-[10px] font-oswald uppercase tracking-wide font-bold">
                 Subtotal neto
               </span>
@@ -68,14 +68,14 @@ export function CostosTab() {
         </div>
       </section>
 
-      <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)]">
-        <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)]">
+      <section style={{ background: "var(--bg-surface)" }} className="border border-[var(--border-default)] shadow-sm">
+        <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b border-[var(--border-default)]">
           <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">
             Detalle GG / Indirectos
           </h2>
           <button
             onClick={() => store.addGgItem()}
-            className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]"
+            className="text-[10px] font-oswald uppercase font-bold border border-[var(--border-default)] px-2 py-1 hover:bg-[var(--ink)] hover:text-[var(--text-inverse)] transition-colors text-[var(--text-primary)]"
           >
             + Ítem
           </button>
@@ -86,24 +86,24 @@ export function CostosTab() {
             <table className="w-full text-xs min-w-[400px]">
               <thead>
                 <tr>
-                  <th className="text-left font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1">
+                  <th className="text-left font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1">
                     Descripción
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-32">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-32">
                     Monto $
                   </th>
-                  <th className="w-8 border-b-2 border-[#2b2318]"></th>
+                  <th className="w-8 border-b border-[var(--border-default)]"></th>
                 </tr>
               </thead>
               <tbody>
                 {store.ggItems.map((it: GgItem) => (
                   <tr
                     key={it.id}
-                    className="border-b border-dashed border-[#cabb96]"
+                    className="border-b border-dashed border-[var(--border-subtle)]"
                   >
                     <td className="p-1">
                       <input
-                        className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318]"
+                        className="w-full bg-transparent outline-none border-b border-transparent focus:border-[var(--border-default)]"
                         value={it.d}
                         onChange={(e) =>
                           store.updateGgItem(it.id, "d", e.target.value)
@@ -113,7 +113,7 @@ export function CostosTab() {
                     <td className="p-1">
                       <input
                         type="number"
-                        className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318] text-right font-mono"
+                        className="w-full bg-transparent outline-none border-b border-transparent focus:border-[var(--border-default)] text-right font-mono"
                         value={it.m || ""}
                         onChange={(e) =>
                           store.updateGgItem(it.id, "m", Number(e.target.value))
@@ -123,7 +123,7 @@ export function CostosTab() {
                     <td className="p-1 text-center">
                       <button
                         onClick={() => store.removeGgItem(it.id)}
-                        className="text-[#a53410] font-bold text-[10px] hover:bg-[#a53410] hover:text-[var(--bg-surface)] px-1"
+                        className="text-[var(--status-danger-text)] font-bold text-[10px] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)] px-1"
                       >
                         ×
                       </button>
@@ -132,8 +132,8 @@ export function CostosTab() {
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-[#eee2c6] font-bold border-t-2 border-[#2b2318]">
-                  <td className="p-2 uppercase font-oswald tracking-widest text-[#5c5138]">
+                <tr className="bg-[var(--bg-base)] font-bold border-t border-[var(--border-default)]">
+                  <td className="p-2 uppercase font-oswald tracking-widest text-[var(--text-muted)]">
                     Suma Detalle
                   </td>
                   <td className="p-2 text-right text-[var(--primary-hover)]">
@@ -149,14 +149,14 @@ export function CostosTab() {
             </table>
           </div>
 
-          <div className="w-full md:w-64 bg-[#eee2c6] p-4 border-2 border-[#2b2318] h-fit">
-            <label className="font-oswald text-[10px] font-bold text-[#5c5138] uppercase tracking-wider block mb-2">
+          <div className="w-full md:w-64 bg-[var(--bg-base)] p-4 border border-[var(--border-default)] h-fit">
+            <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-2">
               Modo GG
             </label>
             <select
               value={store.ggMode}
               onChange={(e) => store.setField("ggMode", e.target.value)}
-              className="w-full border-2 border-[#2b2318] p-2 text-xs font-bold font-oswald uppercase outline-none bg-[var(--bg-surface)] focus:border-[var(--primary)] transition-colors"
+              style={{ background: "var(--bg-surface)" }} className="w-full border border-[var(--border-default)] p-2 text-xs font-bold font-oswald uppercase outline-none  focus:border-[var(--primary)] transition-colors text-[var(--text-primary)]"
             >
               <option value="pct">Usar % sobre CD</option>
               <option value="det">Usar suma detalle si &gt; 0</option>
@@ -170,11 +170,11 @@ export function CostosTab() {
 
 function Kpi({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-0 bg-[#f4ecda] p-3">
-      <span className="block text-[10px] font-oswald uppercase tracking-wide text-[#5c5138]">
+    <div className="min-w-0 bg-[var(--bg-surface)] p-3">
+      <span className="block text-[10px] font-oswald uppercase tracking-wide text-[var(--text-muted)]">
         {label}
       </span>
-      <b className="text-lg font-bold tracking-tight text-[#2b2318] break-all">
+      <b className="text-lg font-bold tracking-tight text-[var(--text-primary)] break-all">
         {formatCLPCanonical(Math.round(value))}
       </b>
     </div>
@@ -184,7 +184,7 @@ function Kpi({ label, value }: { label: string; value: number }) {
 function Field({ label, value, onChange, type = "text", step }: { label: string; value: string | number; onChange: (v: string) => void; type?: string; step?: string | number }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-oswald text-[10px] font-bold text-[#5c5138] uppercase tracking-wider">
+      <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
         {label}
       </label>
       <input
@@ -192,7 +192,7 @@ function Field({ label, value, onChange, type = "text", step }: { label: string;
         step={step}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[var(--primary)] focus:border-b-4 transition-all"
+        className="w-full bg-transparent border-b border-[var(--border-default)] py-1 px-1 font-mono text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:border-b-4 transition-all"
       />
     </div>
   );
