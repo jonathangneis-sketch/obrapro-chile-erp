@@ -12,18 +12,18 @@ export function ControlTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+      <section style={{ background: "var(--bg-surface)" }} className="border border-[var(--border-default)] shadow-sm relative">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[var(--text-inverse)] text-[10px] font-bold px-2 py-1 uppercase font-oswald border border-[var(--border-default)]">
           Control
         </div>
 
         <div className="p-4 pt-6">
-          <h2 className="font-oswald text-sm font-bold uppercase tracking-wide border-b-2 border-[#2b2318] pb-2 mb-4">
+          <h2 className="font-oswald text-sm font-bold uppercase tracking-wide border-b border-[var(--border-default)] pb-2 mb-4">
             Techo de recursos (APU × cantidad)
           </h2>
 
-          <p className="mb-6 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
-            <strong className="font-oswald uppercase text-[#2b2318]">
+          <p className="mb-6 text-[10px] text-[var(--text-muted)] leading-relaxed bg-[var(--bg-base)] p-2 border-l-2 border-[var(--primary)]">
+            <strong className="font-oswald uppercase text-[var(--text-primary)]">
               Factor de ajuste de obra:
             </strong>{" "}
             presupuesto disponible para un recurso = rendimiento APU (ajustado)
@@ -54,20 +54,20 @@ export function ControlTab() {
               return (
                 <div
                   key={rc.id}
-                  className={`flex flex-col md:flex-row justify-between items-start md:items-center gap-2 p-2 bg-[#eee2c6] border-l-[3px] ${warn ? "border-[#a53410]" : "border-[var(--status-success)]"} text-xs flex-wrap`}
+                  className={`flex flex-col md:flex-row justify-between items-start md:items-center gap-2 p-2 bg-[var(--bg-base)] border-l-[3px] ${warn ? "border-[var(--status-danger-border)]" : "border-[var(--status-success)]"} text-xs flex-wrap`}
                 >
                   <div className="flex-1 min-w-0">
                     <strong className="font-oswald tracking-wide uppercase">
                       {rc.name}
                     </strong>
                     <br />
-                    <span className="text-[#5c5138] text-[10px] font-mono">
+                    <span className="text-[var(--text-muted)] text-[10px] font-mono">
                       {need.toLocaleString("es-CL", {
                         maximumFractionDigits: 2,
                       })}{" "}
                       {rc.und} · techo {formatCLPCanonical(Math.round(disp))}
                       {warn && (
-                        <strong className="text-[#a53410]">
+                        <strong className="text-[var(--status-danger-text)]">
                           {" "}
                           · ¡SOBRE APU!
                         </strong>
@@ -76,7 +76,7 @@ export function ControlTab() {
                   </div>
                   <div className="w-full md:w-32 h-2 bg-[var(--border-default)] rounded-full overflow-hidden shrink-0 mt-2 md:mt-0">
                     <div
-                      className={`h-full ${warn ? "bg-[#a53410]" : "bg-[var(--status-success)]"}`}
+                      className={`h-full ${warn ? "bg-[var(--status-danger-border)]" : "bg-[var(--status-success)]"}`}
                       style={{ width: `${pct}%` }}
                     ></div>
                   </div>
@@ -89,28 +89,28 @@ export function ControlTab() {
             <table className="w-full text-xs min-w-[900px]">
               <thead>
                 <tr>
-                  <th className="text-left font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1">
+                  <th className="text-left font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1">
                     Recurso
                   </th>
-                  <th className="text-center font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-16">
+                  <th className="text-center font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-16">
                     Und
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-20">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-20">
                     Rend.APU
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-20">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-20">
                     Cant.Partida
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-24">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-24">
                     Necesidad
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-28">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-28">
                     $ Disponible
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-28">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-28">
                     $ Gastado
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-28">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-28">
                     Saldo $
                   </th>
                 </tr>
@@ -126,7 +126,7 @@ export function ControlTab() {
                   return (
                     <tr
                       key={rc.id}
-                      className="border-b border-dashed border-[#cabb96]"
+                      className="border-b border-dashed border-[var(--border-subtle)]"
                     >
                       <td className="p-1 font-bold">{rc.name}</td>
                       <td className="p-1 text-center">{rc.und}</td>
@@ -143,7 +143,7 @@ export function ControlTab() {
                       <td className="p-1">
                         <input
                           type="number"
-                          className="w-full bg-transparent outline-none border-b border-[#2b2318] focus:border-b-2 focus:border-[var(--primary)] text-right font-mono font-bold text-[#a53410]"
+                          className="w-full bg-transparent outline-none border-b border-[var(--border-default)] focus:border-b-2 focus:border-[var(--primary)] text-right font-mono font-bold text-[var(--status-danger-text)]"
                           value={rc.gastado || ""}
                           onChange={(e) =>
                             store.updateCtrlRecurso(
@@ -154,7 +154,7 @@ export function ControlTab() {
                         />
                       </td>
                       <td
-                        className={`p-1 text-right font-mono font-bold ${sal < 0 ? "text-[#a53410]" : "text-[var(--status-success)]"}`}
+                        className={`p-1 text-right font-mono font-bold ${sal < 0 ? "text-[var(--status-danger-text)]" : "text-[var(--status-success)]"}`}
                       >
                         {formatCLPCanonical(Math.round(sal))}
                       </td>
@@ -185,7 +185,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-oswald text-[10px] font-bold text-[#5c5138] uppercase tracking-wider">
+      <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
         {label}
       </label>
       <input
@@ -193,7 +193,7 @@ function Field({
         step={step}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[var(--primary)] focus:border-b-4 transition-all"
+        className="w-full bg-transparent border-b border-[var(--border-default)] py-1 px-1 font-mono text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:border-b-4 transition-all"
       />
     </div>
   );
