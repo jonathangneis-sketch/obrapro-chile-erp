@@ -294,7 +294,7 @@ function PartidasTab({
       <div className="flex items-center justify-end mb-2">
         <div className="flex flex-wrap gap-2">
           {partidas.length > 0 && (
-            <button
+            <B2BButton variant="outline" tamano="sm"
               onClick={() => {
                 // Propuesta exportable — broche del wedge (21-jul-2026).
                 // Mapea partidas + cierre al contrato Presupuesto
@@ -331,46 +331,46 @@ function PartidasTab({
                   proyectoNombre || "Proyecto",
                 );
               }}
-              className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--status-success)] text-[var(--status-success)] text-[10px] font-bold uppercase tracking-widest hover:bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] transition-colors font-mono"
+              className="flex"
             >
               <FileText size={14} /> EXPORTAR PDF
-            </button>
+            </B2BButton>
           )}
-          <button
+          <B2BButton variant="outline" tamano="sm"
             onClick={() => {
               window.location.href = `/dashboard/proyectos/${proyectoId}/presupuesto/importar`;
             }}
-            className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--status-info)] text-[var(--status-info)] text-[10px] font-bold uppercase tracking-widest hover:bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] transition-colors font-mono"
+            className="flex"
           >
             <FileText size={14} /> IMPORTAR CSV
-          </button>
-          <button
+          </B2BButton>
+          <B2BButton variant="outline" tamano="sm"
             onClick={syncCubicaciones}
             disabled={isSyncingCubicaciones}
-            className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--primary)] text-[var(--primary)] text-[10px] font-bold uppercase tracking-widest hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] transition-colors font-mono disabled:opacity-50"
+            className="flex"
           >
             {isSyncingCubicaciones ? (
-              <span className="animate-spin">⌛</span>
+              <RefreshCw size={14} className="animate-spin" />
             ) : (
               <RefreshCw size={14} />
             )}
             SYNC CUBICACIÓN
-          </button>
-          <button
+          </B2BButton>
+          <B2BButton variant="outline" tamano="sm"
             onClick={() => {
               setShowImportApu(true);
               loadApus();
             }}
-            className="flex items-center gap-2 px-4 py-2 border-2 border-[var(--text-primary)] text-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--bg-base)] transition-colors font-mono"
+            className="flex"
           >
             <Download size={14} /> IMPORTAR APU
-          </button>
-          <button
+          </B2BButton>
+          <B2BButton tamano="sm"
             onClick={() => setShowNuevaPartidaApu(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] border-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest hover:brightness-110 transition-colors font-mono"
+            className="flex"
           >
             <Plus size={14} /> NUEVA PARTIDA
-          </button>
+          </B2BButton>
         </div>
       </div>
 
@@ -1274,6 +1274,8 @@ export function PanelPresupuestoMaestro({
   const incurridoTotal = resumenCostos.gastado;
   const comprometidoOC = resumenCostos.comprometidoTotal;
   const desviacion = total - incurridoTotal;
+  // Sin gasto ni compromisos no hay desviación «favorable»: es solo que aún no hay costos.
+  const sinCostosRegistrados = incurridoTotal === 0 && comprometidoOC === 0;
 
   // Avance Financiero: incurrido real / subtotal neto contractual.
   // Medirlo contra el CD puro subvaloraba el % al no incluir el margen del
@@ -1395,20 +1397,20 @@ export function PanelPresupuestoMaestro({
 
       {/* Costo real ejecutado — Presupuestado vs. Incurrido (Bodega + RRHH + Facturas) */}
       <div className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-4">
-        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col transition-colors hover:border-[var(--primary)]">
+        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] flex flex-col">
           <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
             Presupuestado
           </p>
-          <p className="text-xl @xl:text-2xl tabular-nums break-words font-black text-[var(--text-primary)] font-mono mt-auto">
+          <p className="text-lg @xl:text-xl @7xl:text-2xl tabular-nums whitespace-nowrap font-black text-[var(--text-primary)] font-mono mt-auto">
             {formatCLP(total)}
           </p>
         </div>
 
-        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col transition-colors hover:border-[var(--primary)]">
+        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] flex flex-col">
           <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
             Incurrido Real
           </p>
-          <p className="text-xl @xl:text-2xl tabular-nums break-words font-black text-[var(--primary)] font-mono mt-auto">
+          <p className="text-lg @xl:text-xl @7xl:text-2xl tabular-nums whitespace-nowrap font-black text-[var(--text-primary)] font-mono mt-auto">
             {formatCLP(incurridoTotal)}
           </p>
           <p className="text-[9.5px] text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">
@@ -1416,11 +1418,11 @@ export function PanelPresupuestoMaestro({
           </p>
         </div>
 
-        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col transition-colors hover:border-[var(--primary)]">
+        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] flex flex-col">
           <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
             Comprometido (OC)
           </p>
-          <p className="text-xl @xl:text-2xl tabular-nums break-words font-black text-[var(--text-primary)] font-mono mt-auto">
+          <p className="text-lg @xl:text-xl @7xl:text-2xl tabular-nums whitespace-nowrap font-black text-[var(--text-primary)] font-mono mt-auto">
             {formatCLP(comprometidoOC)}
           </p>
           <p className="text-[9.5px] text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">
@@ -1430,10 +1432,12 @@ export function PanelPresupuestoMaestro({
 
         <div
           className={cn(
-            "min-w-0 p-5 flex flex-col border-2 transition-colors",
-            desviacion < 0
-              ? "bg-[var(--bg-surface)] border-[var(--status-error)] hover:border-[var(--status-error)]"
-              : "bg-[var(--bg-surface)] border-[var(--status-success)] hover:border-[var(--status-success)]",
+            "min-w-0 p-5 flex flex-col border bg-[var(--bg-surface)]",
+            sinCostosRegistrados
+              ? "border-[var(--border-default)]"
+              : desviacion < 0
+                ? "border-[var(--status-error)]"
+                : "border-[var(--status-success)]",
           )}
         >
           <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
@@ -1441,15 +1445,22 @@ export function PanelPresupuestoMaestro({
           </p>
           <p
             className={cn(
-              "text-xl @xl:text-2xl tabular-nums break-words font-black font-mono mt-auto",
-              desviacion < 0
-                ? "text-[var(--status-error)]"
-                : "text-[var(--status-success)]",
+              "text-lg @xl:text-xl @7xl:text-2xl tabular-nums whitespace-nowrap font-black font-mono mt-auto",
+              sinCostosRegistrados
+                ? "text-[var(--text-primary)]"
+                : desviacion < 0
+                  ? "text-[var(--status-error)]"
+                  : "text-[var(--status-success)]",
             )}
           >
-            {desviacion < 0 ? "−" : "+"}
+            {sinCostosRegistrados ? "" : desviacion < 0 ? "−" : "+"}
             {formatCLP(Math.abs(desviacion))}
           </p>
+          {sinCostosRegistrados && (
+            <p className="text-[9.5px] text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">
+              Sin costos registrados aún
+            </p>
+          )}
         </div>
       </div>
 

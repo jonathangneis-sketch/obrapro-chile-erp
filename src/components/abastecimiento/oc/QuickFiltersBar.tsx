@@ -31,10 +31,11 @@ export function QuickFiltersBar() {
           <button
             key={tab.id}
             onClick={() => handleTabChange(tab.id)}
-            className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
+            aria-pressed={isActive}
+            className={`shrink-0 min-h-8 px-3 border font-mono text-[10.5px] font-bold uppercase tracking-widest transition-colors whitespace-nowrap ${
               isActive
-                ? "bg-[var(--primary)] text-[var(--bg-surface)]"
-                : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+                ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]"
+                : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-elevated)]"
             }`}
           >
             {tab.label}

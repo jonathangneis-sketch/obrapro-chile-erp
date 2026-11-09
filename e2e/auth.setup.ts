@@ -48,9 +48,11 @@ setup("autenticar cuenta E2E y guardar storageState", async ({ page }) => {
 
   // 2. Login real vía UI.
   await page.goto("/login");
-  await page.getByPlaceholder("ejemplo@correo.com").fill(E2E_EMAIL);
-  await page.getByPlaceholder("••••••••").first().fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: /^INGRESAR$/ }).click();
+  // Selectores por tipo de campo y no por placeholder ni texto: el texto de
+  // ejemplo del formulario cambia con el diseño y rompía este setup en silencio.
+  await page.locator('form input[type="email"]').first().fill(E2E_EMAIL);
+  await page.locator('form input[type="password"]').first().fill(E2E_PASSWORD);
+  await page.locator('form button[type="submit"]').first().click();
 
   // 3. Esperar a que el AuthContext resuelva sesión + organizationId y
   // redirija a /dashboard (o /onboarding si la org aún no bootstrapeó —

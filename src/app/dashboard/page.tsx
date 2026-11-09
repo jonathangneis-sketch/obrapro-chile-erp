@@ -563,7 +563,7 @@ export default function DashboardPage() {
                         <td className="px-5 py-3">
                           <Link
                             href={`/dashboard/proyectos/${p.id}/resumen`}
-                            className="text-[13px] font-medium text-[var(--text-primary)] hover:underline"
+                            className="inline-flex min-h-6 items-center text-[13px] font-medium text-[var(--text-primary)] hover:underline"
                           >
                             {p.nombre}
                           </Link>
