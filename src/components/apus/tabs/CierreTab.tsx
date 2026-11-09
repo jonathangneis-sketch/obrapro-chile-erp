@@ -7,14 +7,14 @@ export function CierreTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+      <section style={{ background: "var(--bg-surface)" }} className="border border-[var(--border-default)] shadow-sm relative">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[var(--text-inverse)] text-[10px] font-bold px-2 py-1 uppercase font-oswald border border-[var(--border-default)]">
           Cierre
         </div>
 
         <div className="p-4 pt-6">
-          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
-            <strong className="font-oswald uppercase text-[#2b2318]">
+          <p className="mb-4 text-[10px] text-[var(--text-muted)] leading-relaxed bg-[var(--bg-base)] p-2 border-l-2 border-[var(--primary)]">
+            <strong className="font-oswald uppercase text-[var(--text-primary)]">
               Integración estudio + ejecución.
             </strong>{" "}
             Sumario formal.
@@ -40,7 +40,7 @@ export function CierreTab() {
             />
             <FlowRow label="6. TOTAL PRESUPUESTO" value={store.cTotal} total />
 
-            <div className="mt-2 flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[#cabb96] text-sm">
+            <div className="mt-2 flex justify-between gap-4 p-2 bg-[var(--bg-base)] border-l-[3px] border-[var(--border-subtle)] text-sm">
               <span className="font-oswald uppercase tracking-wide">
                 APU unitario ajustado en curso
               </span>
@@ -48,7 +48,7 @@ export function CierreTab() {
                 {formatCLPCanonical(Math.round(store.apuCD || 0))}
               </span>
             </div>
-            <div className="mt-1 flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[var(--status-success)] text-sm">
+            <div className="mt-1 flex justify-between gap-4 p-2 bg-[var(--bg-base)] border-l-[3px] border-[var(--status-success)] text-sm">
               <span className="font-oswald uppercase tracking-wide">
                 EP valorizado / líquido
               </span>
@@ -61,26 +61,26 @@ export function CierreTab() {
 
           <div className="mt-10 flex gap-6 flex-wrap">
             <div className="flex-1 min-w-[160px] text-center">
-              <div className="border-b-2 border-[#2b2318] h-8 mb-2"></div>
-              <div className="text-[10px] text-[#5c5138] font-oswald uppercase">
+              <div className="border-b border-[var(--border-default)] h-8 mb-2"></div>
+              <div className="text-[10px] text-[var(--text-muted)] font-oswald uppercase">
                 {store.empresa || "OBRA PRO Spa"}
               </div>
-              <div className="text-[10px] text-[#5c5138]">
+              <div className="text-[10px] text-[var(--text-muted)]">
                 Responsable técnico
               </div>
             </div>
             <div className="flex-1 min-w-[160px] text-center">
-              <div className="border-b-2 border-[#2b2318] h-8 mb-2"></div>
-              <div className="text-[10px] text-[#5c5138] font-oswald uppercase">
+              <div className="border-b border-[var(--border-default)] h-8 mb-2"></div>
+              <div className="text-[10px] text-[var(--text-muted)] font-oswald uppercase">
                 V° B° Mandante
               </div>
-              <div className="text-[10px] text-[#5c5138]">
+              <div className="text-[10px] text-[var(--text-muted)]">
                 {store.mandante || "Cliente"}
               </div>
             </div>
           </div>
 
-          <div className="mt-6 text-center text-[10px] text-[#5c5138] tracking-widest uppercase font-oswald">
+          <div className="mt-6 text-center text-[10px] text-[var(--text-muted)] tracking-widest uppercase font-oswald">
             Generado por OBRA PRO · APU ajustado · Estados de pago ·
             Control
           </div>
@@ -103,7 +103,7 @@ function FlowRow({
 }) {
   if (total) {
     return (
-      <div className="flex justify-between gap-4 p-2 bg-[#1f1c18] text-[#f4ecda] border-l-[3px] border-[var(--primary)] font-bold text-sm">
+      <div className="flex justify-between gap-4 p-2 bg-[var(--ink)] text-[var(--text-inverse)] border-l-[3px] border-[var(--primary)] font-bold text-sm">
         <span className="font-oswald uppercase tracking-wide">{label}</span>
         <span className="text-[var(--primary)]">
           {formatCLPCanonical(Math.round(value))}
@@ -113,14 +113,14 @@ function FlowRow({
   }
   if (big) {
     return (
-      <div className="flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[var(--primary)] font-bold text-sm">
+      <div className="flex justify-between gap-4 p-2 bg-[var(--bg-base)] border-l-[3px] border-[var(--primary)] font-bold text-sm">
         <span className="font-oswald uppercase tracking-wide">{label}</span>
         <span>{formatCLPCanonical(Math.round(value))}</span>
       </div>
     );
   }
   return (
-    <div className="flex justify-between gap-4 p-2 bg-[#eee2c6] border-l-[3px] border-[#cabb96] text-xs">
+    <div className="flex justify-between gap-4 p-2 bg-[var(--bg-base)] border-l-[3px] border-[var(--border-subtle)] text-xs">
       <span className="font-oswald uppercase tracking-wide">{label}</span>
       <span className="font-mono">{formatCLPCanonical(Math.round(value))}</span>
     </div>

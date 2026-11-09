@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import {
@@ -402,7 +402,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       await loadData();
     } catch (error) {
       console.error(error);
-      const errMsg = error instanceof Error ? error.message : undefined;
+      const errMsg = mensajeErrorUsuario(error);
       if (errMsg?.includes("ComplianceError")) {
         setBlockAlert(errMsg);
       } else {

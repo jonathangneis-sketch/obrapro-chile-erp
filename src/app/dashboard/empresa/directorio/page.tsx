@@ -9,6 +9,8 @@ import { empresaRepository } from "@/lib/repositories/EmpresaRepository";
 import { FileSignature, Search, Plus, X, Loader2, Users, CheckCircle2 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -158,13 +160,13 @@ function DirectorioModule() {
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
           />
         </div>
-        <button
+        <B2BButton
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] flex-shrink-0"
+          className="flex flex-shrink-0"
         >
           {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           {showForm ? "Cancelar" : "Nueva Acta"}
-        </button>
+        </B2BButton>
       </div>
 
       {showForm && (
@@ -214,14 +216,14 @@ function DirectorioModule() {
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
-            <button
+            <B2BButton
               type="submit"
               disabled={saving}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] disabled:opacity-50"
+              tamano="lg" className="flex"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Guardar Acta
-            </button>
+            </B2BButton>
           </div>
         </motion.form>
       )}
@@ -238,7 +240,7 @@ function DirectorioModule() {
           </div>
         )}
         {!loading && filtered.map((a) => (
-          <div key={a.id} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 @md:p-6">
+          <B2BPanel key={a.id} relleno="normal">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div className="min-w-0">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -265,7 +267,7 @@ function DirectorioModule() {
               </select>
             </div>
             <p className="break-words text-[13px] text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">{a.acuerdos}</p>
-          </div>
+          </B2BPanel>
         ))}
         {!loading && filtered.length === 0 && (
           <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">

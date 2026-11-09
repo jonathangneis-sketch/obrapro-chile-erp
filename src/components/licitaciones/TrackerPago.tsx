@@ -13,6 +13,8 @@ import {
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface TrackerPagoProps {
   oportunidadId: string;
@@ -111,7 +113,7 @@ COBROS ADICIONALES (Ley 21.634, art. 27):
 Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, caso contrario se procederá a interponer el reclamo formal ante ChileCompra (www.mercadopublico.cl).`;
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden">
+    <B2BPanel className="overflow-hidden">
       {/* Header */}
       <div className="p-5 flex items-start justify-between">
         <div>
@@ -241,7 +243,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
       {pago.estado !== "pagada" && (
         <div className="p-5 border-t border-[var(--border-subtle)] flex gap-2">
           {!pago.fechaRecepcionConforme && (
-            <button
+            <B2BButton
               onClick={() =>
                 updatePago(opId, {
                   ...pago,
@@ -252,10 +254,10 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
                   estado: "en_plazo",
                 })
               }
-              className="flex-1 flex items-center justify-center gap-2 py-2 text-sm font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] rounded-xl hover:brightness-110 transition-colors"
+              className="flex-1 flex"
             >
               <CheckCircle size={14} /> Registrar Recepción Conforme
-            </button>
+            </B2BButton>
           )}
           <button
             onClick={() =>
@@ -267,7 +269,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
           </button>
         </div>
       )}
-    </div>
+    </B2BPanel>
   );
 }
 
@@ -309,14 +311,14 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
     <div className="space-y-6">
       {/* Resumen */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4">
+        <B2BPanel relleno="normal">
           <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
             Monto Contrato
           </p>
           <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
             {fmtM(montoContrato)}
           </p>
-        </div>
+        </B2BPanel>
         <div
           className={`rounded-2xl p-4 border ${
             pagosVencidos > 0
@@ -418,12 +420,12 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
               />
             </div>
             <div className="flex gap-2">
-              <button
+              <B2BButton
                 onClick={handleCrearPago}
-                className="flex-1 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-sm rounded-xl hover:brightness-110 transition-colors"
+                className="flex-1"
               >
                 Registrar
-              </button>
+              </B2BButton>
               <button
                 onClick={() => setShowForm(false)}
                 className="py-2 px-4 text-[var(--text-muted)] font-bold text-sm"

@@ -7,31 +7,31 @@ export function PresupuestoTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
-        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+      <section style={{ background: "var(--bg-surface)" }} className="border border-[var(--border-default)] shadow-sm relative">
+        <div className="absolute -top-3 left-3 bg-[var(--primary)] text-[var(--text-inverse)] text-[10px] font-bold px-2 py-1 uppercase font-oswald border border-[var(--border-default)]">
           Itemizado
         </div>
 
-        <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b-2 border-[#2b2318] bg-[var(--bg-surface)] mt-4">
+        <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b border-[var(--border-default)] mt-4">
           <h2 className="font-oswald text-sm font-bold uppercase tracking-wide">
             Presupuesto
           </h2>
           <div className="flex gap-2 flex-wrap">
             <button
               onClick={() => store.addPptoRow("C")}
-              className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]"
+              className="text-[10px] font-oswald uppercase font-bold border border-[var(--border-default)] px-2 py-1 hover:bg-[var(--ink)] hover:text-[var(--text-inverse)] transition-colors text-[var(--text-primary)]"
             >
               + Sección
             </button>
             <button
               onClick={() => store.addPptoRow("S")}
-              className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]"
+              className="text-[10px] font-oswald uppercase font-bold border border-[var(--border-default)] px-2 py-1 hover:bg-[var(--ink)] hover:text-[var(--text-inverse)] transition-colors text-[var(--text-primary)]"
             >
               + Subsección
             </button>
             <button
               onClick={() => store.addPptoRow("P")}
-              className="text-[10px] font-oswald uppercase font-bold border-2 border-[#2b2318] px-2 py-1 hover:bg-[#2b2318] hover:text-[#f4ecda] transition-colors bg-[var(--bg-surface)]"
+              className="text-[10px] font-oswald uppercase font-bold border border-[var(--border-default)] px-2 py-1 hover:bg-[var(--ink)] hover:text-[var(--text-inverse)] transition-colors text-[var(--text-primary)]"
             >
               + Partida
             </button>
@@ -39,8 +39,8 @@ export function PresupuestoTab() {
         </div>
 
         <div className="p-4">
-          <p className="mb-4 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[var(--primary)]">
-            <strong className="font-oswald uppercase text-[#2b2318]">
+          <p className="mb-4 text-[10px] text-[var(--text-muted)] leading-relaxed bg-[var(--bg-base)] p-2 border-l-2 border-[var(--primary)]">
+            <strong className="font-oswald uppercase text-[var(--text-primary)]">
               Secciones.
             </strong>{" "}
             Solo <b>partidas</b> suman al costo directo. El PU puede venir del
@@ -51,25 +51,25 @@ export function PresupuestoTab() {
             <table className="w-full text-xs min-w-[700px]">
               <thead>
                 <tr>
-                  <th className="text-left font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-24">
+                  <th className="text-left font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-24">
                     Código
                   </th>
-                  <th className="text-left font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1">
+                  <th className="text-left font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1">
                     Descripción
                   </th>
-                  <th className="text-center font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-16">
+                  <th className="text-center font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-16">
                     Und
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-20">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-20">
                     Cant.
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-24">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-24">
                     P.Unit
                   </th>
-                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-28">
+                  <th className="text-right font-oswald uppercase text-[var(--text-muted)] border-b border-[var(--border-default)] pb-1 px-1 w-28">
                     Total
                   </th>
-                  <th className="w-8 border-b-2 border-[#2b2318]"></th>
+                  <th className="w-8 border-b border-[var(--border-default)]"></th>
                 </tr>
               </thead>
               <tbody>
@@ -81,13 +81,13 @@ export function PresupuestoTab() {
                         key={r.id}
                         className={
                           isCap
-                            ? "bg-[#eee2c6] font-bold border-b-2 border-[#2b2318]"
-                            : "font-bold border-t-2 border-[#2b2318]"
+                            ? "bg-[var(--bg-base)] font-bold border-b border-[var(--border-default)]"
+                            : "font-bold border-t border-[var(--border-default)]"
                         }
                       >
                         <td className="p-1">
                           <input
-                            className="w-full bg-transparent outline-none font-mono font-bold text-[#2b2318]"
+                            className="w-full bg-transparent outline-none font-mono font-bold text-[var(--text-primary)]"
                             value={r.c}
                             onChange={(e) =>
                               store.updatePptoRow(r.id, "c", e.target.value)
@@ -96,7 +96,7 @@ export function PresupuestoTab() {
                         </td>
                         <td colSpan={4} className="p-1">
                           <input
-                            className="w-full bg-transparent outline-none font-mono font-bold text-[#2b2318]"
+                            className="w-full bg-transparent outline-none font-mono font-bold text-[var(--text-primary)]"
                             value={r.d}
                             onChange={(e) =>
                               store.updatePptoRow(r.id, "d", e.target.value)
@@ -107,7 +107,7 @@ export function PresupuestoTab() {
                         <td className="p-1 text-center">
                           <button
                             onClick={() => store.removePptoRow(r.id)}
-                            className="text-[#a53410] font-bold text-[10px] hover:bg-[#a53410] hover:text-[var(--bg-surface)] px-1"
+                            className="text-[var(--status-danger-text)] font-bold text-[10px] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)] px-1"
                           >
                             ×
                           </button>
@@ -119,11 +119,11 @@ export function PresupuestoTab() {
                   return (
                     <tr
                       key={r.id}
-                      className="border-b border-dashed border-[#cabb96]"
+                      className="border-b border-dashed border-[var(--border-subtle)]"
                     >
                       <td className="p-1">
                         <input
-                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318]"
+                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[var(--border-default)]"
                           value={r.c}
                           onChange={(e) =>
                             store.updatePptoRow(r.id, "c", e.target.value)
@@ -132,7 +132,7 @@ export function PresupuestoTab() {
                       </td>
                       <td className="p-1">
                         <input
-                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318]"
+                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[var(--border-default)]"
                           value={r.d}
                           onChange={(e) =>
                             store.updatePptoRow(r.id, "d", e.target.value)
@@ -141,7 +141,7 @@ export function PresupuestoTab() {
                       </td>
                       <td className="p-1">
                         <input
-                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318] text-center"
+                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[var(--border-default)] text-center"
                           value={r.u}
                           onChange={(e) =>
                             store.updatePptoRow(r.id, "u", e.target.value)
@@ -151,7 +151,7 @@ export function PresupuestoTab() {
                       <td className="p-1">
                         <input
                           type="number"
-                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318] text-right"
+                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[var(--border-default)] text-right"
                           value={r.q || ""}
                           onChange={(e) =>
                             store.updatePptoRow(
@@ -165,7 +165,7 @@ export function PresupuestoTab() {
                       <td className="p-1">
                         <input
                           type="number"
-                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[#2b2318] text-right"
+                          className="w-full bg-transparent outline-none border-b border-transparent focus:border-[var(--border-default)] text-right"
                           value={r.p || ""}
                           onChange={(e) =>
                             store.updatePptoRow(
@@ -182,7 +182,7 @@ export function PresupuestoTab() {
                       <td className="p-1 text-center">
                         <button
                           onClick={() => store.removePptoRow(r.id)}
-                          className="text-[#a53410] font-bold text-[10px] hover:bg-[#a53410] hover:text-[var(--bg-surface)] px-1"
+                          className="text-[var(--status-danger-text)] font-bold text-[10px] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)] px-1"
                         >
                           ×
                         </button>
@@ -192,10 +192,10 @@ export function PresupuestoTab() {
                 })}
               </tbody>
               <tfoot>
-                <tr className="bg-[#1f1c18] text-[#f4ecda] font-bold border-t-4 border-[var(--primary)]">
+                <tr className="bg-[var(--ink)] text-[var(--text-inverse)] font-bold border-t-4 border-[var(--primary)]">
                   <td
                     colSpan={5}
-                    className="p-3 uppercase font-oswald tracking-widest text-[#cabb96]"
+                    className="p-3 uppercase font-oswald tracking-widest text-[var(--text-muted)]"
                   >
                     Subtotal Costo Directo
                   </td>

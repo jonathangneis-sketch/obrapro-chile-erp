@@ -12,6 +12,7 @@ import {
   FileText,
 } from "lucide-react";
 import { GroundingMemoGenerator } from "@/lib/services/pdf/generators/GroundingMemoGenerator";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export default function MemoriaPuestaTierra({
   projectId,
@@ -95,12 +96,12 @@ export default function MemoriaPuestaTierra({
               </div>
 
               <div className="flex flex-col gap-3 md:min-w-[200px] justify-center">
-                <button
+                <B2BButton
                   onClick={handleExportPDF}
-                  className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] px-3 py-2 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-[var(--status-warning)] transition-colors border-2 border-transparent"
+                  className="flex"
                 >
                   Memoria PDF
-                </button>
+                </B2BButton>
               </div>
             </div>
           </div>

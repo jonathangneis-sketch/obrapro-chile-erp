@@ -3,7 +3,7 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdenesCompra } from "@/hooks/useOrdenesCompra";
 import { useProyectosOrg } from "@/hooks/useProyectosOrg";
@@ -11,6 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { OCSlideOver } from "@/components/abastecimiento/oc/OCSlideOver";
 import RecepcionOCModal from "@/components/finanzas/RecepcionOCModal";
 import type { OrdenCompra } from "@/types/abastecimiento";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { BackLink } from "@/components/kernel/BackLink";
 
 const RUTA_LISTA = "/dashboard/abastecimiento/ordenes-compra";
 
@@ -56,15 +58,14 @@ export default function OCDetalleMobilePage() {
 
   return (
     <div className="bg-[var(--bg-elevated)] min-h-full pb-20">
-      <div className="sticky top-0 bg-[var(--bg-elevated)] border-b border-[var(--border-default)] p-4 flex items-center gap-3 z-10">
-        <button
-          onClick={() => router.push(RUTA_LISTA)}
-          aria-label="Volver a la lista de órdenes de compra"
-          className="p-2 -ml-2 shrink-0 rounded-full hover:bg-[var(--bg-subtle)]"
-        >
-          <ArrowLeft size={20} className="text-[var(--text-primary)]" aria-hidden />
-        </button>
-        <h1 className="text-lg font-bold text-[var(--text-primary)]">Detalle de OC</h1>
+      <div className="p-4 flex flex-col gap-2" style={{ background: "var(--bg-surface)", borderBottom: "1px solid var(--border-default)" }}>
+        <BackLink href={RUTA_LISTA} label="Volver a lista de OC" />
+        <EncabezadoPagina
+          seccion="Abastecimiento"
+          icono={ShoppingCart}
+          titulo={oc.numero ? `Orden de Compra #${oc.numero}` : "Detalle de Orden de Compra"}
+          descripcion={`Proyecto: ${nombrePorId[oc.proyectoId] || "Sin proyecto asignado"}`}
+        />
       </div>
 
       <OCSlideOver

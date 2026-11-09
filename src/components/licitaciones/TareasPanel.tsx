@@ -10,6 +10,8 @@ import {
   type TareaLicitacion,
   type EtapaLicitacion,
 } from "@/lib/stores/useLicitacionesStore";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 interface TareasPanelProps {
   oportunidadId: string;
@@ -121,7 +123,7 @@ export default function TareasPanel({
   return (
     <div className="space-y-6">
       {/* Header con progreso */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5">
+      <B2BPanel relleno="normal">
         <div className="flex items-start justify-between mb-4">
           <div>
             <h3 className="font-black text-[var(--text-primary)] flex items-center gap-2">
@@ -193,17 +195,17 @@ export default function TareasPanel({
           }
           return null;
         })}
-      </div>
+      </B2BPanel>
 
       {/* Botones de acción */}
       <div className="flex gap-3">
-        <button
+        <B2BButton
           onClick={handleAgregarAutomaticas}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold text-sm transition-colors "
+          className="flex-1 flex"
         >
           <Zap size={16} />
           Generar Tareas para &quot;{etapa}&quot;
-        </button>
+        </B2BButton>
         <button
           onClick={() => setShowForm(!showForm)}
           className="flex items-center gap-2 py-2.5 px-4 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold text-sm rounded-xl border border-[var(--border-subtle)] transition-colors"
@@ -269,12 +271,12 @@ export default function TareasPanel({
               />
             </div>
             <div className="flex gap-2">
-              <button
+              <B2BButton
                 onClick={handleAgregarTarea}
-                className="flex-1 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-sm rounded-xl hover:brightness-110 transition-colors"
+                className="flex-1"
               >
                 Agregar Tarea
-              </button>
+              </B2BButton>
               <button
                 onClick={() => setShowForm(false)}
                 className="py-2 px-4 text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-bold text-sm transition-colors"

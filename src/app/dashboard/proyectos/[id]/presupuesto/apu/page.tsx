@@ -8,12 +8,12 @@
  * Leyes sociales: semilla desde configuración económica de dominio versionada
  *
  * UI: High-Density Engineering Terminal — /industrial-brutalist-ui
- * — Topbar sticky Blueprint Glass h:52px
- * — Tabs MAT / MO+LS / HERR por partida (Blueprint #2D6BE4 activo)
- * — Spreadsheet inputs: transparente, borderBottom foco #2D6BE4, JetBrains Mono
- * — Flash-on-change Set<string>: rendimiento/sueldo → costo MO + PU total flash #16A34A
- * — Fila error #FFF8F8 si rendimiento ≤ 0 (división por cero)
- * — Bottom RESUMEN: barras % MAT/MO/HERR + PU Total clamp(24px,3vw,32px) #16A34A
+ * — Topbar sticky h:52px
+ * — Tabs MAT / MO+LS / HERR por partida
+ * — Spreadsheet inputs: transparente, borderBottom foco, JetBrains Mono
+ * — Flash-on-change Set<string>: rendimiento/sueldo → costo MO + PU total
+ * — Fila alerta si rendimiento ≤ 0 (división por cero)
+ * — Bottom RESUMEN: barras % MAT/MO/HERR + PU Total clamp(24px,3vw,32px)
  */
 
 import React, {
@@ -56,6 +56,9 @@ import RecursoPicker from "@/components/engineering/presupuesto/RecursoPicker";
 import type { Resource, ResourceCategory } from "@/types/apu";
 import PartidaCard from "@/components/engineering/presupuesto/PartidaCard";
 import { MONO, pesos, SectionHeader } from "@/components/engineering/presupuesto/apuShared";
+import { ApuResumenHero } from "@/components/engineering/presupuesto/ApuResumenHero";
+import { B2BButton } from "@/components/b2b";
+import { cn } from "@/lib/utils";
 
 // ── Utilidades ────────────────────────────────────────────────────────────────
 
@@ -444,42 +447,27 @@ export default function APUPage() {
   // ════════════════════════════════════════════════════════════════════════
 
   return (
-    <div
-      className="pb-40"
-      style={{ background: "#EDF1F6", fontFamily: "'DM Sans', sans-serif" }}
-    >
-      {/* ══ TOPBAR — sticky Blueprint Glass ══════════════════════════════════ */}
+    <div className="pb-40 bg-[var(--bg-base)] text-[var(--text-primary)]">
+      {/* ══ TOPBAR ══════════════════════════════════ */}
       <div
-        className="sticky top-0 z-20 flex items-center justify-between px-5 gap-4"
-        style={{
-          height: "52px",
-          background: "rgba(255,255,255,0.97)",
-          backdropFilter: "blur(12px)",
-          borderBottom: "1px solid #E2E8F0",
-        }}
+        style={{ height: "52px", background: "var(--bg-surface)" }}
+        className="sticky top-0 z-20 flex items-center justify-between px-5 gap-4 border-b border-[var(--border-default)]"
       >
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 min-w-0">
           <Link
             href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-            className="flex min-h-6 items-center gap-1 text-[10.5px] font-black uppercase tracking-widest opacity-50 hover:opacity-100 transition-opacity"
-            style={{ color: "#1E3A5F" }}
+            className="flex min-h-6 items-center gap-1 text-[10.5px] font-black uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
             <ChevronLeft size={11} /> Presupuesto
           </Link>
-          <span style={{ color: "#94A3B8", fontSize: "10.5px" }}>/</span>
+          <span className="text-[var(--text-muted)] text-[10.5px]">/</span>
           <div className="flex items-center gap-1.5 min-w-0">
-            <Calculator size={11} style={{ color: "#16A34A", flexShrink: 0 }} />
-            <span
-              className="text-[12.5px] font-black truncate"
-              style={{ color: "#1E3A5F" }}
-            >
+            <Calculator size={11} className="text-[var(--primary)] shrink-0" />
+            <span className="text-[12.5px] font-black truncate text-[var(--text-primary)]">
               APU Detallado
             </span>
-            <span
-              className="text-[9.5px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full hidden sm:inline"
-              style={{ background: "rgba(22,163,74,0.10)", color: "#15803D" }}
-            >
+            <span className="text-[9.5px] font-bold uppercase tracking-widest px-2 py-0.5 border border-[var(--border-default)] text-[var(--text-muted)] hidden sm:inline">
               NCh 353
             </span>
           </div>
@@ -487,33 +475,26 @@ export default function APUPage() {
 
         {/* Costo Directo — única cifra en el topbar (el detalle vive en el Resumen) */}
         <div className="hidden md:flex items-baseline gap-2 ml-auto">
-          <span
-            className="text-[9.5px] font-black uppercase tracking-widest"
-            style={{ color: "#64748B" }}
-          >
+          <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Costo Directo
           </span>
           <span
-            style={{
-              color: "#16A34A",
-              fontFamily: MONO,
-              fontSize: "12px",
-              fontWeight: 900,
-            }}
+            style={{ fontFamily: MONO }}
+            className="text-[12px] font-black text-[var(--primary)]"
           >
             {pesos(totales.costoDirecto)}
           </span>
         </div>
 
-        {/* Acción única del topbar — agregar partidas vive junto a la lista */}
+        {/* Acción única del topbar */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button
+          <B2BButton
             onClick={() => requirePro(exportarPDF, "pdfExport")}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-widest transition-opacity hover:opacity-80"
-            style={{ background: "#2D6BE4", color: "#fff" }}
+            tamano="sm"
+            variant="outline"
           >
-            <FileDown size={10} /> PDF
-          </button>
+            <FileDown size={11} className="mr-1.5" /> PDF
+          </B2BButton>
         </div>
       </div>
 
@@ -528,30 +509,18 @@ export default function APUPage() {
           hint="El Factor LS aplica a toda la mano de obra · la clasificación define el código de cada partida"
         />
         <div
-          className="rounded-xl border px-4 py-3 space-y-3"
-          style={{ background: "#fff", borderColor: "#E2E8F0" }}
+          style={{ background: "var(--bg-surface)" }}
+          className="border border-[var(--border-default)] px-4 py-3 space-y-3"
         >
           {/* Factor Leyes Sociales — único punto de edición */}
           <div className="flex items-center gap-3 flex-wrap">
             <div
-              className="flex items-center gap-1.5 px-2 py-1 rounded-lg"
+              style={{ background: "var(--bg-base)" }}
+              className="flex items-center gap-1.5 px-2 py-1 border border-[var(--border-default)]"
               title="Leyes Sociales = AFP (10%) + Salud (7%) + Seg.Cesantía (2.4%) + Mutual (1–3.4%) + Gratificación (25%) + Feriado (6.2%) + Aguinaldo (8.3%) + No Productivos (9–19%). Total real: 60%–85%. Fuente: CChC / ONDAC / MINVU 2024."
-              style={{
-                background: flashGlobal
-                  ? "rgba(22,163,74,0.12)"
-                  : "rgba(249,115,22,0.07)",
-                border: `1px solid ${flashGlobal ? "rgba(22,163,74,0.35)" : "rgba(249,115,22,0.22)"}`,
-                transition: "all 350ms ease",
-              }}
             >
-              <Users
-                size={11}
-                style={{ color: flashGlobal ? "#16A34A" : "#F97316" }}
-              />
-              <span
-                className="text-[9.5px] font-black uppercase tracking-widest"
-                style={{ color: "#64748B" }}
-              >
+              <Users size={11} className="text-[var(--primary)]" />
+              <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
                 Factor Leyes Sociales
               </span>
               <input
@@ -561,38 +530,20 @@ export default function APUPage() {
                 step={5}
                 value={Math.round(leyesPct * 100)}
                 onChange={(e) => onChangeLeyes(Number(e.target.value))}
-                className="text-[12.5px] font-black text-center rounded focus:outline-none"
-                style={{
-                  width: "44px",
-                  background:
-                    leyesPct < LEYES_SOCIALES.minProfesional
-                      ? "#FFF7ED"
-                      : "#fff",
-                  border: `1px solid ${leyesPct < LEYES_SOCIALES.minProfesional ? "#FDBA74" : "#E2E8F0"}`,
-                  color: flashGlobal
-                    ? "#16A34A"
-                    : leyesPct < LEYES_SOCIALES.minProfesional
-                      ? "#EA580C"
-                      : "#F97316",
-                  fontFamily: MONO,
-                  transition: "all 350ms ease",
-                }}
+                className="text-[12.5px] font-bold text-center border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none w-11"
+                style={{ fontFamily: MONO, background: "var(--bg-surface)" }}
               />
-              <span
-                className="text-[10.5px] font-black"
-                style={{ color: "#64748B" }}
-              >
+              <span className="text-[10.5px] font-bold text-[var(--text-muted)]">
                 %
               </span>
             </div>
             <span
-              className="text-[10.5px] font-semibold"
-              style={{
-                color:
-                  leyesPct < LEYES_SOCIALES.minProfesional
-                    ? "#EA580C"
-                    : "#64748B",
-              }}
+              className={cn(
+                "text-[10.5px] font-semibold",
+                leyesPct < LEYES_SOCIALES.minProfesional
+                  ? "text-[var(--status-warning-text)]"
+                  : "text-[var(--text-muted)]"
+              )}
             >
               {leyesPct < LEYES_SOCIALES.minProfesional
                 ? "⚠️ Bajo el mínimo profesional (60%) — solo análisis académico"
@@ -602,20 +553,18 @@ export default function APUPage() {
 
           {/* Clasificación */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span
-              className="text-[9.5px] font-black uppercase tracking-widest mr-1"
-              style={{ color: "#64748B" }}
-            >
+            <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] mr-1">
               Capítulo:
             </span>
             <button
               onClick={() => setCapituloFiltro("")}
-              className="px-2.5 py-1 rounded-lg text-[9.5px] font-black uppercase tracking-wider border transition-all hover:scale-105"
-              style={{
-                background: !capituloFiltro ? "rgba(45,107,228,0.10)" : "#F8FAFC",
-                border: `1px solid ${!capituloFiltro ? "rgba(45,107,228,0.30)" : "#E2E8F0"}`,
-                color: !capituloFiltro ? "#2D6BE4" : "#64748B",
-              }}
+              style={!capituloFiltro ? undefined : { background: "var(--bg-surface)" }}
+              className={cn(
+                "px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider border transition-colors",
+                !capituloFiltro
+                  ? "bg-[var(--primary)] text-[var(--text-inverse)] border-[var(--primary)]"
+                  : "text-[var(--text-muted)] border-[var(--border-default)] hover:text-[var(--text-primary)]"
+              )}
             >
               Todas
             </button>
@@ -625,18 +574,19 @@ export default function APUPage() {
                 <button
                   key={c.id}
                   onClick={() => setCapituloFiltro(c.id)}
-                  className="px-2.5 py-1 rounded-lg text-[9.5px] font-black uppercase tracking-wider border transition-all hover:scale-105"
-                  style={{
-                    background: active ? "rgba(45,107,228,0.10)" : "#F8FAFC",
-                    border: `1px solid ${active ? "rgba(45,107,228,0.30)" : "#E2E8F0"}`,
-                    color: active ? "#2D6BE4" : "#64748B",
-                  }}
+                  style={active ? undefined : { background: "var(--bg-surface)" }}
+                  className={cn(
+                    "px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider border transition-colors",
+                    active
+                      ? "bg-[var(--primary)] text-[var(--text-inverse)] border-[var(--primary)]"
+                      : "text-[var(--text-muted)] border-[var(--border-default)] hover:text-[var(--text-primary)]"
+                  )}
                 >
                   {c.id}. {c.nombre}
                 </button>
               );
             })}
-            <span className="text-[9.5px] ml-1" style={{ color: "#94A3B8" }}>
+            <span className="text-[9.5px] ml-1 text-[var(--text-muted)]">
               El código de cada partida inicia con el número del capítulo (ej:
               1.1, 2.3…) — filtra la lista de abajo por capítulo.
             </span>
@@ -657,12 +607,8 @@ export default function APUPage() {
         />
         {partidasVisibles.length === 0 && (
           <div
-            className="rounded-xl border px-5 py-4 text-center text-[11px] font-semibold"
-            style={{
-              borderColor: "#E2E8F0",
-              color: "#64748B",
-              background: "#F8FAFC",
-            }}
+            style={{ background: "var(--bg-surface)" }}
+            className="border border-[var(--border-default)] px-5 py-4 text-center text-[11px] font-semibold text-[var(--text-muted)]"
           >
             Sin partidas en este capítulo. Usa “Agregar Partida APU” para crear
             una o selecciona “Todas” para ver el resto.
@@ -684,29 +630,23 @@ export default function APUPage() {
 
         {/* ══ BOTONES ACCIÓN ═══════════════════════════════════════════════════ */}
         <div className="flex flex-col @md:flex-row gap-3">
-          <button
+          <B2BButton
             onClick={addPartida}
-            className="flex-1 flex items-center justify-center gap-2 px-5 py-4 rounded-2xl transition-all hover:scale-[1.01] text-[12.5px] font-black uppercase tracking-wider"
-            style={{
-              background: "rgba(22,163,74,0.06)",
-              border: "1.5px dashed rgba(22,163,74,0.35)",
-              color: "#16A34A",
-            }}
+            tamano="md"
+            variant="outline"
+            className="flex-1 justify-center"
           >
-            <Plus size={14} /> Agregar Partida APU
-          </button>
-          <button
+            <Plus size={14} className="mr-2" /> Agregar Partida APU
+          </B2BButton>
+          <B2BButton
             onClick={() => setPickerOpen(true)}
-            className="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl transition-all hover:scale-[1.01] text-[12.5px] font-black uppercase tracking-wider"
-            style={{
-              background: "rgba(45,107,228,0.06)",
-              border: "1.5px dashed rgba(45,107,228,0.30)",
-              color: "#2D6BE4",
-            }}
+            tamano="md"
+            variant="outline"
+            className="justify-center"
             title="Importar APU pre-calculado del Catálogo Maestro"
           >
-            <BookOpen size={14} /> Desde Catálogo
-          </button>
+            <BookOpen size={14} className="mr-2" /> Desde Catálogo
+          </B2BButton>
         </div>
 
         {/* ══════════════════════════════════════════════════════════════════════
@@ -717,198 +657,7 @@ export default function APUPage() {
           title="Resumen del análisis"
           hint="Composición Mat/MO/Herr y Costo Directo total"
         />
-        <div
-          className="rounded-xl overflow-hidden border"
-          style={{ borderColor: "#1E3A5F" }}
-        >
-          {/* Barra título */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 px-4 @xl:px-5 py-3"
-            style={{ background: "#0F172A" }}
-          >
-            <div className="flex items-center gap-2">
-              <TrendingUp size={13} style={{ color: "#16A34A" }} />
-              <span
-                className="text-[11.5px] font-black uppercase tracking-widest"
-                style={{ color: "#A8B5C8" }}
-              >
-                Resumen APU · NCh 353
-              </span>
-            </div>
-            <span
-              className="text-[10.5px] font-bold"
-              style={{ color: "#94A3B8" }}
-            >
-              {totales.n} partida{totales.n !== 1 ? "s" : ""} · LS{" "}
-              {(leyesPct * 100).toFixed(0)}%
-            </span>
-          </div>
-
-          {/* Tabla oscura */}
-          <div className="overflow-x-auto">
-            <table className="w-full" style={{ background: "#1A2540" }}>
-              <tbody>
-                {[
-                  {
-                    label: "Materiales",
-                    val: pesos(totales.totalMat),
-                    sub: `${totales.pctMat.toFixed(1)}% del costo directo`,
-                    color: "#0EA5E9",
-                  },
-                  {
-                    label: "Mano de Obra + LS",
-                    val: pesos(totales.totalMO),
-                    sub: `${totales.pctMO.toFixed(1)}% · LS ${(leyesPct * 100).toFixed(0)}% incluido`,
-                    color: "#F97316",
-                  },
-                  {
-                    label: "Herramientas",
-                    val: pesos(totales.totalHerr),
-                    sub: `${totales.pctHerr.toFixed(1)}% del costo directo`,
-                    color: "#A855F7",
-                  },
-                ].map(({ label, val, sub, color }) => (
-                  <tr key={label} style={{ borderBottom: "1px solid #1E2D4A" }}>
-                    <td
-                      style={{
-                        padding: "6px 20px",
-                        fontSize: "11.5px",
-                        color: "#A8B5C8",
-                      }}
-                    >
-                      {label}
-                    </td>
-                    <td
-                      style={{
-                        padding: "6px 20px",
-                        textAlign: "right",
-                        fontFamily: MONO,
-                        fontSize: "12.5px",
-                        fontWeight: 700,
-                        whiteSpace: "nowrap",
-                        color,
-                      }}
-                    >
-                      {val}
-                    </td>
-                    <td
-                      style={{
-                        padding: "6px 16px",
-                        fontSize: "10.5px",
-                        color: "#94A3B8",
-                      }}
-                    >
-                      {sub}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Bottom-line hero */}
-          <div
-            className="flex flex-col @3xl:flex-row items-start @3xl:items-center justify-between gap-4 px-4 @xl:px-6 py-5"
-            style={{
-              background: "linear-gradient(135deg, #1E3A5F 0%, #0F172A 100%)",
-            }}
-          >
-            {/* Izquierda: descripción */}
-            <div>
-              <p
-                className="text-[10.5px] font-black uppercase tracking-widest mb-0.5"
-                style={{ color: "#94A3B8" }}
-              >
-                ANÁLISIS DE PRECIOS UNITARIOS
-              </p>
-              <p
-                className="text-[10.5px] font-semibold"
-                style={{ color: "#94A3B8" }}
-              >
-                Leyes Sociales {(leyesPct * 100).toFixed(0)}% (CT ·
-                DL 3.500 · Ley 16.744)
-              </p>
-            </div>
-
-            {/* Centro: barras % visuales */}
-            <div className="flex flex-col gap-2 w-full max-w-52 @3xl:w-52">
-              {[
-                { label: "MAT", pct: totales.pctMat, color: "#0EA5E9" },
-                { label: "MO+LS", pct: totales.pctMO, color: "#F97316" },
-                { label: "HERR", pct: totales.pctHerr, color: "#A855F7" },
-              ].map(({ label, pct, color }) => (
-                <div key={label} className="flex items-center gap-2">
-                  <span
-                    style={{
-                      fontFamily: MONO,
-                      fontSize: "9.5px",
-                      fontWeight: 900,
-                      color: "#94A3B8",
-                      width: "36px",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {label}
-                  </span>
-                  <div
-                    className="flex-1 h-1.5 rounded-full overflow-hidden"
-                    style={{ background: "#1E2D4A" }}
-                  >
-                    <div
-                      style={{
-                        width: `${pct}%`,
-                        background: color,
-                        height: "100%",
-                        transition: "width 500ms",
-                      }}
-                    />
-                  </div>
-                  <span
-                    style={{
-                      fontFamily: MONO,
-                      fontSize: "9.5px",
-                      fontWeight: 900,
-                      color,
-                      width: "28px",
-                      flexShrink: 0,
-                      textAlign: "right",
-                    }}
-                  >
-                    {pct.toFixed(0)}%
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Derecha: Costo Directo Total — HERO METRIC */}
-            <div className="text-left @3xl:text-right min-w-0">
-              <p
-                className="text-[10.5px] font-black uppercase tracking-widest mb-0.5"
-                style={{ color: "#94A3B8" }}
-              >
-                COSTO DIRECTO TOTAL
-              </p>
-              <p
-                style={{
-                  fontFamily: MONO,
-                  fontSize: "clamp(20px, 2.5vw, 28px)",
-                  fontWeight: 900,
-                  letterSpacing: "-0.01em",
-                  color: "#16A34A",
-                  textShadow: "0 0 20px rgba(22,163,74,0.30)",
-                }}
-              >
-                {pesos(totales.costoDirecto)}
-              </p>
-              <p
-                className="text-[10.5px] mt-1"
-                style={{ color: "#94A3B8", fontFamily: MONO }}
-              >
-                {totales.n} partida{totales.n !== 1 ? "s" : ""} · Mat+MO+Herr
-              </p>
-            </div>
-          </div>
-        </div>
+        <ApuResumenHero totales={totales} leyesPct={leyesPct} />
       </div>
       {/* fin px-4 */}
 

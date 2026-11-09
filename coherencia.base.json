@@ -1,11 +1,11 @@
 {
-  "coloresHexEnTsx": 832,
-  "coloresTailwindEstaticos": 2,
-  "clasesRounded": 1119,
-  "sombrasArbitrarias": 34,
-  "transitionAll": 187,
-  "paginasDashboardSinEncabezado": 44,
-  "tsxSobre800Lineas": 40,
+  "coloresHexEnTsx": 489,
+  "coloresTailwindEstaticos": 0,
+  "clasesRounded": 1093,
+  "sombrasArbitrarias": 15,
+  "transitionAll": 181,
+  "paginasDashboardSinEncabezado": 26,
+  "tsxSobre800Lineas": 39,
   "tsxSobre400Lineas": 114,
   "archivosImportanJsPdf": 7,
   "archivosImportanReactPdf": 26,
@@ -19,10 +19,10 @@
   "marcadoresDeProduccion": 142,
   "importacionesFirestoreEnUi": 12,
   "modalesHechosAMano": 6,
-  "botonesCrudos": 518,
+  "botonesCrudos": 488,
   "panelesConRellenoSuelto": 0,
   "textoBajo95px": 0,
   "cuadriculasSinColapsoMovil": 33,
-  "errorTecnicoEnPantalla": 1,
-  "tarjetasAMano": 307
+  "errorTecnicoEnPantalla": 0,
+  "tarjetasAMano": 280
 }

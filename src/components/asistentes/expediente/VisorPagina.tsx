@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { localizarExtracto } from "@/lib/domain/asistentes/expediente/presentacion";
 import { expedienteApi, type PaginaJSON } from "@/lib/services/asistentes/expedienteClient";
 import { errorClase } from "./estilos";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 /**
  * Texto de una página guardada del expediente («ver página»). Si se conoce el
@@ -63,7 +64,7 @@ export function VisorPagina({
 
   const rango = extracto ? localizarExtracto(datos.texto, extracto) : null;
   return (
-    <div className="mt-2 border border-[var(--border-default)] bg-[var(--bg-surface)]">
+    <B2BPanel className="mt-2">
       <p className="border-b border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {datos.titulo} (v{datos.version}) · página {datos.pagina} de {datos.totalPaginas}
       </p>
@@ -85,6 +86,6 @@ export function VisorPagina({
           El texto de esta página era demasiado largo y se recortó al guardarlo.
         </p>
       )}
-    </div>
+    </B2BPanel>
   );
 }

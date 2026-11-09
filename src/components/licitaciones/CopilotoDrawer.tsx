@@ -53,6 +53,7 @@ import ExperienciaPanel from "./ExperienciaPanel";
 import GarantiasPanel from "./GarantiasPanel";
 import TareasPanel from "./TareasPanel";
 import TrackerPago from "./TrackerPago";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface CopilotoDrawerProps {
   isOpen: boolean;
@@ -500,7 +501,7 @@ function TabChecklist({ op }: { op: Oportunidad }) {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
       {/* Progreso total */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4">
+      <B2BPanel relleno="normal">
         <div className="flex justify-between items-center mb-2">
           <p className="text-xs font-black text-[var(--text-muted)] uppercase">
             Completitud Documental
@@ -526,7 +527,7 @@ function TabChecklist({ op }: { op: Oportunidad }) {
           el checklist real generado desde el PDF de bases, sube el documento en
           la pestaña &quot;Auditor IA&quot;.
         </p>
-      </div>
+      </B2BPanel>
 
       {secciones.map((sec) => (
         <div key={sec.titulo}>

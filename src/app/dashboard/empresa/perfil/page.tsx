@@ -24,6 +24,7 @@ import {
 import { TASA_MUTUAL_ADICIONAL_TOPE } from "@/lib/domain/hr/previredIndicadores";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -494,10 +495,10 @@ export default function EmpresaPerfilPage() {
         </fieldset>
 
         <div className="px-5 @md:px-8 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
-          <button
+          <B2BButton
             type="submit"
             disabled={saving || !puedeEditar}
-            className="flex items-center gap-2 bg-[var(--text-primary)] hover:bg-[var(--text-secondary)] text-[var(--bg-surface)] px-7 py-3 rounded-xl text-[14px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
+            tamano="lg" className="flex"
           >
             {saving ? (
               <Loader2 size={18} className="animate-spin" />
@@ -505,7 +506,7 @@ export default function EmpresaPerfilPage() {
               <Save size={18} strokeWidth={2.5} />
             )}
             {saving ? "Guardando..." : "Guardar Cambios"}
-          </button>
+          </B2BButton>
         </div>
       </motion.form>
     </div>

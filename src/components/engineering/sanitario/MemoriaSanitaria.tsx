@@ -1226,12 +1226,12 @@ export default function MemoriaSanitaria({
                       Confirmar propuesta ({propuestosRed})
                     </B2BButton>
                   )}
-                                  <button
+                                  <B2BButton
                   onClick={addAPSegment}
-                  className="flex items-center gap-2 px-4 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[10px] font-black uppercase hover:brightness-110 transition-colors border-2 border-[var(--text-primary)]"
+                  className="flex"
                 >
                   <Plus size={14} /> Agregar Tramo
-                </button>
+                </B2BButton>
                 </div>
               </div>
               {propuestosRed > 0 && (

@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { localizarExtracto } from "@/lib/domain/asistentes/contratos/presentacion";
 import { contratosApi, type PaginaContratoJSON } from "@/lib/services/asistentes/contratosClient";
 import { errorClase } from "./estilos";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 /**
  * Texto de una página guardada de la revisión («ver página»). Si se conoce el
@@ -64,7 +65,7 @@ export function VisorPaginaContrato({
 
   const rango = extracto ? localizarExtracto(datos.texto, extracto) : null;
   return (
-    <div className="mt-2 border border-[var(--border-default)] bg-[var(--bg-surface)]">
+    <B2BPanel className="mt-2">
       <p className="border-b border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {datos.documento} · {datos.origen === "texto" ? "sección" : "página"} {datos.pagina} de {datos.totalPaginas}
       </p>
@@ -81,6 +82,6 @@ export function VisorPaginaContrato({
           datos.texto
         )}
       </pre>
-    </div>
+    </B2BPanel>
   );
 }
