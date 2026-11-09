@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BPanel, B2BButton } from "@/components/b2b";
+import { EvmIndiceKpiCard } from "@/components/obra/EvmIndiceKpiCard";
 import { MacroPartidasCard } from "@/components/obra/MacroPartidasCard";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
 import { QuickObservation } from "@/components/obra/QuickObservation";
@@ -180,41 +181,39 @@ export default function EjecucionFisicaPage() {
                       className={cn("absolute top-0 left-0 h-full border-r border-[var(--text-primary)]", realActual >= planeadoActual ? "bg-[var(--status-success)]" : "bg-[var(--status-error)]")}
                     />
                   </div>
-                  <span className={cn("font-mono text-xs font-black uppercase shrink-0 whitespace-nowrap", realActual >= planeadoActual ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
-                    {realActual >= planeadoActual
-                      ? `+${(realActual - planeadoActual).toFixed(1)}% ADELANTO`
-                      : `${(planeadoActual - realActual).toFixed(1)}% ATRASADO`}
+                  <span className={cn(
+                    "font-mono text-xs font-black uppercase shrink-0 whitespace-nowrap",
+                    planeadoActual === 0 && realActual === 0
+                      ? "text-[var(--text-muted)]"
+                      : realActual >= planeadoActual
+                        ? "text-[var(--status-success)]"
+                        : "text-[var(--status-error)]"
+                  )}>
+                    {planeadoActual === 0 && realActual === 0
+                      ? "Sin avance registrado"
+                      : realActual >= planeadoActual
+                        ? `+${(realActual - planeadoActual).toFixed(1)}% ADELANTO`
+                        : `${(planeadoActual - realActual).toFixed(1)}% ATRASADO`}
                   </span>
                 </div>
               </B2BPanel>
 
               {/* SPI */}
-              <B2BPanel relleno="amplio" className="border-2 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
-                <div>
-                  <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block" title="Schedule Performance Index">SPI (CRONOGRAMA)</span>
-                  <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(spi) >= 1 ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
-                    {spi}
-                  </span>
-                </div>
-                <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", Number(spi) >= 1 ? "border-[var(--status-success)] text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]" : "border-[var(--status-error)] text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]")}>
-                  {Number(spi) >= 1 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
-                  {Number(spi) >= 1 ? "A RITMO" : "ATRASO CRÍTICO"}
-                </div>
-              </B2BPanel>
+              <EvmIndiceKpiCard
+                titulo="SPI (CRONOGRAMA)"
+                subtitulo="Schedule Performance Index"
+                valor={spi}
+                sinDato={kpis?.spi == null}
+                esSpi
+              />
 
               {/* CPI */}
-              <B2BPanel relleno="amplio" className="border-2 border-[var(--text-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between">
-                <div>
-                  <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block" title="Cost Performance Index">CPI (COSTO)</span>
-                  <span className={cn("text-6xl font-black font-mono tracking-tighter leading-none", Number(cpi) >= 1 ? "text-[var(--status-success)]" : "text-[var(--status-error)]")}>
-                    {cpi}
-                  </span>
-                </div>
-                <div className={cn("mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border-2", Number(cpi) >= 1 ? "border-[var(--status-success)] text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]" : "border-[var(--status-error)] text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]")}>
-                  {Number(cpi) >= 1 ? <CheckCircle2 size={16} /> : <AlertOctagon size={16} />}
-                  {Number(cpi) >= 1 ? "BAJO PPT" : "SOBRECOSTO"}
-                </div>
-              </B2BPanel>
+              <EvmIndiceKpiCard
+                titulo="CPI (COSTO)"
+                subtitulo="Cost Performance Index"
+                valor={cpi}
+                sinDato={kpis?.cpi == null}
+              />
             </div>
 
             {/* ── CHARTS & PARTIDAS GRID ── */}
