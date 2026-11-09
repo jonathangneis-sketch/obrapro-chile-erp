@@ -10,6 +10,7 @@ import { DropzoneCSV } from "@/components/proyectos/presupuesto/DropzoneCSV";
 import { MappingWizard } from "@/components/proyectos/presupuesto/MappingWizard";
 import { ValidationGrid } from "@/components/proyectos/presupuesto/ValidationGrid";
 import { useImportadorPresupuesto } from "@/hooks/useImportadorPresupuesto";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 export default function ImportadorPresupuestoPage() {
   const params = useParams();
@@ -130,30 +131,30 @@ export default function ImportadorPresupuestoPage() {
             </h2>
 
             <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.aCrear.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Nuevas
                 </p>
-              </div>
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.aActualizar.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Actualizadas
                 </p>
-              </div>
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.sinCambios.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Sin cambios
                 </p>
-              </div>
-              <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              </B2BPanel>
+              <B2BPanel relleno="normal">
                 <p className="text-2xl font-black">{plan.aRetirar.length}</p>
                 <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                   Faltan en el archivo
                 </p>
-              </div>
+              </B2BPanel>
             </div>
 
             {/* Lo que el usuario DEBE saber antes de confirmar */}

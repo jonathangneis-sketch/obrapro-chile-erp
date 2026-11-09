@@ -13,6 +13,7 @@ import {
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface TrackerPagoProps {
   oportunidadId: string;
@@ -111,7 +112,7 @@ COBROS ADICIONALES (Ley 21.634, art. 27):
 Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, caso contrario se procederá a interponer el reclamo formal ante ChileCompra (www.mercadopublico.cl).`;
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden">
+    <B2BPanel className="overflow-hidden">
       {/* Header */}
       <div className="p-5 flex items-start justify-between">
         <div>
@@ -267,7 +268,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
           </button>
         </div>
       )}
-    </div>
+    </B2BPanel>
   );
 }
 
@@ -309,14 +310,14 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
     <div className="space-y-6">
       {/* Resumen */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4">
+        <B2BPanel relleno="normal">
           <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
             Monto Contrato
           </p>
           <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
             {fmtM(montoContrato)}
           </p>
-        </div>
+        </B2BPanel>
         <div
           className={`rounded-2xl p-4 border ${
             pagosVencidos > 0

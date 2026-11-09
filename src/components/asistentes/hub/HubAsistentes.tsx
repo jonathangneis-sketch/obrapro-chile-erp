@@ -10,6 +10,7 @@ import { planLimits } from "@/types/billing";
 import { PanelCuota } from "./PanelCuota";
 import { TarjetaAsistente } from "./TarjetaAsistente";
 import { useCuotaAsistentes } from "./useCuotaAsistentes";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 /**
  * Índice de asistentes de una obra. Mientras el plan no se resuelve no se
@@ -53,12 +54,12 @@ export function HubAsistentes({ proyectoId }: { proyectoId: string }) {
           <PanelCuota estado={cuota} />
         )}
 
-        <div className="flex items-start gap-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+        <B2BPanel relleno="normal" className="flex items-start gap-3">
           <Info size={16} className="mt-0.5 shrink-0 text-[var(--text-muted)]" aria-hidden />
           <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
             {AVISO_BORRADORES} Nada se envía solo: tú revisas y confirmas.
           </p>
-        </div>
+        </B2BPanel>
       </div>
 
       <ul className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">

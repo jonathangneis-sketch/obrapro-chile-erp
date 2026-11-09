@@ -13,6 +13,7 @@ import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import type { Proyecto } from "./MapComponent";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const MapComponent = dynamic(() => import("./MapComponent"), {
   ssr: false,
@@ -168,7 +169,7 @@ export default function MapaProyectosPage() {
         </div>
 
         {sinUbicacion.length > 0 && (
-          <div className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+          <B2BPanel relleno="normal">
             <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Obras sin ubicación en el mapa ({sinUbicacion.length})
             </p>
@@ -182,7 +183,7 @@ export default function MapaProyectosPage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </B2BPanel>
         )}
       </div>
     </div>

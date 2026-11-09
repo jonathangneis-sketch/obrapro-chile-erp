@@ -24,6 +24,7 @@ import {
   calcularGarantiaFielCumplimiento,
   type GarantiaLicitacion,
 } from "@/lib/stores/useLicitacionesStore";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface GarantiasPanelProps {
   oportunidadId: string;
@@ -264,7 +265,7 @@ export default function GarantiasPanel({
         </div>
 
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
-          <div className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <B2BPanel relleno="normal" className="min-w-0">
             <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
               Participación ({pctParticipacion}%)
             </p>
@@ -277,8 +278,8 @@ export default function GarantiasPanel({
             >
               <Plus size={12} /> Crear Garantía
             </button>
-          </div>
-          <div className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          </B2BPanel>
+          <B2BPanel relleno="normal" className="min-w-0">
             <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
               Fiel Cumplimiento (10%)
             </p>
@@ -292,7 +293,7 @@ export default function GarantiasPanel({
             >
               <Plus size={12} /> Crear (Post-Adj.)
             </button>
-          </div>
+          </B2BPanel>
         </div>
 
         {/* Nota normativa */}

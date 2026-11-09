@@ -10,6 +10,7 @@ import {
   type TareaLicitacion,
   type EtapaLicitacion,
 } from "@/lib/stores/useLicitacionesStore";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface TareasPanelProps {
   oportunidadId: string;
@@ -121,7 +122,7 @@ export default function TareasPanel({
   return (
     <div className="space-y-6">
       {/* Header con progreso */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5">
+      <B2BPanel relleno="normal">
         <div className="flex items-start justify-between mb-4">
           <div>
             <h3 className="font-black text-[var(--text-primary)] flex items-center gap-2">
@@ -193,7 +194,7 @@ export default function TareasPanel({
           }
           return null;
         })}
-      </div>
+      </B2BPanel>
 
       {/* Botones de acción */}
       <div className="flex gap-3">

@@ -9,6 +9,7 @@ import { empresaRepository } from "@/lib/repositories/EmpresaRepository";
 import { FileSignature, Search, Plus, X, Loader2, Users, CheckCircle2 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -238,7 +239,7 @@ function DirectorioModule() {
           </div>
         )}
         {!loading && filtered.map((a) => (
-          <div key={a.id} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 @md:p-6">
+          <B2BPanel key={a.id} relleno="normal">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div className="min-w-0">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -265,7 +266,7 @@ function DirectorioModule() {
               </select>
             </div>
             <p className="break-words text-[13px] text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">{a.acuerdos}</p>
-          </div>
+          </B2BPanel>
         ))}
         {!loading && filtered.length === 0 && (
           <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">

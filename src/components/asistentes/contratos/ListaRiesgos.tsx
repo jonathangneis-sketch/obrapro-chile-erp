@@ -64,7 +64,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @md:p-4" role="group" aria-label="Filtros de riesgos">
+      <B2BPanel relleno="normal" className="space-y-3" role="group" aria-label="Filtros de riesgos">
         <div>
           <span className={etiquetaClase} id="rc-filtro-sev">Severidad</span>
           <div className="grid grid-cols-4 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1" role="radiogroup" aria-labelledby="rc-filtro-sev">
@@ -109,7 +109,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
             )}
           </div>
         </div>
-      </div>
+      </B2BPanel>
 
       <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)]" role="status" aria-live="polite">
         Mostrando {visibles.length} de {verDescartados ? riesgos.length : vigentes}
