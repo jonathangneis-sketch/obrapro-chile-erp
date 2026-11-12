@@ -40,6 +40,14 @@ export async function POST(
     if (!contrato || contrato.organizationId !== sesion.organizationId) {
       return NextResponse.json({ error: "Contrato no encontrado." }, { status: 404 });
     }
+    // El portal no muestra borradores: avisar de uno sería mandar al
+    // trabajador a buscar un documento que no puede ver.
+    if (contrato.estadoContrato === "borrador") {
+      return NextResponse.json(
+        { error: "El contrato sigue en borrador. Apruébalo para firma antes de avisar al trabajador." },
+        { status: 409 },
+      );
+    }
 
     const tSnap = await adminDb().collection("trabajadores").doc(contrato.trabajadorId).get();
     const trabajador = tSnap.exists ? ({ id: tSnap.id, ...tSnap.data() } as Trabajador) : null;

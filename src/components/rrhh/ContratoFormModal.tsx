@@ -34,7 +34,7 @@ import {
   type TipoJornadaContrato,
 } from "@/lib/domain/hr/contratoReglas";
 import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
-import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { fechaISOChile, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface Props {
@@ -162,6 +162,17 @@ export default function ContratoFormModal({
     if (trabajador) {
       setCargo(trabajador.cargoId || "");
       setSueldoBase(trabajador.sueldoBase?.toString() || "");
+      if (trabajador.bonoColacion) setBonoColacion(String(trabajador.bonoColacion));
+      if (trabajador.bonoMovilizacion) setBonoMovilizacion(String(trabajador.bonoMovilizacion));
+      // La ficha ya trae el tipo de contrato, la obra y la fecha de ingreso:
+      // se proponen (editables) para no reescribirlos ni contradecirlos.
+      if (trabajador.tipoContrato) setTipoContrato(trabajador.tipoContrato);
+      if (trabajador.proyectoId) setProyectoId(trabajador.proyectoId);
+      const ingreso = trabajador.fechaIngreso as unknown as { toDate?: () => Date } | undefined;
+      if (typeof ingreso?.toDate === "function") {
+        const iso = fechaISOChile(ingreso.toDate());
+        setFechaInicio(iso);
+      }
     }
   }, [trabajador]);
 
@@ -195,9 +206,13 @@ export default function ContratoFormModal({
         )
       : 0;
 
-  const jornadaMaximaLegal = resolverJornadaSemanalMaxima(
-    fechaInicio || new Date(),
-  );
+  // La jornada máxima es la que rige HOY para lo que se firma: si el contrato
+  // se escritura después de un escalón de la Ley 21.561 (p. ej. inicio en
+  // marzo, firma en noviembre de 2026), no puede pactar las 44 h derogadas.
+  // Se usa la fecha más tardía entre el inicio y la celebración.
+  const fechaJornada =
+    [fechaInicio, fechaCelebracion].filter(Boolean).sort().at(-1) || fechaISOChile();
+  const jornadaMaximaLegal = resolverJornadaSemanalMaxima(fechaJornada);
   const horasSemanales =
     jornadaTipo === "exenta"
       ? undefined
@@ -220,7 +235,7 @@ export default function ContratoFormModal({
     dias: diasSemana,
     horario: horario.trim() || undefined,
     colacionMinutos: Number(tiempoColacion) || 0,
-    fechaInicioISO: fechaInicio || fechaISOChile(),
+    fechaInicioISO: fechaJornada,
   });
   const validacionPlazo = fechaInicio
     ? validarPlazoContrato({
@@ -349,9 +364,9 @@ export default function ContratoFormModal({
         codigoPrevired: codigoPrevired.trim() || "01",
         estadoContrato,
         clausulas: clausulasFinales || undefined,
-        fechaInicio: Timestamp.fromDate(new Date(`${fechaInicio}T00:00:00`)),
+        fechaInicio: Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaInicio)),
         fechaTermino: fechaTermino
-          ? Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`))
+          ? Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaTermino))
           : undefined,
         firmado: false,
         // Distribución de jornada — antes se concatenaba en el texto de cláusulas

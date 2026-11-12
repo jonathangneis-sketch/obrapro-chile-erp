@@ -34,6 +34,7 @@ import {
   calcularTasaMutualTotal,
   TASA_SIS_EMPLEADOR,
   aplicarTopeImponible,
+  calcularAporteReformaEmpleador,
   TOPE_IMPONIBLE_UF,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
@@ -60,6 +61,8 @@ interface TrabajadorDetalle {
   mutual: number;
   /** Seguro de Invalidez y Sobrevivencia (DL 3.500) — cargo del empleador. */
   sis: number;
+  /** Cotización del empleador Ley 21.735. */
+  reforma: number;
   totalDescuentos: number;
   liquido: number;
   /** false si trab.afp no coincide con ninguna AFP conocida (ver previredIndicadores). */
@@ -74,6 +77,7 @@ interface PreviredSummary {
   totalCesantia: number;
   totalMutual: number;
   totalSIS: number;
+  totalReforma: number;
   totalAPagar: number;
   /** Cantidad de trabajadores cuya AFP no se pudo reconocer — requieren corrección de ficha. */
   trabajadoresAfpNoReconocida: number;
@@ -192,6 +196,7 @@ export default function PreviredMutualPage() {
         let tCesantia = 0;
         let tMutual = 0;
         let tSIS = 0;
+        let tReforma = 0;
         let trabajadoresAfpNoReconocida = 0;
         const list: TrabajadorDetalle[] = [];
 
@@ -216,6 +221,7 @@ export default function PreviredMutualPage() {
             baseCotizable * getTasaCesantiaEmpleador(tipoContrato);
           const mutual = baseCotizable * calcularTasaMutualTotal(tasaMutualAdicional);
           const sis = baseCotizable * TASA_SIS_EMPLEADOR;
+          const reforma = calcularAporteReformaEmpleador(baseCotizable, periodo).total;
 
           const totalDescuentos = afp + salud + cesantiaTrab;
           const liquido = base - totalDescuentos;
@@ -236,6 +242,7 @@ export default function PreviredMutualPage() {
             cesantiaEmp,
             mutual,
             sis,
+            reforma,
             totalDescuentos,
             liquido,
             afpReconocida: !!tasaAFPInfo,
@@ -247,6 +254,7 @@ export default function PreviredMutualPage() {
           tCesantia += cesantiaTrab + cesantiaEmp;
           tMutual += mutual;
           tSIS += sis;
+          tReforma += reforma;
         });
 
         setDetalles(list);
@@ -257,9 +265,10 @@ export default function PreviredMutualPage() {
           totalSalud: tSalud,
           totalCesantia: tCesantia,
           totalSIS: tSIS,
+          totalReforma: tReforma,
           trabajadoresAfpNoReconocida,
           totalMutual: tMutual,
-          totalAPagar: tAFP + tSalud + tCesantia + tMutual + tSIS,
+          totalAPagar: tAFP + tSalud + tCesantia + tMutual + tSIS + tReforma,
         });
       } catch (error) {
         if (cancelado) return;
@@ -402,6 +411,16 @@ export default function PreviredMutualPage() {
                 Montos tomados de las liquidaciones emitidas del período.
               </strong>{" "}
               Son las mismas cifras que declara el archivo Previred (los borradores no se incluyen).
+              {summary && summary.totalReforma > 0 && (
+                <span className="mt-2 block">
+                  <strong style={{ color: "var(--status-warning)" }}>
+                    El archivo no incluye la cotización del empleador de la reforma previsional (Ley 21.735):{" "}
+                    {formatCLP(summary.totalReforma)} en este período.
+                  </strong>{" "}
+                  El formato de 105 columnas que genera ObraPro (Previred v58, abril 2022) es anterior a la ley y no
+                  tiene campo para ella. Decláralo directamente en Previred al cargar el archivo.
+                </span>
+              )}
             </>
           ) : (
             <>
@@ -484,6 +503,9 @@ export default function PreviredMutualPage() {
                     { label: "Seguro Cesantía (AFC Trab. + Emp.)", value: summary.totalCesantia },
                     { label: `Seguro Accidentes (Mutual ${(calcularTasaMutualTotal(tasaMutualAdicional) * 100).toFixed(2)}%)`, value: summary.totalMutual },
                     { label: `Seguro Invalidez y Sobrevivencia (${(TASA_SIS_EMPLEADOR * 100).toFixed(2).replace(".", ",")}%)`, value: summary.totalSIS },
+                    ...(summary.totalReforma > 0
+                      ? [{ label: "Cotización empleador reforma previsional (Ley 21.735)", value: summary.totalReforma }]
+                      : []),
                   ].map((item, i) => (
                     <div key={i} className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                       <span className="text-[13px] font-medium text-[var(--text-secondary)]">{item.label}</span>

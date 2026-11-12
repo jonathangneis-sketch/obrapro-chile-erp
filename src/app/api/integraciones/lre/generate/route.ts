@@ -2,7 +2,7 @@
  * POST /api/integraciones/lre/generate
  *
  * Genera el Libro de Remuneraciones Electrónico (LRE) en formato CSV para
- * subir a la plataforma Mi DT antes del día 15 de cada mes.
+ * subir a Mi DT dentro de los 15 días hábiles del mes siguiente al pago (art. 62 CT).
  *
  * Referencia legal: dt.gob.cl/portal/1626/w3-article-119843.html
  *
@@ -17,8 +17,11 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { generarLRE } from "@/lib/services/lreService";
+import { ExportService } from "@/lib/services/ExportService";
+import { codificarLatin1 } from "@/lib/domain/hr/lreArchivo";
+import { periodoARangoMs, resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
-import type { Trabajador } from "@/types/rrhh";
+import type { ContratoTrabajo, Finiquito, Trabajador } from "@/types/rrhh";
 
 export const runtime = "nodejs";
 
@@ -105,14 +108,67 @@ export async function POST(req: NextRequest) {
       // Continúa sin datos de la organización — el archivo es válido igual
     }
 
+    // Valida (sin emitidas no hay libro) y entrega los totales del resumen.
     const resultado = generarLRE(periodo, liquidaciones, trabajadoresMap, orgPerfil);
 
-    const filename = `LRE_${orgPerfil.rut.replace(/[^0-9kK]/gi, "")}_${periodo.replace("-", "")}.csv`;
+    // El archivo se arma con los códigos de concepto del instructivo de carga
+    // de la DT (`lreArchivo`: 1101 RUT, 2101 sueldo, 2106 gratificación,
+    // 3141 AFP…), no con los encabezados propios de `generarLRE`, que la DT
+    // no reconoce. Ver en `lreArchivo.ts` qué quedó verificado y qué no.
+    const emitidas = liquidaciones.filter((l) => l.estado !== "borrador");
+    const rango = periodoARangoMs(periodo);
+    const [contratosSnap, finiquitosSnap, proyectosSnap] = await Promise.all([
+      adminDb().collection("contratos_trabajo").where("organizationId", "==", orgId).get(),
+      adminDb().collection("finiquitos").where("organizationId", "==", orgId).get(),
+      adminDb().collection("proyectos").where("organizationId", "==", orgId).get(),
+    ]);
+    const contratosPorTrabajador = new Map<string, ContratoTrabajo[]>();
+    for (const d of contratosSnap.docs) {
+      const c = { ...(d.data() as ContratoTrabajo), id: d.id };
+      const lista = contratosPorTrabajador.get(c.trabajadorId) ?? [];
+      lista.push(c);
+      contratosPorTrabajador.set(c.trabajadorId, lista);
+    }
+    const contratosDelPeriodo: Record<string, Pick<ContratoTrabajo, "fechaInicio" | "fechaTermino">> = {};
+    for (const liq of emitidas) {
+      const c = resolverContratoVigentePorPeriodo(
+        (contratosPorTrabajador.get(liq.trabajadorId) ?? []).map((x) => ({
+          ...x,
+          fechaInicioMs: x.fechaInicio?.toMillis?.() ?? 0,
+          fechaTerminoMs: x.fechaTermino?.toMillis?.(),
+        })),
+        periodo,
+      );
+      if (c) contratosDelPeriodo[liq.trabajadorId] = { fechaInicio: c.fechaInicio, fechaTermino: c.fechaTermino };
+    }
+    // Solo los finiquitos con término dentro del período declaran causal.
+    const finiquitosDelPeriodo: Record<string, Pick<Finiquito, "causal" | "fechaTermino">> = {};
+    for (const d of finiquitosSnap.docs) {
+      const f = d.data() as Finiquito;
+      const ms = f.fechaTermino?.toMillis?.();
+      if (rango && ms !== undefined && ms >= rango.desde && ms <= rango.hasta) {
+        finiquitosDelPeriodo[f.trabajadorId] = { causal: f.causal, fechaTermino: f.fechaTermino };
+      }
+    }
+    const rutObraPorProyecto: Record<string, string> = {};
+    for (const d of proyectosSnap.docs) {
+      const rutObra = (d.data() as { rutObra?: string }).rutObra;
+      if (rutObra) rutObraPorProyecto[d.id] = rutObra;
+    }
 
-    return new NextResponse(resultado.csv, {
+    const csv = ExportService.generateLREFile(emitidas, orgPerfil.rut, {
+      contratosPorTrabajador: contratosDelPeriodo,
+      finiquitosPorTrabajador: finiquitosDelPeriodo,
+      rutObraPorProyecto,
+    });
+    const rutEmpresa = orgPerfil.rut.replace(/\./g, "").split("-")[0].replace(/[^0-9]/g, "");
+    const filename = `${ExportService.nombreArchivoLRE(rutEmpresa || "empresa", periodo)}.csv`;
+
+    // El instructivo de carga pide ANSI (Latin-1).
+    return new NextResponse(Buffer.from(codificarLatin1(csv)), {
       status: 200,
       headers: {
-        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Type": "text/csv; charset=iso-8859-1",
         "Content-Disposition": `attachment; filename="${filename}"`,
         "X-LRE-Trabajadores": String(resultado.cantidadTrabajadores),
         "X-LRE-TotalHaberes": String(resultado.totalHaberesBrutos),

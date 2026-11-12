@@ -26,6 +26,7 @@
  * cabecera de `finiquitoCalculos.ts`).
  */
 
+import { esFeriadoNacional } from "@/lib/utils/vacaciones";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { Users, Building2, Loader2, Save, CheckCircle2, XCircle, AlertTriangle, ScrollText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -49,7 +50,7 @@ import {
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { fechaISOLocal, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
 
 const fmt = formatCLP;
 
@@ -163,6 +164,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           causal: causales[t.id] ?? "159_5",
           valorUF,
           tipoContrato: t.tipoContrato,
+          esFestivo: esFeriadoNacional,
         }),
       );
     }
@@ -222,7 +224,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         const data: Omit<Finiquito, "id" | "organizationId"> = {
           trabajadorId: t.id,
           causal,
-          fechaTermino: Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)),
+          fechaTermino: Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaTermino)),
           indemnizacion: monto.indemnizacion,
           indemnizacionObraFaena: monto.obraFaena,
           aviso: monto.aviso,

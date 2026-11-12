@@ -124,16 +124,8 @@ export interface FilaPreviredInput {
   rentaImponibleCesantia: number;
   cotizacionCesantiaTrabajador: number;
   cotizacionCesantiaEmpleador: number;
-  /**
-   * Cotización adicional del empleador — Ley 21.735 (reforma previsional).
-   * Obligatoria desde las remuneraciones de agosto de 2026.
-   * Se omite (cero) si el periodo es anterior a la vigencia de la reforma.
-   * Columna 103 = renta imponible, columna 104 = monto aporte total.
-   */
-  aporteReformaPrevisionalEmpleador?: {
-    rentaImponible: number;
-    montoTotal: number;
-  };
+  // La cotización del empleador de la Ley 21.735 NO tiene campo en este
+  // layout (v58, abril 2022, anterior a la ley): ver `REFORMA_SIN_CAMPO_EN_LAYOUT`.
   /** Columna 105 — RUT de obra o código interno del proyecto/faena. */
   centroCostosObra?: string;
 }
@@ -215,16 +207,25 @@ export function construirFilaPrevired105(input: FilaPreviredInput): string[] {
   col[100] = redondear(input.cotizacionCesantiaTrabajador); // 101. Aporte Trabajador Cesantía
   col[101] = redondear(input.cotizacionCesantiaEmpleador); // 102. Aporte Empleador Cesantía
 
-  // Reforma previsional Ley 21.735 (cargo 100% empleador, desde agosto 2026)
-  if (input.aporteReformaPrevisionalEmpleador && input.aporteReformaPrevisionalEmpleador.montoTotal > 0) {
-    col[102] = redondear(input.aporteReformaPrevisionalEmpleador.rentaImponible); // 103. Renta imponible reforma
-    col[103] = redondear(input.aporteReformaPrevisionalEmpleador.montoTotal);     // 104. Monto aporte reforma
-  }
+  // 103-104: RUT y DV de la entidad pagadora del subsidio (sin datos en el
+  // sistema; quedan en blanco). Hasta 2026-11-12 el código reservaba estas
+  // columnas para la cotización Ley 21.735, lo que contradecía el layout
+  // oficial: habría escrito montos en el campo de un RUT.
 
   col[104] = (input.centroCostosObra || "").substring(0, 20); // 105. Centro de Costos / Obra
 
   return col;
 }
+
+/**
+ * El layout que implementa este archivo (Previred "Formato Largo Variable por
+ * Separador", v58 de abril 2022) es anterior a la Ley 21.735 y no tiene campo
+ * para la cotización del empleador de la reforma previsional. Mientras no se
+ * incorpore el layout vigente publicado por Previred, el archivo NO declara
+ * esa cotización y la pantalla debe advertirlo con el monto a declarar aparte.
+ * Verificado 2026-11-12 contra el PDF oficial (campos 88-105).
+ */
+export const REFORMA_SIN_CAMPO_EN_LAYOUT = true;
 
 /** Arma la línea de texto (columnas unidas por ";") de una fila Previred. */
 export function filaPrevired105ATexto(input: FilaPreviredInput): string {

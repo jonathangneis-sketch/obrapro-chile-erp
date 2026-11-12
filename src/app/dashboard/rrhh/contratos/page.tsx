@@ -111,11 +111,23 @@ export default function ContratosPage() {
     }
   };
 
-  // 1. Escrituración Pendiente (Sin PDF de Contrato)
+  // 1. Escrituración pendiente (Art. 9 CT). Cuenta como escriturado: un PDF
+  // adjunto en la ficha, la atestación de firma en papel del alta, o un
+  // contrato del módulo firmado o ya vigente. Antes solo se miraba el PDF
+  // adjunto: un contrato firmado en el portal seguía marcado como infracción.
+  const contratosPorTrabajador = new Map<string, ContratoTrabajo[]>();
+  for (const c of contratos) {
+    const lista = contratosPorTrabajador.get(c.trabajadorId) ?? [];
+    lista.push(c);
+    contratosPorTrabajador.set(c.trabajadorId, lista);
+  }
+  const contratoFormalizado = (c: ContratoTrabajo) =>
+    c.firmado || Boolean(c.firmadaEn) || c.estadoContrato !== "borrador";
   const onboardingPendientes = trabajadores
     .filter((t) => {
       const docUrl = (t as any).documentos?.contratoUrl || t.urlContratoAdjunto;
-      return !docUrl;
+      if (docUrl || t.contratoFirmado) return false;
+      return !(contratosPorTrabajador.get(t.id) ?? []).some(contratoFormalizado);
     })
     .map((t) => {
       // Art. 9 CT: 15 días; 5 si es por obra/faena o dura menos de 30 días.
@@ -140,6 +152,7 @@ export default function ContratosPage() {
         fechaIngreso: getFormatDate(t.fechaIngreso),
         diasLegales,
         diasRestantes,
+        tieneBorrador: (contratosPorTrabajador.get(t.id) ?? []).some((c) => c.estadoContrato === "borrador"),
       };
     });
 
@@ -311,15 +324,26 @@ export default function ContratosPage() {
                           <Clock size={14} /> Quedan {req.diasRestantes} días
                         </div>
                       )}
-                      <B2BButton
-                        onClick={() => {
-                          setSelectedTrabajadorId(req.id);
-                          setModalOpen(true);
-                        }}
-                        tamano="sm" className="block w-full mt-2"
-                      >
-                        Firmar Documento
-                      </B2BButton>
+                      {req.tieneBorrador ? (
+                        // Ya existe un borrador: se continúa ese (PDF, aviso
+                        // al trabajador y firma), no se crea un segundo contrato.
+                        <B2BButton
+                          onClick={() => router.push(`/dashboard/rrhh/trabajadores/${req.id}?tab=contratos`)}
+                          tamano="sm" className="block w-full mt-2"
+                        >
+                          Continuar contrato
+                        </B2BButton>
+                      ) : (
+                        <B2BButton
+                          onClick={() => {
+                            setSelectedTrabajadorId(req.id);
+                            setModalOpen(true);
+                          }}
+                          tamano="sm" className="block w-full mt-2"
+                        >
+                          Crear contrato
+                        </B2BButton>
+                      )}
                     </div>
                   </div>
                 ))}

@@ -267,7 +267,7 @@ export default function FiscalizacionDTPage() {
           });
         },
       );
-      toast.success(`LRE ${formatMes(periodoLRE)} generado — listo para subir a Mi DT`);
+      toast.success(`LRE ${formatMes(periodoLRE)} generado con los códigos del instructivo de la DT. Antes de la primera carga, compáralo con la plantilla de Mi DT.`);
     } catch (e) {
       toast.error(mensajeErrorUsuario(e, "Error generando el LRE."));
     } finally {
@@ -411,7 +411,7 @@ export default function FiscalizacionDTPage() {
         icon={<FileSpreadsheet aria-hidden size={20} />}
         iconColor="bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)]"
         title="Libro de Remuneraciones Electrónico (LRE)"
-        badge="Mensual · antes del día 15"
+        badge="Mensual · 15 días hábiles"
         referencia={{
           label: "Referencia oficial DT",
           href: "https://dt.gob.cl/portal/1626/w3-article-119843.html",
@@ -419,9 +419,10 @@ export default function FiscalizacionDTPage() {
       >
         <div className="space-y-4">
           <p className="text-[13px] text-[var(--text-secondary)]">
-            Toda empresa con 5 o más trabajadores debe subir el LRE a{" "}
-            <strong>Mi DT</strong> antes del día 15 de cada mes (Ley 19.728, DS 110/2004).
-            El archivo CSV incluye sueldos brutos, descuentos y líquido pagado de cada trabajador.
+            El empleador registra el LRE en <strong>Mi DT</strong> dentro de los 15 días hábiles del mes
+            siguiente al pago (art. 62 del Código del Trabajo). El archivo usa los códigos de concepto del
+            instructivo de carga de la DT (sueldo, gratificación, cotizaciones, impuesto, líquido) y se descarga
+            en ANSI, como pide el instructivo.
           </p>
 
           <div className="flex flex-wrap items-end gap-4">

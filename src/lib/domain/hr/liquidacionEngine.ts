@@ -262,7 +262,7 @@ export function calcularLiquidacionCompleta(
     ? Math.round(baseCotizableAFP * input.tasaAFP.tasaTotal)
     : 0;
   const descuentoAFP: DescuentoCalculado = {
-    porcentaje: (input.tasaAFP?.tasaTotal ?? 0) * 100,
+    porcentaje: Math.round((input.tasaAFP?.tasaTotal ?? 0) * 1e6) / 1e4,
     monto: montoAFP,
     institucion: input.tasaAFP?.nombre,
   };
@@ -277,7 +277,7 @@ export function calcularLiquidacionCompleta(
     montoSalud = Math.round(baseCotizableAFP * TASA_SALUD_LEGAL);
   }
   const descuentoSalud: DescuentoCalculado = {
-    porcentaje: TASA_SALUD_LEGAL * 100,
+    porcentaje: Math.round(TASA_SALUD_LEGAL * 1e6) / 1e4,
     monto: montoSalud,
   };
 

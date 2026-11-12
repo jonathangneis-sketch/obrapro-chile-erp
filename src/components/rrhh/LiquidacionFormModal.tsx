@@ -924,11 +924,12 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 )}
               </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 pt-3 border-t border-[var(--border-subtle)] text-center">
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-3 border-t border-[var(--border-subtle)] text-center">
               <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">SIS</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.sis)}</div></div>
               <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Mutual ({(calc.costoEmpleador.tasaMutualTotal * 100).toFixed(2)}%)</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.mutual)}</div></div>
               <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">AFC Empleador</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.afcEmpleador)}</div></div>
               <div><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">CCAF</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.ccaf)}</div></div>
+              <div title="Cotización de cargo del empleador de la reforma previsional: capitalización individual, rentabilidad protegida y seguro social."><div className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Reforma Ley 21.735 ({(calc.costoEmpleador.reformaPrevisional.tasaTotal * 100).toLocaleString("es-CL", { maximumFractionDigits: 2 })}%)</div><div className="text-sm font-mono font-bold">{fmt(calc.costoEmpleador.reformaPrevisional.total)}</div></div>
               <div><div className="text-[10px] uppercase font-bold text-[var(--primary)]">Costo Total</div><div className="text-sm font-mono font-black text-[var(--primary)]">{fmt(calc.costoEmpleador.costoTotalEmpleador)}</div></div>
             </div>
           </B2BPanel>

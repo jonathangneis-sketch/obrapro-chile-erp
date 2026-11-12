@@ -146,7 +146,7 @@ describe("calcularCostoDia", () => {
     it("resuelve la jornada máxima vigente según la fecha (Ley 21.561)", () => {
       const jornadaActual = resolverJornadaSemanalMaxima("2026-10-23");
       expect(valorHoraOrdinaria(SUELDO, jornadaActual)).toBeCloseTo(
-        ((SUELDO / 30) * 28) / jornadaActual,
+        ((SUELDO / 30) * 28) / (jornadaActual * 4),
         6,
       );
     });

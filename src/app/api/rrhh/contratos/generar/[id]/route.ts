@@ -105,6 +105,14 @@ export async function POST(
     if (contrato.organizationId !== sesion.organizationId) {
       return NextResponse.json({ error: "Contrato no encontrado." }, { status: 404 });
     }
+    // Un contrato firmado no se regenera: el PDF y su hash son los que el
+    // trabajador firmó. Cambios posteriores van por anexo.
+    if (contrato.firmado || contrato.firmadaEn) {
+      return NextResponse.json(
+        { error: "Este contrato ya fue firmado y su PDF no se puede regenerar. Para cambios, emite un anexo." },
+        { status: 409 },
+      );
+    }
 
     // 2. Obtener trabajador y organización
     const [trabajador, org] = await Promise.all([

@@ -86,6 +86,10 @@ export class RRHHDocumentosApplicationService {
     return await RRHHDocumentosRepository.crearContrato<T>(orgId, data);
   }
 
+  async aprobarContratoParaFirma(contratoId: string): Promise<void> {
+    await RRHHDocumentosRepository.aprobarContratoParaFirma(contratoId);
+  }
+
   /** --- Finiquitos --- */
 
   async listFiniquitos<T>(orgId: string): Promise<T[]> {

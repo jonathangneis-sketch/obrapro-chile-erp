@@ -35,7 +35,7 @@ describe("calcularLiquidacionCompleta — escenario completo verificado", () => 
   });
 
   it("calcula las horas extra sobre la fórmula legal, no un monto libre", () => {
-    expect(resultado.horasExtra.monto).toBe(333_333);
+    expect(resultado.horasExtra.monto).toBe(83_333);
   });
 
   it("la gratificación se calcula sobre sueldo + horas extra (Art. 50 CT), tope 4,75 IMM/12", () => {
@@ -43,13 +43,15 @@ describe("calcularLiquidacionCompleta — escenario completo verificado", () => 
   });
 
   it("acumula correctamente imponible, descuentos y líquido", () => {
-    expect(resultado.totalImponible).toBe(1_552_448);
-    expect(resultado.descuentoAFP.monto).toBe(174_961);
-    expect(resultado.descuentoSalud.monto).toBe(108_671);
-    expect(resultado.descuentoSeguroCesantia).toBe(9_315);
-    expect(resultado.impuestoUnico).toBe(11_651);
-    expect(resultado.totalDescuentos).toBe(304_598);
-    expect(resultado.alcanceLiquido).toBe(1_247_850);
+    // Verificado a mano: imponible 1.000.000 + 83.333 + 219.115; AFP 11,27 %,
+    // salud 7 %, AFC 0,6 %; base tributable 1.056.676 → tramo 4 % − 0,54 UTM.
+    expect(resultado.totalImponible).toBe(1_302_448);
+    expect(resultado.descuentoAFP.monto).toBe(146_786);
+    expect(resultado.descuentoSalud.monto).toBe(91_171);
+    expect(resultado.descuentoSeguroCesantia).toBe(7_815);
+    expect(resultado.impuestoUnico).toBe(3_538);
+    expect(resultado.totalDescuentos).toBe(249_310);
+    expect(resultado.alcanceLiquido).toBe(1_053_138);
   });
 
   it("expone el costo empleador junto al resultado, reusando costoEmpleador.ts", () => {
@@ -113,9 +115,9 @@ describe("calcularLiquidacionCompleta — prorrateo por días trabajados", () =>
       valorUF: 38_000,
     });
     expect(resultado.sueldoBaseEfectivo).toBe(500_000);
-    expect(resultado.horasExtra.monto).toBe(166_667);
-    expect(resultado.gratificacionLegal).toBe(166_667);
-    expect(resultado.totalImponible).toBe(833_334);
+    expect(resultado.horasExtra.monto).toBe(41_667);
+    expect(resultado.gratificacionLegal).toBe(135_417);
+    expect(resultado.totalImponible).toBe(677_084);
   });
 
   it("con montosYaRebajados=true, no vuelve a prorratear (proporcion=1)", () => {

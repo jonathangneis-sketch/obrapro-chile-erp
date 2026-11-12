@@ -1,5 +1,6 @@
 "use client";
 
+import { esFeriadoNacional } from "@/lib/utils/vacaciones";
 import { ScrollText, Save, AlertCircle, Loader2 } from "lucide-react";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
@@ -21,7 +22,7 @@ import {
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { fechaISOLocal, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
 
 const CAUSALES: { value: Finiquito["causal"]; label: string }[] = (
   Object.entries(CAUSAL_FINIQUITO_LABELS) as [Finiquito["causal"], string][]
@@ -169,6 +170,8 @@ export default function FiniquitoFormModal({
       tipoContrato: trabajador.tipoContrato,
       diasFeriadoPendientes:
         Number(feriadoPendiente) > 0 ? Number(feriadoPendiente) : 0,
+      // Los festivos que caen dentro del feriado lo alargan en días corridos.
+      esFestivo: esFeriadoNacional,
     });
     setBaseSugerida(sugerido.baseUsada);
     setIndemnizacion(sugerido.indemnizacion);
@@ -264,7 +267,7 @@ export default function FiniquitoFormModal({
       const data: Omit<Finiquito, "id" | "organizationId"> = {
         trabajadorId,
         causal: causalEfectiva,
-        fechaTermino: Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)),
+        fechaTermino: Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaTermino)),
         indemnizacion,
         indemnizacionObraFaena: obraFaena,
         aviso,

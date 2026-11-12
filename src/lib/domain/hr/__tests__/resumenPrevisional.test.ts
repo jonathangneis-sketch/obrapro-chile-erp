@@ -116,7 +116,7 @@ describe("totalizarFilasPrevisionales", () => {
     expect(t.totalCesantia).toBe(6_000 + 30 + 6_000 + 3);
     expect(t.trabajadoresAfpNoReconocida).toBe(1);
     expect(t.totalAPagar).toBe(
-      t.totalAFP + t.totalSalud + t.totalCesantia + t.totalMutual + t.totalSIS,
+      t.totalAFP + t.totalSalud + t.totalCesantia + t.totalMutual + t.totalSIS + t.totalReforma,
     );
   });
 });
@@ -163,7 +163,7 @@ describe("resumenPrevisionalPorObra", () => {
     expect(r.find((x) => x.proyectoId === null)?.totalTrabajadores).toBe(1);
   });
 
-  it("excluye borradores y totaliza AFP+salud+AFC+mutual+SIS", () => {
+  it("excluye borradores y totaliza AFP+salud+AFC+mutual+SIS+reforma", () => {
     const r = resumenPrevisionalPorObra(
       [
         liq({ proyectoId: "obraA", costoEmpleador: costo }),
@@ -178,8 +178,33 @@ describe("resumenPrevisionalPorObra", () => {
     );
     expect(r).toHaveLength(1);
     expect(r[0].totalTrabajadores).toBe(1);
+    // Sin snapshot de la reforma se recalcula: 3,5 % (tramo desde 2026-08)
+    // sobre el imponible de 1.000.000.
+    expect(r[0].totalReforma).toBe(35_000);
     expect(r[0].totalAPagar).toBe(
-      114_400 + 70_000 + 6_000 + 24_000 + 18_500 + 16_200,
+      114_400 + 70_000 + 6_000 + 24_000 + 18_500 + 16_200 + 35_000,
     );
+  });
+
+  it("usa la cotización Ley 21.735 guardada en la liquidación al emitir", () => {
+    const r = resumenPrevisionalPorObra(
+      [
+        liq({
+          proyectoId: "obraA",
+          costoEmpleador: {
+            ...costo,
+            reformaPrevisional: {
+              capitalizacionIndividual: 1_000,
+              rentabilidadProtegida: 9_000,
+              seguroSocial: 25_000,
+              total: 35_123,
+              tasaTotal: 0.035,
+            },
+          } as LiquidacionSueldo["costoEmpleador"],
+        }),
+      ],
+      40_000,
+    );
+    expect(r[0].totalReforma).toBe(35_123);
   });
 });

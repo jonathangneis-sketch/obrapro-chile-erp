@@ -140,7 +140,9 @@ export default function CostosPorObraPage() {
         totalAFP: g.totalAFP,
         totalSalud: g.totalSalud,
         totalCesantia: g.totalCesantia,
-        totalMutualSIS: g.totalMutual + g.totalSIS,
+        // Cargo del empleador: mutual, SIS y cotización Ley 21.735. Así las
+        // columnas suman el total, que ya incluye la reforma previsional.
+        totalMutualSIS: g.totalMutual + g.totalSIS + g.totalReforma,
         totalGeneral: g.totalAPagar,
       };
     });
@@ -177,7 +179,7 @@ export default function CostosPorObraPage() {
             { titulo: "AFP", alinear: "right", mono: true },
             { titulo: "Salud", alinear: "right", mono: true },
             { titulo: "AFC trab. + emp.", alinear: "right", mono: true },
-            { titulo: "Mutual + SIS", alinear: "right", mono: true },
+            { titulo: "Mutual, SIS y Ley 21.735", alinear: "right", mono: true },
             { titulo: "Total", alinear: "right", mono: true },
           ],
           filas: filtered.map((c) => [
@@ -296,7 +298,7 @@ export default function CostosPorObraPage() {
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total AFP</th>
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total Salud</th>
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total AFC<br/><span className="text-[9.5px] font-normal lowercase tracking-normal">(Trab + Emp)</span></th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Mutual + SIS<br/><span className="text-[9.5px] font-normal lowercase tracking-normal">(Cargo Empleador)</span></th>
+                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Mutual, SIS y Ley 21.735<br/><span className="text-[9.5px] font-normal lowercase tracking-normal">(Cargo Empleador)</span></th>
                   <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-primary)] text-right bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]">Total Cotizaciones</th>
                 </tr>
               </thead>

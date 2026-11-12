@@ -1,9 +1,11 @@
 /**
  * OBRAPRO CHILE — Generador del Libro de Remuneraciones Electrónico (LRE).
  *
- * El LRE es el trámite mensual más crítico de la Dirección del Trabajo:
- * toda empresa con 5 o más trabajadores debe subirlo antes del día 15 de
- * cada mes a la plataforma Mi DT (Ley 19.728, DS 110/2004, Dictamen 1286/20).
+ * El LRE se registra en Mi DT dentro de los 15 días hábiles del mes
+ * siguiente al pago (art. 62 del Código del Trabajo; DT, verificado
+ * 2026-11-12). Desde esa fecha este módulo solo valida y totaliza: el
+ * archivo se arma con `lreArchivo` (códigos del instructivo de carga), ver
+ * `POST /api/integraciones/lre/generate`.
  *
  * ── Fuente oficial ─────────────────────────────────────────────────────────
  * "Libro de Remuneraciones Electrónico" — DT: dt.gob.cl/portal/1626/w3-article-119843.html

@@ -374,7 +374,7 @@ export default function CotizacionesPorObraPage() {
         <p className="text-[9.5px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
           Fuente: <code>resumenCotizacionesPorObra</code> (dominio) sobre liquidaciones emitidas de la organización.
           &quot;Cotiz. trabajador&quot; = AFP + Salud + AFC descontados del líquido. &quot;Cotiz. empleador&quot; = SIS + Mutual +
-          AFC empleador + CCAF cuando la liquidación registra `costoEmpleador`.
+          AFC empleador + CCAF + cotización Ley 21.735 cuando la liquidación registra `costoEmpleador`.
         </p>
       </div>
     </div>

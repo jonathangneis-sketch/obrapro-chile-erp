@@ -78,7 +78,10 @@ function sha256(data: string | Buffer): string {
  * soporte puedan hablar del mismo documento.
  */
 export function numeroDocumento(liq: LiquidacionSueldo): string {
+  // El id es `<trabajadorId>_<periodo>`: sin quitar el período, el sufijo
+  // repetía la fecha ("2026-11-202611") en vez de identificar al trabajador.
   const sufijo = liq.id
+    .replace(new RegExp(`_${liq.periodo}$`), "")
     .replace(/[^a-zA-Z0-9]/g, "")
     .slice(-6)
     .toUpperCase();

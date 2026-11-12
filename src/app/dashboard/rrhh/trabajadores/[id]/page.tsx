@@ -63,6 +63,13 @@ export default function TrabajadorDetailPage() {
   const { sesion } = useAuth();
   const router = useRouter();
   const [trabajador, setTrabajador] = useState<Trabajador | null>(null);
+  // Pestaña inicial desde `?tab=` (p. ej. desde Contratos → "Continuar
+  // contrato"). Se lee al montar para no desalinear el render del servidor.
+  const [pestana, setPestana] = useState("datos");
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab && ["datos", "documentos", "epp", "contratos", "remuneraciones"].includes(tab)) setPestana(tab);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [editando, setEditando] = useState(false);
 
@@ -281,7 +288,7 @@ export default function TrabajadorDetailPage() {
         </div>
 
         {/* Pestañas de la Ficha */}
-        <Tabs defaultValue="datos" className="w-full pb-10">
+        <Tabs value={pestana} onValueChange={setPestana} className="w-full pb-10">
           <TabsList className="mb-6 flex w-full max-w-full justify-start overflow-x-auto @5xl:inline-flex @5xl:w-auto bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-xl shadow-sm">
             <TabsTrigger
               value="datos"

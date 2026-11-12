@@ -130,12 +130,14 @@ export interface FilaCotizacionObra {
   saludTrabajador: number;
   afcTrabajador: number;
   totalTrabajador: number;
-  // Cargo del empleador (SIS + Mutual + AFC empleador + CCAF) — 0 si la
+  // Cargo del empleador (SIS + Mutual + AFC empleador + CCAF + Ley 21.735) — 0 si la
   // liquidación no tiene `costoEmpleador` (campo agregado ago-2026).
   sisEmpleador: number;
   mutualEmpleador: number;
   afcEmpleador: number;
   ccafEmpleador: number;
+  /** Cotización del empleador de la reforma previsional (Ley 21.735). */
+  reformaEmpleador: number;
   totalEmpleador: number;
   /** totalTrabajador + totalEmpleador — lo efectivamente enterado en cotizaciones por esa obra y periodo. */
   totalGeneral: number;
@@ -183,6 +185,7 @@ export function resumenCotizacionesPorObra(
     let mutualEmpleador = 0;
     let afcEmpleador = 0;
     let ccafEmpleador = 0;
+    let reformaEmpleador = 0;
     let costoEmpleadorIncompleto = false;
 
     for (const l of grupo) {
@@ -194,13 +197,15 @@ export function resumenCotizacionesPorObra(
         mutualEmpleador += l.costoEmpleador.mutual ?? 0;
         afcEmpleador += l.costoEmpleador.afcEmpleador ?? 0;
         ccafEmpleador += l.costoEmpleador.ccaf ?? 0;
+        reformaEmpleador += l.costoEmpleador.reformaPrevisional?.total ?? 0;
       } else {
         costoEmpleadorIncompleto = true;
       }
     }
 
     const totalTrabajador = afpTrabajador + saludTrabajador + afcTrabajador;
-    const totalEmpleador = sisEmpleador + mutualEmpleador + afcEmpleador + ccafEmpleador;
+    const totalEmpleador =
+      sisEmpleador + mutualEmpleador + afcEmpleador + ccafEmpleador + reformaEmpleador;
 
     filas.push({
       proyectoId,
@@ -214,6 +219,7 @@ export function resumenCotizacionesPorObra(
       mutualEmpleador,
       afcEmpleador,
       ccafEmpleador,
+      reformaEmpleador,
       totalEmpleador,
       totalGeneral: totalTrabajador + totalEmpleador,
       costoEmpleadorIncompleto,

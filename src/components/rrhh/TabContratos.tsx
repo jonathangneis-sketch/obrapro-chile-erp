@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export default function TabContratos({ trabajadorId }: { trabajadorId: string }) {
   const { sesion } = useAuth();
@@ -18,6 +19,11 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
   const [loading, setLoading] = useState(true);
   const [generandoId, setGenerandoId] = useState<string | null>(null);
   const [notificandoId, setNotificandoId] = useState<string | null>(null);
+  const [aprobandoId, setAprobandoId] = useState<string | null>(null);
+
+  /** El PDF oficial existe si quedó guardado (la aprobación y el portal lo necesitan). */
+  const pdfGenerado = (c: ContratoTrabajo) =>
+    Boolean(c.pdfStoragePath || c.documentoUrl);
 
   const recargar = () => {
     if (!sesion?.organizationId || !trabajadorId) return;
@@ -36,7 +42,9 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
 
   const handleGenerarOVerPDF = async (c: ContratoTrabajo) => {
     if (!c.id) return;
-    const yaGenerado = Boolean(c.documentoUrl);
+    // Antes se miraba `documentoUrl`, que la ruta nunca escribe: cada clic
+    // regeneraba el PDF (y su hash) en vez de mostrar el ya emitido.
+    const yaGenerado = pdfGenerado(c);
     setGenerandoId(c.id);
     // Abrimos la pestaña de inmediato (gesto del usuario) para que el bloqueador
     // de popups no la descarte cuando llegue el PDF.
@@ -60,6 +68,28 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
       toast.error(mensajeErrorUsuario(error, "Error al generar contrato"));
     } finally {
       setGenerandoId(null);
+    }
+  };
+
+  /**
+   * Borrador → vigente: desde aquí el trabajador ve el contrato en su portal
+   * y lo puede firmar. Exige el PDF generado, que es lo que se firma.
+   */
+  const handleAprobar = async (c: ContratoTrabajo) => {
+    if (!c.id) return;
+    if (!pdfGenerado(c)) {
+      toast.error("Genera el PDF del contrato antes de aprobarlo para firma.");
+      return;
+    }
+    setAprobandoId(c.id);
+    try {
+      await rrhhDocumentosApplicationService.aprobarContratoParaFirma(c.id);
+      toast.success("Contrato aprobado: el trabajador ya puede verlo y firmarlo en su portal.");
+      recargar();
+    } catch (error) {
+      toast.error(mensajeErrorUsuario(error, "No se pudo aprobar el contrato."));
+    } finally {
+      setAprobandoId(null);
     }
   };
 
@@ -123,6 +153,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {contratos.length > 0 ? contratos.map((c, i) => {
                   const firmado = Boolean(c.firmado || c.firmadaEn);
+                  const borrador = c.estadoContrato === "borrador";
                   return (
                   <tr key={c.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
                     <td className="px-4 py-3 font-medium text-[var(--text-secondary)]">{i + 1}</td>
@@ -145,13 +176,23 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-warning)_14%,transparent)] text-[var(--status-warning)] text-[11px] font-bold">
-                          <Clock size={12} /> Pendiente
+                          <Clock size={12} /> {borrador ? "Borrador" : "Por firmar"}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-2">
-                      {!firmado && (
+                      {borrador && (
+                        <B2BButton
+                          tamano="sm"
+                          onClick={() => handleAprobar(c)}
+                          cargando={aprobandoId === c.id}
+                          title={pdfGenerado(c) ? "Pasa el contrato a vigente para que el trabajador lo firme en su portal" : "Primero genera el PDF"}
+                        >
+                          <CheckCircle2 size={14} aria-hidden /> Aprobar para firma
+                        </B2BButton>
+                      )}
+                      {!firmado && !borrador && (
                         <button
                           onClick={() => handleNotificar(c)}
                           disabled={notificandoId === c.id}
@@ -168,7 +209,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                       >
                         {generandoId === c.id ? (
                           <><Loader2 size={14} className="animate-spin" /> Generando...</>
-                        ) : c.documentoUrl ? (
+                        ) : pdfGenerado(c) ? (
                           <><Download size={14} /> PDF</>
                         ) : (
                           <><FileText size={14} /> Generar PDF</>

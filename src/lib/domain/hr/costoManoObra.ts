@@ -67,19 +67,30 @@ export interface CostoDia {
   total: number;
 }
 
+/** Semanas del ciclo de 28 días con que la DT deriva el valor hora. */
+export const SEMANAS_CICLO_DT = 4;
+
 /**
  * Valor de la hora ordinaria.
  *
- * Fórmula estándar chilena: (sueldo mensual ÷ 30) × 28 ÷ jornada semanal.
- * El factor 28 corresponde a los días de un ciclo de 4 semanas, que es como la
- * Dirección del Trabajo deriva el valor hora a partir de un sueldo mensual.
+ * Fórmula de la Dirección del Trabajo: (sueldo mensual ÷ 30) × 28 ÷ (jornada
+ * semanal × 4). Los 28 días son un ciclo de 4 semanas, así que se dividen por
+ * las horas de esas 4 semanas: con 42 h el divisor es 168 y la hora extra
+ * (× 1,5) equivale al factor 0,0083333 que publica la DT.
+ *
+ * Hasta 2026-11-12 el código dividía solo por la jornada semanal, lo que
+ * cuadruplicaba el valor hora y, con él, el pago de horas extraordinarias y
+ * el sobresueldo imputado a obra.
+ *
+ * Fuente: DT, "¿Cómo se calcula el valor de la hora extraordinaria…?",
+ * https://dt.gob.cl/portal/1628/w3-article-95182.html (consultado 2026-11-12).
  */
 export function valorHoraOrdinaria(
   sueldoBase: number,
   jornadaSemanalHoras: number,
 ): number {
   if (sueldoBase <= 0 || jornadaSemanalHoras <= 0) return 0;
-  return ((sueldoBase / DIAS_MES_REMUNERACIONAL) * 28) / jornadaSemanalHoras;
+  return ((sueldoBase / DIAS_MES_REMUNERACIONAL) * 28) / (jornadaSemanalHoras * SEMANAS_CICLO_DT);
 }
 
 /**

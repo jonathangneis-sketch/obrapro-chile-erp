@@ -155,6 +155,28 @@ describe("resumenCotizacionesPorObra", () => {
     expect(obraB.costoEmpleadorIncompleto).toBe(true);
   });
 
+  it("incluye la cotización del empleador Ley 21.735 en el cargo empleador", () => {
+    const filas = resumenCotizacionesPorObra([
+      liq({
+        proyectoId: "obra-A",
+        periodo: "2026-11",
+        costoEmpleador: {
+          sueldoBruto: 1_000_000,
+          sis: 17_800,
+          mutual: 26_300,
+          tasaMutualTotal: 0.0263,
+          afcEmpleador: 24_000,
+          ccaf: 0,
+          totalLeyesSocialesEmpleador: 103_100,
+          costoTotalEmpleador: 1_103_100,
+          reformaPrevisional: { capitalizacionIndividual: 1_000, rentabilidadProtegida: 9_000, seguroSocial: 25_000, total: 35_000, tasaTotal: 0.035 },
+        },
+      }),
+    ]);
+    expect(filas[0].reformaEmpleador).toBe(35_000);
+    expect(filas[0].totalEmpleador).toBe(17_800 + 26_300 + 24_000 + 35_000);
+  });
+
   it("agrupa las liquidaciones sin proyectoId bajo proyectoId null en vez de descartarlas", () => {
     const liquidaciones = [liq({ trabajadorId: "t-1", proyectoId: undefined, periodo: "2026-06" })];
     const filas = resumenCotizacionesPorObra(liquidaciones);

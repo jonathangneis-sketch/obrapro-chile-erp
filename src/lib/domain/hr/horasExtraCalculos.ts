@@ -11,9 +11,9 @@
  * Fórmula (criterio estándar de la Dirección del Trabajo, ya usado y
  * correcto en `costoManoObra.ts` — se REUTILIZA su `valorHoraOrdinaria` en
  * vez de reimplementarla, que es justo el error que tenía
- * `src/lib/engines/RemuneracionesEngine.ts`, ver cabecera de ese archivo):
+ * el antiguo `RemuneracionesEngine.ts`, eliminado el 2026-11-12):
  *
- *   valor hora ordinaria = (sueldo base ÷ 30) × 28 ÷ jornada semanal
+ *   valor hora ordinaria = (sueldo base ÷ 30) × 28 ÷ (jornada semanal × 4)
  *   valor hora extra      = valor hora ordinaria × 1,5   (Art. 32 CT, recargo 50%)
  *
  * Tope legal (Art. 31 CT): las horas extraordinarias no pueden exceder de

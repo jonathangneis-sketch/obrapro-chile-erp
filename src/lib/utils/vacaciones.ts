@@ -32,6 +32,18 @@ const CHILEAN_HOLIDAYS_2027 = [
 /** Feriados nacionales conocidos (2026 y 2027), sin consultar la base. */
 export const FERIADOS_NACIONALES: readonly string[] = [...CHILEAN_HOLIDAYS_2026, ...CHILEAN_HOLIDAYS_2027];
 
+const FERIADOS_SET = new Set(FERIADOS_NACIONALES);
+
+/**
+ * ¿La fecha (día de calendario local) es feriado nacional conocido? Para el
+ * callback `esFestivo` de los cálculos de feriado (finiquitos). Fuera de los
+ * años cargados devuelve false: el resultado queda como piso, no inflado.
+ */
+export function esFeriadoNacional(fecha: Date): boolean {
+  const iso = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+  return FERIADOS_SET.has(iso);
+}
+
 export const getFeriados = async (db?: FirebaseFirestore.Firestore) => {
   // Podríamos cargar de db.collection('config').doc('feriados')
   // Por ahora devolvemos la constante harcodeada para máxima velocidad.

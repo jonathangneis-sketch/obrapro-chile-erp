@@ -143,9 +143,11 @@ export const ENCABEZADO_LRE = [
   "1152_Administradora_Seg_Accidentes",
   "2101_Sueldo_Base",
   "2102_Horas_Extra",
+  "2106_Gratificacion_Mensual",
   "2301_Colacion",
   "2302_Movilizacion",
   "2303_Viaticos",
+  "5210_Total_Haberes_Imponibles_Tributables",
   "5201_Total_Haberes",
   "3141_Cotizacion_AFP",
   "3143_Cotizacion_Salud",
@@ -201,9 +203,14 @@ export function construirFilaLRE(input: FilaLREInput): string[] {
     "", // 1152 Administradora de seguro de accidentes: no se snapshotea en la liquidación hoy (ver Trabajador.mutual, que sí lo tiene pero no queda trazado por periodo)
     redondear(liq.sueldoBase),
     redondear(liq.horasExtrasMonto),
+    // 2106 Gratificación (mensual) y 5210 Total haberes imponibles y
+    // tributables: códigos del instructivo DT v8.0 (marzo 2023), verificados
+    // 2026-11-12. Antes el archivo no declaraba la gratificación.
+    redondear(liq.gratificacionLegal),
     redondear(liq.asignacionColacion),
     redondear(liq.asignacionMovilizacion),
     redondear(liq.viaticos),
+    redondear(liq.totalImponible),
     redondear(liq.totalHaberes),
     redondear(liq.descuentoAFP.monto),
     redondear(liq.descuentoSalud.monto),

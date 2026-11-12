@@ -160,17 +160,10 @@ describe("construirFilaPrevired105", () => {
     expect(col[9]).toBe("032026");
   });
 
-  it("reforma previsional (Ley 21.735) se escribe en columnas 103-104 cuando el monto es > 0", () => {
-    const col = construirFilaPrevired105({
-      ...inputBase,
-      aporteReformaPrevisionalEmpleador: { rentaImponible: 900_000, montoTotal: 31_500 },
-    });
-    expect(col[102]).toBe("900000"); // columna 103 — renta imponible reforma
-    expect(col[103]).toBe("31500");  // columna 104 — monto aporte reforma
-  });
-
-  it("reforma previsional deja columnas 103-104 en blanco cuando no aplica (pre-agosto 2026)", () => {
-    const col = construirFilaPrevired105({ ...inputBase }); // sin aporteReformaPrevisionalEmpleador
+  it("las columnas 103-104 (RUT/DV pagadora de subsidio, layout v58) quedan en blanco", () => {
+    // Antes se escribía ahí la cotización Ley 21.735: el layout oficial
+    // reserva esas columnas para el RUT de la entidad pagadora del subsidio.
+    const col = construirFilaPrevired105({ ...inputBase });
     expect(col[102]).toBe("");
     expect(col[103]).toBe("");
   });

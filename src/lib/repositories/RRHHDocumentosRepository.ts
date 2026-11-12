@@ -319,6 +319,17 @@ export class RRHHDocumentosRepository {
     return docRef.id;
   }
 
+  /**
+   * Aprueba un contrato en borrador para firma: pasa a "vigente" y desde ahí
+   * el trabajador lo ve y lo firma en su portal.
+   */
+  static async aprobarContratoParaFirma(contratoId: string): Promise<void> {
+    await updateDoc(doc(db, "contratos_trabajo", contratoId), {
+      estadoContrato: "vigente",
+      aprobadoParaFirmaEn: serverTimestamp(),
+    });
+  }
+
   // ── Finiquitos ───────────────────────────────────────────────────────────
 
   static async listFiniquitos<T>(orgId: string): Promise<T[]> {

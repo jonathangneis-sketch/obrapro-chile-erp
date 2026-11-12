@@ -138,3 +138,14 @@ export function sumarDiasISO(iso: string, dias: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + dias)).toISOString().slice(0, 10);
 }
+
+
+/**
+ * Fecha de calendario "YYYY-MM-DD" → instante a las 12:00 UTC, para guardar
+ * en un Timestamp. Mediodía UTC cae en el mismo día en Chile (UTC−3/−4) y en
+ * el servidor (UTC). Guardar medianoche local corría la fecha un día al
+ * mostrarla en otra zona (p. ej. el 30-11 aparecía como 29-11).
+ */
+export function fechaCalendarioAMediodiaUTC(iso: string): Date {
+  return new Date(`${iso}T12:00:00Z`);
+}

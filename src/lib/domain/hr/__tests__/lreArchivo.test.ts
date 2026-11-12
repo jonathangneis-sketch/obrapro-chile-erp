@@ -181,8 +181,17 @@ describe("construirFilaLRE / filaLREATexto", () => {
 
   it("incluye el RUT de obra y el proyectoId de la liquidación", () => {
     const fila = construirFilaLRE(inputBase);
-    expect(fila[29]).toBe("76.111.222-3");
-    expect(fila[30]).toBe("proy-1");
+    const col = (nombre: string) => fila[ENCABEZADO_LRE.split(";").indexOf(nombre)];
+    expect(col("RUT_Obra")).toBe("76.111.222-3");
+    expect(col("Proyecto_Id")).toBe("proy-1");
+  });
+
+  it("declara la gratificación (2106) y el total imponible (5210)", () => {
+    const fila = construirFilaLRE(inputBase);
+    const enc = ENCABEZADO_LRE.split(";");
+    expect(fila).toHaveLength(enc.length);
+    expect(fila[enc.indexOf("2106_Gratificacion_Mensual")]).toBe(String(Math.round(liquidacionBase.gratificacionLegal ?? 0)));
+    expect(fila[enc.indexOf("5210_Total_Haberes_Imponibles_Tributables")]).toBe(String(Math.round(liquidacionBase.totalImponible)));
   });
 
   it("filaLREATexto une las columnas con ';' y respeta el largo del encabezado", () => {

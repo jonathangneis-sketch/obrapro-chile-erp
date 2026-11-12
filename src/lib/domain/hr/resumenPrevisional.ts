@@ -15,6 +15,7 @@ import type { LiquidacionSueldo } from "./remuneracionesTypes";
 import { esLiquidacionDeclarable } from "./obligacionPrevisional";
 import {
   aplicarTopeImponible,
+  calcularAporteReformaEmpleador,
   calcularTasaMutualTotal,
   getTasaAFP,
   getTasaCesantiaEmpleador,
@@ -36,6 +37,11 @@ export interface FilaPrevisional {
   cesantiaEmp: number;
   mutual: number;
   sis: number;
+  /**
+   * Cotización del empleador de la reforma previsional (Ley 21.735): se
+   * declara en el mismo archivo (columnas 103-104) y se paga en Previred.
+   */
+  reforma: number;
   /** AFP + salud + cesantía del trabajador (lo descontado en la liquidación). */
   totalDescuentos: number;
   liquido: number;
@@ -77,6 +83,9 @@ export function filasPrevisionalesDesdeLiquidaciones(
           liq.costoEmpleador?.mutual ??
           Math.round(baseAFP * calcularTasaMutualTotal(tasaAdicional)),
         sis: liq.costoEmpleador?.sis ?? Math.round(baseAFP * TASA_SIS_EMPLEADOR),
+        reforma:
+          liq.costoEmpleador?.reformaPrevisional?.total ??
+          calcularAporteReformaEmpleador(baseAFP, liq.periodo).total,
         totalDescuentos: afp + salud + cesantiaTrab,
         liquido: liq.alcanceLiquido,
         afpReconocida: Boolean(getTasaAFP(liq.descuentoAFP?.institucion)) || afp > 0,
@@ -92,6 +101,8 @@ export interface TotalesPrevisionales {
   totalCesantia: number;
   totalMutual: number;
   totalSIS: number;
+  /** Cotización del empleador Ley 21.735 (0 antes de su vigencia). */
+  totalReforma: number;
   totalAPagar: number;
   trabajadoresAfpNoReconocida: number;
 }
@@ -105,6 +116,7 @@ export function totalizarFilasPrevisionales(filas: readonly FilaPrevisional[]): 
     totalCesantia: 0,
     totalMutual: 0,
     totalSIS: 0,
+    totalReforma: 0,
     totalAPagar: 0,
     trabajadoresAfpNoReconocida: 0,
   };
@@ -115,9 +127,11 @@ export function totalizarFilasPrevisionales(filas: readonly FilaPrevisional[]): 
     t.totalCesantia += f.cesantiaTrab + f.cesantiaEmp;
     t.totalMutual += f.mutual;
     t.totalSIS += f.sis;
+    t.totalReforma += f.reforma;
     if (!f.afpReconocida) t.trabajadoresAfpNoReconocida += 1;
   }
-  t.totalAPagar = t.totalAFP + t.totalSalud + t.totalCesantia + t.totalMutual + t.totalSIS;
+  t.totalAPagar =
+    t.totalAFP + t.totalSalud + t.totalCesantia + t.totalMutual + t.totalSIS + t.totalReforma;
   return t;
 }
 

@@ -79,6 +79,13 @@ export interface Trabajador {
   fechaIngreso: Timestamp;
   fechaTermino?: Timestamp;
   sueldoBase: number;
+  /**
+   * Asignaciones no imponibles acordadas al contratar (colación y
+   * movilización). Valor de referencia para redactar el contrato: lo que se
+   * paga en la liquidación es lo pactado en el CONTRATO vigente.
+   */
+  bonoColacion?: number;
+  bonoMovilizacion?: number;
   afp: string;
   prevision: "isapre" | "fonasa";
   mutual: "achs" | "ist" | "museg" | "isl";
@@ -271,6 +278,9 @@ export interface ContratoTrabajo {
     firmado: boolean;
   }[];
   documentoUrl?: string;
+  /** Ruta del PDF oficial en Storage (lo escribe `/api/rrhh/contratos/generar/[id]`). */
+  pdfStoragePath?: string;
+  pdfGeneradoEn?: Timestamp;
   creadoEn?: Timestamp;
   firmadaEn?: string;
   firmaIp?: string;

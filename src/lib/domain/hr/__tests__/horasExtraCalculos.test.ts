@@ -14,15 +14,15 @@ const JORNADA_TEST = 42;
 
 describe("calcularHorasExtra", () => {
   it("calcula el valor hora ordinaria y extra desde el sueldo base y la jornada", () => {
-    // (1.000.000/30) * 28 / 42 = 22.222,222...
+    // DT: (1.000.000 / 30) × 28 ÷ (42 × 4) = 5.555,555...
     const r = calcularHorasExtra({
       sueldoBase: 1_000_000,
       horasExtras: 10,
       jornadaSemanalHoras: JORNADA_TEST,
     });
-    expect(r.valorHoraOrdinaria).toBeCloseTo(22222.22, 1);
-    expect(r.valorHoraExtra).toBeCloseTo(33333.33, 1);
-    expect(r.monto).toBe(333_333);
+    expect(r.valorHoraOrdinaria).toBeCloseTo(5555.56, 1);
+    expect(r.valorHoraExtra).toBeCloseTo(8333.33, 1);
+    expect(r.monto).toBe(83_333);
   });
 
   it("usa el recargo legal de 50% (Art. 32 CT) sobre la hora ordinaria", () => {

@@ -47,7 +47,7 @@ describe("constantes normativas", () => {
     const jornadaActual = resolverJornadaSemanalMaxima("2026-10-23");
     expect([40, 42, 44, 45]).toContain(jornadaActual);
     expect(valorHoraOrdinaria(SUELDO, jornadaActual)).toBeCloseTo(
-      ((SUELDO / 30) * 28) / jornadaActual,
+      ((SUELDO / 30) * 28) / (jornadaActual * 4),
       6,
     );
   });
@@ -58,10 +58,16 @@ describe("constantes normativas", () => {
 });
 
 describe("valorHoraOrdinaria", () => {
-  it("aplica la fórmula de la DT: (sueldo ÷ 30) × 28 ÷ jornada semanal", () => {
+  it("con 42 h la hora extra es sueldo × 0,0083333 (ejemplo publicado por la DT)", () => {
+    // DT: sueldo ÷ 30 × 28 ÷ 168, más 50 %. 900.000 → hora $5.000, extra $7.500.
+    expect(valorHoraOrdinaria(900_000, 42)).toBeCloseTo(5_000, 6);
+    expect(valorHoraOrdinaria(900_000, 42) * (1 + RECARGO_HORA_EXTRA)).toBeCloseTo(900_000 * 0.0083333, 0);
+  });
+
+  it("aplica la fórmula de la DT: (sueldo ÷ 30) × 28 ÷ (jornada semanal × 4)", () => {
     const jornadaActual = resolverJornadaSemanalMaxima("2026-10-23");
     expect(valorHoraOrdinaria(SUELDO, jornadaActual)).toBeCloseTo(
-      ((SUELDO / 30) * 28) / jornadaActual,
+      ((SUELDO / 30) * 28) / (jornadaActual * 4),
       6,
     );
   });

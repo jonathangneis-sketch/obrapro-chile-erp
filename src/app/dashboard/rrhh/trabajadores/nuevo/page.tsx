@@ -65,7 +65,7 @@ export default function NuevoTrabajadorPage() {
     // Identificación
     rut: "", nombres: "", apellidos: "",
     profesion: "", nacionalidad: "Chilena", estadoCivil: "soltero",
-    sexo: "masculino", genero: "Hombre", fechaNacimiento: "",
+    sexo: "", genero: "", fechaNacimiento: "",
     
     // Contacto
     emailEmpresa: "", telefonoEmpresa: "", anexo: "",
@@ -109,6 +109,11 @@ export default function NuevoTrabajadorPage() {
       return;
     }
 
+    // El sexo se declara en Previred (columna 6) y en el LRE: no se asume.
+    if (!formData.sexo) {
+      toast.error("Falta el sexo", { description: "Indícalo: se declara en Previred y en el Libro de Remuneraciones." });
+      return;
+    }
     if (!validarRut(formData.rut)) {
       toast.error("RUT Inválido", { description: "Verifique el dígito verificador." });
       return;
@@ -152,6 +157,9 @@ export default function NuevoTrabajadorPage() {
         cargoId: formData.cargoId,
         tipoContrato: formData.tipoContrato,
         sueldoBase: Number(formData.sueldoBase) || 0,
+        // Antes se pedían y se descartaban al guardar: el contrato las tomaba en blanco.
+        ...(Number(formData.colacion) > 0 ? { bonoColacion: Number(formData.colacion) } : {}),
+        ...(Number(formData.movilizacion) > 0 ? { bonoMovilizacion: Number(formData.movilizacion) } : {}),
                         fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
         estado: formData.estado,
 
@@ -251,10 +259,11 @@ export default function NuevoTrabajadorPage() {
               <div>
                 <Label>Sexo / Género</Label>
                 <div className="flex gap-2">
-                  <B2BSelect name="sexo" value={formData.sexo} onChange={handleChange} className="w-1/2">
+                  <B2BSelect name="sexo" value={formData.sexo} onChange={handleChange} className="w-1/2" aria-label="Sexo" required>
+                    <option value="" disabled>SELECCIONAR…</option>
                     <option value="masculino">MASCULINO</option><option value="femenino">FEMENINO</option><option value="otro">OTRO</option>
                   </B2BSelect>
-                  <B2BInput name="genero" placeholder="GÉNERO" value={formData.genero} onChange={handleChange} className="w-1/2" />
+                  <B2BInput name="genero" placeholder="GÉNERO (OPCIONAL)" value={formData.genero} onChange={handleChange} className="w-1/2" />
                 </div>
               </div>
             </div>
